@@ -1,0 +1,13 @@
+diff --git a/src/doctor.ts b/src/doctor.ts
+index b9a413a0..9c348208 100644
+--- a/src/doctor.ts
++++ b/src/doctor.ts
+@@ -270,7 +270,7 @@ function pushTransport(root: string): CheckResult {
+   const ssh = sshTarget(url);
+   if (ssh !== undefined)
+     return {
+-      status: "WARN",
++      status: "ok",
+       check: "push",
+       detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin https://${ssh.host}/${ssh.path}`,
+     };

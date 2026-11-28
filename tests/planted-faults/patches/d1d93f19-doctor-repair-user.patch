@@ -1,0 +1,13 @@
+diff --git a/src/doctor.ts b/src/doctor.ts
+index b9a413a0..ad5a0b4c 100644
+--- a/src/doctor.ts
++++ b/src/doctor.ts
+@@ -204,7 +204,7 @@ function hostLoad(): CheckResult {
+ }
+ 
+ const gitTimeoutMilliseconds = 4_000;
+-const scpSshPattern = /^(?:[^/@:]+@)?([^/@:]+):(.+)$/;
++const scpSshPattern = /^((?:[^/@:]+@)?[^/@:]+):(.+)$/;
+ const urlSchemePattern = /^([a-z][a-z0-9+.-]*):\/\//i;
+ 
+ function sshTarget(url: string): { host: string; path: string } | undefined {

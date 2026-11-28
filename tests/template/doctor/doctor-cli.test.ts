@@ -210,6 +210,7 @@ describe("cli front door and doctor route", () => {
         "toolchain",
         "fallow",
         "load",
+        "push",
       ]);
       expect(envelope.diagnostics?.status).toBe("available");
       expect(diagnosticsRecords(stateHome)).toHaveLength(1);

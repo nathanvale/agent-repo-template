@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { chmodSync, copyFileSync, mkdirSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
-import { type CheckResult, doctor } from "../../../src/doctor.ts";
+import { dirname, join } from "node:path";
+import {
+  type CheckResult,
+  type DoctorReport,
+  doctor,
+} from "../../../src/doctor.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
-import { git, initRepository } from "../../support/git-fixture.ts";
+import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const folder = ownedFolders();
@@ -80,6 +84,28 @@ function pushCheck(results: readonly CheckResult[]): CheckResult {
   return found;
 }
 
+async function runDoctor(
+  root: string,
+  extraEnv: Readonly<Record<string, string>> = {},
+): Promise<DoctorReport> {
+  const overrides: Readonly<Record<string, string>> = {
+    ...gitEnv,
+    ...extraEnv,
+  };
+  const saved = new Map<string, string | undefined>();
+  for (const [key, value] of Object.entries(overrides)) {
+    saved.set(key, process.env[key]);
+    process.env[key] = value;
+  }
+  try {
+    return await doctor(root);
+  } finally {
+    for (const [key, previous] of saved)
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+  }
+}
+
 describe("doctor push transport check", () => {
   test("warns on an scp-form SSH origin URL and repairs to HTTPS without the user", async () => {
     const root = readyProject();
@@ -92,7 +118,7 @@ describe("doctor push transport check", () => {
       "git@github.com:nathanvale/bun-typescript-template.git",
     );
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -109,7 +135,7 @@ describe("doctor push transport check", () => {
       "origin",
       "deploy@git.example.org:team/sub/repo.git",
     );
-    const customHost = pushCheck((await doctor(root)).results);
+    const customHost = pushCheck((await runDoctor(root)).results);
 
     expect(customHost.status).toBe("WARN");
     expect(customHost.detail).toContain(
@@ -129,7 +155,7 @@ describe("doctor push transport check", () => {
       "ssh://git@git.example.org:2222/team/repo.git",
     );
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -152,7 +178,7 @@ describe("doctor push transport check", () => {
       "https://github.com/nathanvale/bun-typescript-template.git",
     );
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -179,7 +205,7 @@ describe("doctor push transport check", () => {
       "https://github.com/nathanvale/bun-typescript-template.git",
     );
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -206,7 +232,7 @@ describe("doctor push transport check", () => {
       "git@github.com:nathanvale/bun-typescript-template.git",
     );
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -220,7 +246,7 @@ describe("doctor push transport check", () => {
     const root = readyProject();
     initRepository(root);
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -231,7 +257,9 @@ describe("doctor push transport check", () => {
   test("passes when the directory is not a git repository", async () => {
     const root = readyProject();
 
-    const report = await doctor(root);
+    const report = await runDoctor(root, {
+      GIT_CEILING_DIRECTORIES: dirname(root),
+    });
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);
@@ -251,7 +279,7 @@ describe("doctor push transport check", () => {
     );
     git(root, "remote", "set-url", "--push", "origin", "DISABLED");
 
-    const report = await doctor(root);
+    const report = await runDoctor(root);
     const result = pushCheck(report.results);
 
     expect(report.ready).toBe(true);

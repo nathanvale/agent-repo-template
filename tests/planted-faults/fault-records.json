@@ -3670,5 +3670,12 @@
     "testFile": "tests/template/doctor/doctor-push.test.ts",
     "title": "^doctor push transport check warns with git's reason when \\.git/config is corrupt$",
     "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+  },
+  {
+    "id": "5fea821d-doctor-push-utf8",
+    "patch": "tests/planted-faults/patches/5fea821d-doctor-push-utf8.patch",
+    "testFile": "tests/template/doctor/doctor-push.test.ts",
+    "title": "^doctor push transport check warns when git prints invalid UTF-8 for the origin push URL$",
+    "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
   }
 ]

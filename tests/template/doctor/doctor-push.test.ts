@@ -6,8 +6,17 @@ import {
   type DoctorReport,
   doctor,
 } from "../../../src/doctor.ts";
-import { ownedFolders, write } from "../../support/fixture-files.ts";
+import {
+  ownedFolders,
+  write,
+  writeExecutable,
+} from "../../support/fixture-files.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
+import {
+  timed,
+  whileGitHangs,
+  withToolsFirst,
+} from "../../support/hung-git.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
@@ -370,22 +379,18 @@ describe("doctor push transport check", () => {
     async () => {
       const root = readyProject();
       initRepository(root);
-      const tools = folder("doctor-push-slow-git-");
-      write(tools, "git", "#!/bin/sh\nexec sleep 15\n");
-      chmodSync(join(tools, "git"), 0o755);
 
-      const began = performance.now();
-      const report = await runDoctor(root, {
-        PATH: `${tools}:${process.env.PATH ?? ""}`,
-      });
-      const elapsed = performance.now() - began;
+      const { value: report, milliseconds } = await whileGitHangs(
+        folder("doctor-push-slow-git-"),
+        () => timed(() => runDoctor(root)),
+      );
       const result = pushCheck(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
       expect(result.detail).toContain("timed out after 4000 ms");
       expect(result.detail).toContain("Repair:");
-      expect(elapsed).toBeLessThan(8_000);
+      expect(milliseconds).toBeLessThan(8_000);
     },
     processWatchdog(1),
   );
@@ -396,12 +401,9 @@ describe("doctor push transport check", () => {
       const root = readyProject();
       initRepository(root);
       const tools = folder("doctor-push-invalid-utf8-git-");
-      write(tools, "git", "#!/bin/sh\nprintf '\\377\\376\\n'\n");
-      chmodSync(join(tools, "git"), 0o755);
+      writeExecutable(tools, "git", "printf '\\377\\376\\n'");
 
-      const report = await runDoctor(root, {
-        PATH: `${tools}:${process.env.PATH ?? ""}`,
-      });
+      const report = await withToolsFirst(tools, () => runDoctor(root));
       const result = pushCheck(report.results);
 
       expect(report.ready).toBe(true);

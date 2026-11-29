@@ -2,7 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
-import { withoutGitLocation } from "./template-upgrade-git.ts";
+import {
+  decodeUtf8Strict,
+  type GitCommandResult,
+  runGitCommand,
+} from "./template-upgrade-git.ts";
 import { resolveToolchain } from "./toolchain-resolution.ts";
 
 export type CheckResult = {
@@ -238,30 +242,112 @@ function transportLabel(url: string): string {
   return "a local path";
 }
 
-function pushTransport(root: string): CheckResult {
-  const result = Bun.spawnSync(
-    ["git", "remote", "get-url", "--push", "origin"],
-    {
-      cwd: root,
-      env: {
-        ...withoutGitLocation(process.env),
-        GIT_OPTIONAL_LOCKS: "0",
-        GIT_TERMINAL_PROMPT: "0",
-      },
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: gitTimeoutMilliseconds,
-      killSignal: "SIGKILL",
-    },
+type GitRead =
+  | { readonly launched: false; readonly reason: string }
+  | { readonly launched: true; readonly result: GitCommandResult };
+
+function firstLine(value: string): string {
+  return value.trim().split("\n")[0]?.trim() ?? "";
+}
+
+function gitRead(root: string, args: readonly string[]): GitRead {
+  try {
+    return {
+      launched: true,
+      result: runGitCommand(root, args, {
+        env: {
+          ...process.env,
+          GIT_OPTIONAL_LOCKS: "0",
+          GIT_TERMINAL_PROMPT: "0",
+          LC_ALL: "C",
+        },
+        timeoutMilliseconds: gitTimeoutMilliseconds,
+      }),
+    };
+  } catch (error) {
+    return {
+      launched: false,
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function isAbsentOrigin(exitCode: number, stderr: string): boolean {
+  return (
+    (exitCode === 2 && stderr.includes("No such remote 'origin'")) ||
+    (exitCode === 128 && stderr.includes("fatal: not a git repository"))
   );
-  if (result.exitedDueToTimeout)
+}
+
+function pushGitFailure(
+  exitCode: number,
+  stderrBytes: Uint8Array,
+): CheckResult {
+  const stderr = new TextDecoder("utf-8").decode(stderrBytes).trim();
+  if (isAbsentOrigin(exitCode, stderr))
+    return {
+      status: "ok",
+      check: "push",
+      detail: "no origin push URL to check.",
+    };
+  const reason = firstLine(stderr);
+  const problem =
+    reason === ""
+      ? `git remote get-url --push origin exited ${String(exitCode)}.`
+      : `git remote get-url --push origin exited ${String(exitCode)} (${reason}).`;
+  return {
+    status: "WARN",
+    check: "push",
+    detail: `${problem} Repair: run git remote get-url --push origin in the repository root to see why.`,
+  };
+}
+
+function decodePushUrl(
+  stdoutBytes: Uint8Array,
+):
+  | { readonly ok: true; readonly url: string }
+  | { readonly ok: false; readonly result: CheckResult } {
+  try {
+    return {
+      ok: true,
+      url: decodeUtf8Strict(stdoutBytes, "origin push URL").trim(),
+    };
+  } catch (error) {
+    const reason = firstLine(
+      error instanceof Error ? error.message : String(error),
+    );
+    return {
+      ok: false,
+      result: {
+        status: "WARN",
+        check: "push",
+        detail: `origin push URL could not be decoded (${reason}). Repair: check the origin push URL in .git/config.`,
+      },
+    };
+  }
+}
+
+function pushTransport(root: string): CheckResult {
+  const read = gitRead(root, ["remote", "get-url", "--push", "origin"]);
+  if (!read.launched)
     return {
       status: "WARN",
       check: "push",
-      detail: `git remote get-url --push origin timed out after ${gitTimeoutMilliseconds} ms.`,
+      detail: `git could not start (${firstLine(read.reason)}). Repair: install git or add it to PATH.`,
     };
-  const url = result.stdout.toString().trim();
-  if (result.exitCode !== 0 || url === "")
+  const { result } = read;
+  if (result.timedOut)
+    return {
+      status: "WARN",
+      check: "push",
+      detail: `git remote get-url --push origin timed out after ${gitTimeoutMilliseconds} ms. Repair: run git remote get-url --push origin in the repository root to see why it hung.`,
+    };
+  if (result.exitCode !== 0)
+    return pushGitFailure(result.exitCode, result.stderr);
+  const decoded = decodePushUrl(result.stdout);
+  if (!decoded.ok) return decoded.result;
+  const { url } = decoded;
+  if (url === "")
     return {
       status: "ok",
       check: "push",

@@ -1,0 +1,42 @@
+diff --git a/src/doctor.ts b/src/doctor.ts
+index 501bdcf2..799485b7 100644
+--- a/src/doctor.ts
++++ b/src/doctor.ts
+@@ -251,25 +251,18 @@ function firstLine(value: string): string {
+ }
+ 
+ function gitRead(root: string, args: readonly string[]): GitRead {
+-  try {
+-    return {
+-      launched: true,
+-      result: runGitCommand(root, args, {
+-        env: {
+-          ...process.env,
+-          GIT_OPTIONAL_LOCKS: "0",
+-          GIT_TERMINAL_PROMPT: "0",
+-          LC_ALL: "C",
+-        },
+-        timeoutMilliseconds: gitTimeoutMilliseconds,
+-      }),
+-    };
+-  } catch (error) {
+-    return {
+-      launched: false,
+-      reason: error instanceof Error ? error.message : String(error),
+-    };
+-  }
++  return {
++    launched: true,
++    result: runGitCommand(root, args, {
++      env: {
++        ...process.env,
++        GIT_OPTIONAL_LOCKS: "0",
++        GIT_TERMINAL_PROMPT: "0",
++        LC_ALL: "C",
++      },
++      timeoutMilliseconds: gitTimeoutMilliseconds,
++    }),
++  };
+ }
+ 
+ function isAbsentOrigin(exitCode: number, stderr: string): boolean {

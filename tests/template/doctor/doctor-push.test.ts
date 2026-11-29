@@ -6,8 +6,18 @@ import {
   type DoctorReport,
   doctor,
 } from "../../../src/doctor.ts";
-import { ownedFolders, write } from "../../support/fixture-files.ts";
+import {
+  ownedFolders,
+  write,
+  writeExecutable,
+} from "../../support/fixture-files.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
+import {
+  timed,
+  whileGitHangs,
+  withToolsFirst,
+} from "../../support/hung-git.ts";
+import { processWatchdog } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const folder = ownedFolders();
@@ -107,183 +117,300 @@ async function runDoctor(
 }
 
 describe("doctor push transport check", () => {
-  test("warns on an scp-form SSH origin URL and repairs to HTTPS without the user", async () => {
-    const root = readyProject();
-    initRepository(root);
-    git(
-      root,
-      "remote",
-      "add",
-      "origin",
-      "git@github.com:nathanvale/bun-typescript-template.git",
-    );
+  test(
+    "warns on an scp-form SSH origin URL and repairs to HTTPS without the user",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "git@github.com:nathanvale/bun-typescript-template.git",
+      );
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("WARN");
-    expect(result.detail).toContain(
-      "Repair: git remote set-url --push origin https://github.com/nathanvale/bun-typescript-template.git",
-    );
-    expect(result.detail).not.toContain("git@");
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain(
+        "Repair: git remote set-url --push origin https://github.com/nathanvale/bun-typescript-template.git",
+      );
+      expect(result.detail).not.toContain("git@");
 
-    git(
-      root,
-      "remote",
-      "set-url",
-      "origin",
-      "deploy@git.example.org:team/sub/repo.git",
-    );
-    const customHost = pushCheck((await runDoctor(root)).results);
+      git(
+        root,
+        "remote",
+        "set-url",
+        "origin",
+        "deploy@git.example.org:team/sub/repo.git",
+      );
+      const customHost = pushCheck((await runDoctor(root)).results);
 
-    expect(customHost.status).toBe("WARN");
-    expect(customHost.detail).toContain(
-      "Repair: git remote set-url --push origin https://git.example.org/team/sub/repo.git",
-    );
-    expect(customHost.detail).not.toContain("deploy@");
-  });
+      expect(customHost.status).toBe("WARN");
+      expect(customHost.detail).toContain(
+        "Repair: git remote set-url --push origin https://git.example.org/team/sub/repo.git",
+      );
+      expect(customHost.detail).not.toContain("deploy@");
+    },
+    processWatchdog(1),
+  );
 
-  test("warns on an ssh:// origin URL with user and port and drops both in the repair URL", async () => {
-    const root = readyProject();
-    initRepository(root);
-    git(
-      root,
-      "remote",
-      "add",
-      "origin",
-      "ssh://git@git.example.org:2222/team/repo.git",
-    );
+  test(
+    "warns on an ssh:// origin URL with user and port and drops both in the repair URL",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "ssh://git@git.example.org:2222/team/repo.git",
+      );
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("WARN");
-    expect(result.detail).toContain(
-      "Repair: git remote set-url --push origin https://git.example.org/team/repo.git",
-    );
-    expect(result.detail).not.toContain("git@");
-    expect(result.detail).not.toContain(":2222");
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain(
+        "Repair: git remote set-url --push origin https://git.example.org/team/repo.git",
+      );
+      expect(result.detail).not.toContain("git@");
+      expect(result.detail).not.toContain(":2222");
+    },
+    processWatchdog(1),
+  );
 
-  test("passes on an HTTPS origin URL", async () => {
-    const root = readyProject();
-    initRepository(root);
-    git(
-      root,
-      "remote",
-      "add",
-      "origin",
-      "https://github.com/nathanvale/bun-typescript-template.git",
-    );
+  test(
+    "passes on an HTTPS origin URL",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/nathanvale/bun-typescript-template.git",
+      );
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("ok");
-    expect(result.detail).toContain("HTTPS");
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("ok");
+      expect(result.detail).toContain("HTTPS");
+    },
+    processWatchdog(1),
+  );
 
-  test("passes when origin pushurl is HTTPS even though fetch url is SSH", async () => {
-    const root = readyProject();
-    initRepository(root);
-    git(
-      root,
-      "remote",
-      "add",
-      "origin",
-      "git@github.com:nathanvale/bun-typescript-template.git",
-    );
-    git(
-      root,
-      "remote",
-      "set-url",
-      "--push",
-      "origin",
-      "https://github.com/nathanvale/bun-typescript-template.git",
-    );
+  test(
+    "passes when origin pushurl is HTTPS even though fetch url is SSH",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "git@github.com:nathanvale/bun-typescript-template.git",
+      );
+      git(
+        root,
+        "remote",
+        "set-url",
+        "--push",
+        "origin",
+        "https://github.com/nathanvale/bun-typescript-template.git",
+      );
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("ok");
-    expect(result.detail).toContain("HTTPS");
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("ok");
+      expect(result.detail).toContain("HTTPS");
+    },
+    processWatchdog(1),
+  );
 
-  test("warns when origin pushurl is SSH even though fetch url is HTTPS", async () => {
-    const root = readyProject();
-    initRepository(root);
-    git(
-      root,
-      "remote",
-      "add",
-      "origin",
-      "https://github.com/nathanvale/bun-typescript-template.git",
-    );
-    git(
-      root,
-      "remote",
-      "set-url",
-      "--push",
-      "origin",
-      "git@github.com:nathanvale/bun-typescript-template.git",
-    );
+  test(
+    "warns when origin pushurl is SSH even though fetch url is HTTPS",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/nathanvale/bun-typescript-template.git",
+      );
+      git(
+        root,
+        "remote",
+        "set-url",
+        "--push",
+        "origin",
+        "git@github.com:nathanvale/bun-typescript-template.git",
+      );
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("WARN");
-    expect(result.detail).toContain(
-      "Repair: git remote set-url --push origin https://github.com/nathanvale/bun-typescript-template.git",
-    );
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain(
+        "Repair: git remote set-url --push origin https://github.com/nathanvale/bun-typescript-template.git",
+      );
+    },
+    processWatchdog(1),
+  );
 
-  test("passes when the repository has no origin remote", async () => {
-    const root = readyProject();
-    initRepository(root);
+  test(
+    "passes when the repository has no origin remote",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("ok");
-    expect(result.detail).toBe("no origin push URL to check.");
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("ok");
+      expect(result.detail).toBe("no origin push URL to check.");
+    },
+    processWatchdog(1),
+  );
 
-  test("passes when the directory is not a git repository", async () => {
-    const root = readyProject();
+  test(
+    "passes when the directory is not a git repository",
+    async () => {
+      const root = readyProject();
 
-    const report = await runDoctor(root, {
-      GIT_CEILING_DIRECTORIES: dirname(root),
-    });
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root, {
+        GIT_CEILING_DIRECTORIES: dirname(root),
+      });
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("ok");
-    expect(result.detail).toBe("no origin push URL to check.");
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("ok");
+      expect(result.detail).toBe("no origin push URL to check.");
+    },
+    processWatchdog(1),
+  );
 
-  test("passes on a non-SSH push URL such as DISABLED", async () => {
-    const root = readyProject();
-    initRepository(root);
-    git(
-      root,
-      "remote",
-      "add",
-      "origin",
-      "https://github.com/nathanvale/bun-typescript-template.git",
-    );
-    git(root, "remote", "set-url", "--push", "origin", "DISABLED");
+  test(
+    "passes on a non-SSH push URL such as DISABLED",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/nathanvale/bun-typescript-template.git",
+      );
+      git(root, "remote", "set-url", "--push", "origin", "DISABLED");
 
-    const report = await runDoctor(root);
-    const result = pushCheck(report.results);
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
 
-    expect(report.ready).toBe(true);
-    expect(result.status).toBe("ok");
-    expect(result.detail).toContain("local path");
-  });
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("ok");
+      expect(result.detail).toContain("local path");
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns with the launch failure when git is missing from PATH",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      const emptyPath = folder("doctor-push-empty-path-");
+
+      const report = await runDoctor(root, { PATH: emptyPath });
+      const result = pushCheck(report.results);
+
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain("git could not start");
+      expect(result.detail).toContain("Repair:");
+      expect(result.detail).not.toContain("no origin push URL to check.");
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns with git's reason when .git/config is corrupt",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "git@github.com:nathanvale/bun-typescript-template.git",
+      );
+      write(root, ".git/config", "[core\nbroken\n");
+
+      const report = await runDoctor(root);
+      const result = pushCheck(report.results);
+
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain("bad config line");
+      expect(result.detail).toContain("Repair:");
+      expect(result.detail).not.toContain("no origin push URL to check.");
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns within its bound when git does not answer",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+
+      const { value: report, milliseconds } = await whileGitHangs(
+        folder("doctor-push-slow-git-"),
+        () => timed(() => runDoctor(root)),
+      );
+      const result = pushCheck(report.results);
+
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain("timed out after 4000 ms");
+      expect(result.detail).toContain("Repair:");
+      expect(milliseconds).toBeLessThan(8_000);
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns when git prints invalid UTF-8 for the origin push URL",
+    async () => {
+      const root = readyProject();
+      initRepository(root);
+      const tools = folder("doctor-push-invalid-utf8-git-");
+      writeExecutable(tools, "git", "printf '\\377\\376\\n'");
+
+      const report = await withToolsFirst(tools, () => runDoctor(root));
+      const result = pushCheck(report.results);
+
+      expect(report.ready).toBe(true);
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toContain("UTF-8");
+      expect(result.detail).toContain("Repair:");
+    },
+    processWatchdog(1),
+  );
 });

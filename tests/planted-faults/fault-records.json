@@ -3649,5 +3649,33 @@
     "testFile": "tests/template/doctor/doctor-push.test.ts",
     "title": "^doctor push transport check warns on an scp-form SSH origin URL and repairs to HTTPS without the user$",
     "source": "d1d93f19 feat(doctor): warn when origin pushes over SSH"
+  },
+  {
+    "id": "5fea821d-doctor-push-timeout",
+    "patch": "tests/planted-faults/patches/5fea821d-doctor-push-timeout.patch",
+    "testFile": "tests/template/doctor/doctor-push.test.ts",
+    "title": "^doctor push transport check warns within its bound when git does not answer$",
+    "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+  },
+  {
+    "id": "5fea821d-doctor-push-launch",
+    "patch": "tests/planted-faults/patches/5fea821d-doctor-push-launch.patch",
+    "testFile": "tests/template/doctor/doctor-push.test.ts",
+    "title": "^doctor push transport check warns with the launch failure when git is missing from PATH$",
+    "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+  },
+  {
+    "id": "5fea821d-doctor-push-failure",
+    "patch": "tests/planted-faults/patches/5fea821d-doctor-push-failure.patch",
+    "testFile": "tests/template/doctor/doctor-push.test.ts",
+    "title": "^doctor push transport check warns with git's reason when \\.git/config is corrupt$",
+    "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+  },
+  {
+    "id": "5fea821d-doctor-push-utf8",
+    "patch": "tests/planted-faults/patches/5fea821d-doctor-push-utf8.patch",
+    "testFile": "tests/template/doctor/doctor-push.test.ts",
+    "title": "^doctor push transport check warns when git prints invalid UTF-8 for the origin push URL$",
+    "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
   }
 ]

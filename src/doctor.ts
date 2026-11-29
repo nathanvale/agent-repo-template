@@ -279,6 +279,54 @@ function isAbsentOrigin(exitCode: number, stderr: string): boolean {
   );
 }
 
+function pushGitFailure(
+  exitCode: number,
+  stderrBytes: Uint8Array,
+): CheckResult {
+  const stderr = new TextDecoder("utf-8").decode(stderrBytes).trim();
+  if (isAbsentOrigin(exitCode, stderr))
+    return {
+      status: "ok",
+      check: "push",
+      detail: "no origin push URL to check.",
+    };
+  const reason = firstLine(stderr);
+  const problem =
+    reason === ""
+      ? `git remote get-url --push origin exited ${String(exitCode)}.`
+      : `git remote get-url --push origin exited ${String(exitCode)} (${reason}).`;
+  return {
+    status: "WARN",
+    check: "push",
+    detail: `${problem} Repair: run git remote get-url --push origin in the repository root to see why.`,
+  };
+}
+
+function decodePushUrl(
+  stdoutBytes: Uint8Array,
+):
+  | { readonly ok: true; readonly url: string }
+  | { readonly ok: false; readonly result: CheckResult } {
+  try {
+    return {
+      ok: true,
+      url: decodeUtf8Strict(stdoutBytes, "origin push URL").trim(),
+    };
+  } catch (error) {
+    const reason = firstLine(
+      error instanceof Error ? error.message : String(error),
+    );
+    return {
+      ok: false,
+      result: {
+        status: "WARN",
+        check: "push",
+        detail: `origin push URL could not be decoded (${reason}). Repair: check the origin push URL in .git/config.`,
+      },
+    };
+  }
+}
+
 function pushTransport(root: string): CheckResult {
   const read = gitRead(root, ["remote", "get-url", "--push", "origin"]);
   if (!read.launched)
@@ -294,38 +342,11 @@ function pushTransport(root: string): CheckResult {
       check: "push",
       detail: `git remote get-url --push origin timed out after ${gitTimeoutMilliseconds} ms. Repair: run git remote get-url --push origin in the repository root to see why it hung.`,
     };
-  if (result.exitCode !== 0) {
-    const stderr = new TextDecoder("utf-8").decode(result.stderr).trim();
-    if (isAbsentOrigin(result.exitCode, stderr))
-      return {
-        status: "ok",
-        check: "push",
-        detail: "no origin push URL to check.",
-      };
-    const reason = firstLine(stderr);
-    const problem =
-      reason === ""
-        ? `git remote get-url --push origin exited ${String(result.exitCode)}.`
-        : `git remote get-url --push origin exited ${String(result.exitCode)} (${reason}).`;
-    return {
-      status: "WARN",
-      check: "push",
-      detail: `${problem} Repair: run git remote get-url --push origin in the repository root to see why.`,
-    };
-  }
-  let url: string;
-  try {
-    url = decodeUtf8Strict(result.stdout, "origin push URL").trim();
-  } catch (error) {
-    const reason = firstLine(
-      error instanceof Error ? error.message : String(error),
-    );
-    return {
-      status: "WARN",
-      check: "push",
-      detail: `origin push URL could not be decoded (${reason}). Repair: check the origin push URL in .git/config.`,
-    };
-  }
+  if (result.exitCode !== 0)
+    return pushGitFailure(result.exitCode, result.stderr);
+  const decoded = decodePushUrl(result.stdout);
+  if (!decoded.ok) return decoded.result;
+  const { url } = decoded;
   if (url === "")
     return {
       status: "ok",

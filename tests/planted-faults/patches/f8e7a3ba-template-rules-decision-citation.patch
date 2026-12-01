@@ -1,0 +1,13 @@
+diff --git a/config/template-rules.mjs b/config/template-rules.mjs
+index 52b5ceea..fff5cc53 100644
+--- a/config/template-rules.mjs
++++ b/config/template-rules.mjs
+@@ -9,7 +9,7 @@ const acceptedDecision = /accepted decisions?\b/i;
+ const decisionId = String.raw`\b[A-Z][A-Z0-9]*-?\d+[a-z]?\b`;
+ const rulingDate = String.raw`\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b`;
+ const decisionCitation = new RegExp(
+-  String.raw`[Aa]ccepted\s+decisions?\s+(?:${decisionId}|\([^)]*?(?:${decisionId}|${rulingDate}|\bquestion\s+\d+\b))`,
++  String.raw`[Aa]ccepted\s+decisions?\s+(?:${decisionId}|\((?:[A-Z][a-z]+,\s*${rulingDate}|[^)]*?(?:${decisionId}|\bquestion\s+\d+\b)))`,
+ );
+ const platformNames =
+   "APFS Biome Bun bun bun-types Darwin ESLint ext4 Fallow git Git GitHub JavaScript launchd libc Linux LogTape macOS Node npm POSIX systemd tsc tsgo TypeScript Ubuntu Unix V8 Windows AbortController AbortSignal ArrayBuffer instanceof Map Proxy queueMicrotask ReadableStream setImmediate setInterval setTimeout structuredClone TextDecoder TextEncoder typeof Uint8Array WeakMap WeakRef".split(

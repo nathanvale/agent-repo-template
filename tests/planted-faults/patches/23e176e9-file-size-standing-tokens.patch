@@ -1,0 +1,14 @@
+diff --git a/scripts/check-file-size.ts b/scripts/check-file-size.ts
+--- a/scripts/check-file-size.ts
++++ b/scripts/check-file-size.ts
+@@ -39,10 +39,6 @@ function readRecordedHit(path: string, record: unknown): RecordedHit {
+       `${recordedHitsFile}: ${JSON.stringify(path)} needs a standing or temporary lifetime and a reason.`,
+     );
+   if (lifetime === "standing") {
+-    if (fields.has("tokens"))
+-      throw new Error(
+-        `${recordedHitsFile}: ${JSON.stringify(path)} is a standing recorded hit and must not carry a "tokens" field. Repair: remove "tokens" from ${JSON.stringify(path)} in ${recordedHitsFile}.`,
+-      );
+     return { lifetime, reason };
+   }
+   if (

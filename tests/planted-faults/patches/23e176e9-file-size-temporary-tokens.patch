@@ -1,0 +1,20 @@
+diff --git a/scripts/check-file-size.ts b/scripts/check-file-size.ts
+--- a/scripts/check-file-size.ts
++++ b/scripts/check-file-size.ts
+@@ -47,12 +47,7 @@ function readRecordedHit(path: string, record: unknown): RecordedHit {
+     return { lifetime, reason };
+   }
+   if (
+-    typeof tokens !== "number" ||
+-    !Number.isSafeInteger(tokens) ||
+-    tokens <= limit
+-  )
+-    throw new Error(
+-      `${recordedHitsFile}: ${JSON.stringify(path)} is a temporary recorded hit and needs a "tokens" field above ${limit}. Repair: add "tokens" with the file's recorded token count to ${recordedHitsFile}.`,
+-    );
+-  return { lifetime, reason, tokens };
++    typeof tokens === "number" && Number.isSafeInteger(tokens) && tokens > limit
++  )
++    return { lifetime, reason, tokens };
++  return { lifetime, reason, tokens: limit + 1 };
+ }

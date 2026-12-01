@@ -266,6 +266,7 @@ const fallowRuns = new Map<string, readonly string[]>([
       "bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline fallow-dead-code-recorded-hits.json --dupes-baseline fallow-duplicates-recorded-hits.json --health-baseline fallow-health-recorded-hits.json",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline fallow-dead-code-recorded-hits.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline fallow-duplicates-recorded-hits.json && node_modules/.bin/fallow health --report-only --format json --quiet --baseline-mode identity --save-baseline fallow-health-recorded-hits.json && biome format --write fallow-dead-code-recorded-hits.json fallow-duplicates-recorded-hits.json fallow-health-recorded-hits.json",
+      'bun run check && ( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "${BASE:-origin/main}" && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}"',
     ],
   ],
   [
@@ -280,7 +281,7 @@ const fallowRuns = new Map<string, readonly string[]>([
     "generated-repository/hosted-check/ci.yml",
     [
       "bun run check",
-      'if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then\n  if [ "${EVENT_NAME:-}" = "push" ]; then\n    echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."\n    exit 0\n  fi\n  echo "::error::Fallow recorded-hits growth check cannot run: base commit \'${BASE:-empty}\' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."\n  exit 1\nfi\nbun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "$BASE"\nbun scripts/check-recorded-health-sizes.ts --base "$BASE"\n',
+      'if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then\n  if [ "${EVENT_NAME:-}" = "push" ]; then\n    bun run check\n    echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."\n    exit 0\n  fi\n  echo "::error::Fallow recorded-hits growth check cannot run: base commit \'${BASE:-empty}\' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."\n  exit 1\nfi\nbun run check:pr\n',
     ],
   ],
 ]);
@@ -443,7 +444,7 @@ test("every recorded list in this repository and in a generated repository has a
 });
 
 const ciBase = 'quality:fallow --base "origin/${{ github.base_ref }}"';
-const growth = '--baseline-base "$BASE"';
+const growth = "--fail-on-baseline-growth";
 const auditScript = "--baseline-mode identity --format json --quiet";
 const dodgedRuns: readonly (readonly [string, string, string])[] = [
   [
@@ -453,7 +454,7 @@ const dodgedRuns: readonly (readonly [string, string, string])[] = [
   ],
   [".github/workflows/ci.yml", ciBase, `${ciBase} --config extra-fallow.json`],
   [
-    "generated-repository/hosted-check/ci.yml",
+    `${generatedSettings}package.json`,
     growth,
     `${growth} --health-baseline extra-exemptions.json`,
   ],

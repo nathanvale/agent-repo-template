@@ -3705,5 +3705,40 @@
     "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
     "title": "hook pathspec globs match staged files without inheriting literal pathspecs$",
     "source": "cc996b6f fix(pin-move): keep literal pathspecs out of hook environments"
+  },
+  {
+    "id": "generated-names-check-hook",
+    "patch": "tests/planted-faults/patches/generated-names-check-hook.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^generated names check refuses",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-file-size-check",
+    "patch": "tests/planted-faults/patches/generated-file-size-check.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^generated check refuses tracked text",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-names-check-recipe",
+    "patch": "tests/planted-faults/patches/generated-names-check-recipe.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^Bootstrap ships the names",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-glossary-context",
+    "patch": "tests/planted-faults/patches/generated-glossary-context.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^generated names check reads staged terms",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "template-upgrade-glossary-owner",
+    "patch": "tests/planted-faults/patches/template-upgrade-glossary-owner.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
+    "title": "^upgrade adds absent starter glossaries",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
   }
 ]

@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { commitIn, git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
@@ -135,6 +137,9 @@ test(
     expect(approved.exit).toBe(0);
 
     const deleted = await runCase("truly delete recorded function", {
+      "GLOSSARY.md":
+        readFileSync(join(repo, "GLOSSARY.md"), "utf8") +
+        "\n**Ready**:\nThe fixture's replacement value after a function is deleted.\n",
       "src/open.ts": "export const openReady = 1;\n",
       "src/cli.ts":
         'import { nest, route } from "./commands.ts";\nimport { total } from "./long.ts";\nimport { mediumTotal } from "./medium.ts";\nimport { openReady } from "./open.ts";\nexport function main(): number {\n  return route(1) + nest(1) + total + mediumTotal + openReady;\n}\nmain();\n',

@@ -56,6 +56,10 @@ Its type in the template is `RecipeCopy`.
 A repository created by Bootstrap.
 _Avoid_: project, host (unqualified), app (for a generated repository)
 
+**PR check**:
+The local run of everything a generated repository's hosted check runs, against a base branch: `bun run check:pr`.
+_Avoid_: hosted-only gate, pre-push check
+
 **Pull request template**:
 The `.github/pull_request_template.md` file shipped in the template and copied into every generated repository by Bootstrap, matching the `pr` skill's template block.
 

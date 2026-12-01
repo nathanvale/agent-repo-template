@@ -81,7 +81,9 @@ test(
       "bun scripts/check-recorded-health-sizes.ts",
     );
     const instructions = await readFile(join(destination, "AGENTS.md"), "utf8");
-    expect(instructions).toContain("Pre-push: bun run check:pr");
+    expect(instructions).toContain(
+      "Before handing back or pushing, run: bun run check:pr",
+    );
     expect(instructions).toContain("bunx changeset add");
     expect(instructions).toContain("--empty");
   },

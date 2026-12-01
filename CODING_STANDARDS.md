@@ -45,7 +45,7 @@ row's guide or gate note cites two distinct witnesses.
 | Rule                                                         | Today       | Gates                                                                                                                                                                                                      | Planned (parked)                           | Guide                                                               |
 | ------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
 | Each test fails for the reason its name gives                | Partial     | [lint `repository/require-to-throw-message`](#test-proof)                                                                                                                                                  | Typed rule ids                             | [Test proof](docs/standards/test-proof.md#refusals-and-bounds)      |
-| Each new refusal or bound has a planted fault                | Partial     | [script `fault-replay`, job `fault-replay`](#planted-faults)                                                                                                                                               | None                                       | [Test proof](docs/standards/test-proof.md#planted-faults)           |
+| Each new refusal or bound has a planted fault                | Partial     | [script `fault-replay`, job `fault-replay`, nightly `fault-replay-nightly`](#planted-faults)                                                                                                               | None                                       | [Test proof](docs/standards/test-proof.md#planted-faults)           |
 | Process proofs use the production entry                      | Review only | None                                                                                                                                                                                                       | None                                       | [Test proof](docs/standards/test-proof.md#production-entry)         |
 | Script functions are tested in-process                       | Partial     | [job `test`, fault `aaedd58-doctor`](#in-process-tests)                                                                                                                                                    | None                                       | [Test proof](docs/standards/test-proof.md#in-process-tests)         |
 | Test processes are bounded and released                      | Review only | None                                                                                                                                                                                                       | Lint `tests-use-bounded-runner`            | [Test proof](docs/standards/test-proof.md#processes)                |
@@ -108,17 +108,14 @@ row's guide or gate note cites two distinct witnesses.
 
 ### Planted faults
 
-- `bun run fault-replay` replays each record in
-  `tests/planted-faults/fault-records.json` in a temporary worktree. The
-  `fault-replay` job in `.github/workflows/ci.yml` runs it on every pull
-  request.
-- Pre-push runs `bun run fault-replay --changed-since <base>` for faults
-  affected by the push. The hosted `fault-replay` check replays every fault record.
-- Fault replay fails on a fault record it cannot judge or place. Review
-  whether the place it chose is the one the fault meant. See
+- Pre-push and `ci.yml`'s `fault-replay` job run
+  `bun run fault-replay --changed-since <base>` (against the merge-base on
+  pull requests). `.github/workflows/fault-replay-nightly.yml` runs
+  `fault-replay-nightly` daily on `main` and on demand to replay every
+  record in `tests/planted-faults/fault-records.json`.
+- Review whether replay placed a fault where meant, a new refusal or bound
+  with no record, or a title matching extra tests. See
   [the gate's coverage](docs/standards/gate-coverage.md#fault-replay).
-- A new refusal or bound with no fault record stays review. So does a fault
-  record whose test title matches more tests than the planted fault reaches.
 - Witnessed: [d72cd9e], [640ba05].
 
 ### Time

@@ -1,0 +1,32 @@
+name: Fault replay nightly
+
+# Every planted fault replayed on main once a night and on demand. Pull
+# requests replay only the faults their own changes can affect; a regression
+# selection missed is caught here.
+on:
+  schedule:
+    # 15:37 UTC: 02:37 in Melbourne during daylight saving (AEDT, UTC+11,
+    # October to April) and 01:37 outside it (AEST, UTC+10). Off the hour,
+    # because GitHub delays or drops scheduled runs at the top of the hour.
+    - cron: "37 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fault-replay-nightly:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KERNEL_REPOSITORY: ${{ github.workspace }}/../agent-cli-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: ./.github/actions/kernel-sibling
+      - run: bun run fault-replay

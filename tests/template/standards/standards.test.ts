@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { faultRecordsFile, root, standards } from "./standards-documents.ts";
 import {
   absent,
@@ -18,6 +20,29 @@ test("every rule row has a guide or a gate note, and names a gate exactly when i
 
 test("every gate a rule row names exists as a script, a lint rule id or a workflow job", async () => {
   expect(await gateProblems(root)).toEqual([]);
+});
+
+test("CODING_STANDARDS.md describes pull-request fault selection and nightly full replay, and its rule table cites both jobs", () => {
+  const text = readFileSync(join(root, standards), "utf8");
+  const ruleLine = text
+    .split("\n")
+    .find((line) =>
+      line.startsWith("| Each new refusal or bound has a planted fault "),
+    );
+  const plantedSection =
+    text.split(/^### /m).find((part) => part.startsWith("Planted faults\n")) ??
+    "";
+  expect(ruleLine).toContain(
+    "[script `fault-replay`, job `fault-replay`, nightly `fault-replay-nightly`](#planted-faults)",
+  );
+  expect(plantedSection).toContain("`bun run fault-replay --changed-since");
+  expect(plantedSection).toContain(
+    ".github/workflows/fault-replay-nightly.yml",
+  );
+  expect(plantedSection).toContain("`fault-replay-nightly`");
+  expect(plantedSection).not.toContain(
+    "The hosted `fault-replay` check replays every fault record.",
+  );
 });
 
 test("a fixture that keeps every rule has no problems", async () => {

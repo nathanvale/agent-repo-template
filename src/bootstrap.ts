@@ -429,11 +429,17 @@ async function bootstrap(options: Generation): Promise<BootstrapResult> {
     if (options.lockfile !== undefined)
       await writeFile(join(staging, "bun.lock"), options.lockfile);
     const surface = await readFile(join(staging, publicSurfaceFile), "utf8");
-    const paths = (
-      await readdir(staging, { recursive: true, withFileTypes: true })
-    )
+    const entries = await readdir(staging, {
+      recursive: true,
+      withFileTypes: true,
+    });
+    const links = entries
+      .filter((entry) => entry.isSymbolicLink())
+      .map((entry) => relative(staging, join(entry.parentPath, entry.name)));
+    const paths = entries
       .filter((entry) => entry.isFile() || entry.isSymbolicLink())
       .map((entry) => relative(staging, join(entry.parentPath, entry.name)))
+      .filter((path) => !links.some((link) => path.startsWith(`${link}/`)))
       .sort();
     const templatePaths = JSON.stringify(
       { templatePaths: paths },

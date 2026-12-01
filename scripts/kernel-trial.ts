@@ -1,12 +1,7 @@
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, join, relative } from "node:path";
+import { basename, delimiter, dirname, join } from "node:path";
+import { publicSurfaceFile, readPublicSurface } from "./public-surface.ts";
 import { startChild, withoutRepositoryLocation } from "./process-runner.ts";
 import { testRunFolderVariable } from "./test-run.ts";
 import { bootstrapWithKernel } from "../src/bootstrap.ts";
@@ -249,9 +244,9 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
     );
   const lockfile = new Uint8Array(readFileSync(made));
   const second = await render("second", lockfile);
-  const paths = readdirSync(second, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() || entry.isSymbolicLink())
-    .map((entry) => relative(second, join(entry.parentPath, entry.name)));
+  const paths =
+    readPublicSurface(readFileSync(join(second, publicSurfaceFile), "utf8"))
+      .templatePaths ?? [];
   await trialStep(
     second,
     "git init",

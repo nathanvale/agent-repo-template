@@ -1,0 +1,6 @@
+diff --git a/src/template-upgrade-source-packet.ts b/src/template-upgrade-source-packet.ts
+--- a/src/template-upgrade-source-packet.ts
++++ b/src/template-upgrade-source-packet.ts
+@@ -1,1 +1,1 @@
+-  if (relativePath !== "README.md") return false;
++  if (relativePath === "README.md") return false;

@@ -1,0 +1,6 @@
+diff --git a/src/bootstrap-arguments.ts b/src/bootstrap-arguments.ts
+--- a/src/bootstrap-arguments.ts
++++ b/src/bootstrap-arguments.ts
+@@ -1,1 +1,1 @@
+-        return `~/${homePath}`;
++        return sourcePacket;

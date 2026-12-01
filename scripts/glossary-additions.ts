@@ -221,11 +221,20 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
   const byDeclaration = indexDeclarationsByKey(
     publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
   );
-  return (entry) => {
+  return (entry, before) => {
     if (
       entry.declaration === undefined ||
       entry.path === undefined ||
       entry.word === undefined
+    )
+      return false;
+    if (
+      [...before.values()].some(
+        (earlier) =>
+          earlier.declaration === undefined &&
+          earlier.path === entry.path &&
+          earlier.word === entry.word,
+      )
     )
       return false;
     const names = byDeclaration.get(`${entry.path}\0${entry.declaration}`);

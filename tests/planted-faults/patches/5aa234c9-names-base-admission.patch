@@ -1,0 +1,16 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -237,11 +237,7 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
+       )
+     )
+       return false;
+-    const names = byDeclaration.get(`${entry.path}\0${entry.declaration}`);
+-    return (
+-      names !== undefined &&
+-      names.some((name) => nameUsesWord(name, entry.word ?? ""))
+-    );
++    return true;
+   };
+ }
+ 

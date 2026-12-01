@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   ROOT,
@@ -54,6 +54,7 @@ for (const form of ["absolute home", "home-relative", "outside home", "URL"]) {
       }
       if (form === "absolute home" || form === "home-relative") {
         for (const path of await listFiles(destination)) {
+          if (!(await stat(join(destination, path))).isFile()) continue;
           expect({
             path,
             containsHome: (await readFile(join(destination, path))).includes(

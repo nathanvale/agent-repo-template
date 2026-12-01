@@ -53,6 +53,10 @@ for (const form of ["absolute home", "home-relative"]) {
           ]),
         ),
       );
+      const ownerReadme = `${readFileSync(join(repo, "README.md"), "utf8")}\nRepository-owned instructions.\n`;
+      commitIn(repo, "keep repository README instructions", {
+        "README.md": ownerReadme,
+      });
       const stdout = captureStream(process.stdout);
       const stderr = captureStream(process.stderr);
       const result = await invokeTemplateUpgradeMain(
@@ -79,6 +83,9 @@ for (const form of ["absolute home", "home-relative"]) {
         expect(text).not.toContain(home);
         expect(text).not.toContain("<<<<<<<");
       }
+      expect(gitOutput(repo, "show", `${branch}:README.md`)).toBe(
+        ownerReadme.replaceAll(packet, "~/packets/x.md"),
+      );
     },
     processWatchdog(4),
   );

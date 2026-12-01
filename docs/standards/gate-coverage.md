@@ -14,7 +14,7 @@ gates belong to its standards, not to the glossary.
   5,000 tokens. The template's `bun run check` and the hosted `check` job
   scan the working tree. Pre-commit checks the changed files in the active
   Git index using their staged bytes.
-- Declare this template-only gate in Fallow's `supportEntry`. This is the
+- Declare the template's gate in Fallow's `supportEntry`. This is the
   local exception to the shared `entry` rule for the file-size gate. The
   normal Fallow audit includes the gate, and the tokenizer stays in
   `devDependencies`. See [Fallow entry settings](https://fallow.tools/docs/configuration/overview/#supportentry).
@@ -28,6 +28,11 @@ gates belong to its standards, not to the glossary.
   The working tree scan checks every temporary record. Pre-commit checks
   temporary records for changed paths, including removals and renames. It
   reads the recorded hits from the active Git index.
+
+Generated repositories receive the same file-size script through the recipe,
+with an empty recorded-hits file and the same tokenizer pin. Their `check`
+and pre-commit hook run it. Create a Git index before running the tracked-file
+scan.
 
 ## Refusal lint
 
@@ -272,6 +277,16 @@ file extensions in those directories.
 
 ## Names check
 
+Generated repositories receive the same names-check scripts through the recipe.
+Their hook checks staged names, including the initial commit. The PR check
+compares names against its base. Starter declaration data identifies the
+scaffold's initial export; a test compares that data with the copied source.
+The public-surface data lists exact template paths so an upgrade can install
+tooling without adding those names to the owner's glossary. Local glossary-map
+links supply context terms. Existing owner glossaries stay untouched on upgrade.
+Witnessed: [d53008db] (the hook skipped unknown names before the initial commit).
+
+
 - `tests/template/names-check/names.test.ts`, with its shrinking
   `tests/template/names-check/recorded-hits.json`, checks every tracked file and
   folder name against `GLOSSARY.md`. Pre-commit runs the same names check on
@@ -321,3 +336,5 @@ file extensions in those directories.
 [50dbf8e]: https://github.com/nathanvale/bun-typescript-template/commit/50dbf8ea8f54524939c2a76d992fa9c7ded90c02
 [90ef4a0]: https://github.com/nathanvale/bun-typescript-template/commit/90ef4a0963b1909615f144a78f1946c661c38a89
 [44762a3]: https://github.com/nathanvale/bun-typescript-template/commit/44762a309b311944da6f0f9038a26e769b1e7cbb
+
+[d53008db]: https://github.com/nathanvale/bun-typescript-template/commit/d53008db4b338b7a58c835eb1db34cd3340cc374

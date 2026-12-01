@@ -1,0 +1,12 @@
+diff --git a/src/pin-refusals.ts b/src/pin-refusals.ts
+index ea8e1666..2b78a453 100644
+--- a/src/pin-refusals.ts
++++ b/src/pin-refusals.ts
+@@ -97,7 +97,6 @@ const movePreWriteRefusalCauses = [
+   "DOMAIN_PIN_TRIAL_FAILED",
+   "DOMAIN_PIN_TRIAL_STOPPED",
+   "DOMAIN_PIN_REPOSITORY_DIRTY",
+-  "DOMAIN_PIN_REPOSITORY_INDEX_FLAGS",
+   "DOMAIN_PIN_REPOSITORY_BRANCH_EXISTS",
+   "DOMAIN_PIN_REPOSITORY_PIN_UNCHANGED",
+ ] as const;

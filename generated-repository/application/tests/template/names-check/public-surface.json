@@ -2,5 +2,12 @@
   "exports": ["src/**/*.ts"],
   "consumedExports": [],
   "importers": [],
-  "templateDeclarations": ["src/commands.ts#commands"]
+  "templateDeclarations": ["src/commands.ts#commands"],
+  "recordedLists": [
+    "tests/template/names-check/recorded-hits.json",
+    "tests/template/names-check/recorded-unused-terms.json",
+    "names-plain-words.json",
+    "scripts/file-size-recorded-hits.json",
+    "eslint-suppressions.json"
+  ]
 }

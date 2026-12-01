@@ -40,6 +40,9 @@ export function readPublicSurface(text: string): PublicSurface {
     ...(fields.has("templateDeclarations")
       ? { templateDeclarations: patterns("templateDeclarations") }
       : {}),
+    ...(fields.has("recordedLists")
+      ? { recordedLists: patterns("recordedLists") }
+      : {}),
     ...(fields.has("templatePaths")
       ? { templatePaths: patterns("templatePaths") }
       : {}),

@@ -1,4 +1,10 @@
-import { repositoryNamePaths } from "./public-surface.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  publicSurfaceFile,
+  readPublicSurface,
+  repositoryNamePaths,
+} from "./public-surface.ts";
 import {
   gitInNamesCheck,
   mergeBaseOf,
@@ -323,12 +329,18 @@ export function recordedAdditionProblems(
   currentText: (path: string) => string | undefined,
 ): string[] {
   const base = mergeBaseOf(root, revision);
-  return recordedLists.flatMap((recorded) =>
-    widenings(
-      recorded,
-      baseText(root, base, recorded),
-      currentText(recorded.file),
-      revision,
-    ),
-  );
+  const policy = join(root, publicSurfaceFile);
+  const selected = existsSync(policy)
+    ? readPublicSurface(readFileSync(policy, "utf8")).recordedLists
+    : undefined;
+  return recordedLists
+    .filter(({ file }) => selected === undefined || selected.includes(file))
+    .flatMap((recorded) =>
+      widenings(
+        recorded,
+        baseText(root, base, recorded),
+        currentText(recorded.file),
+        revision,
+      ),
+    );
 }

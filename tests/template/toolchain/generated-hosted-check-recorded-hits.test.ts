@@ -290,7 +290,7 @@ test(
     });
 
     const result = await runHostedGrowthStep(repo, baseWithRecordedHit);
-    expect(result.exit).toBe(0);
+    expect(result.exit, result.stdout + result.stderr).toBe(0);
   },
   processWatchdog(4),
 );
@@ -311,7 +311,7 @@ test(
     );
 
     const result = await runHostedGrowthStep(repo, baseSha);
-    expect(result.exit).toBe(0);
+    expect(result.exit, result.stdout + result.stderr).toBe(0);
   },
   processWatchdog(3),
 );

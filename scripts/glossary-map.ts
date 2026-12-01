@@ -10,7 +10,14 @@ export function repositoryGlossaryText(
   textOf: (path: string) => string | undefined,
 ): string {
   const glossary = textOf("GLOSSARY.md") ?? "";
-  const map = textOf(mapFile);
+  const optionalText = (path: string): string | undefined => {
+    try {
+      return textOf(path);
+    } catch {
+      return undefined;
+    }
+  };
+  const map = optionalText(mapFile);
   if (map === undefined) return glossary;
   const paths = new Set(localLinks(map).map(({ path }) => path));
   return [
@@ -27,7 +34,7 @@ export function repositoryGlossaryText(
         );
       })
       .map((path) => {
-        const text = textOf(path);
+        const text = optionalText(path);
         if (text === undefined)
           throw new Error(
             `${mapFile} points to missing glossary ${path}. Repair: restore the glossary or correct its link.`,

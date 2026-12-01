@@ -1,3 +1,4 @@
+import { repositoryNamePaths } from "./public-surface.ts";
 import {
   gitInNamesCheck,
   mergeBaseOf,
@@ -298,7 +299,13 @@ function baseText(
   base: string,
   { file, movable }: RecordedList,
 ): string | undefined {
-  if (movable === true) return textAt(root, base, file);
+  if (movable === true)
+    return textAt(
+      root,
+      base,
+      file,
+      repositoryNamePaths(root, false, [file]).length === 0,
+    );
   const listed = gitInNamesCheck(root, ["ls-tree", base, "--", file]);
   if (listed.exitCode === 0 && listed.stdout.toString() === "")
     return undefined;

@@ -209,6 +209,20 @@ async function revisionDeclarations(
   root: string,
   revision: string,
 ): Promise<PublicDeclaration[]> {
+  if (!hasCommit(root, revision)) {
+    if (
+      !stagedFileExists(root, publicSurfaceFile) &&
+      !existsSync(join(root, publicSurfaceFile))
+    )
+      return [];
+    const text = stagedFileExists(root, publicSurfaceFile)
+      ? stagedText(root, publicSurfaceFile)
+      : readFileSync(join(root, publicSurfaceFile), "utf8");
+    return (readPublicSurface(text).templateDeclarations ?? []).map((entry) => {
+      const [path = "", name = ""] = entry.split("#");
+      return { path, name, declaration: name, line: 0 };
+    });
+  }
   const hasSurface = committedFileExists(root, revision, publicSurfaceFile);
   if (!hasSurface && !existsSync(join(root, publicSurfaceFile))) return [];
   const surface = readPublicSurface(

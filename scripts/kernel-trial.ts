@@ -1,6 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, join } from "node:path";
+import { basename, delimiter, dirname, join, relative } from "node:path";
 import { startChild, withoutRepositoryLocation } from "./process-runner.ts";
 import { testRunFolderVariable } from "./test-run.ts";
 import { bootstrapWithKernel } from "../src/bootstrap.ts";
@@ -174,6 +180,7 @@ export async function trialStep(
   args: readonly string[],
   limitMilliseconds: number,
   active: TrialActive = {},
+  executable = process.execPath,
 ): Promise<void> {
   if (active.stoppedBy !== undefined)
     throw new TrialRefusal(
@@ -192,7 +199,7 @@ export async function trialStep(
         );
   const runTemp = ownedTemp ?? existingRunFolder ?? tmpdir();
   try {
-    const child = startChild([process.execPath, ...args], {
+    const child = startChild([executable, ...args], {
       cwd: folder,
       env: stepEnv(runTemp),
       limitMilliseconds,
@@ -242,6 +249,25 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
     );
   const lockfile = new Uint8Array(readFileSync(made));
   const second = await render("second", lockfile);
+  const paths = readdirSync(second, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() || entry.isSymbolicLink())
+    .map((entry) => relative(second, join(entry.parentPath, entry.name)));
+  await trialStep(
+    second,
+    "git init",
+    ["init", "--quiet"],
+    4_000,
+    active,
+    "git",
+  );
+  await trialStep(
+    second,
+    "git add",
+    ["add", "--", ...paths],
+    4_000,
+    active,
+    "git",
+  );
   await trialStep(
     second,
     "frozen install",

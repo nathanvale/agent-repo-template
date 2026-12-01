@@ -1,3 +1,4 @@
+import { REPOSITORY_CHECK_FILES } from "../../src/recipe.ts";
 import { cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { kernelPinFile } from "../../src/kernel-pin.ts";
@@ -13,7 +14,7 @@ import { spawnBounded } from "./process.ts";
 
 const copied = [
   "src",
-  "scripts/process-runner.ts",
+  ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
   "scripts/kernel-trial.ts",
   "scripts/kernel-trial-command.ts",
   "scripts/pin-move-report.ts",

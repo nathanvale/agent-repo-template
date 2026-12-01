@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import { readKernelPin } from "../../../src/kernel-pin.ts";
 import {
+  REPOSITORY_CHECK_FILES,
   copiesOf,
   KERNEL_RECIPE,
   TEMPLATE_JSON_FILE,
@@ -41,6 +42,16 @@ const ownFiles = [
   ".claude/skills/agent-cli-kernel",
   ".claude/skills/verify-cli",
   ".fallowrc.json",
+  ".githooks/pre-commit",
+  "GLOSSARY.md",
+  "GLOSSARY-MAP.md",
+  "CODING_STANDARDS.md",
+  "names-plain-words.json",
+  "scripts/file-size-recorded-hits.json",
+  "tests/template/names-check/public-surface.json",
+  "tests/template/names-check/recorded-hits.json",
+  "tests/template/names-check/recorded-unused-terms.json",
+  ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
   ".github/ISSUE_TEMPLATE/issue.md",
   ".github/pull_request_template.md",
   ".github/workflows/ci.yml",
@@ -79,7 +90,7 @@ const ownFiles = [
   "tests/support/test-run-folder.ts",
   "tsconfig.base.json",
   "tsconfig.json",
-];
+].sort();
 
 function sourceOf(path: string): string {
   return readFileSync(join(ROOT, path), "utf8");
@@ -250,7 +261,7 @@ describe("the kernel row", () => {
       recordedHits,
     }).toEqual({
       check:
-        "bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
+        "bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
       qualityFallow:
         "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline fallow-dead-code-recorded-hits.json --dupes-baseline fallow-duplicates-recorded-hits.json --health-baseline fallow-health-recorded-hits.json",
       recordHits:

@@ -37,6 +37,9 @@ export function readPublicSurface(text: string): PublicSurface {
     exports: patterns("exports"),
     consumedExports: patterns("consumedExports"),
     importers: patterns("importers"),
+    ...(fields.has("templateDeclarations")
+      ? { templateDeclarations: patterns("templateDeclarations") }
+      : {}),
     ...(fields.has("templatePaths")
       ? { templatePaths: patterns("templatePaths") }
       : {}),
@@ -126,16 +129,7 @@ export async function publicNameProblems(
     staged ? stagedText(root, path) : readFileSync(join(root, path), "utf8");
   return declarationProblems(
     declarations,
-    readGlossary(
-      repositoryGlossaryText(root, (path) => {
-        if (path === "GLOSSARY.md") return textOf(path);
-        try {
-          return textOf(path);
-        } catch {
-          return undefined;
-        }
-      }),
-    ),
+    readGlossary(repositoryGlossaryText(root, textOf)),
     readRecordedHits(textOf(recordedHitsFile)),
     stale,
   );

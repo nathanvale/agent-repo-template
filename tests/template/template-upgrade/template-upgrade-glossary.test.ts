@@ -22,7 +22,7 @@ const folder = ownedFolders();
 const captureStream = streamWrites();
 
 test.each([true, false])(
-  "upgrade adds absent starter glossaries and preserves present owner glossaries: %s",
+  "upgrade adds absent starter glossaries and preserves present owner glossaries: %p",
   async (present) => {
     const oldTree = folder("glossary-old-");
     const newTree = folder("glossary-new-");
@@ -44,7 +44,7 @@ test.each([true, false])(
 );
 
 test.each([true, false])(
-  "upgrade apply checks a repository with pre-existing names and keeps its glossary: %s",
+  "upgrade apply checks a repository with pre-existing names and keeps its glossary: %p",
   async (present) => {
     const { templateClone, baseCommit: targetCommit } =
       cloneTemplateAtHead(folder);

@@ -1,3 +1,5 @@
+import { publicDeclarations } from "../../../scripts/public-declarations.ts";
+import { readPublicSurface } from "../../../scripts/public-surface.ts";
 import { expect, test } from "bun:test";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,7 +18,7 @@ import { processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
-async function bootstrapRepository(): Promise<string> {
+async function bootstrapRepository(committed = true): Promise<string> {
   const destination = join(temporaryRoot(), "repo");
   requireSuccess(
     await invoke(
@@ -40,7 +42,7 @@ async function bootstrapRepository(): Promise<string> {
     .split("\0")
     .filter(Boolean);
   git(destination, "add", "--", ...paths);
-  git(destination, "commit", "--quiet", "-m", "base");
+  if (committed) git(destination, "commit", "--quiet", "-m", "base");
   git(destination, "config", "core.hooksPath", ".githooks");
   return destination;
 }
@@ -70,6 +72,25 @@ test(
         await readFile(join(ROOT, "scripts", file), "utf8"),
       );
     }
+    const surface = readPublicSurface(
+      await readFile(
+        join(destination, "tests/template/names-check/public-surface.json"),
+        "utf8",
+      ),
+    );
+    const texts = new Map(
+      await Promise.all(
+        ["src/cli.ts", "src/commands.ts"].map(
+          async (path) =>
+            [path, await readFile(join(destination, path), "utf8")] as const,
+        ),
+      ),
+    );
+    expect(surface.templateDeclarations).toEqual(
+      publicDeclarations(destination, texts, surface).map(
+        ({ path, declaration }) => `${path}#${declaration}`,
+      ),
+    );
     const scripts = parsePackage(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
@@ -211,6 +232,43 @@ test(
     requireSuccess(
       await runIn(destination, ["run", "check:names", "--staged"], gitEnv),
       "staged mapped glossary admits word",
+    );
+  },
+  processWatchdog(2),
+);
+
+test.each(["file", "symbol"])(
+  "the initial commit refuses an unknown %s and admits its glossary term",
+  async (kind) => {
+    const destination = await bootstrapRepository(false);
+    const file = kind === "file" ? "src/zorb.ts" : "src/commands.ts";
+    const original =
+      kind === "file" ? "" : await readFile(join(destination, file), "utf8");
+    await writeFile(
+      join(destination, file),
+      `${original}\nexport const zorb = 1;\n`,
+    );
+    git(destination, "add", "--", file);
+    const refused = await runCommand(
+      destination,
+      ["git", "commit", "-m", "test: first commit"],
+      { ...process.env, ...gitEnv },
+    );
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain("zorb");
+    const glossary = await readFile(join(destination, "GLOSSARY.md"), "utf8");
+    await writeFile(
+      join(destination, "GLOSSARY.md"),
+      `${glossary}\n**Zorb**:\nThis repository's word.\n`,
+    );
+    git(destination, "add", "--", "GLOSSARY.md");
+    requireSuccess(
+      await runCommand(
+        destination,
+        ["git", "commit", "-m", "test: first glossary word"],
+        { ...process.env, ...gitEnv },
+      ),
+      "initial glossary term passes",
     );
   },
   processWatchdog(2),

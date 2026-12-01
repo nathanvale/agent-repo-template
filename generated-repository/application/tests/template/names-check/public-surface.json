@@ -1,5 +1,6 @@
 {
   "exports": ["src/**/*.ts"],
   "consumedExports": [],
-  "importers": []
+  "importers": [],
+  "templateDeclarations": ["src/commands.ts#commands"]
 }

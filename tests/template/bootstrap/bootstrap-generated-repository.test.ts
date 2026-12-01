@@ -1,3 +1,4 @@
+import { stageGeneratedRepository } from "../../support/bootstrap-cli-fixture.ts";
 import { expect, test } from "bun:test";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -595,6 +596,7 @@ test(
       ),
       "generate gate specimen",
     );
+    stageGeneratedRepository(destination);
     requireSuccess(
       await runIn(destination, ["install", "--frozen-lockfile"], {}),
       "install gate specimen",

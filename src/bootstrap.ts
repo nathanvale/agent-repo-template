@@ -425,11 +425,14 @@ async function bootstrap(options: Generation): Promise<BootstrapResult> {
       kernelPin: options.kernelPin,
       kernelCommit: options.kernelCommit,
     });
+    await linkSkills(staging);
+    if (options.lockfile !== undefined)
+      await writeFile(join(staging, "bun.lock"), options.lockfile);
     const surface = await readFile(join(staging, publicSurfaceFile), "utf8");
     const paths = (
       await readdir(staging, { recursive: true, withFileTypes: true })
     )
-      .filter((entry) => entry.isFile())
+      .filter((entry) => entry.isFile() || entry.isSymbolicLink())
       .map((entry) => relative(staging, join(entry.parentPath, entry.name)))
       .sort();
     const templatePaths = JSON.stringify(
@@ -441,9 +444,6 @@ async function bootstrap(options: Generation): Promise<BootstrapResult> {
       join(staging, publicSurfaceFile),
       `${surface.trimEnd().slice(0, -1).trimEnd()},${templatePaths}}\n`,
     );
-    await linkSkills(staging);
-    if (options.lockfile !== undefined)
-      await writeFile(join(staging, "bun.lock"), options.lockfile);
     await installStaging(staging, options.destination, destinationState);
     return {
       destination: options.destination,

@@ -411,7 +411,12 @@ export function mergeBaseOf(root: string, revision: string): string {
   return found.stdout.toString().trim();
 }
 
-export function textAt(root: string, revision: string, path: string): string {
+export function textAt(
+  root: string,
+  revision: string,
+  path: string,
+  absent = false,
+): string | undefined {
   let shown = git(root, ["show", `${revision}:${path}`]);
   if (shown.exitCode !== 0) {
     const tree = new Set(
@@ -431,6 +436,7 @@ export function textAt(root: string, revision: string, path: string): string {
           !lists.includes(path) ||
           lists.every((list) => tree.has(join(dirname(file), basename(list)))),
       );
+    if (earlier.length === 0 && absent) return undefined;
     if (earlier.length === 1)
       shown = git(root, ["show", `${revision}:${earlier[0]}`]);
   }

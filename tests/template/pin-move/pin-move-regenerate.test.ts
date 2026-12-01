@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
+  commitPinMoveBranch,
   failedAttempt,
   parseGitChanges,
   RepositoryPinRefusal,
@@ -96,6 +97,78 @@ function cleanStatus(repo: string): string {
 }
 
 describe("pin-move --repository with a regenerate step", () => {
+  test("hook pathspec globs match staged files without inheriting literal pathspecs", async () => {
+    const repo = await fixture.installedRepository("pin-move-hook-pathspec-");
+    commitIn(repo, "record starting lockfile", {
+      "bun.lock": readFileSync(join(repo, "bun.lock"), "utf8"),
+    });
+    const record = join(fixture.folder("pin-move-hook-record-"), "hook.txt");
+    const hook = join(repo, ".git", "hooks", "pre-commit");
+    writeFileSync(
+      hook,
+      `#!/bin/sh\nset -eu\n{\n  printf '%s\\n' "\${GIT_LITERAL_PATHSPECS-unset}"\n  git diff --cached --name-only -- '*.json'\n} > '${record}'\n`,
+    );
+    chmodSync(hook, 0o755);
+    const run = await moveTo(repo);
+    expect({ exit: run.exit, stderr: run.stderr }).toEqual({
+      exit: 0,
+      stderr: "",
+    });
+    expect(readFileSync(record, "utf8")).toBe("unset\npackage.json\n");
+  }, 240_000);
+
+  test.each(["success", "failed"])(
+    "in process: %s attempt commits only the exact glob-character path",
+    async (outcome) => {
+      const repo = fixture.freshRepository("pin-move-glob-path-");
+      commitIn(repo, "add literal and matching paths", {
+        "generated*.txt": "before\n",
+        "generated-other.txt": "before\n",
+      });
+      const branch = "pin-move/1234567";
+      git(repo, "checkout", "--quiet", "-b", branch);
+      writeFileSync(join(repo, "generated*.txt"), "literal\n");
+      writeFileSync(join(repo, "generated-other.txt"), "unrelated\n");
+      git(repo, "add", "--", "generated-other.txt");
+      if (outcome === "success") {
+        commitPinMoveBranch(repo, trialBase, "1".repeat(40), [
+          "generated*.txt",
+        ]);
+      } else {
+        await failedAttempt(
+          {
+            repository: repo,
+            startingRef: "main",
+            branch,
+            subject: "chore(kernel): failed Pin move",
+            edited: ["generated*.txt"],
+            kernelPackage: "agent-cli-kernel",
+            startingPin: trialBase,
+            regenerate: false,
+            active: {},
+          },
+          new RepositoryPinRefusal(
+            "repository_check_failed",
+            "check failed.",
+            "Fix the check command.",
+          ),
+          false,
+        );
+      }
+      const [committed = ""] = pinMoveBranches(repo);
+      expect(
+        gitOutput(repo, "show", "--name-only", "--format=", committed),
+      ).toBe("generated*.txt\n");
+      expect(git(repo, "show", `${committed}:generated*.txt`)).toBe("literal");
+      expect(git(repo, "show", `${committed}:generated-other.txt`)).toBe(
+        "before",
+      );
+      expect(git(repo, "diff", "--cached", "--name-only")).toBe(
+        "generated-other.txt",
+      );
+    },
+  );
+
   test("commits what the regenerate step changed with the Pin change, and a second regenerate or pin-move changes nothing", async () => {
     const repo = await fixture.installedRepository("pin-move-regenerate-");
     await commitRegenerateStep(repo);

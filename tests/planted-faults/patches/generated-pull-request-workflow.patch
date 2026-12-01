@@ -1,0 +1,9 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -34,4 +34,4 @@
+             echo "::error::Fallow recorded-hits growth check cannot run: base commit '${BASE:-empty}' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."
+             exit 1
+           fi
+-          bun run check:pr
++          bun run check

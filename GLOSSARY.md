@@ -57,6 +57,10 @@ Its type in the template is `RecipeCopy`.
 A repository created by Bootstrap.
 _Avoid_: project, host (unqualified), app (for a generated repository)
 
+**PR check**:
+The local run of everything a generated repository's hosted check runs, against a base branch: `bun run check:pr`.
+_Avoid_: hosted-only gate, pre-push check
+
 **Pull request template**:
 The `.github/pull_request_template.md` file shipped in the template and copied into every generated repository by Bootstrap, matching the `pr` skill's template block.
 
@@ -248,6 +252,11 @@ other plain `bun test`.
 **Needs-loopback gate**:
 A test gate that skips a test needing a loopback connection inside a sandbox
 that refuses one, and fails the run under `CI=true`.
+
+**Pull request check**:
+The generated repository's pre-push check command. It runs the hosted check's
+gates against the pull request base, including the changeset and recorded-hits
+growth gates. Its package script is `check:pr`.
 
 ### Shared tool words
 

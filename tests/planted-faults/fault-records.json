@@ -3693,6 +3693,27 @@
     "source": "deac02cc fix(pin): classify index flags as a pre-write refusal"
   },
   {
+    "id": "generated-pull-request-workflow",
+    "patch": "tests/planted-faults/patches/generated-pull-request-workflow.patch",
+    "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
+    "title": "^the generated hosted check delegates to the pre-push script and AGENTS names it$",
+    "source": "f33272b5 fix(template): share generated pre-push gates for #215"
+  },
+  {
+    "id": "generated-pull-request-changesets",
+    "patch": "tests/planted-faults/patches/generated-pull-request-changesets.patch",
+    "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
+    "title": "^a bootstrapped pre-push check refuses a missing changeset while check passes$",
+    "source": "f33272b5 fix(template): share generated pre-push gates for #215"
+  },
+  {
+    "id": "generated-gated-paths-repair",
+    "patch": "tests/planted-faults/patches/generated-gated-paths-repair.patch",
+    "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
+    "title": "^a never-pushed repository refuses both changeset entries with a push-first repair and admits an explicit base$",
+    "source": "f33272b5 fix(template): share generated pre-push gates for #215"
+  },
+  {
     "id": "566d5d51-bootstrap-arguments",
     "patch": "tests/planted-faults/patches/566d5d51-bootstrap-arguments.patch",
     "testFile": "tests/template/bootstrap/bootstrap-source-packet.test.ts",

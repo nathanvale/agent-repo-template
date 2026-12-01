@@ -98,7 +98,7 @@ function simpleModuleSource(name: string): string {
 
 function stepEnvironment(
   base: string | undefined,
-  eventName = "pull_request",
+  eventName = "push",
 ): Record<string, string | undefined> {
   const baseEnv = inherited();
   const bunBin = dirname(process.execPath);
@@ -137,6 +137,10 @@ function createFixtureRepository(options: {
       ...shippedPackage,
       name: "demo-app",
       dependencies: {},
+      scripts: {
+        ...shippedPackage.scripts,
+        check: "bun run --silent quality:fallow",
+      },
     },
     null,
     2,
@@ -206,7 +210,7 @@ function readRecordedHitsFiles(repo: string): Record<string, string> {
 function runHostedGrowthStep(
   repo: string,
   base: string | undefined,
-  eventName = "pull_request",
+  eventName = "push",
 ): Promise<{ stdout: string; stderr: string; exit: number }> {
   const stepRun = readRecordedHitsGrowthStepRun();
   return spawnBounded(["bash", "-e", "-c", stepRun], {
@@ -320,8 +324,9 @@ test(
       complexInBase: false,
     });
 
+    await recordHits(repo);
     const fortyZeros = await runHostedGrowthStep(repo, "0".repeat(40), "push");
-    expect(fortyZeros.exit).toBe(0);
+    expect(fortyZeros).toMatchObject({ exit: 0 });
     expect(fortyZeros.stdout.toLowerCase()).toContain("skip");
 
     const emptyBase = await runHostedGrowthStep(repo, "", "push");

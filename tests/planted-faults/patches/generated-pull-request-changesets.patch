@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/package.json b/generated-repository/settings/package.json
+--- a/generated-repository/settings/package.json
++++ b/generated-repository/settings/package.json
+@@ -19,7 +19,7 @@
+     "lint": "eslint . --max-warnings 0",
+     "format:check": "biome format .",
+     "format": "biome format --write .",
+-    "check:pr": "bun run check && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\""
++    "check:pr": "bun run check && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\""
+   },
+   "dependencies": {
+     "agent-cli-kernel": "__KERNEL_PIN__"

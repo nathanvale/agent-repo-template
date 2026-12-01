@@ -84,6 +84,40 @@ function requireCleanWorkTree(repository: string): void {
     );
 }
 
+function requireWritableIndexPaths(
+  repository: string,
+  edits: readonly PinMoveFile[],
+): void {
+  const paths = new Set(edits.map((edit) => edit.path));
+  if (existsSync(join(repository, "bun.lock"))) paths.add("bun.lock");
+  const entries = requireRepositoryGit(
+    repository,
+    ["ls-files", "-v", "-z", "--", ...paths],
+    "Resolve why git ls-files failed, then run bun run pin:move again.",
+  );
+  const flagged: string[] = [];
+  const repairs: string[] = [];
+  for (const entry of entries.split("\0")) {
+    const tag = entry.slice(0, 1);
+    const path = entry.slice(2);
+    if (!paths.has(path)) continue;
+    const flags = [
+      ...(/^[a-z]$/.test(tag) ? ["assume-unchanged"] : []),
+      ...(tag.toUpperCase() === "S" ? ["skip-worktree"] : []),
+    ];
+    if (flags.length === 0) continue;
+    flagged.push(`${path} (${flags.join(", ")})`);
+    for (const flag of flags)
+      repairs.push(`git update-index --no-${flag} ${path}`);
+  }
+  if (flagged.length !== 0)
+    throw new RepositoryPinRefusal(
+      "repository_index_flags",
+      `Pin move cannot write paths with index flags: ${flagged.join("; ")}.`,
+      `Run ${repairs.join("; ")} in ${repository}, keep or commit the local edit so git status is clean, then run bun run pin:move again.`,
+    );
+}
+
 function requireGitWorkTreeRoot(
   repository: string,
   invalid: (why: string) => RepositoryPinRefusal,
@@ -609,6 +643,7 @@ export async function moveRepositoryPin(
       pin,
       current,
     );
+    requireWritableIndexPaths(repository, edits);
     requireBranchAbsent(repository, kernel.commit);
     return {
       apply: () => {

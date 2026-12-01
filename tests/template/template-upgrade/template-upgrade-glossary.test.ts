@@ -1,4 +1,8 @@
-import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import {
+  ROOT,
+  runIn,
+  requireSuccess,
+} from "../../support/bootstrap-cli-fixture.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
@@ -60,6 +64,7 @@ test.each([true, false])(
         '\nimport { zorb } from "./zorb.ts";\nvoid zorb;\n',
       ...(present ? { "GLOSSARY.md": owner, "GLOSSARY-MAP.md": map } : {}),
     });
+    const repositoryHead = git(repository, "rev-parse", "HEAD");
     const env = {
       ...templateUpgradeEnv(),
       BUN_INSTALL_CACHE_DIR: folder("glossary-install-"),
@@ -74,8 +79,12 @@ test.each([true, false])(
     );
     if (applied.exitCode !== 0)
       throw new Error(
-        (JSON.parse(applied.stdout) as { checkCommandOutput?: string })
-          .checkCommandOutput ?? applied.stdout,
+        (
+          JSON.parse(applied.stdout || applied.stderr) as {
+            checkCommandOutput?: string;
+          }
+        ).checkCommandOutput ??
+          (applied.stdout || applied.stderr),
       );
     expect({
       exit: applied.exitCode,
@@ -83,6 +92,15 @@ test.each([true, false])(
       error: applied.stderr,
     }).toMatchObject({ exit: 0 });
     const result = JSON.parse(applied.stdout) as { branch: string };
+    git(repository, "checkout", "--quiet", result.branch);
+    requireSuccess(
+      await runIn(
+        repository,
+        ["run", "check:names", "--against", repositoryHead],
+        env,
+      ),
+      "upgrade names check admits existing names",
+    );
     expect(gitOutput(repository, "show", `${result.branch}:GLOSSARY.md`)).toBe(
       present
         ? owner

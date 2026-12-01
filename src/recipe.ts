@@ -39,6 +39,24 @@ export const LINT_RULE_FILES: readonly string[] = [
   "template-rules.mjs",
 ];
 
+export const REPOSITORY_CHECK_FILES: readonly string[] = [
+  "check-names.ts",
+  "check-file-size.ts",
+  "glossary.ts",
+  "glossary-map.ts",
+  "glossary-additions.ts",
+  "glossary-ownership.ts",
+  "name-words.ts",
+  "name-moves.ts",
+  "plain-words.ts",
+  "public-surface.ts",
+  "public-declarations.ts",
+  "surface-match.ts",
+  "staged-texts.ts",
+  "repository.ts",
+  "process-runner.ts",
+];
+
 export const KERNEL_RECIPE: Recipe = {
   pin: PIN_SETTINGS,
   copies: [
@@ -50,24 +68,7 @@ export const KERNEL_RECIPE: Recipe = {
     {
       from: "scripts",
       into: "scripts",
-      only: [
-        "test-run.ts",
-        "check-names.ts",
-        "check-file-size.ts",
-        "glossary.ts",
-        "glossary-map.ts",
-        "glossary-additions.ts",
-        "glossary-ownership.ts",
-        "name-words.ts",
-        "name-moves.ts",
-        "plain-words.ts",
-        "public-surface.ts",
-        "public-declarations.ts",
-        "surface-match.ts",
-        "staged-texts.ts",
-        "repository.ts",
-        "process-runner.ts",
-      ],
+      only: ["test-run.ts", ...REPOSITORY_CHECK_FILES],
     },
     { from: "generated-repository/skills", into: SKILL_FOLDER },
     {

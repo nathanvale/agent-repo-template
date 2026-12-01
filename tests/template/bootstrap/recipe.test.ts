@@ -231,13 +231,31 @@ describe("the recipe", () => {
     ]);
     expect(
       files.filter((file) => file.startsWith("scripts/")).toSorted(),
-    ).toEqual([
-      "scripts/build-bundles.ts",
-      "scripts/check-gated-paths.ts",
-      "scripts/check-recorded-health-sizes.ts",
-      "scripts/fallow-health-at-base-settings.ts",
-      "scripts/test-run.ts",
-    ]);
+    ).toEqual(
+      [
+        "scripts/build-bundles.ts",
+        "scripts/check-gated-paths.ts",
+        "scripts/check-recorded-health-sizes.ts",
+        "scripts/fallow-health-at-base-settings.ts",
+        "scripts/test-run.ts",
+        "scripts/check-names.ts",
+        "scripts/check-file-size.ts",
+        "scripts/glossary.ts",
+        "scripts/glossary-map.ts",
+        "scripts/glossary-additions.ts",
+        "scripts/glossary-ownership.ts",
+        "scripts/name-words.ts",
+        "scripts/name-moves.ts",
+        "scripts/plain-words.ts",
+        "scripts/public-surface.ts",
+        "scripts/public-declarations.ts",
+        "scripts/surface-match.ts",
+        "scripts/staged-texts.ts",
+        "scripts/repository.ts",
+        "scripts/process-runner.ts",
+        "scripts/file-size-recorded-hits.json",
+      ].toSorted(),
+    );
   });
 
   test("it copies tests/support/loopback-connect-probe.ts and Bootstrap writes it byte-identical to the starter kit", async () => {

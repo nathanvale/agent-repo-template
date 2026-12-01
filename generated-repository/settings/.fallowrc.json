@@ -8,7 +8,21 @@
     "config/platform-rules.mjs",
     "config/template-rules.mjs",
     "scripts/check-recorded-health-sizes.ts",
-    "scripts/fallow-health-at-base-settings.ts"
+    "scripts/fallow-health-at-base-settings.ts",
+    "scripts/check-names.ts",
+    "scripts/glossary.ts",
+    "scripts/glossary-map.ts",
+    "scripts/glossary-additions.ts",
+    "scripts/glossary-ownership.ts",
+    "scripts/name-words.ts",
+    "scripts/name-moves.ts",
+    "scripts/plain-words.ts",
+    "scripts/public-surface.ts",
+    "scripts/public-declarations.ts",
+    "scripts/surface-match.ts",
+    "scripts/staged-texts.ts",
+    "scripts/repository.ts",
+    "scripts/process-runner.ts"
   ],
   "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
   "typeAware": {
@@ -98,20 +112,45 @@
         "name": "entry",
         "patterns": ["src/cli.ts", "src/commands.ts", "src/commands/**"]
       },
-      { "name": "rules", "patterns": ["src/**/rules.ts"] },
-      { "name": "shared", "patterns": ["src/shared/**"] },
-      { "name": "subject", "patterns": ["src/*/**"], "autoDiscover": ["src"] },
-      { "name": "flat", "patterns": ["src/**"] }
+      {
+        "name": "rules",
+        "patterns": ["src/**/rules.ts"]
+      },
+      {
+        "name": "shared",
+        "patterns": ["src/shared/**"]
+      },
+      {
+        "name": "subject",
+        "patterns": ["src/*/**"],
+        "autoDiscover": ["src"]
+      },
+      {
+        "name": "flat",
+        "patterns": ["src/**"]
+      }
     ],
     "rules": [
       {
         "from": "entry",
         "allow": ["entry", "rules", "shared", "subject", "flat"]
       },
-      { "from": "flat", "allow": ["flat", "rules"] },
-      { "from": "rules", "allow": ["rules"] },
-      { "from": "shared", "allow": ["rules"] },
-      { "from": "subject", "allow": ["rules", "shared"] }
+      {
+        "from": "flat",
+        "allow": ["flat", "rules"]
+      },
+      {
+        "from": "rules",
+        "allow": ["rules"]
+      },
+      {
+        "from": "shared",
+        "allow": ["rules"]
+      },
+      {
+        "from": "subject",
+        "allow": ["rules", "shared"]
+      }
     ],
     "coverage": {
       "requireAllFiles": true,

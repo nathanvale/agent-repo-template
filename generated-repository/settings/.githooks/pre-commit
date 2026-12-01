@@ -1,4 +1,6 @@
 #!/bin/sh
 set -eu
-bun run check:names --staged
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+  bun run check:names --staged
+fi
 bun run check:file-size --staged

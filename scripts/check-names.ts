@@ -18,7 +18,7 @@ import {
   stagedNameWordProblems,
 } from "./name-words.ts";
 import { holdsTestFile, readRepository, testFilePlaces } from "./repository.ts";
-import { publicNameProblems } from "./public-surface.ts";
+import { publicNameProblems, repositoryNamePaths } from "./public-surface.ts";
 
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
@@ -42,11 +42,13 @@ function problemsGiven(
   root: string,
   textOf: TextOf,
   names: readonly string[],
+  staged = false,
 ): string[] {
   return newNameProblems(
-    names,
+    repositoryNamePaths(root, staged, names),
     readGlossary(
       repositoryGlossaryText(root, (path) => {
+        if (path === "GLOSSARY.md") return textOf(path);
         try {
           return textOf(path);
         } catch {
@@ -97,9 +99,13 @@ async function problemsIn(
 }
 
 async function stagedProblems(root: string): Promise<string[]> {
-  const names = namesOnPaths(stagedNewPaths(root));
+  const names = repositoryNamePaths(
+    root,
+    true,
+    namesOnPaths(stagedNewPaths(root)),
+  );
   return [
-    ...problemsGiven(root, (path) => stagedText(root, path), names),
+    ...problemsGiven(root, (path) => stagedText(root, path), names, true),
     ...placementProblems(root, names),
     ...(await publicNameProblems(root, true)),
     ...(await stagedNameWordProblems(root)),

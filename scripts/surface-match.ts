@@ -2,6 +2,7 @@ export type PublicSurface = {
   readonly exports: readonly string[];
   readonly consumedExports: readonly string[];
   readonly importers: readonly string[];
+  readonly templatePaths?: readonly string[];
 };
 
 export function matchesSurface(

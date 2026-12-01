@@ -263,10 +263,10 @@ const fallowRuns = new Map<string, readonly string[]>([
   [
     `${generatedSettings}package.json`,
     [
-      "bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
+      "bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline fallow-dead-code-recorded-hits.json --dupes-baseline fallow-duplicates-recorded-hits.json --health-baseline fallow-health-recorded-hits.json",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline fallow-dead-code-recorded-hits.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline fallow-duplicates-recorded-hits.json && node_modules/.bin/fallow health --report-only --format json --quiet --baseline-mode identity --save-baseline fallow-health-recorded-hits.json && biome format --write fallow-dead-code-recorded-hits.json fallow-duplicates-recorded-hits.json fallow-health-recorded-hits.json",
-      'bun run check && ( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "${BASE:-origin/main}" && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}"',
+      'bun run check && bun run check:names --against "${BASE:-origin/main}" && ( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "${BASE:-origin/main}" && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}"',
     ],
   ],
   [
@@ -292,12 +292,16 @@ function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
       if (key !== "rules") yield* walk(child, inner);
 }
 
-const generatedGuarded = new Set(
-  (fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
+const generatedGuarded = new Set([
+  "generated-repository/settings/names-plain-words.json",
+  "generated-repository/application/tests/template/names-check/recorded-hits.json",
+  "generated-repository/application/tests/template/names-check/recorded-unused-terms.json",
+  "generated-repository/scripts/file-size-recorded-hits.json",
+  ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
     .split(" ")
     .filter((word) => word.endsWith(".json"))
     .map((name) => `${generatedSettings}${name}`),
-);
+]);
 
 function fallowRunProblems(paths: readonly string[], root: string): string[] {
   const scripts = paths

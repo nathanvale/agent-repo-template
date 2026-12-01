@@ -1,3 +1,4 @@
+import { publicSurfaceFile } from "../scripts/public-surface.ts";
 import { randomUUID } from "node:crypto";
 import {
   cp,
@@ -424,6 +425,22 @@ async function bootstrap(options: Generation): Promise<BootstrapResult> {
       kernelPin: options.kernelPin,
       kernelCommit: options.kernelCommit,
     });
+    const surface = await readFile(join(staging, publicSurfaceFile), "utf8");
+    const paths = (
+      await readdir(staging, { recursive: true, withFileTypes: true })
+    )
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(staging, join(entry.parentPath, entry.name)))
+      .sort();
+    const templatePaths = JSON.stringify(
+      { templatePaths: paths },
+      null,
+      2,
+    ).slice(1, -1);
+    await writeFile(
+      join(staging, publicSurfaceFile),
+      `${surface.trimEnd().slice(0, -1).trimEnd()},${templatePaths}}\n`,
+    );
     await linkSkills(staging);
     if (options.lockfile !== undefined)
       await writeFile(join(staging, "bun.lock"), options.lockfile);

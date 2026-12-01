@@ -74,6 +74,8 @@ jobs:
       - run: bun run check:commits "origin/${{ github.base_ref }}"
   fault-replay:
     if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -86,7 +88,11 @@ jobs:
         with:
           bun-version: 1.4.4
       - uses: ./.github/actions/kernel-sibling
-      - run: bun run fault-replay
+      - env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          bun run fault-replay --changed-since "$base"
   upgrade-gate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

@@ -1,0 +1,15 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -88,10 +88,5 @@ jobs:
+         with:
+           bun-version: 1.4.4
+       - uses: ./.github/actions/kernel-sibling
+-      - env:
+-          BASE_REF: ${{ github.base_ref }}
+-        run: |
+-          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+-          bun run fault-replay --changed-since "$base"
++      - run: bun run fault-replay
+   upgrade-gate:
+     if: github.event_name == 'pull_request'

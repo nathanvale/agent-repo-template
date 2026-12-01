@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -91,7 +91,7 @@ jobs:
+           BASE_REF: ${{ github.base_ref }}
+         run: |
+           base="$(git merge-base "origin/$BASE_REF" HEAD)"
+-          bun run fault-replay --changed-since "$base"
++          bun run fault-replay --changed-since "origin/$BASE_REF"
+   upgrade-gate:
+     if: github.event_name == 'pull_request'
+     runs-on: ubuntu-latest

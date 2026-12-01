@@ -1,0 +1,12 @@
+diff --git a/scripts/planted-faults.ts b/scripts/planted-faults.ts
+--- a/scripts/planted-faults.ts
++++ b/scripts/planted-faults.ts
+@@ -469,7 +469,7 @@ export async function replayAll(
+       (performance.now() - begun) / 1000,
+       limitMilliseconds,
+     );
+-    if (verdict.kind === "KILLED") killed += 1;
++    if (verdict.kind === "KILLED" || verdict.kind === "SURVIVED") killed += 1;
+   }
+   const seconds = (performance.now() - started) / 1000;
+   print(

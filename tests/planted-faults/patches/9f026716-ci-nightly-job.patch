@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -108,3 +108,8 @@ jobs:
+       - run: bun install --frozen-lockfile
+       - uses: ./.github/actions/kernel-sibling
+       - run: bun run upgrade-gate
++  fault-replay-nightly:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++      - run: bun run fault-replay

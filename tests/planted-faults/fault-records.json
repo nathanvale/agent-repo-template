@@ -3859,5 +3859,54 @@
     "testFile": "tests/template/file-size/file-size-tokens.test.ts",
     "title": "^the scan skips an oversized names recorded-hits\\.json staged and unstaged while refusing another oversized JSON file$",
     "source": "de3ea565 fix(file-size): exclude names recorded-hits.json from file-size gate"
+  },
+  {
+    "id": "9f026716-ci",
+    "patch": "tests/planted-faults/patches/9f026716-ci.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "the fault replay job runs on pull requests with read-only permissions",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "9f026716-planted-faults-empty-selection",
+    "patch": "tests/planted-faults/patches/9f026716-planted-faults-empty-selection.patch",
+    "testFile": "tests/template/fault-replay/planted-faults.test.ts",
+    "title": "FR\\.u ",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "9f026716-planted-faults-survived",
+    "patch": "tests/planted-faults/patches/9f026716-planted-faults-survived.patch",
+    "testFile": "tests/template/fault-replay/planted-fault-replay-all-in-process.test.ts",
+    "title": "replays every record in order and exits 1 when one survives",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "9f026716-ci-fault-replay-origin-base",
+    "patch": "tests/planted-faults/patches/9f026716-ci-fault-replay-origin-base.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "the fault replay step selects only the pull request's own changes when the base branch moved after the merge commit was built",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "9f026716-fault-replay-nightly-cron",
+    "patch": "tests/planted-faults/patches/9f026716-fault-replay-nightly-cron.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "the fault replay nightly workflow runs once a day and on demand on main",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "9f026716-fault-replay-nightly-permissions",
+    "patch": "tests/planted-faults/patches/9f026716-fault-replay-nightly-permissions.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "the fault replay nightly workflow runs once a day and on demand on main",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "9f026716-ci-nightly-job",
+    "patch": "tests/planted-faults/patches/9f026716-ci-nightly-job.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "the workflow is named Hosted check and keeps reporting every required job context",
+    "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
   }
 ]

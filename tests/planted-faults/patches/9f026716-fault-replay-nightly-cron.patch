@@ -1,0 +1,15 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -4,11 +4,6 @@ name: Fault replay nightly
+ # requests replay only the faults their own changes can affect; a regression
+ # selection missed is caught here.
+ on:
+-  schedule:
+-    # 15:37 UTC: 02:37 in Melbourne during daylight saving (AEDT, UTC+11,
+-    # October to April) and 01:37 outside it (AEST, UTC+10). Off the hour,
+-    # because GitHub delays or drops scheduled runs at the top of the hour.
+-    - cron: "37 15 * * *"
+   workflow_dispatch:
+ 
+ permissions:

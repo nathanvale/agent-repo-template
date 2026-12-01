@@ -5,8 +5,8 @@ diff --git a/generated-repository/settings/package.json b/generated-repository/s
      "lint": "eslint . --max-warnings 0",
      "format:check": "biome format .",
      "format": "biome format --write .",
--    "check:pr": "bun run check && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\""
-+    "check:pr": "bun run check && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\""
-   },
-   "dependencies": {
-     "agent-cli-kernel": "__KERNEL_PIN__"
+-    "check:pr": "bun run check && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\"",
++    "check:pr": "bun run check && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\"",
+     "check:file-size": "bun --no-install scripts/check-file-size.ts",
+     "check:names": "bun run scripts/check-names.ts",
+     "prepare": "git config core.hooksPath .githooks || true"

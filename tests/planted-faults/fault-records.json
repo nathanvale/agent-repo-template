@@ -3740,5 +3740,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
     "title": "^upgrade adds absent starter glossaries",
     "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-names-check-initial",
+    "patch": "tests/planted-faults/patches/generated-names-check-initial.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^the initial commit refuses",
+    "source": "d53008db fix(gates): check initial names and adopt empty recorded lists"
   }
 ]

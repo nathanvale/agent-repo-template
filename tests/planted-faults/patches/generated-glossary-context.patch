@@ -1,11 +1,11 @@
 diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
 --- a/scripts/glossary-map.ts
 +++ b/scripts/glossary-map.ts
-@@ -10,7 +10,7 @@
-   textOf: (path: string) => string | undefined,
- ): string {
-   const glossary = textOf("GLOSSARY.md") ?? "";
--  const map = textOf(mapFile);
+@@ -17,7 +17,7 @@
+       return undefined;
+     }
+   };
+-  const map = optionalText(mapFile);
 +  const map = undefined;
    if (map === undefined) return glossary;
    const paths = new Set(localLinks(map).map(({ path }) => path));

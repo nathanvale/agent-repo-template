@@ -374,18 +374,6 @@ async function applyUnchangedPathUpdate(
   return "conflict";
 }
 
-function hasSymlinkEntry(
-  oursEntry: TreeEntry,
-  oldEntry: TreeEntry,
-  newEntry: TreeEntry,
-): boolean {
-  return (
-    oursEntry.kind === "symlink" ||
-    oldEntry.kind === "symlink" ||
-    newEntry.kind === "symlink"
-  );
-}
-
 function detectNonFileConflict(
   oursEntry: TreeEntry,
   oldEntry: TreeEntry,
@@ -394,7 +382,9 @@ function detectNonFileConflict(
   if (oursEntry.kind === "absent" || newEntry.kind === "absent") {
     return "conflict-delete";
   }
-  if (hasSymlinkEntry(oursEntry, oldEntry, newEntry)) {
+  if (
+    [oursEntry, oldEntry, newEntry].some((entry) => entry.kind === "symlink")
+  ) {
     return "conflict-link";
   }
   if (

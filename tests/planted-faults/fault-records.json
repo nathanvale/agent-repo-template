@@ -3677,5 +3677,12 @@
     "testFile": "tests/template/doctor/doctor-push.test.ts",
     "title": "^doctor push transport check warns when git prints invalid UTF-8 for the origin push URL$",
     "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+  },
+  {
+    "id": "cc996b6f-pin-move-branch",
+    "patch": "tests/planted-faults/patches/cc996b6f-pin-move-branch.patch",
+    "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+    "title": "hook pathspec globs match staged files without inheriting literal pathspecs$",
+    "source": "cc996b6f fix(pin-move): keep literal pathspecs out of hook environments"
   }
 ]

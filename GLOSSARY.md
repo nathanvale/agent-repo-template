@@ -143,6 +143,7 @@ A Git index setting on a tracked file. `assume-unchanged` and `skip-worktree`
 can hide a local edit from `git status`. A Pin move refuses either flag on
 the paths it writes, with code `repository_index_flags`, and tells the owner
 how to clear each flag before keeping or committing the edit and retrying.
+_Avoid_: hidden file, locked file, assume-unchanged or skip-worktree as separate terms
 
 **Regenerate step**:
 The `regenerate` script a generated repository may declare in its

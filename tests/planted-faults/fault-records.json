@@ -3698,5 +3698,12 @@
     "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
     "title": "^a never-pushed repository refuses both changeset entries with a push-first repair and admits an explicit base$",
     "source": "f33272b5 fix(template): share generated pre-push gates for #215"
+  },
+  {
+    "id": "cc996b6f-pin-move-branch",
+    "patch": "tests/planted-faults/patches/cc996b6f-pin-move-branch.patch",
+    "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+    "title": "hook pathspec globs match staged files without inheriting literal pathspecs$",
+    "source": "cc996b6f fix(pin-move): keep literal pathspecs out of hook environments"
   }
 ]

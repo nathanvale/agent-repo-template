@@ -41,7 +41,6 @@ export function repositoryGit(repository: string, args: readonly string[]) {
       ...withoutRepositoryLocation(process.env),
       GIT_TERMINAL_PROMPT: "0",
       GIT_OPTIONAL_LOCKS: "0",
-      GIT_LITERAL_PATHSPECS: "1",
     },
     stdin: "ignore",
     stdout: "pipe",
@@ -78,6 +77,10 @@ export function requireRepositoryGit(
   return run.stdout;
 }
 
+function literalPathspecs(paths: readonly string[]): string[] {
+  return paths.map((path) => `:(literal)${path}`);
+}
+
 export function commitPinMoveBranch(
   repository: string,
   oldCommit: string,
@@ -94,7 +97,7 @@ export function commitPinMoveBranch(
   if (toAdd.length > 0)
     requireRepositoryGit(
       repository,
-      ["add", "--", ...toAdd],
+      ["add", "--", ...literalPathspecs(toAdd)],
       `Fix why git add failed in ${repository} (git's message above), then run bun run pin:move again.`,
     );
   requireRepositoryGit(
@@ -105,7 +108,7 @@ export function commitPinMoveBranch(
       "-m",
       `chore(kernel): move kernel Pin from ${oldCommit.slice(0, 7)} to ${kernelCommit.slice(0, 7)}`,
       "--",
-      ...written,
+      ...literalPathspecs(written),
     ],
     `Fix why git commit failed in ${repository} (for example a commit hook or signing; git's message above), then run bun run pin:move again.`,
   );
@@ -324,7 +327,11 @@ async function keptAttemptRefusal(
   const toAdd = paths.filter((path) => !stagedOnly.has(path));
   const staged =
     toAdd.length > 0
-      ? safeRepositoryGit(repository, ["add", "--", ...toAdd], runGit)
+      ? safeRepositoryGit(
+          repository,
+          ["add", "--", ...literalPathspecs(toAdd)],
+          runGit,
+        )
       : { ok: true, code: 0, stdout: "", said: "" };
   const committed = staged.ok
     ? safeRepositoryGit(
@@ -339,7 +346,7 @@ async function keptAttemptRefusal(
           "-m",
           reason,
           "--",
-          ...paths,
+          ...literalPathspecs(paths),
         ],
         runGit,
       )

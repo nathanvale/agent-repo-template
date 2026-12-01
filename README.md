@@ -22,12 +22,6 @@ bun run bootstrap \
 Use `--json` for a stable machine-readable result. The bootstrap refuses an
 existing non-empty destination and preserves its files.
 
-`--source-packet` accepts an absolute path, a `~/` path, or an HTTP(S) URL.
-Bootstrap commits the value in `README.md`, `AGENTS.md`, and `.template.json`.
-Paths under the current home folder are recorded with `~/`. Other absolute
-paths and URLs are recorded unchanged. Quote `~/` paths to keep the shell
-from expanding them. URLs with user info or query data are refused.
-
 Each generated README owns its repository-root install, run, and check commands.
 
 ## Template checks

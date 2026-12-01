@@ -248,10 +248,11 @@ const recordedLists: readonly RecordedList[] = [
         ]);
         const lifetime = own.get("lifetime");
         const tokens = own.get("tokens");
+        const identity = JSON.stringify([path, lifetime]);
         if (lifetime === "standing") {
           if (own.has("tokens")) return refuse(file, shape);
           return {
-            identity: JSON.stringify([path, lifetime]),
+            identity,
             label: `a standing recorded hit for ${path}`,
             size: 1,
             path,
@@ -267,7 +268,7 @@ const recordedLists: readonly RecordedList[] = [
         )
           return refuse(file, shape);
         return {
-          identity: JSON.stringify([path, lifetime]),
+          identity,
           label: `a temporary recorded hit for ${path}`,
           size: tokens,
           path,

@@ -1,13 +1,11 @@
 diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
-index 2ec757b..f202335 100644
 --- a/scripts/glossary-additions.ts
 +++ b/scripts/glossary-additions.ts
-@@ -137,7 +137,7 @@ const recordedLists: readonly RecordedList[] = [
-         const own = ownFields(recorded);
-         const lifetime = String(own.get("lifetime"));
-         return {
--          identity: JSON.stringify([path, lifetime]),
-+          identity: JSON.stringify([path]),
-           label: `a ${lifetime} recorded hit for ${path}`,
-           size: 1,
-           approved: approvalOf(own),
+@@ -249,7 +249,7 @@ const recordedLists: readonly RecordedList[] = [
+         const lifetime = own.get("lifetime");
+         const tokens = own.get("tokens");
+-        const identity = JSON.stringify([path, lifetime]);
++        const identity = JSON.stringify([path]);
+         if (lifetime === "standing") {
+           if (own.has("tokens")) return refuse(file, shape);
+           return {

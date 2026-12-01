@@ -5,6 +5,7 @@ import {
   bootstrapCliFixture,
   invoke,
   requireSuccess,
+  parsePackage,
   runIn,
 } from "../../support/bootstrap-cli-fixture.ts";
 import {
@@ -63,6 +64,17 @@ test(
       "utf8",
     );
     expect(workflow).toContain("bun run check:pr");
+    const scripts = parsePackage(
+      await readFile(join(destination, "package.json"), "utf8"),
+    ).scripts;
+    expect(scripts["check:pr"]).toContain("bun run check &&");
+    expect(scripts["check:pr"]).toContain("bun run check:changesets");
+    expect(scripts["check:pr"]).toContain(
+      '--fail-on-baseline-growth --baseline-base "${BASE:-origin/main}"',
+    );
+    expect(scripts["check:pr"]).toContain(
+      'bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}"',
+    );
     expect(workflow).not.toContain("bun run check:changesets");
     expect(workflow).not.toContain("--fail-on-baseline-growth");
     expect(workflow).not.toContain(

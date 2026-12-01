@@ -119,7 +119,7 @@ test(
 );
 
 test(
-  "skips on push when BASE is forty zeros, printing ::notice:: and running no growth command",
+  "skips on push when BASE is forty zeros, printing ::notice:: and running only check",
   async () => {
     const fixture = createFixture();
     const result = await runGrowthStep({
@@ -130,13 +130,13 @@ test(
     expect(result.exit).toBe(0);
     expect(result.stdout).toContain("::notice::");
     expect(result.stdout).toContain("no earlier commit to compare");
-    expect(readRecordedCommands(fixture.logFile)).toEqual([]);
+    expect(readRecordedCommands(fixture.logFile)).toEqual(["run check"]);
   },
   processWatchdog(1),
 );
 
 test(
-  "runs both growth commands on push when BASE is a real earlier commit",
+  "runs the pre-push command on push when BASE is a real earlier commit",
   async () => {
     const fixture = createFixture();
     const result = await runGrowthStep({
@@ -145,10 +145,7 @@ test(
       base: fixture.baseSha,
     });
     expect(result.exit).toBe(0);
-    expect(readRecordedCommands(fixture.logFile)).toEqual([
-      `run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base ${fixture.baseSha}`,
-      `scripts/check-recorded-health-sizes.ts --base ${fixture.baseSha}`,
-    ]);
+    expect(readRecordedCommands(fixture.logFile)).toEqual(["run check:pr"]);
   },
   processWatchdog(1),
 );

@@ -60,6 +60,7 @@ function stepEnvironment(
     ...baseEnv,
     ...gitEnv,
     NO_COLOR: "1",
+    EVENT_NAME: "push",
     PATH: nextPath,
   };
   if (base === undefined) Reflect.deleteProperty(env, "BASE");
@@ -195,6 +196,7 @@ function fixturePackageJson(): string {
       ...shipped,
       name: "demo-app",
       dependencies: {},
+      scripts: { ...shipped.scripts, check: "bun run --silent quality:fallow" },
     },
     null,
     2,

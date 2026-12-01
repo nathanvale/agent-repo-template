@@ -238,11 +238,7 @@ function stepSummary(step: PlainObject) {
   return {
     uses: scalar(own(step, "uses"))?.split("@")[0],
     if: scalar(own(step, "if")),
-    run:
-      run?.includes('--fail-on-baseline-growth --baseline-base "$BASE"') &&
-      run.includes('bun scripts/check-recorded-health-sizes.ts --base "$BASE"')
-        ? GROWTH_CHECK
-        : run,
+    run: run?.includes("bun run check:pr") ? GROWTH_CHECK : run,
     fetchDepth: field(step, "with", "fetch-depth"),
     base: field(step, "env", "BASE"),
     eventName: field(step, "env", "EVENT_NAME"),
@@ -367,22 +363,6 @@ function jobProblems(
     {
       uses: undefined,
       if: undefined,
-      run: KERNEL_RECIPE.checkCommand,
-      fetchDepth: undefined,
-      base: undefined,
-      eventName: undefined,
-    },
-    {
-      uses: undefined,
-      if: "github.event_name == 'pull_request'",
-      run: "bun run check:changesets",
-      fetchDepth: undefined,
-      base: undefined,
-      eventName: undefined,
-    },
-    {
-      uses: undefined,
-      if: undefined,
       run: GROWTH_CHECK,
       fetchDepth: undefined,
       base: GROWTH_BASE,
@@ -391,7 +371,7 @@ function jobProblems(
   ];
   if (!Bun.deepEquals(validSteps.map(stepSummary), expectedSummary))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${KERNEL_RECIPE.checkCommand}, the pull_request Changesets step (bun run check:changesets), then the Fallow recorded-hits growth check with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}. Repair: match those six steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, the pre-push script (bun run check:pr) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}. Repair: match those four steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

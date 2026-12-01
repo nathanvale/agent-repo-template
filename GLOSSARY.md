@@ -241,6 +241,11 @@ other plain `bun test`.
 A test gate that skips a test needing a loopback connection inside a sandbox
 that refuses one, and fails the run under `CI=true`.
 
+**Pull request check**:
+The generated repository's pre-push check command. It runs the hosted check's
+gates against the pull request base, including the changeset and recorded-hits
+growth gates. Its package script is `check:pr`.
+
 ### Shared tool words
 
 **Toolchain pin**:

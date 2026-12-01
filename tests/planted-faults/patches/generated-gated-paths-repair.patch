@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -14,7 +14,7 @@
+   if (run.exitCode !== 0) {
+     if (args[0] === "cat-file") {
+       throw new Error(
+-        `Base ${JSON.stringify(baseRef)} is missing. Repair: Push main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> bun run check:changesets (or bun run check:pr).`,
++        `Base ${JSON.stringify(baseRef)} is missing. Repair: Fetch main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> bun run check:changesets (or bun run check:pr).`,
+       );
+     }
+     throw new Error(

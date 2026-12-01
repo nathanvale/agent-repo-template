@@ -3677,5 +3677,19 @@
     "testFile": "tests/template/doctor/doctor-push.test.ts",
     "title": "^doctor push transport check warns when git prints invalid UTF-8 for the origin push URL$",
     "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+  },
+  {
+    "id": "a9bb2809-pin-move-repository",
+    "patch": "tests/planted-faults/patches/a9bb2809-pin-move-repository.patch",
+    "testFile": "tests/template/pin-move/pin-move-index-flags.test.ts",
+    "title": "refuses index flags",
+    "source": "a9bb2809 fix(pin): refuse index flags on written paths"
+  },
+  {
+    "id": "deac02cc-pin-refusals",
+    "patch": "tests/planted-faults/patches/deac02cc-pin-refusals.patch",
+    "testFile": "tests/template/pin-move/pin-move-index-flags.test.ts",
+    "title": "refuses index flags",
+    "source": "deac02cc fix(pin): classify index flags as a pre-write refusal"
   }
 ]

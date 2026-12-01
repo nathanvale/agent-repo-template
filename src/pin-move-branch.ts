@@ -14,6 +14,7 @@ const restoreInstallMilliseconds = 120_000;
 export const repositoryPinRefusalCodes = [
   "repository_git_failed",
   "repository_dirty",
+  "repository_index_flags",
   "repository_invalid",
   "repository_pin_missing",
   "repository_check_failed",

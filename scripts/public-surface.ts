@@ -5,11 +5,6 @@ import {
   type PublicSurface,
   publicSurfaceFile,
 } from "./surface-match.ts";
-import {
-  declarationProblems,
-  followReexports,
-  publicDeclarations,
-} from "./public-declarations.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import { repositoryGlossaryText } from "./glossary-map.ts";
 import { stagedText } from "./glossary.ts";
@@ -112,12 +107,12 @@ export function surfaceTexts(root: string, staged: boolean) {
   return { surface, texts, exists, textOf };
 }
 
-function collectPublicNameProblems(
+export async function publicNameProblems(
   root: string,
   staged: boolean,
   paths?: readonly string[],
   stale: boolean = false,
-): string[] {
+): Promise<string[]> {
   if (
     paths !== undefined &&
     !paths.some((path) => /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/.test(path))
@@ -130,6 +125,8 @@ function collectPublicNameProblems(
     textOf: surfaceText,
   } = surfaceTexts(root, staged);
   if (texts.size === 0 && !stale) return [];
+  const { publicDeclarations, declarationProblems, followReexports } =
+    await import("./public-declarations.ts");
   followReexports(root, texts, surface, exists, surfaceText);
   const declarations = publicDeclarations(root, texts, surface).filter(
     (declaration) => paths === undefined || paths.includes(declaration.path),
@@ -141,16 +138,5 @@ function collectPublicNameProblems(
     readGlossary(repositoryGlossaryText(root, textOf)),
     readRecordedHits(textOf(recordedHitsFile)),
     stale,
-  );
-}
-
-export function publicNameProblems(
-  root: string,
-  staged: boolean,
-  paths?: readonly string[],
-  stale: boolean = false,
-): Promise<string[]> {
-  return Promise.resolve().then(() =>
-    collectPublicNameProblems(root, staged, paths, stale),
   );
 }

@@ -43,6 +43,17 @@ export type NameHit = {
   readonly rule: "Avoid" | "Qualify";
 };
 
+export type PublicDeclaration = {
+  readonly path: string;
+  readonly line: number;
+  readonly name: string;
+  readonly declaration: string;
+};
+
+export type PublicDeclarationHit = PublicDeclaration & {
+  readonly hit: NameHit;
+};
+
 function wordsIn(list: string): string[] {
   return list
     .split(",")
@@ -550,6 +561,18 @@ export function termUseProblems(
       : [];
   });
   return [...unused, ...stale];
+}
+
+export function declarationHits(
+  declarations: readonly PublicDeclaration[],
+  glossary: Glossary,
+): PublicDeclarationHit[] {
+  return declarations.flatMap((declaration) =>
+    hitsIn(declaration.path, glossary, declaration.name).map((hit) => ({
+      ...declaration,
+      hit,
+    })),
+  );
 }
 
 export function gitInNamesCheck(

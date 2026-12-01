@@ -3,11 +3,11 @@ import {
   glossaryLines,
   hitsIn,
   isChangesetMarkdownPath,
+  type PublicDeclaration,
   readGlossary,
 } from "./glossary.ts";
 import { listedEntries } from "./glossary-ownership.ts";
 import type { PathItem } from "./name-moves.ts";
-import type { PublicDeclaration } from "./public-declarations.ts";
 
 export const plainWordsFile = "names-plain-words.json";
 

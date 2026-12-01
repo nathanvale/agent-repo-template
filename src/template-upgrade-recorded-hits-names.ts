@@ -1,9 +1,12 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readGlossary, recordedHitsFile } from "../scripts/glossary.ts";
-import { repositoryGlossaryText } from "../scripts/glossary-map.ts";
 import {
   declarationHits,
+  readGlossary,
+  recordedHitsFile,
+} from "../scripts/glossary.ts";
+import { repositoryGlossaryText } from "../scripts/glossary-map.ts";
+import {
   declarationMatchesWord,
   followReexports,
   indexDeclarationsByKey,

@@ -2,22 +2,15 @@ import { resolve, relative, dirname, isAbsolute } from "node:path";
 import ts from "typescript";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 import {
+  declarationHits,
   gitInNamesCheck,
-  hitsIn,
   nameUsesWord,
   type Glossary,
-  type NameHit,
+  type PublicDeclaration,
   type RecordedHit,
   recordedHitsFile,
 } from "./glossary.ts";
 import { treeTexts } from "./staged-texts.ts";
-
-export type PublicDeclaration = {
-  readonly path: string;
-  readonly line: number;
-  readonly name: string;
-  readonly declaration: string;
-};
 
 function compiler(root: string, texts: ReadonlyMap<string, string>) {
   const sources = new Map(
@@ -387,10 +380,6 @@ export function publicDeclarations(
   );
 }
 
-export type PublicDeclarationHit = PublicDeclaration & {
-  readonly hit: NameHit;
-};
-
 const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export function publicDeclarationsAtCommit(
@@ -454,18 +443,6 @@ export function declarationMatchesWord(
 ): boolean {
   const names = byDeclaration.get(`${path}\0${declaration}`);
   return names !== undefined && names.some((name) => nameUsesWord(name, word));
-}
-
-export function declarationHits(
-  declarations: readonly PublicDeclaration[],
-  glossary: Glossary,
-): PublicDeclarationHit[] {
-  return declarations.flatMap((declaration) =>
-    hitsIn(declaration.path, glossary, declaration.name).map((hit) => ({
-      ...declaration,
-      hit,
-    })),
-  );
 }
 
 export function declarationProblems(

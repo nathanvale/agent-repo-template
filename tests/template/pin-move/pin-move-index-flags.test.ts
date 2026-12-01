@@ -47,7 +47,7 @@ test.each([
         repo,
         ...(json ? ["--json"] : []),
       ]);
-      expect(run.exit).toBe(3);
+      expect({ exit: run.exit, stderr: run.stderr }).toMatchObject({ exit: 3 });
       let message: string;
       if (json) {
         expect(run.stderr).toBe("");

@@ -78,18 +78,23 @@ export function keepBaseHealthKeys(
   const afterValue = Object.hasOwn(afterObj, "target_keys")
     ? afterObj.target_keys
     : undefined;
-  if (!hasOptionalAdditions(beforeValue, afterValue)) {
+  const missingCounts = ["finding_counts", "identity_finding_counts"].filter(
+    (key) => Object.hasOwn(beforeObj, key) && !Object.hasOwn(afterObj, key),
+  );
+  const optionalAdditions = hasOptionalAdditions(beforeValue, afterValue);
+  if (!optionalAdditions && missingCounts.length === 0) {
     return undefined;
   }
   const restored = Object.fromEntries(
     Object.entries(afterObj).flatMap(([key, value]) =>
-      key !== "target_keys"
+      key !== "target_keys" || !optionalAdditions
         ? [[key, value]]
         : hasBeforeKey
           ? [[key, beforeValue]]
           : [],
     ),
   );
+  for (const key of missingCounts) restored[key] = {};
   return {
     restored,
     equalToBefore:

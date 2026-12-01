@@ -46,16 +46,7 @@ function problemsGiven(
 ): string[] {
   return newNameProblems(
     repositoryNamePaths(root, staged, names),
-    readGlossary(
-      repositoryGlossaryText(root, (path) => {
-        if (path === "GLOSSARY.md") return textOf(path);
-        try {
-          return textOf(path);
-        } catch {
-          return undefined;
-        }
-      }),
-    ),
+    readGlossary(repositoryGlossaryText(root, textOf)),
     readRecordedHits(textOf(recordedHitsFile)),
   );
 }

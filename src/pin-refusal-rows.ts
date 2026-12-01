@@ -101,6 +101,12 @@ export const pinRefusalDefinitions = {
     repair:
       "Commit or remove local changes in the repository so git status is clean, then run bun run pin:move again.",
   },
+  DOMAIN_PIN_REPOSITORY_INDEX_FLAGS: {
+    trigger:
+      "A path the Pin move writes has an index flag that hides local edits.",
+    repair:
+      "Clear each reported flag with git update-index --no-assume-unchanged <path> or --no-skip-worktree <path>, keep or commit the local edit so git status is clean, then run bun run pin:move again.",
+  },
   DOMAIN_PIN_REPOSITORY_INVALID: {
     trigger: "The given path is not a valid generated git repository.",
     repair:
@@ -370,6 +376,10 @@ export function moveRefusalRows<const Identity extends string>(
     station(cliCauses, {
       ...refusalFields(identity, "DOMAIN_PIN_REPOSITORY_DIRTY"),
       causeCode: "DOMAIN_PIN_REPOSITORY_DIRTY",
+    }),
+    station(cliCauses, {
+      ...refusalFields(identity, "DOMAIN_PIN_REPOSITORY_INDEX_FLAGS"),
+      causeCode: "DOMAIN_PIN_REPOSITORY_INDEX_FLAGS",
     }),
     station(cliCauses, {
       ...restoredFailureFields(identity, "DOMAIN_PIN_REPOSITORY_CHECK_FAILED"),

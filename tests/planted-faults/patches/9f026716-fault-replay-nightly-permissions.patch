@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -12,6 +12,7 @@ on:
+ 
+ permissions:
+   contents: read
++  issues: write
+ 
+ jobs:
+   fault-replay-nightly:

@@ -1,0 +1,10 @@
+diff --git a/scripts/planted-faults.ts b/scripts/planted-faults.ts
+--- a/scripts/planted-faults.ts
++++ b/scripts/planted-faults.ts
+@@ -558,5 +558,5 @@ function replayChangedSince(
+   print(
+     `No planted fault patches a file changed since ${short}, so there is nothing to replay.`,
+   );
+-  return 0;
++  return 1;
+ }

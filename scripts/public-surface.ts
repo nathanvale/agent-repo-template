@@ -1,6 +1,10 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { matchesSurface, type PublicSurface } from "./surface-match.ts";
+import {
+  matchesSurface,
+  type PublicSurface,
+  publicSurfaceFile,
+} from "./surface-match.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import { repositoryGlossaryText } from "./glossary-map.ts";
 import { stagedText } from "./glossary.ts";
@@ -12,8 +16,7 @@ import {
   recordedHitsFile,
 } from "./glossary.ts";
 
-export const publicSurfaceFile =
-  "tests/template/names-check/public-surface.json";
+export { publicSurfaceFile };
 
 export function readPublicSurface(text: string): PublicSurface {
   const value: unknown = JSON.parse(text);

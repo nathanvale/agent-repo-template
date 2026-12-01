@@ -15,6 +15,7 @@ import {
   mergeBaseOf,
   namesOnPaths,
   newNameProblems,
+  type PublicDeclaration,
   type RecordedHit,
   readGlossary,
   readRecordedHits,
@@ -41,7 +42,6 @@ import {
   unknownDeclarationProblems,
   unknownPathProblems,
 } from "./plain-words.ts";
-import type { PublicDeclaration } from "./public-declarations.ts";
 import {
   publicSurfaceFile,
   readPublicSurface,

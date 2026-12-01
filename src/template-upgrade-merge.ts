@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { recordedHitsFile } from "../scripts/glossary.ts";
 import { REPOSITORY_RECIPE_COPIES, TEMPLATE_JSON_FILE } from "./recipe.ts";
 import {
   gitDiffFiles,
@@ -405,7 +406,9 @@ async function mergeSinglePath(options: {
   ]);
 
   if (
-    ["GLOSSARY.md", "GLOSSARY-MAP.md"].includes(relativePath) &&
+    ["GLOSSARY.md", "GLOSSARY-MAP.md", recordedHitsFile].includes(
+      relativePath,
+    ) &&
     oursEntry.kind !== "absent"
   )
     return { outcome: "untouched" };

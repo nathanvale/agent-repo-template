@@ -1,0 +1,17 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -248,12 +248,7 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
+       )
+     )
+       return false;
+-    return declarationMatchesWord(
+-      byDeclaration,
+-      entry.path,
+-      entry.declaration,
+-      entry.word,
+-    );
++    return true;
+   };
+ }
+ 

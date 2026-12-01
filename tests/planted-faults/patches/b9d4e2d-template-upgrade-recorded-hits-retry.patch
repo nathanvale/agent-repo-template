@@ -9,15 +9,15 @@ diff --git a/src/template-upgrade-recorded-hits.ts b/src/template-upgrade-record
    const missingInRepositoryHead = RECORDED_HITS_FILES.some(
      (file) =>
        resolveRefIfPresent(repository, `${repositoryHead}:${file}`, env) ===
-@@ -591,11 +590,6 @@ export function runRecordedHitsStep(
+@@ -596,11 +595,6 @@ export function runRecordedHitsStep(
          ),
      });
    const pendingDir = recordingPendingDirPath(request);
 -  if (recordingDone(request)) {
 -    rmSync(pendingDir, { force: true, recursive: true });
--    recordFileSize();
+-    recordBaseHits();
 -    return { ok: true, steps: [] };
 -  }
    const pending = preparePendingRecording(request, pendingDir);
    if (pending === undefined) {
-     recordFileSize();
+     recordBaseHits();

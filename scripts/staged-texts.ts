@@ -8,10 +8,11 @@ function runGit(
   args: readonly string[],
   description: string,
   stdin?: Uint8Array,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Buffer {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
-    env: withoutRepositoryLocation(process.env),
+    env: withoutRepositoryLocation(env),
     stdin: stdin ?? "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -29,6 +30,7 @@ function readBlobs(
   root: string,
   entries: readonly BlobEntry[],
   description: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Map<string, string> {
   const texts = new Map<string, string>();
   if (entries.length === 0) return texts;
@@ -39,6 +41,7 @@ function readBlobs(
     new TextEncoder().encode(
       `${entries.map(({ object }) => object).join("\n")}\n`,
     ),
+    env,
   );
   let offset = 0;
   for (const { object, path } of entries) {
@@ -90,10 +93,17 @@ export function treeTexts(
   root: string,
   revision: string,
   include: (path: string) => boolean,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Map<string, string> {
   const description = `the public surface at ${revision}`;
   const entries = gitNames(
-    runGit(root, ["ls-tree", "-r", "-z", revision], description),
+    runGit(
+      root,
+      ["ls-tree", "-r", "-z", revision],
+      description,
+      undefined,
+      env,
+    ),
     description,
   )
     .split("\0")
@@ -108,5 +118,5 @@ export function treeTexts(
       );
       return match === null ? [] : [{ object: match[2] ?? "", path }];
     });
-  return readBlobs(root, entries, description);
+  return readBlobs(root, entries, description, env);
 }

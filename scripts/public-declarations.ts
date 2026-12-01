@@ -2,18 +2,15 @@ import { resolve, relative, dirname, isAbsolute } from "node:path";
 import ts from "typescript";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 import {
-  hitsIn,
+  declarationHits,
+  gitInNamesCheck,
+  nameUsesWord,
   type Glossary,
+  type PublicDeclaration,
   type RecordedHit,
   recordedHitsFile,
 } from "./glossary.ts";
-
-export type PublicDeclaration = {
-  readonly path: string;
-  readonly line: number;
-  readonly name: string;
-  readonly declaration: string;
-};
+import { treeTexts } from "./staged-texts.ts";
 
 function compiler(root: string, texts: ReadonlyMap<string, string>) {
   const sources = new Map(
@@ -53,22 +50,21 @@ function compiler(root: string, texts: ReadonlyMap<string, string>) {
   return { sources, checker: program.getTypeChecker() };
 }
 
-const declarationKinds: readonly ((node: ts.Node) => boolean)[] = [
-  ts.isDeclarationStatement,
-  ts.isVariableDeclaration,
-  ts.isParameter,
-  ts.isPropertyDeclaration,
-  ts.isPropertySignature,
-  ts.isMethodDeclaration,
-  ts.isMethodSignature,
-  ts.isGetAccessorDeclaration,
-  ts.isSetAccessorDeclaration,
-  ts.isEnumMember,
-  ts.isExportSpecifier,
-  ts.isBindingElement,
-];
-
 function declarationName(node: ts.Node) {
+  const declarationKinds: readonly ((node: ts.Node) => boolean)[] = [
+    ts.isDeclarationStatement,
+    ts.isVariableDeclaration,
+    ts.isParameter,
+    ts.isPropertyDeclaration,
+    ts.isPropertySignature,
+    ts.isMethodDeclaration,
+    ts.isMethodSignature,
+    ts.isGetAccessorDeclaration,
+    ts.isSetAccessorDeclaration,
+    ts.isEnumMember,
+    ts.isExportSpecifier,
+    ts.isBindingElement,
+  ];
   return declarationKinds.some((kind) => kind(node))
     ? (node as ts.NamedDeclaration).name
     : undefined;
@@ -275,12 +271,6 @@ function exportedSymbol(context: Context, exported: ts.Symbol) {
   }
 }
 
-const resolution: ts.CompilerOptions = {
-  allowJs: true,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-};
-
 function relativeSpecifier(statement: ts.Statement): string | undefined {
   const specifier = ts.isExportDeclaration(statement)
     ? statement.moduleSpecifier
@@ -298,6 +288,11 @@ function reexportedPaths(
   text: string,
   exists: (path: string) => boolean,
 ): string[] {
+  const resolution: ts.CompilerOptions = {
+    allowJs: true,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+  };
   const host: ts.ModuleResolutionHost = {
     fileExists: (file) => exists(relative(root, file)),
     readFile: () => undefined,
@@ -385,18 +380,78 @@ export function publicDeclarations(
   );
 }
 
+const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+export function publicDeclarationsAtCommit(
+  root: string,
+  revision: string,
+  surface: PublicSurface,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): PublicDeclaration[] {
+  const patterns = [
+    ...surface.exports,
+    ...surface.consumedExports,
+    ...surface.importers,
+  ];
+  if (patterns.length === 0) return [];
+  const present = new Set<string>();
+  const texts = treeTexts(
+    root,
+    revision,
+    (path) => {
+      present.add(path);
+      return matchesSurface(path, patterns);
+    },
+    env,
+  );
+  if (texts.size === 0) return [];
+  followReexports(
+    root,
+    texts,
+    surface,
+    (path) => present.has(path),
+    (path) => {
+      const shown = gitInNamesCheck(root, ["show", `${revision}:${path}`], env);
+      if (shown.exitCode !== 0)
+        throw new Error(
+          `git show ${revision}:${path} failed: ${shown.stderr.toString().trim()}`,
+        );
+      return utf8Strict.decode(shown.stdout);
+    },
+  );
+  return publicDeclarations(root, texts, surface);
+}
+
+export function indexDeclarationsByKey(
+  declarations: readonly PublicDeclaration[],
+): Map<string, string[]> {
+  const byDeclaration = new Map<string, string[]>();
+  for (const { path, declaration, name } of declarations) {
+    const key = `${path}\0${declaration}`;
+    const names = byDeclaration.get(key);
+    if (names === undefined) byDeclaration.set(key, [name]);
+    else names.push(name);
+  }
+  return byDeclaration;
+}
+
+export function declarationMatchesWord(
+  byDeclaration: ReadonlyMap<string, readonly string[]>,
+  path: string,
+  declaration: string,
+  word: string,
+): boolean {
+  const names = byDeclaration.get(`${path}\0${declaration}`);
+  return names !== undefined && names.some((name) => nameUsesWord(name, word));
+}
+
 export function declarationProblems(
   declarations: readonly PublicDeclaration[],
   glossary: Glossary,
   recorded: readonly RecordedHit[],
   stale: boolean = false,
 ): string[] {
-  const hits = declarations.flatMap((declaration) =>
-    hitsIn(declaration.path, glossary, declaration.name).map((hit) => ({
-      ...declaration,
-      hit,
-    })),
-  );
+  const hits = declarationHits(declarations, glossary);
   const same = (entry: RecordedHit, found: (typeof hits)[number]) =>
     entry.path === found.path &&
     entry.declaration === found.declaration &&

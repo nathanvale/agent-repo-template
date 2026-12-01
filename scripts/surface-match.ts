@@ -1,3 +1,6 @@
+export const publicSurfaceFile =
+  "tests/template/names-check/public-surface.json";
+
 export type PublicSurface = {
   readonly exports: readonly string[];
   readonly consumedExports: readonly string[];

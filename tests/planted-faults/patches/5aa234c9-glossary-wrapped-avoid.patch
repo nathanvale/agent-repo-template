@@ -1,0 +1,12 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -137,7 +137,7 @@ function qualifyTermsOf(
+ const termHeading = /^\*\*(.+)\*\*:$/;
+ 
+ export function glossaryLines(text: string): string[] {
+-  const unfolded: string[] = [];
++  return text.split(/\r?\n/);
+   let inAvoid = false;
+   for (const rawLine of text.split(/\r?\n/)) {
+     const trimmed = rawLine.trim();

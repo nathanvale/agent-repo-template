@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { runFileSizeCheck } from "../../../scripts/check-file-size.ts";
+import { recordedHitsFile as namesRecordedHitsFile } from "../../../scripts/glossary.ts";
 import { write } from "../../support/fixture-files.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
@@ -127,6 +128,73 @@ test(
     const grown = checkInProcess(tree);
     expect(grown).toMatchObject({ code: 0, stderr: "" });
     expect(grown.stdout).toContain(`"${target}": 6100 tokens`);
+  },
+  processWatchdog(5),
+);
+
+test(
+  "the scan skips an oversized names recorded-hits.json staged and unstaged while refusing another oversized JSON file",
+  async () => {
+    const tree = await fixtureRepository();
+    const oversizedJson = JSON.stringify({
+      hits: Array.from({ length: 200 }, (_, index) => ({
+        path: `src/file-${index}.ts`,
+        word: "kind",
+        declaration: `ThingKind${index}`,
+        reason: "Pre-existing in the repository before template upgrade.",
+      })),
+    });
+    write(tree, recordedHits, "{}");
+    write(tree, namesRecordedHitsFile, oversizedJson);
+    await runFixtureGit(tree, "add", "--", recordedHits, namesRecordedHitsFile);
+
+    expect(checkInProcess(tree, ["--staged"])).toMatchObject({
+      code: 0,
+      stderr: "",
+    });
+    expect(checkInProcess(tree)).toMatchObject({
+      code: 0,
+      stderr: "",
+    });
+
+    const otherJson = "docs/other.json";
+    write(tree, otherJson, oversizedJson);
+    await runFixtureGit(tree, "add", "--", otherJson);
+
+    const stagedOther = checkInProcess(tree, ["--staged"]);
+    expect(stagedOther.code).toBe(1);
+    expect(stagedOther.stderr).toContain(`"${otherJson}"`);
+    expect(stagedOther.stderr).toContain("exceeds the 5000-token limit");
+
+    const unstagedOther = checkInProcess(tree);
+    expect(unstagedOther.code).toBe(1);
+    expect(unstagedOther.stderr).toContain(`"${otherJson}"`);
+    expect(unstagedOther.stderr).toContain("exceeds the 5000-token limit");
+  },
+  processWatchdog(8),
+);
+
+test(
+  "the file-size command refuses a recorded hit naming tests/template/names-check/recorded-hits.json",
+  async () => {
+    const tree = await fixtureRepository();
+    write(
+      tree,
+      recordedHits,
+      JSON.stringify({
+        [namesRecordedHitsFile]: {
+          lifetime: "temporary",
+          reason: "Machine-written.",
+          tokens: 5_001,
+        },
+      }),
+    );
+
+    expect(checkInProcess(tree)).toEqual({
+      code: 2,
+      stdout: "",
+      stderr: `check:file-size: ${recordedHits} names excluded path "${namesRecordedHitsFile}". Remove its entry. Repair: resolve the Git or filesystem error and run the gate again.\n`,
+    });
   },
   processWatchdog(5),
 );

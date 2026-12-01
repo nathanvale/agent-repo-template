@@ -3824,5 +3824,40 @@
     "testFile": "tests/template/file-size/file-size-tokens.test.ts",
     "title": "^a temporary entry without tokens is declined with a repair line naming tokens$",
     "source": "23e176e9 fix(file-size): distinguish uncapped standing and capped temporary hits"
+  },
+  {
+    "id": "5aa234c9-names-base-admission",
+    "patch": "tests/planted-faults/patches/5aa234c9-names-base-admission.patch",
+    "testFile": "tests/template/names-check/recorded-names.test.ts",
+    "title": "^refuses a hand-added recorded hit for a declaration that did not exist at base$",
+    "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+  },
+  {
+    "id": "5aa234c9-names-base-recording",
+    "patch": "tests/planted-faults/patches/5aa234c9-names-base-recording.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-names.test.ts",
+    "title": "^upgrade apply records predating public-declaration hits",
+    "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+  },
+  {
+    "id": "5aa234c9-glossary-wrapped-avoid",
+    "patch": "tests/planted-faults/patches/5aa234c9-glossary-wrapped-avoid.patch",
+    "testFile": "tests/template/names-check/names.test.ts",
+    "title": "^a wrapped Avoid note is parsed as one note without treating note words as avoided$",
+    "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+  },
+  {
+    "id": "5aa234c9-upgrade-keep-recorded-hits",
+    "patch": "tests/planted-faults/patches/5aa234c9-upgrade-keep-recorded-hits.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-names.test.ts",
+    "title": "^upgrade apply keeps existing owner recorded-hits\\.json entries and adds only missing predating hits$",
+    "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+  },
+  {
+    "id": "de3ea565-file-size-exclude-recorded-hits",
+    "patch": "tests/planted-faults/patches/de3ea565-file-size-exclude-recorded-hits.patch",
+    "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+    "title": "^the scan skips an oversized names recorded-hits\\.json staged and unstaged while refusing another oversized JSON file$",
+    "source": "de3ea565 fix(file-size): exclude names recorded-hits.json from file-size gate"
   }
 ]

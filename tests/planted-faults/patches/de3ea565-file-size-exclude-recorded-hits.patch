@@ -1,0 +1,11 @@
+diff --git a/scripts/check-file-size.ts b/scripts/check-file-size.ts
+--- a/scripts/check-file-size.ts
++++ b/scripts/check-file-size.ts
+@@ -82,7 +82,6 @@ function excluded(path: string): boolean {
+   return (
+     basename(path) === "bun.lock" ||
+     path === "CHANGELOG.md" ||
+-    path === namesRecordedHitsFile ||
+     generatedHooks.has(path) ||
+     path.split("/").slice(0, -1).includes("vendor")
+   );

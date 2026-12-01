@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-recorded-hits-names.ts b/src/template-upgrade-recorded-hits-names.ts
+--- a/src/template-upgrade-recorded-hits-names.ts
++++ b/src/template-upgrade-recorded-hits-names.ts
+@@ -136,7 +136,7 @@ function predatingDeclarationHits(
+ }
+ 
+ function recordBaseNameHits(request: BaseNameHitsRecordRequest): void {
+-  if (nameRecordingDone(request.markPath)) return;
++  return;
+   const listPath = join(request.worktree, recordedHitsFile);
+   const existingBytes = readWorktreeFileBytes(listPath);
+   if (existingBytes === undefined) return;

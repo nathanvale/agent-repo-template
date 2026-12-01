@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { get_encoding } from "tiktoken";
+import { recordedHitsFile as namesRecordedHitsFile } from "./glossary.ts";
 
 export const fileSizeLimit = 5_000;
 const limit = fileSizeLimit;
@@ -82,6 +83,7 @@ function excluded(path: string): boolean {
   return (
     basename(path) === "bun.lock" ||
     path === "CHANGELOG.md" ||
+    path === namesRecordedHitsFile ||
     generatedHooks.has(path) ||
     path.split("/").slice(0, -1).includes("vendor")
   );

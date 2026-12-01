@@ -3740,5 +3740,89 @@
     "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
     "title": "hook pathspec globs match staged files without inheriting literal pathspecs$",
     "source": "cc996b6f fix(pin-move): keep literal pathspecs out of hook environments"
+  },
+  {
+    "id": "generated-names-check-hook",
+    "patch": "tests/planted-faults/patches/generated-names-check-hook.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^generated names check refuses",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-file-size-check",
+    "patch": "tests/planted-faults/patches/generated-file-size-check.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^generated check refuses tracked text",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-names-check-recipe",
+    "patch": "tests/planted-faults/patches/generated-names-check-recipe.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^Bootstrap ships the names",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-glossary-context",
+    "patch": "tests/planted-faults/patches/generated-glossary-context.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^generated names check reads staged terms",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "template-upgrade-glossary-owner",
+    "patch": "tests/planted-faults/patches/template-upgrade-glossary-owner.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
+    "title": "^upgrade adds absent starter glossaries",
+    "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+  },
+  {
+    "id": "generated-names-check-initial",
+    "patch": "tests/planted-faults/patches/generated-names-check-initial.patch",
+    "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+    "title": "^the initial commit refuses",
+    "source": "d53008db fix(gates): check initial names and adopt empty recorded lists"
+  },
+  {
+    "id": "generated-recorded-list-policy",
+    "patch": "tests/planted-faults/patches/generated-recorded-list-policy.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check-recorded-hits.test.ts",
+    "title": "^passes when base commit has no recorded-hits files and head adds them with existing findings$",
+    "source": "e2c3bb46 fix(gates): keep generated health records with their existing guards"
+  },
+  {
+    "id": "6227caf3-file-size-base-recording",
+    "patch": "tests/planted-faults/patches/6227caf3-file-size-base-recording.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-file-size.test.ts",
+    "title": "^upgrade apply records a pre-existing 6001-token file",
+    "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+  },
+  {
+    "id": "6227caf3-file-size-tokens-cap",
+    "patch": "tests/planted-faults/patches/6227caf3-file-size-tokens-cap.patch",
+    "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+    "title": "^a temporary recorded file that grows above its recorded tokens is declined",
+    "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+  },
+  {
+    "id": "6227caf3-file-size-base-admission",
+    "patch": "tests/planted-faults/patches/6227caf3-file-size-base-admission.patch",
+    "testFile": "tests/template/names-check/recorded-file-size.test.ts",
+    "title": "^declines a hand-added temporary entry for a file that was not over the limit at base$",
+    "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+  },
+  {
+    "id": "23e176e9-file-size-standing-tokens",
+    "patch": "tests/planted-faults/patches/23e176e9-file-size-standing-tokens.patch",
+    "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+    "title": "^a standing entry with tokens is declined with a repair line naming tokens$",
+    "source": "23e176e9 fix(file-size): distinguish uncapped standing and capped temporary hits"
+  },
+  {
+    "id": "23e176e9-file-size-temporary-tokens",
+    "patch": "tests/planted-faults/patches/23e176e9-file-size-temporary-tokens.patch",
+    "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+    "title": "^a temporary entry without tokens is declined with a repair line naming tokens$",
+    "source": "23e176e9 fix(file-size): distinguish uncapped standing and capped temporary hits"
   }
 ]

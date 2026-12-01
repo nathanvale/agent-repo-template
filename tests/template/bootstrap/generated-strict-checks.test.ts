@@ -1,3 +1,4 @@
+import { stageGeneratedRepository } from "../../support/bootstrap-cli-fixture.ts";
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -206,6 +207,7 @@ test(
       await bootstrapIsolated(destination),
       "bootstrap strict checks specimen",
     );
+    stageGeneratedRepository(destination);
     requireSuccess(
       await runIn(destination, ["install", "--frozen-lockfile"], {}),
       "install strict checks specimen",

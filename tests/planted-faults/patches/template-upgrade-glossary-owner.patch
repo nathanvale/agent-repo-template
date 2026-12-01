@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-merge.ts b/src/template-upgrade-merge.ts
+--- a/src/template-upgrade-merge.ts
++++ b/src/template-upgrade-merge.ts
+@@ -518,7 +518,7 @@
+   ]);
+ 
+   if (
+-    ["GLOSSARY.md", "GLOSSARY-MAP.md"].includes(relativePath) &&
++    [].includes(relativePath) &&
+     oursEntry.kind !== "absent"
+   )
+     return { outcome: "untouched" };

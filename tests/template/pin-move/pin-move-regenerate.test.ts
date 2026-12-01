@@ -104,12 +104,15 @@ describe("pin-move --repository with a regenerate step", () => {
       "bun.lock": readFileSync(join(repo, "bun.lock"), "utf8"),
     });
     const record = join(fixture.folder("pin-move-hook-record-"), "hook.txt");
-    const hook = join(repo, ".git", "hooks", "pre-commit");
+    const hook = join(repo, ".githooks", "pre-commit");
     writeFileSync(
       hook,
       `#!/bin/sh\nset -eu\n{\n  printf '%s\\n' "\${GIT_LITERAL_PATHSPECS-unset}"\n  git diff --cached --name-only -- '*.json'\n} > '${record}'\n`,
     );
     chmodSync(hook, 0o755);
+    commitIn(repo, "install hook pathspec probe", {
+      ".githooks/pre-commit": readFileSync(hook, "utf8"),
+    });
     const run = await moveTo(repo);
     expect({ exit: run.exit, stderr: run.stderr }).toEqual({
       exit: 0,
@@ -308,9 +311,19 @@ describe("pin-move --repository with a regenerate step", () => {
       "package.json": manifestWithRegenerate(repo, deletesTracked),
       "regenerated.txt": "old\n",
     });
-    const hook = join(repo, ".git", "hooks", "pre-commit");
+    const hook = join(repo, ".githooks", "pre-commit");
     writeFileSync(hook, '#!/bin/sh\necho "pre-commit refused" >&2\nexit 1\n');
     chmodSync(hook, 0o755);
+    git(repo, "add", "--", ".githooks/pre-commit");
+    git(
+      repo,
+      "-c",
+      "core.hooksPath=/dev/null",
+      "commit",
+      "--quiet",
+      "-m",
+      "install refusing hook",
+    );
     const branch = `pin-move/${fixture.targetCommit.slice(0, 7)}`;
 
     const failed = await moveTo(repo);

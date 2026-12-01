@@ -11,7 +11,22 @@
     "config/anti-slop-type-rules.mjs",
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
-    "config/template-rules.mjs"
+    "config/template-rules.mjs",
+    "scripts/check-names.ts",
+    "scripts/check-file-size.ts",
+    "scripts/glossary.ts",
+    "scripts/glossary-map.ts",
+    "scripts/glossary-additions.ts",
+    "scripts/glossary-ownership.ts",
+    "scripts/name-words.ts",
+    "scripts/name-moves.ts",
+    "scripts/plain-words.ts",
+    "scripts/public-surface.ts",
+    "scripts/public-declarations.ts",
+    "scripts/surface-match.ts",
+    "scripts/staged-texts.ts",
+    "scripts/repository.ts",
+    "scripts/process-runner.ts"
   ],
   "consumedExports": ["src/*.ts"],
   "importers": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]

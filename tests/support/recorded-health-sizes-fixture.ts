@@ -1,3 +1,8 @@
+import { readPublicSurface } from "../../scripts/public-surface.ts";
+import {
+  RECORDED_HITS_FILES,
+  REPOSITORY_CHECK_FILES,
+} from "../../src/recipe.ts";
 import { readFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
@@ -17,12 +22,6 @@ const SHIPPED_SCRIPTS = [
   "check-recorded-health-sizes.ts",
   "fallow-health-at-base-settings.ts",
 ] as const;
-const RECORDED_HITS_FILES = [
-  "fallow-dead-code-recorded-hits.json",
-  "fallow-duplicates-recorded-hits.json",
-  "fallow-health-recorded-hits.json",
-] as const;
-
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(
     Bun.YAML.parse(readFileSync(SHIPPED_WORKFLOW_PATH, "utf8")),
@@ -169,12 +168,50 @@ export function withFallowSettings(
 }
 
 export function shippedScripts(): Record<string, string> {
-  return Object.fromEntries(
-    SHIPPED_SCRIPTS.map((name) => [
-      `scripts/${name}`,
-      readFileSync(join(ROOT, "generated-repository/scripts", name), "utf8"),
-    ]),
-  );
+  const namesFiles: Record<string, string> = {
+    "GLOSSARY.md": readFileSync(
+      join(SHIPPED_SETTINGS_DIR, "GLOSSARY.md"),
+      "utf8",
+    ),
+    "GLOSSARY-MAP.md": readFileSync(
+      join(SHIPPED_SETTINGS_DIR, "GLOSSARY-MAP.md"),
+      "utf8",
+    ),
+    "names-plain-words.json": readFileSync(
+      join(SHIPPED_SETTINGS_DIR, "names-plain-words.json"),
+      "utf8",
+    ),
+    "tests/template/names-check/public-surface.json": JSON.stringify({
+      ...readPublicSurface(
+        readFileSync(
+          join(
+            ROOT,
+            "generated-repository/application/tests/template/names-check/public-surface.json",
+          ),
+          "utf8",
+        ),
+      ),
+      templatePaths: RECORDED_HITS_FILES,
+    }),
+    "tests/template/names-check/recorded-hits.json": '{"hits":[]}',
+    "tests/template/names-check/recorded-unused-terms.json": '{"terms":[]}',
+    "scripts/file-size-recorded-hits.json": "{}",
+  };
+  return {
+    ...namesFiles,
+    ...Object.fromEntries(
+      REPOSITORY_CHECK_FILES.map((name) => [
+        `scripts/${name}`,
+        readFileSync(join(ROOT, "scripts", name), "utf8"),
+      ]),
+    ),
+    ...Object.fromEntries(
+      SHIPPED_SCRIPTS.map((name) => [
+        `scripts/${name}`,
+        readFileSync(join(ROOT, "generated-repository/scripts", name), "utf8"),
+      ]),
+    ),
+  };
 }
 
 export function simpleCommandsSource(): string {

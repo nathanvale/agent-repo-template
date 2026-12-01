@@ -27,6 +27,7 @@ import {
 } from "./template-upgrade-git.ts";
 import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
 import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+import { recordBaseFileSizeHits } from "./template-upgrade-recorded-hits-file-size.ts";
 import { keepBaseHealthKeys } from "./template-upgrade-recorded-hits-health.ts";
 import {
   asRecord,
@@ -49,6 +50,8 @@ import {
 export const RECORDED_HITS_STEP = `bun run ${RECORDED_HITS_SCRIPT}` as const;
 
 const RECORDING_DONE_MARK = "template-upgrade-recorded-hits-done";
+const FILE_SIZE_RECORDING_DONE_MARK =
+  "template-upgrade-file-size-recorded-hits-done";
 const RECORDING_PENDING_DIR = "template-upgrade-recorded-hits-pending";
 const PENDING_STATE_FILE = "state.json";
 const PENDING_FILES_DIR = "files";
@@ -574,13 +577,33 @@ export function runRecordedHitsStep(
       readonly steps: readonly TemplateUpgradeApplyStep[];
       readonly output: string;
     } {
+  const recordFileSize = () =>
+    recordBaseFileSizeHits({
+      worktree: request.worktree,
+      repository: request.repository,
+      repositoryHead: request.repositoryHead,
+      targetCommit: request.targetCommit,
+      env: request.env,
+      markPath: gitWorktreePath(request, FILE_SIZE_RECORDING_DONE_MARK),
+      format: (files) =>
+        formatRewrittenFiles(
+          request.worktree,
+          files,
+          timeoutMilliseconds,
+          request.env,
+        ),
+    });
   const pendingDir = recordingPendingDirPath(request);
   if (recordingDone(request)) {
     rmSync(pendingDir, { force: true, recursive: true });
+    recordFileSize();
     return { ok: true, steps: [] };
   }
   const pending = preparePendingRecording(request, pendingDir);
-  if (pending === undefined) return { ok: true, steps: [] };
+  if (pending === undefined) {
+    recordFileSize();
+    return { ok: true, steps: [] };
+  }
   const record = runBunStep({
     worktree: request.worktree,
     args: ["run", RECORDED_HITS_SCRIPT],
@@ -639,6 +662,7 @@ export function runRecordedHitsStep(
   }
   markRecordingDone(request);
   rmSync(pendingDir, { force: true, recursive: true });
+  recordFileSize();
   return {
     ok: true,
     steps: [

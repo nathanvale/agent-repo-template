@@ -1,12 +1,12 @@
 diff --git a/generated-repository/settings/.fallowrc.json b/generated-repository/settings/.fallowrc.json
 --- a/generated-repository/settings/.fallowrc.json
 +++ b/generated-repository/settings/.fallowrc.json
-@@ -8,7 +8,8 @@
-     "config/platform-rules.mjs",
-     "config/template-rules.mjs",
-     "scripts/check-recorded-health-sizes.ts",
--    "scripts/fallow-health-at-base-settings.ts"
-+    "scripts/fallow-health-at-base-settings.ts",
+@@ -22,7 +22,8 @@
+     "scripts/surface-match.ts",
+     "scripts/staged-texts.ts",
+     "scripts/repository.ts",
+-    "scripts/process-runner.ts"
++    "scripts/process-runner.ts",
 +    "scripts/**"
    ],
    "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],

@@ -46,10 +46,12 @@ const fileSizeRecordedHits = JSON.stringify({
   [fileSizeHits.glossary]: {
     lifetime: "temporary",
     reason: "Fixture: a temporary recorded hit.",
+    tokens: 5_001,
   },
   [fileSizeHits.integration]: {
     lifetime: "temporary",
     reason: "Fixture: a second temporary recorded hit.",
+    tokens: 5_001,
   },
 });
 const sources = [

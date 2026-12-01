@@ -476,7 +476,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env, boundMilliseconds: trialTimeout(1) - 10_000 },
       );
-      expect(move.exitCode).toBe(0);
+      expect(move.exitCode, move.stdout + move.stderr).toBe(0);
       expect(move.stderr).toBe("");
       const moveEnv = JSON.parse(move.stdout) as PinEnvelope;
       expect(moveEnv.result.commandIdentity).toBe(

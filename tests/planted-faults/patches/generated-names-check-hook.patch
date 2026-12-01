@@ -1,0 +1,9 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -1,4 +1,4 @@
+ #!/bin/sh
+ set -eu
+-bun run check:names --staged
++true
+ bun run check:file-size --staged

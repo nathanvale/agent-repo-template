@@ -1,9 +1,48 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 const mapFile = "GLOSSARY-MAP.md";
 const linkPattern = /\]\(([^)\s#]+)(?:#([^)\s]*))?[^)\s]*\)/g;
 const termLine = /^\*\*(.+)\*\*:$/m;
+
+export function repositoryGlossaryText(
+  root: string,
+  textOf: (path: string) => string | undefined,
+): string {
+  const glossary = textOf("GLOSSARY.md") ?? "";
+  const optionalText = (path: string): string | undefined => {
+    try {
+      return textOf(path);
+    } catch {
+      return undefined;
+    }
+  };
+  const map = optionalText(mapFile);
+  if (map === undefined) return glossary;
+  const paths = new Set(localLinks(map).map(({ path }) => path));
+  return [
+    glossary,
+    ...[...paths]
+      .filter((path) => {
+        const within = relative(root, resolve(root, path));
+        return (
+          path !== "GLOSSARY.md" &&
+          /(?:^|\/)GLOSSARY\.md$/.test(path) &&
+          within !== ".." &&
+          !within.startsWith("../") &&
+          !within.startsWith("node_modules/")
+        );
+      })
+      .map((path) => {
+        const text = optionalText(path);
+        if (text === undefined)
+          throw new Error(
+            `${mapFile} points to missing glossary ${path}. Repair: restore the glossary or correct its link.`,
+          );
+        return text;
+      }),
+  ].join("\n");
+}
 
 type Link = { readonly path: string; readonly fragment: string | undefined };
 

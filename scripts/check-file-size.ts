@@ -2,13 +2,21 @@ import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { get_encoding } from "tiktoken";
 
-const limit = 5_000;
+export const fileSizeLimit = 5_000;
+const limit = fileSizeLimit;
 const check = "check:file-size";
 const gitTimeout = 4_000;
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-const recordedHitsFile = "scripts/file-size-recorded-hits.json";
-type RecordedHit = { lifetime: "standing" | "temporary"; reason: string };
+export const fileSizeRecordedHitsFile = "scripts/file-size-recorded-hits.json";
+const recordedHitsFile = fileSizeRecordedHitsFile;
+type RecordedHit =
+  | { readonly lifetime: "standing"; readonly reason: string }
+  | {
+      readonly lifetime: "temporary";
+      readonly reason: string;
+      readonly tokens: number;
+    };
 type RecordedHits = ReadonlyMap<string, RecordedHit>;
 
 function objectFields(value: unknown): Map<string, unknown> {
@@ -17,6 +25,37 @@ function objectFields(value: unknown): Map<string, unknown> {
       `${recordedHitsFile} must contain an object keyed by path.`,
     );
   return new Map(Object.entries(value));
+}
+
+function readRecordedHit(path: string, record: unknown): RecordedHit {
+  const fields = objectFields(record);
+  const lifetime = fields.get("lifetime");
+  const reason = fields.get("reason");
+  const tokens = fields.get("tokens");
+  if (
+    (lifetime !== "standing" && lifetime !== "temporary") ||
+    typeof reason !== "string" ||
+    reason.trim() === ""
+  )
+    throw new Error(
+      `${recordedHitsFile}: ${JSON.stringify(path)} needs a standing or temporary lifetime and a reason.`,
+    );
+  if (lifetime === "standing") {
+    if (fields.has("tokens"))
+      throw new Error(
+        `${recordedHitsFile}: ${JSON.stringify(path)} is a standing recorded hit and must not carry a "tokens" field. Repair: remove "tokens" from ${JSON.stringify(path)} in ${recordedHitsFile}.`,
+      );
+    return { lifetime, reason };
+  }
+  if (
+    typeof tokens !== "number" ||
+    !Number.isSafeInteger(tokens) ||
+    tokens <= limit
+  )
+    throw new Error(
+      `${recordedHitsFile}: ${JSON.stringify(path)} is a temporary recorded hit and needs a "tokens" field above ${limit}. Repair: add "tokens" with the file's recorded token count to ${recordedHitsFile}.`,
+    );
+  return { lifetime, reason, tokens };
 }
 
 function readRecordedHits(bytes: Uint8Array | undefined): RecordedHits {
@@ -29,18 +68,7 @@ function readRecordedHits(bytes: Uint8Array | undefined): RecordedHits {
       throw new Error(
         `${recordedHitsFile} names excluded path ${JSON.stringify(path)}. Remove its entry.`,
       );
-    const fields = objectFields(record);
-    const lifetime = fields.get("lifetime");
-    const reason = fields.get("reason");
-    if (
-      (lifetime !== "standing" && lifetime !== "temporary") ||
-      typeof reason !== "string" ||
-      reason.trim() === ""
-    )
-      throw new Error(
-        `${recordedHitsFile}: ${JSON.stringify(path)} needs a standing or temporary lifetime and a reason.`,
-      );
-    hits.set(path, { lifetime, reason });
+    hits.set(path, readRecordedHit(path, record));
   }
   return hits;
 }
@@ -63,10 +91,11 @@ function git(
   root: string,
   args: readonly string[],
   stdin?: Uint8Array,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Uint8Array {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
-    env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_LAZY_FETCH: "1" },
+    env: { ...env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_LAZY_FETCH: "1" },
     stdin: stdin ?? "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -82,10 +111,18 @@ function git(
   return result.stdout;
 }
 
-function gitFields(root: string, ...args: string[]): string[] {
-  const fields = decoder.decode(git(root, args)).split("\0");
+function gitFieldsWithEnv(
+  root: string,
+  args: readonly string[],
+  env?: Readonly<Record<string, string | undefined>>,
+): string[] {
+  const fields = decoder.decode(git(root, args, undefined, env)).split("\0");
   fields.pop();
   return fields;
+}
+
+function gitFields(root: string, ...args: string[]): string[] {
+  return gitFieldsWithEnv(root, args);
 }
 
 type ReadBytes = () => Uint8Array | undefined;
@@ -148,7 +185,11 @@ function batchBlobSize(header: string, object: string): number {
   return size;
 }
 
-function stagedBlobs(root: string, objects: readonly string[]) {
+function stagedBlobs(
+  root: string,
+  objects: readonly string[],
+  env?: Readonly<Record<string, string | undefined>>,
+) {
   const blobs = new Map<string, Uint8Array>();
   if (objects.length === 0) return blobs;
   if (objects.some((object) => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(object)))
@@ -158,6 +199,7 @@ function stagedBlobs(root: string, objects: readonly string[]) {
     root,
     ["--no-replace-objects", "cat-file", "--batch"],
     input,
+    env,
   );
   const lineFeed = 10;
   let offset = 0;
@@ -243,11 +285,17 @@ function verdict(
       message: `${label}: stale temporary recorded hit (${count === undefined ? "no tracked UTF-8 text" : `${count} tokens`}, limit ${limit}). Repair: remove its entry from ${recordedHitsFile}.`,
     };
   if (count === undefined) return undefined;
-  if (hit !== undefined)
+  if (hit !== undefined) {
+    if (hit.lifetime === "temporary" && count > hit.tokens)
+      return {
+        kind: "problem",
+        message: `${label}: ${count} tokens exceeds its recorded ${hit.tokens}-token cap. Repair: shorten or split the file to ${hit.tokens} tokens or fewer.`,
+      };
     return {
       kind: "record",
       message: `${label}: ${count} tokens (limit ${limit}), ${hit.lifetime} recorded hit. ${hit.reason}`,
     };
+  }
   if (oversized)
     return {
       kind: "problem",
@@ -289,6 +337,14 @@ function scan(files: Files, recordedHits: RecordedHits, staged: boolean) {
   };
 }
 
+function formatCheckError(error: unknown): string {
+  const reason = error instanceof Error ? error.message : String(error);
+  const repair = reason.includes("Repair:")
+    ? ""
+    : " Repair: resolve the Git or filesystem error and run the gate again.";
+  return `${check}: ${reason}${repair}\n`;
+}
+
 export function runFileSizeCheck(args: readonly string[], root: string) {
   const [option, ...rest] = args;
   const staged = option === "--staged";
@@ -311,13 +367,75 @@ export function runFileSizeCheck(args: readonly string[], root: string) {
     }
     return scan(files, recordedHits, staged);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return {
-      stdout: "",
-      stderr: `${check}: ${reason} Repair: resolve the Git or filesystem error and run the gate again.\n`,
-      code: 2,
-    };
+    return { stdout: "", stderr: formatCheckError(error), code: 2 };
   }
+}
+
+function commitBlobEntries(
+  root: string,
+  commit: string,
+  path?: string,
+  env?: Readonly<Record<string, string | undefined>>,
+): Map<string, string> {
+  const args =
+    path === undefined
+      ? ["--literal-pathspecs", "ls-tree", "-r", "-z", commit]
+      : ["--literal-pathspecs", "ls-tree", "-r", "-z", commit, "--", path];
+  const entries = new Map<string, string>();
+  for (const record of gitFieldsWithEnv(root, args, env)) {
+    const tab = record.indexOf("\t");
+    if (tab < 0) continue;
+    const [mode, type, object] = record.slice(0, tab).split(" ");
+    const entryPath = record.slice(tab + 1);
+    if (
+      type !== "blob" ||
+      (mode !== "100644" && mode !== "100755") ||
+      object === undefined
+    )
+      continue;
+    if (path !== undefined && entryPath !== path) continue;
+    if (excluded(entryPath)) continue;
+    entries.set(entryPath, object);
+  }
+  return entries;
+}
+
+export function fileTokensAtCommit(
+  root: string,
+  commit: string,
+  path: string,
+): number | undefined {
+  const tree = realpathSync(root);
+  const object = commitBlobEntries(tree, commit, path).get(path);
+  if (object === undefined) return undefined;
+  const blobs = stagedBlobs(tree, [object]);
+  const encoding = get_encoding("o200k_base");
+  try {
+    return tokenCount(() => blobs.get(object), encoding);
+  } finally {
+    encoding.free();
+  }
+}
+
+export function fileSizeHitsAtCommit(
+  root: string,
+  commit: string,
+  env?: Readonly<Record<string, string | undefined>>,
+): Map<string, number> {
+  const tree = realpathSync(root);
+  const entries = commitBlobEntries(tree, commit, undefined, env);
+  const blobs = stagedBlobs(tree, [...new Set(entries.values())], env);
+  const oversized = new Map<string, number>();
+  const encoding = get_encoding("o200k_base");
+  try {
+    for (const [path, object] of entries) {
+      const count = tokenCount(() => blobs.get(object), encoding);
+      if (count !== undefined && count > limit) oversized.set(path, count);
+    }
+  } finally {
+    encoding.free();
+  }
+  return oversized;
 }
 
 if (import.meta.main) {

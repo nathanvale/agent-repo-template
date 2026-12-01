@@ -2,8 +2,11 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 import { stagedTexts } from "./staged-texts.ts";
+import { repositoryGlossaryText } from "./glossary-map.ts";
 import { stagedText } from "./glossary.ts";
 import {
+  gitInNamesCheck,
+  namesOnPaths,
   readGlossary,
   readRecordedHits,
   recordedHitsFile,
@@ -34,7 +37,35 @@ export function readPublicSurface(text: string): PublicSurface {
     exports: patterns("exports"),
     consumedExports: patterns("consumedExports"),
     importers: patterns("importers"),
+    ...(fields.has("templateDeclarations")
+      ? { templateDeclarations: patterns("templateDeclarations") }
+      : {}),
+    ...(fields.has("recordedLists")
+      ? { recordedLists: patterns("recordedLists") }
+      : {}),
+    ...(fields.has("templatePaths")
+      ? { templatePaths: patterns("templatePaths") }
+      : {}),
   };
+}
+
+export function repositoryNamePaths(
+  root: string,
+  staged: boolean,
+  paths: readonly string[],
+): string[] {
+  const present = staged
+    ? gitInNamesCheck(root, ["cat-file", "-e", `:${publicSurfaceFile}`])
+        .exitCode === 0
+    : existsSync(join(root, publicSurfaceFile));
+  if (!present) return [...paths];
+  const text = staged
+    ? stagedText(root, publicSurfaceFile)
+    : readFileSync(join(root, publicSurfaceFile), "utf8");
+  const copies = new Set(
+    namesOnPaths(readPublicSurface(text).templatePaths ?? []),
+  );
+  return paths.filter((path) => !copies.has(path));
 }
 
 export function surfaceTexts(root: string, staged: boolean) {
@@ -101,7 +132,7 @@ export async function publicNameProblems(
     staged ? stagedText(root, path) : readFileSync(join(root, path), "utf8");
   return declarationProblems(
     declarations,
-    readGlossary(textOf("GLOSSARY.md")),
+    readGlossary(repositoryGlossaryText(root, textOf)),
     readRecordedHits(textOf(recordedHitsFile)),
     stale,
   );

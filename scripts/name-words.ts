@@ -21,6 +21,7 @@ import {
   recordedHitsFile,
   stagedText,
 } from "./glossary.ts";
+import { repositoryGlossaryText } from "./glossary-map.ts";
 import { ownershipFile } from "./glossary-ownership.ts";
 import {
   keptByRenames,
@@ -44,12 +45,28 @@ import type { PublicDeclaration } from "./public-declarations.ts";
 import {
   publicSurfaceFile,
   readPublicSurface,
+  repositoryNamePaths,
   surfaceTexts,
 } from "./public-surface.ts";
 import { treeTexts } from "./staged-texts.ts";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 
 const codeFile = /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+
+function repositoryPathItems(
+  root: string,
+  staged: boolean,
+  items: readonly PathItem[],
+): PathItem[] {
+  const paths = new Set(
+    repositoryNamePaths(
+      root,
+      staged,
+      items.map(({ path }) => path),
+    ),
+  );
+  return items.filter(({ path }) => paths.has(path));
+}
 
 function gitCommand(root: string, command: readonly string[]): Buffer {
   const result = gitInNamesCheck(root, command);
@@ -192,11 +209,35 @@ async function revisionDeclarations(
   root: string,
   revision: string,
 ): Promise<PublicDeclaration[]> {
-  if (!committedFileExists(root, revision, publicSurfaceFile)) return [];
+  if (!hasCommit(root, revision)) {
+    if (
+      !stagedFileExists(root, publicSurfaceFile) &&
+      !existsSync(join(root, publicSurfaceFile))
+    )
+      return [];
+    const text = stagedFileExists(root, publicSurfaceFile)
+      ? stagedText(root, publicSurfaceFile)
+      : readFileSync(join(root, publicSurfaceFile), "utf8");
+    return (readPublicSurface(text).templateDeclarations ?? []).map((entry) => {
+      const [path = "", name = ""] = entry.split("#");
+      return { path, name, declaration: name, line: 0 };
+    });
+  }
+  const hasSurface = committedFileExists(root, revision, publicSurfaceFile);
+  if (!hasSurface && !existsSync(join(root, publicSurfaceFile))) return [];
   const surface = readPublicSurface(
-    gitOrThrow(root, ["show", `${revision}:${publicSurfaceFile}`]),
+    hasSurface
+      ? gitOrThrow(root, ["show", `${revision}:${publicSurfaceFile}`])
+      : readFileSync(join(root, publicSurfaceFile), "utf8"),
   );
-  const exportSurface = allExportSurface(surface);
+  const current = existsSync(join(root, publicSurfaceFile))
+    ? readPublicSurface(readFileSync(join(root, publicSurfaceFile), "utf8"))
+    : surface;
+  const exportSurface = allExportSurface({
+    ...surface,
+    exports: [...surface.exports, ...current.exports],
+    consumedExports: [...surface.consumedExports, ...current.consumedExports],
+  });
   const patterns = [
     ...exportSurface.exports,
     ...exportSurface.consumedExports,
@@ -386,7 +427,9 @@ function readWorkingNameWords(root: string):
   | undefined {
   const plainText = plainWordFile(join(root, plainWordsFile), plainWordsFile);
   if (plainText === undefined) return undefined;
-  const glossaryText = readFileSync(join(root, "GLOSSARY.md"), "utf8");
+  const glossaryText = repositoryGlossaryText(root, (path) =>
+    plainWordFile(join(root, path), path),
+  );
   const ownershipText = plainWordFile(join(root, ownershipFile), ownershipFile);
   const recordedText = plainWordFile(
     join(root, recordedHitsFile),
@@ -455,7 +498,7 @@ export async function givenNameWordProblems(
   const committed = committedNames(tree, parents);
   const renames = gitMoves(tree, parents);
   const kept = new Set([...keptPaths, ...keptByRenames(renames)]);
-  const items: PathItem[] = names
+  const items: PathItem[] = repositoryNamePaths(tree, false, names)
     .filter((name) => !committed.has(name) && !kept.has(name))
     .map((name) => ({
       path: name,
@@ -551,7 +594,9 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
   )
     return [];
   const plainText = stagedText(root, plainWordsFile);
-  const glossaryText = stagedText(root, "GLOSSARY.md");
+  const glossaryText = repositoryGlossaryText(root, (path) =>
+    stagedFileExists(root, path) ? stagedText(root, path) : undefined,
+  );
   const ownershipText = stagedFileExists(root, ownershipFile)
     ? stagedText(root, ownershipFile)
     : undefined;
@@ -578,7 +623,11 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
     ? readRecordedHits(stagedText(root, recordedHitsFile))
     : [];
   return [
-    ...unknownPathProblems(words, glossary, unkeptNew),
+    ...unknownPathProblems(
+      words,
+      glossary,
+      repositoryPathItems(root, true, unkeptNew),
+    ),
     ...(await newDeclarationGlossaryProblems(declarations, glossary, recorded)),
     ...unknownDeclarationProblems(words, glossary, declarations),
   ];
@@ -636,11 +685,19 @@ export async function againstNameWordProblems(
   );
   return [
     ...newNameProblems(
-      allNew.map(({ path }) => path),
+      repositoryNamePaths(
+        root,
+        false,
+        allNew.map(({ path }) => path),
+      ),
       loaded.glossary,
       recorded,
     ),
-    ...unknownPathProblems(words, loaded.glossary, unkeptNew),
+    ...unknownPathProblems(
+      words,
+      loaded.glossary,
+      repositoryPathItems(root, false, unkeptNew),
+    ),
     ...(await newDeclarationGlossaryProblems(
       declarations,
       loaded.glossary,

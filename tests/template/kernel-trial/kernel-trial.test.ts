@@ -8,7 +8,10 @@ import {
   trialStep,
 } from "../../../scripts/kernel-trial.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
-import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import {
+  ROOT,
+  stageGeneratedRepository,
+} from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { bootstrapRow, withEnvironment } from "../../support/recipe-fixture.ts";
@@ -128,6 +131,7 @@ describe("the kernel trial", () => {
           "utf8",
         ),
       ).toContain(`\nPinned commit: \`${commit}\`\n`);
+      stageGeneratedRepository(destination);
       const committed = readFileSync(join(ROOT, KERNEL_LOCKFILE), "utf8");
       const install = await spawnBounded(
         [process.execPath, "install", "--frozen-lockfile"],

@@ -1,19 +1,12 @@
 diff --git a/scripts/check-names.ts b/scripts/check-names.ts
-index 5da6043..16bd8a1 100644
 --- a/scripts/check-names.ts
 +++ b/scripts/check-names.ts
-@@ -64,7 +64,13 @@ function problemsIn(tree: string, names: readonly string[]): string[] {
- function stagedProblems(root: string): string[] {
-   const names = namesOnPaths(stagedNewPaths(root));
+@@ -96,7 +96,7 @@
+     namesOnPaths(stagedNewPaths(root)),
+   );
    return [
--    ...problemsGiven((path) => stagedText(root, path), names),
-+    ...problemsGiven(
-+      (path) =>
-+        path === "GLOSSARY.md"
-+          ? readFileSync(join(root, path), "utf8")
-+          : stagedText(root, path),
-+      names,
-+    ),
+-    ...problemsGiven(root, (path) => stagedText(root, path), names, true),
++    ...problemsGiven(root, (path) => path === "GLOSSARY.md" ? readFileSync(join(root, path), "utf8") : stagedText(root, path), names, true),
      ...placementProblems(root, names),
-   ];
- }
+     ...(await publicNameProblems(root, true)),
+     ...(await stagedNameWordProblems(root)),

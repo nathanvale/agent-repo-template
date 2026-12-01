@@ -156,6 +156,23 @@ async function bootstrapBase(
       );
     writeFileSync(pointer, text.replaceAll(pinned, trialBase));
   }
+  const glossaryPath = join(baseGenerated, "GLOSSARY.md");
+  writeFileSync(
+    glossaryPath,
+    readFileSync(glossaryPath, "utf8") +
+      [
+        "failure",
+        "regenerated",
+        "old",
+        "new",
+        "name",
+        "literal",
+        "delete",
+        "me",
+      ]
+        .map((word) => `\n**${word}**:\nA name used by the Pin move fixture.\n`)
+        .join(""),
+  );
   rmSync(join(baseGenerated, "bun.lock"), { force: true });
   initRepository(baseGenerated);
   git(baseGenerated, "add", "--all");

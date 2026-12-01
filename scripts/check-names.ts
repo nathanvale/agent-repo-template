@@ -10,6 +10,7 @@ import {
   stagedNewPaths,
   stagedText,
 } from "./glossary.ts";
+import { repositoryGlossaryText } from "./glossary-map.ts";
 import { keptMoveTargets } from "./name-moves.ts";
 import {
   againstNameWordProblems,
@@ -17,7 +18,7 @@ import {
   stagedNameWordProblems,
 } from "./name-words.ts";
 import { holdsTestFile, readRepository, testFilePlaces } from "./repository.ts";
-import { publicNameProblems } from "./public-surface.ts";
+import { publicNameProblems, repositoryNamePaths } from "./public-surface.ts";
 
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
@@ -37,10 +38,15 @@ export type NamesCheckResult = {
 
 type TextOf = (path: string) => string;
 
-function problemsGiven(textOf: TextOf, names: readonly string[]): string[] {
+function problemsGiven(
+  root: string,
+  textOf: TextOf,
+  names: readonly string[],
+  staged = false,
+): string[] {
   return newNameProblems(
-    names,
-    readGlossary(textOf("GLOSSARY.md")),
+    repositoryNamePaths(root, staged, names),
+    readGlossary(repositoryGlossaryText(root, textOf)),
     readRecordedHits(textOf(recordedHitsFile)),
   );
 }
@@ -68,7 +74,11 @@ async function problemsIn(
   keptPaths?: ReadonlySet<string>,
 ): Promise<string[]> {
   return [
-    ...problemsGiven((path) => readFileSync(join(tree, path), "utf8"), names),
+    ...problemsGiven(
+      tree,
+      (path) => readFileSync(join(tree, path), "utf8"),
+      names,
+    ),
     ...placementProblems(tree, names),
     ...(await publicNameProblems(
       tree,
@@ -80,9 +90,13 @@ async function problemsIn(
 }
 
 async function stagedProblems(root: string): Promise<string[]> {
-  const names = namesOnPaths(stagedNewPaths(root));
+  const names = repositoryNamePaths(
+    root,
+    true,
+    namesOnPaths(stagedNewPaths(root)),
+  );
   return [
-    ...problemsGiven((path) => stagedText(root, path), names),
+    ...problemsGiven(root, (path) => stagedText(root, path), names, true),
     ...placementProblems(root, names),
     ...(await publicNameProblems(root, true)),
     ...(await stagedNameWordProblems(root)),

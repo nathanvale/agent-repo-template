@@ -1,3 +1,4 @@
+import { git, initRepository } from "./git-fixture.ts";
 import { afterEach } from "bun:test";
 import { readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -6,6 +7,20 @@ import { spawnBounded } from "./process.ts";
 import { testFolder } from "./test-folder.ts";
 
 export const ROOT = resolve(import.meta.dir, "../..");
+
+export function stageGeneratedRepository(destination: string): void {
+  initRepository(destination);
+  const paths = git(
+    destination,
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "-z",
+  )
+    .split("\0")
+    .filter(Boolean);
+  git(destination, "add", "--", ...paths);
+}
 
 export function parsePackage(text: string) {
   const value: unknown = JSON.parse(text);

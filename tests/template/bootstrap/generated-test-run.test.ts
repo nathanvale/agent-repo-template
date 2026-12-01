@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   bootstrapCliFixture,
+  stageGeneratedRepository,
   invokeIn,
   requireSuccess,
   ROOT,
@@ -30,6 +31,7 @@ async function generated(): Promise<string> {
     ]),
     "bootstrap test run specimen",
   );
+  stageGeneratedRepository(destination);
   requireSuccess(
     await runIn(destination, ["install", "--frozen-lockfile"], {}),
     "install test run specimen",

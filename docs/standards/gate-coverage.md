@@ -14,7 +14,7 @@ gates belong to its standards, not to the glossary.
   5,000 tokens. The template's `bun run check` and the hosted `check` job
   scan the working tree. Pre-commit checks the changed files in the active
   Git index using their staged bytes.
-- Declare this template-only gate in Fallow's `supportEntry`. This is the
+- Declare the template's gate in Fallow's `supportEntry`. This is the
   local exception to the shared `entry` rule for the file-size gate. The
   normal Fallow audit includes the gate, and the tokenizer stays in
   `devDependencies`. See [Fallow entry settings](https://fallow.tools/docs/configuration/overview/#supportentry).
@@ -133,8 +133,7 @@ gates belong to its standards, not to the glossary.
 - Review only: the truth of a `Platform:` or `Interface:` claim in a
   generated repository; a lint rule file edited in a generated repository;
   a folder the template has no file under, such as a package's own
-  `scripts/`; and each gate script of this repository, which no generated
-  repository gets.
+  `scripts/`; and gate scripts not shipped by the recipe.
 
 ## Untrusted-value lints
 
@@ -271,6 +270,8 @@ file extensions in those directories.
   fault in the wrong place still fails its test.
 
 ## Names check
+
+[Generated gate coverage](generated-gates.md).
 
 - `tests/template/names-check/names.test.ts`, with its shrinking
   `tests/template/names-check/recorded-hits.json`, checks every tracked file and

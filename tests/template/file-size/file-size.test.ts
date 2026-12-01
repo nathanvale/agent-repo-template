@@ -175,15 +175,25 @@ test(
       { input: [], refusal: objectRefusal },
       { input: { [note]: null }, refusal: objectRefusal },
       {
-        input: { [note]: { lifetime: "forever", reason: "Fixtures." } },
+        input: {
+          [note]: { lifetime: "forever", reason: "Fixtures.", tokens: 5_001 },
+        },
         refusal: fieldsRefusal,
       },
       {
-        input: { [note]: { lifetime: "temporary", reason: " " } },
+        input: {
+          [note]: { lifetime: "temporary", reason: " ", tokens: 5_001 },
+        },
         refusal: fieldsRefusal,
       },
       {
-        input: { [excluded]: { lifetime: "temporary", reason: "Fixtures." } },
+        input: {
+          [excluded]: {
+            lifetime: "temporary",
+            reason: "Fixtures.",
+            tokens: 5_001,
+          },
+        },
         refusal: `${recordedHits} names excluded path "${excluded}". Remove its entry.`,
       },
     ];

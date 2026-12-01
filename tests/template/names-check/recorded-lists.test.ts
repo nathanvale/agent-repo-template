@@ -93,18 +93,26 @@ const plants = new Map<string, Plant>([
   [
     "scripts/file-size-recorded-hits.json",
     {
-      landed: { "a.json": { lifetime: "temporary", reason: "r" } },
+      landed: {
+        "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
+      },
       grown: [
-        { "a.json": { lifetime: "standing", reason: "r" } },
+        { "a.json": { lifetime: "standing", reason: "r", tokens: 5_001 } },
+        { "a.json": { lifetime: "temporary", reason: "r", tokens: 5_002 } },
         {
-          "a.json": { lifetime: "temporary", reason: "r" },
-          "b.json": { lifetime: "standing", reason: "r" },
+          "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
+          "b.json": { lifetime: "standing", reason: "r", tokens: 5_001 },
         },
       ],
       shrunk: {},
       approved: {
-        "a.json": { lifetime: "temporary", reason: "r" },
-        "b.json": { lifetime: "standing", reason: "r", approved: "MAG-1" },
+        "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
+        "b.json": {
+          lifetime: "standing",
+          reason: "r",
+          tokens: 5_001,
+          approved: "MAG-1",
+        },
       },
     },
   ],

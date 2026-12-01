@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  fileSizeLimit,
+  fileSizeRecordedHitsFile,
+  fileTokensAtCommit,
+} from "./check-file-size.ts";
+import {
   publicSurfaceFile,
   readPublicSurface,
   repositoryNamePaths,
@@ -14,23 +19,27 @@ import {
 } from "./glossary.ts";
 import { plainWordsFile } from "./plain-words.ts";
 
+type RecordedEntry = {
+  readonly identity: string;
+  readonly label: string;
+  readonly size: number;
+  readonly approved: string | undefined;
+  readonly path?: string;
+};
+
 type RecordedList = {
   readonly file: string;
   readonly gate: string;
   readonly repair: string;
-  readonly entries: (
-    file: string,
-    text: string,
-  ) => {
-    readonly identity: string;
-    readonly label: string;
-    readonly size: number;
-    readonly approved: string | undefined;
-  }[];
+  readonly entries: (file: string, text: string) => RecordedEntry[];
+  readonly admittedAtBase?: (
+    root: string,
+    base: string,
+    entry: RecordedEntry,
+    before: ReadonlyMap<string, RecordedEntry>,
+  ) => boolean;
   readonly movable?: true;
 };
-
-type RecordedEntry = ReturnType<RecordedList["entries"]>[number];
 
 const namesRepair = "rename the path, or use or remove the term";
 
@@ -224,27 +233,49 @@ const recordedLists: readonly RecordedList[] = [
     ),
   },
   {
-    file: "scripts/file-size-recorded-hits.json",
+    file: fileSizeRecordedHitsFile,
     gate: "the file size check",
     repair: "bring the file within the limit",
     entries: (file, text) => {
-      const shape = `{ "<path>": { lifetime: "standing" | "temporary", reason, approved? } }`;
+      const shape = `{ "<path>": { lifetime: "standing" | "temporary", reason, tokens, approved? } }`;
       return [...shaped(JSON.parse(text), file, shape)].map(([path, hit]) => {
         const own = shaped(hit, file, shape, [
           "lifetime",
           "reason",
+          "tokens",
           "approved",
         ]);
         const lifetime = own.get("lifetime");
-        if (lifetime !== "standing" && lifetime !== "temporary")
+        const tokens = own.get("tokens");
+        if (
+          (lifetime !== "standing" && lifetime !== "temporary") ||
+          typeof tokens !== "number" ||
+          !Number.isSafeInteger(tokens) ||
+          tokens <= fileSizeLimit
+        )
           return refuse(file, shape);
         return {
           identity: JSON.stringify([path, lifetime]),
           label: `a ${String(lifetime)} recorded hit for ${path}`,
-          size: 1,
+          size: tokens,
+          path,
           approved: approvalOf(own, file, shape),
         };
       });
+    },
+    admittedAtBase: (root, base, entry, before) => {
+      if (entry.path === undefined) return false;
+      if (
+        !before.has(entry.identity) &&
+        [...before.values()].some((earlier) => earlier.path === entry.path)
+      )
+        return false;
+      const baseTokens = fileTokensAtCommit(root, base, entry.path);
+      return (
+        baseTokens !== undefined &&
+        baseTokens > fileSizeLimit &&
+        entry.size <= baseTokens
+      );
     },
   },
   {
@@ -273,7 +304,9 @@ export const recordedListFiles: readonly string[] = recordedLists.map(
 );
 
 function widenings(
-  { file, gate, repair, entries }: RecordedList,
+  { file, gate, repair, entries, admittedAtBase }: RecordedList,
+  root: string,
+  baseCommit: string,
   base: string | undefined,
   current: string | undefined,
   revision: string,
@@ -291,6 +324,7 @@ function widenings(
       if (earlier !== undefined && entry.size <= earlier.size) return [];
       if (entry.approved !== undefined && entry.approved !== earlier?.approved)
         return [];
+      if (admittedAtBase?.(root, baseCommit, entry, before) === true) return [];
       return [
         earlier === undefined
           ? `${file} adds ${entry.label}, which ${revision} does not record, so this change widens what ${gate} admits. ${fix}`
@@ -338,6 +372,8 @@ export function recordedAdditionProblems(
     .flatMap((recorded) =>
       widenings(
         recorded,
+        root,
+        base,
         baseText(root, base, recorded),
         currentText(recorded.file),
         revision,

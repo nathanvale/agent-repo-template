@@ -72,6 +72,7 @@ export async function invokeTemplateUpgradeMain(
 
 const OVERLAY_PATHS = [
   "src",
+  "scripts",
   "generated-repository",
   "config",
   "kernel-pin.json",

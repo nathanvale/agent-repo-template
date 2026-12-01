@@ -354,7 +354,7 @@ async function writeRepositoryContext(
   const skills = await skillGuidance(staging);
   await writeFile(
     join(staging, "AGENTS.md"),
-    `# Repository commands\n\n${skills}Use the existing repository CLI at src/cli.ts. Add commands through src/commands.ts.\nKeep domain implementation in separate files and preserve one public application CLI.\n\nCheck command: ${check}\nPR check, before handing back or pushing: bun run check:pr (override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${COMMENT_GUIDANCE}`,
+    `# Repository commands\n\n${skills}Use the existing repository CLI at src/cli.ts. Add commands through src/commands.ts.\nKeep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command: ${check}\nPR check, before handing back or pushing: bun run check:pr (override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${COMMENT_GUIDANCE}`,
   );
 }
 

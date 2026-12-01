@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+bun run check:names --staged
+bun run check:file-size --staged

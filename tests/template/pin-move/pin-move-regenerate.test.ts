@@ -15,7 +15,7 @@ import {
   repositoryGit,
 } from "../../../src/pin-move-branch.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
-import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
+import { commitIn, git, gitEnv, gitOutput } from "../../support/git-fixture.ts";
 import { trialBase } from "../../support/kernel-sibling.ts";
 import {
   expectRefused,
@@ -23,6 +23,7 @@ import {
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
 import { spawnBounded } from "../../support/process.ts";
+import { withEnvironment } from "../../support/recipe-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const fixture = pinMoveRepositoryFixture();
@@ -130,31 +131,33 @@ describe("pin-move --repository with a regenerate step", () => {
       writeFileSync(join(repo, "generated*.txt"), "literal\n");
       writeFileSync(join(repo, "generated-other.txt"), "unrelated\n");
       git(repo, "add", "--", "generated-other.txt");
-      if (outcome === "success") {
-        commitPinMoveBranch(repo, trialBase, "1".repeat(40), [
-          "generated*.txt",
-        ]);
-      } else {
-        await failedAttempt(
-          {
-            repository: repo,
-            startingRef: "main",
-            branch,
-            subject: "chore(kernel): failed Pin move",
-            edited: ["generated*.txt"],
-            kernelPackage: "agent-cli-kernel",
-            startingPin: trialBase,
-            regenerate: false,
-            active: {},
-          },
-          new RepositoryPinRefusal(
-            "repository_check_failed",
-            "check failed.",
-            "Fix the check command.",
-          ),
-          false,
-        );
-      }
+      await withEnvironment(gitEnv, async () => {
+        if (outcome === "success") {
+          commitPinMoveBranch(repo, trialBase, "1".repeat(40), [
+            "generated*.txt",
+          ]);
+        } else {
+          await failedAttempt(
+            {
+              repository: repo,
+              startingRef: "main",
+              branch,
+              subject: "chore(kernel): failed Pin move",
+              edited: ["generated*.txt"],
+              kernelPackage: "agent-cli-kernel",
+              startingPin: trialBase,
+              regenerate: false,
+              active: {},
+            },
+            new RepositoryPinRefusal(
+              "repository_check_failed",
+              "check failed.",
+              "Fix the check command.",
+            ),
+            false,
+          );
+        }
+      });
       const [committed = ""] = pinMoveBranches(repo);
       expect(
         gitOutput(repo, "show", "--name-only", "--format=", committed),

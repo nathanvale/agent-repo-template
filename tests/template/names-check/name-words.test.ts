@@ -483,7 +483,7 @@ test("unknown-word refusals start their repair line with Look in the glossary fi
   const outcome = await check(root, ["src/gizmo.ts"]);
   expect(outcome.code).toBe(1);
   expect(outcome.stderr).toContain(
-    "Repair: Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (the plain-words list or a new glossary entry), for Nathan's decision.",
+    "Repair: Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (the plain-words list or a new glossary entry), for the repository owner's decision.",
   );
 });
 

@@ -20,7 +20,7 @@ the glossary first; if it has a word for this, use it. Every word must come
 from a term heading here or in `glossary-ownership.json`, the design words, a
 tracked path or public declaration name on the base branch (excluding Avoid and
 Qualify words), or `names-plain-words.json`; otherwise propose it for the names
-table in your pull request for Nathan's decision.
+table in your pull request for the repository owner's decision.
 
 ### Creating a repository
 

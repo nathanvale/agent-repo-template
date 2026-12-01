@@ -294,10 +294,7 @@ file extensions in those directories.
   last segment are not judged. Glossary Avoid words and unqualified Qualify
   words are never made known by the base branch and keep refusing with the
   glossary term or qualifier to use.
-- Look in the glossary first; if it has a word for this, use it. Otherwise
-  propose the word for the names table in your pull request (a sorted
-  `{ "word", "reason" }` entry in `names-plain-words.json` or a new glossary
-  entry), for Nathan's decision.
+- Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (a sorted `{ "word", "reason" }` entry in `names-plain-words.json` or a new glossary entry), for the repository owner's decision.
 
 ## Recorded hits
 

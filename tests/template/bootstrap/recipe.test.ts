@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, statSync, writeFileSync } from "node:fs";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import {
@@ -272,6 +272,25 @@ describe("the recipe", () => {
       "utf8",
     );
     expect(copied).toBe(starter);
+  });
+
+  test("no file Bootstrap copies into a generated repository contains Nathan outside a repository address", async () => {
+    const { destination, request } = bootstrapFixture();
+    await bootstrapRow(request);
+    const repositoryAddress =
+      /(?:https?:\/\/github\.com\/|github:)?nathanvale\/[^\s"'`)\]]+/gi;
+    const files = (await filesUnder(destination)).filter(
+      (file) => !file.startsWith(".git/"),
+    );
+    const hits: string[] = [];
+    for (const file of files) {
+      const fullPath = join(destination, file);
+      if (!lstatSync(fullPath).isFile()) continue;
+      const content = await readFile(fullPath, "utf8");
+      if (/nathan/i.test(content.replace(repositoryAddress, "")))
+        hits.push(file);
+    }
+    expect(hits).toEqual([]);
   });
 });
 

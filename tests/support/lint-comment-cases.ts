@@ -80,7 +80,7 @@ export const commentCases = [
   ],
   [
     templateSourceFile,
-    "// Accepted decision (Nathan, in chat): keep the loop.\nexport const a = 1;",
+    "// Accepted decision (repository owner, in chat): keep the loop.\nexport const a = 1;",
     [1],
   ],
   [
@@ -135,7 +135,7 @@ export const commentCases = [
   ],
   [
     templateSourceFile,
-    "// Accepted decision (Nathan, 19 November 2026, 12:08 AEDT): at most\n// 64 moves per hold.\nexport const a = 1;",
+    "// Accepted decision (repository owner, 19 November 2026, 12:08 AEDT): at most\n// 64 moves per hold.\nexport const a = 1;",
     [],
   ],
   [
@@ -193,6 +193,10 @@ export const commentRepairs = [
   [
     "// This follows an accepted decision.\nexport const a = 1;",
     "cite the decision by its id or ruling date",
+  ],
+  [
+    "// This follows an accepted decision.\nexport const a = 1;",
+    "Accepted decision (repository owner,",
   ],
   [
     "// Platform: Avoid collisions when the parser normalizes text.\nexport const a = 1;",

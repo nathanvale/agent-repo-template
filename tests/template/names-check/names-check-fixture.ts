@@ -82,7 +82,7 @@ export const samplePlainWords = JSON.stringify({
 });
 
 const unknownWordRepairText =
-  "Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (the plain-words list or a new glossary entry), for Nathan's decision.";
+  "Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (the plain-words list or a new glossary entry), for the repository owner's decision.";
 
 export function unknownPathLine(path: string, word: string): string {
   return `${path} uses "${word}", which no glossary term uses. Repair: ${unknownWordRepairText} Done when bun run check:names ${path} passes.`;

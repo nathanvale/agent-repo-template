@@ -45,6 +45,48 @@ test("CODING_STANDARDS.md describes pull-request fault selection and nightly ful
   );
 });
 
+const ownerWordingFiles = [
+  "scripts/plain-words.ts",
+  "generated-repository/changeset/README.md",
+  "config/template-rules.mjs",
+  "GLOSSARY.md",
+  "docs/agents/pull-requests.md",
+  "docs/standards/gate-coverage.md",
+  "tests/support/lint-comment-cases.ts",
+] as const;
+
+test("GLOSSARY.md Language section says for the repository owner's decision", () => {
+  const text = readFileSync(join(root, "GLOSSARY.md"), "utf8");
+  const languageSection =
+    text
+      .split(/^## /m)
+      .find((part) => part.startsWith("Language\n"))
+      ?.split(/^### /m)[0] ?? "";
+  expect(languageSection).toContain("for the repository owner's decision");
+  expect(languageSection).not.toContain("for Nathan's decision");
+});
+
+test("none of the repository-owner wording files contains Nathan outside a repository address", () => {
+  const repositoryAddress =
+    /(?:https?:\/\/github\.com\/|github:)?nathanvale\/[^\s"'`)\]]+/gi;
+  const sharedToolWordsHeading = "\n### Shared tool words\n";
+  const qualifierHeading = "\n## Words that need a qualifier\n";
+  const hits: string[] = [];
+  for (const file of ownerWordingFiles) {
+    const raw = readFileSync(join(root, file), "utf8");
+    let text = raw;
+    if (file === "GLOSSARY.md") {
+      const sharedStart = raw.indexOf(sharedToolWordsHeading);
+      const sharedEnd = raw.indexOf(qualifierHeading, sharedStart);
+      expect(sharedStart).toBeGreaterThan(-1);
+      expect(sharedEnd).toBeGreaterThan(sharedStart);
+      text = `${raw.slice(0, sharedStart)}${raw.slice(sharedEnd)}`;
+    }
+    if (/nathan/i.test(text.replace(repositoryAddress, ""))) hits.push(file);
+  }
+  expect(hits).toEqual([]);
+});
+
 test("a fixture that keeps every rule has no problems", async () => {
   expect(await allProblems(fixture(() => {}))).toEqual([]);
 });

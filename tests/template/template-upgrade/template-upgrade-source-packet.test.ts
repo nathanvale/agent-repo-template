@@ -27,10 +27,7 @@ for (const form of ["absolute home", "home-relative"]) {
         form === "absolute home"
           ? git(templateClone, "rev-parse", "da45bb7")
           : headCommit;
-      const targetCommit =
-        form === "absolute home"
-          ? headCommit
-          : commitTemplateLintChange(templateClone);
+      const targetCommit = commitTemplateLintChange(templateClone);
       const repo = await bootstrapGeneratedRepository(
         folder,
         templateClone,

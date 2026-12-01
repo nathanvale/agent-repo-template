@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { get_encoding } from "tiktoken";
+import { fileSizeLimit } from "../../../scripts/check-file-size.ts";
+import { recordedHitsFile } from "../../../scripts/glossary.ts";
 import {
   ROOT,
   requireSuccess,
@@ -19,7 +22,7 @@ import {
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
-const namesList = "tests/template/names-check/recorded-hits.json";
+const namesList = recordedHitsFile;
 const ownerGlossary = [
   "# Owner glossary",
   "",
@@ -297,6 +300,87 @@ test(
         reason: expect.stringContaining(targetCommit.slice(0, 7)),
       },
     ]);
+  },
+  processWatchdog(12),
+);
+
+test(
+  "upgrade apply succeeds when predating public-declaration hits make recorded-hits.json exceed 5000 tokens",
+  async () => {
+    const { templateClone, baseCommit: targetCommit } =
+      cloneTemplateAtHead(folder);
+    const baseCommit = git(templateClone, "rev-parse", "0ae08dce");
+    const repository = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "oversized-recorded-hits-repo",
+    );
+    const groups = ["Alpha", "Beta", "Gamma", "Delta"];
+    const fieldCount = 22;
+    const files: Record<string, string> = {
+      "GLOSSARY.md": ownerGlossary,
+      "GLOSSARY-MAP.md": ownerMap,
+    };
+    const imports: string[] = [];
+    for (const [fileIndex, group] of groups.entries()) {
+      const fields = Array.from(
+        { length: fieldCount },
+        (_, index) => `kind${group}${String.fromCharCode(65 + index)}`,
+      );
+      const typeName = `ThingKind${group}`;
+      const valueName = `sampleThing${group}`;
+      files[`src/thing-${fileIndex}.ts`] = [
+        `export interface ${typeName} {`,
+        ...fields.map((field) => `  readonly ${field}: string;`),
+        "}",
+        "",
+        `export const ${valueName}: ${typeName} = {`,
+        ...fields.map((field) => `  ${field}: "${group.toLowerCase()}",`),
+        "};",
+        "",
+      ].join("\n");
+      imports.push(
+        `import { ${valueName} } from "./thing-${fileIndex}.ts";`,
+        `void ${valueName};`,
+      );
+    }
+    files["src/commands.ts"] =
+      `${readFileSync(join(repository, "src/commands.ts"), "utf8")}\n${imports.join("\n")}\n`;
+    commitIn(
+      repository,
+      "add owner glossary and many predating public names",
+      files,
+    );
+
+    const { applied } = await applyUpgrade(
+      templateClone,
+      targetCommit,
+      repository,
+    );
+    if (applied.exitCode !== 0)
+      throw new Error(applied.stdout || applied.stderr);
+    const result = JSON.parse(applied.stdout) as {
+      status: string;
+      branch: string;
+    };
+    expect(result.status).toBe("applied");
+
+    const recordedText = gitOutput(
+      repository,
+      "show",
+      `${result.branch}:${namesList}`,
+    );
+    const encoding = get_encoding("o200k_base");
+    try {
+      expect(encoding.encode_ordinary(recordedText).length).toBeGreaterThan(
+        fileSizeLimit,
+      );
+    } finally {
+      encoding.free();
+    }
+    const recorded = JSON.parse(recordedText) as { hits: unknown[] };
+    expect(recorded.hits.length).toBe(groups.length * (1 + fieldCount * 2));
   },
   processWatchdog(12),
 );

@@ -3852,5 +3852,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-names.test.ts",
     "title": "^upgrade apply keeps existing owner recorded-hits\\.json entries and adds only missing predating hits$",
     "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+  },
+  {
+    "id": "file-size-exclude-recorded-hits",
+    "patch": "tests/planted-faults/patches/file-size-exclude-recorded-hits.patch",
+    "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+    "title": "^the scan skips an oversized names recorded-hits\\.json staged and unstaged while refusing another oversized JSON file$",
+    "source": "fix(file-size): exclude names recorded-hits.json from file-size gate"
   }
 ]

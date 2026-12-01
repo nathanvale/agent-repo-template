@@ -1,4 +1,5 @@
-import { basename, isAbsolute, resolve } from "node:path";
+import { homedir } from "node:os";
+import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { CliError, RUNTIME_FAILURE_REPAIR } from "./cli-error.ts";
 
 export interface BootstrapOptions {
@@ -30,6 +31,8 @@ Pin's remote the first time.
 
 Safety:
   An existing non-empty destination is refused and never overwritten.
+  Source packets accept an absolute path, a ~/ path, or an HTTP(S) URL.
+  The value is committed. Paths under the home folder are recorded as ~/ paths.
 `;
 
 function valueAfter(argv: string[], index: number, flag: string): string {
@@ -168,7 +171,9 @@ function isHttpUrlWithUserInfoOrQuery(value: string): boolean {
 
 function isSupportedSourcePacket(sourcePacket: string): boolean {
   return (
-    isAbsolute(sourcePacket) || isHttpUrlWithoutUserInfoOrQuery(sourcePacket)
+    isAbsolute(sourcePacket) ||
+    sourcePacket.startsWith("~/") ||
+    isHttpUrlWithoutUserInfoOrQuery(sourcePacket)
   );
 }
 
@@ -181,8 +186,8 @@ function hasUnsafeSourcePacketCharacters(sourcePacket: string): boolean {
 function invalidSourcePacket(): CliError {
   return new CliError(
     "invalid_source_packet",
-    "source packet must be an absolute path or HTTP(S) URL",
-    "pass --source-packet an absolute path or an HTTP(S) URL",
+    "source packet must be an absolute path, a ~/ path, or an HTTP(S) URL",
+    "pass --source-packet an absolute path, a ~/ path, or an HTTP(S) URL",
     2,
     true,
   );
@@ -198,12 +203,22 @@ function invalidSourcePacketWithUserInfoOrQuery(): CliError {
   );
 }
 
-export function validateSourcePacket(sourcePacket: string): void {
+export function normalizeSourcePacket(sourcePacket: string): string {
   if (hasUnsafeSourcePacketCharacters(sourcePacket)) {
     throw invalidSourcePacket();
   }
   if (isSupportedSourcePacket(sourcePacket)) {
-    return;
+    if (isAbsolute(sourcePacket)) {
+      const homePath = relative(homedir(), sourcePacket);
+      if (
+        homePath !== ".." &&
+        !homePath.startsWith(`..${sep}`) &&
+        !isAbsolute(homePath)
+      ) {
+        return `~/${homePath}`;
+      }
+    }
+    return sourcePacket;
   }
   if (isHttpUrlWithUserInfoOrQuery(sourcePacket)) {
     throw invalidSourcePacketWithUserInfoOrQuery();
@@ -218,8 +233,7 @@ export function parseArgs(argv: string[]): BootstrapOptions | "help" {
 
   const flags = parseFlags(argv);
   const destination = requireFlag(flags.destination);
-  const sourcePacket = requireFlag(flags.sourcePacket);
-  validateSourcePacket(sourcePacket);
+  const sourcePacket = normalizeSourcePacket(requireFlag(flags.sourcePacket));
 
   return {
     destination: resolve(destination),

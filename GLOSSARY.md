@@ -38,8 +38,9 @@ kernel at the template's Pin and the add-ons asked for.
 
 **Source packet**:
 The planning material for the repository Bootstrap is asked to make, given as an
-absolute path or an HTTP(S) address. Bootstrap records it in the generated
-repository.
+absolute path, a `~/` path, or an HTTP(S) address. Bootstrap records it in the
+generated repository. Paths under the current home folder are recorded with
+`~/` so the committed value omits the home folder.
 
 **Recipe**:
 One row of the recipe table. It says which folders Bootstrap copies into a

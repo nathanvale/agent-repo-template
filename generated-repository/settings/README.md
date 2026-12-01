@@ -4,6 +4,9 @@ A Bun command-line tool on the CLI kernel.
 
 Source packet: `__SOURCE_PACKET__`
 
+Bootstrap commits this value in `README.md`, `AGENTS.md`, and `.template.json`.
+Local packet paths under the home folder are recorded with `~/`.
+
 ```sh
 bun install --frozen-lockfile
 bun run start -- --help

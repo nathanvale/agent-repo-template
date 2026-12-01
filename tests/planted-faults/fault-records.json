@@ -3698,5 +3698,12 @@
     "testFile": "tests/template/bootstrap/bootstrap-source-packet.test.ts",
     "title": "^source packet home-relative records portable text in every generated file$",
     "source": "566d5d51 fix(bootstrap): commit home-relative source packet paths"
+  },
+  {
+    "id": "cc996b6f-pin-move-branch",
+    "patch": "tests/planted-faults/patches/cc996b6f-pin-move-branch.patch",
+    "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+    "title": "hook pathspec globs match staged files without inheriting literal pathspecs$",
+    "source": "cc996b6f fix(pin-move): keep literal pathspecs out of hook environments"
   }
 ]

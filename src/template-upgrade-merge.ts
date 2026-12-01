@@ -1,16 +1,6 @@
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readlink,
-  rm,
-  symlink,
-  unlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { REPOSITORY_RECIPE_COPIES, TEMPLATE_JSON_FILE } from "./recipe.ts";
 import {
   gitDiffFiles,
@@ -24,9 +14,16 @@ import {
   mergeJsonUpgradeFile,
 } from "./template-upgrade-json-merge.ts";
 import {
+  deleteTreeEntry,
+  entriesEqual,
+  listTreePaths,
+  readTreeEntry,
+  type TreeEntry,
+  writeTreeEntry,
+} from "./template-upgrade-tree.ts";
+import {
   assertNoSymlinkAncestors,
   compareCodeUnits,
-  readPlainFileBytes,
 } from "./template-upgrade-worktree.ts";
 
 const LOCK_FILE = "bun.lock";
@@ -77,12 +74,6 @@ export interface TemplateUpgradeCopyChange {
   readonly diff: string;
 }
 
-type TreeEntry =
-  | { readonly kind: "absent" }
-  | { readonly kind: "symlink"; readonly target: string }
-  | { readonly kind: "file"; readonly bytes: Uint8Array; readonly mode: number }
-  | { readonly kind: "other" };
-
 function isTemplateStampPath(relativePath: string): boolean {
   return (
     relativePath === TEMPLATE_JSON_FILE ||
@@ -125,101 +116,6 @@ export function isTemplateUpgradeConflict(
     outcome === "conflict-delete" ||
     outcome === "conflict-link"
   );
-}
-
-async function collectTreePaths(root: string, prefix = ""): Promise<string[]> {
-  const entries = await readdir(join(root, prefix), { withFileTypes: true });
-  const paths: string[] = [];
-  for (const entry of entries) {
-    if (entry.name === ".git") {
-      continue;
-    }
-    const relativePath = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
-    if (entry.isDirectory() && !entry.isSymbolicLink()) {
-      paths.push(...(await collectTreePaths(root, relativePath)));
-    } else if (entry.isFile() || entry.isSymbolicLink()) {
-      paths.push(relativePath);
-    }
-  }
-  return paths;
-}
-
-async function inspectTreeEntry(
-  root: string,
-  relativePath: string,
-): Promise<TreeEntry> {
-  await assertNoSymlinkAncestors(root, relativePath);
-  const fullPath = join(root, relativePath);
-  const stats = await lstatIfPresent(fullPath);
-  if (stats === undefined) {
-    return { kind: "absent" };
-  }
-  if (stats.isSymbolicLink()) {
-    return { kind: "symlink", target: await readlink(fullPath) };
-  }
-  if (stats.isFile()) {
-    return {
-      kind: "file",
-      bytes: await readPlainFileBytes(fullPath),
-      mode: Number(stats.mode) & 0o777,
-    };
-  }
-  return { kind: "other" };
-}
-
-function entriesEqual(left: TreeEntry, right: TreeEntry): boolean {
-  if (left.kind !== right.kind) {
-    return false;
-  }
-  if (left.kind === "absent") {
-    return true;
-  }
-  if (left.kind === "symlink" && right.kind === "symlink") {
-    return left.target === right.target;
-  }
-  if (left.kind === "file" && right.kind === "file") {
-    return Buffer.compare(left.bytes, right.bytes) === 0;
-  }
-  return false;
-}
-
-async function removeEntryIfPresent(fullPath: string): Promise<void> {
-  const stats = await lstatIfPresent(fullPath);
-  if (stats === undefined) {
-    return;
-  }
-  if (stats.isDirectory()) {
-    await rm(fullPath, { force: true, recursive: true });
-    return;
-  }
-  await unlink(fullPath);
-}
-
-async function writeTreeEntry(
-  targetFolder: string,
-  relativePath: string,
-  entry: Extract<TreeEntry, { readonly kind: "file" | "symlink" }>,
-): Promise<void> {
-  await assertNoSymlinkAncestors(targetFolder, relativePath);
-  const destinationPath = join(targetFolder, relativePath);
-  await mkdir(dirname(destinationPath), { recursive: true });
-  await removeEntryIfPresent(destinationPath);
-  if (entry.kind === "symlink") {
-    await symlink(entry.target, destinationPath);
-    return;
-  }
-  await writeFile(destinationPath, entry.bytes);
-  if ((entry.mode & 0o111) !== 0) {
-    await chmod(destinationPath, entry.mode);
-  }
-}
-
-async function deleteTreeEntry(
-  targetFolder: string,
-  relativePath: string,
-): Promise<void> {
-  await assertNoSymlinkAncestors(targetFolder, relativePath);
-  await removeEntryIfPresent(join(targetFolder, relativePath));
 }
 
 function decodeTextIfUtf8(bytes: Uint8Array): string | undefined {
@@ -503,9 +399,9 @@ async function mergeSinglePath(options: {
   } = options;
 
   const [oldEntry, newEntry, oursEntry] = await Promise.all([
-    inspectTreeEntry(oldFolder, relativePath),
-    inspectTreeEntry(newFolder, relativePath),
-    inspectTreeEntry(targetFolder, relativePath),
+    readTreeEntry(oldFolder, relativePath),
+    readTreeEntry(newFolder, relativePath),
+    readTreeEntry(targetFolder, relativePath),
   ]);
 
   if (
@@ -593,8 +489,8 @@ export async function mergeTemplateUpgradeTrees(
   mergedJsonTexts = new Map<string, string>(),
 ): Promise<readonly TemplateUpgradeRow[]> {
   const [oldPaths, newPaths] = await Promise.all([
-    collectTreePaths(oldFolder),
-    collectTreePaths(newFolder),
+    listTreePaths(oldFolder),
+    listTreePaths(newFolder),
   ]);
   const newHasCurrentStamp =
     newPaths.includes(TEMPLATE_JSON_FILE) &&

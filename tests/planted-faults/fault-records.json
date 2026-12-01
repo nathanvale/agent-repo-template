@@ -3714,6 +3714,27 @@
     "source": "f33272b5 fix(template): share generated pre-push gates for #215"
   },
   {
+    "id": "566d5d51-bootstrap-arguments",
+    "patch": "tests/planted-faults/patches/566d5d51-bootstrap-arguments.patch",
+    "testFile": "tests/template/bootstrap/bootstrap-source-packet.test.ts",
+    "title": "^source packet absolute home records portable text in every generated file$",
+    "source": "566d5d51 fix(bootstrap): commit home-relative source packet paths"
+  },
+  {
+    "id": "566d5d51-template-upgrade-source-packet",
+    "patch": "tests/planted-faults/patches/566d5d51-template-upgrade-source-packet.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-source-packet.test.ts",
+    "title": "^source packet upgrade rewrites absolute home stamp without conflicts$",
+    "source": "566d5d51 fix(bootstrap): commit home-relative source packet paths"
+  },
+  {
+    "id": "566d5d51-bootstrap-home-relative-input",
+    "patch": "tests/planted-faults/patches/566d5d51-bootstrap-home-relative-input.patch",
+    "testFile": "tests/template/bootstrap/bootstrap-source-packet.test.ts",
+    "title": "^source packet home-relative records portable text in every generated file$",
+    "source": "566d5d51 fix(bootstrap): commit home-relative source packet paths"
+  },
+  {
     "id": "cc996b6f-pin-move-branch",
     "patch": "tests/planted-faults/patches/cc996b6f-pin-move-branch.patch",
     "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",

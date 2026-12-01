@@ -18,6 +18,7 @@ import {
   lstatIfPresent,
 } from "./template-upgrade-git.ts";
 import { OLD_TEMPLATE_JSON_FILE } from "./template-upgrade-inputs.ts";
+import { mergeReadmeSourcePacket } from "./template-upgrade-source-packet.ts";
 import {
   type JsonKeyConflict,
   mergeJsonUpgradeFile,
@@ -373,18 +374,6 @@ async function applyUnchangedPathUpdate(
   return "conflict";
 }
 
-function hasSymlinkEntry(
-  oursEntry: TreeEntry,
-  oldEntry: TreeEntry,
-  newEntry: TreeEntry,
-): boolean {
-  return (
-    oursEntry.kind === "symlink" ||
-    oldEntry.kind === "symlink" ||
-    newEntry.kind === "symlink"
-  );
-}
-
 function detectNonFileConflict(
   oursEntry: TreeEntry,
   oldEntry: TreeEntry,
@@ -393,7 +382,9 @@ function detectNonFileConflict(
   if (oursEntry.kind === "absent" || newEntry.kind === "absent") {
     return "conflict-delete";
   }
-  if (hasSymlinkEntry(oursEntry, oldEntry, newEntry)) {
+  if (
+    [oursEntry, oldEntry, newEntry].some((entry) => entry.kind === "symlink")
+  ) {
     return "conflict-link";
   }
   if (
@@ -532,6 +523,14 @@ async function mergeSinglePath(options: {
     return { outcome: "untouched" };
   }
   if (ownerLabel === "repository") {
+    if (
+      await mergeReadmeSourcePacket(targetFolder, relativePath, [
+        oldEntry,
+        newEntry,
+        oursEntry,
+      ])
+    )
+      return { outcome: "merge" };
     return { outcome: "template-copy-changed" };
   }
   if (entriesEqual(oursEntry, newEntry)) {

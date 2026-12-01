@@ -19,7 +19,7 @@ import {
   HELP,
   parseArgs,
   resolveRepositoryName,
-  validateSourcePacket,
+  normalizeSourcePacket,
 } from "./bootstrap-arguments.ts";
 import { CliError, writeCliError } from "./cli-error.ts";
 import {
@@ -470,16 +470,10 @@ async function lockfileFor(lockfile: KernelBootstrap["lockfile"]) {
 export async function bootstrapWithKernel(
   request: KernelBootstrap,
 ): Promise<BootstrapResult> {
-  const {
-    destination,
-    packageName,
-    sourcePacket,
-    declarationPath,
-    kernelFrom,
-  } = request;
+  const { destination, packageName, declarationPath, kernelFrom } = request;
   const { kernel: seam, lockfile: given } = request;
   const kernel = { repository: seam.repository, commit: seam.commit };
-  validateSourcePacket(sourcePacket);
+  const sourcePacket = normalizeSourcePacket(request.sourcePacket);
   const name = resolveRepositoryName(destination, request.name);
   const { commit } = readKernel(kernel, declarationPath);
   const lockfile = await lockfileFor(given);

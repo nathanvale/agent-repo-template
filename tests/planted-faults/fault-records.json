@@ -3908,5 +3908,47 @@
     "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
     "title": "the workflow is named Hosted check and keeps reporting every required job context",
     "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+  },
+  {
+    "id": "f8e7a3ba-plain-words",
+    "patch": "tests/planted-faults/patches/f8e7a3ba-plain-words.patch",
+    "testFile": "tests/template/names-check/name-words.test.ts",
+    "title": "^unknown-word refusals start their repair line with Look in the glossary first$",
+    "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+  },
+  {
+    "id": "f8e7a3ba-README",
+    "patch": "tests/planted-faults/patches/f8e7a3ba-README.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe no file Bootstrap copies into a generated repository contains Nathan outside a repository address$",
+    "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+  },
+  {
+    "id": "f8e7a3ba-template-rules",
+    "patch": "tests/planted-faults/patches/f8e7a3ba-template-rules.patch",
+    "testFile": "tests/template/lint/lint-comments.test.ts",
+    "title": "no-comments tells the agent to Accepted decision \\(repository owner,",
+    "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+  },
+  {
+    "id": "f8e7a3ba-GLOSSARY",
+    "patch": "tests/planted-faults/patches/f8e7a3ba-GLOSSARY.patch",
+    "testFile": "tests/template/standards/standards.test.ts",
+    "title": "^GLOSSARY\\.md Language section says for the repository owner's decision$",
+    "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+  },
+  {
+    "id": "f8e7a3ba-pull-requests",
+    "patch": "tests/planted-faults/patches/f8e7a3ba-pull-requests.patch",
+    "testFile": "tests/template/standards/standards.test.ts",
+    "title": "^none of the repository-owner wording files contains Nathan outside a repository address$",
+    "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+  },
+  {
+    "id": "f8e7a3ba-template-rules-decision-citation",
+    "patch": "tests/planted-faults/patches/f8e7a3ba-template-rules-decision-citation.patch",
+    "testFile": "tests/template/lint/lint-comments.test.ts",
+    "title": "no-comments admits.*Accepted decision \\(repository owner, 19 November 2026",
+    "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
   }
 ]

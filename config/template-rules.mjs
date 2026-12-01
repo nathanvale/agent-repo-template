@@ -66,7 +66,7 @@ const refusals = {
   decision: {
     problem: "This comment names an accepted decision but cites none.",
     repair:
-      "cite the decision by its id or ruling date right after the words (accepted decision N4a, or Accepted decision (Nathan, 19 November 2026, 12:08 AEDT), or Accepted decision (Command Contract 3 question 4)); if no ruling exists, ",
+      "cite the decision by its id or ruling date right after the words (accepted decision N4a, or Accepted decision (repository owner, 19 November 2026, 12:08 AEDT), or Accepted decision (Command Contract 3 question 4)); if no ruling exists, ",
   },
 };
 const castOwners = new Set([

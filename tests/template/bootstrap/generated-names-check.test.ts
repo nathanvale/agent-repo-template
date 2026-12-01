@@ -176,3 +176,15 @@ test("generated check includes every check gate the template runs", async () => 
     ),
   ).toEqual([]);
 });
+
+test("generated names check reads staged terms from a mapped context glossary", async () => {
+  const destination = await bootstrapRepository();
+  await mkdir(join(destination, "context"));
+  await writeFile(join(destination, "context/GLOSSARY.md"), "# Context glossary\n\n**Zorb**:\nA context word.\n\n**Context**:\nThis domain's context.\n");
+  await writeFile(join(destination, "zorb.ts"), "export const zorb = 1;\n");
+  const map = await readFile(join(destination, "GLOSSARY-MAP.md"), "utf8");
+  await writeFile(join(destination, "GLOSSARY-MAP.md"), `${map}\n[Context glossary](context/GLOSSARY.md)\n`);
+  git(destination, "add", "--", "GLOSSARY-MAP.md", "context/GLOSSARY.md", "zorb.ts");
+  requireSuccess(await runIn(destination, ["run", "check:names", "--against", "HEAD"], gitEnv), "mapped glossary admits word");
+  requireSuccess(await runIn(destination, ["run", "check:names", "--staged"], gitEnv), "staged mapped glossary admits word");
+}, processWatchdog(2));

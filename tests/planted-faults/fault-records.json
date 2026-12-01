@@ -3747,5 +3747,12 @@
     "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
     "title": "^the initial commit refuses",
     "source": "d53008db fix(gates): check initial names and adopt empty recorded lists"
+  },
+  {
+    "id": "generated-recorded-list-policy",
+    "patch": "tests/planted-faults/patches/generated-recorded-list-policy.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check-recorded-hits.test.ts",
+    "title": "^passes when base commit has no recorded-hits files and head adds them with existing findings$",
+    "source": "e2c3bb46 fix(gates): keep generated health records with their existing guards"
   }
 ]

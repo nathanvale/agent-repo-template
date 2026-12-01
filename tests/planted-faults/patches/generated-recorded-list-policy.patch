@@ -1,0 +1,17 @@
+diff --git a/generated-repository/application/tests/template/names-check/public-surface.json b/generated-repository/application/tests/template/names-check/public-surface.json
+--- a/generated-repository/application/tests/template/names-check/public-surface.json
++++ b/generated-repository/application/tests/template/names-check/public-surface.json
+@@ -2,12 +2,5 @@
+   "exports": ["src/**/*.ts"],
+   "consumedExports": [],
+   "importers": [],
+-  "templateDeclarations": ["src/commands.ts#commands"],
+-  "recordedLists": [
+-    "tests/template/names-check/recorded-hits.json",
+-    "tests/template/names-check/recorded-unused-terms.json",
+-    "names-plain-words.json",
+-    "scripts/file-size-recorded-hits.json",
+-    "eslint-suppressions.json"
+-  ]
++  "templateDeclarations": ["src/commands.ts#commands"]
+ }

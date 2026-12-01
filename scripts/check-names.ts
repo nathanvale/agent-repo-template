@@ -10,6 +10,7 @@ import {
   stagedNewPaths,
   stagedText,
 } from "./glossary.ts";
+import { repositoryGlossaryText } from "./glossary-map.ts";
 import { keptMoveTargets } from "./name-moves.ts";
 import {
   againstNameWordProblems,
@@ -37,10 +38,22 @@ export type NamesCheckResult = {
 
 type TextOf = (path: string) => string;
 
-function problemsGiven(textOf: TextOf, names: readonly string[]): string[] {
+function problemsGiven(
+  root: string,
+  textOf: TextOf,
+  names: readonly string[],
+): string[] {
   return newNameProblems(
     names,
-    readGlossary(textOf("GLOSSARY.md")),
+    readGlossary(
+      repositoryGlossaryText(root, (path) => {
+        try {
+          return textOf(path);
+        } catch {
+          return undefined;
+        }
+      }),
+    ),
     readRecordedHits(textOf(recordedHitsFile)),
   );
 }
@@ -68,7 +81,11 @@ async function problemsIn(
   keptPaths?: ReadonlySet<string>,
 ): Promise<string[]> {
   return [
-    ...problemsGiven((path) => readFileSync(join(tree, path), "utf8"), names),
+    ...problemsGiven(
+      tree,
+      (path) => readFileSync(join(tree, path), "utf8"),
+      names,
+    ),
     ...placementProblems(tree, names),
     ...(await publicNameProblems(
       tree,
@@ -82,7 +99,7 @@ async function problemsIn(
 async function stagedProblems(root: string): Promise<string[]> {
   const names = namesOnPaths(stagedNewPaths(root));
   return [
-    ...problemsGiven((path) => stagedText(root, path), names),
+    ...problemsGiven(root, (path) => stagedText(root, path), names),
     ...placementProblems(root, names),
     ...(await publicNameProblems(root, true)),
     ...(await stagedNameWordProblems(root)),

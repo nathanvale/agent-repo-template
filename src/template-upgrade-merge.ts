@@ -24,6 +24,7 @@ import {
 } from "./template-upgrade-json-merge.ts";
 import {
   assertNoSymlinkAncestors,
+  compareCodeUnits,
   readPlainFileBytes,
 } from "./template-upgrade-worktree.ts";
 
@@ -80,10 +81,6 @@ type TreeEntry =
   | { readonly kind: "symlink"; readonly target: string }
   | { readonly kind: "file"; readonly bytes: Uint8Array; readonly mode: number }
   | { readonly kind: "other" };
-
-function compareCodeUnits(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
-}
 
 function isTemplateStampPath(relativePath: string): boolean {
   return (
@@ -519,6 +516,12 @@ async function mergeSinglePath(options: {
     inspectTreeEntry(newFolder, relativePath),
     inspectTreeEntry(targetFolder, relativePath),
   ]);
+
+  if (
+    ["GLOSSARY.md", "GLOSSARY-MAP.md"].includes(relativePath) &&
+    oursEntry.kind !== "absent"
+  )
+    return { outcome: "untouched" };
 
   if (
     relativePath === OLD_TEMPLATE_JSON_FILE &&

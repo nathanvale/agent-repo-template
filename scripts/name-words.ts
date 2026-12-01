@@ -21,6 +21,7 @@ import {
   recordedHitsFile,
   stagedText,
 } from "./glossary.ts";
+import { repositoryGlossaryText } from "./glossary-map.ts";
 import { ownershipFile } from "./glossary-ownership.ts";
 import {
   keptByRenames,
@@ -386,7 +387,9 @@ function readWorkingNameWords(root: string):
   | undefined {
   const plainText = plainWordFile(join(root, plainWordsFile), plainWordsFile);
   if (plainText === undefined) return undefined;
-  const glossaryText = readFileSync(join(root, "GLOSSARY.md"), "utf8");
+  const glossaryText = repositoryGlossaryText(root, (path) =>
+    plainWordFile(join(root, path), path),
+  );
   const ownershipText = plainWordFile(join(root, ownershipFile), ownershipFile);
   const recordedText = plainWordFile(
     join(root, recordedHitsFile),
@@ -551,7 +554,9 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
   )
     return [];
   const plainText = stagedText(root, plainWordsFile);
-  const glossaryText = stagedText(root, "GLOSSARY.md");
+  const glossaryText = repositoryGlossaryText(root, (path) =>
+    stagedFileExists(root, path) ? stagedText(root, path) : undefined,
+  );
   const ownershipText = stagedFileExists(root, ownershipFile)
     ? stagedText(root, ownershipFile)
     : undefined;

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 import { stagedTexts } from "./staged-texts.ts";
+import { repositoryGlossaryText } from "./glossary-map.ts";
 import { stagedText } from "./glossary.ts";
 import {
   readGlossary,
@@ -101,7 +102,15 @@ export async function publicNameProblems(
     staged ? stagedText(root, path) : readFileSync(join(root, path), "utf8");
   return declarationProblems(
     declarations,
-    readGlossary(textOf("GLOSSARY.md")),
+    readGlossary(
+      repositoryGlossaryText(root, (path) => {
+        try {
+          return textOf(path);
+        } catch {
+          return undefined;
+        }
+      }),
+    ),
     readRecordedHits(textOf(recordedHitsFile)),
     stale,
   );

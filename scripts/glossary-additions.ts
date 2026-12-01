@@ -6,6 +6,10 @@ import {
   fileTokensAtCommit,
 } from "./check-file-size.ts";
 import {
+  indexDeclarationsByKey,
+  publicDeclarationsAtCommit,
+} from "./public-declarations.ts";
+import {
   publicSurfaceFile,
   readPublicSurface,
   repositoryNamePaths,
@@ -13,6 +17,7 @@ import {
 import {
   gitInNamesCheck,
   mergeBaseOf,
+  nameUsesWord,
   recordedHitsFile,
   recordedUnusedTermsFile,
   textAt,
@@ -25,20 +30,22 @@ type RecordedEntry = {
   readonly size: number;
   readonly approved: string | undefined;
   readonly path?: string;
+  readonly word?: string;
+  readonly declaration?: string;
   readonly lifetime?: "standing" | "temporary";
 };
+
+type BaseAdmitter = (
+  entry: RecordedEntry,
+  before: ReadonlyMap<string, RecordedEntry>,
+) => boolean;
 
 type RecordedList = {
   readonly file: string;
   readonly gate: string;
   readonly repair: string;
   readonly entries: (file: string, text: string) => RecordedEntry[];
-  readonly admittedAtBase?: (
-    root: string,
-    base: string,
-    entry: RecordedEntry,
-    before: ReadonlyMap<string, RecordedEntry>,
-  ) => boolean;
+  readonly admittedAtBase?: (root: string, base: string) => BaseAdmitter;
   readonly movable?: true;
 };
 
@@ -75,6 +82,14 @@ function approvalOf(
   return approved?.trim() === "" ? undefined : approved?.trim();
 }
 
+function stringField(
+  own: ReadonlyMap<string, unknown>,
+  key: string,
+): string | undefined {
+  const value = own.get(key);
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 function arrayEntries(
   list: string,
   identity: readonly string[],
@@ -93,11 +108,17 @@ function arrayEntries(
         ...fields,
         "approved",
       ]);
+      const path = stringField(own, "path");
+      const word = stringField(own, "word");
+      const declaration = stringField(own, "declaration");
       return {
         identity: JSON.stringify(identity.map((key) => own.get(key))),
         label: label(own),
         size: 1,
         approved: approvalOf(own, file, shape),
+        ...(path === undefined ? {} : { path }),
+        ...(word === undefined ? {} : { word }),
+        ...(declaration === undefined ? {} : { declaration }),
       };
     });
   };
@@ -184,6 +205,37 @@ function healthLabel(key: string, kind: string): string {
   return `a recorded ${kind} hit for ${path}${name === undefined ? "" : ` ${name}`}`;
 }
 
+function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
+  const surfacePath = join(root, publicSurfaceFile);
+  let surfaceText: string | undefined;
+  if (existsSync(surfacePath)) {
+    surfaceText = readFileSync(surfacePath, "utf8");
+  } else {
+    const shown = gitInNamesCheck(root, [
+      "show",
+      `${base}:${publicSurfaceFile}`,
+    ]);
+    if (shown.exitCode === 0) surfaceText = shown.stdout.toString();
+  }
+  if (surfaceText === undefined) return () => false;
+  const byDeclaration = indexDeclarationsByKey(
+    publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
+  );
+  return (entry) => {
+    if (
+      entry.declaration === undefined ||
+      entry.path === undefined ||
+      entry.word === undefined
+    )
+      return false;
+    const names = byDeclaration.get(`${entry.path}\0${entry.declaration}`);
+    return (
+      names !== undefined &&
+      names.some((name) => nameUsesWord(name, entry.word ?? ""))
+    );
+  };
+}
+
 const recordedLists: readonly RecordedList[] = [
   {
     file: recordedHitsFile,
@@ -197,6 +249,7 @@ const recordedLists: readonly RecordedList[] = [
       (own) =>
         `a recorded hit for "${String(own.get("word"))}" in ${String(own.get("path"))}${own.get("declaration") === undefined ? "" : ` declaration ${String(own.get("declaration"))}`}`,
     ),
+    admittedAtBase: baseDeclarationAdmitter,
   },
   {
     file: recordedUnusedTermsFile,
@@ -277,7 +330,7 @@ const recordedLists: readonly RecordedList[] = [
         };
       });
     },
-    admittedAtBase: (root, base, entry, before) => {
+    admittedAtBase: (root, base) => (entry, before) => {
       if (entry.lifetime !== "temporary" || entry.path === undefined)
         return false;
       if (
@@ -333,13 +386,21 @@ function widenings(
     ]),
   );
   const fix = `Repair: remove it (${repair}); or, if it must stay, make a reviewed change that gives the entry an "approved" field naming the ticket or pull request that agreed it, with its reason.`;
+  let cachedAdmit: BaseAdmitter | undefined;
+  const admitAtBase: BaseAdmitter =
+    admittedAtBase === undefined
+      ? () => false
+      : (entry, prior) => {
+          cachedAdmit ??= admittedAtBase(root, baseCommit);
+          return cachedAdmit(entry, prior);
+        };
   return (current === undefined ? [] : entries(file, current)).flatMap(
     (entry) => {
       const earlier = before.get(entry.identity);
       if (earlier !== undefined && entry.size <= earlier.size) return [];
       if (entry.approved !== undefined && entry.approved !== earlier?.approved)
         return [];
-      if (admittedAtBase?.(root, baseCommit, entry, before) === true) return [];
+      if (admitAtBase(entry, before)) return [];
       return [
         earlier === undefined
           ? `${file} adds ${entry.label}, which ${revision} does not record, so this change widens what ${gate} admits. ${fix}`

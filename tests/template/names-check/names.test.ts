@@ -119,11 +119,51 @@ test.each([
   ["that never closes", "shape (for a layout, form"],
   ["inside another", "shape (for a layout (of packages)), form"],
   ["that never opened", "shape for a layout), form"],
+  [
+    "that never closes before a blank line",
+    "kernel (the kernel is the CLI core this\npackage is built on\n\n**Other**:\nAnother term.",
+  ],
+  [
+    "that never closes before the next term",
+    "kernel (the kernel is the CLI core this\n**Other**:\nAnother term.",
+  ],
 ])("NM.e an Avoid line with a parenthesis %s is refused", (_kind, list) => {
   expect(() =>
     readGlossary(`**Layout**:\nOne package or many.\n_Avoid_: ${list}\n`),
   ).toThrow(
     'GLOSSARY.md: the Avoid line for "Layout" has a parenthesis with no partner, so the words its note covers cannot be told. Repair: close each note, and put no note inside another.',
+  );
+});
+
+test("a wrapped Avoid note is parsed as one note without treating note words as avoided", () => {
+  const wrapped = readGlossary(`# Fixture glossary
+
+**Wiki core**:
+The shared core.
+_Avoid_: engine, framework, library; kernel (the kernel is the CLI core this
+package is built on), widget
+
+_Qualify_: kernel
+`);
+  expect(wrapped.terms[0]?.avoid).toEqual([
+    "engine",
+    "framework",
+    "library",
+    "widget",
+  ]);
+  expect(wrapped.qualifyTerms.get("kernel")).toEqual(["Wiki core"]);
+  expect(
+    nameProblems(
+      ["src/package.ts", "src/built.ts", "src/cli-kernel.ts"],
+      wrapped,
+      [],
+    ),
+  ).toEqual([]);
+  expect(nameProblems(["src/engine.ts", "src/widget.ts"], wrapped, [])).toEqual(
+    [
+      'src/engine.ts uses "engine", which GLOSSARY.md lists under Avoid for "Wiki core". Repair: Look in the glossary first; rename it with "Wiki core".',
+      'src/widget.ts uses "widget", which GLOSSARY.md lists under Avoid for "Wiki core". Repair: Look in the glossary first; rename it with "Wiki core".',
+    ],
   );
 });
 

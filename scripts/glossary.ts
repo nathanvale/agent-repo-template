@@ -134,11 +134,39 @@ function qualifyTermsOf(
   return qualifyTerms;
 }
 
+const termHeading = /^\*\*(.+)\*\*:$/;
+
+export function glossaryLines(text: string): string[] {
+  const unfolded: string[] = [];
+  let inAvoid = false;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (trimmed === "") {
+      inAvoid = false;
+      unfolded.push(rawLine);
+      continue;
+    }
+    if (
+      inAvoid &&
+      !termHeading.test(trimmed) &&
+      !trimmed.startsWith(avoidLabel) &&
+      !trimmed.startsWith("_Qualify_:") &&
+      !/^#{1,6}\s/.test(trimmed)
+    ) {
+      unfolded[unfolded.length - 1] = `${unfolded.at(-1)} ${trimmed}`;
+      continue;
+    }
+    inAvoid = rawLine.startsWith(avoidLabel);
+    unfolded.push(rawLine);
+  }
+  return unfolded;
+}
+
 export function readGlossary(text: string): Glossary {
   const terms: { name: string; avoid: string[] }[] = [];
   const qualify: string[] = [];
   const termsByWord = new Map<string, string[]>();
-  for (const line of text.split("\n"))
+  for (const line of glossaryLines(text))
     readGlossaryLine(line, terms, qualify, termsByWord);
   return { terms, qualify, qualifyTerms: qualifyTermsOf(qualify, termsByWord) };
 }
@@ -229,6 +257,11 @@ function holdsPhrase(words: readonly string[], phrase: readonly string[]) {
   return words.some((_, start) =>
     phrase.every((word, at) => sameWord(words[start + at] ?? "", word)),
   );
+}
+
+export function nameUsesWord(name: string, word: string): boolean {
+  const phrase = wordsOf(word);
+  return phrase.length > 0 && holdsPhrase(wordsOf(name), phrase);
 }
 
 function qualifyRepair(word: string, terms: readonly string[]): string {
@@ -348,10 +381,14 @@ export function gitNames(bytes: Uint8Array, where: string): string {
 
 // Platform: Bun starts a child with the environment the process started with
 // unless `env` is given, so a change to process.env reaches git only through it.
-function git(root: string, command: readonly string[]) {
+function git(
+  root: string,
+  command: readonly string[],
+  env: Readonly<Record<string, string | undefined>> = process.env,
+) {
   const result = Bun.spawnSync(["git", ...command], {
     cwd: root,
-    env: withoutRepositoryLocation(process.env),
+    env: withoutRepositoryLocation(env),
     stdout: "pipe",
     stderr: "pipe",
     timeout: gitMilliseconds,
@@ -515,6 +552,10 @@ export function termUseProblems(
   return [...unused, ...stale];
 }
 
-export function gitInNamesCheck(root: string, command: readonly string[]) {
-  return git(root, command);
+export function gitInNamesCheck(
+  root: string,
+  command: readonly string[],
+  env?: Readonly<Record<string, string | undefined>>,
+) {
+  return git(root, command, env);
 }

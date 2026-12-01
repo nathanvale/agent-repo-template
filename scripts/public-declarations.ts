@@ -2,11 +2,14 @@ import { resolve, relative, dirname, isAbsolute } from "node:path";
 import ts from "typescript";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 import {
+  gitInNamesCheck,
   hitsIn,
   type Glossary,
+  type NameHit,
   type RecordedHit,
   recordedHitsFile,
 } from "./glossary.ts";
+import { treeTexts } from "./staged-texts.ts";
 
 export type PublicDeclaration = {
   readonly path: string;
@@ -385,18 +388,82 @@ export function publicDeclarations(
   );
 }
 
+export type PublicDeclarationHit = PublicDeclaration & {
+  readonly hit: NameHit;
+};
+
+export function publicDeclarationsAtCommit(
+  root: string,
+  revision: string,
+  surface: PublicSurface,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): PublicDeclaration[] {
+  const patterns = [
+    ...surface.exports,
+    ...surface.consumedExports,
+    ...surface.importers,
+  ];
+  if (patterns.length === 0) return [];
+  const present = new Set<string>();
+  const texts = treeTexts(
+    root,
+    revision,
+    (path) => {
+      present.add(path);
+      return matchesSurface(path, patterns);
+    },
+    env,
+  );
+  if (texts.size === 0) return [];
+  followReexports(
+    root,
+    texts,
+    surface,
+    (path) => present.has(path),
+    (path) => {
+      const shown = gitInNamesCheck(root, ["show", `${revision}:${path}`], env);
+      if (shown.exitCode !== 0)
+        throw new Error(
+          `git show ${revision}:${path} failed: ${shown.stderr.toString().trim()}`,
+        );
+      return shown.stdout.toString();
+    },
+  );
+  return publicDeclarations(root, texts, surface);
+}
+
+export function indexDeclarationsByKey(
+  declarations: readonly PublicDeclaration[],
+): Map<string, string[]> {
+  const byDeclaration = new Map<string, string[]>();
+  for (const { path, declaration, name } of declarations) {
+    const key = `${path}\0${declaration}`;
+    const names = byDeclaration.get(key);
+    if (names === undefined) byDeclaration.set(key, [name]);
+    else names.push(name);
+  }
+  return byDeclaration;
+}
+
+export function declarationHits(
+  declarations: readonly PublicDeclaration[],
+  glossary: Glossary,
+): PublicDeclarationHit[] {
+  return declarations.flatMap((declaration) =>
+    hitsIn(declaration.path, glossary, declaration.name).map((hit) => ({
+      ...declaration,
+      hit,
+    })),
+  );
+}
+
 export function declarationProblems(
   declarations: readonly PublicDeclaration[],
   glossary: Glossary,
   recorded: readonly RecordedHit[],
   stale: boolean = false,
 ): string[] {
-  const hits = declarations.flatMap((declaration) =>
-    hitsIn(declaration.path, glossary, declaration.name).map((hit) => ({
-      ...declaration,
-      hit,
-    })),
-  );
+  const hits = declarationHits(declarations, glossary);
   const same = (entry: RecordedHit, found: (typeof hits)[number]) =>
     entry.path === found.path &&
     entry.declaration === found.declaration &&

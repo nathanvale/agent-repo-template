@@ -1,5 +1,6 @@
 import {
   type Glossary,
+  glossaryLines,
   hitsIn,
   isChangesetMarkdownPath,
   readGlossary,
@@ -129,7 +130,7 @@ function singleAvoidWords(line: string): string[] {
 function avoidTermsByWord(glossaryText: string): Map<string, string[]> {
   const byWord = new Map<string, string[]>();
   let currentTerm: string | undefined;
-  for (const line of glossaryText.split("\n")) {
+  for (const line of glossaryLines(glossaryText)) {
     const heading = /^\*\*(.+)\*\*:$/.exec(line)?.[1];
     if (heading !== undefined) {
       currentTerm = heading;

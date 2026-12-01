@@ -409,8 +409,9 @@ test(
     expect(result.stderr).toContain("eslint-suppressions.json");
     expect(result.stderr).toContain("src/commands.ts");
     expect(result.stderr).toContain("no-console");
-    expect(result.stderr).toContain("from 1");
-    expect(result.stderr).toContain("to 2");
+    expect(result.stderr).toContain(
+      `suppression count grew from 1 at ${baseSha} to 2 at HEAD`,
+    );
     expect(result.stderr).toContain("Repair:");
   },
   processWatchdog(3),
@@ -478,6 +479,9 @@ test(
     expect(result.stderr).toContain("file lines 510 to 515");
     expect(result.stderr).toContain("eslint-suppressions.json");
     expect(result.stderr).toContain("src/commands.ts");
+    expect(result.stderr).toContain(
+      `suppression count grew from 1 at ${baseSha} to 2 at HEAD`,
+    );
   },
   processWatchdog(3),
 );

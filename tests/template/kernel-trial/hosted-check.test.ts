@@ -24,7 +24,6 @@ import {
   guarded,
   refusalTest,
   tests,
-  timeout,
   verdicts,
 } from "../../support/planted-fault-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
@@ -180,7 +179,7 @@ describe("the hosted check", () => {
       if (replayStep?.run === undefined)
         throw new Error("ci.yml fault-replay has no run step.");
       const { root } = await plantedFixture.repositoryWithFault({});
-      const base = gitOutput(root, "rev-parse", "HEAD").trim();
+      const base = git(root, "rev-parse", "HEAD");
       gitOutput(root, "checkout", "--quiet", "-b", "feature", base);
       commit(root, "notes on pull request", { "README.md": "notes\n" });
       gitOutput(root, "checkout", "--quiet", "main");
@@ -193,7 +192,7 @@ describe("the hosted check", () => {
         "pull request merge commit",
         "feature",
       );
-      const mergeCommit = gitOutput(root, "rev-parse", "HEAD").trim();
+      const mergeCommit = git(root, "rev-parse", "HEAD");
       gitOutput(root, "checkout", "--quiet", "-b", "moved-main", base);
       commit(root, "reword refusal on base branch", {
         "src/limit.ts": guarded.replace("must be", "has to be"),
@@ -201,7 +200,7 @@ describe("the hosted check", () => {
           refusalTest.replace("must be", "has to be"),
         ),
       });
-      const movedBase = gitOutput(root, "rev-parse", "HEAD").trim();
+      const movedBase = git(root, "rev-parse", "HEAD");
       gitOutput(root, "update-ref", "refs/remotes/origin/main", movedBase);
       gitOutput(root, "checkout", "--quiet", "--detach", mergeCommit);
 
@@ -216,6 +215,7 @@ describe("the hosted check", () => {
           TMPDIR: temporary,
           PATH: `${dirname(process.execPath)}:${currentPath}`,
         },
+        boundMilliseconds: 15_000,
         processGroup: true,
       });
       const lines = run.stdout.split("\n");
@@ -226,7 +226,7 @@ describe("the hosted check", () => {
       );
       expectNoLeftovers(root, temporary);
     },
-    timeout,
+    processWatchdog(2),
   );
 
   test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and full replay", () => {

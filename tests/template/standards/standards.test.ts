@@ -159,6 +159,18 @@ test.each([
     ],
   ],
   [
+    "a row whose nightly job is missing from scheduled workflows",
+    (files: Record<string, string>) => {
+      files[standards] = (files[standards] ?? "").replace(
+        "job `fault-replay`",
+        "job `fault-replay`, nightly `fault-replay-nightly`",
+      );
+    },
+    [
+      'CODING_STANDARDS.md: row "Gated rule" names nightly `fault-replay-nightly`, which no workflow in .github/workflows/ that runs on schedule defines as a job. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
+    ],
+  ],
+  [
     "a Partial row that names no gate",
     (files: Record<string, string>) => {
       files[standards] = (files[standards] ?? "").replace(

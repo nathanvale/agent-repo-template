@@ -1,17 +1,7 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index a4da0f14..1fbced9a 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -74,8 +74,6 @@ jobs:
-       - run: bun run check:commits "origin/${{ github.base_ref }}"
-   fault-replay:
-     if: github.event_name == 'pull_request'
--    permissions:
--      contents: read
-     runs-on: ubuntu-latest
-     timeout-minutes: 30
-     env:
-@@ -88,11 +86,7 @@ jobs:
+@@ -88,10 +88,5 @@ jobs:
          with:
            bun-version: 1.4.4
        - uses: ./.github/actions/kernel-sibling
@@ -23,4 +13,3 @@ index a4da0f14..1fbced9a 100644
 +      - run: bun run fault-replay
    upgrade-gate:
      if: github.event_name == 'pull_request'
-     runs-on: ubuntu-latest

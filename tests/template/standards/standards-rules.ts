@@ -14,7 +14,10 @@ import {
 } from "./standards-documents.ts";
 
 type Row = { rule: string; today: string; gates: string; guide: string };
-type Gate = { kind: "script" | "lint" | "job" | "fault"; id: string };
+type Gate = {
+  kind: "script" | "lint" | "job" | "nightly" | "fault";
+  id: string;
+};
 
 function ruleTable(repository: string): {
   rows: Row[];
@@ -62,9 +65,9 @@ function ruleTable(repository: string): {
 }
 
 function gatesOf(row: Row): Gate[] {
-  return [...row.gates.matchAll(/\b(script|lint|job|fault) `([^`]+)`/g)].map(
-    ([, kind, id]) => ({ kind: kind as Gate["kind"], id: id ?? "" }),
-  );
+  return [
+    ...row.gates.matchAll(/\b(script|lint|job|nightly|fault) `([^`]+)`/g),
+  ].map(([, kind, id]) => ({ kind: kind as Gate["kind"], id: id ?? "" }));
 }
 
 const levels = new Map([
@@ -200,22 +203,20 @@ async function lintIds(repository: string): Promise<Set<string>> {
   );
 }
 
-function runsOnPullRequest(on: unknown): boolean {
-  if (typeof on === "string") return on === "pull_request";
-  if (Array.isArray(on)) return on.includes("pull_request");
-  return (
-    typeof on === "object" && on !== null && Object.hasOwn(on, "pull_request")
-  );
+function runsOnEvent(on: unknown, event: string): boolean {
+  if (typeof on === "string") return on === event;
+  if (Array.isArray(on)) return on.includes(event);
+  return typeof on === "object" && on !== null && Object.hasOwn(on, event);
 }
 
-async function jobIds(repository: string): Promise<Set<string>> {
+async function jobIds(repository: string, event: string): Promise<Set<string>> {
   const files = await matching(repository, [".github/workflows/*.{yml,yaml}"]);
   const jobs = await Promise.all(
     files.map(async (file) => {
       const document = Bun.YAML.parse(
         await Bun.file(join(repository, file)).text(),
       ) as { on?: unknown; jobs?: Record<string, unknown> } | null;
-      return runsOnPullRequest(document?.on)
+      return runsOnEvent(document?.on, event)
         ? Object.keys(document?.jobs ?? {})
         : [];
     }),
@@ -238,9 +239,14 @@ export async function gateProblems(repository: string): Promise<string[]> {
         "no config in eslint.config.mjs turns on for a file in the repository",
     },
     job: {
-      ids: await jobIds(repository),
+      ids: await jobIds(repository, "pull_request"),
       owner:
         "no workflow in .github/workflows/ that runs on pull_request defines as a job",
+    },
+    nightly: {
+      ids: await jobIds(repository, "schedule"),
+      owner:
+        "no workflow in .github/workflows/ that runs on schedule defines as a job",
     },
     fault: {
       ids: new Set(faultRecords(repository).map(({ id }) => id)),

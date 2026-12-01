@@ -97,11 +97,11 @@ const plants = new Map<string, Plant>([
         "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
       },
       grown: [
-        { "a.json": { lifetime: "standing", reason: "r", tokens: 5_001 } },
+        { "a.json": { lifetime: "standing", reason: "r" } },
         { "a.json": { lifetime: "temporary", reason: "r", tokens: 5_002 } },
         {
           "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
-          "b.json": { lifetime: "standing", reason: "r", tokens: 5_001 },
+          "b.json": { lifetime: "standing", reason: "r" },
         },
       ],
       shrunk: {},
@@ -110,7 +110,6 @@ const plants = new Map<string, Plant>([
         "b.json": {
           lifetime: "standing",
           reason: "r",
-          tokens: 5_001,
           approved: "MAG-1",
         },
       },

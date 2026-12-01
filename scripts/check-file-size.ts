@@ -10,11 +10,13 @@ const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export const fileSizeRecordedHitsFile = "scripts/file-size-recorded-hits.json";
 const recordedHitsFile = fileSizeRecordedHitsFile;
-type RecordedHit = {
-  lifetime: "standing" | "temporary";
-  reason: string;
-  tokens: number;
-};
+type RecordedHit =
+  | { readonly lifetime: "standing"; readonly reason: string }
+  | {
+      readonly lifetime: "temporary";
+      readonly reason: string;
+      readonly tokens: number;
+    };
 type RecordedHits = ReadonlyMap<string, RecordedHit>;
 
 function objectFields(value: unknown): Map<string, unknown> {
@@ -23,6 +25,37 @@ function objectFields(value: unknown): Map<string, unknown> {
       `${recordedHitsFile} must contain an object keyed by path.`,
     );
   return new Map(Object.entries(value));
+}
+
+function readRecordedHit(path: string, record: unknown): RecordedHit {
+  const fields = objectFields(record);
+  const lifetime = fields.get("lifetime");
+  const reason = fields.get("reason");
+  const tokens = fields.get("tokens");
+  if (
+    (lifetime !== "standing" && lifetime !== "temporary") ||
+    typeof reason !== "string" ||
+    reason.trim() === ""
+  )
+    throw new Error(
+      `${recordedHitsFile}: ${JSON.stringify(path)} needs a standing or temporary lifetime and a reason.`,
+    );
+  if (lifetime === "standing") {
+    if (fields.has("tokens"))
+      throw new Error(
+        `${recordedHitsFile}: ${JSON.stringify(path)} is a standing recorded hit and must not carry a "tokens" field. Repair: remove "tokens" from ${JSON.stringify(path)} in ${recordedHitsFile}.`,
+      );
+    return { lifetime, reason };
+  }
+  if (
+    typeof tokens !== "number" ||
+    !Number.isSafeInteger(tokens) ||
+    tokens <= limit
+  )
+    throw new Error(
+      `${recordedHitsFile}: ${JSON.stringify(path)} is a temporary recorded hit and needs a "tokens" field above ${limit}. Repair: add "tokens" with the file's recorded token count to ${recordedHitsFile}.`,
+    );
+  return { lifetime, reason, tokens };
 }
 
 function readRecordedHits(bytes: Uint8Array | undefined): RecordedHits {
@@ -35,27 +68,7 @@ function readRecordedHits(bytes: Uint8Array | undefined): RecordedHits {
       throw new Error(
         `${recordedHitsFile} names excluded path ${JSON.stringify(path)}. Remove its entry.`,
       );
-    const fields = objectFields(record);
-    const lifetime = fields.get("lifetime");
-    const reason = fields.get("reason");
-    const tokens = fields.get("tokens");
-    if (
-      (lifetime !== "standing" && lifetime !== "temporary") ||
-      typeof reason !== "string" ||
-      reason.trim() === ""
-    )
-      throw new Error(
-        `${recordedHitsFile}: ${JSON.stringify(path)} needs a standing or temporary lifetime and a reason.`,
-      );
-    if (
-      typeof tokens !== "number" ||
-      !Number.isSafeInteger(tokens) ||
-      tokens <= limit
-    )
-      throw new Error(
-        `${recordedHitsFile}: ${JSON.stringify(path)} needs a "tokens" field above ${limit}. Repair: add "tokens" with the file's recorded token count to ${recordedHitsFile}.`,
-      );
-    hits.set(path, { lifetime, reason, tokens });
+    hits.set(path, readRecordedHit(path, record));
   }
   return hits;
 }
@@ -273,7 +286,7 @@ function verdict(
     };
   if (count === undefined) return undefined;
   if (hit !== undefined) {
-    if (count > hit.tokens)
+    if (hit.lifetime === "temporary" && count > hit.tokens)
       return {
         kind: "problem",
         message: `${label}: ${count} tokens exceeds its recorded ${hit.tokens}-token cap. Repair: shorten or split the file to ${hit.tokens} tokens or fewer.`,

@@ -42,7 +42,6 @@ const fileSizeRecordedHits = JSON.stringify({
   [fileSizeHits.standing]: {
     lifetime: "standing",
     reason: "Fixture: a standing recorded hit.",
-    tokens: 5_001,
   },
   [fileSizeHits.glossary]: {
     lifetime: "temporary",

@@ -60,7 +60,7 @@ export function recordBaseFileSizeHits(
     if (readWorktreeFileBytes(join(request.worktree, path)) === undefined)
       continue;
     entries.set(path, {
-      lifetime: "standing",
+      lifetime: "temporary",
       reason: `over the limit before the template upgrade to ${targetShort}`,
       tokens,
     });

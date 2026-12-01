@@ -75,7 +75,7 @@ test(
     ) as Record<string, Record<string, unknown>>;
     const entry = recorded["docs/big.md"];
     expect(entry).toBeDefined();
-    expect(entry?.lifetime).toBe("standing");
+    expect(entry?.lifetime).toBe("temporary");
     expect(entry?.tokens).toBe(6_001);
     expect(entry?.reason).toEqual(
       expect.stringContaining(targetCommit.slice(0, 7)),

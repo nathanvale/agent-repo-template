@@ -25,6 +25,7 @@ type RecordedEntry = {
   readonly size: number;
   readonly approved: string | undefined;
   readonly path?: string;
+  readonly lifetime?: "standing" | "temporary";
 };
 
 type RecordedList = {
@@ -237,7 +238,7 @@ const recordedLists: readonly RecordedList[] = [
     gate: "the file size check",
     repair: "bring the file within the limit",
     entries: (file, text) => {
-      const shape = `{ "<path>": { lifetime: "standing" | "temporary", reason, tokens, approved? } }`;
+      const shape = `{ "<path>": { lifetime: "standing", reason, approved? } | { lifetime: "temporary", reason, tokens, approved? } }`;
       return [...shaped(JSON.parse(text), file, shape)].map(([path, hit]) => {
         const own = shaped(hit, file, shape, [
           "lifetime",
@@ -247,8 +248,19 @@ const recordedLists: readonly RecordedList[] = [
         ]);
         const lifetime = own.get("lifetime");
         const tokens = own.get("tokens");
+        if (lifetime === "standing") {
+          if (own.has("tokens")) return refuse(file, shape);
+          return {
+            identity: JSON.stringify([path, lifetime]),
+            label: `a standing recorded hit for ${path}`,
+            size: 1,
+            path,
+            lifetime,
+            approved: approvalOf(own, file, shape),
+          };
+        }
         if (
-          (lifetime !== "standing" && lifetime !== "temporary") ||
+          lifetime !== "temporary" ||
           typeof tokens !== "number" ||
           !Number.isSafeInteger(tokens) ||
           tokens <= fileSizeLimit
@@ -256,15 +268,17 @@ const recordedLists: readonly RecordedList[] = [
           return refuse(file, shape);
         return {
           identity: JSON.stringify([path, lifetime]),
-          label: `a ${String(lifetime)} recorded hit for ${path}`,
+          label: `a temporary recorded hit for ${path}`,
           size: tokens,
           path,
+          lifetime,
           approved: approvalOf(own, file, shape),
         };
       });
     },
     admittedAtBase: (root, base, entry, before) => {
-      if (entry.path === undefined) return false;
+      if (entry.lifetime !== "temporary" || entry.path === undefined)
+        return false;
       if (
         !before.has(entry.identity) &&
         [...before.values()].some((earlier) => earlier.path === entry.path)

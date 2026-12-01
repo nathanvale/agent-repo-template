@@ -37,14 +37,14 @@ function repositoryWithBase(files: Readonly<Record<string, string>>) {
   };
 }
 
-test("admits a new file-size entry without approved when the file existed at base with at least tokens", () => {
+test("admits a new temporary file-size entry without approved when the file existed at base with at least tokens", () => {
   const { problems } = repositoryWithBase({
     "docs/big.md": token.repeat(6_001),
   });
   expect(
     problems({
       "docs/big.md": {
-        lifetime: "standing",
+        lifetime: "temporary",
         reason: "over the limit before the template upgrade to abc1234",
         tokens: 6_001,
       },
@@ -52,12 +52,12 @@ test("admits a new file-size entry without approved when the file existed at bas
   ).toEqual([]);
 });
 
-test("admits a raised tokens cap up to the file size at base and refuses above base size", () => {
+test("admits a raised temporary tokens cap up to the file size at base and refuses above base size", () => {
   const { problems } = repositoryWithBase({
     "docs/big.md": token.repeat(6_001),
     [fileSizeList]: JSON.stringify({
       "docs/big.md": {
-        lifetime: "standing",
+        lifetime: "temporary",
         reason: "Recorded earlier.",
         tokens: 5_500,
       },
@@ -66,7 +66,7 @@ test("admits a raised tokens cap up to the file size at base and refuses above b
   expect(
     problems({
       "docs/big.md": {
-        lifetime: "standing",
+        lifetime: "temporary",
         reason: "Recorded earlier.",
         tokens: 6_001,
       },
@@ -75,7 +75,7 @@ test("admits a raised tokens cap up to the file size at base and refuses above b
 
   const aboveBase = problems({
     "docs/big.md": {
-      lifetime: "standing",
+      lifetime: "temporary",
       reason: "Recorded earlier.",
       tokens: 6_002,
     },
@@ -84,14 +84,30 @@ test("admits a raised tokens cap up to the file size at base and refuses above b
   expect(aboveBase[0]).toContain("so this change widens what");
 });
 
-test("declines a hand-added entry for a file that was not over the limit at base", () => {
+test("declines a new standing entry without approved even when the file was over the limit at base", () => {
+  const { problems } = repositoryWithBase({
+    "docs/big.md": token.repeat(6_001),
+    [fileSizeList]: JSON.stringify({}),
+  });
+  const refused = problems({
+    "docs/big.md": {
+      lifetime: "standing",
+      reason: "Permanent exception without approval.",
+    },
+  });
+  expect(refused).toHaveLength(1);
+  expect(refused[0]).toContain("docs/big.md");
+  expect(refused[0]).toContain("so this change widens what");
+});
+
+test("declines a hand-added temporary entry for a file that was not over the limit at base", () => {
   const { problems } = repositoryWithBase({
     "docs/small.md": token.repeat(100),
     [fileSizeList]: JSON.stringify({}),
   });
   const refused = problems({
     "docs/small.md": {
-      lifetime: "standing",
+      lifetime: "temporary",
       reason: "Hand-added entry.",
       tokens: 5_001,
     },
@@ -101,14 +117,14 @@ test("declines a hand-added entry for a file that was not over the limit at base
   expect(refused[0]).toContain("so this change widens what");
 });
 
-test("declines a hand-added entry for a new file that did not exist at base", () => {
+test("declines a hand-added temporary entry for a new file that did not exist at base", () => {
   const { root, problems } = repositoryWithBase({
     [fileSizeList]: JSON.stringify({}),
   });
   put(root, "docs/new-big.md", token.repeat(6_001));
   const refused = problems({
     "docs/new-big.md": {
-      lifetime: "standing",
+      lifetime: "temporary",
       reason: "New file in this change.",
       tokens: 6_001,
     },
@@ -116,4 +132,40 @@ test("declines a hand-added entry for a new file that did not exist at base", ()
   expect(refused).toHaveLength(1);
   expect(refused[0]).toContain("docs/new-big.md");
   expect(refused[0]).toContain("so this change widens what");
+});
+
+test("accepts an existing standing entry without tokens and refuses invalid token shapes", () => {
+  const { problems } = repositoryWithBase({
+    [fileSizeList]: JSON.stringify({
+      "tests/planted-faults/fault-records.json": {
+        lifetime: "standing",
+        reason: "Fault replay keeps its records in one file.",
+      },
+    }),
+  });
+  expect(
+    problems({
+      "tests/planted-faults/fault-records.json": {
+        lifetime: "standing",
+        reason: "Fault replay keeps its records in one file.",
+      },
+    }),
+  ).toEqual([]);
+  expect(() =>
+    problems({
+      "docs/big.md": {
+        lifetime: "temporary",
+        reason: "Missing tokens.",
+      },
+    }),
+  ).toThrow("Repair:");
+  expect(() =>
+    problems({
+      "docs/big.md": {
+        lifetime: "standing",
+        reason: "Standing with tokens.",
+        tokens: 6_001,
+      },
+    }),
+  ).toThrow("Repair:");
 });

@@ -3801,14 +3801,14 @@
     "id": "6227caf3-file-size-tokens-cap",
     "patch": "tests/planted-faults/patches/6227caf3-file-size-tokens-cap.patch",
     "testFile": "tests/template/file-size/file-size-tokens.test.ts",
-    "title": "^a recorded file that grows above its recorded tokens is declined",
+    "title": "^a temporary recorded file that grows above its recorded tokens is declined",
     "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
   },
   {
     "id": "6227caf3-file-size-base-admission",
     "patch": "tests/planted-faults/patches/6227caf3-file-size-base-admission.patch",
     "testFile": "tests/template/names-check/recorded-file-size.test.ts",
-    "title": "^declines a hand-added entry for a file that was not over the limit at base$",
+    "title": "^declines a hand-added temporary entry for a file that was not over the limit at base$",
     "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
   }
 ]

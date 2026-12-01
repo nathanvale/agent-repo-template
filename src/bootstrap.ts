@@ -1,4 +1,4 @@
-import { publicSurfaceFile } from "../scripts/public-surface.ts";
+import { publicSurfaceFile } from "../scripts/surface-match.ts";
 import { randomUUID } from "node:crypto";
 import {
   cp,

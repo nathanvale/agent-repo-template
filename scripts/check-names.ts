@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { recordedAdditionProblems } from "./glossary-additions.ts";
 import {
   namesOnPaths,
   newNameProblems,
@@ -245,9 +246,6 @@ async function problemsFor(
     const [revision, ...extra] = rest;
     if (revision === undefined || revision.startsWith("--") || extra.length > 0)
       throw new UsageError("--against takes one revision.");
-    const { recordedAdditionProblems } = await import(
-      "./glossary-additions.ts"
-    );
     return [
       ...recordedAdditionProblems(environment.root, revision, (path) =>
         existsSync(join(environment.root, path))

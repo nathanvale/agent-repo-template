@@ -41,7 +41,12 @@ import {
   unknownDeclarationProblems,
   unknownPathProblems,
 } from "./plain-words.ts";
-import type { PublicDeclaration } from "./public-declarations.ts";
+import {
+  declarationProblems,
+  followReexports,
+  type PublicDeclaration,
+  publicDeclarations,
+} from "./public-declarations.ts";
 import {
   publicSurfaceFile,
   readPublicSurface,
@@ -205,10 +210,10 @@ function allExportSurface(surface: PublicSurface): PublicSurface {
   };
 }
 
-async function revisionDeclarations(
+function revisionDeclarations(
   root: string,
   revision: string,
-): Promise<PublicDeclaration[]> {
+): PublicDeclaration[] {
   if (!hasCommit(root, revision)) {
     if (
       !stagedFileExists(root, publicSurfaceFile) &&
@@ -249,9 +254,6 @@ async function revisionDeclarations(
     return matchesSurface(path, patterns);
   });
   if (texts.size === 0) return [];
-  const { publicDeclarations, followReexports } = await import(
-    "./public-declarations.ts"
-  );
   followReexports(
     root,
     texts,
@@ -262,14 +264,13 @@ async function revisionDeclarations(
   return publicDeclarations(root, texts, exportSurface);
 }
 
-async function baseDeclarations(
+function baseDeclarations(
   root: string,
   base: string | readonly string[],
-): Promise<PublicDeclaration[]> {
-  const groups = await Promise.all(
-    revisionList(base).map((revision) => revisionDeclarations(root, revision)),
+): PublicDeclaration[] {
+  return revisionList(base).flatMap((revision) =>
+    revisionDeclarations(root, revision),
   );
-  return groups.flat();
 }
 
 function withBaseWords(
@@ -290,11 +291,11 @@ function withBaseWords(
   };
 }
 
-async function surfaceDeclarations(
+function surfaceDeclarations(
   root: string,
   staged: boolean,
   paths: readonly string[] | undefined,
-): Promise<PublicDeclaration[]> {
+): PublicDeclaration[] {
   const hasSurface = staged
     ? stagedFileExists(root, publicSurfaceFile)
     : existsSync(join(root, publicSurfaceFile));
@@ -311,9 +312,6 @@ async function surfaceDeclarations(
     [...texts].filter(([path]) => matchesSurface(path, patterns)),
   );
   if (exportTexts.size === 0) return [];
-  const { publicDeclarations, followReexports } = await import(
-    "./public-declarations.ts"
-  );
   followReexports(root, exportTexts, exportSurface, exists, textOf);
   return publicDeclarations(root, exportTexts, exportSurface).filter(
     (declaration) => paths === undefined || paths.includes(declaration.path),
@@ -349,7 +347,7 @@ function addedDeclarations(
   });
 }
 
-async function newDeclarationsSince(
+function newDeclarationsSince(
   root: string,
   base: string | readonly string[],
   staged: boolean,
@@ -357,16 +355,16 @@ async function newDeclarationsSince(
   renames: readonly RenamePair[],
   baseDecls?:
     | readonly PublicDeclaration[]
-    | (() => Promise<readonly PublicDeclaration[]>),
-): Promise<PublicDeclaration[]> {
+    | (() => readonly PublicDeclaration[]),
+): PublicDeclaration[] {
   if (paths !== undefined && !paths.some((path) => codeFile.test(path)))
     return [];
-  const current = await surfaceDeclarations(root, staged, paths);
+  const current = surfaceDeclarations(root, staged, paths);
   if (current.length === 0) return [];
   const loadedBase =
     typeof baseDecls === "function"
-      ? await baseDecls()
-      : (baseDecls ?? (await baseDeclarations(root, base)));
+      ? baseDecls()
+      : (baseDecls ?? baseDeclarations(root, base));
   return addedDeclarations(current, loadedBase, renames);
 }
 
@@ -404,16 +402,15 @@ function plainWordFile(
   }
 }
 
-async function newDeclarationGlossaryProblems(
+function newDeclarationGlossaryProblems(
   declarations: readonly PublicDeclaration[],
   glossary: Glossary,
   recorded: readonly RecordedHit[],
-): Promise<string[]> {
+): string[] {
   const exported = declarations.filter(
     ({ declaration }) => !declaration.includes("."),
   );
   if (exported.length === 0) return [];
-  const { declarationProblems } = await import("./public-declarations.ts");
   return declarationProblems(exported, glossary, recorded);
 }
 
@@ -477,89 +474,91 @@ function mergeParents(root: string): string[] {
   ];
 }
 
-export async function givenNameWordProblems(
+export function givenNameWordProblems(
   tree: string,
   names: readonly string[],
   keptPaths: ReadonlySet<string> = new Set(),
 ): Promise<string[]> {
-  const parents = mergeParents(tree);
-  const loaded = readWorkingNameWords(tree);
-  if (loaded === undefined) {
-    if (
-      parents.some((parent) =>
-        committedFileExists(tree, parent, plainWordsFile),
+  return Promise.resolve().then(() => {
+    const parents = mergeParents(tree);
+    const loaded = readWorkingNameWords(tree);
+    if (loaded === undefined) {
+      if (
+        parents.some((parent) =>
+          committedFileExists(tree, parent, plainWordsFile),
+        )
       )
-    )
-      throw new Error(
-        `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.`,
-      );
-    return [];
-  }
-  const committed = committedNames(tree, parents);
-  const renames = gitMoves(tree, parents);
-  const kept = new Set([...keptPaths, ...keptByRenames(renames)]);
-  const items: PathItem[] = repositoryNamePaths(tree, false, names)
-    .filter((name) => !committed.has(name) && !kept.has(name))
-    .map((name) => ({
-      path: name,
-      isFile:
-        !names.some((other) => other.startsWith(`${name}/`)) &&
-        !isDirectoryAt(tree, name),
-    }));
-  const existingFiles = names.filter((path) => isFileAt(tree, path));
-  let cachedDecls: Promise<PublicDeclaration[]> | undefined;
-  const loadEarlierDecls = () => {
-    cachedDecls ??= baseDeclarations(tree, parents);
-    return cachedDecls;
-  };
-  const pathWords = withBaseWords(
-    loaded.words,
-    tree,
-    parents,
-    [],
-    loaded.blocked,
-  );
-  let pathProblems = unknownPathProblems(pathWords, loaded.glossary, items);
-  if (pathProblems.length > 0) {
-    const words = withBaseWords(
+        throw new Error(
+          `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.`,
+        );
+      return [];
+    }
+    const committed = committedNames(tree, parents);
+    const renames = gitMoves(tree, parents);
+    const kept = new Set([...keptPaths, ...keptByRenames(renames)]);
+    const items: PathItem[] = repositoryNamePaths(tree, false, names)
+      .filter((name) => !committed.has(name) && !kept.has(name))
+      .map((name) => ({
+        path: name,
+        isFile:
+          !names.some((other) => other.startsWith(`${name}/`)) &&
+          !isDirectoryAt(tree, name),
+      }));
+    const existingFiles = names.filter((path) => isFileAt(tree, path));
+    let cachedDecls: PublicDeclaration[] | undefined;
+    const loadEarlierDecls = () => {
+      cachedDecls ??= baseDeclarations(tree, parents);
+      return cachedDecls;
+    };
+    const pathWords = withBaseWords(
       loaded.words,
       tree,
       parents,
-      await loadEarlierDecls(),
+      [],
       loaded.blocked,
     );
-    pathProblems = unknownPathProblems(words, loaded.glossary, items);
-  }
-  const declarations = await newDeclarationsSince(
-    tree,
-    parents,
-    false,
-    existingFiles,
-    renames,
-    loadEarlierDecls,
-  );
-  const declarationProblems =
-    declarations.length === 0
-      ? []
-      : [
-          ...(await newDeclarationGlossaryProblems(
-            declarations,
-            loaded.glossary,
-            loaded.recorded,
-          )),
-          ...unknownDeclarationProblems(
-            withBaseWords(
-              loaded.words,
-              tree,
-              parents,
-              await loadEarlierDecls(),
-              loaded.blocked,
+    let pathProblems = unknownPathProblems(pathWords, loaded.glossary, items);
+    if (pathProblems.length > 0) {
+      const words = withBaseWords(
+        loaded.words,
+        tree,
+        parents,
+        loadEarlierDecls(),
+        loaded.blocked,
+      );
+      pathProblems = unknownPathProblems(words, loaded.glossary, items);
+    }
+    const declarations = newDeclarationsSince(
+      tree,
+      parents,
+      false,
+      existingFiles,
+      renames,
+      loadEarlierDecls,
+    );
+    const declarationProblems =
+      declarations.length === 0
+        ? []
+        : [
+            ...newDeclarationGlossaryProblems(
+              declarations,
+              loaded.glossary,
+              loaded.recorded,
             ),
-            loaded.glossary,
-            declarations,
-          ),
-        ];
-  return [...pathProblems, ...declarationProblems];
+            ...unknownDeclarationProblems(
+              withBaseWords(
+                loaded.words,
+                tree,
+                parents,
+                loadEarlierDecls(),
+                loaded.blocked,
+              ),
+              loaded.glossary,
+              declarations,
+            ),
+          ];
+    return [...pathProblems, ...declarationProblems];
+  });
 }
 
 function stagedChanges(
@@ -585,124 +584,136 @@ function stagedChanges(
   return { added, renames };
 }
 
-export async function stagedNameWordProblems(root: string): Promise<string[]> {
-  const parents = mergeParents(root);
-  const hasStagedPlain = stagedFileExists(root, plainWordsFile);
-  if (
-    !hasStagedPlain &&
-    !parents.some((parent) => committedFileExists(root, parent, plainWordsFile))
-  )
-    return [];
-  const plainText = stagedText(root, plainWordsFile);
-  const glossaryText = repositoryGlossaryText(root, (path) =>
-    stagedFileExists(root, path) ? stagedText(root, path) : undefined,
-  );
-  const ownershipText = stagedFileExists(root, ownershipFile)
-    ? stagedText(root, ownershipFile)
-    : undefined;
-  const baseWords = readNameWords(glossaryText, plainText, ownershipText);
-  const glossary = readGlossary(glossaryText);
-  const blocked = blockedBaseWords(baseWords.avoidTerms, glossaryText);
-  const { added, renames } = stagedChanges(root, parents);
-  const { unkeptNew } = newPathItems(
-    added,
-    renames,
-    committedNames(root, parents),
-  );
-  const earlierDecls = await baseDeclarations(root, parents);
-  const words = withBaseWords(baseWords, root, parents, earlierDecls, blocked);
-  const declarations = await newDeclarationsSince(
-    root,
-    parents,
-    true,
-    undefined,
-    renames,
-    earlierDecls,
-  );
-  const recorded = stagedFileExists(root, recordedHitsFile)
-    ? readRecordedHits(stagedText(root, recordedHitsFile))
-    : [];
-  return [
-    ...unknownPathProblems(
-      words,
-      glossary,
-      repositoryPathItems(root, true, unkeptNew),
-    ),
-    ...(await newDeclarationGlossaryProblems(declarations, glossary, recorded)),
-    ...unknownDeclarationProblems(words, glossary, declarations),
-  ];
+export function stagedNameWordProblems(root: string): Promise<string[]> {
+  return Promise.resolve().then(() => {
+    const parents = mergeParents(root);
+    const hasStagedPlain = stagedFileExists(root, plainWordsFile);
+    if (
+      !hasStagedPlain &&
+      !parents.some((parent) =>
+        committedFileExists(root, parent, plainWordsFile),
+      )
+    )
+      return [];
+    const plainText = stagedText(root, plainWordsFile);
+    const glossaryText = repositoryGlossaryText(root, (path) =>
+      stagedFileExists(root, path) ? stagedText(root, path) : undefined,
+    );
+    const ownershipText = stagedFileExists(root, ownershipFile)
+      ? stagedText(root, ownershipFile)
+      : undefined;
+    const baseWords = readNameWords(glossaryText, plainText, ownershipText);
+    const glossary = readGlossary(glossaryText);
+    const blocked = blockedBaseWords(baseWords.avoidTerms, glossaryText);
+    const { added, renames } = stagedChanges(root, parents);
+    const { unkeptNew } = newPathItems(
+      added,
+      renames,
+      committedNames(root, parents),
+    );
+    const earlierDecls = baseDeclarations(root, parents);
+    const words = withBaseWords(
+      baseWords,
+      root,
+      parents,
+      earlierDecls,
+      blocked,
+    );
+    const declarations = newDeclarationsSince(
+      root,
+      parents,
+      true,
+      undefined,
+      renames,
+      earlierDecls,
+    );
+    const recorded = stagedFileExists(root, recordedHitsFile)
+      ? readRecordedHits(stagedText(root, recordedHitsFile))
+      : [];
+    return [
+      ...unknownPathProblems(
+        words,
+        glossary,
+        repositoryPathItems(root, true, unkeptNew),
+      ),
+      ...newDeclarationGlossaryProblems(declarations, glossary, recorded),
+      ...unknownDeclarationProblems(words, glossary, declarations),
+    ];
+  });
 }
 
-export async function againstNameWordProblems(
+export function againstNameWordProblems(
   root: string,
   revision: string,
 ): Promise<string[]> {
-  const base = mergeBaseOf(root, revision);
-  const loaded = readWorkingNameWords(root);
-  if (loaded === undefined) {
-    if (committedFileExists(root, base, plainWordsFile))
-      throw new Error(
-        `${plainWordsFile} exists at ${revision} but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.`,
-      );
-    if (committedFileExists(root, "HEAD", plainWordsFile))
-      throw new Error(
-        `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.`,
-      );
-    return [];
-  }
-  const { added, renames } = parseNameStatus(
-    gitNameCommand(root, ["diff", "--name-status", "-M", "-z", base]),
-  );
-  const untracked = gitNameCommand(root, [
-    "ls-files",
-    "--others",
-    "--exclude-standard",
-    "-z",
-  ]);
-  const { allNew, unkeptNew } = newPathItems(
-    [...added, ...untracked],
-    renames,
-    committedNames(root, base),
-  );
-  const recorded = readRecordedHits(
-    readFileSync(join(root, recordedHitsFile), "utf8"),
-  );
-  const earlierDecls = await baseDeclarations(root, base);
-  const words = withBaseWords(
-    loaded.words,
-    root,
-    base,
-    earlierDecls,
-    loaded.blocked,
-  );
-  const declarations = await newDeclarationsSince(
-    root,
-    base,
-    false,
-    undefined,
-    renames,
-    earlierDecls,
-  );
-  return [
-    ...newNameProblems(
-      repositoryNamePaths(
-        root,
-        false,
-        allNew.map(({ path }) => path),
+  return Promise.resolve().then(() => {
+    const base = mergeBaseOf(root, revision);
+    const loaded = readWorkingNameWords(root);
+    if (loaded === undefined) {
+      if (committedFileExists(root, base, plainWordsFile))
+        throw new Error(
+          `${plainWordsFile} exists at ${revision} but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.`,
+        );
+      if (committedFileExists(root, "HEAD", plainWordsFile))
+        throw new Error(
+          `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.`,
+        );
+      return [];
+    }
+    const { added, renames } = parseNameStatus(
+      gitNameCommand(root, ["diff", "--name-status", "-M", "-z", base]),
+    );
+    const untracked = gitNameCommand(root, [
+      "ls-files",
+      "--others",
+      "--exclude-standard",
+      "-z",
+    ]);
+    const { allNew, unkeptNew } = newPathItems(
+      [...added, ...untracked],
+      renames,
+      committedNames(root, base),
+    );
+    const recorded = readRecordedHits(
+      readFileSync(join(root, recordedHitsFile), "utf8"),
+    );
+    const earlierDecls = baseDeclarations(root, base);
+    const words = withBaseWords(
+      loaded.words,
+      root,
+      base,
+      earlierDecls,
+      loaded.blocked,
+    );
+    const declarations = newDeclarationsSince(
+      root,
+      base,
+      false,
+      undefined,
+      renames,
+      earlierDecls,
+    );
+    return [
+      ...newNameProblems(
+        repositoryNamePaths(
+          root,
+          false,
+          allNew.map(({ path }) => path),
+        ),
+        loaded.glossary,
+        recorded,
       ),
-      loaded.glossary,
-      recorded,
-    ),
-    ...unknownPathProblems(
-      words,
-      loaded.glossary,
-      repositoryPathItems(root, false, unkeptNew),
-    ),
-    ...(await newDeclarationGlossaryProblems(
-      declarations,
-      loaded.glossary,
-      recorded,
-    )),
-    ...unknownDeclarationProblems(words, loaded.glossary, declarations),
-  ];
+      ...unknownPathProblems(
+        words,
+        loaded.glossary,
+        repositoryPathItems(root, false, unkeptNew),
+      ),
+      ...newDeclarationGlossaryProblems(
+        declarations,
+        loaded.glossary,
+        recorded,
+      ),
+      ...unknownDeclarationProblems(words, loaded.glossary, declarations),
+    ];
+  });
 }

@@ -57,22 +57,21 @@ function compiler(root: string, texts: ReadonlyMap<string, string>) {
   return { sources, checker: program.getTypeChecker() };
 }
 
-const declarationKinds: readonly ((node: ts.Node) => boolean)[] = [
-  ts.isDeclarationStatement,
-  ts.isVariableDeclaration,
-  ts.isParameter,
-  ts.isPropertyDeclaration,
-  ts.isPropertySignature,
-  ts.isMethodDeclaration,
-  ts.isMethodSignature,
-  ts.isGetAccessorDeclaration,
-  ts.isSetAccessorDeclaration,
-  ts.isEnumMember,
-  ts.isExportSpecifier,
-  ts.isBindingElement,
-];
-
 function declarationName(node: ts.Node) {
+  const declarationKinds: readonly ((node: ts.Node) => boolean)[] = [
+    ts.isDeclarationStatement,
+    ts.isVariableDeclaration,
+    ts.isParameter,
+    ts.isPropertyDeclaration,
+    ts.isPropertySignature,
+    ts.isMethodDeclaration,
+    ts.isMethodSignature,
+    ts.isGetAccessorDeclaration,
+    ts.isSetAccessorDeclaration,
+    ts.isEnumMember,
+    ts.isExportSpecifier,
+    ts.isBindingElement,
+  ];
   return declarationKinds.some((kind) => kind(node))
     ? (node as ts.NamedDeclaration).name
     : undefined;
@@ -279,12 +278,6 @@ function exportedSymbol(context: Context, exported: ts.Symbol) {
   }
 }
 
-const resolution: ts.CompilerOptions = {
-  allowJs: true,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-};
-
 function relativeSpecifier(statement: ts.Statement): string | undefined {
   const specifier = ts.isExportDeclaration(statement)
     ? statement.moduleSpecifier
@@ -302,6 +295,11 @@ function reexportedPaths(
   text: string,
   exists: (path: string) => boolean,
 ): string[] {
+  const resolution: ts.CompilerOptions = {
+    allowJs: true,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+  };
   const host: ts.ModuleResolutionHost = {
     fileExists: (file) => exists(relative(root, file)),
     readFile: () => undefined,

@@ -4,6 +4,7 @@ import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 import {
   gitInNamesCheck,
   hitsIn,
+  nameUsesWord,
   type Glossary,
   type NameHit,
   type RecordedHit,
@@ -392,6 +393,8 @@ export type PublicDeclarationHit = PublicDeclaration & {
   readonly hit: NameHit;
 };
 
+const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
 export function publicDeclarationsAtCommit(
   root: string,
   revision: string,
@@ -426,7 +429,7 @@ export function publicDeclarationsAtCommit(
         throw new Error(
           `git show ${revision}:${path} failed: ${shown.stderr.toString().trim()}`,
         );
-      return shown.stdout.toString();
+      return utf8Strict.decode(shown.stdout);
     },
   );
   return publicDeclarations(root, texts, surface);
@@ -443,6 +446,16 @@ export function indexDeclarationsByKey(
     else names.push(name);
   }
   return byDeclaration;
+}
+
+export function declarationMatchesWord(
+  byDeclaration: ReadonlyMap<string, readonly string[]>,
+  path: string,
+  declaration: string,
+  word: string,
+): boolean {
+  const names = byDeclaration.get(`${path}\0${declaration}`);
+  return names !== undefined && names.some((name) => nameUsesWord(name, word));
 }
 
 export function declarationHits(

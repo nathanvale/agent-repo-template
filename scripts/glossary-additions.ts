@@ -6,6 +6,7 @@ import {
   fileTokensAtCommit,
 } from "./check-file-size.ts";
 import {
+  declarationMatchesWord,
   indexDeclarationsByKey,
   publicDeclarationsAtCommit,
 } from "./public-declarations.ts";
@@ -17,7 +18,6 @@ import {
 import {
   gitInNamesCheck,
   mergeBaseOf,
-  nameUsesWord,
   recordedHitsFile,
   recordedUnusedTermsFile,
   textAt,
@@ -205,18 +205,29 @@ function healthLabel(key: string, kind: string): string {
   return `a recorded ${kind} hit for ${path}${name === undefined ? "" : ` ${name}`}`;
 }
 
+const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+function readCommittedFileIfPresent(
+  root: string,
+  base: string,
+  file: string,
+): string | undefined {
+  const listed = gitInNamesCheck(root, ["ls-tree", base, "--", file]);
+  if (listed.exitCode === 0 && listed.stdout.toString() === "")
+    return undefined;
+  const shown = gitInNamesCheck(root, ["show", `${base}:${file}`]);
+  if (listed.exitCode !== 0 || shown.exitCode !== 0)
+    throw new Error(
+      `git cannot read ${file} at ${base}: ${[listed, shown].map((run) => run.stderr.toString().trim()).join(" ")} Repair: run git fsck, or fetch the base again, then run bun run check:names --against <base> again.`,
+    );
+  return utf8Strict.decode(shown.stdout);
+}
+
 function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
   const surfacePath = join(root, publicSurfaceFile);
-  let surfaceText: string | undefined;
-  if (existsSync(surfacePath)) {
-    surfaceText = readFileSync(surfacePath, "utf8");
-  } else {
-    const shown = gitInNamesCheck(root, [
-      "show",
-      `${base}:${publicSurfaceFile}`,
-    ]);
-    if (shown.exitCode === 0) surfaceText = shown.stdout.toString();
-  }
+  const surfaceText = existsSync(surfacePath)
+    ? readFileSync(surfacePath, "utf8")
+    : readCommittedFileIfPresent(root, base, publicSurfaceFile);
   if (surfaceText === undefined) return () => false;
   const byDeclaration = indexDeclarationsByKey(
     publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
@@ -237,10 +248,11 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
       )
     )
       return false;
-    const names = byDeclaration.get(`${entry.path}\0${entry.declaration}`);
-    return (
-      names !== undefined &&
-      names.some((name) => nameUsesWord(name, entry.word ?? ""))
+    return declarationMatchesWord(
+      byDeclaration,
+      entry.path,
+      entry.declaration,
+      entry.word,
     );
   };
 }
@@ -431,15 +443,7 @@ function baseText(
       file,
       repositoryNamePaths(root, false, [file]).length === 0,
     );
-  const listed = gitInNamesCheck(root, ["ls-tree", base, "--", file]);
-  if (listed.exitCode === 0 && listed.stdout.toString() === "")
-    return undefined;
-  const shown = gitInNamesCheck(root, ["show", `${base}:${file}`]);
-  if (listed.exitCode !== 0 || shown.exitCode !== 0)
-    throw new Error(
-      `git cannot read ${file} at ${base}: ${[listed, shown].map((run) => run.stderr.toString().trim()).join(" ")} Repair: run git fsck, or fetch the base again, then run bun run check:names --against <base> again.`,
-    );
-  return shown.stdout.toString();
+  return readCommittedFileIfPresent(root, base, file);
 }
 
 export function recordedAdditionProblems(

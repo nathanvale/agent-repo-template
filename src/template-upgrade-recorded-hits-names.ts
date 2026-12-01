@@ -1,13 +1,10 @@
-import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  nameUsesWord,
-  readGlossary,
-  recordedHitsFile,
-} from "../scripts/glossary.ts";
+import { readGlossary, recordedHitsFile } from "../scripts/glossary.ts";
 import { repositoryGlossaryText } from "../scripts/glossary-map.ts";
 import {
   declarationHits,
+  declarationMatchesWord,
   followReexports,
   indexDeclarationsByKey,
   publicDeclarations,
@@ -21,6 +18,8 @@ import {
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
 } from "./template-upgrade-recorded-hits-growth.ts";
+
+const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 interface BaseNameHitsRecordRequest {
   readonly worktree: string;
@@ -90,8 +89,8 @@ function predatingDeclarationHits(
     surface,
   );
   const glossaryText = repositoryGlossaryText(request.worktree, (path) => {
-    const fullPath = join(request.worktree, path);
-    return existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
+    const bytes = readWorktreeFileBytes(join(request.worktree, path));
+    return bytes === undefined ? undefined : UTF8_STRICT.decode(bytes);
   });
   const currentHits = declarationHits(
     currentDeclarations,
@@ -113,10 +112,13 @@ function predatingDeclarationHits(
   for (const found of currentHits) {
     const key = hitKey(found.path, found.declaration, found.hit.word);
     if (seen.has(key)) continue;
-    const baseNames = byDeclaration.get(`${found.path}\0${found.declaration}`);
     if (
-      baseNames === undefined ||
-      !baseNames.some((name) => nameUsesWord(name, found.hit.word))
+      !declarationMatchesWord(
+        byDeclaration,
+        found.path,
+        found.declaration,
+        found.hit.word,
+      )
     )
       continue;
     seen.add(key);
@@ -143,8 +145,10 @@ function recordBaseNameHits(request: BaseNameHitsRecordRequest): void {
   const existing = decodeJsonObjectBytes(existingBytes);
   if (existing === undefined || !Array.isArray(existing.hits)) return;
   if (
-    !existsSync(join(request.worktree, "GLOSSARY.md")) ||
-    !existsSync(join(request.worktree, publicSurfaceFile))
+    readWorktreeFileBytes(join(request.worktree, "GLOSSARY.md")) ===
+      undefined ||
+    readWorktreeFileBytes(join(request.worktree, publicSurfaceFile)) ===
+      undefined
   )
     return;
 

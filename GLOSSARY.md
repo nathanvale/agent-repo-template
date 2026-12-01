@@ -38,8 +38,9 @@ kernel at the template's Pin and the add-ons asked for.
 
 **Source packet**:
 The planning material for the repository Bootstrap is asked to make, given as an
-absolute path or an HTTP(S) address. Bootstrap records it in the generated
-repository.
+absolute path, a `~/` path, or an HTTP(S) address. Bootstrap records it in the
+generated repository. Paths under the current home folder are recorded with
+`~/` so the committed value omits the home folder.
 
 **Recipe**:
 One row of the recipe table. It says which folders Bootstrap copies into a
@@ -141,6 +142,13 @@ _Avoid_: bump, update, upgrade (for a pin move)
 The account a pin move produces of what changed in the kernel between the old
 and new pinned commits. It is what a reviewer of a pin move reads.
 _Avoid_: diff, changelog (for a pin move report)
+
+**Index flag**:
+A Git index setting on a tracked file. `assume-unchanged` and `skip-worktree`
+can hide a local edit from `git status`. A Pin move refuses either flag on
+the paths it writes, with code `repository_index_flags`, and tells the owner
+how to clear each flag before keeping or committing the edit and retrying.
+_Avoid_: hidden file, locked file, assume-unchanged or skip-worktree as separate terms
 
 **Regenerate step**:
 The `regenerate` script a generated repository may declare in its

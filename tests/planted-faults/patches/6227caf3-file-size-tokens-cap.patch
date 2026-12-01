@@ -1,0 +1,15 @@
+diff --git a/scripts/check-file-size.ts b/scripts/check-file-size.ts
+--- a/scripts/check-file-size.ts
++++ b/scripts/check-file-size.ts
+@@ -259,11 +259,6 @@ function verdict(
+     };
+   if (count === undefined) return undefined;
+   if (hit !== undefined) {
+-    if (count > hit.tokens)
+-      return {
+-        kind: "problem",
+-        message: `${label}: ${count} tokens exceeds its recorded ${hit.tokens}-token cap. Repair: shorten or split the file to ${hit.tokens} tokens or fewer.`,
+-      };
+     return {
+       kind: "record",
+       message: `${label}: ${count} tokens (limit ${limit}), ${hit.lifetime} recorded hit. ${hit.reason}`,

@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-recorded-hits-file-size.ts b/src/template-upgrade-recorded-hits-file-size.ts
+--- a/src/template-upgrade-recorded-hits-file-size.ts
++++ b/src/template-upgrade-recorded-hits-file-size.ts
+@@ -36,7 +36,7 @@ function fileSizeRecordingDone(markPath: string): boolean {
+ export function recordBaseFileSizeHits(
+   request: BaseFileSizeRecordRequest,
+ ): void {
+-  if (fileSizeRecordingDone(request.markPath)) return;
++  return;
+   const listPath = join(request.worktree, fileSizeRecordedHitsFile);
+   const existingBytes = readWorktreeFileBytes(listPath);
+   if (existingBytes === undefined) return;

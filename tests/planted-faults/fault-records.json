@@ -3789,5 +3789,26 @@
     "testFile": "tests/template/toolchain/generated-hosted-check-recorded-hits.test.ts",
     "title": "^passes when base commit has no recorded-hits files and head adds them with existing findings$",
     "source": "e2c3bb46 fix(gates): keep generated health records with their existing guards"
+  },
+  {
+    "id": "6227caf3-file-size-base-recording",
+    "patch": "tests/planted-faults/patches/6227caf3-file-size-base-recording.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-file-size.test.ts",
+    "title": "^upgrade apply records a pre-existing 6001-token file",
+    "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+  },
+  {
+    "id": "6227caf3-file-size-tokens-cap",
+    "patch": "tests/planted-faults/patches/6227caf3-file-size-tokens-cap.patch",
+    "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+    "title": "^a recorded file that grows above its recorded tokens is declined",
+    "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+  },
+  {
+    "id": "6227caf3-file-size-base-admission",
+    "patch": "tests/planted-faults/patches/6227caf3-file-size-base-admission.patch",
+    "testFile": "tests/template/names-check/recorded-file-size.test.ts",
+    "title": "^declines a hand-added entry for a file that was not over the limit at base$",
+    "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
   }
 ]

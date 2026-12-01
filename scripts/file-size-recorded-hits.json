@@ -2,6 +2,6 @@
   "tests/planted-faults/fault-records.json": {
     "lifetime": "standing",
     "reason": "Fault replay keeps its records in one file.",
-    "tokens": 61520
+    "tokens": 61834
   }
 }

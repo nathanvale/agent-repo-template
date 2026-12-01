@@ -78,10 +78,11 @@ function git(
   root: string,
   args: readonly string[],
   stdin?: Uint8Array,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Uint8Array {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
-    env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_LAZY_FETCH: "1" },
+    env: { ...env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_LAZY_FETCH: "1" },
     stdin: stdin ?? "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -97,10 +98,18 @@ function git(
   return result.stdout;
 }
 
-function gitFields(root: string, ...args: string[]): string[] {
-  const fields = decoder.decode(git(root, args)).split("\0");
+function gitFieldsWithEnv(
+  root: string,
+  args: readonly string[],
+  env?: Readonly<Record<string, string | undefined>>,
+): string[] {
+  const fields = decoder.decode(git(root, args, undefined, env)).split("\0");
   fields.pop();
   return fields;
+}
+
+function gitFields(root: string, ...args: string[]): string[] {
+  return gitFieldsWithEnv(root, args);
 }
 
 type ReadBytes = () => Uint8Array | undefined;
@@ -163,7 +172,11 @@ function batchBlobSize(header: string, object: string): number {
   return size;
 }
 
-function stagedBlobs(root: string, objects: readonly string[]) {
+function stagedBlobs(
+  root: string,
+  objects: readonly string[],
+  env?: Readonly<Record<string, string | undefined>>,
+) {
   const blobs = new Map<string, Uint8Array>();
   if (objects.length === 0) return blobs;
   if (objects.some((object) => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(object)))
@@ -173,6 +186,7 @@ function stagedBlobs(root: string, objects: readonly string[]) {
     root,
     ["--no-replace-objects", "cat-file", "--batch"],
     input,
+    env,
   );
   const lineFeed = 10;
   let offset = 0;
@@ -348,13 +362,14 @@ function commitBlobEntries(
   root: string,
   commit: string,
   path?: string,
+  env?: Readonly<Record<string, string | undefined>>,
 ): Map<string, string> {
   const args =
     path === undefined
       ? ["--literal-pathspecs", "ls-tree", "-r", "-z", commit]
       : ["--literal-pathspecs", "ls-tree", "-r", "-z", commit, "--", path];
   const entries = new Map<string, string>();
-  for (const record of gitFields(root, ...args)) {
+  for (const record of gitFieldsWithEnv(root, args, env)) {
     const tab = record.indexOf("\t");
     if (tab < 0) continue;
     const [mode, type, object] = record.slice(0, tab).split(" ");
@@ -392,10 +407,11 @@ export function fileTokensAtCommit(
 export function fileSizeHitsAtCommit(
   root: string,
   commit: string,
+  env?: Readonly<Record<string, string | undefined>>,
 ): Map<string, number> {
   const tree = realpathSync(root);
-  const entries = commitBlobEntries(tree, commit);
-  const blobs = stagedBlobs(tree, [...new Set(entries.values())]);
+  const entries = commitBlobEntries(tree, commit, undefined, env);
+  const blobs = stagedBlobs(tree, [...new Set(entries.values())], env);
   const oversized = new Map<string, number>();
   const encoding = get_encoding("o200k_base");
   try {

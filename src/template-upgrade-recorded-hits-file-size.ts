@@ -4,6 +4,7 @@ import {
   fileSizeHitsAtCommit,
   fileSizeRecordedHitsFile,
 } from "../scripts/check-file-size.ts";
+import type { ProcessEnvMap } from "./template-upgrade-git.ts";
 import {
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
@@ -14,6 +15,7 @@ export interface BaseFileSizeRecordRequest {
   readonly repository: string;
   readonly repositoryHead: string;
   readonly targetCommit: string;
+  readonly env: ProcessEnvMap;
   readonly markPath: string;
   readonly format: (files: readonly string[]) => void;
 }
@@ -46,6 +48,7 @@ export function recordBaseFileSizeHits(
   const baseOversized = fileSizeHitsAtCommit(
     request.repository,
     request.repositoryHead,
+    request.env,
   );
   const entries = new Map<string, unknown>(Object.entries(existing));
   const targetShort = request.targetCommit.slice(0, 7);

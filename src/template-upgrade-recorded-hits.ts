@@ -583,6 +583,7 @@ export function runRecordedHitsStep(
       repository: request.repository,
       repositoryHead: request.repositoryHead,
       targetCommit: request.targetCommit,
+      env: request.env,
       markPath: gitWorktreePath(request, FILE_SIZE_RECORDING_DONE_MARK),
       format: (files) =>
         formatRewrittenFiles(

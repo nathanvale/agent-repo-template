@@ -19,7 +19,10 @@ function checkoutPinning(devEngines: unknown): string {
     join(root, "src/toolchain-pin.ts"),
     join(checkout, "src/toolchain-pin.ts"),
   );
-  writeFileSync(join(checkout, "package.json"), JSON.stringify({ devEngines }));
+  writeFileSync(
+    join(checkout, "package.json"),
+    JSON.stringify({ devEngines }, null, 2),
+  );
   return checkout;
 }
 

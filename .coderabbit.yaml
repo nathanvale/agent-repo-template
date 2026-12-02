@@ -1,7 +1,11 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+tone_instructions: "Short and plain. One idea per thread. Cite CODING_STANDARDS.md rule IDs. No em or en dashes."
 reviews:
   profile: chill
   in_progress_fortune: false
+  high_level_summary_in_walkthrough: true
+  estimate_code_review_effort: false
+  enable_prompt_for_ai_agents: true
   auto_review:
     enabled: true
     drafts: false
@@ -10,6 +14,15 @@ reviews:
   path_filters:
     - "!tests/planted-faults/patches/**"
     - "!**/bun.lock"
+    - "!CHANGELOG.md"
+    - "!tests/test-timings.json"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Review against CODING_STANDARDS.md. Cite a finding as "CODING_STANDARDS.md T<n>".
+        Report the judgement rules (T1, T5, T6) and a missing Repair or witness (T4).
+        Skip what a gate enforces: the Names check, the file size gate, the suppression ratchet and the glossary contract.
+        Skip the smell-baseline overrides that CODING_STANDARDS.md lists.
   tools:
     biome:
       enabled: false
@@ -17,8 +30,32 @@ reviews:
       enabled: false
     oxc:
       enabled: false
+    markdownlint:
+      enabled: false
+    osvScanner:
+      enabled: false
+    yamllint:
+      enabled: false
+  finishing_touches:
+    unit_tests:
+      enabled: false
+  pre_merge_checks:
+    custom_checks:
+      - name: "Merge Danger filled"
+        mode: warning
+        instructions: |
+          Pass if the pull request body has a Merge Danger section with a Door (one-way or two-way) and a Blast Radius.
+          Fail otherwise and name the missing field.
+      - name: "Glossary word for new names"
+        mode: warning
+        instructions: |
+          Pass if new file, folder and exported names use words from GLOSSARY.md or GLOSSARY-MAP.md, or the pull request proposes the word.
+          Fail and name the word otherwise.
 knowledge_base:
   code_guidelines:
     filePatterns:
       - "CODING_STANDARDS.md"
       - "GLOSSARY.md"
+      - "GLOSSARY-MAP.md"
+      - "docs/agents/pull-requests.md"
+      - "docs/agents/cli-kernel.md"

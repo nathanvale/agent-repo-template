@@ -40,10 +40,14 @@
 - After each fix batch, post `@coderabbitai review` once.
 - "Skipped - Review paused" is the auto-pause setting, not a quota or an
   error.
-- Rate limited: post `@coderabbitai rate limit`, wait, then post
+- Review rate limited: post `@coderabbitai rate limit`, wait, then post
   `@coderabbitai review`.
-- Reply to each CodeRabbit thread with the fix commit and the rule behind it,
-  so it records a learning.
+- Chat rate limited ("Rate Limit Exceeded" on a reply): the reply is neither
+  processed nor queued, so wait out the stated time and send it again.
+- Reply to each CodeRabbit thread with the fix commit and the rule behind it.
+  When the finding does not hold, reply with why no change is needed. CodeRabbit
+  decides whether to record a learning; when one is wanted, look for its
+  "Learnings Added" section in its answer.
 - Use its "Prompt for AI agents" block as the fix brief, and check each
   finding against current code.
 - Never post `@coderabbitai autofix`, `fix comments`, `simplify`, `fix-ci`,

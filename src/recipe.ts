@@ -1,3 +1,5 @@
+import { standardsBlockName } from "../scripts/check-standards-block.ts";
+
 export const SKILL_FOLDER = ".agents/skills";
 export const GITHUB_FOLDER = ".github";
 export const HOSTED_CHECK_FOLDER = ".github/workflows";
@@ -42,6 +44,8 @@ export const LINT_RULE_FILES: readonly string[] = [
 export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "check-names.ts",
   "check-file-size.ts",
+  "check-standards-block.ts",
+  "marked-block.ts",
   "glossary.ts",
   "glossary-map.ts",
   "repository-glossary.ts",
@@ -89,7 +93,7 @@ export const KERNEL_RECIPE: Recipe = {
 export const KERNEL_LOCKFILE = "generated-repository/bun.lock";
 export const TEMPLATE_JSON_FILE = ".template.json";
 export const STANDARDS_FILE = "CODING_STANDARDS.md";
-export const STANDARDS_BLOCK = "agent-repo-template-coding-standards";
+export const STANDARDS_BLOCK = standardsBlockName;
 export const RECORDED_HITS_FILES: readonly string[] = [
   "fallow-dead-code-recorded-hits.json",
   "fallow-duplicates-recorded-hits.json",

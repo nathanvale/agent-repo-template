@@ -1,13 +1,7 @@
 # Coding standards
 
-This file holds the judgement calls no check can make. A reviewer loads these
-standards sources, all inside this repository:
-
-- this file;
-- [GLOSSARY.md](GLOSSARY.md) and every glossary [GLOSSARY-MAP.md](GLOSSARY-MAP.md)
-  links, because names come from the glossary;
-- the checks the block below lists. Their refusal messages and docs pages are
-  the standard for every mechanical rule.
+This file holds the judgement calls no check can make. The standards sources
+it relies on are listed inside the block.
 
 The template's rules sit in the Marked block between the two Block markers
 below. Bootstrap writes it into a generated repository, and the Template
@@ -16,29 +10,38 @@ rules go outside the block, and no tool touches them.
 
 <!-- BEGIN:agent-repo-template-coding-standards -->
 
+## Standards sources
+
+A reviewer loads these standards sources, all inside this repository:
+
+- this file;
+- [GLOSSARY.md](GLOSSARY.md) and every glossary [GLOSSARY-MAP.md](GLOSSARY-MAP.md)
+  links, because names come from the glossary;
+- the checks this block lists. Their refusal messages are the standard for
+  every mechanical rule.
+
 ## Template rules
 
 Cite a rule as "CODING_STANDARDS.md" plus its ID. An ID stays the same across
 rewrites, so a citation keeps pointing at its rule. The template's IDs start
 with `T`, so they never clash with a repository's own rules.
 
-| ID | Rule                                                                                                                       | Mark      | Witness                                              | Gate                                    | Guide     |
-| -- | -------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------- | --------------------------------------- | --------- |
-| T1 | Copy a proven setup from its canonical source before writing your own                                                      | judgement | the skills-first principle (repository owner, 15:47) | none                                    | [T1](#t1) |
-| T2 | A new gate compares a change with its merge base, never the branch's upstream                                              | hard      | skills `5ee96cb` (pull request 50)                   | Fallow audit in `bun run check`         | [T2](#t2) |
-| T3 | Name with glossary words; a refused word goes into its glossary, and into the plain-word list only when no concept owns it | hard      | agent-wiki-core `8342603`                            | the Names check                         | [T3](#t3) |
-| T4 | Every failure names its cause and its Repair                                                                               | hard      | the front door's refusals (R14)                      | the installed kernel's refusal contract | [T4](#t4) |
-| T5 | Prove a change against the real artifact (the real command, the planted fault, a generated repository), never a proxy      | judgement | the proof agents (repository owner, 19:43)           | none                                    | [T5](#t5) |
-| T6 | Output written for agents prints failures only, one line per finding, with a docs link                                     | judgement | the agent-output tickets (B1, E3, BI1)               | none                                    | [T6](#t6) |
+| ID | Rule                                                                                                                       | Mark      | Witness                                                                                | Gate                                    | Guide     |
+| -- | -------------------------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------- | --------- |
+| T1 | Copy a proven setup from its canonical source before writing your own                                                      | judgement | the repository owner asked for proven setups to be reused, not rewritten               | none                                    | [T1](#t1) |
+| T2 | A new gate compares a change with its merge base, never the branch's upstream                                              | hard      | a gate compared with the branch upstream and reported green on a change already pushed | Fallow audit in `bun run check`         | [T2](#t2) |
+| T3 | Name with glossary words; a refused word goes into its glossary, and into the plain-word list only when no concept owns it | hard      | a word the glossary lacked was added to the plain-word list to pass the check          | the Names check                         | [T3](#t3) |
+| T4 | Every failure names its cause and its Repair                                                                               | hard      | a front-door refusal stated its cause and no Repair                                    | the installed kernel's refusal contract | [T4](#t4) |
+| T5 | Prove a change against the real artifact (the real command, the planted fault, a generated repository), never a proxy      | judgement | a change passed against a mock and failed in the real command                          | none                                    | [T5](#t5) |
+| T6 | Output written for agents prints failures only, one line per finding, with a docs link                                     | judgement | a success table in agent output buried the one failing line                            | none                                    | [T6](#t6) |
 
 Mark: **hard** means a gate enforces the mechanical part and a breach blocks
 the change; **judgement** means the reviewer weighs the change against the
 guide.
 
 Rules a tool enforces are left out, and the reviewer skips them. The checks
-that enforce them: the glue lint, the parser-package ban, the docs-page check,
-the suppression ratchet, the dash check, the Names check, the glossary
-contract, the File size gate, and Fallow's diff rules.
+that enforce them: the suppression ratchet, the Names check, the glossary
+contract, and the File size gate.
 
 ### T1
 

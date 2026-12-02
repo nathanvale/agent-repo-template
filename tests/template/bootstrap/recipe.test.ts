@@ -240,6 +240,8 @@ describe("the recipe", () => {
         "scripts/test-run.ts",
         "scripts/check-names.ts",
         "scripts/check-file-size.ts",
+        "scripts/check-standards-block.ts",
+        "scripts/marked-block.ts",
         "scripts/glossary.ts",
         "scripts/glossary-map.ts",
         "scripts/repository-glossary.ts",

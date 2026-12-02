@@ -44,13 +44,13 @@ test("a hand edit inside the template's block is refused, and an edit outside it
   ).toEqual([]);
 });
 
-test("the block has the six rules and its checks line names nine checks", () => {
+test("the block has the six rules and its checks line names four checks", () => {
   const block = markedBlockOf(
     readFileSync(join(root, file), "utf8"),
     standardsBlockName,
   );
   expect(ruleIdsOf(block)).toEqual(["T1", "T2", "T3", "T4", "T5", "T6"]);
-  expect(leftOutChecks(block)).toHaveLength(9);
+  expect(leftOutChecks(block)).toHaveLength(4);
 });
 
 const wrap = (body: string) =>

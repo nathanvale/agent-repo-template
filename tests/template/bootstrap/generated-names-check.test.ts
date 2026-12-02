@@ -54,6 +54,8 @@ test(
     for (const file of [
       "check-names.ts",
       "check-file-size.ts",
+      "check-standards-block.ts",
+      "marked-block.ts",
       "glossary.ts",
       "glossary-map.ts",
       "repository-glossary.ts",

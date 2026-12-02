@@ -20,6 +20,7 @@ type InputRow = {
   readonly input: string;
   readonly change: InputChange;
   readonly invalidates: readonly string[];
+  readonly global?: true;
 };
 
 const everyTask: readonly string[] = ["build", "test"];
@@ -38,7 +39,7 @@ const globalInputs: readonly InputRow[] = [
     input: "globalEnv NODE_ENV",
     change: { env: { NODE_ENV: flipped("NODE_ENV", "production") } },
   },
-].map((row) => ({ ...row, invalidates: everyTask }));
+].map((row) => ({ ...row, invalidates: everyTask, global: true as const }));
 
 const repositoryInputs: readonly InputRow[] = [
   {
@@ -105,6 +106,18 @@ function invalidationProblems(
     });
 }
 
+function declaredProblems(root: string, row: InputRow): string[] {
+  if (row.global !== true || !("file" in row.change)) return [];
+  const declared = jsonObject(
+    JSON.parse(readFileSync(join(root, "turbo.json"), "utf8")),
+  ).globalDependencies;
+  return Array.isArray(declared) && declared.includes(row.change.file)
+    ? []
+    : [
+        `${row.input}: turbo.json globalDependencies does not name ${row.change.file}, so Turborepo may hash it only by its own default`,
+      ];
+}
+
 function rowProblems(
   root: string,
   row: InputRow,
@@ -114,7 +127,10 @@ function rowProblems(
   const after = withChange(root, row.change, () =>
     dryRun(root, args, changeEnvironment(row.change)),
   );
-  return invalidationProblems(row.input, row.invalidates, before, after);
+  return [
+    ...declaredProblems(root, row),
+    ...invalidationProblems(row.input, row.invalidates, before, after),
+  ];
 }
 
 describe("task hashes of a repository with no build script", () => {

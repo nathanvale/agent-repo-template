@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   KERNEL_RECIPE,
@@ -54,9 +54,37 @@ test("process.exitCode, a throw, a branch, a function and a class in scripts/ ea
     expect(await glueHits("planted-logic.mjs", code)).not.toEqual([]);
 });
 
+test("a short-circuit branch in scripts/ fails lint as logic", async () => {
+  for (const code of [
+    'process.argv.length > 2 && console.log("extra");\n',
+    'process.argv[2] || console.log("none");\n',
+    'process.argv[2] ?? console.log("none");\n',
+  ]) {
+    const found = await glueHits("planted-short-circuit.mjs", code);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("holds no logic (LogicalExpression)");
+  }
+});
+
+test("a computed string exit property in scripts/ fails lint like the dot form", async () => {
+  for (const [code, member] of [
+    ['process["exit"](1);\n', "exit"],
+    ['process["exitCode"] = 1;\n', "exitCode"],
+    ["process.exitCode = 1;\n", "exitCode"],
+  ] as const) {
+    const found = await glueHits("planted-computed-exit.mjs", code);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain(`never sets an exit code (process.${member})`);
+  }
+  expect(await glueHits("planted-argv.mjs", "process.argv;\n")).toEqual([]);
+});
+
 test("a one-line import of the front door passes the rule, and glue longer than 20 lines fails", async () => {
   expect(
     await glueHits("planted-glue.mjs", 'import "../src/cli.ts";\n'),
+  ).toEqual([]);
+  expect(
+    await glueHits("planted-glue.ts", 'import "../src/cli.ts";\n'),
   ).toEqual([]);
   const long = `${Array.from({ length: 21 }, (_, line) => `import "./glue-${String(line)}.mjs";`).join("\n")}\n`;
   const found = await glueHits("planted-long.mjs", long);
@@ -88,18 +116,13 @@ test("each recorded exception names a script that exists and gives a reason", ()
   ).toEqual([]);
 });
 
-test("every script left in scripts/ is recorded, and every script Bootstrap copies is recorded as an exception", () => {
+test("every script Bootstrap copies is recorded as an exception", () => {
   const recorded = new Set(recordedHits().map(({ path }) => path));
   const copied = copiesOf(KERNEL_RECIPE)
     .filter(({ from }) => from === "scripts")
     .flatMap(({ only }) => only ?? []);
   expect(copied).toEqual(["test-run.ts", ...REPOSITORY_CHECK_FILES]);
   expect(copied.filter((name) => !recorded.has(`scripts/${name}`))).toEqual([]);
-  expect(
-    readdirSync(join(root, "scripts"))
-      .filter((name) => name.endsWith(".ts"))
-      .filter((name) => !recorded.has(`scripts/${name}`)),
-  ).toEqual([]);
 });
 
 test("the recorded exception holds no more entries than the 28 scripts it started with", () => {

@@ -4693,5 +4693,19 @@
     "testFile": "tests/template/check-commits/check-commits-command.test.ts",
     "title": "a git location the caller exports does not point the range at another repository",
     "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-logical",
+    "patch": "tests/planted-faults/patches/front-door-glue-logical.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a short-circuit branch in scripts/ fails lint as logic",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-computed-exit",
+    "patch": "tests/planted-faults/patches/front-door-glue-computed-exit.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a computed string exit property in scripts/ fails lint like the dot form",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
   }
 ]

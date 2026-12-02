@@ -15,6 +15,7 @@ const glueMaxLines = 20;
 const glueLogicNodes = [
   "IfStatement",
   "ConditionalExpression",
+  "LogicalExpression",
   "SwitchStatement",
   "TryStatement",
   "ForStatement",
@@ -69,14 +70,10 @@ const scriptsAreGlue = {
       ThrowStatement(node) {
         context.report({ node, messageId: "throw" });
       },
-      "MemberExpression[object.name='process'][property.name=/^exit(Code)?$/]"(
-        node,
-      ) {
-        context.report({
-          node,
-          messageId: "exit",
-          data: { member: node.property.name },
-        });
+      MemberExpression(node) {
+        const member = node.computed ? node.property.value : node.property.name;
+        if (node.object.name === "process" && /^exit(Code)?$/.test(member))
+          context.report({ node, messageId: "exit", data: { member } });
       },
     };
   },

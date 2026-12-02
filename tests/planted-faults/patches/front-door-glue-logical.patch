@@ -1,0 +1,11 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -15,7 +15,6 @@
+ const glueLogicNodes = [
+   "IfStatement",
+   "ConditionalExpression",
+-  "LogicalExpression",
+   "SwitchStatement",
+   "TryStatement",
+   "ForStatement",

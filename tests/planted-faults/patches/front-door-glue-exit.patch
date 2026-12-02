@@ -1,13 +1,12 @@
 diff --git a/eslint.config.mjs b/eslint.config.mjs
-index 4659ad33..cbdc70e9 100644
 --- a/eslint.config.mjs
 +++ b/eslint.config.mjs
-@@ -69,7 +69,7 @@ const scriptsAreGlue = {
-       ThrowStatement(node) {
-         context.report({ node, messageId: "throw" });
+@@ -72,7 +72,7 @@
        },
--      "MemberExpression[object.name='process'][property.name=/^exit(Code)?$/]"(
-+      "MemberExpression[object.name='process'][property.name=/^never$/]"(
-         node,
-       ) {
-         context.report({
+       MemberExpression(node) {
+         const member = node.computed ? node.property.value : node.property.name;
+-        if (node.object.name === "process" && /^exit(Code)?$/.test(member))
++        if (node.object.name === "process" && /^never$/.test(member))
+           context.report({ node, messageId: "exit", data: { member } });
+       },
+     };

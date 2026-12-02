@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 230229d0..b145d5da 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -330,8 +330,6 @@ function boldTermProblems(map: string, glossaries: GlossaryTexts): string[] {
+   );
+   return ownerRowsBelowHeader(map).flatMap((cells) => {
+     const [owner = "", ...rest] = cells;
+-    if (!localLinks(rest.join(" ")).some(({ path }) => glossaryFile.test(path)))
+-      return [];
+     return [...rest.join(" ").matchAll(/\*\*([^*]+)\*\*/g)].flatMap(
+       ([, term = ""]) =>
+         defined.has(term)

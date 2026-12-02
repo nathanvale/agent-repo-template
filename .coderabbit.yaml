@@ -22,5 +22,3 @@ knowledge_base:
     filePatterns:
       - "CODING_STANDARDS.md"
       - "GLOSSARY.md"
-      - files: "docs/standards/*.md"
-        applyTo: "**"

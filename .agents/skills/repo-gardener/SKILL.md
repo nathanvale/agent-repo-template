@@ -1,6 +1,6 @@
 ---
 name: repo-gardener
-description: Keep the rule table in `CODING_STANDARDS.md` in step with its witnesses and gates, and file and folder names on the glossary's words. Use after an operator correction or a review finding, to give a Review only or Partial row a gate, to weed what nothing uses any more, or to fix a name the names check refuses.
+description: Keep the rule rows in `CODING_STANDARDS.md` in step with their witnesses and gates, and file and folder names on the glossary's words. Use after an operator correction or a review finding, to give a Review only or Partial row a gate, to weed what nothing uses any more, or to fix a name the names check refuses.
 ---
 
 # Repo gardener
@@ -8,19 +8,20 @@ description: Keep the rule table in `CODING_STANDARDS.md` in step with its witne
 Paths below are from the repository root. These owners hold the rules; follow
 each pointer rather than a copy:
 
-- [CODING_STANDARDS.md](../../../CODING_STANDARDS.md): the rule table, how a
-  row enters, the Today levels, the Gates cell, and the gate notes.
-- [docs/standards/](../../../docs/standards/): the guide each row links.
-  [Single witness](../../../docs/standards/single-witness.md) holds lessons
-  seen once.
+- [CODING_STANDARDS.md](../../../CODING_STANDARDS.md): the template's rule
+  rows (ID, Rule, Mark, Witness, Gate, Guide) and their guides, all inside its
+  Marked block. Sow, Gate and Weed act on those rows. A change to the block is
+  recorded in
+  [standards-block-record.json](../../../tests/template/standards/standards-block-record.json),
+  which keeps every rule ID, and the hand-edit check refuses an unrecorded edit.
 - [tests/template/lint/lint-rules.test.ts](../../../tests/template/lint/lint-rules.test.ts) and
   [tests/template/lint/anti-slop-rules.test.ts](../../../tests/template/lint/anti-slop-rules.test.ts)
   for template rules: a failing and a passing snippet for each lint, each
   case naming its witness.
-- [Planted-fault guide](../../../docs/standards/test-proof.md#planted-faults):
-  how to record a fault in `tests/planted-faults/fault-records.json`.
-- [Recorded hits](../../../CODING_STANDARDS.md#recorded-hits): existing hits
-  of a new lint.
+- Planted faults: record one in `tests/planted-faults/fault-records.json`
+  with `bun run planted-fault:add`.
+- [Recorded hits](../../../CODING_STANDARDS.md#overrides-of-the-smell-baseline):
+  existing hits of a new lint stay until a fix removes them.
 - [GLOSSARY-MAP.md](../../../GLOSSARY-MAP.md): the glossary that owns each
   word. [GLOSSARY.md](../../../GLOSSARY.md) holds this repository's words,
   their Avoid words, how a note on an Avoid line is read, and the words
@@ -29,6 +30,15 @@ each pointer rather than a copy:
   `tests/template/names-check/recorded-hits.json` holds the names
   check's recorded hits, and `tests/template/names-check/recorded-unused-terms.json` the
   glossary words that no tracked file uses yet.
+
+The rule rows live only inside the Marked block in `CODING_STANDARDS.md`. The
+steps below were written for an older table with Today levels, a Planned
+(parked) column and a Single witness page; apply them to the block's rows
+instead: a row's Mark is hard or judgement, its Gate column names the check or
+none, its guide is the `### T<n>` section, and a lesson seen once waits in your
+report, not in a page. Edit the block as one whole change, keep every rule ID,
+then record the new hash and IDs in
+`tests/template/standards/standards-block-record.json`.
 
 Take **Sow** when the prompt brings a correction or a review finding.
 Take **Gate** when it names a Review only or Partial row to gate.
@@ -51,7 +61,7 @@ A lint rule's owner determines where to define, enable, and test it.
 
 ## Write scope
 
-Change only `CODING_STANDARDS.md`, `docs/standards/`, the files in
+Change only `CODING_STANDARDS.md`, the files in
 [Lint owners](#lint-owners), `eslint-suppressions.json`,
 `tests/planted-faults/` and `tests/template/standards/`. Weed may also change
 `AGENTS.md` and `.agents/skills/`. Stake may also change `GLOSSARY.md`,
@@ -154,8 +164,7 @@ Done when each item holds:
 Remove what nothing uses any more.
 
 1. List the candidates: each row of the rule table, each bullet in a guide
-   under `docs/standards/`, each link definition at the end of
-   `CODING_STANDARDS.md` or a guide, and each path that `AGENTS.md` or a
+   in the block's guides, each link definition in `CODING_STANDARDS.md`, and each path that `AGENTS.md` or a
    `SKILL.md` points to.
 2. Decide which candidates are in use:
    - A row is in use when its guide or gate note cites a witness, or its

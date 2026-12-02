@@ -1,3 +1,8 @@
+import {
+  markedBlockOf,
+  markedBlockRecord,
+  replaceMarkedBlock,
+} from "../scripts/marked-block.ts";
 import { publicSurfaceFile } from "../scripts/surface-match.ts";
 import { randomUUID } from "node:crypto";
 import {
@@ -37,6 +42,8 @@ import {
   KERNEL_RECIPE,
   type Recipe,
   SKILL_FOLDER,
+  STANDARDS_BLOCK,
+  STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
 } from "./recipe.ts";
 import { decodeUtf8Strict } from "./template-upgrade-git.ts";
@@ -334,11 +341,32 @@ async function skillGuidance(staging: string): Promise<string> {
   return `The kernel's skills are installed under \`${SKILL_FOLDER}/\` (and linked under \`.claude/skills/\`). Read the matching skill before working:\n\n${lines.join("\n")}\n\n`;
 }
 
+async function writeStandardsBlock(staging: string): Promise<string> {
+  const block = markedBlockOf(
+    decodeUtf8Strict(
+      await readFile(join(TEMPLATE_ROOT, STANDARDS_FILE)),
+      STANDARDS_FILE,
+    ),
+    STANDARDS_BLOCK,
+  );
+  const path = join(staging, STANDARDS_FILE);
+  await writeFile(
+    path,
+    replaceMarkedBlock(
+      decodeUtf8Strict(await readFile(path), STANDARDS_FILE),
+      STANDARDS_BLOCK,
+      block,
+    ),
+  );
+  return markedBlockRecord(block);
+}
+
 async function writeRepositoryContext(
   staging: string,
   options: BootstrapOptions,
   recipe: Recipe,
 ): Promise<void> {
+  const codingStandardsBlockSha256 = await writeStandardsBlock(staging);
   const revision = templateIdentity(["rev-parse", "HEAD"]);
   const dirty = templateIdentity(["status", "--porcelain"]);
   const metadata = {
@@ -346,6 +374,7 @@ async function writeRepositoryContext(
     templateRevision: revision,
     templateDirty: dirty.length > 0,
     sourcePacket: options.sourcePacket,
+    codingStandardsBlockSha256,
   };
   await writeFile(
     join(staging, TEMPLATE_JSON_FILE),

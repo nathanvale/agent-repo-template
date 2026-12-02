@@ -1,7 +1,10 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, posix, relative, resolve } from "node:path";
 
-const mapFile = "GLOSSARY-MAP.md";
+export const mapFile = "GLOSSARY-MAP.md";
+const glossaryFile = /(?:^|\/)GLOSSARY\.md\/*$/;
+const termHeading = /^\*\*(.+)\*\*:$/;
+const shippedFolder = "generated-repository/";
 const linkPattern = /\]\(([^)\s#]+)(?:#([^)\s]*))?[^)\s]*\)/g;
 const termLine = /^\*\*(.+)\*\*:$/m;
 
@@ -95,6 +98,11 @@ function isFile(root: string, path: string): boolean {
 
 function linkProblems(links: readonly Link[], root: string): string[] {
   return links.flatMap(({ path, fragment }) => {
+    if (
+      glossaryFile.test(path) &&
+      nonPlainGlossaryPathProblem(path) !== undefined
+    )
+      return [];
     if (!existsSync(join(root, path)))
       return [
         `${mapFile} points to ${path}, which does not exist. Repair: correct the link, or remove its row.`,
@@ -132,12 +140,13 @@ function targetProblems(
   ownsWords: boolean,
   root: string,
 ): string[] {
-  if (!/(?:^|\/)GLOSSARY\.md$/.test(path))
+  if (!glossaryFile.test(path))
     return ownsWords
       ? [
           `${mapFile} makes "${owner}" the owner of ${path}, which is not a GLOSSARY.md file. Repair: point the row at the glossary that defines its words, or begin its Owns cell with "No word".`,
         ]
       : [];
+  if (nonPlainGlossaryPathProblem(path) !== undefined) return [];
   return isFile(root, path) &&
     !termLine.test(readFileSync(join(root, path), "utf8"))
     ? [
@@ -194,7 +203,194 @@ function ownerProblems(map: string, root: string): string[] {
   );
 }
 
-export function mapProblems(map: string, root: string): string[] {
+export function glossaryFilesFor(
+  optionalTextOf: (path: string) => string | undefined,
+): string[] {
+  const map = optionalTextOf(mapFile);
+  if (map === undefined) return ["GLOSSARY.md"];
+  const files = glossaryFilesOf(map);
+  return files.length > 0 ? files : ["GLOSSARY.md"];
+}
+
+export type GlossaryTexts = readonly {
+  readonly path: string;
+  readonly text: string;
+}[];
+
+function nonPlainGlossaryPathProblem(path: string): string | undefined {
+  if (
+    !path
+      .split("/")
+      .some((part) => part === "" || part === "." || part === "..")
+  )
+    return undefined;
+  return `${mapFile} points to ${path}, which is not a plain repository-relative path. Repair: write the link with no leading / or ./, no trailing /, and no . or .. or empty segment.`;
+}
+
+function mappedGlossaryLinks(map: string): string[] {
+  const files = new Set<string>();
+  for (const { path } of localLinks(map))
+    if (glossaryFile.test(path)) files.add(path);
+  return [...files];
+}
+
+export function glossaryFilesOf(map: string): string[] {
+  const files = mappedGlossaryLinks(map);
+  const problems = files.flatMap((path) => {
+    const problem = nonPlainGlossaryPathProblem(path);
+    return problem === undefined ? [] : [problem];
+  });
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+  return files;
+}
+
+type Entry = { readonly name: string; readonly body: string };
+
+function entriesOf(text: string): Entry[] {
+  const lines = text.split(/\r?\n/);
+  return lines.flatMap((line, index) => {
+    const name = termHeading.exec(line)?.[1];
+    if (name === undefined) return [];
+    const body: string[] = [];
+    for (const next of lines.slice(index + 1)) {
+      if (next.trim() === "" || termHeading.test(next)) break;
+      body.push(next);
+    }
+    return [{ name, body: body.join("\n") }];
+  });
+}
+
+function isPointer(entry: Entry, from: string, others: readonly string[]) {
+  return localLinks(entry.body).some(({ path }) => {
+    const resolved = posix.normalize(posix.join(posix.dirname(from), path));
+    return others.includes(resolved);
+  });
+}
+
+type Definition = { readonly path: string; readonly entry: Entry };
+
+function definitionsByName(
+  glossaries: GlossaryTexts,
+): Map<string, Definition[]> {
+  const byName = new Map<string, Definition[]>();
+  for (const { path, text } of glossaries) {
+    const seen = new Set<string>();
+    for (const entry of entriesOf(text)) {
+      if (seen.has(entry.name)) continue;
+      seen.add(entry.name);
+      byName.set(entry.name, [
+        ...(byName.get(entry.name) ?? []),
+        { path, entry },
+      ]);
+    }
+  }
+  return byName;
+}
+
+export function duplicateTermProblems(glossaries: GlossaryTexts): string[] {
+  return [...definitionsByName(glossaries)].flatMap(([name, definitions]) => {
+    if (definitions.length < 2) return [];
+    const paths = definitions.map(({ path }) => path);
+    const owners = definitions.filter(
+      ({ path, entry }) =>
+        !isPointer(
+          entry,
+          path,
+          paths.filter((other) => other !== path),
+        ),
+    );
+    if (owners.length === 1) return [];
+    if (owners.length === 0)
+      return [
+        `"${name}" is a pointer in every glossary that defines it: ${paths.join(" and ")}. Repair: keep its definition in the one glossary that owns it.`,
+      ];
+    return [
+      `"${name}" is defined in both ${owners[0]?.path} and ${owners[1]?.path}. Repair: keep its definition in the one glossary that owns it, and leave a pointer (a scope sentence and a link to the owner) in the other.`,
+    ];
+  });
+}
+
+function tableRows(map: string): string[] {
+  return map.split("\n").filter((line) => /^\s*\|/.test(line));
+}
+
+function codePathProblems(map: string): string[] {
+  return tableRows(map).flatMap((row) => {
+    const withoutLinks = row.replace(/\[[^\]]*\]\([^)]*\)/g, "");
+    return [...withoutLinks.matchAll(/`([^`\s]*GLOSSARY\.md)`/g)].map(
+      ([, path = ""]) =>
+        `${mapFile} writes ${path} as code, so no check reads it as a glossary. Repair: make it a Markdown link.`,
+    );
+  });
+}
+
+function boldTermProblems(map: string, glossaries: GlossaryTexts): string[] {
+  const defined = new Set(
+    glossaries.flatMap(({ text }) => entriesOf(text).map(({ name }) => name)),
+  );
+  return ownerRowsBelowHeader(map).flatMap((cells) => {
+    const [owner = "", ...rest] = cells;
+    if (!localLinks(rest.join(" ")).some(({ path }) => glossaryFile.test(path)))
+      return [];
+    return [...rest.join(" ").matchAll(/\*\*([^*]+)\*\*/g)].flatMap(
+      ([, term = ""]) =>
+        defined.has(term)
+          ? []
+          : [
+              `${mapFile} bolds "${term}" in the row of "${owner}", and no glossary defines it. Repair: add its entry, or unbold it.`,
+            ],
+    );
+  });
+}
+
+function unlinkedGlossaryProblems(
+  map: string,
+  tracked: readonly string[],
+): string[] {
+  const linked = new Set(mappedGlossaryLinks(map));
+  return tracked.flatMap((path) =>
+    glossaryFile.test(path) &&
+    !path.startsWith(shippedFolder) &&
+    !path.startsWith("node_modules/") &&
+    !linked.has(path)
+      ? [
+          `${path} is a glossary that ${mapFile} does not link. Repair: add a row to ${mapFile} that links ${path} and names the folder it governs.`,
+        ]
+      : [],
+  );
+}
+
+export function glossaryContractProblems(
+  map: string,
+  glossaries: GlossaryTexts,
+  tracked?: readonly string[],
+): string[] {
+  const nonPlain = mappedGlossaryLinks(map).flatMap((path) => {
+    const problem = nonPlainGlossaryPathProblem(path);
+    return problem === undefined ? [] : [problem];
+  });
+  if (nonPlain.length > 0) return nonPlain;
+  return [
+    ...codePathProblems(map),
+    ...(tracked === undefined ? [] : unlinkedGlossaryProblems(map, tracked)),
+    ...duplicateTermProblems(glossaries),
+    ...boldTermProblems(map, glossaries),
+  ];
+}
+
+function linkedGlossaries(map: string, root: string): GlossaryTexts {
+  return mappedGlossaryLinks(map).flatMap((path) =>
+    nonPlainGlossaryPathProblem(path) === undefined && isFile(root, path)
+      ? [{ path, text: readFileSync(join(root, path), "utf8") }]
+      : [],
+  );
+}
+
+export function mapProblems(
+  map: string,
+  root: string,
+  tracked?: readonly string[],
+): string[] {
   const links = localLinks(map);
   if (links.length === 0)
     return [
@@ -209,5 +405,6 @@ export function mapProblems(map: string, root: string): string[] {
         ]),
     ...linkProblems(links, root),
     ...ownerProblems(map, root),
+    ...glossaryContractProblems(map, linkedGlossaries(map, root), tracked),
   ];
 }

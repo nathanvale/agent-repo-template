@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 230229d0..58fabd31 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -299,7 +299,7 @@ export function duplicateTermProblems(glossaries: GlossaryTexts): string[] {
+           paths.filter((other) => other !== path),
+         ),
+     );
+-    if (owners.length === 1) return [];
++    if (owners.length >= 1) return [];
+     if (owners.length === 0)
+       return [
+         `"${name}" is a pointer in every glossary that defines it: ${paths.join(" and ")}. Repair: keep its definition in the one glossary that owns it.`,

@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 3952d727..230229d0 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -263,7 +263,7 @@ function entriesOf(text: string): Entry[] {
+ function isPointer(entry: Entry, from: string, others: readonly string[]) {
+   return localLinks(entry.body).some(({ path }) => {
+     const resolved = posix.normalize(posix.join(posix.dirname(from), path));
+-    return others.includes(resolved);
++    return others.some((other) => other === resolved || other === path);
+   });
+ }
+ 

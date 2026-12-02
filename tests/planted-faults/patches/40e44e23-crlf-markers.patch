@@ -1,0 +1,13 @@
+diff --git a/scripts/marked-block.ts b/scripts/marked-block.ts
+index 2923e017..562f0e64 100644
+--- a/scripts/marked-block.ts
++++ b/scripts/marked-block.ts
+@@ -20,7 +20,7 @@ function withoutReturn(line: string): string {
+ 
+ function lineIndexes(lines: readonly string[], marker: string): number[] {
+   return lines.flatMap((line, index) =>
+-    withoutReturn(line) === marker ? [index] : [],
++    line === marker ? [index] : [],
+   );
+ }
+ 

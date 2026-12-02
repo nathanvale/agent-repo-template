@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index b741277b..43a43c66 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -337,7 +337,7 @@ function nearestFolder(path: string, glossary: Glossary): string | undefined {
+   );
+   return [...folders]
+     .filter((folder) => path === folder || path.startsWith(`${folder}/`))
+-    .sort((one, other) => other.length - one.length)[0];
++    .sort((one, other) => one.length - other.length)[0];
+ }
+ 
+ export function hitsIn(

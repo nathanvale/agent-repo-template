@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index a65a021e..9d302eab 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -559,7 +559,7 @@ export function trackedNames(root: string): string[] {
+ }
+ 
+ export function trackedFiles(root: string, staged = false): string[] {
+-  return staged ? gitPaths(root, ["ls-files"]) : gitFiles(root);
++  return gitFiles(root);
+ }
+ 
+ export function trackedTexts(root: string): string[] {

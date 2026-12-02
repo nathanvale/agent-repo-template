@@ -3920,7 +3920,7 @@
     "id": "f8e7a3ba-README",
     "patch": "tests/planted-faults/patches/f8e7a3ba-README.patch",
     "testFile": "tests/template/bootstrap/recipe.test.ts",
-    "title": "^the recipe no file Bootstrap copies into a generated repository contains Nathan outside a repository address$",
+    "title": "^the recipe no file Bootstrap copies into a generated repository contains Nathan outside a repository address",
     "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
   },
   {
@@ -3941,7 +3941,7 @@
     "id": "f8e7a3ba-pull-requests",
     "patch": "tests/planted-faults/patches/f8e7a3ba-pull-requests.patch",
     "testFile": "tests/template/standards/standards.test.ts",
-    "title": "^none of the repository-owner wording files contains Nathan outside a repository address$",
+    "title": "^none of the repository-owner wording files contains Nathan outside a repository address",
     "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
   },
   {
@@ -3950,5 +3950,187 @@
     "testFile": "tests/template/lint/lint-comments.test.ts",
     "title": "no-comments admits.*Accepted decision \\(repository owner, 19 November 2026",
     "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+  },
+  {
+    "id": "fafca36b-glossary-map-unlinked",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-unlinked.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.h ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-shipped",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-shipped.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.h ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-code-path",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-code-path.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.i ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-duplicate",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-duplicate.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.d a heading defined",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-second-owner",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-second-owner.patch",
+    "testFile": "tests/template/names-check/glossary-contract.test.ts",
+    "title": "^GC\\.b ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-pointer",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-pointer.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.d a pointer",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-pointer-arrangements",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-pointer-arrangements.patch",
+    "testFile": "tests/template/names-check/glossary-contract.test.ts",
+    "title": "^GC\\.a ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-bold-term",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-bold-term.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.j ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-bold-row",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-bold-row.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.j ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-map-plain-path",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-map-plain-path.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.g ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-folder-avoid",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-folder-avoid.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.c an Avoid word",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-folder-avoid-property",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-folder-avoid-property.patch",
+    "testFile": "tests/template/names-check/glossary-contract.test.ts",
+    "title": "^GC\\.c ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-root-avoid",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-root-avoid.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.c the root glossary",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-glossary-nearest-folder",
+    "patch": "tests/planted-faults/patches/fafca36b-glossary-nearest-folder.patch",
+    "testFile": "tests/template/names-check/glossary-contract.test.ts",
+    "title": "^GC\\.d ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-public-surface-package",
+    "patch": "tests/planted-faults/patches/fafca36b-public-surface-package.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.k ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "fafca36b-repository-glossary-dead-link",
+    "patch": "tests/planted-faults/patches/fafca36b-repository-glossary-dead-link.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.e ",
+    "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+  },
+  {
+    "id": "58fac4a2-marked-block-hash",
+    "patch": "tests/planted-faults/patches/58fac4a2-marked-block-hash.patch",
+    "testFile": "tests/template/standards/marked-block.test.ts",
+    "title": "^MB\\.b ",
+    "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+  },
+  {
+    "id": "58fac4a2-marked-block-pair",
+    "patch": "tests/planted-faults/patches/58fac4a2-marked-block-pair.patch",
+    "testFile": "tests/template/standards/marked-block.test.ts",
+    "title": "^MB\\.d ",
+    "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+  },
+  {
+    "id": "58fac4a2-marked-block-rewrite",
+    "patch": "tests/planted-faults/patches/58fac4a2-marked-block-rewrite.patch",
+    "testFile": "tests/template/standards/marked-block.test.ts",
+    "title": "^MB\\.e ",
+    "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+  },
+  {
+    "id": "58fac4a2-template-upgrade-standards-block",
+    "patch": "tests/planted-faults/patches/58fac4a2-template-upgrade-standards-block.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-standards-block.test.ts",
+    "title": "^the Template upgrade rewrites only the block",
+    "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+  },
+  {
+    "id": "58fac4a2-bootstrap",
+    "patch": "tests/planted-faults/patches/58fac4a2-bootstrap.patch",
+    "testFile": "tests/template/bootstrap/generated-coding-standards.test.ts",
+    "title": "^Bootstrap writes the template's coding standards block",
+    "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+  },
+  {
+    "id": "58fac4a2-standards-block-guide-link",
+    "patch": "tests/planted-faults/patches/58fac4a2-standards-block-guide-link.patch",
+    "testFile": "tests/template/standards/standards.test.ts",
+    "title": "^a guide link to a heading the block lacks is refused$",
+    "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+  },
+  {
+    "id": "d277f66-check-standards-block",
+    "patch": "tests/planted-faults/patches/d277f66-check-standards-block.patch",
+    "testFile": "tests/template/bootstrap/generated-coding-standards.test.ts",
+    "title": "^SB\\.a ",
+    "source": "d277f66 fix(standards): refuse a hand edit inside the Marked block in a generated repository, and keep the standards self contained"
+  },
+  {
+    "id": "40e44e23-staged-index",
+    "patch": "tests/planted-faults/patches/40e44e23-staged-index.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.l ",
+    "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+  },
+  {
+    "id": "40e44e23-pointer-raw-path",
+    "patch": "tests/planted-faults/patches/40e44e23-pointer-raw-path.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.m ",
+    "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+  },
+  {
+    "id": "40e44e23-crlf-markers",
+    "patch": "tests/planted-faults/patches/40e44e23-crlf-markers.patch",
+    "testFile": "tests/template/standards/marked-block.test.ts",
+    "title": "^MB\\.h ",
+    "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
   }
 ]

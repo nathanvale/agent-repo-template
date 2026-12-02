@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { glossaryFilesFor } from "./glossary-map.ts";
 import { withoutRepositoryLocation } from "./process-runner.ts";
 
 export const recordedHitsFile = "tests/template/names-check/recorded-hits.json";
@@ -18,6 +19,8 @@ export type Glossary = {
   readonly terms: readonly {
     readonly name: string;
     readonly avoid: readonly string[];
+    readonly source: string;
+    readonly folder: string;
   }[];
   readonly qualify: readonly string[];
   readonly qualifyTerms: ReadonlyMap<string, readonly string[]>;
@@ -69,12 +72,16 @@ function listAfter(label: string, line: string): string[] | undefined {
 const note = /\([^()]*\)/g;
 const noteMark = "\0";
 
-function enforcedAvoidWords(line: string, term: string): string[] {
+function enforcedAvoidWords(
+  line: string,
+  term: string,
+  source: string,
+): string[] {
   if (!line.startsWith(avoidLabel)) return [];
   const marked = line.slice(avoidLabel.length).replace(note, noteMark);
   if (/[()]/.test(marked))
     throw new Error(
-      `GLOSSARY.md: the Avoid line for "${term}" has a parenthesis with no partner, so the words its note covers cannot be told. Repair: close each note, and put no note inside another.`,
+      `${source}: the Avoid line for "${term}" has a parenthesis with no partner, so the words its note covers cannot be told. Repair: close each note, and put no note inside another.`,
     );
   return marked.split(";").flatMap((run) => {
     const words = run.split(",");
@@ -113,20 +120,38 @@ function addQualifyWords(
   for (const word of words) addQualifyTerm(byWord, word, termName);
 }
 
+type GlossaryTerm = {
+  name: string;
+  avoid: string[];
+  source: string;
+  folder: string;
+};
+
+function folderOf(source: string): string {
+  const folder = dirname(source);
+  return folder === "." ? "" : folder;
+}
+
 function readGlossaryLine(
   line: string,
-  terms: { name: string; avoid: string[] }[],
+  source: string,
+  terms: GlossaryTerm[],
   qualify: string[],
   termsByWord: Map<string, string[]>,
 ): void {
   const heading = /^\*\*(.+)\*\*:$/.exec(line)?.[1];
   if (heading !== undefined) {
-    terms.push({ name: heading, avoid: [] });
+    terms.push({
+      name: heading,
+      avoid: [],
+      source,
+      folder: folderOf(source),
+    });
     addQualifyWords(termsByWord, wordsOf(heading), heading);
   }
   const term = terms.at(-1);
   if (term !== undefined) {
-    term.avoid.push(...enforcedAvoidWords(line, term.name));
+    term.avoid.push(...enforcedAvoidWords(line, term.name, source));
     addQualifyWords(termsByWord, allAvoidWords(line), term.name);
   }
   qualify.push(...(listAfter("_Qualify_:", line) ?? []));
@@ -173,13 +198,26 @@ export function glossaryLines(text: string): string[] {
   return unfolded;
 }
 
-export function readGlossary(text: string): Glossary {
-  const terms: { name: string; avoid: string[] }[] = [];
+export function readGlossary(
+  text: string,
+  source: string = "GLOSSARY.md",
+): Glossary {
+  const terms: GlossaryTerm[] = [];
   const qualify: string[] = [];
   const termsByWord = new Map<string, string[]>();
   for (const line of glossaryLines(text))
-    readGlossaryLine(line, terms, qualify, termsByWord);
+    readGlossaryLine(line, source, terms, qualify, termsByWord);
   return { terms, qualify, qualifyTerms: qualifyTermsOf(qualify, termsByWord) };
+}
+
+export function readOptionalUtf8(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    const code: unknown = Reflect.get(Object(error), "code");
+    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+    throw error;
+  }
 }
 
 function recordedEntries(
@@ -293,6 +331,15 @@ export function isChangesetMarkdownPath(path: string): boolean {
   return rest !== "" && !rest.includes("/") && rest !== "README.md";
 }
 
+function nearestFolder(path: string, glossary: Glossary): string | undefined {
+  const folders = new Set(
+    glossary.terms.flatMap(({ folder }) => (folder === "" ? [] : [folder])),
+  );
+  return [...folders]
+    .filter((folder) => path === folder || path.startsWith(`${folder}/`))
+    .sort((one, other) => other.length - one.length)[0];
+}
+
 export function hitsIn(
   path: string,
   glossary: Glossary,
@@ -303,18 +350,20 @@ export function hitsIn(
     declarationName ?? (path.split("/").at(-1) ?? path).replace(/^\.+/, "");
   const words = wordsOf(name);
   const base = wordsOf(name.split(".")[0] ?? "");
+  const nearest = nearestFolder(path, glossary);
   const avoided = glossary.terms.flatMap((term) =>
-    term.avoid.flatMap((word) =>
-      holdsPhrase(words, wordsOf(word))
-        ? [
-            {
-              path,
-              word,
-              rule: "Avoid" as const,
-              problem: `, which GLOSSARY.md lists under Avoid for "${term.name}". Repair: Look in the glossary first; rename it with "${term.name}".`,
-            },
-          ]
-        : [],
+    (term.folder === "" || term.folder === nearest ? term.avoid : []).flatMap(
+      (word) =>
+        holdsPhrase(words, wordsOf(word))
+          ? [
+              {
+                path,
+                word,
+                rule: "Avoid" as const,
+                problem: `, which ${term.source} lists under Avoid for "${term.name}". Repair: Look in the glossary first; rename it with "${term.name}".`,
+              },
+            ]
+          : [],
     ),
   );
   const unqualified = glossary.qualify.flatMap((word) =>
@@ -509,9 +558,17 @@ export function trackedNames(root: string): string[] {
   return namesOnPaths(gitFiles(root)).sort();
 }
 
+export function trackedFiles(root: string, staged = false): string[] {
+  return staged ? gitPaths(root, ["ls-files"]) : gitFiles(root);
+}
+
 export function trackedTexts(root: string): string[] {
+  const excluded = new Set([
+    ...notReadAsUse,
+    ...glossaryFilesFor((path) => readOptionalUtf8(join(root, path))),
+  ]);
   return gitFiles(root).flatMap((path) =>
-    notReadAsUse.has(path) || !lstatSync(join(root, path)).isFile()
+    excluded.has(path) || !lstatSync(join(root, path)).isFile()
       ? []
       : [readFileSync(join(root, path), "utf8")],
   );
@@ -542,11 +599,11 @@ export function termUseProblems(
 ): string[] {
   const defined = glossary.terms.map(({ name }) => name);
   const awaited = new Set(recorded.map(({ term }) => term));
-  const unused = defined.flatMap((name) =>
+  const unused = glossary.terms.flatMap(({ name, source }) =>
     awaited.has(name) || isUsed(name, texts)
       ? []
       : [
-          `"${name}" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+          `"${name}" appears in no tracked file outside the glossary files. Repair: use it, remove it from ${source}, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
         ],
   );
   const stale = recorded.flatMap(({ term }) => {

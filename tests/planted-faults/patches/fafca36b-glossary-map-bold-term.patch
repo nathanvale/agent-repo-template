@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 230229d0..7b1979bc 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -334,7 +334,7 @@ function boldTermProblems(map: string, glossaries: GlossaryTexts): string[] {
+       return [];
+     return [...rest.join(" ").matchAll(/\*\*([^*]+)\*\*/g)].flatMap(
+       ([, term = ""]) =>
+-        defined.has(term)
++        true
+           ? []
+           : [
+               `${mapFile} bolds "${term}" in the row of "${owner}", and no glossary defines it. Repair: add its entry, or unbold it.`,

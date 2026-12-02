@@ -1,10 +1,10 @@
-# Bun TypeScript Template glossary
+# Agent repo template glossary
 
 This file is the source of truth for the words this repository owns: the
-template and the recipe table that Bootstrap follows, the kernel split, and
-the gates that keep its own code honest. `GLOSSARY-MAP.md` names the glossaries
-that own every other word, the kernel's among them. The shared tool words are
-this repository's, and the kernel holds a copy.
+template and the recipe table that Bootstrap follows, the Toolkit, the kernel
+split, and the gates that keep its own code honest. `GLOSSARY-MAP.md` names the
+glossaries that own every other word, the kernel's among them. The shared tool
+words are this repository's, and the kernel holds a copy.
 
 ## Language
 
@@ -12,7 +12,8 @@ An `_Avoid_` line lists words not to use for its term. A note in parentheses
 says when: it covers the words before it, back to the previous note or
 semicolon. The writer and the reviewer hold those words, because the names
 check cannot tell what a name means. The names check refuses a word with no note
-after it in every file and folder name and public declaration name. It refuses a word noted
+after it in every file and folder name and public declaration name under the
+folder of the glossary that lists it. It refuses a word noted
 `(unqualified)` as a whole name only when
 [Words that need a qualifier](#words-that-need-a-qualifier) also lists it.
 For new file names, folder names and exported symbols against the base, look in
@@ -25,22 +26,25 @@ table in your pull request for the repository owner's decision.
 ### Creating a repository
 
 **Template**:
-The canonical owner of portable template source and of its own pin. It does not
-own the kernel or add-on source.
+The repository `nathanvale/agent-repo-template`: the canonical owner of
+Bootstrap, the Toolkit and the Toolchain list. It does not own the kernel or
+add-on source.
+_Avoid_: bun template, bun-typescript-template (former name)
 
 **Foundation**:
 The template, kernel repository, composer, checker, exemplar and
 agent-cli-design skill together. It is broader than the kernel.
 
 **Bootstrap**:
-The command, `bun run bootstrap`, that creates a generated repository with the
-kernel at the template's Pin and the add-ons asked for.
+The command that writes a new generated repository's thin files, root files,
+starter files and Toolkit pin, once. After Bootstrap, the repository changes
+only by its own commits and by Pin moves.
+_Avoid_: scaffold, generator, init (for Bootstrap)
 
 **Source packet**:
-The planning material for the repository Bootstrap is asked to make, given as an
-absolute path, a `~/` path, or an HTTP(S) address. Bootstrap records it in the
-generated repository. Paths under the current home folder are recorded with
-`~/` so the committed value omits the home folder.
+The planning material for the repository Bootstrap is asked to make, given as a
+local path or a web address. Bootstrap records it in the generated repository
+without the home folder.
 
 **Recipe**:
 One row of the recipe table. It says which folders Bootstrap copies into a
@@ -51,41 +55,40 @@ The module that holds the recipe Bootstrap follows. It holds one row.
 
 **Recipe copy**:
 One source and destination in a recipe, with an optional list of files to copy.
-Its type in the template is `RecipeCopy`.
 
 **Generated repository**:
-A repository created by Bootstrap.
-_Avoid_: project, host (unqualified), app (for a generated repository)
-
-**PR check**:
-The local run of everything a generated repository's hosted check runs, against a base branch: `bun run check:pr`.
-_Avoid_: hosted-only gate, pre-push check
+A repository created by Bootstrap, or brought onto the Toolkit by Adoption.
+_Avoid_: project, host (unqualified), app, consumer (for a generated repository)
 
 **Pull request template**:
-The `.github/pull_request_template.md` file shipped in the template and copied into every generated repository by Bootstrap, matching the `pr` skill's template block.
+The pull request body template Bootstrap writes into every generated
+repository, matching the `pr` skill's template.
 
 **Issue template**:
-The `.github/ISSUE_TEMPLATE/issue.md` file shipped in the template and copied into every generated repository by Bootstrap, structured for human readers with a collapsible `+++ Agent notes` section for builders.
+The issue body template Bootstrap writes into every generated repository,
+written for people with a folded section of notes for builders.
 
 **CLI inventory**:
 The check that a repository has exactly one application CLI, found across its
 source, manifests, scripts and documented invocations.
 
 **Front door**:
-`src/cli.ts`, the one command line that every starter-kit tool runs through.
-It is built on `agent-cli-kernel`.
+The one command line a repository's runnable tools go through, built on
+`agent-cli-kernel`, with JSON output, help and a Repair line on every refusal.
+Once the Toolkit lands, it is the Toolkit's command line.
+_Avoid_: script (for a runnable tool outside the front door)
 
 **User folder suite**:
-The per-user folder name under the machine's cache and state folders that groups a suite's starter-kit tools, such as the kernel cache and the front door's state folder.
+The per-user folder name under the machine's cache and state folders that
+groups a suite's tools, such as the Kernel cache and the Front door's state
+folder. See also Kernel cache.
 
 **Pointer skill**:
-A short skill that Bootstrap writes into a generated repository at
-`.agents/skills/<name>/SKILL.md`, and links from `.claude/skills/`, for one
-skill the installed kernel ships. It carries that skill's trigger, sends the
-reader to the full skill under `node_modules/agent-cli-kernel/`, and names
-the pinned commit it was written for. The generated repository's tests fail
-when that commit is not the one its pin names, or when the installed kernel
-does not hold the full skill.
+A short skill Bootstrap writes into a generated repository for one skill the
+installed kernel ships. It carries that skill's trigger, sends the reader to
+the full skill inside the installed kernel, and names the pinned commit it was
+written for. The repository's tests fail when that commit differs from its pin,
+or when the installed kernel lacks the full skill.
 _Avoid_: stub, copy (for a pointer skill)
 
 **Template version**:
@@ -104,22 +107,196 @@ The longest a Template upgrade waits for a generated repository's own check
 command and follow-up check steps, set by `templateUpgrade.checkTimeoutSeconds`
 in `HEAD:package.json` (default: 900 seconds).
 
+### The Toolkit
+
+**Toolkit**:
+The Tool packages that the template holds and that generated repositories
+install at their Toolkit pin. Each Tool package is part of the Toolkit.
+_Avoid_: toolkit package, tools package, template tooling, add-on (for the toolkit; the kernel's glossary owns Add-on)
+
+**Tool package**:
+One package of the Toolkit, kept in the template and named under the
+`@nathanvale` scope. A Tool package is part of the Toolkit and a kind of
+Workspace package.
+_Avoid_: add-on, plugin (for a tool package); toolkit (for one package)
+
+**Toolkit pin**:
+The record, in a generated repository, of the template and one full commit in
+it whose Tool packages that repository uses. It has the shape of the kernel's
+Pin and names the template instead of the kernel; the same file also records
+the kernel pin. See also Sibling repository.
+_Avoid_: template pin, template commit, toolkit version (for a toolkit pin)
+
+**Toolkit migration**:
+One numbered, run-once step inside a Pin move that changes a generated
+repository's thin files or root files and is recorded, so no move applies it
+twice. It is part of a Pin move. A Kernel migration moves a whole repository
+onto an installed kernel; a Toolkit migration is one step of a move. Each has a
+Toolkit migration number, four digits, never reused. See also Kernel migration.
+_Avoid_: migration (unqualified); codemod, upgrade step (for a toolkit migration)
+
+**Adoption**:
+The first Pin move that brings a generated repository onto the Toolkit,
+replacing its copied tooling with Thin files and a Toolkit pin. It is a kind of
+Pin move. See also Eject.
+_Avoid_: onboarding, conversion, migration (for adoption)
+
+**Eject**:
+Copying a generated repository's Tool package files back into it and removing
+its Toolkit pin, so it leaves the Toolkit and the Toolkit gate. See also
+Adoption.
+_Avoid_: vendor, fork, detach (for eject)
+
+**Thin file**:
+A file in a generated repository that extends or imports a Tool package and
+holds only that repository's own settings.
+_Avoid_: stub, shim, wrapper, generated config, hidden config (for a thin file)
+
+**Toolchain list**:
+The one list, in the template, of the Toolchain's accepted versions. A Pin move
+applies it to a generated repository, and a gate refuses a repository whose
+versions differ. The Toolchain pin is part of it.
+_Avoid_: versions list, toolchain versions list, version matrix, toolchain pin (for the whole list)
+
+**Workspace package**:
+A package that a repository's workspace lists. A repository with no workspace
+has one, its root package.
+_Avoid_: workspace member, member (unqualified), sub-package (for a workspace package)
+
+**Toolkit gate**:
+A gate that runs a candidate template commit against every generated repository
+with a Toolkit pin, and refuses it when any of them gains a failing stage. It is
+a kind of Gate.
+_Avoid_: release gate (while tool packages are linked), ecosystem run, canary (for a toolkit gate)
+
+**Turborepo**:
+The task runner every repository uses to run its build and test tasks and to
+replay unchanged ones from a cache shared across worktrees. Its command is
+`turbo` and its settings file is `turbo.json`; both names stand for this tool.
+Turborepo's own command words, such as prune, affected and task, keep
+Turborepo's meaning in names that wrap them.
+_Avoid_: Turbopack (a bundler), monorepo tool (for Turborepo)
+
+### Marked blocks
+
+**Marked block**:
+The lines between a matching pair of Block markers in a file people also edit,
+which only the tool named in the markers rewrites. See also Sealed block (Agent
+Wiki Core's glossary).
+_Avoid_: agent block (people read them too), code block, fenced block, generated block, tool block, region, section, managed block (for a marked block; managed block is Turborepo's and Ansible's word)
+
+**Block marker**:
+One of the two whole comment lines that open and close a Marked block and name
+the tool that owns it.
+_Avoid_: anchor (a planted fault's Anchor); fence, sentinel, delimiter, tag (for a block marker)
+
+**Check routes**:
+The template's Marked block in a repository's `AGENTS.md` that names, for each
+question an agent asks about checking its work, the one command that answers it.
+Each repository's block names only commands that repository has. It is a kind of
+Marked block. See also Naming routes.
+_Avoid_: command list, cheat sheet (for check routes)
+
+**Naming routes**:
+The template's Marked block in a repository's `AGENTS.md` that sends an agent to
+the right skill or check for each naming job: finding terms, structuring the
+glossary, and naming files and symbols. It is a kind of Marked block. See also
+Check routes.
+_Avoid_: naming guide (for naming routes)
+
+### Agent features
+
+**Agent environment**:
+The settings that mark a session as an agent's, so tools print agent output with
+no colour. The Doctor warns when an agent session lacks them.
+_Avoid_: agent mode (Bun's name for its own behaviour change), agent flags (for an agent environment)
+
+**Agent evaluation**:
+A fixed suite of real tasks given to an agent, each scored by checks, run before
+and after a change to compare pass, turns, tokens, cost and time. It reports and
+never gates. Names may shorten it to `evals`, as the `agent-evals` package does.
+_Avoid_: benchmark (for an agent evaluation)
+
+**Stop hook**:
+The template's Claude Code hook, run on Claude Code's Stop event, that runs when
+an agent tries to stop: while the affected build and test tasks fail, it keeps
+the agent working with the failure in front of it, and after three blocked stops
+in a row it steps aside. It is a kind of hook, not a Gate: it never refuses a
+change, and the commit hook and the Hosted check stay the gates.
+_Avoid_: stop gate (for a stop hook)
+
+**Flaky test**:
+A test that passed and failed on the same code in one hunt. A flaky test is a
+kind of Recorded hit: only the nightly hunt adds one, and a change may only
+remove one.
+_Avoid_: unstable test, intermittent test (for a flaky test)
+
+**Dependency advisory**:
+A Doctor finding for a high or critical advisory against an installed package,
+naming each direct dependency that brings the package in, with its repair.
+_Avoid_: vulnerability warning, audit failure (for a dependency advisory)
+
+**Release-age wait**:
+The time a new version of a package must have been published before a
+repository installs it: three days, except for the repository's own packages.
+_Avoid_: cooldown, quarantine (for a release-age wait)
+
+**Orphan report**:
+A Doctor finding that lists processes still running from the repository's
+worktrees whose parent has gone, with what started each. It reports and never
+stops a process.
+_Avoid_: zombie list, process cleanup (for an orphan report)
+
+**Decision section**:
+The section of a pull request body that lists the questions a change raises for
+its reviewer to decide, taken from Fallow's decision surface.
+_Avoid_: decisions list, open questions (for a decision section)
+
+**Mutation run**:
+A nightly run that makes small deliberate changes to recently changed code and
+reports which ones no test catches. It reports and never gates; a real survivor
+becomes a test or a Planted fault. See also Negative control.
+_Avoid_: mutation gate, mutant test (for a mutation run)
+
+**Quick loop**:
+A test run that stops after its first few failures, for an agent's inner loop.
+Full runs in the Check command and the Hosted check never stop early.
+_Avoid_: fast test, smoke test (for a quick loop)
+
+### Template gates
+
+**File size gate**:
+The gate that refuses a tracked text file over its token limit unless a recorded
+hit admits it. It is a kind of Gate.
+_Avoid_: token check (for the file size gate)
+
+**Glossary contract**:
+The rules that keep a repository's glossaries consistent. Every glossary is
+linked from `GLOSSARY-MAP.md` with the folder it governs; every link resolves;
+each heading has one owner, though another glossary may keep a pointer, a scope
+sentence with a link to the owner; and Avoid lines come from the nearest
+glossary and the root one. It is a kind of Gate, and part of the Names check.
+_Avoid_: glossary rules (for the glossary contract)
+
 ### The kernel split
 
 **Kernel split**:
 The whole change that moves the kernel and add-on source and their tests out
 of the template into the kernel repository, so that each generated repository
-gets the kernel through its pin.
+gets the kernel through its pin. See also Kernel migration.
 _Avoid_: extraction, migration (when the kernel split is meant)
 
 **Sibling repository**:
 A repository checked out beside another on the same machine and reached by a
-local path.
-_Avoid_: submodule, dependency (unless one is meant)
+local path or a local package link. A generated repository's linked Tool
+packages come from a Sibling repository at its Toolkit pin.
+_Avoid_: sister repository, sister checkout (for a sibling repository); submodule, dependency (unless one is meant)
 
 **Kernel migration**:
 Moving a repository that Bootstrap made before the kernel split onto an
-installed kernel at a pin. It is not a Template upgrade.
+installed kernel at a pin. It is a kind of Pin move, because it creates the
+repository's first kernel pin. It moves a whole repository; a Toolkit migration
+is one step inside a move. See also Toolkit migration and Kernel split.
 _Avoid_: upgrade, migration (unqualified)
 
 ### Pins
@@ -134,9 +311,12 @@ requests, on pushes to main and weekly.
 _Avoid_: pin check (say pin verification)
 
 **Pin move**:
-Changing a pin to another commit, in the template or in a generated
-repository. It is always its own act: a Template upgrade does not do it.
-_Avoid_: bump, update, upgrade (for a pin move)
+Creating or changing a pin in the template or a generated repository: the
+Toolkit pin, the kernel pin or both in one move. It applies the Toolchain list
+and every Toolkit migration not yet recorded, then runs the check command. Once
+the Toolkit lands, it is the only way a generated repository takes the
+template's changes.
+_Avoid_: bump, update, upgrade, template upgrade (for a pin move)
 
 **Pin move report**:
 The account a pin move produces of what changed in the kernel between the old
@@ -144,26 +324,21 @@ and new pinned commits. It is what a reviewer of a pin move reads.
 _Avoid_: diff, changelog (for a pin move report)
 
 **Index flag**:
-A Git index setting on a tracked file. `assume-unchanged` and `skip-worktree`
-can hide a local edit from `git status`. A Pin move refuses either flag on
-the paths it writes, with code `repository_index_flags`, and tells the owner
-how to clear each flag before keeping or committing the edit and retrying.
-_Avoid_: hidden file, locked file, assume-unchanged or skip-worktree as separate terms
+A Git index setting on a tracked file that can hide a local edit from status. A
+Pin move refuses either such flag on the paths it writes and names the repair.
+_Avoid_: hidden file, locked file (for an index flag)
 
 **Regenerate step**:
-The `regenerate` script a generated repository may declare in its
-`package.json` to rewrite the tracked files it builds from installed packages.
-A pin move runs it after installing the new kernel and before the check
-command, and commits what it changed with the Pin change. Running it again
-changes nothing. A repository without the script has no regenerate step.
+The script a generated repository may declare to rewrite the tracked files it
+builds from installed packages. A Pin move runs it after installing and before
+the check command, and commits what it changed with the move. Running it again
+changes nothing.
 _Avoid_: build step, codegen (for the regenerate step)
 
 **Bundle**:
 A committed, minified, single-file build of one entry, stamped with the kernel
-commit and Bun version. A generated repository lists its bundles in the
-`bundles` object of its `package.json`, from output path to entry file;
-`bun run build:bundles` writes them and `bun run check:bundles` refuses one
-that differs from a fresh build.
+commit and Bun version. A check refuses a bundle that differs from a fresh
+build.
 
 **Kernel trial**:
 Making one repository from a candidate kernel commit, with every add-on
@@ -195,18 +370,17 @@ The Seam at the kernel reader's Interface, where a kernel repository at one
 commit is supplied. A test can supply a stand-in.
 
 **Kernel cache**:
-The one bare clone of the kernel repository that Bootstrap and a Template
-upgrade keep under the machine's cache folder, for when neither
-`KERNEL_REPOSITORY` nor a sibling repository supplies the kernel. They clone it
-from the pin's remote the first time and fetch its branches when the pinned
-commit is missing.
+The one bare clone of the kernel repository kept under the machine's cache
+folder, for when neither the environment nor a Sibling repository supplies the
+kernel. Bootstrap and, until it retires, the Template upgrade use it. See also
+User folder suite.
 _Avoid_: cache (unqualified)
 
 ### Coding standards
 
 **Rule table**:
 The table of coding standards this repository has learned from review, with
-what enforces each one today.
+what enforces each one today. Each line is a Rule row.
 
 **Review only**:
 The level of a rule row that has no gate, so the reviewer applies its guide.
@@ -220,7 +394,7 @@ A gate agreed for a rule row that does not exist yet and has no slot to be
 built in. The rule table lists it under Planned (parked).
 
 **Single witness**:
-A lesson seen once, held until a second distinct witness lets it become a rule
+A lesson seen once, held until a second distinct Witness lets it become a Rule
 row.
 
 **Unproved**:
@@ -228,45 +402,44 @@ A case with no passing evidence from the run or host it needs, reported as
 unproved and never as a pass.
 
 **Names check area**:
-The template's test area for the names check and its glossary records, held in
-`tests/template/names-check/` and run with `bun run test:area names-check`.
+The template's test area for the names check and its glossary records.
 
 ### Test runs
 
 **Test run**:
-The launcher `bun run test` starts, `scripts/test-run.ts`. It runs `bun test`
-in its own process group with `TMPDIR` pointed at a test run folder, stops
-`bun test`'s process group when the run ends, removes the folder, and names any
-entry the tests left in the system temp folder (a failure under `CI=true`, a
-warning elsewhere). The template and every generated repository run their tests
-through it.
+The launcher every test script starts. It runs the tests in their own process
+group with the temp folder pointed at a Test run folder, stops that group when
+the run ends, removes the folder, and names any entry the tests left in the
+system temp folder.
 
 **Test run folder**:
-The one temporary folder that a test run's tests and all their child processes
-see as the system temp folder. The test run makes it and removes it; the
-preload `tests/support/test-run-folder.ts` removes the folder and stops
-`bun test`'s process group if the test run itself is killed, refuses `bun test`
-started outside one by a package script under `CI=true`, and warns about any
-other plain `bun test`.
+The one temporary folder that a Test run's tests and all their child processes
+see as the system temp folder. The Test run makes and removes it, and a preload
+cleans up if the run itself is killed.
 
 **Needs-loopback gate**:
 A test gate that skips a test needing a loopback connection inside a sandbox
-that refuses one, and fails the run under `CI=true`.
+that refuses one. It refuses only on the Hosted check; elsewhere it skips.
 
 **Pull request check**:
-The generated repository's pre-push check command. It runs the hosted check's
-gates against the pull request base, including the changeset and recorded-hits
-growth gates. Its package script is `check:pr`.
+The local run, against the pull request base, of the gates the Hosted check runs
+on a pull request, including the changeset and recorded-hit growth gates. It is
+separate from the Check command, which judges the checkout alone. See also Check
+command.
+_Avoid_: PR check, pre-push check, hosted-only gate (for a pull request check)
 
 ### Shared tool words
 
 **Toolchain pin**:
-The one Bun version a repository runs on. Its doctor fails when the running Bun is
-another version.
+The one Bun version a repository runs on, declared as its package manager. It is
+part of the Toolchain list. Its Doctor fails when the running Bun is another
+version.
 
 **Check command**:
 The one command a repository runs to show that it is sound. The template, the
-kernel repository and every generated repository each have their own.
+kernel repository and every generated repository each have their own. In a Bun
+repository it runs as `bun run check`; `bun check` without `run` is Bun's
+built-in type check, not the check command. See also Pull request check.
 _Avoid_: check (unqualified)
 
 **Hosted check**:
@@ -277,6 +450,9 @@ _Avoid_: CI (unqualified)
 
 **Gate**:
 A required validation that can refuse a change before it lands in a repository.
+Every tool that can refuse a change is a kind of Gate: its glossary heading
+keeps its own name (Names check, File size gate, Toolkit gate, Pull request
+check), and its command keeps the plain word `check`.
 _Avoid_: proof, admission, guard (for a gate), check (unqualified)
 
 **Test surface**:
@@ -284,38 +460,47 @@ An Interface that tests drive the way a caller does.
 _Avoid_: test seam (a Seam is where behaviour can vary; nothing varies at a test surface)
 
 **Test area**:
-A named set of tests that runs on its own.
+A named set of tests that runs on its own. It is not a Turborepo task.
 
 **Process runner**:
-The module that starts a child process for a script or test, in its own process
-group and under an optional time limit.
+The one module that starts every child process for a command, script or test,
+each in its own process group, under a time limit and with no input, stopping
+the whole group on a timeout, a failure or the command line's own exit. It lives
+in the kernel's command line.
+_Avoid_: spawn helper, exec wrapper (for the process runner)
 
 **Negative control**:
-A break made on purpose to show that a test or gate can fail. It can be made once by
-hand, or kept.
-_Avoid_: mutation; canary (for a negative control)
+A break made on purpose to show that a test or gate can fail. It can be made
+once by hand, or kept as a Planted fault.
+_Avoid_: mutation, canary (for a negative control)
 
 **Planted fault**:
-A negative control kept as a patch, which the test named in its fault record
-must keep catching.
-_Avoid_: mutant, mutation; canary (for a planted fault)
+A Negative control kept as a patch, which the test named in its Fault record must
+keep catching in a Fault replay. Each changed region is placed by an Anchor.
+_Avoid_: mutant, mutation, canary (for a planted fault)
 
 **Fault record**:
-The entry that names a planted fault, the test that must catch it, and the
-commit it undoes.
+The entry that names a Planted fault, the test that must catch it, and the
+commit it undoes. See also Fault replay.
 
 **Fault replay**:
-A run that applies each selected planted fault's patch in a temporary worktree,
-where its named test must pass without the patch and fail with it.
+A run that applies each selected Planted fault's patch in a temporary worktree,
+where the test its Fault record names must pass without the patch and fail with
+it. Each patch yields a Verdict.
 
 **Anchor**:
-The text that places one changed region of a planted fault's patch: the lines the
-region removes or, when it only adds lines, the unchanged lines next to it.
+The text that places one changed region of a Planted fault's patch: the lines the
+region removes or, when it only adds lines, the unchanged lines next to it. See
+also Block marker, which is not an anchor.
 
 **Recorded hit**:
 A violation that already existed when its gate landed. The record gives its
-reason and lets the gate pass until a commit fixes it.
-_Avoid_: known hit, allowlist, baseline
+reason and lets the gate pass until a change fixes it. Every recorded hit lives
+in the repository's one recorded-hits folder. Each list of recorded hits is a
+ratchet: a change may only remove entries, and only the gate or hunt that finds
+a violation adds one, unless a reviewed change records an approval naming its
+ticket and reason. A Flaky test is a kind of recorded hit.
+_Avoid_: known hit, allowlist, baseline (for a recorded hit)
 
 **Refusal**:
 A tool declining to act before it changes anything. Its message names the
@@ -328,16 +513,16 @@ _Avoid_: fix (for the step; a fix is a commit)
 
 **Verdict**:
 The result of judging one thing once: one planted fault in a fault replay, or
-one commit at the per-commit gate.
+one commit at the commit message check.
 
 **Doctor**:
 The command that checks, before work starts, that a checkout can run the
 repository's check command and gates, and names a repair for each failure.
 
 **Toolchain**:
-The tools a repository's check command and gates use, at the accepted versions:
-Bun, the linter, the compiler and the dead-code tool.
-Run `format:check` to check formatting without writing, and `format` to write it.
+The tools a repository's check command and gates use, at the versions the
+Toolchain list accepts: Bun, Turborepo, the compiler, the formatter, the linter
+(ESLint), the Markdown linter (rumdl) and the dead-code tool (Fallow).
 
 **Lint rule**:
 One rule the linter enforces on code, with a message that names its repair. A
@@ -345,18 +530,20 @@ lint rule can be the gate of a rule row.
 _Avoid_: rule (unqualified)
 
 **Names check**:
-The check that holds every tracked file and folder name to the glossary's
-words, and applies the same rules to public declarations through the symbol gate.
-_Avoid_: names gate (for the names check)
+The check that holds every tracked file and folder name to the words of the
+glossaries `GLOSSARY-MAP.md` links, and applies the same rules to public
+declarations through the symbol gate. Avoid lines come from the nearest
+glossary and the root one; preferred terms count from all.
+It is a kind of Gate. The glossary contract is part of it: every glossary is
+linked from `GLOSSARY-MAP.md`, and each heading has one owner.
 
 **Symbol gate**:
 The part of the names check that applies the glossary's Avoid and Qualify rules
 to public declaration names. Its refusal gives the file, line, name, rule and repair.
 
 **Public surface**:
-The per-repository file selection the symbol gate reads. The template selects
-exports in Bootstrap's copied code and consumed exports in `src/*.ts`.
-The kernel selects its package entry points.
+The file selection the symbol gate reads, per repository or per Workspace
+package. The template and the kernel each select their own.
 
 **Public declaration**:
 An exported name on the public surface, including immediate public members,
@@ -376,7 +563,7 @@ finding beside its witness.
 **Weed**:
 The repo gardener's job of removing a rule row, guide bullet, link definition
 or reference that nothing uses any more.
-_Avoid_: clean up, prune
+_Avoid_: clean up, prune (for a weed)
 
 **Stake**:
 The repo gardener's job of holding a file or folder name to the glossary's
@@ -387,7 +574,8 @@ One coding standard in the rule table, with what enforces it today.
 
 **Witness**:
 A commit or review thread that shows a mistake: the commit that fixed it, the
-review thread that caught it, or a commit that carries it.
+review thread that caught it, or a commit that carries it. See also Single
+witness.
 
 **Gate note**:
 The note, kept in a repository's standards, that says what a rule row's gates
@@ -404,26 +592,28 @@ passed on macOS only, designed and not run, decided by Nathan, or open.
 _Avoid_: confidence, status (for a claim tag), proven (for a prototype run)
 
 **Changeset**:
-One Markdown file under `.changeset/` recording a change on a gated path, its
-version level (`major`, `minor`, `patch`, or empty), its summary, and for a
-`major` change the `Action: ` line telling the reader what to do.
-_Avoid_: change note, release note; changelog (for a changeset)
+One Markdown file recording a change on a gated path, its version level for each
+package it changes, its summary, and for a major change the line telling the
+reader what to do.
+_Avoid_: change note, release note, changelog (for a changeset)
 
 **Changelog**:
-The repository-root `CHANGELOG.md` file updated by `changeset version` with a
-section per version above an optional `## Earlier changes` backfill section.
+A `CHANGELOG.md` file that `changeset version` updates, with a section per
+version: one at the template's root and one in each Tool package.
 
 **Gated path**:
-A repository path whose changes require a changeset on a pull request.
-_Avoid_: shipped path
+A path whose changes require a changeset on a pull request, set per repository
+or per Workspace package.
+_Avoid_: shipped path (for a gated path)
 
 **Plain word**:
 A word a new name may use that no glossary term holds, recorded with its reason.
-_Avoid_: allowlist
+_Avoid_: allowlist (for a plain word)
 
 **Layout rule**:
-One row of `repository.json` `layoutRules`: the names a folder may hold, and the repair that names the right place for anything else. The kernel's names check refuses a path no layout rule admits; this repository declares none yet.
-_Avoid_: allowlist, folder policy
+One rule for the names a folder may hold, and the repair that names the right
+place for anything else.
+_Avoid_: allowlist, folder policy (for a layout rule)
 
 ## Words that need a qualifier
 

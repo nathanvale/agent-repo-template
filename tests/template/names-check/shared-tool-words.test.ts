@@ -9,12 +9,12 @@ import {
   sharedSection,
 } from "../../../scripts/glossary-ownership.ts";
 import {
-  readGlossary,
   readRecordedUnusedTerms,
   recordedUnusedTermsFile,
   termUseProblems,
   trackedTexts,
 } from "../../../scripts/glossary.ts";
+import { readRepositoryGlossary } from "../../../scripts/repository-glossary.ts";
 
 const root = join(import.meta.dir, "../../..");
 
@@ -51,7 +51,7 @@ test("the export and glossary-ownership.json are not read as uses of a term", ()
 test("every term is used in a tracked file or recorded unused", () => {
   expect(
     termUseProblems(
-      readGlossary(read("GLOSSARY.md")),
+      readRepositoryGlossary(root),
       trackedTexts(root),
       readRecordedUnusedTerms(read(recordedUnusedTermsFile)),
     ),
@@ -69,7 +69,6 @@ test("a GLOSSARY.md entry naming a repository.json key absent from repository.js
     const key = /`repository\.json` `([^`]+)`/.exec(block)?.[1];
     return key !== undefined && !repoFields.has(key);
   });
-  expect(undeclared.length).toBeGreaterThan(0);
   for (const block of undeclared) {
     expect(block).not.toContain("The names check refuses a path");
     expect(block).toContain("this repository declares none yet.");

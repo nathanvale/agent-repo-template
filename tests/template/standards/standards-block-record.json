@@ -1,0 +1,23 @@
+{
+  "about": "The last recorded Marked block of CODING_STANDARDS.md: its hash, rule IDs and the checks it names. Record the new hash here when the block changes on purpose; a recorded rule ID must stay. Add a check to the block's list and to this record in the change that builds it, with its evidence file.",
+  "sha256": "856f6c7a23180192376dd2109886ad58ff7ee052e640e5770b296a15bac0f56b",
+  "ruleIds": ["T1", "T2", "T3", "T4", "T5", "T6"],
+  "checks": [
+    {
+      "name": "the suppression ratchet",
+      "evidence": "eslint-suppressions.json"
+    },
+    {
+      "name": "the Names check",
+      "evidence": "scripts/check-names.ts"
+    },
+    {
+      "name": "the glossary contract",
+      "evidence": "scripts/glossary-map.ts"
+    },
+    {
+      "name": "the File size gate",
+      "evidence": "scripts/check-file-size.ts"
+    }
+  ]
+}

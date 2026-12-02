@@ -12,8 +12,8 @@ These sources define the command contract the CLI kernel implements.
   `codex/contract-3-foundation` branch maps each frozen commit to its
   published one and lists the two files that differ.
 - Preserve the behaviour at an accepted decision cited in code or tests.
-  Each settles a point the frozen text leaves open. Follow the
-  [citation convention](../standards/gate-coverage.md#comments) and consult
+  Each settles a point the frozen text leaves open. Cite the
+  decision by its id, as the nearby code does, and consult
   the MAG-98 findings ledger under [Coordination context](#coordination-context).
 
 ## The kernel repository in tests

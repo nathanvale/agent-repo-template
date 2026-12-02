@@ -1,12 +1,15 @@
 ### Shared tool words
 
 **Toolchain pin**:
-The one Bun version a repository runs on. Its doctor fails when the running Bun is
-another version.
+The one Bun version a repository runs on, declared as its package manager. It is
+part of the Toolchain list. Its Doctor fails when the running Bun is another
+version.
 
 **Check command**:
 The one command a repository runs to show that it is sound. The template, the
-kernel repository and every generated repository each have their own.
+kernel repository and every generated repository each have their own. In a Bun
+repository it runs as `bun run check`; `bun check` without `run` is Bun's
+built-in type check, not the check command. See also Pull request check.
 _Avoid_: check (unqualified)
 
 **Hosted check**:
@@ -17,6 +20,9 @@ _Avoid_: CI (unqualified)
 
 **Gate**:
 A required validation that can refuse a change before it lands in a repository.
+Every tool that can refuse a change is a kind of Gate: its glossary heading
+keeps its own name (Names check, File size gate, Toolkit gate, Pull request
+check), and its command keeps the plain word `check`.
 _Avoid_: proof, admission, guard (for a gate), check (unqualified)
 
 **Test surface**:
@@ -24,38 +30,47 @@ An Interface that tests drive the way a caller does.
 _Avoid_: test seam (a Seam is where behaviour can vary; nothing varies at a test surface)
 
 **Test area**:
-A named set of tests that runs on its own.
+A named set of tests that runs on its own. It is not a Turborepo task.
 
 **Process runner**:
-The module that starts a child process for a script or test, in its own process
-group and under an optional time limit.
+The one module that starts every child process for a command, script or test,
+each in its own process group, under a time limit and with no input, stopping
+the whole group on a timeout, a failure or the command line's own exit. It lives
+in the kernel's command line.
+_Avoid_: spawn helper, exec wrapper (for the process runner)
 
 **Negative control**:
-A break made on purpose to show that a test or gate can fail. It can be made once by
-hand, or kept.
-_Avoid_: mutation; canary (for a negative control)
+A break made on purpose to show that a test or gate can fail. It can be made
+once by hand, or kept as a Planted fault.
+_Avoid_: mutation, canary (for a negative control)
 
 **Planted fault**:
-A negative control kept as a patch, which the test named in its fault record
-must keep catching.
-_Avoid_: mutant, mutation; canary (for a planted fault)
+A Negative control kept as a patch, which the test named in its Fault record must
+keep catching in a Fault replay. Each changed region is placed by an Anchor.
+_Avoid_: mutant, mutation, canary (for a planted fault)
 
 **Fault record**:
-The entry that names a planted fault, the test that must catch it, and the
-commit it undoes.
+The entry that names a Planted fault, the test that must catch it, and the
+commit it undoes. See also Fault replay.
 
 **Fault replay**:
-A run that applies each selected planted fault's patch in a temporary worktree,
-where its named test must pass without the patch and fail with it.
+A run that applies each selected Planted fault's patch in a temporary worktree,
+where the test its Fault record names must pass without the patch and fail with
+it. Each patch yields a Verdict.
 
 **Anchor**:
-The text that places one changed region of a planted fault's patch: the lines the
-region removes or, when it only adds lines, the unchanged lines next to it.
+The text that places one changed region of a Planted fault's patch: the lines the
+region removes or, when it only adds lines, the unchanged lines next to it. See
+also Block marker, which is not an anchor.
 
 **Recorded hit**:
 A violation that already existed when its gate landed. The record gives its
-reason and lets the gate pass until a commit fixes it.
-_Avoid_: known hit, allowlist, baseline
+reason and lets the gate pass until a change fixes it. Every recorded hit lives
+in the repository's one recorded-hits folder. Each list of recorded hits is a
+ratchet: a change may only remove entries, and only the gate or hunt that finds
+a violation adds one, unless a reviewed change records an approval naming its
+ticket and reason. A Flaky test is a kind of recorded hit.
+_Avoid_: known hit, allowlist, baseline (for a recorded hit)
 
 **Refusal**:
 A tool declining to act before it changes anything. Its message names the
@@ -68,16 +83,16 @@ _Avoid_: fix (for the step; a fix is a commit)
 
 **Verdict**:
 The result of judging one thing once: one planted fault in a fault replay, or
-one commit at the per-commit gate.
+one commit at the commit message check.
 
 **Doctor**:
 The command that checks, before work starts, that a checkout can run the
 repository's check command and gates, and names a repair for each failure.
 
 **Toolchain**:
-The tools a repository's check command and gates use, at the accepted versions:
-Bun, the linter, the compiler and the dead-code tool.
-Run `format:check` to check formatting without writing, and `format` to write it.
+The tools a repository's check command and gates use, at the versions the
+Toolchain list accepts: Bun, Turborepo, the compiler, the formatter, the linter
+(ESLint), the Markdown linter (rumdl) and the dead-code tool (Fallow).
 
 **Lint rule**:
 One rule the linter enforces on code, with a message that names its repair. A
@@ -85,18 +100,20 @@ lint rule can be the gate of a rule row.
 _Avoid_: rule (unqualified)
 
 **Names check**:
-The check that holds every tracked file and folder name to the glossary's
-words, and applies the same rules to public declarations through the symbol gate.
-_Avoid_: names gate (for the names check)
+The check that holds every tracked file and folder name to the words of the
+glossaries `GLOSSARY-MAP.md` links, and applies the same rules to public
+declarations through the symbol gate. Avoid lines come from the nearest
+glossary and the root one; preferred terms count from all.
+It is a kind of Gate. The glossary contract is part of it: every glossary is
+linked from `GLOSSARY-MAP.md`, and each heading has one owner.
 
 **Symbol gate**:
 The part of the names check that applies the glossary's Avoid and Qualify rules
 to public declaration names. Its refusal gives the file, line, name, rule and repair.
 
 **Public surface**:
-The per-repository file selection the symbol gate reads. The template selects
-exports in Bootstrap's copied code and consumed exports in `src/*.ts`.
-The kernel selects its package entry points.
+The file selection the symbol gate reads, per repository or per Workspace
+package. The template and the kernel each select their own.
 
 **Public declaration**:
 An exported name on the public surface, including immediate public members,
@@ -116,7 +133,7 @@ finding beside its witness.
 **Weed**:
 The repo gardener's job of removing a rule row, guide bullet, link definition
 or reference that nothing uses any more.
-_Avoid_: clean up, prune
+_Avoid_: clean up, prune (for a weed)
 
 **Stake**:
 The repo gardener's job of holding a file or folder name to the glossary's
@@ -127,7 +144,8 @@ One coding standard in the rule table, with what enforces it today.
 
 **Witness**:
 A commit or review thread that shows a mistake: the commit that fixed it, the
-review thread that caught it, or a commit that carries it.
+review thread that caught it, or a commit that carries it. See also Single
+witness.
 
 **Gate note**:
 The note, kept in a repository's standards, that says what a rule row's gates
@@ -144,26 +162,28 @@ passed on macOS only, designed and not run, decided by Nathan, or open.
 _Avoid_: confidence, status (for a claim tag), proven (for a prototype run)
 
 **Changeset**:
-One Markdown file under `.changeset/` recording a change on a gated path, its
-version level (`major`, `minor`, `patch`, or empty), its summary, and for a
-`major` change the `Action: ` line telling the reader what to do.
-_Avoid_: change note, release note; changelog (for a changeset)
+One Markdown file recording a change on a gated path, its version level for each
+package it changes, its summary, and for a major change the line telling the
+reader what to do.
+_Avoid_: change note, release note, changelog (for a changeset)
 
 **Changelog**:
-The repository-root `CHANGELOG.md` file updated by `changeset version` with a
-section per version above an optional `## Earlier changes` backfill section.
+A `CHANGELOG.md` file that `changeset version` updates, with a section per
+version: one at the template's root and one in each Tool package.
 
 **Gated path**:
-A repository path whose changes require a changeset on a pull request.
-_Avoid_: shipped path
+A path whose changes require a changeset on a pull request, set per repository
+or per Workspace package.
+_Avoid_: shipped path (for a gated path)
 
 **Plain word**:
 A word a new name may use that no glossary term holds, recorded with its reason.
-_Avoid_: allowlist
+_Avoid_: allowlist (for a plain word)
 
 **Layout rule**:
-One row of `repository.json` `layoutRules`: the names a folder may hold, and the repair that names the right place for anything else. The kernel's names check refuses a path no layout rule admits; this repository declares none yet.
-_Avoid_: allowlist, folder policy
+One rule for the names a folder may hold, and the repair that names the right
+place for anything else.
+_Avoid_: allowlist, folder policy (for a layout rule)
 
 ## Words that need a qualifier
 

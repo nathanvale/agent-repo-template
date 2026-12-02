@@ -8,8 +8,10 @@ import {
   readRecordedUnusedTerms,
   recordedUnusedTermsFile,
   termUseProblems,
+  trackedFiles,
   trackedTexts,
 } from "../../../scripts/glossary.ts";
+import { readRepositoryGlossary } from "../../../scripts/repository-glossary.ts";
 
 const root = join(import.meta.dir, "../../..");
 const ownedFolder = ownedFolders();
@@ -18,14 +20,17 @@ function read(path: string): string {
   return readFileSync(join(root, path), "utf8");
 }
 
-test("every path GLOSSARY-MAP.md points to exists", () => {
-  expect(mapProblems(read("GLOSSARY-MAP.md"), root)).toEqual([]);
+test("this repository's GLOSSARY-MAP.md meets the glossary contract: every path exists, every glossary is linked, every heading has one owner", () => {
+  expect(
+    mapProblems(read("GLOSSARY-MAP.md"), root, trackedFiles(root)),
+  ).toEqual([]);
+  expect(() => readRepositoryGlossary(root)).not.toThrow();
 });
 
 test("every GLOSSARY.md term is used in a tracked file outside the glossary files, apart from its recorded unused terms", () => {
   expect(
     termUseProblems(
-      readGlossary(read("GLOSSARY.md")),
+      readRepositoryGlossary(root),
       trackedTexts(root),
       readRecordedUnusedTerms(read(recordedUnusedTermsFile)),
     ),

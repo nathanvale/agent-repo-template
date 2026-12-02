@@ -1,19 +1,22 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
+  readRepositoryGlossary,
+  readStagedGlossary,
+} from "./repository-glossary.ts";
+import {
   matchesSurface,
   type PublicSurface,
   publicSurfaceFile,
 } from "./surface-match.ts";
 import { stagedTexts } from "./staged-texts.ts";
-import { repositoryGlossaryText } from "./glossary-map.ts";
-import { stagedText } from "./glossary.ts";
 import {
   gitInNamesCheck,
   namesOnPaths,
-  readGlossary,
   readRecordedHits,
   recordedHitsFile,
+  stagedText,
+  trackedFiles,
 } from "./glossary.ts";
 
 export { publicSurfaceFile };
@@ -69,6 +72,36 @@ export function repositoryNamePaths(
     namesOnPaths(readPublicSurface(text).templatePaths ?? []),
   );
   return paths.filter((path) => !copies.has(path));
+}
+
+export function workspacePackageProblems(
+  root: string,
+  staged: boolean,
+): string[] {
+  const present = staged
+    ? gitInNamesCheck(root, ["cat-file", "-e", `:${publicSurfaceFile}`])
+        .exitCode === 0
+    : existsSync(join(root, publicSurfaceFile));
+  if (!present || !existsSync(join(root, ".git"))) return [];
+  const { exports, consumedExports } = readPublicSurface(
+    staged
+      ? stagedText(root, publicSurfaceFile)
+      : readFileSync(join(root, publicSurfaceFile), "utf8"),
+  );
+  const covered = [...exports, ...consumedExports];
+  const sources = new Map<string, string[]>();
+  for (const path of trackedFiles(root, staged)) {
+    const name = /^packages\/([^/]+)\/src\//.exec(path)?.[1];
+    if (name !== undefined)
+      sources.set(name, [...(sources.get(name) ?? []), path]);
+  }
+  return [...sources].flatMap(([name, paths]) =>
+    paths.some((path) => matchesSurface(path, covered))
+      ? []
+      : [
+          `packages/${name}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "packages/${name}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
+        ],
+  );
 }
 
 export function surfaceTexts(root: string, staged: boolean) {
@@ -135,7 +168,7 @@ export async function publicNameProblems(
     staged ? stagedText(root, path) : readFileSync(join(root, path), "utf8");
   return declarationProblems(
     declarations,
-    readGlossary(repositoryGlossaryText(root, textOf)),
+    staged ? readStagedGlossary(root) : readRepositoryGlossary(root),
     readRecordedHits(textOf(recordedHitsFile)),
     stale,
   );

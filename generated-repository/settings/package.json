@@ -6,7 +6,7 @@
   "packageManager": "bun@1.4.4",
   "scripts": {
     "start": "bun run src/cli.ts",
-    "check": "bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
+    "check": "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
     "build:bundles": "bun scripts/build-bundles.ts",
     "check:bundles": "bun scripts/build-bundles.ts --check",
     "regenerate": "bun run build:bundles",
@@ -20,6 +20,7 @@
     "format:check": "biome format .",
     "format": "biome format --write .",
     "check:pr": "bun run check && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base \"${BASE:-origin/main}\" && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\"",
+    "check:standards-block": "bun --no-install scripts/check-standards-block.ts",
     "check:file-size": "bun --no-install scripts/check-file-size.ts",
     "check:names": "bun run scripts/check-names.ts",
     "prepare": "git config core.hooksPath .githooks || true"

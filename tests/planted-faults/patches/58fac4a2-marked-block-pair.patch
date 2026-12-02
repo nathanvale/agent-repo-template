@@ -1,0 +1,15 @@
+diff --git a/scripts/marked-block.ts b/scripts/marked-block.ts
+index e2a86011..f41d63f4 100644
+--- a/scripts/marked-block.ts
++++ b/scripts/marked-block.ts
+@@ -27,8 +27,8 @@ function find(text: string, name: string): Found | string {
+   const start = begins[0];
+   const stop = ends[0];
+   if (
+-    begins.length !== 1 ||
+-    ends.length !== 1 ||
++    begins.length < 1 ||
++    ends.length < 1 ||
+     start === undefined ||
+     stop === undefined
+   )

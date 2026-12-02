@@ -1,48 +1,102 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { faultRecordsFile, root, standards } from "./standards-documents.ts";
+import { testFolder } from "../../support/test-folder.ts";
 import {
-  absent,
-  allProblems,
-  commitPage,
-  gateOn,
-  lintConfig,
-  standardsFixture,
-} from "./standards-fixture.ts";
-import { gateProblems, rowProblems } from "./standards-rules.ts";
+  startBlockMarker,
+  endMarker,
+  markedBlockOf,
+  markedBlockProblems,
+} from "../../../scripts/marked-block.ts";
+import {
+  blockProblems,
+  leftOutChecks,
+  readRecordedBlock,
+  recordedBlockFile,
+  ruleIdsOf,
+  standardsBlockName,
+} from "./standards-block.ts";
 
-const fixture = standardsFixture();
+const root = join(import.meta.dir, "../../..");
+const file = "CODING_STANDARDS.md";
+const recorded = readRecordedBlock(
+  readFileSync(join(root, recordedBlockFile), "utf8"),
+);
 
-test("every rule row has a guide or a gate note, and names a gate exactly when it is Partial", () => {
-  expect(rowProblems(root)).toEqual([]);
+test("the template's block matches its record, keeps every recorded rule and names only checks that exist", () => {
+  expect(blockProblems(root, file, recorded)).toEqual([]);
 });
 
-test("every gate a rule row names exists as a script, a lint rule id or a workflow job", async () => {
-  expect(await gateProblems(root)).toEqual([]);
+test("a hand edit inside the template's block is refused, and an edit outside it passes", () => {
+  const text = readFileSync(join(root, file), "utf8");
+  const edited = text.replace("| T1 ", "| T1 (edited) ");
+  expect(
+    markedBlockProblems(edited, standardsBlockName, recorded.sha256),
+  ).toEqual([
+    `The ${standardsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.`,
+  ]);
+  expect(
+    markedBlockProblems(
+      `# Own rules\n\n${text}\nMore.\n`,
+      standardsBlockName,
+      recorded.sha256,
+    ),
+  ).toEqual([]);
 });
 
-test("CODING_STANDARDS.md describes pull-request fault selection and nightly full replay, and its rule table cites both jobs", () => {
-  const text = readFileSync(join(root, standards), "utf8");
-  const ruleLine = text
-    .split("\n")
-    .find((line) =>
-      line.startsWith("| Each new refusal or bound has a planted fault "),
-    );
-  const plantedSection =
-    text.split(/^### /m).find((part) => part.startsWith("Planted faults\n")) ??
-    "";
-  expect(ruleLine).toContain(
-    "[script `fault-replay`, job `fault-replay`, nightly `fault-replay-nightly`](#planted-faults)",
+test("the block has the six rules and its checks line names four checks", () => {
+  const block = markedBlockOf(
+    readFileSync(join(root, file), "utf8"),
+    standardsBlockName,
   );
-  expect(plantedSection).toContain("`bun run fault-replay --changed-since");
-  expect(plantedSection).toContain(
-    ".github/workflows/fault-replay-nightly.yml",
-  );
-  expect(plantedSection).toContain("`fault-replay-nightly`");
-  expect(plantedSection).not.toContain(
-    "The hosted `fault-replay` check replays every fault record.",
-  );
+  expect(ruleIdsOf(block)).toEqual(["T1", "T2", "T3", "T4", "T5", "T6"]);
+  expect(leftOutChecks(block)).toHaveLength(4);
+});
+
+const wrap = (body: string) =>
+  `${startBlockMarker(standardsBlockName)}\n${body}\n${endMarker(standardsBlockName)}\n`;
+const line = "The checks that enforce them: the Names check.";
+
+test.each([
+  [
+    "a rule ID that appears twice",
+    `| T1 | a |\n| T1 | b |\n| T2 | c |\n${line}\n`,
+    "rule T1 appears twice",
+  ],
+  [
+    "a recorded rule the block dropped",
+    `| T1 | a |\n${line}\n`,
+    "rule T2 is recorded and the block no longer has it",
+  ],
+  [
+    "a guide link to a heading the block lacks",
+    `| T1 | a |\n| T2 | b |\n[g](#t9)\n${line}\n`,
+    "link #t9 names no heading",
+  ],
+  [
+    "a guide link to a missing file",
+    `| T1 | a |\n| T2 | b |\n[g](gone.md)\n${line}\n`,
+    "link gone.md points to a path that does not exist",
+  ],
+  [
+    "a check the record does not list",
+    `| T1 | a |\n| T2 | b |\nThe checks that enforce them: the Names check, the mystery check.\n`,
+    'names the check "the mystery check"',
+  ],
+])("%s is refused", (_kind, body, message) => {
+  const folder = testFolder("standards-");
+  try {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, file), wrap(body));
+    const problems = blockProblems(folder, file, {
+      sha256: "x",
+      ruleIds: ["T1", "T2"],
+      checks: [{ name: "the Names check", awaited: "ticket" }],
+    });
+    expect(problems.join("\n")).toContain(message);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 const ownerWordingFiles = [
@@ -51,7 +105,6 @@ const ownerWordingFiles = [
   "config/template-rules.mjs",
   "GLOSSARY.md",
   "docs/agents/pull-requests.md",
-  "docs/standards/gate-coverage.md",
   "tests/support/lint-comment-cases.ts",
 ] as const;
 
@@ -66,9 +119,9 @@ test("GLOSSARY.md Language section says for the repository owner's decision", ()
   expect(languageSection).not.toContain("for Nathan's decision");
 });
 
-test("none of the repository-owner wording files contains Nathan outside a repository address", () => {
+test("none of the repository-owner wording files contains Nathan outside a repository address or the package scope", () => {
   const repositoryAddress =
-    /(?:https?:\/\/github\.com\/|github:)?nathanvale\/[^\s"'`)\]]+/gi;
+    /(?:(?:https?:\/\/github\.com\/|github:)?nathanvale\/[^\s"'`)\]]+|@nathanvale\b)/gi;
   const sharedToolWordsHeading = "\n### Shared tool words\n";
   const qualifierHeading = "\n## Words that need a qualifier\n";
   const hits: string[] = [];
@@ -86,171 +139,3 @@ test("none of the repository-owner wording files contains Nathan outside a repos
   }
   expect(hits).toEqual([]);
 });
-
-test("a fixture that keeps every rule has no problems", async () => {
-  expect(await allProblems(fixture(() => {}))).toEqual([]);
-});
-
-test.each([
-  [
-    "a guide that cites a commit outside HEAD's history",
-    (files: Record<string, string>, sha: string) => {
-      files["docs/standards/guide.md"] = (
-        files["docs/standards/guide.md"] ?? ""
-      )
-        .replace(sha, absent)
-        .replaceAll(sha.slice(0, 7), absent.slice(0, 7));
-    },
-    [
-      `docs/standards/guide.md:7: [0123456] cites ${absent}, which is not an ancestor of HEAD. Repair: cite a commit in this branch's history, or correct the SHA.`,
-    ],
-  ],
-  [
-    "an inline commit link outside HEAD's history or this repository",
-    (files: Record<string, string>) => {
-      files["docs/standards/guide.md"] =
-        `${files["docs/standards/guide.md"] ?? ""}\nSee [0123456](${commitPage}${absent}).\nSee [0123456](https://github.com/owner/other/commit/${absent}).\n`;
-    },
-    [
-      `docs/standards/guide.md:10: [0123456] cites ${absent}, which is not an ancestor of HEAD. Repair: cite a commit in this branch's history, or correct the SHA.`,
-      `docs/standards/guide.md:11: [0123456] links https://github.com/owner/other/commit/${absent}, which is not a commit page of this repository. Repair: link ${commitPage}<full sha>.`,
-    ],
-  ],
-  [
-    "a skill anchor no heading gives",
-    (files: Record<string, string>) => {
-      files[".agents/skills/fixture/SKILL.md"] =
-        "---\nname: fixture\n---\n\n[checks](../../../AGENTS.md#check)\n";
-    },
-    [
-      ".agents/skills/fixture/SKILL.md:5: link ../../../AGENTS.md#check names #check, which no heading in AGENTS.md gives. Repair: use one of: #fixture, #checks.",
-      ".claude/skills/fixture/SKILL.md:5: link ../../../AGENTS.md#check names #check, which no heading in AGENTS.md gives. Repair: use one of: #fixture, #checks.",
-    ],
-  ],
-  [
-    "a row whose gate is gone",
-    (files: Record<string, string>) => {
-      files["package.json"] = '{"scripts":{}}';
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names script `fault-replay`, which package.json does not define as a script. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a row with no guide and no gate note",
-    (files: Record<string, string>) => {
-      files[standards] = (files[standards] ?? "").replace("](#gated)", "]");
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" has no guide and no gate note. Repair: link its guide in the Guide cell, or link a heading under ## Gate notes from its Gates cell.',
-      'CODING_STANDARDS.md: row "Gated rule" needs two distinct witnesses in its guide or gate note, and has 0. Repair: cite a second commit or review thread, or move the lesson back to docs/standards/single-witness.md.',
-    ],
-  ],
-  [
-    "a row whose lint and job are gone",
-    (files: Record<string, string>) => {
-      files["eslint.config.mjs"] = lintConfig("{ rules: {} }");
-      files[".github/workflows/ci.yml"] =
-        "on: pull_request\njobs:\n  other:\n    runs-on: x\n";
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names lint `repository/rule`, which no config in eslint.config.mjs turns on for a file in the repository. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-      'CODING_STANDARDS.md: row "Gated rule" names job `fault-replay`, which no workflow in .github/workflows/ that runs on pull_request defines as a job. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a row whose fault record is gone",
-    (files: Record<string, string>) => {
-      files[faultRecordsFile] = "[]";
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names fault `fixture`, which no record in tests/planted-faults/fault-records.json has as its id. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a row whose lint is on only for files that do not exist",
-    (files: Record<string, string>) => {
-      files["eslint.config.mjs"] = lintConfig(
-        '{ files: ["nowhere/**/*.ts"], rules: { "repository/rule": "error" } }',
-      );
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names lint `repository/rule`, which no config in eslint.config.mjs turns on for a file in the repository. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a row whose lint a later config turns off everywhere it applies",
-    (files: Record<string, string>) => {
-      files["eslint.config.mjs"] = lintConfig(
-        gateOn,
-        '{ files: ["**/*.mjs"], rules: { "repository/rule": "off" } }',
-      );
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names lint `repository/rule`, which no config in eslint.config.mjs turns on for a file in the repository. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a row whose job runs only outside pull requests",
-    (files: Record<string, string>) => {
-      files[".github/workflows/ci.yml"] =
-        "on:\n  workflow_dispatch:\n  push:\n    branches: [main]\njobs:\n  fault-replay:\n    runs-on: x\n";
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names job `fault-replay`, which no workflow in .github/workflows/ that runs on pull_request defines as a job. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a row whose nightly job is missing from scheduled workflows",
-    (files: Record<string, string>) => {
-      files[standards] = (files[standards] ?? "").replace(
-        "job `fault-replay`",
-        "job `fault-replay`, nightly `fault-replay-nightly`",
-      );
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" names nightly `fault-replay-nightly`, which no workflow in .github/workflows/ that runs on schedule defines as a job. Repair: restore the gate, or correct the row\'s Gates cell and mark it Review only if no gate remains.',
-    ],
-  ],
-  [
-    "a Partial row that names no gate",
-    (files: Record<string, string>) => {
-      files[standards] = (files[standards] ?? "").replace(
-        "[script `fault-replay`, lint `repository/rule`, job `fault-replay`, fault `fixture`](#gated)",
-        "[Gated](#gated)",
-      );
-    },
-    [
-      'CODING_STANDARDS.md: row "Gated rule" is Partial but names no gate. Repair: name each gate in the Gates cell as script, lint, job or fault with its id, or mark the row Review only.',
-    ],
-  ],
-  [
-    "a Review only row that names a gate",
-    (files: Record<string, string>) => {
-      files[standards] = (files[standards] ?? "").replace(
-        "| Guided rule | Review only | None |",
-        "| Guided rule | Review only | job `fault-replay` |",
-      );
-    },
-    [
-      'CODING_STANDARDS.md: row "Guided rule" is Review only but names a gate. Repair: mark it Partial, or set its Gates cell to None.',
-    ],
-  ],
-  [
-    "a row with a Today level the table does not define",
-    (files: Record<string, string>) => {
-      files[standards] = (files[standards] ?? "").replace(
-        "| Guided rule | Review only |",
-        "| Guided rule | Planned |",
-      );
-    },
-    [
-      'CODING_STANDARDS.md: row "Guided rule" has Today "Planned". Repair: use Review only or Partial.',
-    ],
-  ],
-])(
-  "%s fails, naming the file and the repair",
-  async (_fault, change, expected) => {
-    expect(await allProblems(fixture(change))).toEqual(expected);
-  },
-);

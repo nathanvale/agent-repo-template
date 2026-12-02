@@ -1,11 +1,13 @@
 diff --git a/tests/support/tool-env.ts b/tests/support/tool-env.ts
+index 6087c7a3..97d75279 100644
 --- a/tests/support/tool-env.ts
 +++ b/tests/support/tool-env.ts
-@@ -6,6 +6,6 @@
-     TURBO_NO_UPDATE_NOTIFIER: "1",
-   };
+@@ -10,7 +10,7 @@ export function toolEnv(
    for (const [name, value] of Object.entries(process.env))
--    if (value !== undefined && !name.startsWith("TURBO_")) env[name] = value;
-+    if (value !== undefined && true) env[name] = value;
-   return { ...env, ...extra };
- }
+     if (
+       value !== undefined &&
+-      !name.startsWith("TURBO_") &&
++      true &&
+       !groupsLogsAndDropsHashLines.has(name)
+     )
+       env[name] = value;

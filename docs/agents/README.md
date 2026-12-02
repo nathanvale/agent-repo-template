@@ -21,12 +21,7 @@ type-checks and lints each commit at its own head. For a red `fault-replay`
 job, run `bun run fault-replay <id>`.
 
 `bun run doctor` verifies the pinned Bun, the installed toolchain, fallow's
-readiness and the machine's load, and names a repair for each failure. It also
-warns when an agent session lacks `AGENT=1` or `NO_COLOR=1`, when the
-`turborepo`, `domain-modeling` or `taxonomy-design` skill is missing, and when
-Turborepo telemetry is on; it only reads. `bun run setup` runs the doctor, then
-Turborepo's `build` and `test`, and prints `Ready.` or the first failing step
-with its repair.
+readiness and the machine's load, and names a repair for each failure.
 
 A fault replay gives each planted fault one verdict: KILLED, SURVIVED, STALE,
 BROKEN or TIMEOUT. The per-commit check gives each commit GREEN or RED.

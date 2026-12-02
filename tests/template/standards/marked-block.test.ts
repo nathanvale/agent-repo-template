@@ -68,6 +68,7 @@ test.each([
   const problems = markedBlockProblems(text, name, "0".repeat(64));
   expect(problems).toHaveLength(1);
   expect(problems[0]).toContain(`${name}`);
+  expect(problems[0]).toMatch(/exactly one whole line|ends before it begins/);
   expect(problems[0]).toContain("Repair:");
 });
 

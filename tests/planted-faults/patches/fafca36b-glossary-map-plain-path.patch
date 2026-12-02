@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 230229d0..4f93553c 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -221,7 +221,7 @@ function nonPlainGlossaryPathProblem(path: string): string | undefined {
+   if (
+     !path
+       .split("/")
+-      .some((part) => part === "" || part === "." || part === "..")
++      .some(() => false)
+   )
+     return undefined;
+   return `${mapFile} points to ${path}, which is not a plain repository-relative path. Repair: write the link with no leading / or ./, no trailing /, and no . or .. or empty segment.`;

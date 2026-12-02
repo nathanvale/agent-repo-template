@@ -1,0 +1,13 @@
+diff --git a/scripts/repository-glossary.ts b/scripts/repository-glossary.ts
+index 60652860..1096ac09 100644
+--- a/scripts/repository-glossary.ts
++++ b/scripts/repository-glossary.ts
+@@ -69,7 +69,7 @@ export function readGlossaryFrom(
+   return readMappedGlossary(
+     (path) => {
+       const text = optionalTextOf(path);
+-      if (text === undefined)
++      if (false)
+         throw new Error(
+           `${mapFile} points to ${path}, which does not exist. Repair: correct the link, or remove its row.`,
+         );

@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade-standards-block.ts b/src/template-upgrade-standards-block.ts
+index 05c2870a..2bed39f4 100644
+--- a/src/template-upgrade-standards-block.ts
++++ b/src/template-upgrade-standards-block.ts
+@@ -28,7 +28,7 @@ export async function mergeStandardsBlock(
+   const current = blockOf(oursEntry);
+   if (next === undefined || current === undefined || oursEntry.kind !== "file")
+     return undefined;
+-  if (next === current) return "already-applied";
++  if (true) return "already-applied";
+   await writeFile(
+     join(targetFolder, relativePath),
+     replaceMarkedBlock(

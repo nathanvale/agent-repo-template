@@ -1,0 +1,11 @@
+diff --git a/scripts/marked-block.ts b/scripts/marked-block.ts
+index e2a86011..04284c6e 100644
+--- a/scripts/marked-block.ts
++++ b/scripts/marked-block.ts
+@@ -83,5 +83,5 @@ export function replaceMarkedBlock(
+     );
+   const found = find(text, name);
+   if (typeof found === "string") throw new Error(found);
+-  return [...found.before, ...lines, ...found.after].join("\n");
++  return [...found.before, ...lines].join("\n");
+ }

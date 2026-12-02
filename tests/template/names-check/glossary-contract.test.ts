@@ -110,3 +110,12 @@ test("GC.d the nearest glossary and the root judge a path, and a farther context
 test("GC.e a map with no table row and no glossary passes the contract with nothing to judge", () => {
   expect(glossaryContractProblems("# Map\n", [], [])).toEqual([]);
 });
+
+test("GC.f a heading parses only in the shared **Term**: layout, so a bullet heading is not read", () => {
+  expect(readGlossary("- **Term**: a definition on one line\n").terms).toEqual(
+    [],
+  );
+  expect(
+    readGlossary("**Term**:\nA definition.\n").terms.map(({ name }) => name),
+  ).toEqual(["Term"]);
+});

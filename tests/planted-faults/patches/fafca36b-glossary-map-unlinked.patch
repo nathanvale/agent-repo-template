@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 230229d0..e4c8caf1 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -347,7 +347,7 @@ function unlinkedGlossaryProblems(
+   map: string,
+   tracked: readonly string[],
+ ): string[] {
+-  const linked = new Set(mappedGlossaryLinks(map));
++  const linked = new Set(tracked);
+   return tracked.flatMap((path) =>
+     glossaryFile.test(path) &&
+     !path.startsWith(shippedFolder) &&

@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index b741277b..5ca058e5 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -352,7 +352,7 @@ export function hitsIn(
+   const base = wordsOf(name.split(".")[0] ?? "");
+   const nearest = nearestFolder(path, glossary);
+   const avoided = glossary.terms.flatMap((term) =>
+-    (term.folder === "" || term.folder === nearest ? term.avoid : []).flatMap(
++    (term.folder === nearest ? term.avoid : []).flatMap(
+       (word) =>
+         holdsPhrase(words, wordsOf(word))
+           ? [

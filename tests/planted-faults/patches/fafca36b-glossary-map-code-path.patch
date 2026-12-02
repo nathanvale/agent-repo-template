@@ -1,0 +1,13 @@
+diff --git a/scripts/glossary-map.ts b/scripts/glossary-map.ts
+index 230229d0..a7b358b9 100644
+--- a/scripts/glossary-map.ts
++++ b/scripts/glossary-map.ts
+@@ -317,7 +317,7 @@ function tableRows(map: string): string[] {
+ function codePathProblems(map: string): string[] {
+   return tableRows(map).flatMap((row) => {
+     const withoutLinks = row.replace(/\[[^\]]*\]\([^)]*\)/g, "");
+-    return [...withoutLinks.matchAll(/`([^`\s]*GLOSSARY\.md)`/g)].map(
++    return [...withoutLinks.matchAll(/`([^`\s]*GLOSSARY\.mdx)`/g)].map(
+       ([, path = ""]) =>
+         `${mapFile} writes ${path} as code, so no check reads it as a glossary. Repair: make it a Markdown link.`,
+     );

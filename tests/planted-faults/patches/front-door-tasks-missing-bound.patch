@@ -1,0 +1,12 @@
+diff --git a/src/turbo/rules.ts b/src/turbo/rules.ts
+--- a/src/turbo/rules.ts
++++ b/src/turbo/rules.ts
+@@ -90,7 +90,7 @@
+   const tail = `: ${shortDetail}. Repair: ${repair}`;
+   const room = messageLimit - head.length - tail.length;
+   const shortInvocation =
+-    invocation.length > room
++    false
+       ? `${invocation.slice(0, Math.max(room - 3, 0))}...`
+       : invocation;
+   return `${head}${shortInvocation}${tail}`;

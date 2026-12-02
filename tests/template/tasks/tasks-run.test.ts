@@ -11,8 +11,12 @@ const cli = join(ROOT, "src", "cli.ts");
 const noisyLine = "noisy success line";
 const failureLine = "planted failure";
 
-function withFixture(testScript: string, run: (root: string) => void): void {
-  const root = tasksRunFixture("tasks-run-", testScript);
+function withFixture(
+  testScript: string,
+  run: (root: string) => void,
+  prefix = "tasks-run-",
+): void {
+  const root = tasksRunFixture(prefix, testScript);
   try {
     run(root);
   } finally {
@@ -124,7 +128,24 @@ test("a run that wrote no summary says why no task can be named", () => {
     expect(ran.stderr).toContain(
       "turbo wrote no run summary, so no failed task can be named",
     );
+    expect(ran.stderr).toContain(
+      "Repair: read the turbo output above for why turbo stopped",
+    );
+    expect(ran.stderr).not.toContain("log file");
   });
+});
+
+test("a root whose folder holds a space still names the failed task and its log file", () => {
+  withFixture(
+    `echo ${failureLine} 1>&2 && exit 1`,
+    (root) => {
+      const ran = tasksRun(root);
+      expect(ran.exitCode).toBe(3);
+      expect(ran.stderr).toContain("failed: //#test (log: ");
+      expect(ran.stderr).toContain("Repair: read each failed task's log file");
+    },
+    "tasks run space-",
+  );
 });
 
 test("a passing run keeps task output out of the agent's view and reports the totals", () => {
@@ -162,6 +183,38 @@ test("a missing turbo binary is refused with an install repair", () => {
     expect(ran.stderr).toEndWith(
       "does not exist. Repair: run bun install --frozen-lockfile in the repository root, then run the same tasks again. [DOMAIN_PROGRAM_MISSING]\n",
     );
+  });
+});
+
+test("a missing turbo with eight long --filter values keeps its message bounded, with its cause and install repair", () => {
+  withFixture(`echo ${noisyLine}`, (root) => {
+    rmSync(join(root, "node_modules", ".bin", "turbo"));
+    const extra = Array.from({ length: 8 }, (_, index) => [
+      "--filter",
+      `${String(index)}${"f".repeat(255)}`,
+    ]).flat();
+    const ran = tasksRun(root, { json: true, extra });
+    const message = String(
+      Reflect.get(Object(JSON.parse(ran.stdout)), "message"),
+    );
+    expect(ran.exitCode).toBe(3);
+    expect(message.length).toBeLessThanOrEqual(1_900);
+    expect(message).toContain("does not exist. Repair: run bun install");
+  });
+});
+
+test("a missing env program is refused with a host-program repair, not an install repair", () => {
+  withFixture(`echo ${noisyLine}`, (root) => {
+    const ran = tasksRun(root, { path: join(root, "no-such-folder") });
+    expect({ exitCode: ran.exitCode, stdout: ran.stdout }).toEqual({
+      exitCode: 3,
+      stdout: "",
+    });
+    expect(ran.stderr).toContain(
+      "the env program is not on PATH. Repair: install the system env program (part of coreutils) so it is on PATH",
+    );
+    expect(ran.stderr).not.toContain("bun install");
+    expect(ran.stderr).toEndWith("[DOMAIN_PROGRAM_MISSING]\n");
   });
 });
 

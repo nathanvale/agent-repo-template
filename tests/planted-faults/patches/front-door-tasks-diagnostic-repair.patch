@@ -1,0 +1,14 @@
+diff --git a/src/tasks/run.ts b/src/tasks/run.ts
+--- a/src/tasks/run.ts
++++ b/src/tasks/run.ts
+@@ -170,9 +170,7 @@
+             message: boundedMessage(
+               `${named} failed: ${failureWords(ran.failed, ran.note)}`,
+               ran.output,
+-              ran.failed.some(({ logFile }) => logFile !== "")
+-                ? logRepair
+-                : diagnosticRepair,
++              logRepair,
+             ),
+             data: {
+               root,

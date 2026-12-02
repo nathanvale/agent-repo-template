@@ -14,7 +14,11 @@ export type TurboRun =
       readonly failed: readonly FailedTask[];
       readonly note: string | null;
     }
-  | { readonly kind: "missing"; readonly detail: string };
+  | {
+      readonly kind: "missing";
+      readonly program: "turbo" | "env";
+      readonly detail: string;
+    };
 
 const turboMilliseconds = 30 * 60 * 1_000;
 const turboOutputBytes = 16 * 1_048_576;
@@ -98,10 +102,15 @@ export async function runTurboTasks(
   if (!existsSync(turbo))
     return {
       kind: "missing",
+      program: "turbo",
       detail: `${turbo} does not exist`,
     };
   if (env === null)
-    return { kind: "missing", detail: "the env program is not on PATH" };
+    return {
+      kind: "missing",
+      program: "env",
+      detail: "the env program is not on PATH",
+    };
   const result = await programs.inspect({
     executable: parsePath(env),
     args: [

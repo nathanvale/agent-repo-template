@@ -4784,5 +4784,33 @@
     "testFile": "tests/template/test-helpers/check-commits-fixture.test.ts",
     "title": "the commits script passes an entrypoint with a space or an apostrophe as one argument",
     "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-missing-bound",
+    "patch": "tests/planted-faults/patches/front-door-tasks-missing-bound.patch",
+    "testFile": "tests/template/tasks/turbo-rules.test.ts",
+    "title": "a missing-program message stays under 1,900 characters",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-env-repair",
+    "patch": "tests/planted-faults/patches/front-door-tasks-env-repair.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a missing env program is refused with a host-program repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-diagnostic-repair",
+    "patch": "tests/planted-faults/patches/front-door-tasks-diagnostic-repair.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a run that wrote no summary says why no task can be named",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-summary-space",
+    "patch": "tests/planted-faults/patches/front-door-tasks-summary-space.patch",
+    "testFile": "tests/template/tasks/turbo-rules.test.ts",
+    "title": "the summary file is read whole when its folder holds a space",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
   }
 ]

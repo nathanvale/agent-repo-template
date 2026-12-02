@@ -5,13 +5,24 @@ import type { PathBoundary } from "../programs.ts";
 import { checkoutRoot } from "../programs.ts";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
-import { boundedMessage, failureWords, totalsOf } from "../turbo/rules.ts";
+import {
+  boundedMessage,
+  failureWords,
+  missingMessage,
+  totalsOf,
+} from "../turbo/rules.ts";
 import { runTurboTasks } from "../turbo/turbo.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.tasks.run";
 const installRepair =
   "run bun install --frozen-lockfile in the repository root, then run the same tasks again.";
+const envRepair =
+  "install the system env program (part of coreutils) so it is on PATH, then run the same tasks again.";
+const logRepair =
+  "read each failed task's log file above, fix the failure, then run the same tasks again.";
+const diagnosticRepair =
+  "read the turbo output above for why turbo stopped, fix that, then run the same tasks again.";
 const outputDataLimit = 65_536;
 
 const taskValue = {
@@ -100,11 +111,11 @@ export function tasksRunCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Read each failed task's log file the message names, fix the failure, then run the same tasks again.",
+            text: "Read each failed task's log file the message names (or the turbo output it holds when it names no log file), fix the failure, then run the same tasks again.",
           },
         },
         repairAction:
-          "Repair: read each failed task's log file the message names, fix the failure, then run the same tasks again.",
+          "Repair: read each failed task's log file the message names (or the turbo output it holds when it names no log file), fix the failure, then run the same tasks again.",
         independentObservable:
           "turbo run exited non-zero; its run summary names each failed task.",
       }),
@@ -116,11 +127,12 @@ export function tasksRunCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Install the repository's dependencies, then run the same tasks again.",
+            text: "Install the repository's dependencies (turbo), or the system env program, then run the same tasks again.",
           },
         },
-        repairAction: `Repair: ${installRepair}`,
-        independentObservable: "<root>/node_modules/.bin/turbo does not exist.",
+        repairAction: `Repair: for a missing turbo binary, ${installRepair} For a missing env program, ${envRepair}`,
+        independentObservable:
+          "<root>/node_modules/.bin/turbo does not exist, or Bun.which('env') returns null.",
       }),
     ],
     run: async (input, context) => {
@@ -142,7 +154,11 @@ export function tasksRunCommand(parsePath: PathBoundary) {
         return context.result(
           { commandIdentity: identity, causeCode: "DOMAIN_PROGRAM_MISSING" },
           {
-            message: `Cannot run ${named}: ${ran.detail}. Repair: ${installRepair}`,
+            message: missingMessage(
+              named,
+              ran.detail,
+              ran.program === "turbo" ? installRepair : envRepair,
+            ),
             data: null,
             effects: noChange,
           },
@@ -154,7 +170,9 @@ export function tasksRunCommand(parsePath: PathBoundary) {
             message: boundedMessage(
               `${named} failed: ${failureWords(ran.failed, ran.note)}`,
               ran.output,
-              "read each failed task's log file above, fix the failure, then run the same tasks again.",
+              ran.failed.some(({ logFile }) => logFile !== "")
+                ? logRepair
+                : diagnosticRepair,
             ),
             data: {
               root,

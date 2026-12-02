@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import {
   boundedMessage,
   failedTasksOf,
   failureWords,
+  missingMessage,
   summaryFileOf,
   totalsOf,
 } from "../../../src/turbo/rules.ts";
@@ -55,6 +57,25 @@ test("the message is under 1,900 characters whatever the lead and the output, an
     expect(message.length).toBeLessThanOrEqual(1_900);
     expect(message.endsWith(`Repair: ${repair}`)).toBe(true);
   }
+});
+
+test("a missing-program message stays under 1,900 characters with its cause and Repair, and a short one is kept whole", () => {
+  const invocation = `turbo run test ${Array.from({ length: 8 }, () => `--filter=${"f".repeat(256)}`).join(" ")}`;
+  const long = missingMessage(invocation, "turbo does not exist", repair);
+  expect(long.length).toBeLessThanOrEqual(1_900);
+  expect(long).toContain(": turbo does not exist. Repair: ");
+  expect(long.endsWith(`Repair: ${repair}`)).toBe(true);
+  expect(
+    missingMessage("turbo run test", "x".repeat(5_000), repair).length,
+  ).toBeLessThanOrEqual(1_900);
+  expect(missingMessage("turbo run test", "gone", repair)).toBe(
+    `Cannot run turbo run test: gone. Repair: ${repair}`,
+  );
+});
+
+test("the summary file is read whole when its folder holds a space", () => {
+  const file = join("task fixture", ".turbo", "runs", "abc.json");
+  expect(summaryFileOf(`Summary:    ${file}`)).toBe(file);
 });
 
 test("the summary file and the totals are read from turbo's own output lines", () => {

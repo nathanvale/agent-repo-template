@@ -4,7 +4,7 @@ export type FailedTask = {
   readonly logFile: string;
 };
 
-const summaryLine = /^Summary:\s+(\S+\.json)\s*$/m;
+const summaryLine = /^Summary:\s+(.+\.json)\s*$/m;
 const colourCode = new RegExp(
   `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
   "g",
@@ -73,6 +73,27 @@ export function failureWords(
         `${packageName}#${task} (log: ${logFile === "" ? "none" : logFile})`,
     )
     .join("; ");
+}
+
+const detailLimit = 500;
+
+export function missingMessage(
+  invocation: string,
+  detail: string,
+  repair: string,
+): string {
+  const head = "Cannot run ";
+  const shortDetail =
+    detail.length > detailLimit
+      ? `...${detail.slice(detail.length - detailLimit)}`
+      : detail;
+  const tail = `: ${shortDetail}. Repair: ${repair}`;
+  const room = messageLimit - head.length - tail.length;
+  const shortInvocation =
+    invocation.length > room
+      ? `${invocation.slice(0, Math.max(room - 3, 0))}...`
+      : invocation;
+  return `${head}${shortInvocation}${tail}`;
 }
 
 export function boundedMessage(

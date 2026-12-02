@@ -1,0 +1,12 @@
+diff --git a/src/tasks/run.ts b/src/tasks/run.ts
+--- a/src/tasks/run.ts
++++ b/src/tasks/run.ts
+@@ -157,7 +157,7 @@
+             message: missingMessage(
+               named,
+               ran.detail,
+-              ran.program === "turbo" ? installRepair : envRepair,
++              installRepair,
+             ),
+             data: null,
+             effects: noChange,

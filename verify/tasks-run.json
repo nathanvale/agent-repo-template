@@ -20,7 +20,7 @@
           "causeCode": "DOMAIN_PROGRAM_MISSING",
           "outcome": "refused",
           "transactionState": "unchanged",
-          "repairAction": "Repair: run bun install --frozen-lockfile in the repository root, then run the same tasks again."
+          "repairAction": "Repair: for a missing turbo binary, run bun install --frozen-lockfile in the repository root, then run the same tasks again. For a missing env program, install the system env program (part of coreutils) so it is on PATH, then run the same tasks again."
         }
       }
     },

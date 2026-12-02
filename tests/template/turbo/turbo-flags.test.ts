@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { appendFileSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   invoke,
@@ -13,6 +19,7 @@ import {
   addScript,
   commitEverything,
   dryRun,
+  rewriteJson,
   summarizedRun,
   templateCopy,
   turbo,
@@ -76,6 +83,32 @@ describe("a bootstrapped repository", () => {
           hash,
         ]),
       ).toEqual(lines.map(([, task = "", hash = ""]) => [task, "HIT", hash]));
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "restores a nested bundle from the cache in a second worktree that has no dist folder",
+    () => {
+      const bundle = "tools/dist/hello.mjs";
+      rewriteJson(first, "package.json", (value) => ({
+        ...value,
+        bundles: { [bundle]: "tools/src/hello.ts" },
+      }));
+      mkdirSync(join(first, "tools/src"), { recursive: true });
+      writeFileSync(
+        join(first, "tools/src/hello.ts"),
+        'console.log("hello");\n',
+      );
+      const bundled = commitEverything(first, "add a nested bundle");
+      expect(turbo(first, ["run", "build"]).exitCode).toBe(0);
+      expect(existsSync(join(first, bundle))).toBe(true);
+      git(second, "checkout", "--quiet", "--detach", bundled);
+      expect(existsSync(join(second, "tools/dist"))).toBe(false);
+      const replay = turbo(second, ["run", "build"]);
+      expect(replay.exitCode).toBe(0);
+      expect(replay.stdout).toContain("cache hit");
+      expect(existsSync(join(second, bundle))).toBe(true);
     },
     processWatchdog(4),
   );

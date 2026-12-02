@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/turbo.json b/generated-repository/settings/turbo.json
+--- a/generated-repository/settings/turbo.json
++++ b/generated-repository/settings/turbo.json
+@@ -34,7 +34,7 @@
+     "build": {
+       "description": "Run this repository's build script when it has one and keep every dist/ output, at any depth. A repository with no build script still hashes the task, so a change to its source marks it affected.",
+       "inputs": ["$TURBO_DEFAULT$", "!tests/**"],
+-      "outputs": ["**/dist/**"]
++      "outputs": ["dist/**"]
+     },
+     "test": {
+       "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, so a repository that builds bundles tests its own bundles.",

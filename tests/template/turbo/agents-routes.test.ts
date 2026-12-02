@@ -57,6 +57,20 @@ test("the check routes name the rerun question and what its three exit codes mea
   expect(block).toContain("`bunx turbo run build test --affected`");
 });
 
+test("the check routes name the Fallow audit, guard, Decision section and recorded hits lines", () => {
+  const block = checkRoutesBlock();
+  expect(block).toContain(
+    "`bunx fallow audit --format json --quiet --explain`",
+  );
+  expect(block).toContain("`bunx fallow guard --format json --quiet <path>`");
+  expect(block).toContain(
+    "`bunx fallow decision-surface --base origin/main --format json --quiet`",
+  );
+  expect(block).toContain('headed "Decisions in this change"');
+  expect(block).toContain("`recorded-hits/`");
+  expect(block).toContain("`bunx fallow baselines prune`");
+});
+
 test("the naming routes hold the three lines, with each variant's own names check", () => {
   for (const command of [templateNamesCommand, generatedNamesCommand]) {
     const lines = namingRoutesBlock(command)

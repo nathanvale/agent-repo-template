@@ -29,6 +29,12 @@ function section(value: unknown): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value));
 }
 
+function hookOf(manifest: string): string {
+  return manifest.startsWith("generated-repository/")
+    ? "generated-repository/settings/.githooks/pre-commit"
+    : ".githooks/pre-commit";
+}
+
 const errorRules = [
   "weakened-tests",
   "added-suppression",
@@ -80,6 +86,11 @@ describe.each(variants)(
       expect(scripts["quality:fallow:prune-check"]).toContain(
         "fallow baselines prune --check",
       );
+    });
+
+    test("the commit hook audits the staged tree through the gate against the merge base", () => {
+      const hook = readFileSync(join(repository, hookOf(manifest)), "utf8");
+      expect(hook).toContain("scripts/check-fallow-gate.ts --staged");
     });
 
     test("recording a baseline reads only complexity, so no refactoring target needs an approval", () => {

@@ -50,6 +50,14 @@
   needs no admin bypass. Any other pull request waits for the operator.
   GitHub protects `main` from direct pushes.
 
+## Greptile
+
+- **When to ask:** `@greptileai review` only on a complex pull request (core code, git, process or CI plumbing, or many files), once, plus once after the last fix batch.
+- **Tier:** Base only, never Plus or Apex.
+- **Budget:** check the month's credit total first, and stop at 50.
+- **Ledger:** record each ask in the coordination ledger with credits, findings, real findings and findings Copilot and CodeRabbit did not raise.
+- **Never use:** "Fix with your Agent" or auto-approve.
+
 ## Release
 
 Cut a version pull request on a branch:

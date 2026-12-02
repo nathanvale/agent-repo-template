@@ -30,6 +30,11 @@
       "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
     },
     {
+      "word": "greptile",
+      "reason": "Greptile's name and its fixed configuration folder, .greptile.",
+      "approved": "Nathan, 3 December 2026 09:32 (\"yes\", to allowing greptile and copilot as plain words)"
+    },
+    {
       "word": "pattern",
       "reason": "A glob or matching pattern, approved by Nathan for the template CLI."
     },

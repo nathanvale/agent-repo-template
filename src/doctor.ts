@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
+import { fallowCache } from "./fallow-cache.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
   decodeUtf8Strict,
@@ -371,6 +372,7 @@ export async function doctor(root: string): Promise<DoctorReport> {
     await bunVersion(root),
     installed,
     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),
+    fallowCache(root),
     hostLoad(),
     pushTransport(root),
   ];

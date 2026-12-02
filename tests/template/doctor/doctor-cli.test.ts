@@ -210,6 +210,7 @@ describe("cli front door and doctor route", () => {
         "bun",
         "toolchain",
         "fallow",
+        "cache",
         "load",
         "push",
       ]);

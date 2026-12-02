@@ -11,7 +11,10 @@ import { readChangesets } from "@changesets/read";
 import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import { repositoryLocation } from "../../scripts/process-runner.ts";
+import {
+  gitHardening,
+  repositoryLocation,
+} from "../../scripts/process-runner.ts";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import type { PathBoundary, ProgramRun } from "../programs.ts";
@@ -213,11 +216,14 @@ function gitRunner(
   root: string,
 ): (args: readonly string[]) => Promise<ProgramRun> {
   const unset = repositoryLocation.flatMap((name) => ["-u", name]);
+  const hardening = Object.entries(gitHardening).map(
+    ([name, value]) => `${name}=${value}`,
+  );
   return (args) =>
     runProgram(
       programs,
       env,
-      [...unset, git, "-C", root, ...args],
+      [...unset, ...hardening, git, "-C", root, ...args],
       gitMilliseconds,
     );
 }

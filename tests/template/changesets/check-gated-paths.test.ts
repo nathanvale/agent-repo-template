@@ -14,6 +14,10 @@ import {
   inherited,
   initRepository,
 } from "../../support/git-fixture.ts";
+import {
+  recordedGitEnvironment,
+  hardenedGitEnvironment,
+} from "../../support/recorded-git-environment-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const {
@@ -345,6 +349,31 @@ describe("changesets gate boundaries", () => {
       );
       expect(refused.code).toBe(3);
       expect(refused.stderr).toContain('(first: "src/recipe.ts")');
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "every git call the gate makes runs with locks, lazy fetch, prompts and replaced objects off, whatever the caller exports",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      const recorded = recordedGitEnvironment(folder("check-gated-git-env-"));
+      await runTemplateGate(repo, ["--base", "origin/main"], {
+        PATH: recorded.path,
+        GIT_OPTIONAL_LOCKS: "1",
+        GIT_NO_LAZY_FETCH: "0",
+        GIT_TERMINAL_PROMPT: "1",
+        GIT_NO_REPLACE_OBJECTS: "0",
+      });
+      const calls = recorded.calls();
+      expect(calls.length).toBeGreaterThan(0);
+      expect(
+        calls.filter((call) => !call.startsWith(`${hardenedGitEnvironment} `)),
+      ).toEqual([]);
     },
     processWatchdog(2),
   );

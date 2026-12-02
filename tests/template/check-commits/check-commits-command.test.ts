@@ -5,6 +5,10 @@ import {
   checkCommitsFixture,
   markers,
 } from "../../support/check-commits-fixture.ts";
+import {
+  recordedGitEnvironment,
+  hardenedGitEnvironment,
+} from "../../support/recorded-git-environment-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const { folder, repositoryAt, checkCommits } = checkCommitsFixture();
@@ -160,6 +164,32 @@ describe("commits check as a front-door command", () => {
       "DOMAIN_COMMITS_STOPPED  The run received SIGHUP before",
     );
   });
+
+  test(
+    "the git calls the range makes run with locks, lazy fetch, prompts and replaced objects off, whatever the caller exports",
+    async () => {
+      const { root, base, commit } = repositoryAt();
+      commit("a green commit", { "a.txt": "a" });
+      const recorded = recordedGitEnvironment(folder("check-commits-git-env-"));
+      await checkCommits(root, [base.sha], {
+        CHECK_COMMITS_SINCE: base.sha,
+        PATH: recorded.path,
+        GIT_OPTIONAL_LOCKS: "1",
+        GIT_NO_LAZY_FETCH: "0",
+        GIT_TERMINAL_PROMPT: "1",
+        GIT_NO_REPLACE_OBJECTS: "0",
+      });
+      // Platform: the doctor preflight reads the push remote through its own git helper.
+      const calls = recorded
+        .calls()
+        .filter((call) => !call.includes("remote get-url"));
+      expect(calls.length).toBeGreaterThan(0);
+      expect(
+        calls.filter((call) => !call.startsWith(`${hardenedGitEnvironment} `)),
+      ).toEqual([]);
+    },
+    processWatchdog(2),
+  );
 
   test(
     "a git location the caller exports does not point the range at another repository",

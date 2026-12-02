@@ -1,0 +1,137 @@
+import { expect, test } from "bun:test";
+import { agentChecks } from "../../../src/doctor-agent.ts";
+import {
+  filesUnder,
+  installKeys,
+  installSkills,
+  sessionFreeEnvironment,
+  turboSettings,
+} from "../../support/doctor-home.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+
+const folder = ownedFolders();
+const everySkill = ["turborepo", "domain-modeling", "taxonomy-design"] as const;
+
+function ready(home: string) {
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  return {
+    home,
+    environment: sessionFreeEnvironment({
+      CLAUDECODE: "1",
+      AGENT: "1",
+      NO_COLOR: "1",
+    }),
+  };
+}
+
+function warnings(options: Parameters<typeof agentChecks>[0]) {
+  return agentChecks(options).filter(({ status }) => status === "WARN");
+}
+
+test("a ready home and environment give no warning", () => {
+  expect(warnings(ready(folder("agent-home-")))).toEqual([]);
+});
+
+test("an agent session without AGENT=1 or NO_COLOR=1 gives a finding that repairs both", () => {
+  const options = ready(folder("agent-home-"));
+  const found = warnings({
+    ...options,
+    environment: sessionFreeEnvironment({ CLAUDECODE: "1" }),
+  });
+  expect(found).toEqual([
+    {
+      status: "WARN",
+      check: "agent-env",
+      detail:
+        "this agent session (CLAUDECODE) lacks the agent environment: AGENT=1 and NO_COLOR=1 missing. Repair: export AGENT=1 NO_COLOR=1 in this agent's environment.",
+    },
+  ]);
+});
+
+test("a session with no agent marker is not asked for AGENT=1", () => {
+  const options = ready(folder("agent-home-"));
+  expect(
+    warnings({ ...options, environment: sessionFreeEnvironment() }),
+  ).toEqual([]);
+});
+
+test.each(everySkill)(
+  "a missing %s skill gives a finding that names its install key and install command",
+  (skill) => {
+    const home = folder("agent-home-");
+    const options = ready(home);
+    installSkills(
+      home,
+      everySkill.filter((name) => name !== skill),
+    );
+    const [finding, ...rest] = warnings(options);
+    expect(rest).toEqual([]);
+    expect(finding?.check).toBe(`skill-${skill}`);
+    expect(finding?.detail).toContain(`plugin ${installKeys[skill]}`);
+    expect(finding?.detail).toContain(`Repair: claude plugin marketplace add `);
+    expect(finding?.detail).toContain(
+      `claude plugin install ${installKeys[skill]}`,
+    );
+  },
+);
+
+test("a home with no install record gives one finding for each skill", () => {
+  const options = ready(folder("agent-home-"));
+  const empty = folder("agent-empty-home-");
+  turboSettings(empty, false);
+  expect(
+    warnings({ ...options, home: empty }).map(({ check }) => check),
+  ).toEqual([
+    "skill-turborepo",
+    "skill-domain-modeling",
+    "skill-taxonomy-design",
+  ]);
+});
+
+test("telemetry left on gives a finding that repairs with turbo telemetry disable", () => {
+  const home = folder("agent-home-");
+  const options = ready(home);
+  turboSettings(home, true);
+  const [finding, ...rest] = warnings(options);
+  expect(rest).toEqual([]);
+  expect(finding?.check).toBe("telemetry");
+  expect(finding?.detail).toContain(
+    "Repair: run bunx turbo telemetry disable.",
+  );
+});
+
+test("telemetry with no settings file and no environment switch is on", () => {
+  const home = folder("agent-home-");
+  const options = ready(home);
+  const bare = folder("agent-bare-home-");
+  installSkills(bare, everySkill);
+  expect(
+    warnings({ ...options, home: bare }).map(({ check }) => check),
+  ).toEqual(["telemetry"]);
+});
+
+test.each(["TURBO_TELEMETRY_DISABLED", "DO_NOT_TRACK"])(
+  "%s=1 turns the telemetry finding off even when the settings file says on",
+  (name) => {
+    const home = folder("agent-home-");
+    const options = ready(home);
+    turboSettings(home, true);
+    expect(
+      warnings({
+        ...options,
+        environment: { ...options.environment, [name]: "1" },
+      }),
+    ).toEqual([]);
+  },
+);
+
+test("the checks only read: a fixture home gains no file", () => {
+  const home = folder("agent-home-");
+  const options = ready(home);
+  turboSettings(home, true);
+  const before = filesUnder(home);
+  agentChecks(options);
+  agentChecks({ ...options, home: folder("agent-empty-home-") });
+  expect(filesUnder(home)).toEqual(before);
+});

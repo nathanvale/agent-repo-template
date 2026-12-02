@@ -50,9 +50,9 @@ export function routeCommandProblems(
   block: string,
   scripts: readonly string[],
 ): string[] {
-  const named = [...block.matchAll(/`bun run (?:--silent )?([\w:-]+)/g)].map(
-    ([, script = ""]) => script,
-  );
+  const named = [
+    ...block.matchAll(/(?:`|&& )bun run (?:--silent )?([\w:-]+)/g),
+  ].map(([, script = ""]) => script);
   return [...new Set(named)]
     .filter((script) => !scripts.includes(script))
     .map(

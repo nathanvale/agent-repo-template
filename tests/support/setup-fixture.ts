@@ -1,0 +1,93 @@
+import { cpSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ROOT } from "./bootstrap-cli-fixture.ts";
+import { bunPin } from "./bun-pin.ts";
+import { withoutRepositoryLocation } from "../../scripts/process-runner.ts";
+import { git } from "./git-fixture.ts";
+import { spawnBounded } from "./process.ts";
+import { testFolder } from "./test-folder.ts";
+import { readKernelPin } from "../../src/kernel-pin.ts";
+
+export type SetupFixture = {
+  readonly root: string;
+  readonly stateHome: string;
+};
+
+export function setupFixture(testScript: string): SetupFixture {
+  const root = testFolder("setup-checkout-");
+  const stateHome = testFolder("setup-state-");
+  cpSync(join(ROOT, "src"), join(root, "src"), { recursive: true });
+  cpSync(join(ROOT, "scripts"), join(root, "scripts"), { recursive: true });
+  cpSync(join(ROOT, "kernel-pin.json"), join(root, "kernel-pin.json"));
+  const pin = readKernelPin(ROOT);
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({
+      name: "bun-typescript-template",
+      private: true,
+      ...bunPin(Bun.version),
+      scripts: { build: "echo build", test: testScript },
+      dependencies: {
+        "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,
+      },
+    }),
+  );
+  writeFileSync(
+    join(root, "turbo.json"),
+    JSON.stringify({
+      tasks: {
+        build: { description: "Fixture build task.", outputs: [] },
+        test: { description: "Fixture test task.", outputs: [] },
+      },
+    }),
+  );
+  writeFileSync(join(root, ".gitignore"), "node_modules\n.turbo/\n");
+  symlinkSync(join(ROOT, "node_modules"), join(root, "node_modules"));
+  git(root, "init", "--quiet", "--initial-branch=main");
+  git(
+    root,
+    "add",
+    "--",
+    ".gitignore",
+    "package.json",
+    "turbo.json",
+    "src",
+    "scripts",
+    "kernel-pin.json",
+  );
+  git(
+    root,
+    "-c",
+    "user.name=fixture",
+    "-c",
+    "user.email=fixture@example.com",
+    "commit",
+    "--quiet",
+    "--message=fixture",
+  );
+  return { root, stateHome };
+}
+
+export async function runInFixture(
+  fixture: SetupFixture,
+  args: readonly string[],
+  environment: Record<string, string | undefined>,
+) {
+  const result = await spawnBounded(
+    [process.execPath, join(fixture.root, "src/cli.ts"), ...args],
+    {
+      cwd: fixture.root,
+      env: {
+        ...withoutRepositoryLocation(environment),
+        BUN_CONFIG_REGISTRY: "http://127.0.0.1:9",
+        XDG_STATE_HOME: fixture.stateHome,
+      },
+      boundMilliseconds: 180_000,
+    },
+  );
+  return {
+    exitCode: result.exit,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
+}

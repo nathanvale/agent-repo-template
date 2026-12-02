@@ -24,6 +24,7 @@ test("the front door holds the commits, changesets and tasks commands", () => {
   expect(frontDoorCommands.map(({ route }) => route.join(" "))).toEqual([
     "changesets gate",
     "commits check",
+    "setup",
     "tasks run",
   ]);
 });
@@ -125,6 +126,7 @@ test("verify-cli drives a scenario for each front-door command and every step is
     expect(scenarios).toEqual([
       "changesets-gate.json",
       "commits-check.json",
+      "setup.json",
       "tasks-run.json",
     ]);
     for (const scenario of scenarios) {

@@ -1,0 +1,226 @@
+import { accessSync, constants, readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+export type AgentCheck = {
+  readonly status: "ok" | "WARN";
+  readonly check: string;
+  readonly detail: string;
+};
+
+export type AgentEnvironment = Readonly<Record<string, string | undefined>>;
+
+export type AgentCheckOptions = {
+  readonly home?: string | undefined;
+  readonly environment: AgentEnvironment;
+};
+
+type SkillInstall = {
+  readonly skill: string;
+  readonly pluginKey: string;
+  readonly installCommand: string;
+};
+
+const agentSessionMarkers = [
+  "CLAUDECODE",
+  "AI_AGENT",
+  "CODEX_SANDBOX",
+  "CODEX_THREAD_ID",
+  "GEMINI_CLI",
+  "CURSOR_AGENT",
+  "COPILOT_CLI",
+] as const;
+
+const skillInstalls: readonly SkillInstall[] = [
+  {
+    skill: "turborepo",
+    pluginKey: "nathanvale-skills-vendored@nathanvale-vendored",
+    installCommand:
+      "claude plugin marketplace add nathanvale/skills-vendored && claude plugin install nathanvale-skills-vendored@nathanvale-vendored",
+  },
+  {
+    skill: "domain-modeling",
+    pluginKey: "mattpocock-skills@mattpocock",
+    installCommand:
+      "claude plugin marketplace add mattpocock/skills && claude plugin install mattpocock-skills@mattpocock",
+  },
+  {
+    skill: "taxonomy-design",
+    pluginKey: "nathanvale-skills@nathanvale",
+    installCommand:
+      "claude plugin marketplace add nathanvale/skills && claude plugin install nathanvale-skills@nathanvale",
+  },
+];
+
+function own(value: unknown, key: string): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  return Object.getOwnPropertyDescriptor(value, key)?.value;
+}
+
+function readJson(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return undefined;
+  }
+}
+
+function readable(path: string): boolean {
+  try {
+    accessSync(path, constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function skillFileIn(installPath: string, skill: string): string | undefined {
+  const flat = join(installPath, "skills", skill, "SKILL.md");
+  if (readable(flat)) return flat;
+  for (const category of categoryFolders(join(installPath, "skills"))) {
+    const nested = join(installPath, "skills", category, skill, "SKILL.md");
+    if (readable(nested)) return nested;
+  }
+  return undefined;
+}
+
+function categoryFolders(skillsFolder: string): readonly string[] {
+  try {
+    return readdirSync(skillsFolder);
+  } catch {
+    return [];
+  }
+}
+
+function installedSkillFile(
+  home: string,
+  install: SkillInstall,
+): string | undefined {
+  const record = join(home, ".claude", "plugins", "installed_plugins.json");
+  const installs = own(own(readJson(record), "plugins"), install.pluginKey);
+  if (!Array.isArray(installs)) return undefined;
+  const entries: readonly unknown[] = installs;
+  for (const entry of entries) {
+    const installPath = own(entry, "installPath");
+    if (typeof installPath !== "string") continue;
+    const found = skillFileIn(installPath, install.skill);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function agentEnvCheck(environment: AgentEnvironment): AgentCheck {
+  const markers = agentSessionMarkers.filter((name) => {
+    const value = environment[name];
+    return value !== undefined && value !== "";
+  });
+  if (markers.length === 0)
+    return {
+      status: "ok",
+      check: "agent-env",
+      detail: "no agent session detected.",
+    };
+  const missing = (["AGENT", "NO_COLOR"] as const).filter(
+    (name) => environment[name] !== "1",
+  );
+  if (missing.length === 0)
+    return {
+      status: "ok",
+      check: "agent-env",
+      detail:
+        "this agent session has the agent environment (AGENT=1 and NO_COLOR=1).",
+    };
+  return {
+    status: "WARN",
+    check: "agent-env",
+    detail: `this agent session (${markers.join(", ")}) lacks the agent environment: ${missing.map((name) => `${name}=1`).join(" and ")} missing. Repair: export AGENT=1 NO_COLOR=1 in this agent's environment.`,
+  };
+}
+
+function skillChecks(home: string): readonly AgentCheck[] {
+  const missing = skillInstalls.filter(
+    (install) => installedSkillFile(home, install) === undefined,
+  );
+  const present = skillInstalls.filter((install) => !missing.includes(install));
+  return [
+    ...missing.map(
+      (install): AgentCheck => ({
+        status: "WARN",
+        check: `skill-${install.skill}`,
+        detail: `Claude Code has no ${install.skill} skill under ${home} (plugin ${install.pluginKey}). Repair: ${install.installCommand}`,
+      }),
+    ),
+    ...(present.length === 0
+      ? []
+      : [
+          {
+            status: "ok",
+            check: "skills",
+            detail: `${present.map((install) => install.skill).join(", ")} installed (${present.map((install) => install.pluginKey).join(", ")}).`,
+          } satisfies AgentCheck,
+        ]),
+  ];
+}
+
+function telemetryFiles(
+  home: string,
+  environment: AgentEnvironment,
+  homeGiven: boolean,
+): readonly string[] {
+  const xdg = environment["XDG_CONFIG_HOME"];
+  return [
+    join(home, "Library", "Application Support", "turborepo", "telemetry.json"),
+    ...(!homeGiven && xdg !== undefined && xdg !== ""
+      ? [join(xdg, "turborepo", "telemetry.json")]
+      : []),
+    join(home, ".config", "turborepo", "telemetry.json"),
+  ];
+}
+
+const telemetryRepair = "Repair: run bunx turbo telemetry disable.";
+
+function telemetryCheck(
+  home: string,
+  environment: AgentEnvironment,
+  homeGiven: boolean,
+): AgentCheck {
+  const disabled = (["TURBO_TELEMETRY_DISABLED", "DO_NOT_TRACK"] as const).find(
+    (name) => environment[name] === "1" || environment[name] === "true",
+  );
+  if (disabled !== undefined)
+    return {
+      status: "ok",
+      check: "telemetry",
+      detail: `Turborepo telemetry is off (${disabled}).`,
+    };
+  for (const file of telemetryFiles(home, environment, homeGiven)) {
+    if (!readable(file)) continue;
+    const enabled = own(readJson(file), "telemetry_enabled");
+    if (enabled === false)
+      return {
+        status: "ok",
+        check: "telemetry",
+        detail: "Turborepo telemetry is off (settings file).",
+      };
+    return {
+      status: "WARN",
+      check: "telemetry",
+      detail: `Turborepo telemetry is on (${file}). ${telemetryRepair}`,
+    };
+  }
+  return {
+    status: "WARN",
+    check: "telemetry",
+    detail: `Turborepo telemetry is on: no TURBO_TELEMETRY_DISABLED or settings file turns it off. ${telemetryRepair}`,
+  };
+}
+
+export function agentChecks(options: AgentCheckOptions): readonly AgentCheck[] {
+  const home = options.home ?? homedir();
+  return [
+    agentEnvCheck(options.environment),
+    ...skillChecks(home),
+    telemetryCheck(home, options.environment, options.home !== undefined),
+  ];
+}

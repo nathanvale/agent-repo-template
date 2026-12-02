@@ -53,6 +53,7 @@
 - Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.
 - Why a package is installed: `bun why <package>`.
 - Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).
+- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.
 
 <!-- END:agent-repo-template-check-routes -->
 

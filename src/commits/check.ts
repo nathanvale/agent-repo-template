@@ -50,7 +50,14 @@ export type Run = {
   readonly fixedPoint: string;
   readonly active: Active;
   readonly write?: (text: string) => void;
+  readonly writeLog?: (text: string) => void;
 };
+
+export class UnresolvedRevision extends Error {}
+
+function shellQuoted(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
 
 function isStopSignal(
   signal: NodeJS.Signals | number | undefined,
@@ -165,7 +172,7 @@ export async function check(run: Run, commit: Commit): Promise<Checked> {
 }
 
 function report(run: Run, { sha, short, subject, result }: Checked): void {
-  const { fixedPoint } = run;
+  const { fixedPoint, root } = run;
   if (result.status === "green") {
     print(run, `GREEN ${short} ${subject}`);
     return;
@@ -178,9 +185,24 @@ function report(run: Run, { sha, short, subject, result }: Checked): void {
   );
   print(
     run,
-    `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha}`,
+    `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha} --root ${shellQuoted(root)}`,
   );
-  emit(run, result.output.replace(/\n?$/, "\n"));
+  const log = result.output.replace(/\n?$/, "\n");
+  if (run.writeLog === undefined) emit(run, log);
+  else run.writeLog(log);
+}
+
+function failedRange(
+  run: Run,
+  revisions: { readonly base: string; readonly head: string },
+  stderr: string,
+): Error {
+  for (const [name, revision] of Object.entries(revisions))
+    if (!git(run, ["rev-list", "--max-count=1", revision]).ok)
+      return new UnresolvedRevision(
+        `The ${name} revision ${revision} does not resolve to a commit in this repository (${stderr}).`,
+      );
+  return new Error(stderr);
 }
 
 function commitsToCheck(run: Run, base: string, head: string): Commit[] {
@@ -201,7 +223,7 @@ function commitsToCheck(run: Run, base: string, head: string): Commit[] {
     "--not",
     base,
   ]);
-  if (!listed.ok) throw new Error(listed.stderr.trim());
+  if (!listed.ok) throw failedRange(run, { base, head }, listed.stderr.trim());
   return listed.stdout
     .split("\n")
     .filter((line) => line !== "")

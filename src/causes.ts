@@ -104,6 +104,7 @@ const frontDoorCauses = {
   DOMAIN_COMMITS_NONE: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NOT_READY: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_REVISION_MISSING: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_STOPPED: { ...refusedNext, carriesData: true },
 } as const satisfies CauseTable;
 

@@ -4749,5 +4749,40 @@
     "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
     "title": "a root that is not a repository is told to pass a checkout, not to fetch",
     "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-rerun-root",
+    "patch": "tests/planted-faults/patches/front-door-commits-rerun-root.patch",
+    "testFile": "tests/template/check-commits/check-commits-main-in-process.test.ts",
+    "title": "a red commit is named with its failed step, its repair and its rerun",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-revision",
+    "patch": "tests/planted-faults/patches/front-door-commits-revision.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a base or head git cannot resolve is refused naming that revision",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-stop-contract",
+    "patch": "tests/planted-faults/patches/front-door-commits-stop-contract.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a stop signal is declared as it behaves",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-header-kept",
+    "patch": "tests/planted-faults/patches/front-door-commits-header-kept.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a red commit with a huge log keeps the message under 1,900 characters",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-fixture-quote",
+    "patch": "tests/planted-faults/patches/front-door-commits-fixture-quote.patch",
+    "testFile": "tests/template/test-helpers/check-commits-fixture.test.ts",
+    "title": "the commits script passes an entrypoint with a space or an apostrophe as one argument",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
   }
 ]

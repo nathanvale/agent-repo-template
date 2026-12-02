@@ -39,7 +39,7 @@
         "exitCode": 3,
         "stderr": "",
         "result": {
-          "causeCode": "DOMAIN_COMMITS_GIT_FAILED"
+          "causeCode": "DOMAIN_COMMITS_REVISION_MISSING"
         }
       }
     },

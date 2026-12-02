@@ -1,0 +1,12 @@
+diff --git a/src/commits/command.ts b/src/commits/command.ts
+--- a/src/commits/command.ts
++++ b/src/commits/command.ts
+@@ -158,7 +158,7 @@
+       ),
+       refusalStation(
+         "DOMAIN_COMMITS_STOPPED",
+-        "The run received SIGHUP before every commit had a verdict. SIGINT and SIGTERM end the process with exit 130 and 143 and no result.",
++        "The run received SIGINT, SIGTERM or SIGHUP before every commit had a verdict.",
+         "SIGHUP reached the process.",
+       ),
+     ],

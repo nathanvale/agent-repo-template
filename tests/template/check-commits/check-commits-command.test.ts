@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkCommitsFixture,
@@ -6,7 +7,7 @@ import {
 } from "../../support/check-commits-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 
-const { repositoryAt, checkCommits } = checkCommitsFixture();
+const { folder, repositoryAt, checkCommits } = checkCommitsFixture();
 
 function resultOf(stdout: string) {
   const envelope: unknown = JSON.parse(stdout);
@@ -59,13 +60,23 @@ describe("commits check as a front-door command", () => {
           lint: "test ! -e lint-error || { head -c 200000 /dev/zero | tr '\\0' x; exit 1; }",
         },
       });
-      commit("add a lint error", { "lint-error": "" });
+      const failing = commit("add a lint error", { "lint-error": "" });
       const red = await checkCommits(root, [base.sha], {
         CHECK_COMMITS_SINCE: base.sha,
       });
       const refusal = resultOf(red.stdout);
       expect(red.exit).toBe(3);
       expect(refusal.message.length).toBeLessThanOrEqual(1_900);
+      const transcript = String(
+        Reflect.get(Object(refusal.data), "transcript"),
+      );
+      for (const kept of [refusal.message, transcript])
+        for (const line of [
+          `RED ${failing.short} add a lint error`,
+          "Failed: bun run lint",
+          `Rerun locally: CHECK_COMMITS_SINCE='${base.sha}'`,
+        ])
+          expect(kept).toContain(line);
       expect(refusal.message).toMatch(
         /\nRepair: change each red commit itself.*$/,
       );
@@ -92,19 +103,63 @@ describe("commits check as a front-door command", () => {
   );
 
   test(
-    "a base git cannot resolve is refused as a git failure with its repair",
+    "a base or head git cannot resolve is refused naming that revision, with a repair that corrects or fetches it",
     async () => {
-      const { root, base } = repositoryAt();
-      const failed = await checkCommits(root, ["no-such-revision"], {
+      const { root, base, commit } = repositoryAt();
+      commit("a green commit", { "a.txt": "a" });
+      for (const [args, named] of [
+        [["no-such-revision"], "base revision no-such-revision"],
+        [[base.sha, "no-such-head"], "head revision no-such-head"],
+      ] as const) {
+        const failed = await checkCommits(root, [...args], {
+          CHECK_COMMITS_SINCE: base.sha,
+        });
+        const refusal = resultOf(failed.stdout);
+        expect(failed.exit).toBe(3);
+        expect(refusal.causeCode).toBe("DOMAIN_COMMITS_REVISION_MISSING");
+        expect(refusal.message).toContain(named);
+        expect(refusal.message).toContain(
+          "Repair: correct the base or head revision the message names, or fetch it",
+        );
+      }
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a worktree git cannot add is refused as a git failure with its repair",
+    async () => {
+      const { root, base, commit } = repositoryAt();
+      commit("a green commit", { "a.txt": "a" });
+      const bin = folder("check-commits-bin-");
+      const stub = join(bin, "git");
+      writeFileSync(
+        stub,
+        `#!/bin/sh\nif [ "$1 $2" = "worktree add" ]; then echo 'fatal: stubbed' >&2; exit 128; fi\nexec '${Bun.which("git")}' "$@"\n`,
+        { mode: 0o755 },
+      );
+      const failed = await checkCommits(root, [base.sha], {
         CHECK_COMMITS_SINCE: base.sha,
+        PATH: `${bin}:${process.env.PATH ?? ""}`,
       });
       const refusal = resultOf(failed.stdout);
       expect(failed.exit).toBe(3);
       expect(refusal.causeCode).toBe("DOMAIN_COMMITS_GIT_FAILED");
       expect(refusal.message).toContain("Repair: fetch the base");
     },
-    processWatchdog(1),
+    processWatchdog(2),
   );
+
+  test("a stop signal is declared as it behaves: SIGHUP is a refusal, SIGINT and SIGTERM end the process with their exit codes", () => {
+    const help = Bun.spawnSync(
+      [process.execPath, "src/cli.ts", "commits", "check", "--help"],
+      { cwd: join(import.meta.dir, "../../..") },
+    ).stdout.toString();
+    expect(help).toContain("exit 130 and 143 and print no result");
+    expect(help).toContain(
+      "DOMAIN_COMMITS_STOPPED  The run received SIGHUP before",
+    );
+  });
 
   test(
     "a git location the caller exports does not point the range at another repository",

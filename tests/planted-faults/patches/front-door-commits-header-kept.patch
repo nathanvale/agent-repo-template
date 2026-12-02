@@ -1,0 +1,12 @@
+diff --git a/src/commits/command.ts b/src/commits/command.ts
+--- a/src/commits/command.ts
++++ b/src/commits/command.ts
+@@ -68,7 +68,7 @@
+   );
+   const share = Math.max(0, Math.floor((room - fixed) / Math.max(logs, 1)) - 1);
+   const text = parts
+-    .map((part) => (part.log ? `${bounded(part.text, share)}\n` : part.text))
++    .map((part) => part.text)
+     .join("");
+   return bounded(text, room);
+ }

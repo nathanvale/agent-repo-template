@@ -21,11 +21,19 @@ export const markers = {
   lint: "test ! -e lint-error",
 };
 
+function shellQuoted(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+export function commitsScript(entry: string): string {
+  return `bun ${shellQuoted(entry)} commits check`;
+}
+
 export function manifest(pin: string, scripts: Record<string, string>): string {
   return JSON.stringify({
     ...bunPin(pin),
     scripts: {
-      "check:commits": `bun ${join(repository, "src", "cli.ts")} commits check --root .`,
+      "check:commits": commitsScript(join(repository, "src", "cli.ts")),
       doctor: production.doctor,
       ...scripts,
     },
@@ -104,7 +112,15 @@ export function checkCommitsFixture() {
     }: { signalAt?: SignalAt; ownGroup?: boolean } = {},
   ) {
     const temporary = folder("check-commits-tmp-");
-    const entry = [process.execPath, "run", "check:commits", ...args, "--json"];
+    const entry = [
+      process.execPath,
+      "run",
+      "check:commits",
+      ...args,
+      "--root",
+      ".",
+      "--json",
+    ];
     const run = await spawnBounded(
       ownGroup
         ? ["perl", "-e", "setpgrp(0, 0); exec @ARGV or die", ...entry]

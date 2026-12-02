@@ -6,7 +6,13 @@ import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
 import { withStopSignals } from "../pin-move.ts";
-import { type Active, checkRange, type Run, type Verdict } from "./check.ts";
+import {
+  type Active,
+  checkRange,
+  type Run,
+  UnresolvedRevision,
+  type Verdict,
+} from "./check.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.commits.check";
@@ -18,9 +24,10 @@ const refusalFor = {
   none: "DOMAIN_COMMITS_NONE",
   usage: "DOMAIN_COMMITS_NONE",
   "git-failed": "DOMAIN_COMMITS_GIT_FAILED",
+  "revision-missing": "DOMAIN_COMMITS_REVISION_MISSING",
   stopped: "DOMAIN_COMMITS_STOPPED",
 } as const satisfies Record<
-  Exclude<Verdict, "green"> | "git-failed" | "stopped",
+  Exclude<Verdict, "green"> | "git-failed" | "revision-missing" | "stopped",
   keyof typeof repairFor
 >;
 
@@ -51,6 +58,21 @@ function bounded(text: string, room: number): string {
   return flat.length > room ? `...${flat.slice(flat.length - room + 3)}` : flat;
 }
 
+type Part = { readonly text: string; readonly log: boolean };
+
+function fitted(parts: readonly Part[], room: number): string {
+  const logs = parts.filter((part) => part.log).length;
+  const fixed = parts.reduce(
+    (total, part) => total + (part.log ? 0 : part.text.length),
+    0,
+  );
+  const share = Math.max(0, Math.floor((room - fixed) / Math.max(logs, 1)) - 1);
+  const text = parts
+    .map((part) => (part.log ? `${bounded(part.text, share)}\n` : part.text))
+    .join("");
+  return bounded(text, room);
+}
+
 const repairFor = {
   DOMAIN_COMMITS_RED:
     "change each red commit itself so the step the message names passes at that commit, then run commits check again.",
@@ -60,6 +82,8 @@ const repairFor = {
     "name a base that head is ahead of, then run commits check again.",
   DOMAIN_COMMITS_GIT_FAILED:
     "fetch the base with full history and resolve any git lock, then run commits check again.",
+  DOMAIN_COMMITS_REVISION_MISSING:
+    "correct the base or head revision the message names, or fetch it, then run commits check again.",
   DOMAIN_COMMITS_STOPPED: "run commits check again and let it finish.",
 } as const;
 
@@ -68,7 +92,7 @@ function refusalStation(
   trigger: string,
   observable: string,
 ) {
-  const repair = repairFor[causeCode];
+  const repair: string = repairFor[causeCode];
   return station(cliCauses, {
     ...readOnlyDefaults,
     commandIdentity: identity,
@@ -85,7 +109,7 @@ export function commitsCheckCommand() {
     identity,
     route: ["commits", "check"],
     summary:
-      "Check out each commit in base..head in its own worktree, run install, typecheck and lint there, and name every red commit with its failing step and a rerun line.",
+      "Check out each commit in base..head in its own worktree, run install, typecheck and lint there, and name every red commit with its failing step and a rerun line. SIGINT and SIGTERM stop the run with exit 130 and 143 and print no result.",
     input: {
       arguments: [baseArgument, headArgument],
       options: [rootOption],
@@ -128,20 +152,25 @@ export function commitsCheckCommand() {
         "A git command the check runs exited non-zero.",
       ),
       refusalStation(
+        "DOMAIN_COMMITS_REVISION_MISSING",
+        "The base or head revision does not resolve to a commit in the repository.",
+        "git rev-list for the named revision exited non-zero.",
+      ),
+      refusalStation(
         "DOMAIN_COMMITS_STOPPED",
-        "The run received SIGINT, SIGTERM or SIGHUP before every commit had a verdict.",
-        "A stop signal reached the process.",
+        "The run received SIGHUP before every commit had a verdict. SIGINT and SIGTERM end the process with exit 130 and 143 and no result.",
+        "SIGHUP reached the process.",
       ),
     ],
     run: async (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
       const active: Active = {};
-      const lines: string[] = [];
+      const parts: Part[] = [];
       const range = [
         input.base,
         ...(input.head === undefined ? [] : [input.head]),
       ];
-      let verdict: Verdict | "git-failed" | "stopped";
+      let verdict: Verdict | "git-failed" | "revision-missing" | "stopped";
       try {
         const run: Run = {
           root,
@@ -149,25 +178,30 @@ export function commitsCheckCommand() {
             process.env.CHECK_COMMITS_SINCE ||
             readRepository(root).checkCommitsSince,
           active,
-          write: (text) => lines.push(text),
+          write: (text) => parts.push({ text, log: false }),
+          writeLog: (text) => parts.push({ text, log: true }),
         };
         verdict = (await withStopSignals(active, () => checkRange(range, run)))
           .verdict;
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        lines.push(`${reason}\n`);
-        verdict = active.stoppedBy === undefined ? "git-failed" : "stopped";
+        parts.push({ text: `${reason}\n`, log: false });
+        verdict =
+          active.stoppedBy !== undefined
+            ? "stopped"
+            : error instanceof UnresolvedRevision
+              ? "revision-missing"
+              : "git-failed";
       }
-      const transcript = lines.join("");
       const data = {
         base: input.base,
-        transcript: transcript.slice(-transcriptLimit),
+        transcript: fitted(parts, transcriptLimit),
       };
       if (verdict === "green")
         return context.result(
           { commandIdentity: identity, causeCode: succeeded },
           {
-            message: bounded(transcript, messageLimit),
+            message: fitted(parts, messageLimit),
             data,
             effects: noChange,
           },
@@ -176,7 +210,7 @@ export function commitsCheckCommand() {
       return context.result(
         { commandIdentity: identity, causeCode: refusalFor[verdict] },
         {
-          message: `${bounded(transcript, messageLimit - repair.length)}${repair}`,
+          message: `${fitted(parts, messageLimit - repair.length)}${repair}`,
           data,
           effects: noChange,
         },

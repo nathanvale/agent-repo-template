@@ -4448,5 +4448,19 @@
     "testFile": "tests/template/dependency-advisory/doctor-advisory.test.ts",
     "title": "warns audit unavailable and stays ready",
     "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+  },
+  {
+    "id": "advisory-runner-keeps-partial-output",
+    "patch": "tests/planted-faults/patches/advisory-runner-keeps-partial-output.patch",
+    "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+    "title": "drops what a stopped bun had printed, so a half-printed answer is never read as a cause",
+    "source": "e5acbe0e fix(doctor): discard what a timed-out bun printed before reading the advisory output"
+  },
+  {
+    "id": "routes-urgent-patch-install",
+    "patch": "tests/planted-faults/patches/routes-urgent-patch-install.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^the check routes name why a package is installed, without --top, and the urgent patch$",
+    "source": "48ad3474 fix(deps): re-resolve in the urgent-patch route, qualify the wait, start the loopback registry only when it runs"
   }
 ]

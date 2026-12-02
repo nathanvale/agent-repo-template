@@ -25,9 +25,9 @@ const folder = ownedFolders();
 const captureStream = streamWrites();
 
 const RECORDED_HITS_FILES = [
-  "fallow-dead-code-recorded-hits.json",
-  "fallow-duplicates-recorded-hits.json",
-  "fallow-health-recorded-hits.json",
+  "recorded-hits/fallow-dead-code.json",
+  "recorded-hits/fallow-duplicates.json",
+  "recorded-hits/fallow-health.json",
 ] as const;
 
 test(
@@ -50,11 +50,11 @@ if [ "$1" = "run" ] && [ "$2" = "--bun" ] && [ "$3" = "changeset" ]; then
 fi
 echo "$*" >> __LEDGER__
 if [ "$1" = "run" ] && [ "$2" = "quality:fallow:record-hits" ]; then
-  sed 's/"deferred:no-semantic-queries"/"refreshed-config-hash"/' fallow-dead-code-recorded-hits.json > fallow-dead-code-recorded-hits.json.tmp && mv fallow-dead-code-recorded-hits.json.tmp fallow-dead-code-recorded-hits.json
+  sed 's/"deferred:no-semantic-queries"/"refreshed-config-hash"/' recorded-hits/fallow-dead-code.json > recorded-hits/fallow-dead-code.json.tmp && mv recorded-hits/fallow-dead-code.json.tmp recorded-hits/fallow-dead-code.json
   exit 0
 fi
 if [ "$1" = "run" ] && [ "$2" = "check" ]; then
-  if ! grep -q '"refreshed-config-hash"' fallow-dead-code-recorded-hits.json; then
+  if ! grep -q '"refreshed-config-hash"' recorded-hits/fallow-dead-code.json; then
     echo "analysis identity was not refreshed before check" >&2
     exit 1
   fi
@@ -98,13 +98,13 @@ exit 0
       "run check",
     ]);
     expect(
-      git(repo, "show", `${branch}:fallow-dead-code-recorded-hits.json`),
+      git(repo, "show", `${branch}:recorded-hits/fallow-dead-code.json`),
     ).toContain('"refreshed-config-hash"');
     expect(
-      git(repo, "show", `${branch}:fallow-duplicates-recorded-hits.json`),
+      git(repo, "show", `${branch}:recorded-hits/fallow-duplicates.json`),
     ).toContain('"kind": "dupes"');
     expect(
-      git(repo, "show", `${branch}:fallow-health-recorded-hits.json`),
+      git(repo, "show", `${branch}:recorded-hits/fallow-health.json`),
     ).toContain('"kind": "health"');
 
     const textRepo = await bootstrapGeneratedRepository(
@@ -190,7 +190,7 @@ test(
     );
     const customDeadCodeRecord = '{"custom":"owner-record"}\n';
     commitIn(existingRepo, "owner recorded hit", {
-      "fallow-dead-code-recorded-hits.json": customDeadCodeRecord,
+      "recorded-hits/fallow-dead-code.json": customDeadCodeRecord,
     });
     const existingTarget = commitTemplateLintChange(existingTemplate);
     const existingBranch = `template-upgrade/${existingBase.slice(0, 7)}-${existingTarget.slice(0, 7)}`;
@@ -234,7 +234,7 @@ exit 0
       ["install", "run check"],
     );
     expect(
-      `${git(existingRepo, "show", `${existingBranch}:fallow-dead-code-recorded-hits.json`)}\n`,
+      `${git(existingRepo, "show", `${existingBranch}:recorded-hits/fallow-dead-code.json`)}\n`,
     ).toBe(customDeadCodeRecord);
 
     const newFilesFixture = createRecordedHitsUpgradeFixture(folder);
@@ -395,10 +395,10 @@ if [ "$1" = "run" ] && [ "$2" = "--bun" ] && [ "$3" = "changeset" ]; then
 fi
 echo "$*" >> __LEDGER__
 if [ "$1" = "run" ] && [ "$2" = "quality:fallow:record-hits" ]; then
-  if grep -q '"pass1"' fallow-dead-code-recorded-hits.json 2>/dev/null; then
-    sed 's/"pass1"/"pass2"/' fallow-dead-code-recorded-hits.json > fallow-dead-code-recorded-hits.json.tmp && mv fallow-dead-code-recorded-hits.json.tmp fallow-dead-code-recorded-hits.json
+  if grep -q '"pass1"' recorded-hits/fallow-dead-code.json 2>/dev/null; then
+    sed 's/"pass1"/"pass2"/' recorded-hits/fallow-dead-code.json > recorded-hits/fallow-dead-code.json.tmp && mv recorded-hits/fallow-dead-code.json.tmp recorded-hits/fallow-dead-code.json
   else
-    sed 's/"deferred:no-semantic-queries"/"pass1"/' fallow-dead-code-recorded-hits.json > fallow-dead-code-recorded-hits.json.tmp && mv fallow-dead-code-recorded-hits.json.tmp fallow-dead-code-recorded-hits.json
+    sed 's/"deferred:no-semantic-queries"/"pass1"/' recorded-hits/fallow-dead-code.json > recorded-hits/fallow-dead-code.json.tmp && mv recorded-hits/fallow-dead-code.json.tmp recorded-hits/fallow-dead-code.json
   fi
   exit 0
 fi
@@ -449,7 +449,7 @@ exit 0
     });
     expect(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ).toContain('"pass1"');
@@ -491,7 +491,7 @@ exit 0
       "run quality:fallow:record-hits",
     ]);
     expect(
-      git(repo, "show", `${branch}:fallow-dead-code-recorded-hits.json`),
+      git(repo, "show", `${branch}:recorded-hits/fallow-dead-code.json`),
     ).toContain('"pass2"');
   },
   processWatchdog(4),
@@ -537,10 +537,10 @@ test(
       `#!/bin/sh
 echo "$*" >> __LEDGER__
 if [ "$1" = "run" ] && [ "$2" = "quality:fallow:record-hits" ]; then
-  if grep -q '"pass1"' fallow-dead-code-recorded-hits.json 2>/dev/null; then
-    sed 's/"pass1"/"pass2"/' fallow-dead-code-recorded-hits.json > fallow-dead-code-recorded-hits.json.tmp && mv fallow-dead-code-recorded-hits.json.tmp fallow-dead-code-recorded-hits.json
+  if grep -q '"pass1"' recorded-hits/fallow-dead-code.json 2>/dev/null; then
+    sed 's/"pass1"/"pass2"/' recorded-hits/fallow-dead-code.json > recorded-hits/fallow-dead-code.json.tmp && mv recorded-hits/fallow-dead-code.json.tmp recorded-hits/fallow-dead-code.json
   else
-    sed 's/"deferred:no-semantic-queries"/"pass1"/' fallow-dead-code-recorded-hits.json > fallow-dead-code-recorded-hits.json.tmp && mv fallow-dead-code-recorded-hits.json.tmp fallow-dead-code-recorded-hits.json
+    sed 's/"deferred:no-semantic-queries"/"pass1"/' recorded-hits/fallow-dead-code.json > recorded-hits/fallow-dead-code.json.tmp && mv recorded-hits/fallow-dead-code.json.tmp recorded-hits/fallow-dead-code.json
   fi
   exit 0
 fi
@@ -576,7 +576,7 @@ exit 0
     });
     expect(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ).toContain('"pass1"');
@@ -588,7 +588,7 @@ exit 0
     ]);
     expect(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ).toContain('"pass1"');

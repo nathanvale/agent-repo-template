@@ -137,7 +137,7 @@ async function pushAudit(
 
 function recordedHealthKeys(repo: string, branch: string): string[] {
   const hits = JSON.parse(
-    git(repo, "show", `${branch}:fallow-health-recorded-hits.json`),
+    git(repo, "show", `${branch}:recorded-hits/fallow-health.json`),
   ) as { readonly identity_finding_counts: Record<string, unknown> };
   return Object.keys(hits.identity_finding_counts);
 }
@@ -222,7 +222,7 @@ test(
       failedStep: "bun run check",
     });
     expect(
-      readFileSync(join(worktree, "fallow-health-recorded-hits.json"), "utf8"),
+      readFileSync(join(worktree, "recorded-hits/fallow-health.json"), "utf8"),
     ).not.toContain("catalogRank");
 
     writeFileSync(commandsPath, movedCommands);

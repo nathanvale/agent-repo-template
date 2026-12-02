@@ -1,0 +1,192 @@
+import { describe, expect, test } from "bun:test";
+import { symlinkSync } from "node:fs";
+import { join } from "node:path";
+import {
+  type Finished,
+  type GatePlan,
+  planGate,
+  runFallowGate,
+} from "../../../scripts/check-fallow-gate.ts";
+import { ownedFolders, write } from "../../support/fixture-files.ts";
+import {
+  commitIn,
+  git,
+  gitResult,
+  initRepository,
+} from "../../support/git-fixture.ts";
+
+const repository = join(import.meta.dir, "../../..");
+const folder = ownedFolders();
+const cleanTest = `import { expect, test } from "bun:test";
+import { one } from "./index.ts";
+test("one", () => {
+  expect(one).toBe(1);
+});
+test("two", () => {
+  expect(one + 1).toBe(2);
+});
+`;
+const skip = ["test", "skip"].join(".");
+const skippedTest = cleanTest.replace('test("two"', `${skip}("two"`);
+const suppressed =
+  "// fallow-ignore-next-line unused-export\nexport const extra = 2;\n";
+
+function fixture(withRemote = true): string {
+  const root = folder("fallow-gate-");
+  initRepository(root);
+  symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
+  commitIn(root, "base", {
+    ".gitignore": "node_modules\n.fallow/\n",
+    "package.json": `${JSON.stringify({ name: "fixture", private: true, type: "module", main: "src/index.ts" })}\n`,
+    ".fallowrc.json": `${JSON.stringify({ rules: { "weakened-tests": "error", "added-suppression": "error" }, audit: { gate: "all" } })}\n`,
+    "src/index.ts": "export const one = 1;\n",
+    "src/index.test.ts": cleanTest,
+  });
+  if (withRemote) git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+  return root;
+}
+
+function run(
+  root: string,
+  args: string[] = [],
+): { done: Finished; said: string[] } {
+  const said: string[] = [];
+  const done = runFallowGate(args, root, (line) => said.push(line));
+  return { done, said };
+}
+
+function worktrees(root: string): number {
+  return git(root, "worktree", "list").split("\n").length;
+}
+
+describe("the Fallow gate against the merge base", () => {
+  test("a usage mistake exits 2 and names the usage", () => {
+    const { done } = run(fixture(), ["--base"]);
+    expect(done.code).toBe(2);
+    expect(done.stderr).toContain(
+      "Usage: bun run quality:fallow:gate [--staged]",
+    );
+  });
+
+  test("a clean branch passes", () => {
+    expect(run(fixture()).done.code).toBe(0);
+  });
+
+  test("a weakened test fails", () => {
+    const root = fixture();
+    commitIn(root, "skip a test", { "src/index.test.ts": skippedTest });
+    const { done } = run(root);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("weakened-tests");
+  });
+
+  test("an added suppression fails", () => {
+    const root = fixture();
+    commitIn(root, "suppress a finding", {
+      "src/index.ts": `export const one = 1;\n${suppressed}`,
+    });
+    const { done } = run(root);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("added-suppression");
+  });
+
+  test("a branch whose upstream already holds the finding still reports it", () => {
+    const root = fixture();
+    git(root, "switch", "--quiet", "-c", "feature");
+    commitIn(root, "skip a test", { "src/index.test.ts": skippedTest });
+    git(root, "update-ref", "refs/remotes/origin/feature", "HEAD");
+    git(root, "config", "branch.feature.remote", "origin");
+    git(root, "config", "branch.feature.merge", "refs/heads/feature");
+    commitIn(root, "unrelated change", { "notes.txt": "a note\n" });
+    const { done } = run(root);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("weakened-tests");
+  });
+
+  test("with no origin/main it compares with HEAD, says so once, and passes", () => {
+    const root = fixture(false);
+    const { done, said } = run(root);
+    expect(done.code).toBe(0);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("origin/main is missing");
+    expect(said[0]).toContain("compares with HEAD only");
+  });
+
+  test("with no origin/main it still reports a weakened test in the working tree", () => {
+    const root = fixture(false);
+    write(root, "src/index.test.ts", skippedTest);
+    expect(run(root).done.code).toBe(1);
+  });
+
+  test("a history that shares nothing with origin/main exits 2 with a repair", () => {
+    const root = fixture();
+    git(root, "switch", "--quiet", "--orphan", "unrelated");
+    commitIn(root, "unrelated root", { "other.txt": "other\n" });
+    const { done } = run(root);
+    expect(done.code).toBe(2);
+    expect(done.stderr).toContain("shares no history");
+    expect(done.stderr).toContain("Repair:");
+  });
+
+  test("a missing Fallow binary exits 2 and names the install", () => {
+    const bare = folder("fallow-gate-bare-");
+    initRepository(bare);
+    commitIn(bare, "base", { "package.json": "{}\n" });
+    git(bare, "update-ref", "refs/remotes/origin/main", "HEAD");
+    const { done } = run(bare);
+    expect(done.code).toBe(2);
+    expect(done.stderr).toContain("bun install --frozen-lockfile");
+  });
+});
+
+describe("the Fallow gate on the staged tree", () => {
+  test("a staged weakened test fails and leaves no temporary worktree", () => {
+    const root = fixture();
+    write(root, "src/index.test.ts", skippedTest);
+    git(root, "add", "--", "src/index.test.ts");
+    const { done } = run(root, ["--staged"]);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("weakened-tests");
+    expect(worktrees(root)).toBe(1);
+  });
+
+  test("an unstaged weakened test is not read", () => {
+    const root = fixture();
+    write(root, "src/index.test.ts", skippedTest);
+    expect(run(root, ["--staged"]).done.code).toBe(0);
+  });
+
+  test("a merge of origin/main is not blamed for main's own lines", () => {
+    const root = fixture();
+    git(root, "switch", "--quiet", "-c", "feature");
+    commitIn(root, "feature change", { "notes.txt": "a note\n" });
+    git(root, "switch", "--quiet", "main");
+    commitIn(root, "main skips a test", { "src/index.test.ts": skippedTest });
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+    git(root, "switch", "--quiet", "feature");
+    git(root, "merge", "--quiet", "--no-commit", "--no-ff", "main");
+    expect(
+      gitResult(root, "rev-parse", "--verify", "MERGE_HEAD").exitCode,
+    ).toBe(0);
+    expect(run(root, ["--staged"]).done.code).toBe(0);
+  });
+
+  test("with no origin/main it audits the staged changes against HEAD and says so", () => {
+    const root = fixture(false);
+    write(root, "src/index.test.ts", skippedTest);
+    git(root, "add", "--", "src/index.test.ts");
+    const { done, said } = run(root, ["--staged"]);
+    expect(done.code).toBe(1);
+    expect(said).toHaveLength(1);
+  });
+});
+
+describe("planning the base", () => {
+  test("names the merge base with origin/main and no notice", () => {
+    const root = fixture();
+    const base = git(root, "rev-parse", "HEAD");
+    commitIn(root, "later", { "notes.txt": "a note\n" });
+    const plan: GatePlan = planGate(root, "HEAD");
+    expect(plan).toEqual({ base, notice: null });
+  });
+});

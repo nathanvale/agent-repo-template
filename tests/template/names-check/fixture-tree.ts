@@ -32,7 +32,7 @@ _Avoid_: known hit, allowlist
 
 _Qualify_: host, proof
 `;
-export const fileSizeRecordedHitsPath = "scripts/file-size-recorded-hits.json";
+export const fileSizeRecordedHitsPath = "recorded-hits/file-size.json";
 export const fileSizeHits = {
   standing: "tests/planted-faults/fault-records.json",
   glossary: "tests/template/glossary/glossary.test.ts",

@@ -20,9 +20,9 @@ const SHIPPED_WORKFLOW_PATH = join(
 );
 const SHIPPED_SETTINGS_DIR = join(ROOT, "generated-repository/settings");
 const RECORDED_HITS_FILES = [
-  "fallow-dead-code-recorded-hits.json",
-  "fallow-duplicates-recorded-hits.json",
-  "fallow-health-recorded-hits.json",
+  "recorded-hits/fallow-dead-code.json",
+  "recorded-hits/fallow-duplicates.json",
+  "recorded-hits/fallow-health.json",
 ] as const;
 
 type PlainObject = Record<string, unknown>;
@@ -243,7 +243,7 @@ test(
     const result = await runHostedGrowthStep(repo, baseSha);
     expect(result.exit).toBe(1);
     expect(result.stderr).toContain("Baseline growth gate failed");
-    expect(result.stderr).toContain("fallow-health-recorded-hits.json");
+    expect(result.stderr).toContain("recorded-hits/fallow-health.json");
     expect(result.stderr).toContain("src/commands.ts");
     expect(result.stderr).toContain("complexity_moderate");
   },

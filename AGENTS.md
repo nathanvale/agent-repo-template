@@ -42,6 +42,10 @@
 - Where the packages and their tasks are: `bunx turbo ls --output=json`.
 - Run only what my change affects: `bunx turbo run build test --affected`.
 - Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.
+- Did my change add code problems, weaken a test or add a suppression? `bunx fallow audit --format json --quiet --explain` (changed files only; `bun run check` runs the same audit against the merge base with `origin/main`, and the commit hook runs it on the staged tree).
+- Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.
+- Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".
+- Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.
 
 <!-- END:agent-repo-template-check-routes -->
 

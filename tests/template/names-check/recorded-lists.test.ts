@@ -91,7 +91,7 @@ const plants = new Map<string, Plant>([
     },
   ],
   [
-    "scripts/file-size-recorded-hits.json",
+    "recorded-hits/file-size.json",
     {
       landed: {
         "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
@@ -133,7 +133,7 @@ const plants = new Map<string, Plant>([
     },
   ],
   [
-    "fallow-health-recorded-hits.json",
+    "recorded-hits/fallow-health.json",
     {
       landed: health({}),
       grown: [
@@ -233,10 +233,10 @@ test("a recorded list in a form its reader does not know is refused, not read as
     ["eslint-suppressions.json", {}, []],
     ["eslint-suppressions.json", {}, { "tests/a.test.ts": ["not-an-object"] }],
     ["eslint-suppressions.json", {}, { "tests/a.test.ts": suppression(-1) }],
-    ["scripts/file-size-recorded-hits.json", {}, []],
-    ["fallow-health-recorded-hits.json", health({}), []],
-    ["fallow-health-recorded-hits.json", health({}), health({}, { more: [] })],
-    ["fallow-health-recorded-hits.json", health({}), { kind: "health" }],
+    ["recorded-hits/file-size.json", {}, []],
+    ["recorded-hits/fallow-health.json", health({}), []],
+    ["recorded-hits/fallow-health.json", health({}), health({}, { more: [] })],
+    ["recorded-hits/fallow-health.json", health({}), { kind: "health" }],
     ["names-plain-words.json", { words: [] }, { words: [{ word: "a", x: 1 }] }],
   ];
   for (const [file, landed, current] of malformed)
@@ -272,9 +272,9 @@ const fallowRuns = new Map<string, readonly string[]>([
     `${generatedSettings}package.json`,
     [
       "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline fallow-dead-code-recorded-hits.json --dupes-baseline fallow-duplicates-recorded-hits.json --health-baseline fallow-health-recorded-hits.json",
+      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       "bun run check:static && turbo run build test --output-logs=errors-only",
-      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline fallow-dead-code-recorded-hits.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline fallow-duplicates-recorded-hits.json && node_modules/.bin/fallow health --report-only --format json --quiet --baseline-mode identity --save-baseline fallow-health-recorded-hits.json && biome format --write fallow-dead-code-recorded-hits.json fallow-duplicates-recorded-hits.json fallow-health-recorded-hits.json",
+      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits/fallow-dead-code.json recorded-hits/fallow-duplicates.json recorded-hits/fallow-health.json",
       "bun run check && bun run check:branch",
       '( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "${BASE:-origin/main}" && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}" && bun run check:names --against "${BASE:-origin/main}"',
     ],
@@ -306,7 +306,7 @@ const generatedGuarded = new Set([
   "generated-repository/settings/names-plain-words.json",
   "generated-repository/application/tests/template/names-check/recorded-hits.json",
   "generated-repository/application/tests/template/names-check/recorded-unused-terms.json",
-  "generated-repository/scripts/file-size-recorded-hits.json",
+  "generated-repository/settings/recorded-hits/file-size.json",
   ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
     .split(" ")
     .filter((word) => word.endsWith(".json"))

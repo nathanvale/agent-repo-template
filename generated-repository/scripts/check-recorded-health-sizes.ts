@@ -29,12 +29,13 @@ type HealthData = {
   readonly renames: ReadonlyMap<string, string>;
 };
 
-const HEALTH_FILE = "fallow-health-recorded-hits.json";
+const HEALTH_FILE = "recorded-hits/fallow-health.json";
 const ESLINT_FILE = "eslint-suppressions.json";
 const HEALTH_KEYS =
-  "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved".split(
+  "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved file_lines_categories".split(
     " ",
   );
+const UNREAD_HEALTH_KEYS = new Set(["approved", "file_lines_categories"]);
 const KNOWN_FLAGS = new Set(["--base", "--head", "--root", "--fallow"]);
 
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -128,7 +129,10 @@ function parseCountTable(value: unknown, where: string, shape: string) {
 
 function parseHealthHits(text: string, rev: string): CountTable {
   const where = `${HEALTH_FILE} at ${rev}`;
-  const shape = `{ ${HEALTH_KEYS.join(", ")}? } as fallow health --baseline-mode identity --save-baseline writes it`;
+  const keyList = HEALTH_KEYS.map((key) =>
+    UNREAD_HEALTH_KEYS.has(key) ? `${key}?` : key,
+  ).join(", ");
+  const shape = `{ ${keyList} } as fallow health --baseline-mode identity --save-baseline writes it`;
   const own = asOwnMap(parseJson(text, where), where, shape, HEALTH_KEYS);
   if (own.get("kind") !== "health") return refuseShape(where, shape);
   const counts = own.get("finding_counts");

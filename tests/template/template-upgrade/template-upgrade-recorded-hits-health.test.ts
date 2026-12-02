@@ -36,7 +36,7 @@ const ADVISORY_TARGET_KEYS = [
 ];
 
 test(
-  "drops advisory target_keys additions in fallow-health-recorded-hits.json, keeps the file byte-identical to the base, and applies when bun run check passes without them",
+  "drops advisory target_keys additions in recorded-hits/fallow-health.json, keeps the file byte-identical to the base, and applies when bun run check passes without them",
   async () => {
     const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
     const repo = await bootstrapGeneratedRepository(

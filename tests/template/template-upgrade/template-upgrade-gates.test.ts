@@ -209,7 +209,7 @@ test(
 
     const deadCodeHits = JSON.parse(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ) as { readonly boundary_violations?: readonly string[] };

@@ -37,9 +37,10 @@
     "gate": "all",
     "css": false,
     "cssDeep": false,
-    "deadCodeBaseline": "fallow-dead-code-recorded-hits.json",
-    "dupesBaseline": "fallow-duplicates-recorded-hits.json",
-    "healthBaseline": "fallow-health-recorded-hits.json"
+    "deadCodeBaseline": "recorded-hits/fallow-dead-code.json",
+    "dupesBaseline": "recorded-hits/fallow-duplicates.json",
+    "healthBaseline": "recorded-hits/fallow-health.json",
+    "cacheMaxAgeDays": 7
   },
   "health": {
     "maxFileLines": 500
@@ -102,9 +103,8 @@
     "complexity-cognitive": "error",
     "complexity-crap": "off",
     "complexity-file-lines": "error",
-    "package-cycle": "off",
-    "weakened-tests": "off",
-    "added-suppression": "off",
+    "weakened-tests": "error",
+    "added-suppression": "error",
     "test-only-branch": "off",
     "diverged-clone-sibling": "off",
     "added-dependency": "off"

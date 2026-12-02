@@ -233,6 +233,7 @@ const GROWTH_BASE =
   "${{ github.event.pull_request.base.sha || github.event.before }}";
 const GROWTH_EVENT_NAME = "${{ github.event_name }}";
 const STATIC_CHECKS = "bun run check:static";
+const ADVISORY_AUDIT = "bun audit --audit-level=high";
 const TURBO_TASKS =
   'bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only';
 const CACHE_RESTORE = "actions/cache/restore";
@@ -360,6 +361,7 @@ function jobProblems(
     { ...noFields, uses: SETUP_BUN_ACTION },
     { ...noFields, uses: CACHE_RESTORE },
     { ...noFields, run: "bun install --frozen-lockfile" },
+    { ...noFields, run: ADVISORY_AUDIT },
     { ...noFields, run: STATIC_CHECKS },
     { ...noFields, run: TURBO_TASKS },
     {
@@ -372,7 +374,7 @@ function jobProblems(
   ];
   if (!Bun.deepEquals(validSteps.map(stepSummary), expectedSummary))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

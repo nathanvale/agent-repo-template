@@ -73,6 +73,7 @@ jobs:
           restore-keys: |
             hosted-\${{ runner.os }}-\${{ hashFiles('bun.lock') }}-
       - run: bun install --frozen-lockfile
+      - run: bun audit --audit-level=high
       - name: Repository-wide checks
         run: bun run check:static
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
@@ -102,7 +103,7 @@ jobs:
 `;
 
 const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");

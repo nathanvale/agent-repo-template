@@ -283,7 +283,7 @@ describe("the Bun runner", () => {
 
   test("stops a bun that outlives its limit and reports it as stopped, not as an exit code", async () => {
     const root = folder("advisory-runner-");
-    const slow = writeExecutable(root, "slow-bun", "sleep 30");
+    const slow = writeExecutable(root, "slow-bun", "sleep 3");
     const started = performance.now();
     const ran = await runBun(root, {
       executable: slow,

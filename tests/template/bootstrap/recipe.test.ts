@@ -242,6 +242,7 @@ describe("the recipe", () => {
         "scripts/check-file-size.ts",
         "scripts/glossary.ts",
         "scripts/glossary-map.ts",
+        "scripts/repository-glossary.ts",
         "scripts/glossary-additions.ts",
         "scripts/glossary-ownership.ts",
         "scripts/name-words.ts",

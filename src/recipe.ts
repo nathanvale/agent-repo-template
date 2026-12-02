@@ -44,6 +44,7 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "check-file-size.ts",
   "glossary.ts",
   "glossary-map.ts",
+  "repository-glossary.ts",
   "glossary-additions.ts",
   "glossary-ownership.ts",
   "name-words.ts",

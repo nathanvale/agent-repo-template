@@ -22,12 +22,6 @@
       "ticket": "MAG-114"
     },
     {
-      "term": "Layout rule",
-      "reason": "Shared tool word owned by the template for the kernel's planned layout rules unit; layout rules are not implemented in the template yet.",
-      "ticket": "MAG-114",
-      "approved": "Nathan decision, 22 November 2026 12:33"
-    },
-    {
       "term": "Tool package",
       "reason": "Defined for the Toolkit split; no tracked file names a Tool package until the Toolkit spec builds one.",
       "ticket": "Toolkit spec (not yet written)",

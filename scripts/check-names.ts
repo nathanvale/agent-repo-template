@@ -3,13 +3,15 @@ import { dirname, join, relative, resolve } from "node:path";
 import {
   namesOnPaths,
   newNameProblems,
-  readGlossary,
   readRecordedHits,
   recordedHitsFile,
   stagedNewPaths,
   stagedText,
 } from "./glossary.ts";
-import { repositoryGlossaryText } from "./glossary-map.ts";
+import {
+  readRepositoryGlossary,
+  readStagedGlossary,
+} from "./repository-glossary.ts";
 import { keptMoveTargets } from "./name-moves.ts";
 import {
   againstNameWordProblems,
@@ -17,7 +19,11 @@ import {
   stagedNameWordProblems,
 } from "./name-words.ts";
 import { holdsTestFile, readRepository, testFilePlaces } from "./repository.ts";
-import { publicNameProblems, repositoryNamePaths } from "./public-surface.ts";
+import {
+  publicNameProblems,
+  repositoryNamePaths,
+  workspacePackageProblems,
+} from "./public-surface.ts";
 
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
@@ -45,7 +51,7 @@ function problemsGiven(
 ): string[] {
   return newNameProblems(
     repositoryNamePaths(root, staged, names),
-    readGlossary(repositoryGlossaryText(root, textOf)),
+    staged ? readStagedGlossary(root) : readRepositoryGlossary(root),
     readRecordedHits(textOf(recordedHitsFile)),
   );
 }
@@ -79,6 +85,7 @@ async function problemsIn(
       names,
     ),
     ...placementProblems(tree, names),
+    ...workspacePackageProblems(tree, false),
     ...(await publicNameProblems(
       tree,
       false,
@@ -97,6 +104,7 @@ async function stagedProblems(root: string): Promise<string[]> {
   return [
     ...problemsGiven(root, (path) => stagedText(root, path), names, true),
     ...placementProblems(root, names),
+    ...workspacePackageProblems(root, true),
     ...(await publicNameProblems(root, true)),
     ...(await stagedNameWordProblems(root)),
   ];
@@ -255,6 +263,7 @@ async function problemsFor(
           ? readFileSync(join(environment.root, path), "utf8")
           : undefined,
       ),
+      ...workspacePackageProblems(environment.root, false),
       ...(await publicNameProblems(environment.root, false, undefined, true)),
       ...(await againstNameWordProblems(environment.root, revision)),
     ];

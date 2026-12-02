@@ -1,11 +1,7 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  declarationHits,
-  readGlossary,
-  recordedHitsFile,
-} from "../scripts/glossary.ts";
-import { repositoryGlossaryText } from "../scripts/glossary-map.ts";
+import { declarationHits, recordedHitsFile } from "../scripts/glossary.ts";
+import { readGlossaryFrom } from "../scripts/repository-glossary.ts";
 import {
   declarationMatchesWord,
   followReexports,
@@ -91,13 +87,12 @@ function predatingDeclarationHits(
     texts,
     surface,
   );
-  const glossaryText = repositoryGlossaryText(request.worktree, (path) => {
-    const bytes = readWorktreeFileBytes(join(request.worktree, path));
-    return bytes === undefined ? undefined : UTF8_STRICT.decode(bytes);
-  });
   const currentHits = declarationHits(
     currentDeclarations,
-    readGlossary(glossaryText),
+    readGlossaryFrom((path) => {
+      const bytes = readWorktreeFileBytes(join(request.worktree, path));
+      return bytes === undefined ? undefined : UTF8_STRICT.decode(bytes);
+    }),
   );
   if (currentHits.length === 0) return [];
 

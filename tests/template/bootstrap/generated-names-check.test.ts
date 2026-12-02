@@ -56,6 +56,7 @@ test(
       "check-file-size.ts",
       "glossary.ts",
       "glossary-map.ts",
+      "repository-glossary.ts",
       "glossary-additions.ts",
       "glossary-ownership.ts",
       "name-words.ts",

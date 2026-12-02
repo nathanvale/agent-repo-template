@@ -17,12 +17,15 @@ import {
   newNameProblems,
   type PublicDeclaration,
   type RecordedHit,
-  readGlossary,
   readRecordedHits,
   recordedHitsFile,
   stagedText,
 } from "./glossary.ts";
 import { repositoryGlossaryText } from "./glossary-map.ts";
+import {
+  readRepositoryGlossary,
+  readStagedGlossary,
+} from "./repository-glossary.ts";
 import { ownershipFile } from "./glossary-ownership.ts";
 import {
   keptByRenames,
@@ -438,7 +441,7 @@ function readWorkingNameWords(root: string):
   const words = readNameWords(glossaryText, plainText, ownershipText);
   return {
     words,
-    glossary: readGlossary(glossaryText),
+    glossary: readRepositoryGlossary(root),
     blocked: blockedBaseWords(words.avoidTerms, glossaryText),
     recorded: recordedText === undefined ? [] : readRecordedHits(recordedText),
   };
@@ -601,7 +604,7 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
     ? stagedText(root, ownershipFile)
     : undefined;
   const baseWords = readNameWords(glossaryText, plainText, ownershipText);
-  const glossary = readGlossary(glossaryText);
+  const glossary = readStagedGlossary(root);
   const blocked = blockedBaseWords(baseWords.avoidTerms, glossaryText);
   const { added, renames } = stagedChanges(root, parents);
   const { unkeptNew } = newPathItems(

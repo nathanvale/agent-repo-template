@@ -82,7 +82,12 @@ test("a refusal prints one JSON envelope with its cause, repair and next step", 
     "result",
   );
   const repairAction = String(Reflect.get(Object(result), "repairAction"));
-  expect(repairAction).toContain("Run git fetch");
+  expect(repairAction).toContain("Run git fetch for the base ref");
+  expect(
+    String(Reflect.get(Object(JSON.parse(refused.stdout)), "message")),
+  ).toContain(
+    "Repair: run git fetch for no-such-revision (unshallow a shallow clone)",
+  );
   expect(result).toMatchObject({
     causeCode: "DOMAIN_CHANGESETS_GIT_FAILED",
     next: { kind: "instruction" },

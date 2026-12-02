@@ -131,11 +131,11 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Fetch the base ref with full history, then run changesets gate again.",
+            text: "Run git fetch for the base ref (unshallow a shallow clone), then run changesets gate again.",
           },
         },
         repairAction:
-          "Run git fetch origin main (unshallow a shallow clone), then run changesets gate again.",
+          "Run git fetch for the base ref (unshallow a shallow clone), then run changesets gate again.",
         independentObservable: "A git command the gate runs exited non-zero.",
       }),
       station(cliCauses, {
@@ -173,7 +173,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
             causeCode: "DOMAIN_CHANGESETS_GIT_FAILED",
           },
           {
-            message: `${changes.detail}. Repair: fetch ${base} with full history, then run changesets gate again.`,
+            message: `${changes.detail}. Repair: run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`,
             data: null,
             effects: noChange,
           },

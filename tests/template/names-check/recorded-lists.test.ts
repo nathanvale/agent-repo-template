@@ -269,7 +269,11 @@ function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
 const templateGuarded = new Set(
   (fallowRuns.get("package.json")?.[2] ?? "")
     .split(" ")
-    .filter((word) => word.startsWith("recorded-hits/")),
+    .filter(
+      (word) =>
+        word.startsWith("recorded-hits/") &&
+        !word.endsWith("fallow-health.json"),
+    ),
 );
 
 const generatedGuarded = new Set([

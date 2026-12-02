@@ -1,0 +1,10 @@
+diff --git a/scripts/stop-hook.sh b/scripts/stop-hook.sh
+index b2a1f503..75f1a589 100755
+--- a/scripts/stop-hook.sh
++++ b/scripts/stop-hook.sh
+@@ -2,5 +2,4 @@
+ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 1
+ bun src/cli.ts stop-hook "$@"
+ code=$?
+-if [ "$code" -eq 3 ]; then exit 2; fi
+ exit "$code"

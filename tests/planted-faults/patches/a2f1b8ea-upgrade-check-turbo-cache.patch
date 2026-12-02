@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-worktree.ts b/src/template-upgrade-worktree.ts
+index eb8fa769..4a6dabe9 100644
+--- a/src/template-upgrade-worktree.ts
++++ b/src/template-upgrade-worktree.ts
+@@ -532,7 +532,6 @@ export function runWorktreeStep(options: {
+     cwd: worktree,
+     env: {
+       ...toolchainEnvironment(env),
+-      TURBO_CACHE_DIR: join(worktree, ".turbo", "cache"),
+     },
+     stdout: "pipe",
+     stderr: "pipe",

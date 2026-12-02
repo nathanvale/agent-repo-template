@@ -4272,5 +4272,12 @@
     "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
     "title": "that fails keeps a failing test's own lines when Turborepo prefixes",
     "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "a2f1b8ea-upgrade-check-turbo-cache",
+    "patch": "tests/planted-faults/patches/a2f1b8ea-upgrade-check-turbo-cache.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-gate.test.ts",
+    "title": "leaves no Turborepo cache folder",
+    "source": "a2f1b8ea fix(template-upgrade): keep Turborepo's cache out of the repository being upgraded"
   }
 ]

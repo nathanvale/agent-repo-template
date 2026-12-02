@@ -1,0 +1,53 @@
+import {
+  checkRoutesBlockName,
+  namingRoutesBlockName,
+} from "../scripts/check-standards-block.ts";
+import { endMarker, startBlockMarker } from "../scripts/marked-block.ts";
+
+export const turborepoBlockName = "turborepo-agent-rules";
+
+export const templateNamesCommand = "bun run test:area names-check";
+export const generatedNamesCommand = "bun run check:names";
+
+function blockOf(name: string, lines: readonly string[]): string {
+  return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
+}
+
+export function checkRoutesBlock(): string {
+  return blockOf(checkRoutesBlockName, [
+    "",
+    "## Check routes",
+    "",
+    "- The whole gate: `bun run check`. Types only: `bun check` (Bun's own type checker, agent-friendly output).",
+    "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
+    "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
+    "- Run only what my change affects: `bunx turbo run build test --affected`.",
+    "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
+    "",
+  ]);
+}
+
+export function namingRoutesBlock(namesCommand: string): string {
+  return blockOf(namingRoutesBlockName, [
+    "",
+    "## Naming routes",
+    "",
+    "- While designing, run `domain-modeling`: it finds the terms and records them in `GLOSSARY.md`.",
+    "- To structure or audit the glossary (one preferred term per concept, synonyms on _Avoid_), run `taxonomy-design`.",
+    `- Name files, folders and symbols with glossary terms; \`${namesCommand}\` enforces it.`,
+    "",
+  ]);
+}
+
+export function turborepoBlock(): string {
+  return blockOf(turborepoBlockName, [
+    "",
+    "# This is NOT the Turborepo you know",
+    "",
+    "Turborepo configuration, task behavior, and CLI commands can vary between installed versions and may differ from your training data. Resolve the `turbo` package from this file's directory or relevant workspace; in monorepos, it may not be visible from the repository root. For example, run `node -p \"require.resolve('turbo/package.json')\"` from a workspace that depends on `turbo`.",
+    "",
+    "Read `docs/README.md` inside that installed package first, then read the relevant pages from its `docs/` directory before changing Turborepo configuration or commands. Heed deprecation notices. These bundled docs match the installed package version and are available without network access.",
+    "",
+    'This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": true` in the root `turbo.json` or `turbo.jsonc` to opt in; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.',
+  ]);
+}

@@ -4358,6 +4358,230 @@
     "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
   },
   {
+    "id": "front-door-gate-untracked",
+    "patch": "tests/planted-faults/patches/front-door-gate-untracked.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a changed changesets README is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "refuses unnoted gated edits, rename-out, dot-files, non-ASCII, index-only masked edits, and working-tree masked reverts, while admitting non-gated edits and added changesets$",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-git-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-git-repair.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "a refusal prints one JSON envelope with its cause, repair and next step",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-env-scrub",
+    "patch": "tests/planted-faults/patches/front-door-gate-env-scrub.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a git location the caller exports does not point the gate at another repository",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-truncated",
+    "patch": "tests/planted-faults/patches/front-door-gate-truncated.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a path list git cut short at the output limit is refused, never passed",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-truncated-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-truncated-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a path list git cut short at the output limit is refused, never passed",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-missing-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-missing-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a missing git names its Repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-env-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-env-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a missing env names env in its Repair, not git",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-stop-grace",
+    "patch": "tests/planted-faults/patches/front-door-commits-stop-grace.patch",
+    "testFile": "tests/template/check-commits/check-commits-worktrees.test.ts",
+    "title": "SIGTERM stops a step that ignores SIGTERM",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-repair",
+    "patch": "tests/planted-faults/patches/front-door-commits-repair.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a green range succeeds",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-none-cause",
+    "patch": "tests/planted-faults/patches/front-door-commits-none-cause.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a range with no commit is refused",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-message-limit",
+    "patch": "tests/planted-faults/patches/front-door-commits-message-limit.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a red commit with a huge log",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-transcript-limit",
+    "patch": "tests/planted-faults/patches/front-door-commits-transcript-limit.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a red commit with a huge log",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-path-strip",
+    "patch": "tests/planted-faults/patches/front-door-tasks-path-strip.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a PATH-hashing task replays from cache",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-failed-names",
+    "patch": "tests/planted-faults/patches/front-door-tasks-failed-names.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failing task is refused, and the plain refusal names the task",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-quiet-flags",
+    "patch": "tests/planted-faults/patches/front-door-tasks-quiet-flags.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failing run keeps the output of tasks that passed out of the refusal",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-message-limit",
+    "patch": "tests/planted-faults/patches/front-door-tasks-message-limit.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failure with a long log keeps the message under 1,900 characters",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-output-bound",
+    "patch": "tests/planted-faults/patches/front-door-tasks-output-bound.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failing task whose log passes 16 MB",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-output-bound-request",
+    "patch": "tests/planted-faults/patches/front-door-tasks-output-bound-request.patch",
+    "testFile": "tests/template/tasks/turbo-run.test.ts",
+    "title": "turbo runs for at most 30 minutes and 16 MB",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-time-bound",
+    "patch": "tests/planted-faults/patches/front-door-tasks-time-bound.patch",
+    "testFile": "tests/template/tasks/turbo-run.test.ts",
+    "title": "turbo runs for at most 30 minutes and 16 MB",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-install-repair",
+    "patch": "tests/planted-faults/patches/front-door-tasks-install-repair.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a missing turbo binary is refused with an install repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-exit",
+    "patch": "tests/planted-faults/patches/front-door-glue-exit.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a planted process.exit.* in scripts/ fails lint",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-length",
+    "patch": "tests/planted-faults/patches/front-door-glue-length.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "glue longer than 20 lines fails",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-throw",
+    "patch": "tests/planted-faults/patches/front-door-glue-throw.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "each fail lint",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-logic",
+    "patch": "tests/planted-faults/patches/front-door-glue-logic.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "each fail lint",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-recorded",
+    "patch": "tests/planted-faults/patches/front-door-glue-recorded.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a recorded script is not judged",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-pointer-commit",
+    "patch": "tests/planted-faults/patches/front-door-pointer-commit.patch",
+    "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+    "title": "each pointer skill names the commit package.json pins",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-pointer-full-skill",
+    "patch": "tests/planted-faults/patches/front-door-pointer-full-skill.patch",
+    "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+    "title": "the installed kernel holds the full skill",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-agents-sweep",
+    "patch": "tests/planted-faults/patches/front-door-agents-sweep.patch",
+    "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+    "title": "AGENTS.md sends agents to each pointer skill",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-ignored-names",
+    "patch": "tests/planted-faults/patches/front-door-gate-ignored-names.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a file the changesets reader ignores is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-unreadable-counted",
+    "patch": "tests/planted-faults/patches/front-door-gate-unreadable-counted.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a file the changesets reader ignores is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-unreadable-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-unreadable-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a file the changesets reader ignores is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
     "id": "release-age-bunfig-template",
     "patch": "tests/planted-faults/patches/release-age-bunfig-template.patch",
     "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
@@ -4462,5 +4686,152 @@
     "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
     "title": "^the check routes name why a package is installed, without --top, and the urgent patch$",
     "source": "48ad3474 fix(deps): re-resolve in the urgent-patch route, qualify the wait, start the loopback registry only when it runs"
+  },
+  {
+    "id": "front-door-commits-env-scrub",
+    "patch": "tests/planted-faults/patches/front-door-commits-env-scrub.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a git location the caller exports does not point the range at another repository",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-logical",
+    "patch": "tests/planted-faults/patches/front-door-glue-logical.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a short-circuit branch in scripts/ fails lint as logic",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-computed-exit",
+    "patch": "tests/planted-faults/patches/front-door-glue-computed-exit.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a computed string exit property in scripts/ fails lint like the dot form",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-pre",
+    "patch": "tests/planted-faults/patches/front-door-gate-pre.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a changeset under .changeset/pre counts, and one restored to its base content in the working tree does not",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-working-tree",
+    "patch": "tests/planted-faults/patches/front-door-gate-working-tree.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a changeset under .changeset/pre counts, and one restored to its base content in the working tree does not",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-no-gated-read",
+    "patch": "tests/planted-faults/patches/front-door-gate-no-gated-read.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a malformed changeset on a branch with no gated edit does not block it",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-unreadable-name",
+    "patch": "tests/planted-faults/patches/front-door-gate-unreadable-name.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "the refusal names the malformed file, not a README the reader skips",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-scratch",
+    "patch": "tests/planted-faults/patches/front-door-gate-scratch.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a scratch folder that cannot be made is refused with its own Repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-not-repository",
+    "patch": "tests/planted-faults/patches/front-door-gate-not-repository.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a root that is not a repository is told to pass a checkout, not to fetch",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-rerun-root",
+    "patch": "tests/planted-faults/patches/front-door-commits-rerun-root.patch",
+    "testFile": "tests/template/check-commits/check-commits-main-in-process.test.ts",
+    "title": "a red commit is named with its failed step, its repair and its rerun",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-revision",
+    "patch": "tests/planted-faults/patches/front-door-commits-revision.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a base or head git cannot resolve is refused naming that revision",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-stop-contract",
+    "patch": "tests/planted-faults/patches/front-door-commits-stop-contract.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a stop signal is declared as it behaves",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-header-kept",
+    "patch": "tests/planted-faults/patches/front-door-commits-header-kept.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a red commit with a huge log keeps the message under 1,900 characters",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-fixture-quote",
+    "patch": "tests/planted-faults/patches/front-door-commits-fixture-quote.patch",
+    "testFile": "tests/template/test-helpers/check-commits-fixture.test.ts",
+    "title": "the commits script passes an entrypoint with a space or an apostrophe as one argument",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-missing-bound",
+    "patch": "tests/planted-faults/patches/front-door-tasks-missing-bound.patch",
+    "testFile": "tests/template/tasks/turbo-rules.test.ts",
+    "title": "a missing-program message stays under 1,900 characters",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-env-repair",
+    "patch": "tests/planted-faults/patches/front-door-tasks-env-repair.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a missing env program is refused with a host-program repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-diagnostic-repair",
+    "patch": "tests/planted-faults/patches/front-door-tasks-diagnostic-repair.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a run that wrote no summary says why no task can be named",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-summary-space",
+    "patch": "tests/planted-faults/patches/front-door-tasks-summary-space.patch",
+    "testFile": "tests/template/tasks/turbo-rules.test.ts",
+    "title": "the summary file is read whole when its folder holds a space",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "c24794f8-gate",
+    "patch": "tests/planted-faults/patches/c24794f8-gate.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "every git call the gate makes runs with locks, lazy fetch, prompts and replaced objects off",
+    "source": "c24794f8 fix(changesets): run every gate and commits check git call with the removed script's hardening"
+  },
+  {
+    "id": "c24794f8-check",
+    "patch": "tests/planted-faults/patches/c24794f8-check.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "the git calls the range makes run with locks, lazy fetch, prompts and replaced objects off",
+    "source": "c24794f8 fix(changesets): run every gate and commits check git call with the removed script's hardening"
+  },
+  {
+    "id": "39f27d93-run",
+    "patch": "tests/planted-faults/patches/39f27d93-run.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failed task whose log file does not exist is named as missing",
+    "source": "39f27d93 fix(tasks): keep a missing log file as structured data and pick the diagnostic repair when no failed task has a readable log"
   }
 ]

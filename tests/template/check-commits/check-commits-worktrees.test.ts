@@ -75,17 +75,17 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(worktreeLines(root)).toHaveLength(1);
       expect(readdirSync(run.temporary)).toEqual([]);
     },
     processWatchdog(1),
   );
 
-  for (const [signal, exit] of [
-    ["SIGHUP", 129],
-    ["SIGINT", 130],
-    ["SIGTERM", 143],
+  for (const [signal, exit, reported] of [
+    ["SIGHUP", 3, true],
+    ["SIGINT", 130, false],
+    ["SIGTERM", 143, false],
   ] as const)
     test(
       `${signal} leaves no worktree and no verdict for the interrupted commit`,
@@ -108,12 +108,14 @@ describe("check:commits", () => {
         );
 
         expect(run.exit).toBe(exit);
-        expect(verdicts(run.lines)).toEqual([
-          `GREEN ${before.short} green before the stop`,
-        ]);
-        expect(run.stderr.split("\n")).toContain(
-          `Stopped by ${signal} while checking ${stopped.short}, so it has no verdict.`,
+        expect(verdicts(run.lines)).toEqual(
+          reported ? [`GREEN ${before.short} green before the stop`] : [],
         );
+        expect(
+          run.lines.includes(
+            `Stopped by ${signal} while checking ${stopped.short}, so it has no verdict.`,
+          ),
+        ).toBe(reported);
         expect(worktreeLines(root)).toHaveLength(1);
         expect(readdirSync(run.temporary)).toEqual([]);
       },
@@ -137,7 +139,7 @@ describe("check:commits", () => {
               typecheck: blockWithABackgroundSleep(ledger, pids, ignoreTerm),
             },
           });
-          const stopped = commit("block until stopped", { block: "" });
+          commit("block until stopped", { block: "" });
 
           const run = await checkCommits(
             root,
@@ -148,9 +150,6 @@ describe("check:commits", () => {
 
           expect(run.exit).toBe(143);
           expect(verdicts(run.lines)).toEqual([]);
-          expect(run.stderr.split("\n")).toContain(
-            `Stopped by SIGTERM while checking ${stopped.short}, so it has no verdict.`,
-          );
           expect(await survivingSleep(pids)).toBeUndefined();
           expect(worktreeLines(root)).toHaveLength(1);
           expect(readdirSync(run.temporary)).toEqual([]);
@@ -162,11 +161,7 @@ describe("check:commits", () => {
       processWatchdog(3),
     );
 
-  for (const [signal, exit] of [
-    ["SIGHUP", 129],
-    ["SIGINT", 130],
-    ["SIGTERM", 143],
-  ] as const)
+  for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const)
     test(
       `${signal} to the whole process group while git adds the worktree is the stop, not a git failure`,
       async () => {
@@ -182,11 +177,11 @@ describe("check:commits", () => {
           { ownGroup: true },
         );
 
-        expect(run.exit).toBe(exit);
+        expect(run.exit).toBe(3);
         expect(verdicts(run.lines)).toEqual([
           `GREEN ${before.short} green before the stop`,
         ]);
-        expect(run.stderr.split("\n")).toContain(
+        expect(run.lines).toContain(
           `Stopped by ${signal} while checking ${stopped.short}, so it has no verdict.`,
         );
         expect(worktreeLines(root)).toHaveLength(1);
@@ -212,11 +207,11 @@ describe("check:commits", () => {
         { ownGroup: true },
       );
 
-      expect(run.exit).toBe(143);
+      expect(run.exit).toBe(3);
       expect(verdicts(run.lines)).toEqual([
         `GREEN ${before.short} green before the stop`,
       ]);
-      expect(run.stderr.split("\n")).toContain(
+      expect(run.lines).toContain(
         `Stopped by SIGTERM while checking ${stopped.short}, so it has no verdict.`,
       );
       expect(worktreeLines(root)).toHaveLength(1);
@@ -325,7 +320,7 @@ describe("check:commits", () => {
   );
 
   test(
-    "a step killed by a signal the run did not receive gives no verdict and exits 2",
+    "a step killed by a signal the run did not receive gives no verdict and refuses with exit 3",
     async () => {
       const { root, base, commit } = repositoryAt({
         scripts: {
@@ -339,9 +334,9 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(2);
+      expect(run.exit).toBe(3);
       expect(verdicts(run.lines)).toEqual([]);
-      expect(run.stderr.split("\n")).toContain(
+      expect(run.lines).toContain(
         `bun run typecheck was killed by SIGKILL while checking ${killed.short}, so it has no verdict.`,
       );
       expect(worktreeLines(root)).toHaveLength(1);

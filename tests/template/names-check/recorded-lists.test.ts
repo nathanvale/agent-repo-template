@@ -264,7 +264,8 @@ const fallowRuns = new Map<string, readonly string[]>([
     "package.json",
     [
       "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-      "bun run check:static && turbo run build test --output-logs=errors-only",
+      "bun run check:static && bun run tasks build test",
+      "bun src/cli.ts commits check",
       "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
     ],
   ],
@@ -284,6 +285,7 @@ const fallowRuns = new Map<string, readonly string[]>([
     [
       `bun run --silent quality:fallow --base ${ciBaseRef}`,
       'bun run --silent quality:fallow --base "${{ github.event.before }}"',
+      'bun run check:commits "origin/${{ github.base_ref }}"',
     ],
   ],
   [".github/workflows/macos-nightly.yml", ["bun run check"]],

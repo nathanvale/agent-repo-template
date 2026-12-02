@@ -1,0 +1,9 @@
+diff --git a/.agents/skills/verify-cli/SKILL.md b/.agents/skills/verify-cli/SKILL.md
+--- a/.agents/skills/verify-cli/SKILL.md
++++ b/.agents/skills/verify-cli/SKILL.md
+@@ -28,4 +28,4 @@
+ skill.
+ 
+ Full skill: `node_modules/agent-cli-kernel/skills/verify-cli/SKILL.md`
+-Pinned commit: `64e0faa68197d701c36444dc10335408684e6514`
++Pinned commit: `0000000000000000000000000000000000000000`

@@ -26,15 +26,32 @@ const noEffects = {
 async function loadKernel() {
   if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
     return undefined;
-  const [kernel, diagnostics, stateModule, causes, pinCommands] =
-    await Promise.all([
-      import("agent-cli-kernel"),
-      import("agent-cli-kernel/addons/diagnostics"),
-      import("agent-cli-kernel/addons/state"),
-      import("./causes.ts"),
-      import("./pin-commands.ts"),
-    ]);
-  return { kernel, diagnostics, stateModule, causes, pinCommands };
+  const [
+    kernel,
+    diagnostics,
+    stateModule,
+    programs,
+    causes,
+    pinCommands,
+    front,
+  ] = await Promise.all([
+    import("agent-cli-kernel"),
+    import("agent-cli-kernel/addons/diagnostics"),
+    import("agent-cli-kernel/addons/state"),
+    import("agent-cli-kernel/addons/programs"),
+    import("./causes.ts"),
+    import("./pin-commands.ts"),
+    import("./front-door-commands.ts"),
+  ]);
+  return {
+    kernel,
+    diagnostics,
+    stateModule,
+    programs,
+    causes,
+    pinCommands,
+    front,
+  };
 }
 
 export async function runFrontDoor(argv: readonly string[]): Promise<void> {
@@ -50,6 +67,8 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     kernel: { command, contractFor, runProcess, station },
     diagnostics: { diagnosticsAddon },
     stateModule: { stateAddon },
+    programs: { programsAddon },
+    front: { frontDoorCommands, frontDoorPaths },
     causes: { cliCauses },
     pinCommands: {
       frontDoorStateRoot,
@@ -150,15 +169,19 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       pinVerifyCommand(root),
       pinPlanCommand(root),
       pinMoveCommand(root, state),
+      ...frontDoorCommands,
     ] as const,
     causes: cliCauses,
     state: state.descriptor,
-    installedAddons: ["diagnostics", "state"],
+    installedAddons: ["diagnostics", "programs", "state"],
   });
+
+  frontDoorPaths.bind(contract.boundary.path);
 
   await runProcess(contract, {
     emergencyRecord: state.emergencyRecord,
     addons: {
+      programs: programsAddon(),
       diagnostics: diagnosticsAddon({
         cli: cliName,
         environment: process.env,

@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -266,7 +266,7 @@
+         return context.result(
+           { commandIdentity: identity, causeCode: "DOMAIN_PROGRAM_MISSING" },
+           {
+-            message: `${found} is not on PATH. Repair: ${missingRepairs[found]}`,
++            message: `${found} is not on PATH. Repair: ${missingRepairs.git}`,
+             data: null,
+             effects: noChange,
+           },

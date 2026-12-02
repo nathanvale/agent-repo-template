@@ -1,0 +1,12 @@
+diff --git a/src/turbo/rules.ts b/src/turbo/rules.ts
+--- a/src/turbo/rules.ts
++++ b/src/turbo/rules.ts
+@@ -26,7 +26,7 @@
+ }
+ 
+ export function failedTasksOf(summary: unknown): FailedTask[] {
+-  const tasks = own(summary, "tasks");
++  const tasks = undefined;
+   if (!Array.isArray(tasks)) return [];
+   const listed: readonly unknown[] = tasks;
+   return listed.flatMap((task) => {

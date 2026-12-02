@@ -1,0 +1,131 @@
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import {
+  templateGateFixture,
+  writeFileTree,
+} from "../../support/changesets-gate-fixture.ts";
+import { commitIn, git } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
+
+const {
+  folder,
+  createTemplateFixtureRepo,
+  resetFixture,
+  runTemplateGate,
+  checkTemplateGate,
+} = templateGateFixture();
+
+describe("changesets gate changeset counts", () => {
+  test(
+    "a changeset under .changeset/pre counts, and one restored to its base content in the working tree does not",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path and add a pre changeset", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/pre/example.md": "---\n---\n\n",
+      });
+      const counted = await checkTemplateGate(repo, "origin/main");
+      expect(counted.code).toBe(0);
+      expect(JSON.parse(counted.stdout)).toMatchObject({
+        result: { data: { changesets: [".changeset/pre/example.md"] } },
+      });
+
+      const { repo: held } = createTemplateFixtureRepo();
+      const { sha } = commitIn(held, "a changeset on the base", {
+        ".changeset/old.md": "---\n---\n\n",
+      });
+      git(held, "update-ref", "refs/remotes/origin/main", sha);
+      commitIn(held, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      writeFileTree(held, { ".changeset/old.md": "---\n---\n\nedited\n" });
+      git(held, "add", "--", ".changeset/old.md");
+      writeFileTree(held, { ".changeset/old.md": "---\n---\n\n" });
+      const restored = await checkTemplateGate(held, "origin/main");
+      expect(restored.code).toBe(3);
+      expect(JSON.parse(restored.stdout)).toMatchObject({
+        result: { causeCode: "DOMAIN_CHANGESET_MISSING" },
+      });
+    },
+    processWatchdog(3),
+  );
+
+  test(
+    "a malformed changeset on a branch with no gated edit does not block it",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "non-gated edit and a malformed changeset", {
+        "README.md": "# Updated\n",
+        ".changeset/broken.md": "---\nthis: [is not\n---\n",
+      });
+      const passed = await checkTemplateGate(repo, "origin/main");
+      expect(passed.code).toBe(0);
+      expect(passed.stderr).toContain("No gated path changed");
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "the refusal names the malformed file, not a README the reader skips",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path, the README and a malformed changeset", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/README.md": "# Changed\n",
+        ".changeset/broken.md": "---\nthis: [is not\n---\n",
+      });
+      const malformed = await checkTemplateGate(repo, "origin/main");
+      expect(malformed.code).toBe(3);
+      expect(malformed.stderr).toContain(
+        "The changeset .changeset/broken.md cannot be read",
+      );
+      expect(malformed.stderr).toContain(
+        "Repair: fix the front matter of .changeset/broken.md",
+      );
+    },
+    processWatchdog(2),
+  );
+});
+
+describe("changesets gate refusals", () => {
+  test(
+    "a scratch folder that cannot be made is refused with its own Repair",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path and add a changeset", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/empty-change.md": "---\n---\n\n",
+      });
+      const refused = await runTemplateGate(repo, ["--base", "origin/main"], {
+        TMPDIR: join(repo, "no-such-temporary-folder"),
+      });
+      expect(refused.code).toBe(3);
+      expect(JSON.parse(refused.stdout)).toMatchObject({
+        result: { causeCode: "DOMAIN_CHANGESETS_SCRATCH_FAILED" },
+      });
+      expect(refused.stderr).toContain("could not make a scratch folder");
+      expect(refused.stderr).toContain(
+        "Repair: free space in the temporary folder, or point TMPDIR at a writable folder",
+      );
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a root that is not a repository is told to pass a checkout, not to fetch",
+    async () => {
+      const refused = await runTemplateGate(folder("check-gated-plain-"), []);
+      expect(refused.code).toBe(3);
+      expect(JSON.parse(refused.stdout)).toMatchObject({
+        result: { causeCode: "DOMAIN_CHANGESETS_GIT_FAILED" },
+      });
+      expect(refused.stderr).toContain("Repair: pass --root a git checkout");
+      expect(refused.stderr).not.toContain("run git fetch");
+    },
+    processWatchdog(2),
+  );
+});

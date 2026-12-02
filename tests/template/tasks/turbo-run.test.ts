@@ -1,0 +1,89 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type {
+  ParsedPath,
+  ProgramRequest,
+  ProgramsCapability,
+} from "agent-cli-kernel";
+import { runTurboTasks, turboBinary } from "../../../src/turbo/turbo.ts";
+import { testFolder } from "../../support/test-folder.ts";
+
+const thirtyMinutes = 30 * 60 * 1_000;
+const sixteenMegabytes = 16 * 1_048_576;
+
+function recordingPrograms(requests: ProgramRequest[]): ProgramsCapability {
+  const refuse = () => Promise.reject(new Error("not used by tasks run"));
+  return {
+    inspect: (request) => {
+      requests.push(request);
+      return Promise.resolve({
+        stdout: "",
+        stderr: "",
+        exitCode: 0,
+        terminationConfirmed: true,
+        outputTruncated: false,
+      });
+    },
+    supplied: refuse,
+    domain: () => {
+      throw new Error("not used by tasks run");
+    },
+  };
+}
+
+test("turbo runs for at most 30 minutes and 16 MB of output, with the quiet flags and a PATH the package runner did not extend", async () => {
+  const root = testFolder("turbo-run-");
+  try {
+    mkdirSync(join(root, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(turboBinary(root), "");
+    const requests: ProgramRequest[] = [];
+    const ran = await runTurboTasks(
+      recordingPrograms(requests),
+      (value) => value as ParsedPath,
+      root,
+      ["test"],
+    );
+    expect(ran.kind).toBe("passed");
+    const [request] = requests;
+    expect({
+      count: requests.length,
+      timeout: request?.timeoutMilliseconds,
+      limit: request?.outputLimitBytes,
+    }).toEqual({
+      count: 1,
+      timeout: thirtyMinutes,
+      limit: sixteenMegabytes,
+    });
+    expect(request?.args).toEqual([
+      expect.stringMatching(/^PATH=/),
+      turboBinary(root),
+      "run",
+      "test",
+      "--output-logs=errors-only",
+      "--summarize",
+      `--cwd=${root}`,
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a missing turbo binary is reported without running anything", async () => {
+  const root = testFolder("turbo-run-");
+  try {
+    const requests: ProgramRequest[] = [];
+    const ran = await runTurboTasks(
+      recordingPrograms(requests),
+      (value) => value as ParsedPath,
+      root,
+      ["test"],
+    );
+    expect({ kind: ran.kind, requests: requests.length }).toEqual({
+      kind: "missing",
+      requests: 0,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

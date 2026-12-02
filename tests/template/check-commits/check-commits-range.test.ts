@@ -6,6 +6,7 @@ import {
   linkedCheckout,
   manifest,
   markers,
+  transcriptLines,
   repository,
   verdicts,
 } from "../../support/check-commits-fixture.ts";
@@ -39,12 +40,12 @@ function rerunOf(lines: readonly string[]): string {
 }
 
 async function paste(root: string, command: string) {
-  const run = await spawnBounded(["sh", "-c", command], {
+  const run = await spawnBounded(["sh", "-c", `${command} --json`], {
     cwd: root,
     env: { ...inherited(), ...gitEnv },
   });
   const output = run.stdout + run.stderr;
-  return { exit: run.exit, output, lines: output.split("\n") };
+  return { exit: run.exit, output, lines: transcriptLines(run.stdout) };
 }
 
 describe("check:commits", () => {
@@ -63,8 +64,8 @@ describe("check:commits", () => {
         expect(lines).toContain(`RED ${red.short} add a lint error`);
         expect(lines).toContain("Failed: bun run lint");
       }
-      expect(run.exit).toBe(1);
-      expect(pasted.exit).toBe(1);
+      expect(run.exit).toBe(3);
+      expect(pasted.exit).toBe(3);
     },
     processWatchdog(2),
   );
@@ -92,7 +93,7 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(run.lines).toContain(`GREEN ${green.short} type a number`);
       expect(run.lines).toContain(
         `RED ${red.short} assign a string to the number`,
@@ -125,7 +126,7 @@ describe("check:commits", () => {
       const pasted = await paste(root, rerunOf(run.lines));
 
       expect(run.lines).toContain(`GREEN ${fix.short} remove the type error`);
-      expect(pasted.exit).toBe(1);
+      expect(pasted.exit).toBe(3);
       expect(verdicts(pasted.lines)).toEqual([
         `RED ${red.short} add a type error`,
       ]);
@@ -145,7 +146,7 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(run.lines).toContain(
         `RED ${red.short} keep a lockfile for a removed dependency`,
       );
@@ -191,7 +192,7 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(run.lines).toContain(
         `No commits in ${base.sha}..HEAD to check, so this gate checks nothing. Repair: name a base that HEAD is ahead of.`,
       );
@@ -227,7 +228,7 @@ describe("check:commits", () => {
 
       const run = await checkCommits(root, [base.sha]);
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(run.lines).toContain(
         `since f20777f7e67d300ade253060fa2ba36f38c0ca43 is not in this clone, so every commit in ${base.sha}..HEAD is checked.`,
       );
@@ -255,14 +256,14 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(run.lines).toContain(`GREEN ${left.short} add left`);
       expect(run.lines).toContain(`GREEN ${right.short} add right`);
       expect(run.lines).toContain(`RED ${merge} merge side`);
 
       const pasted = await paste(root, rerunOf(run.lines));
 
-      expect(pasted.exit).toBe(1);
+      expect(pasted.exit).toBe(3);
       expect(verdicts(pasted.lines)).toEqual([`RED ${merge} merge side`]);
     },
     processWatchdog(2),
@@ -282,22 +283,22 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(run.lines).toContain(
         `RED ${red.short} use a tool this commit does not install`,
       );
       expect(run.lines).toContain("Failed: bun run typecheck");
-      expect(run.stdout).toContain(
+      expect(run.lines).toContain(
         'error: script "typecheck" exited with code 127',
       );
 
       const pasted = await paste(root, rerunOf(run.lines));
 
-      expect(pasted.exit).toBe(1);
+      expect(pasted.exit).toBe(3);
       expect(verdicts(pasted.lines)).toEqual([
         `RED ${red.short} use a tool this commit does not install`,
       ]);
-      expect(pasted.output).toContain(
+      expect(pasted.lines).toContain(
         'error: script "typecheck" exited with code 127',
       );
     },
@@ -319,7 +320,7 @@ describe("check:commits", () => {
       const second = await paste(caller, rerun);
 
       for (const pasted of [first, second]) {
-        expect(pasted.exit).toBe(1);
+        expect(pasted.exit).toBe(3);
         expect(verdicts(pasted.lines)).toEqual([
           `RED ${red.short} add a lint error`,
         ]);
@@ -347,7 +348,7 @@ describe("check:commits", () => {
       const pasted = await paste(root, rerunOf(run.lines));
 
       expect(run.lines).toContain(`RED ${red.short} add a lint error`);
-      expect(pasted.exit).toBe(1);
+      expect(pasted.exit).toBe(3);
       expect(wrongBunRefusals(pasted.lines)).toHaveLength(1);
       expect(verdicts(pasted.lines)).toEqual([]);
       expect(worktreeLines(root)).toHaveLength(1);
@@ -412,7 +413,7 @@ describe("check:commits", () => {
         CHECK_COMMITS_SINCE: base.sha,
       });
 
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(wrongBunRefusals(run.lines)).toHaveLength(1);
       expect(run.lines).toContain(
         "Refused: repair the doctor's FAIL lines, then rerun.",

@@ -1,0 +1,11 @@
+diff --git a/AGENTS.md b/AGENTS.md
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -35,7 +35,6 @@
+ - Before changing command source (`src/cli.ts` or a command folder under `src/`), read [the authoring skill](.agents/skills/agent-cli-kernel/SKILL.md), which sends you to `node_modules/agent-cli-kernel/skills/agent-cli-kernel/SKILL.md`.
+ - Before claiming a command works, or when a run fails, read [verify-cli](.agents/skills/verify-cli/SKILL.md), which sends you to `node_modules/agent-cli-kernel/skills/verify-cli/SKILL.md`. Run the external verifier against the front door:
+   - `bun node_modules/agent-cli-kernel/skills/verify-cli/verify.ts ready src/cli.ts`
+-  - `bun node_modules/agent-cli-kernel/skills/verify-cli/verify.ts sweep src/cli.ts`
+ 
+ ## Pull requests
+ 

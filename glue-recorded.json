@@ -1,0 +1,117 @@
+{
+  "about": "Scripts the scripts-are-glue rule does not judge, each with its reason. The list only shrinks: remove an entry in the change that moves or retires its script, and never add one.",
+  "hits": [
+    {
+      "path": "scripts/check-file-size.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/check-names.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/check-standards-block.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/glossary-additions.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/glossary-map.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/glossary-ownership.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/glossary.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/marked-block.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/name-moves.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/name-words.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/plain-words.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/process-runner.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/public-declarations.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/public-surface.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/repository-glossary.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/repository.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/staged-texts.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/surface-match.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/test-run.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/kernel-trial-command.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/kernel-trial.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/pin-move-report.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/planted-fault-patch.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/planted-fault-verdict.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/planted-faults.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/test-area.ts",
+      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
+    },
+    {
+      "path": "scripts/template-upgrade-gate-git.ts",
+      "reason": "This script retires with the Template upgrade, so it is not moved."
+    },
+    {
+      "path": "scripts/template-upgrade-gate.ts",
+      "reason": "This script retires with the Template upgrade, so it is not moved."
+    }
+  ]
+}

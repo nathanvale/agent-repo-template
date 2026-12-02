@@ -5,11 +5,26 @@ import {
   realpathSync,
   rmSync,
 } from "node:fs";
-import { constants, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { runWithOwnTools } from "./process-runner.ts";
-import { doctor, formatDoctorReport } from "../src/doctor.ts";
-import { readRepository } from "./repository.ts";
+import { startChild, gitEnvironment } from "../../scripts/process-runner.ts";
+import { doctor, formatDoctorReport } from "../doctor.ts";
+
+const stopGraceMilliseconds = 200;
+
+async function runStep(argv: readonly string[], dir: string, active: Active) {
+  const child = startChild(argv, {
+    cwd: dir,
+    graceMilliseconds: stopGraceMilliseconds,
+  });
+  active.stop = child.stop;
+  try {
+    const { stdout, stderr, exitCode, signalCode } = await child.finished;
+    return { exitCode, signalCode, output: stdout + stderr };
+  } finally {
+    delete active.stop;
+  }
+}
 
 const steps = [
   ["install", "--frozen-lockfile"],
@@ -31,7 +46,15 @@ export type Run = {
   readonly root: string;
   readonly fixedPoint: string;
   readonly active: Active;
+  readonly write?: (text: string) => void;
+  readonly writeLog?: (text: string) => void;
 };
+
+export class UnresolvedRevision extends Error {}
+
+function shellQuoted(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
 
 function isStopSignal(
   signal: NodeJS.Signals | number | undefined,
@@ -42,6 +65,7 @@ function isStopSignal(
 function git({ root, active }: Run, args: readonly string[]) {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
+    env: gitEnvironment(process.env),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -57,8 +81,13 @@ function shown(step: Step): string {
   return `bun ${step.join(" ")}`;
 }
 
-function print(line: string): void {
-  process.stdout.write(`${line}\n`);
+function emit(run: Run, text: string): void {
+  if (run.write === undefined) process.stdout.write(text);
+  else run.write(text);
+}
+
+function print(run: Run, line: string): void {
+  emit(run, `${line}\n`);
 }
 
 function adminFolderOf(run: Run, dir: string): string | undefined {
@@ -120,7 +149,7 @@ export async function check(run: Run, commit: Commit): Promise<Checked> {
     haltIfStopped(run, commit);
     if (!added.ok) throw new Error(added.stderr.trim());
     for (const step of steps) {
-      const { exitCode, signalCode, output } = await runWithOwnTools(
+      const { exitCode, signalCode, output } = await runStep(
         [process.execPath, ...step],
         dir,
         run.active,
@@ -139,23 +168,38 @@ export async function check(run: Run, commit: Commit): Promise<Checked> {
   }
 }
 
-function report(
-  { fixedPoint }: Run,
-  { sha, short, subject, result }: Checked,
-): void {
+function report(run: Run, { sha, short, subject, result }: Checked): void {
+  const { fixedPoint, root } = run;
   if (result.status === "green") {
-    print(`GREEN ${short} ${subject}`);
+    print(run, `GREEN ${short} ${subject}`);
     return;
   }
-  print(`RED ${short} ${subject}`);
-  print(`Failed: ${shown(result.failed)}`);
+  print(run, `RED ${short} ${subject}`);
+  print(run, `Failed: ${shown(result.failed)}`);
   print(
+    run,
     `Repair: change ${short} itself so that ${shown(result.failed)} passes at that commit.`,
   );
   print(
-    `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha}`,
+    run,
+    `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha} --root ${shellQuoted(root)}`,
   );
-  process.stdout.write(result.output.replace(/\n?$/, "\n"));
+  const log = result.output.replace(/\n?$/, "\n");
+  if (run.writeLog === undefined) emit(run, log);
+  else run.writeLog(log);
+}
+
+function failedRange(
+  run: Run,
+  revisions: { readonly base: string; readonly head: string },
+  stderr: string,
+): Error {
+  for (const [name, revision] of Object.entries(revisions))
+    if (!git(run, ["rev-list", "--max-count=1", revision]).ok)
+      return new UnresolvedRevision(
+        `The ${name} revision ${revision} does not resolve to a commit in this repository (${stderr}).`,
+      );
+  return new Error(stderr);
 }
 
 function commitsToCheck(run: Run, base: string, head: string): Commit[] {
@@ -163,6 +207,7 @@ function commitsToCheck(run: Run, base: string, head: string): Commit[] {
   const present = git(run, ["cat-file", "-e", `${fixedPoint}^{commit}`]).ok;
   if (!present)
     print(
+      run,
       `since ${fixedPoint} is not in this clone, so every commit in ${base}..${head} is checked.`,
     );
   const listed = git(run, [
@@ -175,7 +220,7 @@ function commitsToCheck(run: Run, base: string, head: string): Commit[] {
     "--not",
     base,
   ]);
-  if (!listed.ok) throw new Error(listed.stderr.trim());
+  if (!listed.ok) throw failedRange(run, { base, head }, listed.stderr.trim());
   return listed.stdout
     .split("\n")
     .filter((line) => line !== "")
@@ -185,24 +230,30 @@ function commitsToCheck(run: Run, base: string, head: string): Commit[] {
     });
 }
 
-export async function main(argv: readonly string[], run: Run): Promise<number> {
+export type Verdict = "green" | "red" | "not-ready" | "none" | "usage";
+
+export async function checkRange(
+  argv: readonly string[],
+  run: Run,
+): Promise<{ readonly code: number; readonly verdict: Verdict }> {
   const [base, head = "HEAD"] = argv;
   if (base === undefined) {
     process.stderr.write("Usage: bun run check:commits <base> [head]\n");
-    return 2;
+    return { code: 2, verdict: "usage" };
   }
   const readiness = await doctor(run.root);
-  process.stdout.write(formatDoctorReport(readiness));
+  emit(run, formatDoctorReport(readiness));
   if (!readiness.ready) {
-    print("Refused: repair the doctor's FAIL lines, then rerun.");
-    return 1;
+    print(run, "Refused: repair the doctor's FAIL lines, then rerun.");
+    return { code: 1, verdict: "not-ready" };
   }
   const commits = commitsToCheck(run, base, head);
   if (commits.length === 0) {
     print(
+      run,
       `No commits in ${base}..${head} to check, so this gate checks nothing. Repair: name a base that ${head} is ahead of.`,
     );
-    return 1;
+    return { code: 1, verdict: "none" };
   }
   const started = performance.now();
   let red = 0;
@@ -215,36 +266,13 @@ export async function main(argv: readonly string[], run: Run): Promise<number> {
   const seconds = (performance.now() - started) / 1000;
   const pace = ` in ${seconds.toFixed(1)} s, ${(seconds / commits.length).toFixed(1)} s per commit`;
   if (red > 0) {
-    print(`${red} of ${commits.length} commits are red${pace}.`);
-    return 1;
+    print(run, `${red} of ${commits.length} commits are red${pace}.`);
+    return { code: 1, verdict: "red" };
   }
-  print(`Checked ${commits.length} commits: all green${pace}.`);
-  return 0;
+  print(run, `Checked ${commits.length} commits: all green${pace}.`);
+  return { code: 0, verdict: "green" };
 }
 
-if (import.meta.main) {
-  const root = join(import.meta.dir, "..");
-  const active: Active = {};
-  const run: Run = {
-    root,
-    fixedPoint:
-      process.env.CHECK_COMMITS_SINCE || readRepository(root).checkCommitsSince,
-    active,
-  };
-  for (const signal of signals)
-    process.on(signal, () => {
-      active.stoppedBy ??= signal;
-      active.stop?.();
-    });
-
-  try {
-    process.exitCode = await main(process.argv.slice(2), run);
-  } catch (error) {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`,
-    );
-    process.exitCode = 2;
-  }
-  if (active.stoppedBy !== undefined)
-    process.exitCode = 128 + constants.signals[active.stoppedBy];
+export async function main(argv: readonly string[], run: Run): Promise<number> {
+  return (await checkRange(argv, run)).code;
 }

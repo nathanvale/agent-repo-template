@@ -1,0 +1,10 @@
+diff --git a/.agents/skills/verify-cli/SKILL.md b/.agents/skills/verify-cli/SKILL.md
+--- a/.agents/skills/verify-cli/SKILL.md
++++ b/.agents/skills/verify-cli/SKILL.md
+@@ -27,5 +27,5 @@
+ one `package.json` pins, or when the installed kernel does not hold the full
+ skill.
+ 
+-Full skill: `node_modules/agent-cli-kernel/skills/verify-cli/SKILL.md`
++Full skill: `node_modules/agent-cli-kernel/skills/verify-cli/MISSING.md`
+ Pinned commit: `64e0faa68197d701c36444dc10335408684e6514`

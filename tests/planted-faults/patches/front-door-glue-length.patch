@@ -1,0 +1,12 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -11,7 +11,7 @@
+   "https://github.com/nathanvale/agent-repo-template/blob/main/config/rule-docs/glue.md";
+ const glueRepair =
+   "Repair: move the logic into a front-door command (src/cli.ts), whose refusal carries its own repair, and call that command from here.";
+-const glueMaxLines = 20;
++const glueMaxLines = 200;
+ const glueLogicNodes = [
+   "IfStatement",
+   "ConditionalExpression",

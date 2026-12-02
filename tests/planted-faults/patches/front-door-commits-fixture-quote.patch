@@ -1,0 +1,12 @@
+diff --git a/tests/support/check-commits-fixture.ts b/tests/support/check-commits-fixture.ts
+--- a/tests/support/check-commits-fixture.ts
++++ b/tests/support/check-commits-fixture.ts
+@@ -26,7 +26,7 @@
+ }
+ 
+ export function commitsScript(entry: string): string {
+-  return `bun ${shellQuoted(entry)} commits check`;
++  return `bun ${entry} commits check`;
+ }
+ 
+ export function manifest(pin: string, scripts: Record<string, string>): string {

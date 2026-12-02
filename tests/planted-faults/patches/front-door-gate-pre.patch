@@ -1,0 +1,12 @@
+diff --git a/src/changesets/rules.ts b/src/changesets/rules.ts
+--- a/src/changesets/rules.ts
++++ b/src/changesets/rules.ts
+@@ -13,7 +13,7 @@
+   ),
+ ]);
+ 
+-const changesetFile = /^\.changeset\/(?:pre\/)?[^/]+\.md$/;
++const changesetFile = /^\.changeset\/[^/]+\.md$/;
+ 
+ export function isGatedTemplatePath(path: string): boolean {
+   return path.startsWith("generated-repository/") || gatedExactPaths.has(path);

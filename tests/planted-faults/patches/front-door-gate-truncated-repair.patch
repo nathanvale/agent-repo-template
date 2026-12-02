@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -201,7 +201,7 @@
+             causeCode: "DOMAIN_CHANGESETS_GIT_FAILED",
+           },
+           {
+-            message: `${changes.detail}. Repair: ${changes.repair ?? fetchRepair(base)}`,
++            message: `${changes.detail}. Repair: ${fetchRepair(base)}`,
+             data: null,
+             effects: noChange,
+           },

@@ -93,12 +93,28 @@ export const pinCauses = {
   },
 } as const satisfies CauseTable;
 
+const frontDoorCauses = {
+  DOMAIN_TASKS_FAILED: { ...refusedNext, carriesData: true },
+  DOMAIN_PROGRAM_MISSING: refusedNext,
+  DOMAIN_CHANGESET_MISSING: refusedNext,
+  DOMAIN_CHANGESET_UNREADABLE: refusedNext,
+  DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,
+  DOMAIN_CHANGESETS_SCRATCH_FAILED: refusedNext,
+  DOMAIN_COMMITS_RED: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_NONE: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_NOT_READY: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_REVISION_MISSING: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_STOPPED: { ...refusedNext, carriesData: true },
+} as const satisfies CauseTable;
+
 export type PinCauseCode = keyof typeof pinCauses;
 
 export const cliCauses = {
   ...commonCauses,
   ...doctorCauses,
   ...pinCauses,
+  ...frontDoorCauses,
 } as const satisfies CauseTable;
 
 export function pinCauseCode(rawCode: string): PinCauseCode | undefined {

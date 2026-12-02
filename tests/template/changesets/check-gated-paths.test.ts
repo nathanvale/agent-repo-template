@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { isGatedTemplatePath } from "../../../src/changesets/rules.ts";
 import {
-  checkGatedPaths,
-  isGatedTemplatePath,
-  runGatedPathCheck,
-} from "../../../scripts/check-gated-paths.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
+  ROOT,
+  templateGateFixture,
+  writeFileTree,
+} from "../../support/changesets-gate-fixture.ts";
 import {
   commitIn,
   git,
@@ -14,11 +14,19 @@ import {
   inherited,
   initRepository,
 } from "../../support/git-fixture.ts";
+import {
+  recordedGitEnvironment,
+  hardenedGitEnvironment,
+} from "../../support/recorded-git-environment-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
-import { withEnvironment } from "../../support/recipe-fixture.ts";
 
-const ROOT = resolve(import.meta.dir, "../../..");
-const folder = ownedFolders();
+const {
+  folder,
+  createTemplateFixtureRepo,
+  resetFixture,
+  runTemplateGate,
+  checkTemplateGate,
+} = templateGateFixture();
 
 type ChangesetConfig = {
   readonly changedFilePatterns?: readonly string[];
@@ -39,36 +47,6 @@ function matchesAnyPattern(
     const glob = new Bun.Glob(pattern);
     return glob.match(candidate);
   });
-}
-
-function writeFileTree(root: string, files: Record<string, string>): void {
-  for (const [relativePath, content] of Object.entries(files)) {
-    const fullPath = join(root, relativePath);
-    mkdirSync(dirname(fullPath), { recursive: true });
-    writeFileSync(fullPath, content);
-  }
-}
-
-function createTemplateFixtureRepo(): {
-  readonly repo: string;
-  readonly baseSha: string;
-} {
-  const repo = folder("check-gated-template-");
-  initRepository(repo);
-  symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
-  const { sha: baseSha } = commitIn(repo, "base", {
-    ".changeset/config.json": readFileSync(
-      join(ROOT, ".changeset/config.json"),
-      "utf8",
-    ),
-    ".changeset/README.md": "# Changesets\n",
-    "README.md": "# Template\n",
-    "generated-repository/application/src/cli.ts": "export const cli = 1;\n",
-    "src/recipe.ts": "export const recipe = 1;\n",
-    "docs/guide.md": "# Guide\n",
-  });
-  git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
-  return { repo, baseSha };
 }
 
 function createGeneratedFixtureRepo(): {
@@ -95,15 +73,6 @@ function createGeneratedFixtureRepo(): {
   });
   git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
   return { repo, baseSha };
-}
-
-function resetFixture(repo: string, sha: string): void {
-  git(repo, "checkout", "--force", "--quiet", "--detach", sha);
-  git(repo, "clean", "-fdq", "-e", "node_modules");
-}
-
-function checkTemplateGate(repo: string, baseRef: string) {
-  return withEnvironment(gitEnv, () => checkGatedPaths(repo, baseRef));
 }
 
 function runGeneratedGate(repo: string) {
@@ -192,7 +161,7 @@ describe("changedFilePatterns and script predicate parity", () => {
   });
 });
 
-describe("template scripts/check-gated-paths.ts", () => {
+describe("changesets gate", () => {
   test(
     "refuses unnoted gated edits, rename-out, dot-files, non-ASCII, index-only masked edits, and working-tree masked reverts, while admitting non-gated edits and added changesets",
     async () => {
@@ -204,7 +173,7 @@ describe("template scripts/check-gated-paths.ts", () => {
           "export const cli = 2;\n",
       });
       const unnoted = await checkTemplateGate(repo, "origin/main");
-      expect(unnoted.code).toBe(1);
+      expect(unnoted.code).toBe(3);
       expect(unnoted.stderr).toContain(
         'This branch changes 1 gated path(s) (first: "generated-repository/application/src/cli.ts") and adds no changeset. Repair:',
       );
@@ -212,19 +181,11 @@ describe("template scripts/check-gated-paths.ts", () => {
       commitIn(repo, "add empty changeset", {
         ".changeset/empty-change.md": "---\n---\n\n",
       });
-      expect(await checkTemplateGate(repo, "origin/main")).toEqual({
-        stdout: "",
-        stderr: "",
-        code: 0,
-      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
 
       resetFixture(repo, baseSha);
       commitIn(repo, "non-gated edit", { "README.md": "# Updated\n" });
-      expect(await checkTemplateGate(repo, "origin/main")).toEqual({
-        stdout: "",
-        stderr: "",
-        code: 0,
-      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
 
       resetFixture(repo, baseSha);
       mkdirSync(join(repo, "moved"), { recursive: true });
@@ -236,7 +197,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       );
       git(repo, "commit", "--quiet", "-m", "rename out");
       const renamedOut = await checkTemplateGate(repo, "origin/main");
-      expect(renamedOut.code).toBe(1);
+      expect(renamedOut.code).toBe(3);
       expect(renamedOut.stderr).toContain(
         'gated path(s) (first: "generated-repository/application/src/cli.ts")',
       );
@@ -244,7 +205,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       resetFixture(repo, baseSha);
       commitIn(repo, "dot-file", { "generated-repository/.dot": "x\n" });
       const dotFile = await checkTemplateGate(repo, "origin/main");
-      expect(dotFile.code).toBe(1);
+      expect(dotFile.code).toBe(3);
       expect(dotFile.stderr).toContain(
         'gated path(s) (first: "generated-repository/.dot")',
       );
@@ -252,7 +213,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       resetFixture(repo, baseSha);
       commitIn(repo, "non-ascii", { "generated-repository/café.txt": "x\n" });
       const nonAscii = await checkTemplateGate(repo, "origin/main");
-      expect(nonAscii.code).toBe(1);
+      expect(nonAscii.code).toBe(3);
       expect(nonAscii.stderr).toContain(
         'gated path(s) (first: "generated-repository/café.txt")',
       );
@@ -262,7 +223,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       git(repo, "add", "--", "src/recipe.ts");
       writeFileTree(repo, { "src/recipe.ts": "export const recipe = 1;\n" });
       const stagedMasked = await checkTemplateGate(repo, "origin/main");
-      expect(stagedMasked.code).toBe(1);
+      expect(stagedMasked.code).toBe(3);
       expect(stagedMasked.stderr).toContain(
         'gated path(s) (first: "src/recipe.ts")',
       );
@@ -273,7 +234,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       });
       writeFileTree(repo, { "src/recipe.ts": "export const recipe = 1;\n" });
       const workingTreeMasked = await checkTemplateGate(repo, "origin/main");
-      expect(workingTreeMasked.code).toBe(1);
+      expect(workingTreeMasked.code).toBe(3);
       expect(workingTreeMasked.stderr).toContain(
         'gated path(s) (first: "src/recipe.ts")',
       );
@@ -282,20 +243,193 @@ describe("template scripts/check-gated-paths.ts", () => {
         repo,
         "origin/main",
       );
-      expect(stagedAndWorkingTreeMasked.code).toBe(1);
+      expect(stagedAndWorkingTreeMasked.code).toBe(3);
       expect(stagedAndWorkingTreeMasked.stderr).toContain(
         'gated path(s) (first: "src/recipe.ts")',
       );
 
-      expect(
-        await withEnvironment(gitEnv, () =>
-          runGatedPathCheck(["--unknown"], repo),
-        ),
-      ).toMatchObject({
-        code: 2,
-      });
+      expect((await runTemplateGate(repo, ["--unknown", "x"])).code).toBe(2);
     },
     processWatchdog(4),
+  );
+});
+
+describe("changesets gate changeset files", () => {
+  test(
+    "a changed changesets README is not a changeset, and an untracked changeset file is",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path and the README", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/README.md": "# Changed\n",
+      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(3);
+      writeFileTree(repo, { ".changeset/untracked.md": "---\n---\n\n" });
+      const counted = await checkTemplateGate(repo, "origin/main");
+      expect(counted.code).toBe(0);
+      expect(JSON.parse(counted.stdout)).toMatchObject({
+        result: { data: { changesets: [".changeset/untracked.md"] } },
+      });
+    },
+    processWatchdog(2),
+  );
+});
+
+describe("changesets gate unreadable and ignored changeset files", () => {
+  test(
+    "a file the changesets reader ignores is not a changeset, and malformed front matter is refused with its file named",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      for (const name of ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]) {
+        commitIn(repo, `add ${name}`, { [`.changeset/${name}`]: "---\n---\n" });
+        const ignored = await checkTemplateGate(repo, "origin/main");
+        expect([name, ignored.code]).toEqual([name, 3]);
+        expect(ignored.stderr).toContain("adds no changeset");
+      }
+      commitIn(repo, "add malformed changeset", {
+        ".changeset/broken.md": "---\nthis: [is not\n---\n",
+      });
+      const malformed = await checkTemplateGate(repo, "origin/main");
+      expect(malformed.code).toBe(3);
+      expect(JSON.parse(malformed.stdout)).toMatchObject({
+        result: { causeCode: "DOMAIN_CHANGESET_UNREADABLE" },
+      });
+      expect(malformed.stderr).toContain(
+        "The changeset .changeset/broken.md cannot be read as a changeset",
+      );
+      expect(malformed.stderr).toContain(
+        "Repair: fix the front matter of .changeset/broken.md",
+      );
+    },
+    processWatchdog(3),
+  );
+
+  test(
+    "an unreadable changeset the branch did not add does not block it",
+    async () => {
+      const { repo } = createTemplateFixtureRepo();
+      const { sha } = commitIn(repo, "old broken changeset on the base", {
+        ".changeset/old-broken.md": "---\nthis: [is not\n---\n",
+      });
+      git(repo, "update-ref", "refs/remotes/origin/main", sha);
+      commitIn(repo, "edit gated path and add a changeset", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/good.md": "---\n---\n\n",
+      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
+    },
+    processWatchdog(2),
+  );
+});
+
+describe("changesets gate boundaries", () => {
+  test(
+    "a git location the caller exports does not point the gate at another repository",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      const { repo: other } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      const hook = {
+        GIT_DIR: join(other, ".git"),
+        GIT_WORK_TREE: other,
+        GIT_INDEX_FILE: join(other, ".git", "index"),
+      };
+      const refused = await runTemplateGate(
+        repo,
+        ["--base", "origin/main"],
+        hook,
+      );
+      expect(refused.code).toBe(3);
+      expect(refused.stderr).toContain('(first: "src/recipe.ts")');
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "every git call the gate makes runs with locks, lazy fetch, prompts and replaced objects off, whatever the caller exports",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      const recorded = recordedGitEnvironment(folder("check-gated-git-env-"));
+      await runTemplateGate(repo, ["--base", "origin/main"], {
+        PATH: recorded.path,
+        GIT_OPTIONAL_LOCKS: "1",
+        GIT_NO_LAZY_FETCH: "0",
+        GIT_TERMINAL_PROMPT: "1",
+        GIT_NO_REPLACE_OBJECTS: "0",
+      });
+      const calls = recorded.calls();
+      expect(calls.length).toBeGreaterThan(0);
+      expect(
+        calls.filter((call) => !call.startsWith(`${hardenedGitEnvironment} `)),
+      ).toEqual([]);
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a path list git cut short at the output limit is refused, never passed",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      const longName = "x".repeat(200);
+      const changes: Record<string, string> = {};
+      for (let index = 0; index < 6_000; index += 1)
+        changes[`docs/${String(index)}-${longName}.md`] = "x\n";
+      writeFileTree(repo, changes);
+      git(repo, "add", "--", "docs");
+      git(repo, "commit", "--quiet", "-m", "many paths");
+      const cut = await runTemplateGate(repo, ["--base", "origin/main"]);
+      expect(cut.code).toBe(3);
+      expect(cut.stderr).toContain("so its list may be cut short");
+      expect(cut.stderr).toContain("Repair: pass a --base nearer");
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "a missing git names its Repair",
+    async () => {
+      const { repo } = createTemplateFixtureRepo();
+      const missing = await runTemplateGate(repo, ["--base", "origin/main"], {
+        PATH: join(repo, "no-such-folder"),
+      });
+      expect(missing.code).toBe(3);
+      expect(missing.stderr).toContain(
+        "git is not on PATH. Repair: Install git so it is on PATH.",
+      );
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a missing env names env in its Repair, not git",
+    async () => {
+      const { repo } = createTemplateFixtureRepo();
+      const gitOnly = join(repo, "git-only");
+      mkdirSync(gitOnly);
+      symlinkSync(String(Bun.which("git")), join(gitOnly, "git"));
+      const missing = await runTemplateGate(repo, ["--base", "origin/main"], {
+        PATH: gitOnly,
+      });
+      expect(missing.code).toBe(3);
+      expect(missing.stderr).toContain(
+        "env is not on PATH. Repair: Install the system env program (part of coreutils) so it is on PATH.",
+      );
+      expect(missing.stderr).not.toContain("Install git");
+    },
+    processWatchdog(2),
   );
 });
 

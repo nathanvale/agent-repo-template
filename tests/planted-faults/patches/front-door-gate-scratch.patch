@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -107,7 +107,7 @@
+   if (!scratch.ok)
+     return {
+       ok: false,
+-      cause: "DOMAIN_CHANGESETS_SCRATCH_FAILED",
++      cause: "DOMAIN_CHANGESET_UNREADABLE",
+       path: tmpdir(),
+       detail: scratch.detail,
+     };

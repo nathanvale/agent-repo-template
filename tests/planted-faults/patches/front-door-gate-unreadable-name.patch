@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -88,7 +88,7 @@
+     try {
+       await readChangesets(scratch.folder);
+     } catch {
+-      return path;
++      return paths[0] ?? path;
+     } finally {
+       rmSync(scratch.folder, { recursive: true, force: true });
+     }

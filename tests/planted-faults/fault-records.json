@@ -4111,5 +4111,26 @@
     "testFile": "tests/template/bootstrap/generated-coding-standards.test.ts",
     "title": "^SB\\.a ",
     "source": "d277f66 fix(standards): refuse a hand edit inside the Marked block in a generated repository, and keep the standards self contained"
+  },
+  {
+    "id": "40e44e23-staged-index",
+    "patch": "tests/planted-faults/patches/40e44e23-staged-index.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.l ",
+    "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+  },
+  {
+    "id": "40e44e23-pointer-raw-path",
+    "patch": "tests/planted-faults/patches/40e44e23-pointer-raw-path.patch",
+    "testFile": "tests/template/names-check/context-glossary.test.ts",
+    "title": "^CG\\.m ",
+    "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+  },
+  {
+    "id": "40e44e23-crlf-markers",
+    "patch": "tests/planted-faults/patches/40e44e23-crlf-markers.patch",
+    "testFile": "tests/template/standards/marked-block.test.ts",
+    "title": "^MB\\.h ",
+    "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
   }
 ]

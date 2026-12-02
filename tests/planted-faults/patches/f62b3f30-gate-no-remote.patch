@@ -1,0 +1,13 @@
+diff --git a/scripts/check-fallow-gate.ts b/scripts/check-fallow-gate.ts
+index 79375e40..5a55ea25 100644
+--- a/scripts/check-fallow-gate.ts
++++ b/scripts/check-fallow-gate.ts
+@@ -65,7 +65,7 @@ function failure(reason: string, repair: string): Error {
+ export function planGate(root: string, head: string): GatePlan {
+   if (!hasRemoteMain(root))
+     return {
+-      base: "HEAD",
++      base: remoteMain,
+       notice: `${check}: ${remoteMain} is missing, so the Fallow gate compares with HEAD only (this repository has no remote main to compare with). Repair: run git fetch origin main to compare with the merge base.`,
+     };
+   const mergeBase = git(root, ["merge-base", remoteMain, head]);

@@ -333,6 +333,7 @@ function fallowRunProblems(paths: readonly string[], root: string): string[] {
       (path) =>
         !/\.md$|^tests\/planted-faults\//.test(path) &&
         path !== "tests/template/names-check/recorded-lists.test.ts" &&
+        path !== "tests/template/names-check/fallow-runs.ts" &&
         /\bFALLOW_CONFIG\b/.test(readText(root, path)),
     ),
   ];

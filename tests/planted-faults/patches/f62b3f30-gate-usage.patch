@@ -1,0 +1,13 @@
+diff --git a/scripts/check-fallow-gate.ts b/scripts/check-fallow-gate.ts
+index 79375e40..bca11f7c 100644
+--- a/scripts/check-fallow-gate.ts
++++ b/scripts/check-fallow-gate.ts
+@@ -188,7 +188,7 @@ export function runFallowGate(
+   say: Written = (text) => process.stderr.write(`${text}\n`),
+ ): Finished {
+   const staged = args[0] === "--staged";
+-  if (args.length > 1 || (args.length === 1 && !staged))
++  if (args.length > 1)
+     return { stdout: "", stderr: usage, code: 2 };
+   try {
+     const tree = realpathSync(root);

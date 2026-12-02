@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-recorded-hits-growth.ts b/src/template-upgrade-recorded-hits-growth.ts
+index 7f483fb3..3f363cc8 100644
+--- a/src/template-upgrade-recorded-hits-growth.ts
++++ b/src/template-upgrade-recorded-hits-growth.ts
+@@ -16,7 +16,6 @@ const METADATA_KEYS = new Set([
+   "kind",
+   "identity",
+   "analysis_identity",
+-  "file_lines_categories",
+   "schema_version",
+   "version",
+ ]);

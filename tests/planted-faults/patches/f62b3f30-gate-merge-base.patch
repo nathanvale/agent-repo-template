@@ -1,0 +1,13 @@
+diff --git a/scripts/check-fallow-gate.ts b/scripts/check-fallow-gate.ts
+index 79375e40..30d3cfcd 100644
+--- a/scripts/check-fallow-gate.ts
++++ b/scripts/check-fallow-gate.ts
+@@ -74,7 +74,7 @@ export function planGate(root: string, head: string): GatePlan {
+       `${remoteMain} shares no history with ${head}.`,
+       "fetch full history with git fetch --unshallow origin main, then run the check again.",
+     );
+-  return { base: mergeBase.stdout, notice: null };
++  return { base: "HEAD", notice: null };
+ }
+ 
+ function runFallow(

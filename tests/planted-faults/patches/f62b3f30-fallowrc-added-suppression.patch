@@ -1,0 +1,13 @@
+diff --git a/.fallowrc.json b/.fallowrc.json
+index e4627c3d..488525ff 100644
+--- a/.fallowrc.json
++++ b/.fallowrc.json
+@@ -74,7 +74,7 @@
+     "unlisted-dependencies": "error",
+     "unresolved-imports": "error",
+     "weakened-tests": "error",
+-    "added-suppression": "error"
++    "added-suppression": "off"
+   },
+   "supportEntry": ["scripts/check-file-size.ts"],
+   "entry": [

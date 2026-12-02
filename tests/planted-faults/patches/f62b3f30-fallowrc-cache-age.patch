@@ -1,0 +1,13 @@
+diff --git a/.fallowrc.json b/.fallowrc.json
+index e4627c3d..d0911f68 100644
+--- a/.fallowrc.json
++++ b/.fallowrc.json
+@@ -11,7 +11,7 @@
+     "deadCodeBaseline": "recorded-hits/fallow-dead-code.json",
+     "dupesBaseline": "recorded-hits/fallow-duplicates.json",
+     "healthBaseline": "recorded-hits/fallow-health.json",
+-    "cacheMaxAgeDays": 7
++    "cacheMaxAgeDays": 30
+   },
+   "health": {
+     "maxFileLines": 500

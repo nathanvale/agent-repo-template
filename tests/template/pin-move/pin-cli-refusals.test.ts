@@ -211,6 +211,7 @@ await new Promise<void>((resolve) => {
     expect(envelope.result.causeCode).toBe("DOMAIN_PIN_MOVE_UNRESOLVED");
     expect(envelope.result.outcome).toBe("refused");
     expect(envelope.result.transactionState).toBe("unchanged");
+    expect(envelope.result.repairAction).toContain("bun run pending");
     expect(envelope.result.repairAction).toContain("git status");
     expect(envelope.result.repairAction).toContain("pin-move/<commit>");
     expect(envelope.result.repairAction).toContain("bun run pin:verify");

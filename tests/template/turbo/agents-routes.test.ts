@@ -38,7 +38,9 @@ function scriptsOf(file: string): string[] {
 }
 
 test("the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it", () => {
-  expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(checkRoutesBlock());
+  expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(
+    checkRoutesBlock("template"),
+  );
   expect(markedBlockOf(agents, namingRoutesBlockName)).toBe(
     namingRoutesBlock(templateNamesCommand),
   );
@@ -70,6 +72,18 @@ test("the naming routes hold the three lines, with each variant's own names chec
   }
 });
 
+test("the template's check routes name the Stop hook and pending, and a generated repository's do not", () => {
+  const stopHook = "`bun run stop-hook`";
+  const pending = "`bun run pending`";
+  expect(checkRoutesBlock("template")).toContain(stopHook);
+  expect(checkRoutesBlock("template")).toContain(
+    "steps aside after three blocked stops in a row",
+  );
+  expect(checkRoutesBlock("template")).toContain(pending);
+  expect(checkRoutesBlock()).not.toContain("stop-hook");
+  expect(checkRoutesBlock()).not.toContain("pending");
+});
+
 test.each([
   ["the template", "package.json", templateNamesCommand],
   [
@@ -79,9 +93,14 @@ test.each([
   ],
 ] as const)(
   "%s names only commands its package.json has",
-  (_home, manifest, namesCommand) => {
+  (home, manifest, namesCommand) => {
     const scripts = scriptsOf(manifest);
-    expect(routeCommandProblems(checkRoutesBlock(), scripts)).toEqual([]);
+    expect(
+      routeCommandProblems(
+        checkRoutesBlock(home === "the template" ? "template" : "generated"),
+        scripts,
+      ),
+    ).toEqual([]);
     expect(
       routeCommandProblems(namingRoutesBlock(namesCommand), scripts),
     ).toEqual([]);
@@ -102,7 +121,7 @@ test("a route naming a command the repository lacks is refused", () => {
 });
 
 test("an END marker whose name differs from its BEGIN marker is refused", () => {
-  const sealed = markedBlockRecord(checkRoutesBlock());
+  const sealed = markedBlockRecord(checkRoutesBlock("template"));
   const broken = agents.replace(
     "<!-- END:agent-repo-template-check-routes -->",
     "<!-- END:agent-repo-template-check-route -->",
@@ -136,7 +155,7 @@ test("a block rewrite leaves the text outside the block as it was", () => {
   const rewritten = replaceMarkedBlock(
     agents,
     checkRoutesBlockName,
-    checkRoutesBlock().replace("Run everything", "Run all of it"),
+    checkRoutesBlock("template").replace("Run everything", "Run all of it"),
   );
   const outside = (text: string) =>
     text.replace(markedBlockOf(text, checkRoutesBlockName), "");

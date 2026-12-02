@@ -1,0 +1,42 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "stop-hook",
+  "steps": [
+    {
+      "name": "no-turbo-binary-blocks-the-stop",
+      "argv": ["stop-hook", "--root", "{scratch}/no-repository", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.stop-hook",
+          "causeCode": "DOMAIN_STOP_HOOK_BLOCKED",
+          "outcome": "failed",
+          "transactionState": "completed",
+          "repairAction": "Repair: fix each failed task (its log file is named above), run bun run tasks build test --affected until it passes, then stop again. After 3 blocked stops in a row the Stop hook steps aside once."
+        }
+      }
+    },
+    {
+      "name": "the-blocked-stop-left-nothing-unfinished",
+      "argv": ["pending", "--json"],
+      "expect": {
+        "exitCode": 0,
+        "stderr": "",
+        "result": { "data": { "unfinished": [] } }
+      }
+    },
+    {
+      "name": "unknown-option",
+      "argv": ["stop-hook", "--no-such-option", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

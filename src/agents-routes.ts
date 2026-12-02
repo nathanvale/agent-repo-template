@@ -13,7 +13,14 @@ function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
 
-export function checkRoutesBlock(): string {
+const templateOnlyRoutes: readonly string[] = [
+  "- Claude Code's Stop hook runs `bun run stop-hook`: it blocks a stop while the affected `build` and `test` tasks fail, and steps aside after three blocked stops in a row. The commit hook and the Hosted check stay the gates for everyone.",
+  "- Changes that started and never finished: `bun run pending`.",
+];
+
+export function checkRoutesBlock(
+  variant: "template" | "generated" = "generated",
+): string {
   return blockOf(checkRoutesBlockName, [
     "",
     "## Check routes",
@@ -25,6 +32,7 @@ export function checkRoutesBlock(): string {
     "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
     "- Why a package is installed: `bun why <package>`.",
     "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
+    ...(variant === "template" ? templateOnlyRoutes : []),
     "",
   ]);
 }

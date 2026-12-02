@@ -7,7 +7,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { startChild } from "../../scripts/process-runner.ts";
+import {
+  startChild,
+  withoutRepositoryLocation,
+} from "../../scripts/process-runner.ts";
 import { doctor, formatDoctorReport } from "../doctor.ts";
 
 const stopGraceMilliseconds = 200;
@@ -58,6 +61,7 @@ function isStopSignal(
 function git({ root, active }: Run, args: readonly string[]) {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
+    env: withoutRepositoryLocation(process.env),
     stdout: "pipe",
     stderr: "pipe",
   });

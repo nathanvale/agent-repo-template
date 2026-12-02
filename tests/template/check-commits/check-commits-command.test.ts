@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import {
   checkCommitsFixture,
   markers,
@@ -103,5 +104,29 @@ describe("commits check as a front-door command", () => {
       expect(refusal.message).toContain("Repair: fetch the base");
     },
     processWatchdog(1),
+  );
+
+  test(
+    "a git location the caller exports does not point the range at another repository",
+    async () => {
+      const { root, base, commit } = repositoryAt();
+      commit("a green commit", { "a.txt": "a" });
+      const { root: other } = repositoryAt();
+      const hook = {
+        GIT_DIR: join(other, ".git"),
+        GIT_WORK_TREE: other,
+        GIT_INDEX_FILE: join(other, ".git", "index"),
+      };
+      const checked = await checkCommits(root, [base.sha], {
+        CHECK_COMMITS_SINCE: base.sha,
+        ...hook,
+      });
+      expect(checked.exit).toBe(0);
+      expect(resultOf(checked.stdout)).toMatchObject({
+        causeCode: "SUCCESS_UNCHANGED",
+        data: { base: base.sha },
+      });
+    },
+    processWatchdog(2),
   );
 });

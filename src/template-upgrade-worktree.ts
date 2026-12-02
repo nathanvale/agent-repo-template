@@ -530,7 +530,10 @@ export function runWorktreeStep(options: {
     options;
   const child = Bun.spawnSync([...command], {
     cwd: worktree,
-    env: toolchainEnvironment(env),
+    env: {
+      ...toolchainEnvironment(env),
+      TURBO_CACHE_DIR: join(worktree, ".turbo", "cache"),
+    },
     stdout: "pipe",
     stderr: "pipe",
     timeout: timeoutMilliseconds,

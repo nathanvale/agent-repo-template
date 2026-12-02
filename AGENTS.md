@@ -37,7 +37,7 @@
 
 ## Check routes
 
-- The whole gate: `bun run check`. Types only: `bun check` (Bun's own type checker, agent-friendly output).
+- The whole gate: `bun run check`. Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).
 - What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.
 - Where the packages and their tasks are: `bunx turbo ls --output=json`.
 - Run only what my change affects: `bunx turbo run build test --affected`.

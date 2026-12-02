@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
@@ -21,6 +21,7 @@ import {
   replaceMarkedBlock,
 } from "../../../scripts/marked-block.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
 
 const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
 const repair = "Repair: restore the block; put repository rules outside it.";
@@ -141,4 +142,24 @@ test("a block rewrite leaves the text outside the block as it was", () => {
     text.replace(markedBlockOf(text, checkRoutesBlockName), "");
   expect(outside(rewritten)).toBe(outside(agents));
   expect(rewritten).not.toBe(agents);
+});
+
+test("Turborepo, run as an agent would run it, rewrites a changed block to the committed bytes and leaves the committed block alone", () => {
+  const copy = templateCopy("agents-block-");
+  try {
+    const file = join(copy.root, "AGENTS.md");
+    turbo(copy.root, ["ls"], { CLAUDECODE: "1" });
+    expect(readFileSync(file, "utf8")).toBe(agents);
+    writeFileSync(
+      file,
+      agents.replace(
+        markedBlockOf(agents, turborepoBlockName),
+        `<!-- BEGIN:${turborepoBlockName} -->\nchanged\n<!-- END:${turborepoBlockName} -->`,
+      ),
+    );
+    turbo(copy.root, ["ls"], { CLAUDECODE: "1" });
+    expect(readFileSync(file, "utf8")).toBe(agents);
+  } finally {
+    rmSync(copy.folder, { recursive: true, force: true });
+  }
 });

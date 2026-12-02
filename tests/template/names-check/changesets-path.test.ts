@@ -80,5 +80,5 @@ test("hitsIn and unknownPathProblems exempt changeset markdown paths while still
 
   const legacy = await check(repository, ["change-notes/foo.json"]);
   expect(legacy.code).toBe(1);
-  expect(legacy.stderr).toContain('lists under Avoid for "Changeset"');
+  expect(legacy.stderr).toContain('uses "foo", which no glossary term uses');
 });

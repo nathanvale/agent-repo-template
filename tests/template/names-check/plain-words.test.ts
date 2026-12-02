@@ -382,13 +382,12 @@ test("NW.i unknown-word, Avoid and Qualify refusals start their repair line with
   });
   expect(await check(repository, ["src/mutant.ts"])).toEqual({
     code: 1,
-    stderr:
-      'src/mutant.ts uses "mutant", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".\n',
+    stderr: `${avoidPathLine("src/mutant.ts", "mutant", "Planted fault")}\n`,
   });
   const allowlist = await check(repository, ["src/allowlist.ts"]);
   expect(allowlist.code).toBe(1);
   expect(allowlist.stderr).toContain(
-    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".',
+    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit", "Plain word", "Layout rule". Repair: Look in the glossary first; rename it with "Recorded hit", "Plain word", "Layout rule".',
   );
   expect(await check(repository, ["src/ci.ts"])).toEqual({
     code: 1,

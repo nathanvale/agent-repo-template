@@ -5,6 +5,11 @@
       "reason": "The verb for applying a change, approved by Nathan for the template CLI."
     },
     {
+      "word": "are",
+      "reason": "Part of the name of the `scripts-are-glue` rule.",
+      "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
+    },
+    {
       "word": "build",
       "reason": "The verb for writing a bundle from its entry, as in scripts/build-bundles.ts and the build:bundles script the Super Coordinator named on 26 November 2026 11:45.",
       "approved": "Super Coordinator, item 33, 26 November 2026 11:45"
@@ -18,6 +23,11 @@
       "word": "connect",
       "reason": "TCP connection attempt in `tests/support/loopback-connect-probe.ts`, kept from agent-engineering so generated repositories switch with an import change only.",
       "approved": "MAG-262 (proposed name from agent-engineering; Super Coordinator confirms at PR review)"
+    },
+    {
+      "word": "glue",
+      "reason": "Part of the name of the `scripts-are-glue` rule, which says a script only wires a tool together.",
+      "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
     },
     {
       "word": "pattern",
@@ -39,9 +49,19 @@
       "approved": "Super Coordinator, item 33, 25 November 2026 04:08"
     },
     {
+      "word": "rumdl",
+      "reason": "The Markdown linter's name.",
+      "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
+    },
+    {
       "word": "should",
       "reason": "Predicate prefix in `shouldSkipLoopback`, kept from agent-engineering so generated repositories switch with an import change only.",
       "approved": "MAG-262 (proposed name from agent-engineering; Super Coordinator confirms at PR review)"
+    },
+    {
+      "word": "turbo",
+      "reason": "Turborepo's command and its fixed settings file name, `turbo.json`; both stand for the Turborepo entry in GLOSSARY.md.",
+      "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
     }
   ]
 }

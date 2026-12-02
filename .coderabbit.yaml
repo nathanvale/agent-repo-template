@@ -52,7 +52,7 @@ reviews:
       - name: "Glossary word for new names"
         mode: warning
         instructions: |
-          Pass if every word in a new file, folder or exported name comes from GLOSSARY.md or GLOSSARY-MAP.md, is already in a tracked path or public declaration name on the base branch, is in names-plain-words.json, or is proposed in the pull request.
+          Pass if every word in a new file, folder or exported name comes from GLOSSARY.md or GLOSSARY-MAP.md, is an accepted design word in scripts/plain-words.ts, is already in a tracked path or public declaration name on the base branch, is in names-plain-words.json, or is proposed in the pull request. Also allow a leading YYYY-MM-DD date prefix on a changeset file name.
           Fail otherwise. Name the word as the cause and add a Repair line: use a glossary word or propose it in the pull request.
 knowledge_base:
   issues:

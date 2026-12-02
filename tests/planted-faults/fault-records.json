@@ -4386,6 +4386,34 @@
     "source": "a hand-planted fault for ticket 261, One front door part 1"
   },
   {
+    "id": "front-door-gate-env-scrub",
+    "patch": "tests/planted-faults/patches/front-door-gate-env-scrub.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a git location the caller exports does not point the gate at another repository",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-truncated",
+    "patch": "tests/planted-faults/patches/front-door-gate-truncated.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a path list git cut short at the output limit is refused, never passed",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-truncated-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-truncated-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a path list git cut short at the output limit is refused, never passed",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-missing-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-missing-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a missing git names its Repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
     "id": "front-door-commits-stop-grace",
     "patch": "tests/planted-faults/patches/front-door-commits-stop-grace.patch",
     "testFile": "tests/template/check-commits/check-commits-worktrees.test.ts",

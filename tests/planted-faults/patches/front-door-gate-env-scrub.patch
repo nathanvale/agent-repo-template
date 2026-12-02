@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -76,7 +76,7 @@
+   git: string,
+   root: string,
+ ): (args: readonly string[]) => Promise<ProgramRun> {
+-  const unset = repositoryLocation.flatMap((name) => ["-u", name]);
++  const unset: string[] = [];
+   return (args) =>
+     runProgram(
+       programs,

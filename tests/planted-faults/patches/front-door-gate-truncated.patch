@@ -1,0 +1,12 @@
+diff --git a/src/programs.ts b/src/programs.ts
+--- a/src/programs.ts
++++ b/src/programs.ts
+@@ -59,7 +59,7 @@
+       ok: false,
+       detail: `${executable} ${args.join(" ")} timed out after ${String(timeoutMilliseconds)} ms`,
+     };
+-  if (result.outputTruncated)
++  if (result.outputTruncated && false)
+     return {
+       ok: false,
+       detail: `${executable} ${args.join(" ")} printed more than ${String(outputLimitBytes)} bytes, so its list may be cut short`,

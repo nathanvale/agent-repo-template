@@ -4204,6 +4204,13 @@
     "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
   },
   {
+    "id": "30823b50-turbo-tool-env-github",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-tool-env-github.patch",
+    "testFile": "tests/template/turbo/tool-env.test.ts",
+    "title": "strips GITHUB_ACTIONS",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
     "id": "30823b50-doctor-dev-engines",
     "patch": "tests/planted-faults/patches/30823b50-doctor-dev-engines.patch",
     "testFile": "tests/template/doctor/doctor.test.ts",

@@ -4903,5 +4903,12 @@
     "testFile": "tests/template/turbo/agents-routes.test.ts",
     "title": "only the template's check routes name the fresh worktree route, because a generated repository has no setup",
     "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "0355753c-doctor-telemetry-config-dir",
+    "patch": "tests/planted-faults/patches/0355753c-doctor-telemetry-config-dir.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "TURBO_CONFIG_DIR_PATH turns the telemetry finding off even when the home settings file says on",
+    "source": "0355753c fix(doctor): honour TURBO_CONFIG_DIR_PATH when reading Turborepo telemetry settings"
   }
 ]

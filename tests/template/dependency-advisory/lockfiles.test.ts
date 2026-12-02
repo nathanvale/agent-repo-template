@@ -80,6 +80,6 @@ test("the check routes name why a package is installed, without --top, and the u
   expect(block).toContain("- Why a package is installed: `bun why <package>`.");
   expect(block).not.toContain("--top");
   expect(block).toContain(
-    "- Urgent patch inside the 3-day wait: `bun install --minimum-release-age-excludes=<package>`.",
+    "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
   );
 });

@@ -17,7 +17,25 @@ function installedVersion(root: string): string {
   return String(Reflect.get(Object(manifest), "version"));
 }
 
-async function install(bunfig: string, registry: string): Promise<string> {
+async function bunIn(
+  root: string,
+  args: readonly string[],
+  registry: string,
+): Promise<void> {
+  const ran = Bun.spawn([process.execPath, ...args, "--ignore-scripts"], {
+    cwd: root,
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env, BUN_CONFIG_REGISTRY: registry },
+  });
+  const [stderr] = await Promise.all([
+    new Response(ran.stderr).text(),
+    ran.exited,
+  ]);
+  expect(stderr).not.toContain("error:");
+}
+
+function fixtureRoot(bunfig: string): string {
   const root = folder("release-age-");
   write(
     root,
@@ -29,40 +47,37 @@ async function install(bunfig: string, registry: string): Promise<string> {
     }),
   );
   write(root, "bunfig.toml", bunfig);
-  const ran = Bun.spawn([process.execPath, "install", "--ignore-scripts"], {
-    cwd: root,
-    stdout: "pipe",
-    stderr: "pipe",
-    env: { ...process.env, BUN_CONFIG_REGISTRY: registry },
-  });
-  const [stderr] = await Promise.all([
-    new Response(ran.stderr).text(),
-    ran.exited,
-  ]);
-  expect(stderr).not.toContain("error:");
+  return root;
+}
+
+async function install(bunfig: string, registry: string): Promise<string> {
+  const root = fixtureRoot(bunfig);
+  await bunIn(root, ["install"], registry);
   return installedVersion(root);
 }
 
 describe.skipIf(skipLoopback)("the Release-age wait, needs-loopback", () => {
-  const registry = startPackageSource("young-package", [
-    { version: "1.0.0", publishedAt: new Date(Date.now() - 30 * day) },
-    { version: "1.1.0", publishedAt: new Date() },
-  ]);
-  afterAll(() => registry.stop());
+  const registry = skipLoopback
+    ? undefined
+    : startPackageSource("young-package", [
+        { version: "1.0.0", publishedAt: new Date(Date.now() - 30 * day) },
+        { version: "1.1.0", publishedAt: new Date() },
+      ]);
+  afterAll(() => registry?.stop());
   const repositoryBunfig = readFileSync(
     join(repository, "bunfig.toml"),
     "utf8",
   );
 
   test("a version a local registry published just now is not installed under the repository's bunfig.toml", async () => {
-    expect(await install(repositoryBunfig, registry.url)).toBe("1.0.0");
+    expect(await install(repositoryBunfig, registry?.url ?? "")).toBe("1.0.0");
   }, 60_000);
 
   test("the same version is installed when the wait is absent, so the control is live", async () => {
     expect(
       await install(
         repositoryBunfig.replace(/^minimumReleaseAge = .*\n/mu, ""),
-        registry.url,
+        registry?.url ?? "",
       ),
     ).toBe("1.1.0");
   }, 60_000);
@@ -74,8 +89,19 @@ describe.skipIf(skipLoopback)("the Release-age wait, needs-loopback", () => {
           join(repository, "generated-repository/settings/bunfig.toml"),
           "utf8",
         ),
-        registry.url,
+        registry?.url ?? "",
       ),
     ).toBe("1.0.0");
+  }, 60_000);
+
+  test("a lockfile that records the old version keeps it under bun install with the exclusion, and moves under bun update with it", async () => {
+    const root = fixtureRoot(repositoryBunfig);
+    const url = registry?.url ?? "";
+    const exclusion = "--minimum-release-age-excludes=young-package";
+    await bunIn(root, ["install"], url);
+    await bunIn(root, ["install", exclusion], url);
+    expect(installedVersion(root)).toBe("1.0.0");
+    await bunIn(root, ["update", "young-package", exclusion], url);
+    expect(installedVersion(root)).toBe("1.1.0");
   }, 60_000);
 });

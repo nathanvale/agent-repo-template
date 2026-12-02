@@ -13,8 +13,8 @@ Run focused tests with `bun run test:area <area>`. Run it without an area
 to list the choices. Run the full suite and timing-sensitive cases on
 a hosted check or on the test host named in the brief.
 
-For a new or changed refusal or bound, use the
-[test proof guide](../standards/test-proof.md#refusals-and-bounds).
+For a new or changed refusal or bound, give it a planted fault (see
+[rule T5](../../CODING_STANDARDS.md#t5)).
 
 For a red `commits` job, run `bun run check:commits <base>`. It installs,
 type-checks and lints each commit at its own head. For a red `fault-replay`

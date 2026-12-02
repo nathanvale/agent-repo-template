@@ -88,6 +88,8 @@ export const KERNEL_RECIPE: Recipe = {
 
 export const KERNEL_LOCKFILE = "generated-repository/bun.lock";
 export const TEMPLATE_JSON_FILE = ".template.json";
+export const STANDARDS_FILE = "CODING_STANDARDS.md";
+export const STANDARDS_BLOCK = "agent-repo-template-coding-standards";
 export const RECORDED_HITS_FILES: readonly string[] = [
   "fallow-dead-code-recorded-hits.json",
   "fallow-duplicates-recorded-hits.json",

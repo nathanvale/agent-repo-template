@@ -18,6 +18,8 @@ const copied = [
   "scripts/kernel-trial.ts",
   "scripts/kernel-trial-command.ts",
   "scripts/pin-move-report.ts",
+  "scripts/marked-block.ts",
+  "CODING_STANDARDS.md",
   "generated-repository",
   "config",
   "scripts/test-run.ts",

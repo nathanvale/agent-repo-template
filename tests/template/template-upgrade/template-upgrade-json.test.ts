@@ -283,7 +283,7 @@ test(
     const newBootstrapSource = readFileSync(bootstrapPath, "utf8");
     const oldBootstrapSource = newBootstrapSource
       .replace(
-        "    sourcePacket: options.sourcePacket,\n  };",
+        "    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n  };",
         [
           '    specRevision: "4",',
           "    sourcePacket: options.sourcePacket,",
@@ -377,6 +377,7 @@ test(
       templateRevision: newStampCommit,
       templateDirty: false,
       sourcePacket: "/abs/packets/e2e-demo",
+      codingStandardsBlockSha256: expect.any(String),
     });
   },
   processWatchdog(4),

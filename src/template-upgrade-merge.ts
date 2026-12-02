@@ -9,6 +9,7 @@ import {
   lstatIfPresent,
 } from "./template-upgrade-git.ts";
 import { OLD_TEMPLATE_JSON_FILE } from "./template-upgrade-inputs.ts";
+import { mergeStandardsBlock } from "./template-upgrade-standards-block.ts";
 import { mergeReadmeSourcePacket } from "./template-upgrade-source-packet.ts";
 import {
   type JsonKeyConflict,
@@ -412,6 +413,14 @@ async function mergeSinglePath(options: {
     oursEntry.kind !== "absent"
   )
     return { outcome: "untouched" };
+
+  const rewritten = await mergeStandardsBlock(
+    targetFolder,
+    relativePath,
+    newEntry,
+    oursEntry,
+  );
+  if (rewritten !== undefined) return { outcome: rewritten };
 
   if (
     relativePath === OLD_TEMPLATE_JSON_FILE &&

@@ -127,6 +127,7 @@ describe("the kernel row", () => {
       sourcePacket: "/abs/packets/demo",
     });
     expect(Object.keys(provenance as object).toSorted()).toEqual([
+      "codingStandardsBlockSha256",
       "name",
       "sourcePacket",
       "templateDirty",

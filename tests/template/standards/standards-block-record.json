@@ -1,0 +1,43 @@
+{
+  "about": "The last recorded Marked block of CODING_STANDARDS.md: its hash, rule IDs and the checks it names. Record the new hash here when the block changes on purpose; a recorded rule ID must stay. Remove a check's awaited ticket in the change that adds the check, and give it evidence.",
+  "sha256": "c1613503d1358cec3f4633d1e3642831fe736f842492d4b7b81650e9836f8951",
+  "ruleIds": ["T1", "T2", "T3", "T4", "T5", "T6"],
+  "checks": [
+    {
+      "name": "the glue lint",
+      "awaited": "ticket 04"
+    },
+    {
+      "name": "the parser-package ban",
+      "awaited": "ticket 10"
+    },
+    {
+      "name": "the docs-page check",
+      "awaited": "ticket 10"
+    },
+    {
+      "name": "the suppression ratchet",
+      "evidence": "eslint-suppressions.json"
+    },
+    {
+      "name": "the dash check",
+      "awaited": "ticket 12"
+    },
+    {
+      "name": "the Names check",
+      "evidence": "scripts/check-names.ts"
+    },
+    {
+      "name": "the glossary contract",
+      "evidence": "scripts/glossary-map.ts"
+    },
+    {
+      "name": "the File size gate",
+      "evidence": "scripts/check-file-size.ts"
+    },
+    {
+      "name": "Fallow's diff rules",
+      "awaited": "ticket 02"
+    }
+  ]
+}

@@ -4207,7 +4207,7 @@
     "id": "30823b50-doctor-dev-engines",
     "patch": "tests/planted-faults/patches/30823b50-doctor-dev-engines.patch",
     "testFile": "tests/template/doctor/doctor.test.ts",
-    "title": "^a malformed pin fails with a repair$",
+    "title": "^doctor a malformed pin fails with a repair$",
     "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
   },
   {
@@ -4279,5 +4279,54 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-gate.test.ts",
     "title": "leaves no Turborepo cache folder",
     "source": "a2f1b8ea fix(template-upgrade): keep Turborepo's cache out of the repository being upgraded"
+  },
+  {
+    "id": "toolchain-pin-version",
+    "patch": "tests/planted-faults/patches/toolchain-pin-version.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "^doctor a null-version pin fails with a repair$",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-version-pins",
+    "patch": "tests/planted-faults/patches/toolchain-pin-version-pins.patch",
+    "testFile": "tests/template/toolchain/pins.test.ts",
+    "title": "a Bun manager with a null version gives no pin",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-on-fail",
+    "patch": "tests/planted-faults/patches/toolchain-pin-on-fail.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "^doctor a lenient pin fails with a repair$",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-first-entry",
+    "patch": "tests/planted-faults/patches/toolchain-pin-first-entry.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "a Bun pin listed after another package manager is the one compared",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-name-toolchain",
+    "patch": "tests/planted-faults/patches/toolchain-pin-name-toolchain.patch",
+    "testFile": "tests/template/toolchain/generated-toolchain.test.ts",
+    "title": "another package manager at the same version",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "session-pin-first-version",
+    "patch": "tests/planted-faults/patches/session-pin-first-version.patch",
+    "testFile": "tests/template/toolchain/session-pin.test.ts",
+    "title": "compares the running Bun with the Bun entry",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "session-pin-missing",
+    "patch": "tests/planted-faults/patches/session-pin-missing.patch",
+    "testFile": "tests/template/toolchain/session-pin.test.ts",
+    "title": "a Bun entry with no version as having no Bun pin",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
   }
 ]

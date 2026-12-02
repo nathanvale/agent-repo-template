@@ -1,0 +1,13 @@
+diff --git a/src/toolchain-pin.ts b/src/toolchain-pin.ts
+index 0e19cc35..0154b31d 100644
+--- a/src/toolchain-pin.ts
++++ b/src/toolchain-pin.ts
+@@ -11,7 +11,7 @@ export function readBunPin(packageJson: unknown): string | undefined {
+   const managers: readonly unknown[] = Array.isArray(declared)
+     ? declared
+     : [declared];
+-  const bun = managers.find((manager) => field(manager, "name") === "bun");
++  const bun = managers[0];
+   const version = field(bun, "version");
+   if (
+     typeof version !== "string" ||

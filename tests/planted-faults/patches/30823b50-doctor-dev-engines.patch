@@ -1,12 +1,13 @@
-diff --git a/src/doctor.ts b/src/doctor.ts
---- a/src/doctor.ts
-+++ b/src/doctor.ts
-@@ -29,7 +29,7 @@
-       devEngines?: { packageManager?: { name?: unknown; version?: unknown } };
-     };
-     const manager = manifest.devEngines?.packageManager;
--    return manager?.name === "bun"
-+    return manager?.name !== undefined
-       ? /^[^+]+/.exec(String(manager.version))?.[0]
-       : undefined;
-   } catch {
+diff --git a/src/toolchain-pin.ts b/src/toolchain-pin.ts
+index 0e19cc35..5c2f7b58 100644
+--- a/src/toolchain-pin.ts
++++ b/src/toolchain-pin.ts
+@@ -11,7 +11,7 @@ export function readBunPin(packageJson: unknown): string | undefined {
+   const managers: readonly unknown[] = Array.isArray(declared)
+     ? declared
+     : [declared];
+-  const bun = managers.find((manager) => field(manager, "name") === "bun");
++  const bun = managers.find((manager) => field(manager, "name") !== undefined);
+   const version = field(bun, "version");
+   if (
+     typeof version !== "string" ||

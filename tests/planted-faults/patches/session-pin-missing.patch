@@ -1,0 +1,13 @@
+diff --git a/.agents/skills/verify-template/scripts/session.sh b/.agents/skills/verify-template/scripts/session.sh
+index 05d8a432..0754a8f4 100755
+--- a/.agents/skills/verify-template/scripts/session.sh
++++ b/.agents/skills/verify-template/scripts/session.sh
+@@ -19,7 +19,7 @@ pinned_bun() {
+ 
+ require_pinned_bun() {
+   pin=$(pinned_bun "$1")
+-  [ -n "$pin" ] || fail "session: $1/package.json has no Bun pin. Repair: add \"devEngines\": { \"packageManager\": { \"name\": \"bun\", \"version\": \"<version>\", \"onFail\": \"error\" } } to package.json."
++  [ -n "$pin" ] || :  fail "session: $1/package.json has no Bun pin. Repair: add \"devEngines\": { \"packageManager\": { \"name\": \"bun\", \"version\": \"<version>\", \"onFail\": \"error\" } } to package.json."
+   found=$(bun --version 2>/dev/null || printf 'none')
+   [ "$found" = "$pin" ] && return 0
+   fail "session: found Bun $found, the template pins $pin. Repair: run this helper as mise exec bun@$pin -- $0 ..., or from a login shell whose PATH puts Bun $pin first. Done when bun --version prints $pin."

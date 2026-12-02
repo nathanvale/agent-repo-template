@@ -274,8 +274,8 @@ _Avoid_: token check (for the file size gate)
 The rules that keep a repository's glossaries consistent. Every glossary is
 linked from `GLOSSARY-MAP.md` with the folder it governs; every link resolves;
 each heading has one owner, though another glossary may keep a pointer, a scope
-sentence with a link to the owner; and a glossary's Avoid lines apply to files
-under its own folder. It is a kind of Gate, and part of the Names check.
+sentence with a link to the owner; and Avoid lines come from the nearest
+glossary and the root one. It is a kind of Gate, and part of the Names check.
 _Avoid_: glossary rules (for the glossary contract)
 
 ### The kernel split
@@ -532,8 +532,8 @@ _Avoid_: rule (unqualified)
 **Names check**:
 The check that holds every tracked file and folder name to the words of the
 glossaries `GLOSSARY-MAP.md` links, and applies the same rules to public
-declarations through the symbol gate. A glossary's Avoid lines apply to its own
-folder and below; preferred terms from every glossary count everywhere.
+declarations through the symbol gate. Avoid lines come from the nearest
+glossary and the root one; preferred terms count from all.
 It is a kind of Gate. The glossary contract is part of it: every glossary is
 linked from `GLOSSARY-MAP.md`, and each heading has one owner.
 

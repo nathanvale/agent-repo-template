@@ -90,7 +90,7 @@ export function workspacePackageProblems(
   );
   const covered = [...exports, ...consumedExports];
   const sources = new Map<string, string[]>();
-  for (const path of trackedFiles(root)) {
+  for (const path of trackedFiles(root, staged)) {
     const name = /^packages\/([^/]+)\/src\//.exec(path)?.[1];
     if (name !== undefined)
       sources.set(name, [...(sources.get(name) ?? []), path]);

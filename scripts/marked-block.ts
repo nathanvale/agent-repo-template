@@ -14,8 +14,14 @@ export function endMarker(name: string): string {
   return `<!-- END:${name} -->`;
 }
 
+function withoutReturn(line: string): string {
+  return line.endsWith("\r") ? line.slice(0, -1) : line;
+}
+
 function lineIndexes(lines: readonly string[], marker: string): number[] {
-  return lines.flatMap((line, index) => (line === marker ? [index] : []));
+  return lines.flatMap((line, index) =>
+    withoutReturn(line) === marker ? [index] : [],
+  );
 }
 
 function find(text: string, name: string): Found | string {
@@ -37,7 +43,7 @@ function find(text: string, name: string): Found | string {
     return `The ${name} block ends before it begins. Repair: restore the block; put repository rules outside it.`;
   return {
     before: lines.slice(0, start),
-    block: lines.slice(start, stop + 1),
+    block: lines.slice(start, stop + 1).map(withoutReturn),
     after: lines.slice(stop + 1),
   };
 }
@@ -73,8 +79,8 @@ export function replaceMarkedBlock(
 ): string {
   const lines = block.split("\n");
   if (
-    lines[0] !== startBlockMarker(name) ||
-    lines.at(-1) !== endMarker(name) ||
+    withoutReturn(lines[0] ?? "") !== startBlockMarker(name) ||
+    withoutReturn(lines.at(-1) ?? "") !== endMarker(name) ||
     lineIndexes(lines, startBlockMarker(name)).length !== 1 ||
     lineIndexes(lines, endMarker(name)).length !== 1
   )

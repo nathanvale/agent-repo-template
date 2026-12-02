@@ -91,6 +91,6 @@ export function readStagedGlossary(root: string): Glossary {
   return readMappedGlossary(
     (path) => stagedText(root, path),
     (path) => optionalStagedText(root, path),
-    () => trackedFiles(root),
+    () => trackedFiles(root, true),
   );
 }

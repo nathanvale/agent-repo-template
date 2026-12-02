@@ -107,3 +107,22 @@ test("MB.g generated files: text outside never changes the block, and any inner 
     expect(markedBlockProblems(changed, name, recorded)).toHaveLength(1);
   }
 });
+
+test("MB.h a CRLF file has its block read, checked and rewritten by whole-line markers", () => {
+  const crlf = (text: string) => text.replaceAll("\n", "\r\n");
+  const text = crlf(fileOf("owner text", "rule one", "more owner text"));
+  const recorded = markedBlockRecord(blockOf("rule one"));
+  expect(markedBlockOf(text, name)).toBe(blockOf("rule one"));
+  expect(markedBlockProblems(text, name, recorded)).toEqual([]);
+  expect(
+    markedBlockProblems(text.replace("rule one", "rule two"), name, recorded),
+  ).toEqual([
+    `The ${name} block differs from the block recorded for it. ${repair}`,
+  ]);
+  const rewritten = replaceMarkedBlock(text, name, blockOf("rule two"));
+  expect(markedBlockOf(rewritten, name)).toBe(blockOf("rule two"));
+  expect(rewritten.startsWith("owner text\r\n")).toBe(true);
+  expect(replaceMarkedBlock(text, name, crlf(blockOf("rule two")))).toContain(
+    "rule two",
+  );
+});

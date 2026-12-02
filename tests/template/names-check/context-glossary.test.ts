@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { mapProblems, glossaryFilesOf } from "../../../scripts/glossary-map.ts";
 import {
@@ -351,4 +351,41 @@ test("CG.k a packages/<name>/src folder that the public surface does not cover i
     stderr: "",
     code: 0,
   });
+});
+
+test("CG.l a staged glossary or package source that is staged and then deleted from the working tree is still judged by --staged", async () => {
+  const unlinked = splitRepository({});
+  put(
+    unlinked,
+    "tests/GLOSSARY.md",
+    "# Tests glossary\n\n**Test word**:\nA word.\n",
+  );
+  git(unlinked, "add", "--", "tests/GLOSSARY.md");
+  rmSync(join(unlinked, "tests/GLOSSARY.md"));
+  expect(await check(unlinked, ["--staged"])).toEqual({
+    stderr: `tests/GLOSSARY.md is a glossary that GLOSSARY-MAP.md does not link. Repair: add a row to GLOSSARY-MAP.md that links tests/GLOSSARY.md and names the folder it governs.\n`,
+    code: 2,
+  });
+  const uncovered = splitRepository({});
+  put(uncovered, "packages/demo/src/index.ts", "export const demo = 1;\n");
+  git(uncovered, "add", "--", "packages/demo/src/index.ts");
+  rmSync(join(uncovered, "packages/demo/src/index.ts"));
+  expect((await check(uncovered, ["--staged"])).code).toBe(1);
+});
+
+test("CG.m a link written from a nested glossary resolves from that glossary's own folder, so a link to itself is no pointer to the root", () => {
+  const entry = (link: string) =>
+    `# State glossary\n\n**Planted fault**:\nIn the state context it means a state journal break. See [Planted fault](${link}#shared-tool-words).\n`;
+  const itself = splitRepository(
+    { [stateGlossaryPath]: entry("GLOSSARY.md") },
+    [stateRow],
+  );
+  expect(mapProblems(mapIn(itself), itself)).toEqual([
+    `"Planted fault" is defined in both GLOSSARY.md and ${stateGlossaryPath}. Repair: keep its definition in the one glossary that owns it, and leave a pointer (a scope sentence and a link to the owner) in the other.`,
+  ]);
+  const owner = splitRepository(
+    { [stateGlossaryPath]: entry("../../GLOSSARY.md") },
+    [stateRow],
+  );
+  expect(mapProblems(mapIn(owner), owner)).toEqual([]);
 });

@@ -263,7 +263,7 @@ function entriesOf(text: string): Entry[] {
 function isPointer(entry: Entry, from: string, others: readonly string[]) {
   return localLinks(entry.body).some(({ path }) => {
     const resolved = posix.normalize(posix.join(posix.dirname(from), path));
-    return others.some((other) => other === resolved || other === path);
+    return others.includes(resolved);
   });
 }
 

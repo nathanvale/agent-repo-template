@@ -558,8 +558,8 @@ export function trackedNames(root: string): string[] {
   return namesOnPaths(gitFiles(root)).sort();
 }
 
-export function trackedFiles(root: string): string[] {
-  return gitFiles(root);
+export function trackedFiles(root: string, staged = false): string[] {
+  return staged ? gitPaths(root, ["ls-files"]) : gitFiles(root);
 }
 
 export function trackedTexts(root: string): string[] {

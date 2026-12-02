@@ -1,10 +1,19 @@
 diff --git a/scripts/stop-hook.sh b/scripts/stop-hook.sh
-index b2a1f503..75f1a589 100755
 --- a/scripts/stop-hook.sh
 +++ b/scripts/stop-hook.sh
-@@ -2,5 +2,4 @@
+@@ -2,15 +2,6 @@
  cd "${CLAUDE_PROJECT_DIR:-.}" || exit 1
- bun src/cli.ts stop-hook "$@"
+ out=$(bun src/cli.ts stop-hook --json "$@")
  code=$?
--if [ "$code" -eq 3 ]; then exit 2; fi
- exit "$code"
+-if [ "$code" -eq 3 ]; then
+-  printf '%s' "$out" | bun -e '
+-    const envelope = JSON.parse(await Bun.stdin.text());
+-    if (typeof envelope?.message !== "string") process.exit(1);
+-    console.log(JSON.stringify({ decision: "block", reason: envelope.message }));
+-  ' && exit 0
+-  printf '%s\n' "$out" >&2
+-  exit 2
+-fi
+ if [ "$code" -eq 0 ]; then
+   printf '%s' "$out" | bun -e '
+     const envelope = JSON.parse(await Bun.stdin.text());

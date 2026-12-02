@@ -4882,5 +4882,26 @@
     "testFile": "tests/template/turbo/agents-routes.test.ts",
     "title": "^the template's check routes name the Stop hook and pending",
     "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "stop-hook-task-timeout",
+    "patch": "tests/planted-faults/patches/stop-hook-task-timeout.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^the Stop hook task timeout plus shutdown leaves headroom inside Claude's Stop hook timeout$",
+    "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+  },
+  {
+    "id": "stop-hook-missing-repair",
+    "patch": "tests/planted-faults/patches/stop-hook-missing-repair.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^when turbo is missing, the JSON repairAction tells the caller to install dependencies rather than fix failed tasks$",
+    "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+  },
+  {
+    "id": "stop-hook-attempts-replace",
+    "patch": "tests/planted-faults/patches/stop-hook-attempts-replace.patch",
+    "testFile": "tests/template/stop-hook/attempts.test.ts",
+    "title": "^replacing an existing count writes a new file atomically and leaves no temp file behind$",
+    "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
   }
 ]

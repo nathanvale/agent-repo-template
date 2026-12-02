@@ -36,7 +36,7 @@
       "outputs": ["dist/**"]
     },
     "test": {
-      "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, because a generated repository's tests run its own bundles.",
+      "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, so a repository that builds bundles tests its own bundles.",
       "dependsOn": ["build"],
       "inputs": ["$TURBO_DEFAULT$"],
       "outputs": []

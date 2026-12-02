@@ -1,9 +1,17 @@
 diff --git a/turbo.json b/turbo.json
+index 300650a7..f2ae1cc7 100644
 --- a/turbo.json
 +++ b/turbo.json
-@@ -38,7 +38,7 @@
+@@ -32,13 +32,13 @@
+   "tasks": {
+     "build": {
+       "description": "Run this repository's build script when it has one and keep its dist/ output. A repository with no build script still hashes the task, so a change to its source marks it affected.",
+-      "inputs": ["$TURBO_DEFAULT$", "!tests/**"],
++      "inputs": ["$TURBO_DEFAULT$", "!tests/**", "!src/**"],
+       "outputs": ["dist/**"]
+     },
      "test": {
-       "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, because a generated repository's tests run its own bundles.",
+       "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, so a repository that builds bundles tests its own bundles.",
        "dependsOn": ["build"],
 -      "inputs": ["$TURBO_DEFAULT$"],
 +      "inputs": ["$TURBO_DEFAULT$", "!src/**"],

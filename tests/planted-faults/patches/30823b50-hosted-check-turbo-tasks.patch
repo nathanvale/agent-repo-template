@@ -1,11 +1,14 @@
 diff --git a/tests/support/generated-hosted-check.ts b/tests/support/generated-hosted-check.ts
+index 0ef74b6a..dc69c1d3 100644
 --- a/tests/support/generated-hosted-check.ts
 +++ b/tests/support/generated-hosted-check.ts
-@@ -371,7 +371,6 @@
-     { ...noFields, uses: CACHE_RESTORE },
-     { ...noFields, run: "bun install --frozen-lockfile" },
-     { ...noFields, run: STATIC_CHECKS },
--    { ...noFields, run: TURBO_TASKS },
-     {
-       ...noFields,
-       run: GROWTH_CHECK,
+@@ -233,8 +233,7 @@ const GROWTH_BASE =
+   "${{ github.event.pull_request.base.sha || github.event.before }}";
+ const GROWTH_EVENT_NAME = "${{ github.event_name }}";
+ const STATIC_CHECKS = "bun run check:static";
+-const TURBO_TASKS =
+-  'bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only';
++const TURBO_TASKS = 'bunx turbo run build test --output-logs=errors-only';
+ const CACHE_RESTORE = "actions/cache/restore";
+ const CACHE_SAVE = "actions/cache/save";
+ const SAVE_FROM_MAIN =

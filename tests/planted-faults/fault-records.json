@@ -4172,7 +4172,7 @@
     "id": "30823b50-turbo-cache-dir",
     "patch": "tests/planted-faults/patches/30823b50-turbo-cache-dir.patch",
     "testFile": "tests/template/turbo/worktree-cache.test.ts",
-    "title": "^is a cache hit in a second worktree",
+    "title": "^a build cached in one git worktree is a cache hit in a second worktree",
     "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
   },
   {
@@ -4193,7 +4193,7 @@
     "id": "30823b50-turbo-pass-through",
     "patch": "tests/planted-faults/patches/30823b50-turbo-pass-through.patch",
     "testFile": "tests/template/turbo/cache-inputs.test.ts",
-    "title": "^generated values of every pass-through variable change no task hash$",
+    "title": "^task hashes for generated environment values generated values of every pass-through variable change no task hash$",
     "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
   },
   {
@@ -4328,5 +4328,19 @@
     "testFile": "tests/template/toolchain/session-pin.test.ts",
     "title": "a Bun entry with no version as having no Bun pin",
     "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "agents-routes-types-only-route",
+    "patch": "tests/planted-faults/patches/agents-routes-types-only-route.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it$",
+    "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
+  },
+  {
+    "id": "agents-routes-turborepo-block-bytes",
+    "patch": "tests/planted-faults/patches/agents-routes-turborepo-block-bytes.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "rewrites a changed block to the committed bytes",
+    "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
   }
 ]

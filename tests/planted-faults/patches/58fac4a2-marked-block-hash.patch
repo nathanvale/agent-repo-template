@@ -1,12 +1,12 @@
 diff --git a/scripts/marked-block.ts b/scripts/marked-block.ts
-index e2a86011..69e7d7f7 100644
+index 2923e017..40275dc4 100644
 --- a/scripts/marked-block.ts
 +++ b/scripts/marked-block.ts
-@@ -59,7 +59,7 @@ export function markedBlockProblems(
+@@ -65,7 +65,7 @@ export function markedBlockProblems(
  ): string[] {
    const found = find(text, name);
    if (typeof found === "string") return [found];
--  return markedBlockSha256(found.block.join("\n")) === recordedSha256
+-  return markedBlockRecord(found.block.join("\n")) === recordedSha256
 +  return true
      ? []
      : [

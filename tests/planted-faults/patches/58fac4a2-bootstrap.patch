@@ -1,13 +1,13 @@
 diff --git a/src/bootstrap.ts b/src/bootstrap.ts
-index 6c161f63..85d00a01 100644
+index 107618a1..8d5fdc12 100644
 --- a/src/bootstrap.ts
 +++ b/src/bootstrap.ts
 @@ -358,7 +358,7 @@ async function writeStandardsBlock(staging: string): Promise<string> {
        block,
      ),
    );
--  return markedBlockSha256(block);
-+  return markedBlockSha256(`${block} `);
+-  return markedBlockRecord(block);
++  return markedBlockRecord(`${block} `);
  }
  
  async function writeRepositoryContext(

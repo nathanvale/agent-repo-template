@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { posix } from "node:path";
 import {
   duplicateTermProblems,
   glossaryContractProblems,
@@ -40,7 +41,7 @@ function generated(next: () => number): Generated {
     owner.text += `${entry(name, "The owner's definition.")}\n`;
     for (const other of glossaries)
       if (other !== owner && next() < 0.6)
-        other.text += `${entry(name, `Scoped here. See [${name}](/${owner.path}).`.replace("(/", "("))}\n`;
+        other.text += `${entry(name, `Scoped here. See [${name}](${posix.relative(posix.dirname(other.path), owner.path)}).`)}\n`;
   }
   return { glossaries, owned };
 }

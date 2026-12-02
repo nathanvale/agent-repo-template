@@ -19,6 +19,7 @@ reviews:
   path_instructions:
     - path: "**/*"
       instructions: |
+        First, read the ticket the pull request closes ("Closes #N" in the body) and the spec it names under Parent, then judge the diff against the ticket's acceptance criteria.
         Review against CODING_STANDARDS.md. Cite a finding as "CODING_STANDARDS.md T<n>".
         Report the judgement rules (T1, T5, T6) and a refusal that names no cause or no Repair (T4).
         Skip what a gate enforces: the Names check, the file size gate, the suppression ratchet and the glossary contract.
@@ -40,6 +41,8 @@ reviews:
     unit_tests:
       enabled: false
   pre_merge_checks:
+    issue_assessment:
+      mode: warning
     custom_checks:
       - name: "Merge Danger filled"
         mode: warning
@@ -52,6 +55,8 @@ reviews:
           Pass if every word in a new file, folder or exported name comes from GLOSSARY.md or GLOSSARY-MAP.md, is already in a tracked path or public declaration name on the base branch, is in names-plain-words.json, or is proposed in the pull request.
           Fail otherwise. Name the word as the cause and add a Repair line: use a glossary word or propose it in the pull request.
 knowledge_base:
+  issues:
+    scope: auto
   code_guidelines:
     filePatterns:
       - "CODING_STANDARDS.md"

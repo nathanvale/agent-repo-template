@@ -35,12 +35,6 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "scripts/check-fallow-gate.ts": {
-      "crap_high": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
     "scripts/check-file-size.ts": {
       "crap_moderate": {
         "count": 3,
@@ -501,12 +495,6 @@
     },
     "config/template-rules.mjs\u0000<file>": {
       "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
-    "scripts/check-fallow-gate.ts\u0000runFallowGate": {
-      "crap_high": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }

@@ -11,6 +11,7 @@ import {
   recordedUnusedTermsFile,
 } from "../../../scripts/glossary.ts";
 import { git } from "../../support/git-fixture.ts";
+import { fallowRuns, mutationRun } from "./fallow-runs.ts";
 import { namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { emptyRepository } = namesCheckFixture();
@@ -258,49 +259,18 @@ function readText(root: string, path: string): string {
 }
 
 const generatedSettings = "generated-repository/settings/";
-const ciBaseRef = '"origin/${{ github.base_ref }}"';
-const fallowRuns = new Map<string, readonly string[]>([
-  [
-    "package.json",
-    [
-      "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-      "bun run check:static && turbo run build test --output-logs=errors-only",
-      "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
-    ],
-  ],
-  [
-    `${generatedSettings}package.json`,
-    [
-      "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
-      "bun run check:static && turbo run build test --output-logs=errors-only",
-      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits/fallow-dead-code.json recorded-hits/fallow-duplicates.json recorded-hits/fallow-health.json",
-      "bun run check && bun run check:branch",
-      '( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "${BASE:-origin/main}" && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}" && bun run check:names --against "${BASE:-origin/main}"',
-    ],
-  ],
-  [
-    ".github/workflows/ci.yml",
-    [
-      `bun run --silent quality:fallow --base ${ciBaseRef}`,
-      'bun run --silent quality:fallow --base "${{ github.event.before }}"',
-    ],
-  ],
-  [".github/workflows/macos-nightly.yml", ["bun run check"]],
-  [
-    "generated-repository/hosted-check/ci.yml",
-    [
-      "bun run check:static",
-      'if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then\n  if [ "${EVENT_NAME:-}" != "pull_request" ]; then\n    echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."\n    exit 0\n  fi\n  echo "::error::Fallow recorded-hits growth check cannot run: base commit \'${BASE:-empty}\' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."\n  exit 1\nfi\nbun run check:branch\n',
-    ],
-  ],
-]);
 function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
   yield [key, value];
   if (typeof value === "object" && value !== null)
     for (const [inner, child] of Object.entries(value))
       if (key !== "rules") yield* walk(child, inner);
 }
+
+const templateGuarded = new Set(
+  (fallowRuns.get("package.json")?.[2] ?? "")
+    .split(" ")
+    .filter((word) => word.startsWith("recorded-hits/")),
+);
 
 const generatedGuarded = new Set([
   "generated-repository/settings/names-plain-words.json",
@@ -353,7 +323,8 @@ function fallowRunProblems(paths: readonly string[], root: string): string[] {
     ...runs.flatMap(([path, text]) =>
       reaches(text) ||
       /\bFALLOW_CONFIG\b|--suppressions-location/.test(String(text))
-        ? (fallowRuns.get(path) ?? []).includes(String(text))
+        ? (fallowRuns.get(path) ?? []).includes(String(text)) ||
+          mutationRun(path, String(text))
           ? []
           : [path]
         : [],
@@ -379,7 +350,8 @@ function configProblems(paths: readonly string[], root: string): string[] {
               typeof value === "string" &&
               paths.includes(`${folder}${value}`) &&
               (folder === ""
-                ? recordedListFiles.includes(value)
+                ? recordedListFiles.includes(value) ||
+                  templateGuarded.has(value)
                 : generatedGuarded.has(`${folder}${value}`))
             )),
       );
@@ -457,16 +429,25 @@ test("every recorded list in this repository and in a generated repository has a
   ]);
 });
 
-const ciBase = 'quality:fallow --base "origin/${{ github.base_ref }}"';
+const ciBase = "bun run --silent quality:fallow\n";
 const growth = "--fail-on-baseline-growth";
-const auditScript = "--baseline-mode identity --format json --quiet";
+const auditScript = "--fail-on-issues --baseline-mode identity";
 const dodgedRuns: readonly (readonly [string, string, string])[] = [
   [
     ".github/workflows/ci.yml",
     ciBase,
-    `${ciBase} --health-baseline extra-exemptions.json`,
+    "bun run --silent quality:fallow --health-baseline extra-exemptions.json\n",
   ],
-  [".github/workflows/ci.yml", ciBase, `${ciBase} --config extra-fallow.json`],
+  [
+    ".github/workflows/ci.yml",
+    ciBase,
+    "bun run --silent quality:fallow --config extra-fallow.json\n",
+  ],
+  [
+    ".github/workflows/mutation.yml",
+    "fallow mutation --changed-since",
+    "fallow mutation --health-baseline extra-exemptions.json --changed-since",
+  ],
   [
     `${generatedSettings}package.json`,
     growth,
@@ -487,7 +468,7 @@ const dodgedRuns: readonly (readonly [string, string, string])[] = [
   [
     ".fallowrc.json",
     '"audit": {',
-    '"health": { "baseline": "extra.json" }, "audit": {',
+    '"coverage": { "baseline": "extra.json" }, "audit": {',
   ],
 ];
 

@@ -142,3 +142,19 @@ test("a health file whose finding count rises still grows", () => {
     },
   ]);
 });
+
+test("a health file that gains the file_lines_categories key Fallow 3.52.0 saves does not grow", () => {
+  const health = {
+    kind: "health",
+    finding_counts: {},
+    identity_finding_counts: {},
+    runtime_coverage_findings: [],
+    target_keys: [],
+  };
+  expect(
+    growthOf("recorded-hits/fallow-health.json", health, {
+      ...health,
+      file_lines_categories: true,
+    }),
+  ).toEqual([]);
+});

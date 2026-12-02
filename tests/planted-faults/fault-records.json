@@ -4358,13 +4358,6 @@
     "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
   },
   {
-    "id": "front-door-gate-readme",
-    "patch": "tests/planted-faults/patches/front-door-gate-readme.patch",
-    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
-    "title": "a changed changesets README is not a changeset",
-    "source": "a hand-planted fault for ticket 261, One front door part 1"
-  },
-  {
     "id": "front-door-gate-untracked",
     "patch": "tests/planted-faults/patches/front-door-gate-untracked.patch",
     "testFile": "tests/template/changesets/check-gated-paths.test.ts",
@@ -4558,6 +4551,27 @@
     "patch": "tests/planted-faults/patches/front-door-agents-sweep.patch",
     "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
     "title": "AGENTS.md sends agents to each pointer skill",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-ignored-names",
+    "patch": "tests/planted-faults/patches/front-door-gate-ignored-names.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a file the changesets reader ignores is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-unreadable-counted",
+    "patch": "tests/planted-faults/patches/front-door-gate-unreadable-counted.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a file the changesets reader ignores is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-unreadable-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-unreadable-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a file the changesets reader ignores is not a changeset",
     "source": "a hand-planted fault for ticket 261, One front door part 1"
   }
 ]

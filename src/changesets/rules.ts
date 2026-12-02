@@ -20,7 +20,7 @@ export function isGatedTemplatePath(path: string): boolean {
 }
 
 export function isChangesetPath(path: string): boolean {
-  return changesetFile.test(path) && path !== ".changeset/README.md";
+  return changesetFile.test(path);
 }
 
 export function nulSeparated(text: string): string[] {

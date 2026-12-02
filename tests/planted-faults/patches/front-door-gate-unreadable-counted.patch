@@ -1,0 +1,13 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+index 7aa6592f..6e299758 100644
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -67,7 +67,7 @@ async function readAddedChangesets(
+         return true;
+       }
+     });
+-    return { ok: false, path: broken ?? ".changeset", detail };
++    return { ok: true, changesets: added };
+   } finally {
+     rmSync(scratch, { recursive: true, force: true });
+   }

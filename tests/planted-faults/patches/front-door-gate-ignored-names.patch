@@ -1,0 +1,15 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+index 7aa6592f..0b243106 100644
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -53,9 +53,7 @@ async function readAddedChangesets(
+     );
+     return {
+       ok: true,
+-      changesets: added.filter((path) =>
+-        read.has(basename(path).replace(/\.md$/, "")),
+-      ),
++      changesets: added.filter(() => read.size >= 0),
+     };
+   } catch (error) {
+     const detail = error instanceof Error ? error.message : String(error);

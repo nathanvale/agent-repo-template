@@ -1,0 +1,13 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+index 7aa6592f..a38041b9 100644
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -291,7 +291,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
+             causeCode: "DOMAIN_CHANGESET_UNREADABLE",
+           },
+           {
+-            message: `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`,
++            message: `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair.`,
+             data: null,
+             effects: noChange,
+           },

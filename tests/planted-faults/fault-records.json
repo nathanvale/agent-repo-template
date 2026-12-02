@@ -4356,5 +4356,97 @@
     "testFile": "tests/template/turbo/agents-routes.test.ts",
     "title": "rewrites a changed block to the committed bytes",
     "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
+  },
+  {
+    "id": "release-age-bunfig-template",
+    "patch": "tests/planted-faults/patches/release-age-bunfig-template.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^the template holds new package versions back three days$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "release-age-bunfig-generated",
+    "patch": "tests/planted-faults/patches/release-age-bunfig-generated.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^a generated repository holds new package versions back three days$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "cross-spawn-lockfile-template",
+    "patch": "tests/planted-faults/patches/cross-spawn-lockfile-template.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^the template locks cross-spawn outside the critical advisory's range$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "cross-spawn-lockfile-generated",
+    "patch": "tests/planted-faults/patches/cross-spawn-lockfile-generated.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^a generated repository locks cross-spawn outside the critical advisory's range$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "audit-step-hosted-check-template",
+    "patch": "tests/planted-faults/patches/audit-step-hosted-check-template.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^the template's Hosted check fails on a high or critical advisory, right after install$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "audit-step-hosted-check-generated",
+    "patch": "tests/planted-faults/patches/audit-step-hosted-check-generated.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^a generated repository's Hosted check fails on a high or critical advisory, right after install$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "routes-why-and-urgent-patch",
+    "patch": "tests/planted-faults/patches/routes-why-and-urgent-patch.patch",
+    "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+    "title": "^the check routes name why a package is installed, without --top, and the urgent patch$",
+    "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+  },
+  {
+    "id": "advisory-why-top",
+    "patch": "tests/planted-faults/patches/advisory-why-top.patch",
+    "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+    "title": "runs bun why without --top, because --top stops one level up",
+    "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+  },
+  {
+    "id": "advisory-walk-one-level",
+    "patch": "tests/planted-faults/patches/advisory-walk-one-level.patch",
+    "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+    "title": "walks two levels, from which to cross-spawn to eslint",
+    "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+  },
+  {
+    "id": "advisory-why-cause-dropped",
+    "patch": "tests/planted-faults/patches/advisory-why-cause-dropped.patch",
+    "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+    "title": "puts its cause in the finding, with a repair that runs it",
+    "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+  },
+  {
+    "id": "advisory-offline-fails",
+    "patch": "tests/planted-faults/patches/advisory-offline-fails.patch",
+    "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+    "title": "reports audit unavailable as one warning with its cause and repair",
+    "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+  },
+  {
+    "id": "advisory-runner-no-limit",
+    "patch": "tests/planted-faults/patches/advisory-runner-no-limit.patch",
+    "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+    "title": "stops a bun that outlives its limit and reports it as stopped, not as an exit code",
+    "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory",
+    "removesBound": true
+  },
+  {
+    "id": "advisory-doctor-skips-check",
+    "patch": "tests/planted-faults/patches/advisory-doctor-skips-check.patch",
+    "testFile": "tests/template/dependency-advisory/doctor-advisory.test.ts",
+    "title": "warns audit unavailable and stays ready",
+    "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
   }
 ]

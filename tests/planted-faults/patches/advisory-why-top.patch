@@ -1,0 +1,13 @@
+diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
+index 9e0a95ee..f904bf98 100644
+--- a/src/advisory-runner.ts
++++ b/src/advisory-runner.ts
+@@ -50,7 +50,7 @@ export async function dependencyAdvisoryChecks(
+   const installed = Object.fromEntries(
+     await Promise.all(
+       advisoryPackages(report).map(async (name) => {
+-        const why = await bun(["why", name]).catch(failedOutput);
++        const why = await bun(["why", "--top", name]).catch(failedOutput);
+         return [name, readDependencyPathReport(why)] as const;
+       }),
+     ),

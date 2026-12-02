@@ -283,7 +283,7 @@ test(
     const newBootstrapSource = readFileSync(bootstrapPath, "utf8");
     const oldBootstrapSource = newBootstrapSource
       .replace(
-        "    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n  };",
+        "    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n    checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),\n    namingRoutesBlockSha256: markedBlockRecord(\n      namingRoutesBlock(generatedNamesCommand),\n    ),\n  };",
         [
           '    specRevision: "4",',
           "    sourcePacket: options.sourcePacket,",
@@ -378,6 +378,8 @@ test(
       templateDirty: false,
       sourcePacket: "/abs/packets/e2e-demo",
       codingStandardsBlockSha256: expect.any(String),
+      checkRoutesBlockSha256: expect.any(String),
+      namingRoutesBlockSha256: expect.any(String),
     });
   },
   processWatchdog(4),

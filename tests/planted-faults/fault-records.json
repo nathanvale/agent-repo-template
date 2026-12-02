@@ -4265,5 +4265,12 @@
     "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
     "title": "a Turborepo step without the affected or force flag fails",
     "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-kernel-trial-task-prefix",
+    "patch": "tests/planted-faults/patches/30823b50-kernel-trial-task-prefix.patch",
+    "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+    "title": "that fails keeps a failing test's own lines when Turborepo prefixes",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
   }
 ]

@@ -1,9 +1,13 @@
 diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+index 73db8271..dd04ae2a 100644
 --- a/generated-repository/hosted-check/ci.yml
 +++ b/generated-repository/hosted-check/ci.yml
-@@ -34,4 +34,4 @@
+@@ -52,7 +52,7 @@ jobs:
              echo "::error::Fallow recorded-hits growth check cannot run: base commit '${BASE:-empty}' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."
              exit 1
            fi
--          bun run check:pr
+-          bun run check:branch
 +          bun run check
+       - name: Save the Turborepo task cache from main only
+         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+         uses: actions/cache/save@v4

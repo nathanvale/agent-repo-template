@@ -52,6 +52,8 @@ const EXPECTED_PULL_REQUEST_TEMPLATE = [
   "",
   "<optional: potential ramifications of merge>",
   "",
+  "Closes #<ticket number>",
+  "",
 ].join("\n");
 const bootstrapFixture = kernelRowFixture();
 
@@ -200,7 +202,7 @@ describe("the recipe", () => {
     expect(starterIssue).toMatch(/\n\+\+\+\n$/);
   });
 
-  test("Bootstrap writes the pull request template byte-identical to the pr skill block and the issue template", async () => {
+  test("Bootstrap writes the pull request template byte-identical to the pr skill block plus the Closes line and the issue template", async () => {
     const { destination, request } = bootstrapFixture();
     await bootstrapRow(request);
     const pullRequestTemplate = await readFile(

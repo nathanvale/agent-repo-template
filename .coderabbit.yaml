@@ -1,7 +1,11 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+tone_instructions: "Short and plain. One idea per thread. Cite CODING_STANDARDS.md rule IDs. No em or en dashes."
 reviews:
   profile: chill
   in_progress_fortune: false
+  high_level_summary_in_walkthrough: true
+  estimate_code_review_effort: false
+  enable_prompt_for_ai_agents: true
   auto_review:
     enabled: true
     drafts: false
@@ -10,6 +14,16 @@ reviews:
   path_filters:
     - "!tests/planted-faults/patches/**"
     - "!**/bun.lock"
+    - "!CHANGELOG.md"
+    - "!tests/test-timings.json"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        First, read the ticket the pull request closes ("Closes #N" in the body) and the spec it names under Parent, then judge the diff against the ticket's acceptance criteria.
+        Review against CODING_STANDARDS.md. Cite a finding as "CODING_STANDARDS.md T<n>".
+        Report the judgement rules (T1, T5, T6) and a refusal that names no cause or no Repair (T4).
+        Skip what a gate enforces: the Names check, the file size gate, the suppression ratchet and the glossary contract.
+        Skip the smell-baseline overrides that CODING_STANDARDS.md lists.
   tools:
     biome:
       enabled: false
@@ -17,8 +31,36 @@ reviews:
       enabled: false
     oxc:
       enabled: false
+    markdownlint:
+      enabled: false
+    osvScanner:
+      enabled: false
+    yamllint:
+      enabled: false
+  finishing_touches:
+    unit_tests:
+      enabled: false
+  pre_merge_checks:
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: "Merge Danger filled"
+        mode: warning
+        instructions: |
+          Pass if the pull request body has a Merge Danger section whose Door is filled with one-way or two-way and whose Blast Radius is a real description, not the template's placeholder text.
+          Fail otherwise. Name the cause (the missing or placeholder field) and a Repair line that says which value to write.
+      - name: "Glossary word for new names"
+        mode: warning
+        instructions: |
+          Pass if every word in a new file, folder or exported name comes from GLOSSARY.md or GLOSSARY-MAP.md, is an accepted design word in scripts/plain-words.ts, is already in a tracked path or public declaration name on the base branch, is in names-plain-words.json, or is proposed in the pull request. Also allow a leading YYYY-MM-DD date prefix on a changeset file name.
+          Fail otherwise. Name the word as the cause and add a Repair line: use a glossary word or propose it in the pull request.
 knowledge_base:
+  issues:
+    scope: auto
   code_guidelines:
     filePatterns:
       - "CODING_STANDARDS.md"
       - "GLOSSARY.md"
+      - "GLOSSARY-MAP.md"
+      - "docs/agents/pull-requests.md"
+      - "docs/agents/cli-kernel.md"

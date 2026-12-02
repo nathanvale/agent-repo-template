@@ -10,10 +10,10 @@
         "stderr": "",
         "result": {
           "commandIdentity": "bun-typescript-template.stop-hook",
-          "causeCode": "DOMAIN_STOP_HOOK_BLOCKED",
+          "causeCode": "DOMAIN_STOP_HOOK_PROGRAM_MISSING",
           "outcome": "failed",
           "transactionState": "completed",
-          "repairAction": "Repair: fix each failed task (its log file is named above), run bun run tasks build test --affected until it passes, then stop again. After 3 blocked stops in a row the Stop hook steps aside once."
+          "repairAction": "Repair: run bun install --frozen-lockfile (or ensure env is on PATH), then stop again. After 3 blocked stops in a row the Stop hook steps aside once."
         }
       }
     },

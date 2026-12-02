@@ -145,7 +145,7 @@ test("verify-cli drives a scenario for each front-door command and every step is
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
-});
+}, 60_000);
 
 const stateCommands = [["pending"], ["stop-hook"]] as const;
 

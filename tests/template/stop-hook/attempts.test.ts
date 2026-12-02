@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   attemptsFile,
@@ -55,13 +61,36 @@ test(
 );
 
 test(
-  "a file that cannot be written is an error, not a silent zero",
-  withFolder((folder) => {
+  "replacing an existing count writes a new file atomically and leaves no temp file behind",
+  withFolder(async (folder) => {
+    const file = attemptsFile(folder, "/a");
+    await writeBlockedAttempts(file, "/a", 1);
+    const beforeInode = statSync(file).ino;
+    await writeBlockedAttempts(file, "/a", 2);
+    const afterInode = statSync(file).ino;
+    expect(afterInode).not.toBe(beforeInode);
+    expect(blockedAttemptsSoFar(file)).toBe(2);
+    expect(readdirSync(join(folder, "stop-hook"))).toEqual([
+      file.slice(file.lastIndexOf("/") + 1),
+    ]);
+  }),
+);
+
+test(
+  "a file that cannot be written is an error, not a silent zero, and leaves no temp file behind",
+  withFolder(async (folder) => {
     mkdirSync(join(folder, "stop-hook"), { recursive: true });
     const file = attemptsFile(folder, "/a");
     mkdirSync(file);
-    return expect(writeBlockedAttempts(file, "/a", 1)).rejects.toThrow(
-      "EISDIR",
-    );
+    let caught: unknown;
+    try {
+      await writeBlockedAttempts(file, "/a", 1);
+    } catch (error) {
+      caught = error;
+    }
+    expect(String(caught)).toContain("EISDIR");
+    expect(readdirSync(join(folder, "stop-hook"))).toEqual([
+      file.slice(file.lastIndexOf("/") + 1),
+    ]);
   }),
 );

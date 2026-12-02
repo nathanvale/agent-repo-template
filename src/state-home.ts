@@ -30,9 +30,9 @@ export const pendingStep = {
   args: [],
 } as const;
 
-const missingStateHomeRepair = `set ${stateHomeVariable} to an absolute folder (or set XDG_STATE_HOME or HOME), then run the command again.`;
+const missingStateHomeRepair = `set ${stateHomeVariable} to an absolute folder (or unset ${stateHomeVariable} and set XDG_STATE_HOME or HOME to an absolute folder), then run the command again.`;
 
-export const missingStateHomeMessage = `No state folder: ${stateHomeVariable} is unset or not absolute, and XDG_STATE_HOME and HOME give none. Repair: ${missingStateHomeRepair}`;
+export const missingStateHomeMessage = `No state folder: either ${stateHomeVariable} is set to a relative path (which takes precedence over XDG_STATE_HOME and HOME), or ${stateHomeVariable}, XDG_STATE_HOME and HOME give no absolute folder. Repair: ${missingStateHomeRepair}`;
 
 export function missingStateHomeRow<const Identity extends string>(
   commandIdentity: Identity,
@@ -41,11 +41,11 @@ export function missingStateHomeRow<const Identity extends string>(
     ...readOnlyDefaults,
     commandIdentity,
     causeCode: "DOMAIN_STATE_HOME_UNSET",
-    trigger: `${stateHomeVariable}, XDG_STATE_HOME and HOME give no absolute state folder.`,
+    trigger: `${stateHomeVariable} is set to a relative path, or ${stateHomeVariable}, XDG_STATE_HOME and HOME give no absolute state folder.`,
     guidance: {
       next: {
         kind: "instruction",
-        text: `Set ${stateHomeVariable} to an absolute folder, then run the command again.`,
+        text: `Set ${stateHomeVariable} to an absolute folder (or unset ${stateHomeVariable} and set XDG_STATE_HOME or HOME to an absolute folder), then run the command again.`,
       },
     },
     repairAction: `Repair: ${missingStateHomeRepair}`,

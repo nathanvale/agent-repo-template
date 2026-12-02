@@ -43,6 +43,8 @@ test("with none set, or a relative TEMPLATE_STATE_HOME, there is no state home, 
   expect(
     frontDoorStateRoot({ TEMPLATE_STATE_HOME: "relative", HOME: "/h" }),
   ).toBeUndefined();
+  expect(missingStateHomeMessage).toContain("takes precedence");
+  expect(missingStateHomeMessage).toContain("unset TEMPLATE_STATE_HOME");
   expect(missingStateHomeMessage).toContain("Repair: set TEMPLATE_STATE_HOME");
 });
 

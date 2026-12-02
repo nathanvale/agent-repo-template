@@ -57,7 +57,7 @@ export async function whileScopeHeld<T>(
   stateHome: string,
   resource: string,
   key: string,
-  during: () => T,
+  during: () => T | Promise<T>,
 ): Promise<T> {
   const held = await holdScope(stateHome, resource, key, during, true);
   if (held === undefined) throw new Error("The scope holder did not run.");
@@ -76,7 +76,7 @@ async function holdScope<T>(
   stateHome: string,
   resource: string,
   key: string,
-  during: () => T,
+  during: () => T | Promise<T>,
   confirmed: boolean,
 ): Promise<{ readonly value: T } | undefined> {
   const state = stateAddon({ root: stateHome, report: reportIdentity });
@@ -151,9 +151,8 @@ async function holdScope<T>(
         async (transaction) => {
           await transaction.record(
             "hold.scope",
-            () => {
-              box.held = { value: during() };
-              return Promise.resolve();
+            async () => {
+              box.held = { value: await during() };
             },
             () => Promise.resolve(confirmed),
           );

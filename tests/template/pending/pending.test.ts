@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
-import { leaveUnresolvedCase } from "../../support/pending-fixture.ts";
+import {
+  leaveUnresolvedCase,
+  whileScopeHeld,
+} from "../../support/pending-fixture.ts";
 import {
   cliJson,
   containing,
@@ -134,3 +137,28 @@ test("with no state home set, pin move refuses with the same Repair before it ch
     },
   });
 });
+
+test(
+  "whileScopeHeld awaits an async callback before releasing the scope lock",
+  withFolder(async (folder) => {
+    const stateHome = join(folder, "state");
+    const heldDuringAsync = await whileScopeHeld(
+      stateHome,
+      "checkout",
+      folder,
+      async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+        return cliJson(["stop-hook", "--root", folder], stateEnv(stateHome));
+      },
+    );
+    expect(heldDuringAsync).toMatchObject({
+      exitCode: 3,
+      envelope: {
+        result: {
+          causeCode: "DOMAIN_STOP_HOOK_HELD",
+        },
+      },
+    });
+  }),
+);

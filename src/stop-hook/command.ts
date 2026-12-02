@@ -26,8 +26,10 @@ import {
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.stop-hook";
 const hookTasks = ["build", "test", "--affected"] as const;
+export const stopHookTaskMilliseconds = 29 * 60 * 1_000;
 const limit = String(blockedAttemptLimit);
 const fixRepair = `fix each failed task (its log file is named above), run bun run tasks build test --affected until it passes, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`;
+const missingProgramRepair = `run bun install --frozen-lockfile (or ensure env is on PATH), then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`;
 const pendingRepair =
   "run bun run pending to see the unfinished change and its operation id";
 const unconfirmedRepair = `Repair: ${pendingRepair}, check the Stop hook's blocked-stop count by hand, then stop again; the next Stop hook for that checkout clears the case.`;
@@ -39,6 +41,9 @@ type HookLook =
   | { readonly passed: true; readonly words: string }
   | {
       readonly passed: false;
+      readonly causeCode:
+        | "DOMAIN_STOP_HOOK_BLOCKED"
+        | "DOMAIN_STOP_HOOK_PROGRAM_MISSING";
       readonly words: string;
       readonly output: string;
       readonly repair: string;
@@ -48,19 +53,31 @@ async function lookAtTasks(
   programs: ProgramsCapability,
   parsePath: PathBoundary,
   root: string,
+  taskMilliseconds: number,
 ): Promise<HookLook> {
-  const ran = await runTurboTasks(programs, parsePath, root, hookTasks);
+  const ran = await runTurboTasks(
+    programs,
+    parsePath,
+    root,
+    hookTasks,
+    taskMilliseconds,
+  );
   if (ran.kind === "passed")
     return { passed: true, words: "turbo run build test --affected passed" };
   if (ran.kind === "missing")
     return {
       passed: false,
+      causeCode: "DOMAIN_STOP_HOOK_PROGRAM_MISSING",
       words: `turbo cannot run (${ran.detail})`,
       output: "",
-      repair: `run bun install --frozen-lockfile, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`,
+      repair:
+        ran.program === "turbo"
+          ? `run bun install --frozen-lockfile, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`
+          : `install the env program on PATH, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`,
     };
   return {
     passed: false,
+    causeCode: "DOMAIN_STOP_HOOK_BLOCKED",
     words: failureWords(ran.failed, ran.note),
     output: ran.output,
     repair: fixRepair,
@@ -123,6 +140,28 @@ const stopHookStations = [
   station(cliCauses, {
     ...readOnlyDefaults,
     commandIdentity: identity,
+    causeCode: "DOMAIN_STOP_HOOK_PROGRAM_MISSING",
+    trigger:
+      "The repository's turbo binary or the env program is missing, and the blocked count is below the limit.",
+    guidance: {
+      handoff: {
+        owner: "operator",
+        reason: "Required program (turbo or env) is missing.",
+        inspect: [
+          {
+            kind: "instruction",
+            text: "Run bun install --frozen-lockfile (or ensure env is on PATH), then stop again.",
+          },
+        ],
+      },
+    },
+    repairAction: `Repair: ${missingProgramRepair}`,
+    independentObservable:
+      "The attempt file's blockedAttempts went up by one while turbo or env was missing.",
+  }),
+  station(cliCauses, {
+    ...readOnlyDefaults,
+    commandIdentity: identity,
     causeCode: "DOMAIN_STOP_HOOK_UNCONFIRMED",
     trigger: "The attempt count could not be read back after writing it.",
     guidance: handoff("The Stop hook's attempt count is not confirmed."),
@@ -178,7 +217,13 @@ export function stopHookCommand(
   state: FrontDoorState,
   home: string | undefined,
   parsePath: PathBoundary,
+  options: {
+    readonly confirmAttempts?: typeof blockedAttemptsConfirmed;
+    readonly taskMilliseconds?: number;
+  } = {},
 ) {
+  const confirmAttempts = options.confirmAttempts ?? blockedAttemptsConfirmed;
+  const taskMilliseconds = options.taskMilliseconds ?? stopHookTaskMilliseconds;
   return changing({
     identity,
     route: ["stop-hook"],
@@ -209,7 +254,12 @@ export function stopHookCommand(
           { message: missingStateHomeMessage, data: null, effects: noChange },
         );
       const root = resolvedPathOf(resolve(input["--root"] ?? checkoutRoot));
-      const looked = await lookAtTasks(context.programs, parsePath, root);
+      const looked = await lookAtTasks(
+        context.programs,
+        parsePath,
+        root,
+        taskMilliseconds,
+      );
       const file = attemptsFile(home, root);
       let steppingAside = false;
       let after = 0;
@@ -228,7 +278,7 @@ export function stopHookCommand(
           await transaction.record(
             "stop-hook.attempts",
             () => writeBlockedAttempts(file, root, after),
-            () => blockedAttemptsConfirmed(file, root, after),
+            () => confirmAttempts(file, root, after),
           );
         },
       );
@@ -287,7 +337,7 @@ export function stopHookCommand(
           },
         );
       return context.result(
-        { commandIdentity: identity, causeCode: "DOMAIN_STOP_HOOK_BLOCKED" },
+        { commandIdentity: identity, causeCode: looked.causeCode },
         {
           message: boundedMessage(
             `Stop blocked (attempt ${String(after)} of ${limit}), failed: ${looked.words}`,

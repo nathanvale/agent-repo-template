@@ -1,13 +1,24 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
-import { createHash } from "node:crypto";
 import {
   mkdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { contractFor, runInProcess } from "agent-cli-kernel";
+import { programsAddon } from "agent-cli-kernel/addons/programs";
+import { stateAddon } from "agent-cli-kernel/addons/state";
+import { cliCauses } from "../../../src/causes.ts";
+import { frontDoorPaths } from "../../../src/front-door-commands.ts";
+import { pendingCommand } from "../../../src/pending/command.ts";
+import { pendingIdentity } from "../../../src/state-home.ts";
+import {
+  stopHookCommand,
+  stopHookTaskMilliseconds,
+} from "../../../src/stop-hook/command.ts";
+import { shutdownMilliseconds } from "../../../src/turbo/turbo.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import {
   leaveUnresolvedCase,
@@ -59,9 +70,36 @@ function stopJson(hook: Hook, ...args: string[]) {
   return cliJson(args, stateEnv(hook.stateHome));
 }
 
-function attemptsFileOf(hook: Hook): string {
-  const digest = createHash("sha256").update(hook.root).digest("hex");
-  return join(hook.stateHome, "stop-hook", `${digest}.json`);
+function blockDecision(ran: ReturnType<typeof stop>): {
+  readonly decision?: unknown;
+  readonly reason?: unknown;
+} {
+  return JSON.parse(ran.stdout) as {
+    readonly decision?: unknown;
+    readonly reason?: unknown;
+  };
+}
+
+async function runStopInProcess(
+  hook: Hook,
+  options: Parameters<typeof stopHookCommand>[3] = {},
+) {
+  const state = stateAddon({ root: hook.stateHome, report: pendingIdentity });
+  const contract = contractFor({
+    cli: "bun-typescript-template",
+    commands: [
+      pendingCommand(state, hook.stateHome),
+      stopHookCommand(state, hook.stateHome, frontDoorPaths.parse, options),
+    ] as const,
+    causes: cliCauses,
+    state: state.descriptor,
+    installedAddons: ["programs", "state"],
+  });
+  frontDoorPaths.bind(contract.boundary.path);
+  return runInProcess(contract, {
+    emergencyRecord: state.emergencyRecord,
+    addons: { programs: programsAddon() },
+  })(["stop-hook", "--root", hook.root, "--json"]);
 }
 
 function unfinishedOf(envelope: unknown): unknown {
@@ -74,24 +112,33 @@ function unfinishedOf(envelope: unknown): unknown {
 }
 
 test(
-  "through the glue, with the Stop payload on stdin, a planted failing test blocks three stops with exit 2, the fourth steps aside with exit 0, and after the fix the hook passes with the count at 0",
+  "through the glue, with the Stop payload on stdin, a planted failing test blocks three stops with structured JSON, the fourth steps aside, and after the fix the hook passes with the count at 0",
   withHook((hook) => {
     plantTest(hook.root, "echo planted failure 1>&2 && exit 1");
     const stops = [1, 2, 3, 4].map(() => stop(hook));
-    expect(stops.map((ran) => ran.exitCode)).toEqual([2, 2, 2, 0]);
+    expect(stops.map((ran) => ran.exitCode)).toEqual([0, 0, 0, 0]);
+    const blocked = stops.slice(0, 3).map((ran) => {
+      expect(ran.stderr).toBe("");
+      return blockDecision(ran);
+    });
+    expect(blocked.map((entry) => entry.decision)).toEqual([
+      "block",
+      "block",
+      "block",
+    ]);
     expect(
-      stops
-        .slice(0, 3)
-        .map(
-          (ran) => /Stop blocked \(attempt (\d) of 3\)/.exec(ran.stderr)?.[1],
-        ),
+      blocked.map(
+        (entry) =>
+          /Stop blocked \(attempt (\d) of 3\)/.exec(String(entry.reason))?.[1],
+      ),
     ).toEqual(["1", "2", "3"]);
-    for (const ran of stops.slice(0, 3)) {
-      expect(ran.stderr).toContain("failed: //#test (log: ");
-      expect(ran.stderr).toContain("planted failure");
-      expect(ran.stderr).toContain("Repair: fix each failed task");
-      expect(ran.stdout).toBe("");
+    for (const entry of blocked) {
+      const reason = String(entry.reason);
+      expect(reason).toContain("failed: //#test (log: ");
+      expect(reason).toContain("planted failure");
+      expect(reason).toContain("Repair: fix each failed task");
     }
+    expect(stops[3]?.stderr).toBe("");
     expect(stops[3]?.stdout).toContain(
       "Stop hook stepped aside after 3 blocked stops in a row; still failing: //#test",
     );
@@ -115,6 +162,20 @@ test(
 );
 
 test(
+  "through the glue, a failing task that prints No such file still blocks with structured JSON and empty stderr",
+  withHook((hook) => {
+    plantTest(hook.root, "echo 'No such file or directory' 1>&2 && exit 1");
+    const ran = stop(hook);
+    expect(ran.exitCode).toBe(0);
+    expect(ran.stderr).toBe("");
+    expect(blockDecision(ran)).toMatchObject({
+      decision: "block",
+      reason: containing("No such file or directory"),
+    });
+  }),
+);
+
+test(
   "with nothing affected the hook passes within 5 seconds and keeps the count at 0",
   withHook((hook) => {
     const started = performance.now();
@@ -132,21 +193,67 @@ test(
   "a pass after two blocked stops resets the count, so the next failure blocks as attempt 1 again",
   withHook((hook) => {
     plantTest(hook.root, "exit 1");
-    expect([stop(hook), stop(hook)].map((ran) => ran.exitCode)).toEqual([2, 2]);
+    expect(
+      [stop(hook), stop(hook)].map((ran) => blockDecision(ran).decision),
+    ).toEqual(["block", "block"]);
     plantTest(hook.root, "echo passing");
-    expect(stop(hook).exitCode).toBe(0);
+    expect(stop(hook).stdout).toContain("Stop hook passed");
     plantTest(hook.root, "exit 1");
-    expect(stop(hook).stderr).toContain("Stop blocked (attempt 1 of 3)");
+    expect(blockDecision(stop(hook)).reason).toContain(
+      "Stop blocked (attempt 1 of 3)",
+    );
   }),
 );
 
 test(
-  "a count that does not read back fails unconfirmed and is listed by pending, and the next Stop hook for that checkout supersedes the case and runs",
+  "when turbo is missing, the JSON repairAction tells the caller to install dependencies rather than fix failed tasks",
   withHook((hook) => {
-    const file = attemptsFileOf(hook);
-    mkdirSync(join(file, ".."), { recursive: true });
-    symlinkSync("/dev/null", file);
-    expect(stopJson(hook, "stop-hook", "--root", hook.root)).toMatchObject({
+    const empty = join(hook.stateHome, "..", "no-turbo");
+    mkdirSync(empty, { recursive: true });
+    const ran = stopJson(hook, "stop-hook", "--root", empty);
+    expect(ran).toMatchObject({
+      exitCode: 3,
+      envelope: {
+        result: {
+          causeCode: "DOMAIN_STOP_HOOK_PROGRAM_MISSING",
+          transactionState: "completed",
+          repairAction: containing("bun install --frozen-lockfile"),
+        },
+      },
+    });
+    const repairAction = String(
+      Reflect.get(
+        Object(Reflect.get(Object(ran.envelope), "result")),
+        "repairAction",
+      ),
+    );
+    expect(repairAction).not.toContain("fix each failed task");
+  }),
+);
+
+test("the Stop hook task timeout plus shutdown leaves headroom inside Claude's Stop hook timeout", () => {
+  const settings = JSON.parse(
+    readFileSync(join(ROOT, ".claude", "settings.json"), "utf8"),
+  ) as {
+    hooks: {
+      Stop: Array<{ hooks: Array<{ timeout?: number }> }>;
+    };
+  };
+  const hookSeconds = settings.hooks.Stop[0]?.hooks[0]?.timeout ?? 0;
+  expect(hookSeconds).toBe(1800);
+  expect(stopHookTaskMilliseconds + shutdownMilliseconds).toBeLessThanOrEqual(
+    hookSeconds * 1_000 - 30_000,
+  );
+});
+
+test(
+  "a count that does not read back fails unconfirmed and is listed by pending, and the next Stop hook for that checkout supersedes the case and runs",
+  withHook(async (hook) => {
+    const unconfirmed = await runStopInProcess(hook, {
+      confirmAttempts: () => Promise.resolve(false),
+    });
+    expect(unconfirmed).toMatchObject({
+      kind: "envelope",
       exitCode: 3,
       envelope: {
         result: {
@@ -177,7 +284,6 @@ test(
       Object(Reflect.get(Object(unfinishedOf(listed.envelope)), 0)),
       "operationId",
     );
-    rmSync(file);
     expect(stopJson(hook, "stop-hook", "--root", hook.root)).toMatchObject({
       exitCode: 0,
       envelope: {

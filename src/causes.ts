@@ -112,6 +112,7 @@ const stateCauses = {
   DOMAIN_STATE_HOME_UNSET: refusedNext,
   SUCCESS_STOP_HOOK_STEPPED_ASIDE: { ...commonCauses.SUCCESS_COMPLETED },
   DOMAIN_STOP_HOOK_BLOCKED: failedCompleted,
+  DOMAIN_STOP_HOOK_PROGRAM_MISSING: failedCompleted,
   DOMAIN_STOP_HOOK_HELD: refusedHandoff,
   DOMAIN_STOP_HOOK_UNRESOLVED: refusedHandoff,
   DOMAIN_STOP_HOOK_UNAVAILABLE: refusedHandoff,

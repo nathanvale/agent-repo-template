@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 
 export const blockedAttemptLimit = 3;
 
@@ -37,8 +37,19 @@ export async function writeBlockedAttempts(
   realRoot: string,
   blockedAttempts: number,
 ): Promise<void> {
-  await mkdir(join(file, ".."), { recursive: true });
-  await writeFile(file, attemptsText(realRoot, blockedAttempts));
+  const folder = dirname(file);
+  await mkdir(folder, { recursive: true });
+  const temp = join(
+    folder,
+    `.${basename(file)}.${String(process.pid)}.${randomUUID()}.tmp`,
+  );
+  try {
+    await writeFile(temp, attemptsText(realRoot, blockedAttempts));
+    await rename(temp, file);
+  } catch (error) {
+    await unlink(temp).catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function blockedAttemptsConfirmed(

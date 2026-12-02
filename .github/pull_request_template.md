@@ -1,4 +1,4 @@
-Closes #<ticket>
+Closes #<ticket number>
 
 ## Acceptance criteria
 

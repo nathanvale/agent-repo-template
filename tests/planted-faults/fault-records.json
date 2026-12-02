@@ -3416,7 +3416,7 @@
     "id": "github-templates-recipe-copy",
     "patch": "tests/planted-faults/patches/github-templates-recipe-copy.patch",
     "testFile": "tests/template/bootstrap/recipe.test.ts",
-    "title": "^the recipe Bootstrap writes the pull request template byte-identical to the pr skill block and the issue template$",
+    "title": "^the recipe Bootstrap writes the pull request template byte-identical to the pr skill block plus the Closes line and the issue template$",
     "source": "b51d414 feat(bootstrap): the starter kit and every generated repository carry the pr skill's pull request template and an issue template"
   },
   {

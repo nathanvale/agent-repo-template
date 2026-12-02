@@ -17,7 +17,8 @@
   [.changeset/README.md](../../.changeset/README.md).
 - Open the pull request ready for review, never as a draft.
 - Write its body with the `pr` skill.
-- The pull request template (`.github/pull_request_template.md`, copied from `generated-repository/github-templates/pull_request_template.md`) places `Closes #<ticket>` and the quoted acceptance criteria above the `pr` skill's template block at mattpocock-skills 1.3.2 so reviewers that cannot open issues still have them; when the skill changes, update the block below it to match.
+- The pull request template (`.github/pull_request_template.md`, copied from `generated-repository/github-templates/pull_request_template.md`) places `Closes #<ticket number>` and the quoted acceptance criteria above the `pr` skill's template block at mattpocock-skills 1.3.2 so reviewers that cannot open issues still have them; when the skill changes, update the block below it to match and keep those lines.
+- Fill in `Closes #N` so reviewers and CodeRabbit read the linked ticket and its acceptance criteria.
 - Drive the open pull request with the Babysit playbook in pstack's
   `poteto-mode` skill.
 - Bring the branch up to date by merging `main` into it. Never rebase or
@@ -25,12 +26,11 @@
 - Push over HTTPS, not SSH: the pre-push fault replay can outlive an idle SSH
   connection, while HTTPS connects after the hook finishes. Run
   `bun run doctor` for the repair command when `origin` pushes over SSH.
-- Do not wait on CodeRabbit; it may not review. Copilot reviews each pull
-  request once when it opens. Request Copilot at most three times per pull
-  request. Use Balanced effort only for pull requests that change process,
-  git or CI plumbing, and record it in the merge record; the repository
-  default stays at Lite. Keep `review_on_push` and
-  `review_draft_pull_requests` off in the ruleset. While Copilot has no
+- Copilot reviews each pull request once when it opens. Request Copilot at
+  most three times per pull request. Use Balanced effort only for pull
+  requests that change process, git or CI plumbing, and record it in the
+  merge record; the repository default stays at Lite. Keep `review_on_push`
+  and `review_draft_pull_requests` off in the ruleset. While Copilot has no
   review quota, add one review in its place before merge: a fresh Fable 5.2
   agent for a complex pull request, or one more Sol 6.1 worker for any
   other. Ask the coordinator before dropping that review once the quota
@@ -38,6 +38,24 @@
   Canary result: <to be recorded from this pull request's first Copilot review>
 - Only the pull request's author pushes to its branch. Never use "Fix with
   Copilot", "Add to batch", or CodeRabbit's "Fix comments".
+- CodeRabbit first review: after the first push, confirm its check ran. If it
+  is absent or shows "Review paused", post `@coderabbitai review` as a whole
+  comment.
+- After each fix batch, post `@coderabbitai review` once.
+- "Skipped - Review paused" is the auto-pause setting, not a quota or an
+  error.
+- Review rate limited: post `@coderabbitai rate limit`, wait, then post
+  `@coderabbitai review`.
+- Chat rate limited ("Rate Limit Exceeded" on a reply): the reply is neither
+  processed nor queued, so wait out the stated time and send it again.
+- Reply to each CodeRabbit thread with the fix commit and the rule behind it.
+  When the finding does not hold, reply with why no change is needed. CodeRabbit
+  decides whether to record a learning; when one is wanted, look for its
+  "Learnings Added" section in its answer.
+- Use its "Prompt for AI agents" block as the fix brief, and check each
+  finding against current code.
+- Never post `@coderabbitai autofix`, `fix comments`, `simplify`, `fix-ci`,
+  `resolve merge conflict`, or a top-level `@coderabbitai resolve`.
 - Answer every review thread. Sweep by class: after fixing a finding, search
   the whole diff for the same pattern before the next push or review
   request. Commit each fix, then run the

@@ -42,7 +42,7 @@ const GENERATED_SOURCE_INSTRUCTIONS_PATH =
 const GENERATED_COPILOT_SETUP_PATH =
   "generated-repository/copilot-setup/copilot-setup-steps.yml";
 const EXPECTED_PULL_REQUEST_TEMPLATE = [
-  "Closes #<ticket>",
+  "Closes #<ticket number>",
   "",
   "## Acceptance criteria",
   "",
@@ -220,7 +220,7 @@ describe("the recipe", () => {
     expect(starterIssue).toMatch(/\n\+\+\+\n$/);
   });
 
-  test("Bootstrap writes the pull request template byte-identical to the pr skill block and the issue template", async () => {
+  test("Bootstrap writes the pull request template byte-identical to the pr skill block plus the Closes line and the issue template", async () => {
     const { destination, request } = bootstrapFixture();
     await bootstrapRow(request);
     const pullRequestTemplate = await readFile(

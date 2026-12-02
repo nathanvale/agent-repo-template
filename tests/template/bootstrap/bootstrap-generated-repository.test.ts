@@ -50,13 +50,13 @@ function parseCombinedFallow(
   stdout: string,
   stderr: string,
 ): CombinedFallowReport {
-  const start = stdout.indexOf("{");
-  if (start < 0) {
+  const line = stdout.split("\n").find((each) => each.startsWith("{"));
+  if (line === undefined) {
     throw new Error(
       `Expected Fallow JSON output, got stdout=${JSON.stringify(stdout)} stderr=${JSON.stringify(stderr)}`,
     );
   }
-  return JSON.parse(stdout.slice(start)) as CombinedFallowReport;
+  return JSON.parse(line) as CombinedFallowReport;
 }
 
 function duplicateModuleSource(name: string): string {

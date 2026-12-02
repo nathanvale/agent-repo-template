@@ -1,0 +1,12 @@
+diff --git a/src/doctor.ts b/src/doctor.ts
+--- a/src/doctor.ts
++++ b/src/doctor.ts
+@@ -29,7 +29,7 @@
+       devEngines?: { packageManager?: { name?: unknown; version?: unknown } };
+     };
+     const manager = manifest.devEngines?.packageManager;
+-    return manager?.name === "bun"
++    return manager?.name !== undefined
+       ? /^[^+]+/.exec(String(manager.version))?.[0]
+       : undefined;
+   } catch {

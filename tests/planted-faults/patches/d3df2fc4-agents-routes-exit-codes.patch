@@ -1,0 +1,12 @@
+diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+--- a/src/agents-routes.ts
++++ b/src/agents-routes.ts
+@@ -19,7 +19,7 @@
+     "## Check routes",
+     "",
+     "- The whole gate: `bun run check`. Types only: `bun check` (Bun's own type checker, agent-friendly output).",
+-    "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
++    "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 0 means affected tasks were found, 1 means none, and 2 means an error.",
+     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
+     "- Run only what my change affects: `bunx turbo run build test --affected`.",
+     "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",

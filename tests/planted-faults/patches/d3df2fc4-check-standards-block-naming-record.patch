@@ -1,0 +1,12 @@
+diff --git a/scripts/check-standards-block.ts b/scripts/check-standards-block.ts
+--- a/scripts/check-standards-block.ts
++++ b/scripts/check-standards-block.ts
+@@ -27,7 +27,7 @@
+   {
+     file: "AGENTS.md",
+     block: namingRoutesBlockName,
+-    field: "namingRoutesBlockSha256",
++    field: "checkRoutesBlockSha256",
+   },
+ ];
+ 

@@ -1,0 +1,12 @@
+diff --git a/turbo.json b/turbo.json
+--- a/turbo.json
++++ b/turbo.json
+@@ -38,7 +38,7 @@
+     "test": {
+       "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, because a generated repository's tests run its own bundles.",
+       "dependsOn": ["build"],
+-      "inputs": ["$TURBO_DEFAULT$"],
++      "inputs": ["$TURBO_DEFAULT$", "!src/**"],
+       "outputs": []
+     }
+   }

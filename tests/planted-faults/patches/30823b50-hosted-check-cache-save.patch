@@ -1,0 +1,11 @@
+diff --git a/tests/support/generated-hosted-check.ts b/tests/support/generated-hosted-check.ts
+--- a/tests/support/generated-hosted-check.ts
++++ b/tests/support/generated-hosted-check.ts
+@@ -378,7 +378,6 @@
+       base: GROWTH_BASE,
+       eventName: GROWTH_EVENT_NAME,
+     },
+-    { ...noFields, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
+   ];
+   if (!Bun.deepEquals(validSteps.map(stepSummary), expectedSummary))
+     problems.push(

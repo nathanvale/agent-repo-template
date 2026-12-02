@@ -242,6 +242,19 @@ test.each<[string, string, string]>([
     STEPS_MESSAGE,
   ],
   [
+    "a workflow with no cache save from main only",
+    GENERATED_WORKFLOW.slice(
+      0,
+      GENERATED_WORKFLOW.indexOf("      - name: Save the Turborepo task cache"),
+    ),
+    STEPS_MESSAGE,
+  ],
+  [
+    "a Turborepo step without the affected or force flag",
+    GENERATED_WORKFLOW.replace(' "$TURBO_FLAG"', ""),
+    STEPS_MESSAGE,
+  ],
+  [
     "a GitHub secret reference",
     `${GENERATED_WORKFLOW}      - env:\n          TOKEN: \${{ secrets.TOKEN }}\n        run: true\n`,
     "recipe .github/workflows/ci.yml references GitHub secrets. Repair: keep secrets out of generated-repository/hosted-check/ci.yml.",

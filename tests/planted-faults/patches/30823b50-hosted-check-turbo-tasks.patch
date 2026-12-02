@@ -1,0 +1,11 @@
+diff --git a/tests/support/generated-hosted-check.ts b/tests/support/generated-hosted-check.ts
+--- a/tests/support/generated-hosted-check.ts
++++ b/tests/support/generated-hosted-check.ts
+@@ -371,7 +371,6 @@
+     { ...noFields, uses: CACHE_RESTORE },
+     { ...noFields, run: "bun install --frozen-lockfile" },
+     { ...noFields, run: STATIC_CHECKS },
+-    { ...noFields, run: TURBO_TASKS },
+     {
+       ...noFields,
+       run: GROWTH_CHECK,

@@ -1,0 +1,12 @@
+diff --git a/src/bootstrap.ts b/src/bootstrap.ts
+--- a/src/bootstrap.ts
++++ b/src/bootstrap.ts
+@@ -381,7 +381,7 @@
+     templateDirty: dirty.length > 0,
+     sourcePacket: options.sourcePacket,
+     codingStandardsBlockSha256,
+-    checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),
++    checkRoutesBlockSha256: markedBlockRecord(turborepoBlock()),
+     namingRoutesBlockSha256: markedBlockRecord(
+       namingRoutesBlock(generatedNamesCommand),
+     ),

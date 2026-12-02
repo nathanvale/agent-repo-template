@@ -1,0 +1,11 @@
+diff --git a/turbo.json b/turbo.json
+--- a/turbo.json
++++ b/turbo.json
+@@ -5,6 +5,7 @@
+   "agentGuidance": true,
+   "cacheMaxAge": "14d",
+   "cacheMaxSize": "5GB",
++  "cacheDir": ".turbo/cache",
+   "globalDependencies": [
+     "bunfig.toml",
+     "bun.lock",

@@ -23,7 +23,7 @@ skill=.agents/skills/verify-template
 run="${TMPDIR:-/tmp}/verify-template/$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-Every helper call needs the pinned Bun (`packageManager` in `package.json`).
+Every helper call needs the pinned Bun (`devEngines.packageManager` in `package.json`).
 When `bun --version` prints another version, wrap each call as
 `mise exec bun@1.4.4 -- "$skill/scripts/session.sh" ...`, or run it in a clean
 login shell: `env -i HOME="$HOME" USER="$USER" TERM=xterm-256color zsh -lic '...'`.

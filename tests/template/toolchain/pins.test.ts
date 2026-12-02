@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { bunPin } from "../../support/bun-pin.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const root = join(import.meta.dir, "../../..");
@@ -84,13 +85,19 @@ function problem(step: SetupBun, pin: string): string | undefined {
 }
 
 async function pinProblems(repository: string): Promise<string[]> {
-  const { packageManager } = (await Bun.file(
+  const { devEngines } = (await Bun.file(
     join(repository, "package.json"),
-  ).json()) as { packageManager?: unknown };
-  const pin = /^bun@([^+]+)/.exec(String(packageManager))?.[1];
+  ).json()) as {
+    devEngines?: { packageManager?: { name?: unknown; version?: unknown } };
+  };
+  const manager = devEngines?.packageManager;
+  const pin =
+    manager?.name === "bun"
+      ? /^[^+]+/.exec(String(manager.version))?.[0]
+      : undefined;
   if (pin === undefined)
     return [
-      'package.json has no toolchain pin. Repair: add "packageManager": "bun@<version>" to package.json.',
+      'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
     ];
   const steps = await setupBunSteps(repository);
   if (steps.length === 0)
@@ -104,7 +111,7 @@ function repositoryWith(files: Record<string, string>): string {
   const repository = testFolder("pins-");
   projects.push(repository);
   for (const [path, content] of Object.entries({
-    "package.json": '{"packageManager":"bun@1.4.4"}',
+    "package.json": JSON.stringify(bunPin("1.4.4")),
     ...files,
   })) {
     mkdirSync(dirname(join(repository, path)), { recursive: true });

@@ -10,6 +10,7 @@ import {
   fallowReport,
   formatDoctorReport,
 } from "../../../src/doctor.ts";
+import { bunPin } from "../../support/bun-pin.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const folders: string[] = [];
@@ -314,7 +315,7 @@ describe("doctor report and causes", () => {
     folders.push(folder);
     writeFileSync(
       join(folder, "package.json"),
-      JSON.stringify({ packageManager: `bun@${Bun.version}` }),
+      JSON.stringify(bunPin(Bun.version)),
     );
     const report = await doctor(folder);
     expect(report.ready).toBe(false);

@@ -26,7 +26,7 @@ export function parsePackage(text: string) {
   const value: unknown = JSON.parse(text);
   return value as {
     name: string;
-    packageManager: string;
+    devEngines: { packageManager: { version: string } };
     scripts: Record<string, string>;
     devDependencies: Record<string, string>;
     catalog: Record<string, string>;

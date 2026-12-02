@@ -6,6 +6,7 @@ import {
   requireSuccess,
   ROOT,
 } from "../../support/bootstrap-cli-fixture.ts";
+import { bunPin } from "../../support/bun-pin.ts";
 import { generatedHostedCheckProblems } from "../../support/generated-hosted-check.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -31,6 +32,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
+      - uses: actions/cache/restore@v4
+      - uses: actions/cache/save@v4
       - run: bun install --frozen-lockfile
       - run: bun run check
 `;
@@ -41,13 +44,20 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "30 16 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,23 +65,44 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
+      - name: Restore the Turborepo task cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .turbo/cache
+          key: hosted-\${{ runner.os }}-\${{ hashFiles('bun.lock') }}-\${{ github.run_id }}
+          restore-keys: |
+            hosted-\${{ runner.os }}-\${{ hashFiles('bun.lock') }}-
       - run: bun install --frozen-lockfile
+      - name: Repository-wide checks
+        run: bun run check:static
+      - name: Build and test what this pull request can affect, or everything uncached on main and nightly
+        env:
+          TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
+        run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
       - name: Check Fallow recorded hits did not grow
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT_NAME: \${{ github.event_name }}
         run: |
           if [ -z "\${BASE:-}" ] || ! git cat-file -e "\${BASE}^{commit}" 2>/dev/null; then
-            if [ "\${EVENT_NAME:-}" = "push" ]; then
-              bun run check
+            if [ "\${EVENT_NAME:-}" != "pull_request" ]; then
               echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (\${BASE:-empty})."
               exit 0
             fi
             echo "::error::Fallow recorded-hits growth check cannot run: base commit '\${BASE:-empty}' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."
             exit 1
           fi
-          bun run check:pr
+          bun run check:branch
+      - name: Save the Turborepo task cache from main only
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .turbo/cache
+          key: hosted-\${{ runner.os }}-\${{ hashFiles('bun.lock') }}-\${{ github.run_id }}
 `;
+
+const STEPS_MESSAGE =
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");
@@ -84,7 +115,7 @@ function tree(files: Record<string, string>): string {
 }
 
 const fixtureTemplate = tree({
-  "package.json": '{"packageManager":"bun@1.4.4"}\n',
+  "package.json": `${JSON.stringify(bunPin("1.4.4"))}\n`,
   ".github/workflows/ci.yml": TEMPLATE_WORKFLOW,
 });
 
@@ -193,14 +224,14 @@ test.each<[string, string, string]>([
     "recipe .github/workflows/ci.yml push trigger must target branches: [main] with no path filter. Repair: set push.branches to [main] with no paths or paths-ignore.",
   ],
   [
-    "a pre-push command other than bun run check:pr",
-    GENERATED_WORKFLOW.replace("bun run check:pr", "bun test"),
-    "recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, the pre-push script (bun run check:pr) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}. Repair: match those four steps in order in generated-repository/hosted-check/ci.yml.",
+    "a branch check command other than bun run check:branch",
+    GENERATED_WORKFLOW.replace("bun run check:branch", "bun test"),
+    STEPS_MESSAGE,
   ],
   [
     "a shallow checkout without fetch-depth: 0",
     GENERATED_WORKFLOW.replace("        with:\n          fetch-depth: 0\n", ""),
-    "recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, the pre-push script (bun run check:pr) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}. Repair: match those four steps in order in generated-repository/hosted-check/ci.yml.",
+    STEPS_MESSAGE,
   ],
   [
     "a growth check step without EVENT_NAME",
@@ -208,7 +239,7 @@ test.each<[string, string, string]>([
       "          EVENT_NAME: ${{ github.event_name }}\n",
       "",
     ),
-    "recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, the pre-push script (bun run check:pr) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}. Repair: match those four steps in order in generated-repository/hosted-check/ci.yml.",
+    STEPS_MESSAGE,
   ],
   [
     "a GitHub secret reference",
@@ -226,7 +257,7 @@ test.each<[string, string, string]>([
 
 test("when the template moves an action pin and the generated workflow does not, the check fails", async () => {
   const movedTemplate = tree({
-    "package.json": '{"packageManager":"bun@1.4.4"}\n',
+    "package.json": `${JSON.stringify(bunPin("1.4.4"))}\n`,
     ".github/workflows/ci.yml": TEMPLATE_WORKFLOW.replace(
       "actions/checkout@v4",
       "actions/checkout@v5",

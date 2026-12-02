@@ -4,6 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "30 16 * * *"
+  workflow_dispatch:
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
 
 jobs:
   check:
@@ -32,6 +38,9 @@ jobs:
       - name: Typecheck
         if: ${{ !cancelled() }}
         run: bun run typecheck
+      - name: Boundaries
+        if: ${{ !cancelled() }}
+        run: bunx turbo boundaries
       - if: github.event_name == 'pull_request'
         run: bun run --silent quality:fallow --base "origin/${{ github.base_ref }}"
       - if: github.event_name == 'push'
@@ -49,10 +58,25 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
+      - name: Restore the Turborepo task cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .turbo/cache
+          key: hosted-${{ runner.os }}-${{ hashFiles('bun.lock') }}-shard-${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: |
+            hosted-${{ runner.os }}-${{ hashFiles('bun.lock') }}-shard-${{ matrix.shard }}-
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/kernel-sibling
-      - name: Test
-        run: bun run test --shard=${{ matrix.shard }}/3 --timings=tests/test-timings.json --update-timings
+      - name: Test what this pull request can affect, or everything uncached on main and nightly
+        env:
+          TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
+        run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only -- --shard=${{ matrix.shard }}/3 --timings=tests/test-timings.json --update-timings
+      - name: Save the Turborepo task cache from main only
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .turbo/cache
+          key: hosted-${{ runner.os }}-${{ hashFiles('bun.lock') }}-shard-${{ matrix.shard }}-${{ github.run_id }}
       - name: Upload shard timings
         uses: actions/upload-artifact@v4
         with:

@@ -2,12 +2,19 @@
   "name": "bun-typescript-template",
   "version": "0.2.0",
   "private": true,
-  "packageManager": "bun@1.4.4",
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "version": "1.4.4",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "bootstrap": "bun run src/bootstrap.ts",
     "upgrade": "bun run src/template-upgrade.ts",
     "upgrade-gate": "bun run scripts/template-upgrade-gate.ts",
-    "check": "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
+    "check": "bun run check:static && turbo run build test --output-logs=errors-only",
+    "check:static": "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
     "quality:fallow": "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
     "doctor": "bun src/cli.ts doctor",
     "check:changesets": "bun run --bun changeset status --since origin/main && bun scripts/check-gated-paths.ts",
@@ -46,7 +53,8 @@
     "eslint": "10.15.0",
     "@eslint/js": "10.0.1",
     "typescript-eslint": "8.73.0",
-    "fallow-type-aware": "3.43.2"
+    "fallow-type-aware": "3.43.2",
+    "turbo": "2.11.13"
   },
   "overrides": {
     "@typescript/old@npm:typescript@^6": "npm:typescript@6.0.2"

@@ -26,9 +26,12 @@ const installedKernelFolder = "node_modules/agent-cli-kernel";
 async function pinnedBun(root: string): Promise<string | undefined> {
   try {
     const manifest = (await Bun.file(join(root, "package.json")).json()) as {
-      packageManager?: unknown;
+      devEngines?: { packageManager?: { name?: unknown; version?: unknown } };
     };
-    return /^bun@([^+]+)/.exec(String(manifest.packageManager))?.[1];
+    const manager = manifest.devEngines?.packageManager;
+    return manager?.name === "bun"
+      ? /^[^+]+/.exec(String(manager.version))?.[0]
+      : undefined;
   } catch {
     return undefined;
   }
@@ -41,7 +44,7 @@ async function bunVersion(root: string): Promise<CheckResult> {
       status: "FAIL",
       check: "bun",
       detail:
-        'package.json has no toolchain pin. Repair: add "packageManager": "bun@<version>" to package.json.',
+        'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
     };
   if (pinned === Bun.version)
     return {

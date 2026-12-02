@@ -89,21 +89,29 @@ function workflowSteps(document: PlainObject): PlainObject[] {
   return steps;
 }
 
-function readPackageManagerBunPin(root: string): string | undefined {
+function readBunPin(root: string): string | undefined {
   const path = join(root, "package.json");
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return undefined;
   const parsed = asRecord(JSON.parse(readFileSync(path, "utf8")));
+  const engines =
+    parsed === undefined ? undefined : asRecord(own(parsed, "devEngines"));
   const manager =
-    parsed === undefined ? undefined : scalar(own(parsed, "packageManager"));
-  return manager === undefined ? undefined : /^bun@([^+]+)/.exec(manager)?.[1];
+    engines === undefined
+      ? undefined
+      : asRecord(own(engines, "packageManager"));
+  const version =
+    manager === undefined || scalar(own(manager, "name")) !== "bun"
+      ? undefined
+      : scalar(own(manager, "version"));
+  return version === undefined ? undefined : /^[^+]+/.exec(version)?.[0];
 }
 
 async function readTemplatePins(template: string): Promise<TemplatePins> {
   const problems: string[] = [];
-  const bunVersion = readPackageManagerBunPin(template);
+  const bunVersion = readBunPin(template);
   if (bunVersion === undefined)
     problems.push(
-      'template package.json has no toolchain pin. Repair: add "packageManager": "bun@<version>" to package.json.',
+      'template package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
     );
   const files = (
     await Array.fromAsync(
@@ -183,9 +191,16 @@ function triggerProblems(document: PlainObject, where: string): string[] {
       `${where} has no on trigger mapping. Repair: trigger on pull_request and push to main.`,
     ];
   const events = Object.keys(on).toSorted();
-  if (!Bun.deepEquals(events, ["pull_request", "push"]))
+  if (
+    !Bun.deepEquals(events, [
+      "pull_request",
+      "push",
+      "schedule",
+      "workflow_dispatch",
+    ])
+  )
     problems.push(
-      `${where} triggers on ${events.join(", ") || "nothing"}, not pull_request and push. Repair: trigger on pull_request and push to branches: [main].`,
+      `${where} triggers on ${events.join(", ") || "nothing"}, not pull_request, push, schedule and workflow_dispatch. Repair: trigger on pull_request, push to branches: [main], the nightly schedule and workflow_dispatch.`,
     );
   if (Object.hasOwn(on, "pull_request")) {
     const pr = own(on, "pull_request");
@@ -227,6 +242,13 @@ const GROWTH_CHECK = "the Fallow recorded-hits growth check";
 const GROWTH_BASE =
   "${{ github.event.pull_request.base.sha || github.event.before }}";
 const GROWTH_EVENT_NAME = "${{ github.event_name }}";
+const STATIC_CHECKS = "bun run check:static";
+const TURBO_TASKS =
+  'bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only';
+const CACHE_RESTORE = "actions/cache/restore";
+const CACHE_SAVE = "actions/cache/save";
+const SAVE_FROM_MAIN =
+  "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'";
 
 function field(step: PlainObject, block: string, key: string) {
   const record = asRecord(own(step, block));
@@ -238,7 +260,7 @@ function stepSummary(step: PlainObject) {
   return {
     uses: scalar(own(step, "uses"))?.split("@")[0],
     if: scalar(own(step, "if")),
-    run: run?.includes("bun run check:pr") ? GROWTH_CHECK : run,
+    run: run?.includes("bun run check:branch") ? GROWTH_CHECK : run,
     fetchDepth: field(step, "with", "fetch-depth"),
     base: field(step, "env", "BASE"),
     eventName: field(step, "env", "EVENT_NAME"),
@@ -335,43 +357,32 @@ function jobProblems(
   problems.push(...pinStepProblems(validSteps, pins, where));
   const checkoutPin = pins.actions.get(CHECKOUT_ACTION);
   const setupBunPin = pins.actions.get(SETUP_BUN_ACTION);
+  const noFields = {
+    uses: undefined,
+    if: undefined,
+    run: undefined,
+    fetchDepth: undefined,
+    base: undefined,
+    eventName: undefined,
+  };
   const expectedSummary = [
+    { ...noFields, uses: CHECKOUT_ACTION, fetchDepth: "0" },
+    { ...noFields, uses: SETUP_BUN_ACTION },
+    { ...noFields, uses: CACHE_RESTORE },
+    { ...noFields, run: "bun install --frozen-lockfile" },
+    { ...noFields, run: STATIC_CHECKS },
+    { ...noFields, run: TURBO_TASKS },
     {
-      uses: CHECKOUT_ACTION,
-      if: undefined,
-      run: undefined,
-      fetchDepth: "0",
-      base: undefined,
-      eventName: undefined,
-    },
-    {
-      uses: SETUP_BUN_ACTION,
-      if: undefined,
-      run: undefined,
-      fetchDepth: undefined,
-      base: undefined,
-      eventName: undefined,
-    },
-    {
-      uses: undefined,
-      if: undefined,
-      run: "bun install --frozen-lockfile",
-      fetchDepth: undefined,
-      base: undefined,
-      eventName: undefined,
-    },
-    {
-      uses: undefined,
-      if: undefined,
+      ...noFields,
       run: GROWTH_CHECK,
-      fetchDepth: undefined,
       base: GROWTH_BASE,
       eventName: GROWTH_EVENT_NAME,
     },
+    { ...noFields, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
   ];
   if (!Bun.deepEquals(validSteps.map(stepSummary), expectedSummary))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, the pre-push script (bun run check:pr) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}. Repair: match those four steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

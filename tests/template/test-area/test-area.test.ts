@@ -13,6 +13,7 @@ import {
   doctorKernelFiles,
   testRunFiles,
 } from "../../support/fixture-files.ts";
+import { bunPin } from "../../support/bun-pin.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const folders: string[] = [];
@@ -114,7 +115,7 @@ function rootWith(
 }
 
 function packageManifest(pin: string): string {
-  return JSON.stringify({ packageManager: `bun@${pin}` });
+  return JSON.stringify(bunPin(pin));
 }
 
 function ran(root: string): string[] {

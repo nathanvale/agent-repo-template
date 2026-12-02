@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .fallow/
+.turbo/
 .DS_Store
 
 .env

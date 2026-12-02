@@ -14,7 +14,7 @@ fail() {
 }
 
 pinned_bun() {
-  sed -n 's/.*"packageManager": *"bun@\([^"+]*\).*/\1/p' "$1/package.json"
+  sed -n '/"devEngines"/,/}/s/.*"version": *"\([^"+]*\).*/\1/p' "$1/package.json"
 }
 
 require_pinned_bun() {

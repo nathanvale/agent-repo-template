@@ -11,6 +11,7 @@ import {
   write,
   writeExecutable,
 } from "../../support/fixture-files.ts";
+import { bunPin } from "../../support/bun-pin.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 import {
   timed,
@@ -28,11 +29,7 @@ function readyProject(): string {
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
-  write(
-    root,
-    "package.json",
-    JSON.stringify({ packageManager: `bun@${Bun.version}` }),
-  );
+  write(root, "package.json", JSON.stringify(bunPin(Bun.version)));
   write(
     root,
     "node_modules/typescript-eslint/package.json",

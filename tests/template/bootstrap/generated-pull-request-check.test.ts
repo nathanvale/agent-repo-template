@@ -56,23 +56,23 @@ async function bootstrapRepository(): Promise<string> {
 }
 
 test(
-  "the generated hosted check delegates to the pre-push script and AGENTS names it",
+  "the generated hosted check delegates to the branch checks and AGENTS names the pre-push script",
   async () => {
     const destination = await bootstrapRepository();
     const workflow = await readFile(
       join(destination, ".github/workflows/ci.yml"),
       "utf8",
     );
-    expect(workflow).toContain("bun run check:pr");
+    expect(workflow).toContain("bun run check:branch");
     const scripts = parsePackage(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
-    expect(scripts["check:pr"]).toContain("bun run check &&");
-    expect(scripts["check:pr"]).toContain("bun run check:changesets");
-    expect(scripts["check:pr"]).toContain(
+    expect(scripts["check:pr"]).toBe("bun run check && bun run check:branch");
+    expect(scripts["check:branch"]).toContain("bun run check:changesets");
+    expect(scripts["check:branch"]).toContain(
       '--fail-on-baseline-growth --baseline-base "${BASE:-origin/main}"',
     );
-    expect(scripts["check:pr"]).toContain(
+    expect(scripts["check:branch"]).toContain(
       'bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}"',
     );
     expect(workflow).not.toContain("bun run check:changesets");

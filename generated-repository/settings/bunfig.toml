@@ -1,5 +1,6 @@
 [install]
 auto = "disable"
+linker = "isolated"
 
 [test]
 preload = ["./tests/support/test-run-folder.ts"]

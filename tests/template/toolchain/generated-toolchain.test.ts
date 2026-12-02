@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { bunPin } from "../../support/bun-pin.ts";
 import { generatedPin, readKernelPin } from "../../../src/kernel-pin.ts";
 import { invoke, requireSuccess } from "../../support/bootstrap-cli-fixture.ts";
 import {
@@ -25,7 +26,7 @@ afterAll(() => {
 });
 
 const TEMPLATE: Partial<PackageJson> = {
-  packageManager: "bun@1.4.4",
+  ...bunPin("1.4.4"),
   devDependencies: {
     "@types/bun": "1.4.4",
     eslint: "10.15.0",
@@ -37,7 +38,7 @@ const TEMPLATE: Partial<PackageJson> = {
 const WORKSPACES =
   "recipe/package.json workspaces is not a plain list of member folders (an object, or an exclusion starting with !), the only form this test reads. Repair: list member folders in workspaces, or teach tests/support/generated-toolchain.ts to read it.";
 const LATEST: Partial<PackageJson> = {
-  packageManager: "bun@1.4.4",
+  ...bunPin("1.4.4"),
   devDependencies: { "@types/bun": "1.4.4", typescript: "7.1.0-beta" },
 };
 
@@ -181,8 +182,8 @@ test.each<[string, Partial<PackageJson>, string]>([
   ],
   [
     "another Bun",
-    { ...LATEST, packageManager: "bun@1.4.3" },
-    "recipe/package.json has packageManager bun@1.4.3, and the template's package.json has bun@1.4.4. Repair: set it to bun@1.4.4.",
+    { ...LATEST, ...bunPin("1.4.3") },
+    "recipe/package.json has devEngines.packageManager version 1.4.3, and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
   ],
   [
     "a named catalog",

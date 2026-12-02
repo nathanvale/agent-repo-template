@@ -28,11 +28,26 @@ const bootstrapBound = 20_000;
 const bootstrapTestTimeout = 30_000;
 const PULL_REQUEST_TEMPLATE_PATH = ".github/pull_request_template.md";
 const ISSUE_TEMPLATE_PATH = ".github/ISSUE_TEMPLATE/issue.md";
+const COPILOT_INSTRUCTIONS_PATH = ".github/copilot-instructions.md";
+const SOURCE_INSTRUCTIONS_PATH = ".github/instructions/src.instructions.md";
+const COPILOT_SETUP_PATH = ".github/workflows/copilot-setup-steps.yml";
 const GENERATED_PULL_REQUEST_TEMPLATE_PATH =
   "generated-repository/github-templates/pull_request_template.md";
 const GENERATED_ISSUE_TEMPLATE_PATH =
   "generated-repository/github-templates/ISSUE_TEMPLATE/issue.md";
+const GENERATED_COPILOT_INSTRUCTIONS_PATH =
+  "generated-repository/github-templates/copilot-instructions.md";
+const GENERATED_SOURCE_INSTRUCTIONS_PATH =
+  "generated-repository/github-templates/instructions/src.instructions.md";
+const GENERATED_COPILOT_SETUP_PATH =
+  "generated-repository/copilot-setup/copilot-setup-steps.yml";
 const EXPECTED_PULL_REQUEST_TEMPLATE = [
+  "Closes #<ticket>",
+  "",
+  "## Acceptance criteria",
+  "",
+  "> <quote the ticket's acceptance criteria>",
+  "",
   "## Summary",
   "",
   "<diagram, diff-sketch, or tree>",
@@ -149,15 +164,18 @@ describe("the recipe", () => {
     ).toEqual(ruleFiles);
   });
 
-  test("it copies the Hosted check workflow into .github/workflows", async () => {
+  test("it copies the Hosted check and Copilot setup workflows into .github/workflows", async () => {
     expect(
       (await copiedFiles(KERNEL_RECIPE))
         .filter((file) => file.startsWith(`${HOSTED_CHECK_FOLDER}/`))
         .toSorted(),
-    ).toEqual([`${HOSTED_CHECK_FOLDER}/ci.yml`]);
+    ).toEqual([
+      `${HOSTED_CHECK_FOLDER}/ci.yml`,
+      `${HOSTED_CHECK_FOLDER}/copilot-setup-steps.yml`,
+    ]);
   });
 
-  test("it copies the pull request template and issue template into .github", async () => {
+  test("it copies the pull request template, issue template and Copilot instructions into .github", async () => {
     const githubTemplates = (await copiedFiles(KERNEL_RECIPE))
       .filter(
         (file) =>
@@ -167,6 +185,8 @@ describe("the recipe", () => {
       .toSorted();
     expect(githubTemplates).toEqual([
       ISSUE_TEMPLATE_PATH,
+      COPILOT_INSTRUCTIONS_PATH,
+      SOURCE_INSTRUCTIONS_PATH,
       PULL_REQUEST_TEMPLATE_PATH,
     ]);
   });
@@ -217,6 +237,83 @@ describe("the recipe", () => {
     );
     expect(pullRequestTemplate).toBe(EXPECTED_PULL_REQUEST_TEMPLATE);
     expect(issueTemplate).toBe(generatedIssue);
+    expect(
+      await readFile(join(destination, COPILOT_INSTRUCTIONS_PATH), "utf8"),
+    ).toBe(
+      await readFile(join(ROOT, GENERATED_COPILOT_INSTRUCTIONS_PATH), "utf8"),
+    );
+    expect(
+      await readFile(join(destination, SOURCE_INSTRUCTIONS_PATH), "utf8"),
+    ).toBe(
+      await readFile(join(ROOT, GENERATED_SOURCE_INSTRUCTIONS_PATH), "utf8"),
+    );
+    expect(await readFile(join(destination, COPILOT_SETUP_PATH), "utf8")).toBe(
+      await readFile(join(ROOT, GENERATED_COPILOT_SETUP_PATH), "utf8"),
+    );
+  });
+
+  test("Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only", async () => {
+    const templateSetup = await readFile(
+      join(ROOT, COPILOT_SETUP_PATH),
+      "utf8",
+    );
+    const generatedSetup = await readFile(
+      join(ROOT, GENERATED_COPILOT_SETUP_PATH),
+      "utf8",
+    );
+    const templateDoc = Bun.YAML.parse(templateSetup) as {
+      jobs?: {
+        "copilot-setup-steps"?: {
+          steps?: {
+            uses?: string;
+            run?: string;
+            with?: Record<string, unknown>;
+          }[];
+        };
+      };
+    };
+    const generatedDoc = Bun.YAML.parse(generatedSetup) as {
+      jobs?: {
+        "copilot-setup-steps"?: {
+          steps?: {
+            uses?: string;
+            run?: string;
+            with?: Record<string, unknown>;
+          }[];
+        };
+      };
+    };
+    const templateSteps =
+      templateDoc.jobs?.["copilot-setup-steps"]?.steps ?? [];
+    const generatedSteps =
+      generatedDoc.jobs?.["copilot-setup-steps"]?.steps ?? [];
+    expect(templateSteps).toEqual([
+      { uses: "actions/checkout@v4" },
+      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+      { run: "bun install --frozen-lockfile" },
+      { uses: "./.github/actions/kernel-sibling" },
+    ]);
+    expect(generatedSteps).toEqual([
+      { uses: "actions/checkout@v4" },
+      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+      { run: "bun install --frozen-lockfile" },
+    ]);
+    expect(generatedSetup).not.toContain("kernel-sibling");
+  });
+
+  test("Copilot source instructions target src and scripts and exclude cloud-agent", async () => {
+    const starterSource = await readFile(
+      join(ROOT, SOURCE_INSTRUCTIONS_PATH),
+      "utf8",
+    );
+    const generatedSource = await readFile(
+      join(ROOT, GENERATED_SOURCE_INSTRUCTIONS_PATH),
+      "utf8",
+    );
+    expect(starterSource).toBe(generatedSource);
+    expect(starterSource).toMatch(
+      /^---\napplyTo: "src\/\*\*\/\*\.ts,scripts\/\*\*\/\*\.ts"\nexcludeAgent: "cloud-agent"\n---\n/,
+    );
   });
 
   test("it copies the Changesets config and README into .changeset and the gated-paths script into scripts", async () => {

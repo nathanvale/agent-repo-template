@@ -1,3 +1,9 @@
+Closes #<ticket>
+
+## Acceptance criteria
+
+> <quote the ticket's acceptance criteria>
+
 ## Summary
 
 <diagram, diff-sketch, or tree>

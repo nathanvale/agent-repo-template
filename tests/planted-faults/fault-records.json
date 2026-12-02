@@ -4833,5 +4833,19 @@
     "testFile": "tests/template/tasks/tasks-run.test.ts",
     "title": "a failed task whose log file does not exist is named as missing",
     "source": "39f27d93 fix(tasks): keep a missing log file as structured data and pick the diagnostic repair when no failed task has a readable log"
+  },
+  {
+    "id": "copilot-setup-recipe-copy",
+    "patch": "tests/planted-faults/patches/copilot-setup-recipe-copy.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe it copies the Hosted check and Copilot setup workflows into \\.github/workflows$",
+    "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "copilot-setup-kernel-sibling",
+    "patch": "tests/planted-faults/patches/copilot-setup-kernel-sibling.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
+    "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
   }
 ]

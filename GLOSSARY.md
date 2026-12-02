@@ -62,7 +62,7 @@ _Avoid_: project, host (unqualified), app, consumer (for a generated repository)
 
 **Pull request template**:
 The pull request body template Bootstrap writes into every generated
-repository, matching the `pr` skill's.
+repository, matching the `pr` skill's template.
 
 **Issue template**:
 The issue body template Bootstrap writes into every generated repository,
@@ -84,8 +84,8 @@ groups a suite's tools, such as the Kernel cache and the Front door's state
 folder. See also Kernel cache.
 
 **Pointer skill**:
-A short skill Bootstrap writes into a generated repository for one skill its
-installed kernel ships. It carries that skill's trigger, sends the reader to
+A short skill Bootstrap writes into a generated repository for one skill that
+its installed kernel ships. It carries that skill's trigger, sends readers to
 the full skill inside the installed kernel, and names the pinned commit it was
 written for. Tests fail when that commit differs from the pin or the installed
 kernel lacks the full skill.

@@ -209,6 +209,25 @@ describe("doctor", () => {
     expect(repair?.match(/(?<!-- )\bbun (install|run|test|x)\b/g)).toBeNull();
   });
 
+  test("a Bun pin listed after another package manager is the one compared", () => {
+    const result = run(
+      project({
+        devEngines: {
+          packageManager: [
+            { name: "npm", version: "10.0.0", onFail: "error" },
+            { name: "bun", version: Bun.version, onFail: "error" },
+          ],
+        },
+      }),
+      doctor,
+      doctorArgs,
+    );
+
+    expect(result.stderr).toContain(
+      `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
+    );
+  });
+
   test("a corepack pin with a hash suffix compares only its version", () => {
     const result = run(
       project(bunPin(`${Bun.version}+sha512.abc`)),
@@ -226,6 +245,32 @@ describe("doctor", () => {
     [
       "malformed",
       { devEngines: { packageManager: { name: "npm", version: "10.0.0" } } },
+    ],
+    [
+      "versionless",
+      { devEngines: { packageManager: { name: "bun", onFail: "error" } } },
+    ],
+    [
+      "null-version",
+      {
+        devEngines: {
+          packageManager: { name: "bun", version: null, onFail: "error" },
+        },
+      },
+    ],
+    [
+      "lenient",
+      {
+        devEngines: {
+          packageManager: { name: "bun", version: Bun.version, onFail: "warn" },
+        },
+      },
+    ],
+    [
+      "unenforced",
+      {
+        devEngines: { packageManager: { name: "bun", version: Bun.version } },
+      },
     ],
   ])("a %s pin fails with a repair", (_kind, manifest) => {
     const result = run(project(manifest), doctor, doctorArgs);

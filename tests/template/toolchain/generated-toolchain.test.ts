@@ -186,6 +186,24 @@ test.each<[string, Partial<PackageJson>, string]>([
     "recipe/package.json has devEngines.packageManager version 1.4.3, and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
   ],
   [
+    "another package manager at the same version",
+    {
+      ...LATEST,
+      devEngines: {
+        packageManager: { name: "npm", version: "1.4.4", onFail: "error" },
+      },
+    },
+    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
+  ],
+  [
+    "a Bun pin that does not fail on a mismatch",
+    {
+      ...LATEST,
+      devEngines: { packageManager: { name: "bun", version: "1.4.4" } },
+    },
+    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
+  ],
+  [
     "a named catalog",
     { ...LATEST, devDependencies: { typescript: "catalog:tools" } },
     `recipe/package.json devDependencies.typescript is catalog:tools, ${UNREAD}`,

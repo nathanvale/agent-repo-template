@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readBunPin } from "../../src/toolchain-pin.ts";
 
 type Ranges = Record<string, string>;
 export type PackageJson = {
   name: string;
-  devEngines: { packageManager?: { name?: string; version?: string } };
+  devEngines: {
+    packageManager?: { name?: string; version?: string; onFail?: string };
+  };
   workspaces: unknown;
   catalog: Record<string, string>;
   dependencies: Record<string, string>;
@@ -309,13 +312,13 @@ async function folderProblems(
   const lock = existsSync(lockPath)
     ? { ...NO_LOCK, ...(await json(lockPath)) }
     : undefined;
-  const bun = template.packageJson.devEngines.packageManager?.version;
-  const own = top.devEngines.packageManager?.version;
+  const bun = readBunPin(template.packageJson);
+  const own = readBunPin(top);
   return [
     ...(own === bun
       ? []
       : [
-          `${folder}/package.json has devEngines.packageManager version ${own}, and the template's package.json has ${bun}. Repair: set it to ${bun}.`,
+          `${folder}/package.json has ${own === undefined ? "no Bun pin in devEngines.packageManager (name bun, a version and onFail error)" : `devEngines.packageManager version ${own}`}, and the template's package.json has ${bun}. Repair: set it to ${bun}.`,
         ]),
     ...(patterns
       ? []

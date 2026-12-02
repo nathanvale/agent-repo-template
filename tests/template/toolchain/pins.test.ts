@@ -3,6 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { bunPin } from "../../support/bun-pin.ts";
 import { testFolder } from "../../support/test-folder.ts";
+import { readBunPin } from "../../../src/toolchain-pin.ts";
 
 const root = join(import.meta.dir, "../../..");
 const sources = [
@@ -85,16 +86,9 @@ function problem(step: SetupBun, pin: string): string | undefined {
 }
 
 async function pinProblems(repository: string): Promise<string[]> {
-  const { devEngines } = (await Bun.file(
-    join(repository, "package.json"),
-  ).json()) as {
-    devEngines?: { packageManager?: { name?: unknown; version?: unknown } };
-  };
-  const manager = devEngines?.packageManager;
-  const pin =
-    manager?.name === "bun"
-      ? /^[^+]+/.exec(String(manager.version))?.[0]
-      : undefined;
+  const pin = readBunPin(
+    await Bun.file(join(repository, "package.json")).json(),
+  );
   if (pin === undefined)
     return [
       'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
@@ -127,6 +121,38 @@ function workflow(setupBun: string): string {
 test("every setup-bun step in a workflow or composite action sets bun-version to the toolchain pin", async () => {
   expect(await pinProblems(root)).toEqual([]);
 });
+
+test.each([
+  ["a Bun manager with no version", { name: "bun", onFail: "error" }],
+  [
+    "a Bun manager with a null version",
+    { name: "bun", version: null, onFail: "error" },
+  ],
+  [
+    "a Bun manager that does not fail on a mismatch",
+    { name: "bun", version: "1.4.4" },
+  ],
+  [
+    "a Bun manager listed after another",
+    [
+      { name: "npm", version: "10.0.0", onFail: "error" },
+      { name: "bun", onFail: "error" },
+    ],
+  ],
+])(
+  "%s gives no pin, even when a workflow sets bun-version: undefined",
+  async (_case, packageManager) => {
+    const repository = repositoryWith({
+      "package.json": JSON.stringify({ devEngines: { packageManager } }),
+      ".github/workflows/ci.yml": workflow(
+        "        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: undefined\n",
+      ),
+    });
+    expect(await pinProblems(repository)).toEqual([
+      'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
+    ]);
+  },
+);
 
 test.each([
   [

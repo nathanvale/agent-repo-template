@@ -7,6 +7,7 @@ import {
   type GitCommandResult,
   runGitCommand,
 } from "./template-upgrade-git.ts";
+import { readBunPin } from "./toolchain-pin.ts";
 import { resolveToolchain } from "./toolchain-resolution.ts";
 
 export type CheckResult = {
@@ -25,13 +26,7 @@ const installedKernelFolder = "node_modules/agent-cli-kernel";
 
 async function pinnedBun(root: string): Promise<string | undefined> {
   try {
-    const manifest = (await Bun.file(join(root, "package.json")).json()) as {
-      devEngines?: { packageManager?: { name?: unknown; version?: unknown } };
-    };
-    const manager = manifest.devEngines?.packageManager;
-    return manager?.name === "bun"
-      ? /^[^+]+/.exec(String(manager.version))?.[0]
-      : undefined;
+    return readBunPin(await Bun.file(join(root, "package.json")).json());
   } catch {
     return undefined;
   }

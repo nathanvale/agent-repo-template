@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/recipe.ts";
+import { readBunPin } from "../../src/toolchain-pin.ts";
 
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;
 const WORKFLOW_PATTERN = `${HOSTED_CHECK_FOLDER}/*.{yml,yaml}`;
@@ -89,26 +90,15 @@ function workflowSteps(document: PlainObject): PlainObject[] {
   return steps;
 }
 
-function readBunPin(root: string): string | undefined {
+function bunPinOf(root: string): string | undefined {
   const path = join(root, "package.json");
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return undefined;
-  const parsed = asRecord(JSON.parse(readFileSync(path, "utf8")));
-  const engines =
-    parsed === undefined ? undefined : asRecord(own(parsed, "devEngines"));
-  const manager =
-    engines === undefined
-      ? undefined
-      : asRecord(own(engines, "packageManager"));
-  const version =
-    manager === undefined || scalar(own(manager, "name")) !== "bun"
-      ? undefined
-      : scalar(own(manager, "version"));
-  return version === undefined ? undefined : /^[^+]+/.exec(version)?.[0];
+  return readBunPin(JSON.parse(readFileSync(path, "utf8")));
 }
 
 async function readTemplatePins(template: string): Promise<TemplatePins> {
   const problems: string[] = [];
-  const bunVersion = readBunPin(template);
+  const bunVersion = bunPinOf(template);
   if (bunVersion === undefined)
     problems.push(
       'template package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',

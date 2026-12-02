@@ -4,6 +4,14 @@ export type FailedTask = {
   readonly logFile: string;
 };
 
+export type ReportedTask = FailedTask & { readonly logMissing: boolean };
+
+export function hasReadableLog(
+  task: FailedTask & { readonly logMissing?: boolean },
+): boolean {
+  return task.logFile !== "" && task.logMissing !== true;
+}
+
 const summaryLine = /^Summary:\s+(.+\.json)\s*$/m;
 const colourCode = new RegExp(
   `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
@@ -62,15 +70,15 @@ function oneLine(text: string): string {
 }
 
 export function failureWords(
-  failed: readonly FailedTask[],
+  failed: readonly (FailedTask & { readonly logMissing?: boolean })[],
   note: string | null,
 ): string {
   if (failed.length === 0)
     return note ?? "turbo named no failed task (one may have been interrupted)";
   return failed
     .map(
-      ({ packageName, task, logFile }) =>
-        `${packageName}#${task} (log: ${logFile === "" ? "none" : logFile})`,
+      ({ packageName, task, logFile, logMissing }) =>
+        `${packageName}#${task} (log: ${logFile === "" ? "none" : logFile}${logMissing === true ? " (missing)" : ""})`,
     )
     .join("; ");
 }

@@ -105,6 +105,30 @@ test("a failing task is refused, and the plain refusal names the task, a log fil
   );
 });
 
+test("a failed task whose log file does not exist is named as missing, kept as structured data, and the refusal points at the turbo output, not a log to read", () => {
+  withFixture(
+    `echo ${failureLine} 1>&2; rm -f .turbo/turbo-test.log; exit 1`,
+    (root) => {
+      const plain = tasksRun(root);
+      expect(plain.exitCode).toBe(3);
+      expect(plain.stderr).toContain("(missing)");
+      expect(plain.stderr).toContain(
+        "Repair: read the turbo output above for why turbo stopped",
+      );
+      expect(plain.stderr).not.toContain("read each failed task's log file");
+      const json = tasksRun(root, { json: true });
+      const failed: unknown = Reflect.get(
+        Object(Reflect.get(Object(JSON.parse(json.stdout)), "result")),
+        "data",
+      );
+      expect(failed).toMatchObject({
+        failed: [{ task: "test", logMissing: true }],
+      });
+      expect(JSON.stringify(failed)).not.toContain("(missing)");
+    },
+  );
+});
+
 test("a failure with a long log keeps the message under 1,900 characters and still ends with the repair", () => {
   withFixture(
     `i=0; while [ $i -lt 400 ]; do echo ${failureLine} line $i 1>&2; i=$((i+1)); done; exit 1`,

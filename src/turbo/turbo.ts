@@ -3,7 +3,7 @@ import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
 import type { ProgramsCapability } from "agent-cli-kernel";
 import { programDetails } from "agent-cli-kernel/addons/programs";
 import type { PathBoundary } from "../programs.ts";
-import type { FailedTask } from "./rules.ts";
+import type { ReportedTask } from "./rules.ts";
 import { failedTasksOf, quietFlags, summaryFileOf } from "./rules.ts";
 
 export type TurboRun =
@@ -11,7 +11,7 @@ export type TurboRun =
   | {
       readonly kind: "failed";
       readonly output: string;
-      readonly failed: readonly FailedTask[];
+      readonly failed: readonly ReportedTask[];
       readonly note: string | null;
     }
   | {
@@ -73,10 +73,8 @@ function failedRun(root: string, output: string, note: string | null) {
     const logFile = task.logFile === "" ? "" : join(root, task.logFile);
     return {
       ...task,
-      logFile:
-        logFile === "" || existsSync(logFile)
-          ? logFile
-          : `${logFile} (missing)`,
+      logFile,
+      logMissing: logFile !== "" && !existsSync(logFile),
     };
   });
   return {

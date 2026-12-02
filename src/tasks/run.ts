@@ -8,6 +8,7 @@ import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import {
   boundedMessage,
   failureWords,
+  hasReadableLog,
   missingMessage,
   totalsOf,
 } from "../turbo/rules.ts";
@@ -170,9 +171,7 @@ export function tasksRunCommand(parsePath: PathBoundary) {
             message: boundedMessage(
               `${named} failed: ${failureWords(ran.failed, ran.note)}`,
               ran.output,
-              ran.failed.some(({ logFile }) => logFile !== "")
-                ? logRepair
-                : diagnosticRepair,
+              ran.failed.some(hasReadableLog) ? logRepair : diagnosticRepair,
             ),
             data: {
               root,

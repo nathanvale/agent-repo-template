@@ -1,0 +1,13 @@
+diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
+index 9e0a95ee..5266dafa 100644
+--- a/src/advisory-runner.ts
++++ b/src/advisory-runner.ts
+@@ -27,7 +27,7 @@ export function runBun(
+   return async (args) => {
+     const { stdout, stderr, exitCode, timedOut } = await startChild(
+       [executable, ...args],
+-      { cwd: root, limitMilliseconds },
++      { cwd: root },
+     ).finished;
+     return { stdout, stderr, exitCode: timedOut ? null : exitCode };
+   };

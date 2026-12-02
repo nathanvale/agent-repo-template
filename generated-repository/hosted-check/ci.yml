@@ -33,6 +33,8 @@ jobs:
           restore-keys: |
             hosted-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
       - run: bun install --frozen-lockfile
+      - name: Fail on high or critical advisories
+        run: bun audit --audit-level=high
       - name: Repository-wide checks
         run: bun run check:static
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly

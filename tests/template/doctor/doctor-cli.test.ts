@@ -139,7 +139,11 @@ async function runCli(
     [process.execPath, join(root, "src/cli.ts"), ...args],
     {
       cwd: root,
-      env: { ...inherited(), XDG_STATE_HOME: stateHome },
+      env: {
+        ...inherited(),
+        BUN_CONFIG_REGISTRY: "http://127.0.0.1:9",
+        XDG_STATE_HOME: stateHome,
+      },
     },
   );
   return {
@@ -212,6 +216,7 @@ describe("cli front door and doctor route", () => {
         "fallow",
         "load",
         "push",
+        "audit",
       ]);
       expect(envelope.diagnostics?.status).toBe("available");
       expect(diagnosticsRecords(stateHome)).toHaveLength(1);

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+index 2df20e49..73db8271 100644
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -33,8 +33,6 @@ jobs:
+           restore-keys: |
+             hosted-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+       - run: bun install --frozen-lockfile
+-      - name: Fail on high or critical advisories
+-        run: bun audit --audit-level=high
+       - name: Repository-wide checks
+         run: bun run check:static
+       - name: Build and test what this pull request can affect, or everything uncached on main and nightly

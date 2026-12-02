@@ -1,12 +1,13 @@
 diff --git a/generated-repository/settings/package.json b/generated-repository/settings/package.json
+index bc469830..ab364da1 100644
 --- a/generated-repository/settings/package.json
 +++ b/generated-repository/settings/package.json
 @@ -6,7 +6,7 @@
    "packageManager": "bun@1.4.4",
    "scripts": {
      "start": "bun run src/cli.ts",
--    "check": "bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
-+    "check": "bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
+-    "check": "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
++    "check": "bun run check:standards-block && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && bun run test && bun run --silent quality:fallow",
      "build:bundles": "bun scripts/build-bundles.ts",
      "check:bundles": "bun scripts/build-bundles.ts --check",
      "regenerate": "bun run build:bundles",

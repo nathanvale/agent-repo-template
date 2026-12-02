@@ -440,6 +440,24 @@ describe("changesets gate boundaries", () => {
     },
     processWatchdog(2),
   );
+
+  test(
+    "a missing env names env in its Repair, not git",
+    async () => {
+      const { repo } = createTemplateFixtureRepo();
+      const gitOnly = join(repo, "git-only");
+      mkdirSync(gitOnly);
+      symlinkSync(String(Bun.which("git")), join(gitOnly, "git"));
+      const missing = await runTemplateGate(repo, ["--base", "origin/main"], {
+        PATH: gitOnly,
+      });
+      expect(missing.code).toBe(3);
+      expect(missing.stderr).toContain("env is not on PATH. Repair:");
+      expect(missing.stderr).toContain("env");
+      expect(missing.stderr).not.toContain("Install git");
+    },
+    processWatchdog(2),
+  );
 });
 
 describe("generated-repository/scripts/check-gated-paths.ts", () => {

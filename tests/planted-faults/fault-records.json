@@ -4407,6 +4407,13 @@
     "source": "a hand-planted fault for ticket 261, One front door part 1"
   },
   {
+    "id": "front-door-gate-env-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-env-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a missing env names env in its Repair, not git",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
     "id": "front-door-commits-stop-grace",
     "patch": "tests/planted-faults/patches/front-door-commits-stop-grace.patch",
     "testFile": "tests/template/check-commits/check-commits-worktrees.test.ts",

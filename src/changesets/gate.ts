@@ -24,7 +24,12 @@ const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.changesets.gate";
 const gitMilliseconds = 60_000;
 const defaultBase = "origin/main";
-const missingRepair = "Install git so it is on PATH.";
+const missingRepairs = {
+  git: "Install git so it is on PATH.",
+  env: "Install the system env program (part of coreutils) so it is on PATH.",
+} as const;
+const stationMissingRepair =
+  "Install the missing program so it is on PATH: git, or the system env program (part of coreutils).";
 const fetchRepair = (base: string) =>
   `run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`;
 const addRepair =
@@ -122,7 +127,9 @@ function summary(base: string, gated: number, changesets: number): string {
     : `${String(gated)} gated path(s) changed with ${String(changesets)} changeset(s).`;
 }
 
-function missingProgram(): { git: string; env: string } | string {
+function missingProgram():
+  | { git: string; env: string }
+  | keyof typeof missingRepairs {
   const git = Bun.which("git");
   if (git === null) return "git";
   const env = Bun.which("env");
@@ -245,10 +252,10 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Install git so it is on PATH, then run changesets gate again.",
+            text: "Install the missing program (git or env) so it is on PATH, then run changesets gate again.",
           },
         },
-        repairAction: missingRepair,
+        repairAction: stationMissingRepair,
         independentObservable:
           "Bun.which('git') or Bun.which('env') returns null.",
       }),
@@ -261,7 +268,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         return context.result(
           { commandIdentity: identity, causeCode: "DOMAIN_PROGRAM_MISSING" },
           {
-            message: `${found} is not on PATH. Repair: ${missingRepair}`,
+            message: `${found} is not on PATH. Repair: ${missingRepairs[found]}`,
             data: null,
             effects: noChange,
           },

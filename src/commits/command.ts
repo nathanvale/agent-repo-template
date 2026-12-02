@@ -137,20 +137,20 @@ export function commitsCheckCommand() {
       const root = resolve(input["--root"] ?? checkoutRoot);
       const active: Active = {};
       const lines: string[] = [];
-      const run: Run = {
-        root,
-        fixedPoint:
-          process.env.CHECK_COMMITS_SINCE ||
-          readRepository(root).checkCommitsSince,
-        active,
-        write: (text) => lines.push(text),
-      };
       const range = [
         input.base,
         ...(input.head === undefined ? [] : [input.head]),
       ];
       let verdict: Verdict | "git-failed" | "stopped";
       try {
+        const run: Run = {
+          root,
+          fixedPoint:
+            process.env.CHECK_COMMITS_SINCE ||
+            readRepository(root).checkCommitsSince,
+          active,
+          write: (text) => lines.push(text),
+        };
         verdict = (await withStopSignals(active, () => checkRange(range, run)))
           .verdict;
       } catch (error) {

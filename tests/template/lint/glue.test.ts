@@ -9,6 +9,7 @@ import {
 import { messages, root } from "../../support/template-lint.ts";
 
 const rule = "repository/scripts-are-glue";
+const recordedCeiling = 28;
 const recordedFile = "glue-recorded.json";
 
 type Hit = { readonly path: string; readonly reason: string };
@@ -99,4 +100,8 @@ test("every script left in scripts/ is recorded, and every script Bootstrap copi
       .filter((name) => name.endsWith(".ts"))
       .filter((name) => !recorded.has(`scripts/${name}`)),
   ).toEqual([]);
+});
+
+test("the recorded exception holds no more entries than the 28 scripts it started with", () => {
+  expect(recordedHits().length).toBeLessThanOrEqual(recordedCeiling);
 });

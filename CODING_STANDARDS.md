@@ -105,7 +105,7 @@ Do not report them:
 
 - **Middle Man.** Glue scripts and front-door command modules that only delegate.
 - **Duplicated Code.** Setup copied from skills or the kernel under T1, and the
-  16 scripts Bootstrap copies until the Toolkit split.
+  scripts Bootstrap copies until the Toolkit split.
 - **Speculative Generality.** Workspace-ready checks, such as the
   `packages/<name>/src` refusal, that guard a shape no package has yet.
 - **Recorded hits.** An entry is a known violation kept on purpose. Remove it

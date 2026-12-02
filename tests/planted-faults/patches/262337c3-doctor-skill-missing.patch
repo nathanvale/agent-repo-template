@@ -1,0 +1,13 @@
+diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
+index 6912b0ae..a860970b 100644
+--- a/src/doctor-agent.ts
++++ b/src/doctor-agent.ts
+@@ -140,7 +140,7 @@ function agentEnvCheck(environment: AgentEnvironment): AgentCheck {
+ 
+ function skillChecks(home: string): readonly AgentCheck[] {
+   const missing = skillInstalls.filter(
+-    (install) => installedSkillFile(home, install) === undefined,
++    (install) => installedSkillFile(home, install) === "",
+   );
+   const present = skillInstalls.filter((install) => !missing.includes(install));
+   return [

@@ -1,0 +1,13 @@
+diff --git a/scripts/check-standards-block.ts b/scripts/check-standards-block.ts
+index 3fc28be2..3e8cf68b 100644
+--- a/scripts/check-standards-block.ts
++++ b/scripts/check-standards-block.ts
+@@ -51,7 +51,7 @@ export function routeCommandProblems(
+   scripts: readonly string[],
+ ): string[] {
+   const named = [
+-    ...block.matchAll(/(?:`|&& )bun run (?:--silent )?([\w:-]+)/g),
++    ...block.matchAll(/(?:`)bun run (?:--silent )?([\w:-]+)/g),
+   ].map(([, script = ""]) => script);
+   return [...new Set(named)]
+     .filter((script) => !scripts.includes(script))

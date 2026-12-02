@@ -70,6 +70,8 @@
 
 ## Greptile
 
+The coordinator keeps the review ledger and the month's credit count outside this repository; an agent asks the coordinator or the repository owner before requesting a Greptile review.
+
 - **When to ask:** `@greptileai review` only on a complex pull request (core code, git, process or CI plumbing, or many files), once, plus once after the last fix batch.
 - **Tier:** Base only, never Plus or Apex.
 - **Budget:** check the month's credit total first, and stop at 50.

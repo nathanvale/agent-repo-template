@@ -1,11 +1,12 @@
-diff --git a/scripts/check-gated-paths.ts b/scripts/check-gated-paths.ts
---- a/scripts/check-gated-paths.ts
-+++ b/scripts/check-gated-paths.ts
-@@ -91,7 +91,6 @@ export async function checkGatedPaths(
-   ]).trim();
-   const gatedPaths = [
-     ...new Set([
--      ...changedPaths(root, baseRef, mergeBase, "HEAD"),
-       ...changedPaths(root, baseRef, "--cached", mergeBase),
-       ...changedPaths(root, baseRef, mergeBase),
-     ]),
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -36,7 +36,7 @@
+     "--no-relative",
+   ];
+   const paths = new Set<string>();
+-  for (const range of [[since, "HEAD"], ["--cached", since], [since]]) {
++  for (const range of [["--cached", since], [since]]) {
+     const listed = await git([...diff, ...range]);
+     if (!listed.ok) return listed;
+     for (const path of nulSeparated(listed.stdout)) paths.add(path);

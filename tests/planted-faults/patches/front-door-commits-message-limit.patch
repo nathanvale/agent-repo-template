@@ -1,0 +1,12 @@
+diff --git a/src/commits/command.ts b/src/commits/command.ts
+--- a/src/commits/command.ts
++++ b/src/commits/command.ts
+@@ -10,7 +10,7 @@
+ 
+ const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
+ const identity = "bun-typescript-template.commits.check";
+-const messageLimit = 1_900;
++const messageLimit = 1_900_000;
+ const transcriptLimit = 65_536;
+ const refusalFor = {
+   red: "DOMAIN_COMMITS_RED",

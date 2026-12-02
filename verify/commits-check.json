@@ -1,0 +1,59 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "commits-check",
+  "steps": [
+    {
+      "name": "range-with-no-commit",
+      "argv": [
+        "commits",
+        "check",
+        "HEAD",
+        "HEAD",
+        "--root",
+        "{repository}",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.commits.check",
+          "causeCode": "DOMAIN_COMMITS_NONE",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Repair: name a base that head is ahead of, then run commits check again."
+        }
+      }
+    },
+    {
+      "name": "base-git-cannot-resolve",
+      "argv": [
+        "commits",
+        "check",
+        "no-such-revision",
+        "--root",
+        "{repository}",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "causeCode": "DOMAIN_COMMITS_GIT_FAILED"
+        }
+      }
+    },
+    {
+      "name": "base-missing",
+      "argv": ["commits", "check", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

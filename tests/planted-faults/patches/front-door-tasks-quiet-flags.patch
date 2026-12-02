@@ -1,0 +1,12 @@
+diff --git a/src/turbo/rules.ts b/src/turbo/rules.ts
+--- a/src/turbo/rules.ts
++++ b/src/turbo/rules.ts
+@@ -13,7 +13,7 @@
+ const messageLimit = 1_900;
+ const rootPackageName = "//";
+ 
+-export const quietFlags = ["--output-logs=errors-only", "--summarize"] as const;
++export const quietFlags = ["--summarize"] as const;
+ 
+ export function summaryFileOf(output: string): string | undefined {
+   return summaryLine.exec(output)?.[1];

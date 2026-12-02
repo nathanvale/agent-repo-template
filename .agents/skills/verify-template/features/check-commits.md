@@ -1,6 +1,7 @@
 # check:commits
 
-`bun run check:commits <base> [head]` checks every commit in `base..head`
+`bun run check:commits <base> [head]` (the front door's `commits check`)
+checks every commit in `base..head`
 (after the fixed point in `repository.json`) in its own worktree with its own
 install, typecheck and lint. It prints a verdict per commit and refuses the
 branch when any commit is red at its own head. The hosted `commits` job runs it on
@@ -8,9 +9,12 @@ every pull request.
 
 ## Sub-features
 
-- `commits-green` prints `GREEN <short sha> <subject>` per commit and exits 0.
-- `commits-red` prints `RED`, the failed step, a repair and a rerun command,
-  and exits 1.
+- `commits-green` prints one result whose message holds `GREEN <short sha>
+  <subject>` per commit, and exits 0.
+- `commits-red` is refused as `DOMAIN_COMMITS_RED` (exit 3). Its message and
+  its `data.transcript` hold `RED`, the failed step, a repair and a rerun
+  command. Plain output folds the transcript into one line, so read it with
+  `--json`.
 - `commits-empty` refuses a range with no commits.
 - `commits-usage` refuses a call with no base.
 - `commits-doctor` refuses to start when the doctor fails (see
@@ -30,8 +34,8 @@ Preconditions:
   empty.
 
 - **Green.** Commit one good change, such as the commit hook's green, then
-  record `commits-green` in `template`: `bun run --silent check:commits HEAD~1`.
-  Exit 0; stdout ends `GREEN <sha> <subject>` and
+  record `commits-green` in `template`: `bun run --silent check:commits HEAD~1 --json`.
+  Exit 0; `data.transcript` ends `GREEN <sha> <subject>` and
   `Checked 1 commits: all green in <s> s, <s> s per commit.`
 - **Red.** Record `commits-history` in `template`. Build two commit objects
   to represent imported history with a type error in the first commit.
@@ -51,8 +55,8 @@ Preconditions:
   ```
 
   Exit 0. Then record `commits-red`:
-  `bun run --silent check:commits HEAD "$(cat "$run/work/check-commits-tip")"`.
-  Exit 1; stdout holds
+  `bun run --silent check:commits HEAD "$(cat "$run/work/check-commits-tip")" --json`.
+  Exit 3 (`DOMAIN_COMMITS_RED`); `data.transcript` holds
   `RED <sha> refactor(recipe): stage a broken line`,
   `Failed: bun run typecheck`,
   `Repair: change <sha> itself so that bun run typecheck passes at that commit.`,
@@ -61,10 +65,11 @@ Preconditions:
   `GREEN <sha> fix(recipe): restore the check command` and
   `1 of 2 commits are red in <s> s, <s> s per commit.`
 - **Red, empty.** Record `commits-red-empty`:
-  `bun run --silent check:commits HEAD`. Exit 1; stdout ends
+  `bun run --silent check:commits HEAD --json`. Exit 3
+  (`DOMAIN_COMMITS_NONE`); `data.transcript` ends
   `No commits in HEAD..HEAD to check, so this gate checks nothing. Repair: name a base that HEAD is ahead of.`
 - **Red, usage.** Record `commits-red-usage`: `bun run --silent check:commits`.
-  Exit 2; stderr `Usage: bun run check:commits <base> [head]`.
+  Exit 2; stderr `The required argument base is missing. [USAGE_INVALID_INVOCATION]`.
 - **Planted fault.** Record `commits-fault`:
   `bun run --silent fault-replay 8d55f96-check-commits`. Exit 0 and
   `KILLED 8d55f96-check-commits`.

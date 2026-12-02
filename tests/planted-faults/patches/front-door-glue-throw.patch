@@ -1,0 +1,12 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -80,7 +80,7 @@
+             data: { lines: String(lines) },
+           });
+       },
+-      ThrowStatement(node) {
++      ThrowStatementIgnored(node) {
+         context.report({ node, messageId: "throw" });
+       },
+       MemberExpression(node) {

@@ -23,6 +23,7 @@ const PROBES = [
   "tests/fixtures/probe.ts.txt",
 ] as const;
 
+const TEMPLATE_ONLY_RULES = new Set(["repository/scripts-are-glue"]);
 const TEMPLATE_RULE = /^(?:repository|anti-slop)\//;
 const REPAIR =
   "Repair: copy the lint rule's entry, with its files, from the template's eslint.config.mjs into the eslint.config.mjs this recipe copies.";
@@ -99,7 +100,10 @@ async function ruleSettingProblems(
   for (const file of [...files].sort()) {
     const given = await settingsFor(theirs, file);
     for (const [rule, setting] of await turnedOn(ours, file))
-      if (!Bun.deepEquals(given.get(rule), setting))
+      if (
+        !TEMPLATE_ONLY_RULES.has(rule) &&
+        !Bun.deepEquals(given.get(rule), setting)
+      )
         problems.push(
           `${name} does not turn on ${rule} for ${file} as the template's eslint.config.mjs does for a file at that path. ${REPAIR}`,
         );

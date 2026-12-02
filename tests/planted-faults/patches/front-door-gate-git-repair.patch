@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -135,7 +135,7 @@
+           },
+         },
+         repairAction:
+-          "Run git fetch origin main (unshallow a shallow clone), then run changesets gate again.",
++          "Run git fetch.",
+         independentObservable: "A git command the gate runs exited non-zero.",
+       }),
+       station(cliCauses, {

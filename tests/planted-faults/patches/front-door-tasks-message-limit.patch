@@ -1,0 +1,12 @@
+diff --git a/src/turbo/rules.ts b/src/turbo/rules.ts
+--- a/src/turbo/rules.ts
++++ b/src/turbo/rules.ts
+@@ -10,7 +10,7 @@
+   "g",
+ );
+ const totalsLine = /^\s*(Tasks:|Cached:|Time:|>>> FULL TURBO)/;
+-const messageLimit = 1_900;
++const messageLimit = 1_900_000;
+ const rootPackageName = "//";
+ 
+ export const quietFlags = ["--output-logs=errors-only", "--summarize"] as const;

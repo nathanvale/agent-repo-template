@@ -1,0 +1,40 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "tasks-run",
+  "steps": [
+    {
+      "name": "no-turbo-binary",
+      "argv": [
+        "tasks",
+        "run",
+        "test",
+        "--root",
+        "{scratch}/no-repository",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.tasks.run",
+          "causeCode": "DOMAIN_PROGRAM_MISSING",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Repair: run bun install --frozen-lockfile in the repository root, then run the same tasks again."
+        }
+      }
+    },
+    {
+      "name": "task-name-with-capitals",
+      "argv": ["tasks", "run", "Test", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

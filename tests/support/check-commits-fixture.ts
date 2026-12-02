@@ -12,15 +12,7 @@ import {
 import { type SignalAt, spawnBounded } from "./process.ts";
 
 export const repository = join(import.meta.dir, "../..");
-const sources = [
-  "scripts/check-commits.ts",
-  "scripts/process-runner.ts",
-  "src/cli.ts",
-  "src/causes.ts",
-  ...doctorSources,
-  "scripts/repository.ts",
-  "repository.json",
-];
+const sources = [...doctorSources, "repository.json"];
 const { scripts: production } = (await Bun.file(
   join(repository, "package.json"),
 ).json()) as { scripts: Record<string, string> };
@@ -33,7 +25,7 @@ export function manifest(pin: string, scripts: Record<string, string>): string {
   return JSON.stringify({
     ...bunPin(pin),
     scripts: {
-      "check:commits": production["check:commits"],
+      "check:commits": `bun ${join(repository, "src", "cli.ts")} commits check --root .`,
       doctor: production.doctor,
       ...scripts,
     },
@@ -49,6 +41,33 @@ export function linkedCheckout(root: string): string {
   }
   symlinkSync(join(repository, "node_modules"), join(caller, "node_modules"));
   return caller;
+}
+
+function parsedOrUndefined(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+export function transcriptLines(stdout: string): string[] {
+  const envelope: unknown = parsedOrUndefined(stdout);
+  const result: unknown =
+    typeof envelope === "object" && envelope !== null
+      ? Reflect.get(envelope, "result")
+      : undefined;
+  const data: unknown =
+    typeof result === "object" && result !== null
+      ? Reflect.get(result, "data")
+      : undefined;
+  const transcript: unknown =
+    typeof data === "object" && data !== null
+      ? Reflect.get(data, "transcript")
+      : undefined;
+  return typeof transcript === "string"
+    ? transcript.split("\n")
+    : stdout.split("\n");
 }
 
 export function verdicts(lines: readonly string[]): string[] {
@@ -85,7 +104,7 @@ export function checkCommitsFixture() {
     }: { signalAt?: SignalAt; ownGroup?: boolean } = {},
   ) {
     const temporary = folder("check-commits-tmp-");
-    const entry = [process.execPath, "run", "check:commits", ...args];
+    const entry = [process.execPath, "run", "check:commits", ...args, "--json"];
     const run = await spawnBounded(
       ownGroup
         ? ["perl", "-e", "setpgrp(0, 0); exec @ARGV or die", ...entry]
@@ -96,7 +115,11 @@ export function checkCommitsFixture() {
         signalAt,
       },
     );
-    return { ...run, temporary, lines: run.stdout.split("\n") };
+    return {
+      ...run,
+      temporary,
+      lines: transcriptLines(run.stdout),
+    };
   }
 
   return { folder, repositoryAt, checkCommits };

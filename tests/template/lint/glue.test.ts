@@ -1,0 +1,102 @@
+import { expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  KERNEL_RECIPE,
+  REPOSITORY_CHECK_FILES,
+  copiesOf,
+} from "../../../src/recipe.ts";
+import { messages, root } from "../../support/template-lint.ts";
+
+const rule = "repository/scripts-are-glue";
+const recordedFile = "glue-recorded.json";
+
+type Hit = { readonly path: string; readonly reason: string };
+
+function recordedHits(): Hit[] {
+  const parsed: unknown = JSON.parse(
+    readFileSync(join(root, recordedFile), "utf8"),
+  );
+  const hits: unknown = Reflect.get(Object(parsed), "hits");
+  if (!Array.isArray(hits))
+    throw new Error(`${recordedFile} holds no hits array.`);
+  return hits.map((hit: unknown) => ({
+    path: String(Reflect.get(Object(hit), "path")),
+    reason: String(Reflect.get(Object(hit), "reason")),
+  }));
+}
+
+async function glueHits(name: string, code: string): Promise<string[]> {
+  return (await messages(`scripts/${name}`, code))
+    .filter(({ ruleId }) => ruleId === rule)
+    .map(({ message }) => message);
+}
+
+test("a planted process.exit(1) in scripts/ fails lint with scripts-are-glue and a Repair line", async () => {
+  const found = await glueHits("planted-exit.mjs", "process.exit(1);\n");
+  expect(found).toHaveLength(1);
+  expect(found[0]).toContain("never sets an exit code (process.exit)");
+  expect(found[0]).toContain(
+    "Repair: move the logic into a front-door command",
+  );
+});
+
+test("process.exitCode, a throw, a branch, a function and a class in scripts/ each fail lint", async () => {
+  for (const code of [
+    "process.exitCode = 1;\n",
+    'throw new Error("no");\n',
+    "if (process.argv.length > 2) globalThis.go = 1;\n",
+    "const run = () => 1;\nrun();\n",
+    "class Run {}\nnew Run();\n",
+    "for (const each of []) globalThis.go = each;\n",
+  ])
+    expect(await glueHits("planted-logic.mjs", code)).not.toEqual([]);
+});
+
+test("a one-line import of the front door passes the rule, and glue longer than 20 lines fails", async () => {
+  expect(
+    await glueHits("planted-glue.mjs", 'import "../src/cli.ts";\n'),
+  ).toEqual([]);
+  const long = `${Array.from({ length: 21 }, (_, line) => `import "./glue-${String(line)}.mjs";`).join("\n")}\n`;
+  const found = await glueHits("planted-long.mjs", long);
+  expect(found).toHaveLength(1);
+  expect(found[0]).toContain("at most 20 lines; this file has 21");
+});
+
+test("a recorded script is not judged, and the same code under another name is", async () => {
+  expect(await glueHits("test-run.ts", "process.exit(1);\n")).toEqual([]);
+  expect(await glueHits("test-run-copy.mjs", "process.exit(1);\n")).not.toEqual(
+    [],
+  );
+});
+
+test("each recorded exception names a script that exists and gives a reason", () => {
+  const hits = recordedHits();
+  expect(hits.length).toBeGreaterThan(0);
+  expect(
+    hits.flatMap(({ path, reason }) => [
+      ...(existsSync(join(root, path))
+        ? []
+        : [
+            `${path} no longer exists. Repair: remove its entry from ${recordedFile}.`,
+          ]),
+      ...(reason.trim() === ""
+        ? [`${path} has no reason. Repair: write why the script is exempt.`]
+        : []),
+    ]),
+  ).toEqual([]);
+});
+
+test("every script left in scripts/ is recorded, and every script Bootstrap copies is recorded as an exception", () => {
+  const recorded = new Set(recordedHits().map(({ path }) => path));
+  const copied = copiesOf(KERNEL_RECIPE)
+    .filter(({ from }) => from === "scripts")
+    .flatMap(({ only }) => only ?? []);
+  expect(copied).toEqual(["test-run.ts", ...REPOSITORY_CHECK_FILES]);
+  expect(copied.filter((name) => !recorded.has(`scripts/${name}`))).toEqual([]);
+  expect(
+    readdirSync(join(root, "scripts"))
+      .filter((name) => name.endsWith(".ts"))
+      .filter((name) => !recorded.has(`scripts/${name}`)),
+  ).toEqual([]);
+});

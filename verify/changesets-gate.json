@@ -1,0 +1,38 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "changesets-gate",
+  "steps": [
+    {
+      "name": "base-git-cannot-resolve",
+      "argv": [
+        "changesets",
+        "gate",
+        "--root",
+        "{repository}",
+        "--base",
+        "no-such-revision",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.changesets.gate",
+          "causeCode": "DOMAIN_CHANGESETS_GIT_FAILED",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Run git fetch origin main (unshallow a shallow clone), then run changesets gate again."
+        }
+      }
+    },
+    {
+      "name": "root-that-is-not-a-repository",
+      "argv": ["changesets", "gate", "--root", "{scratch}", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": { "causeCode": "DOMAIN_CHANGESETS_GIT_FAILED" }
+      }
+    }
+  ]
+}

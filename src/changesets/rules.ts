@@ -1,0 +1,28 @@
+import { kernelPinFile } from "../kernel-pin.ts";
+import { copiesOf, KERNEL_RECIPE } from "../recipe.ts";
+
+const gatedExactPaths = new Set<string>([
+  kernelPinFile,
+  "src/bootstrap.ts",
+  "src/bootstrap-arguments.ts",
+  "src/kernel-pin.ts",
+  "src/recipe.ts",
+  "src/token-substitution.ts",
+  ...copiesOf(KERNEL_RECIPE).flatMap(({ from, only }) =>
+    only === undefined ? [] : only.map((name) => `${from}/${name}`),
+  ),
+]);
+
+const changesetFile = /^\.changeset\/[^/]+\.md$/;
+
+export function isGatedTemplatePath(path: string): boolean {
+  return path.startsWith("generated-repository/") || gatedExactPaths.has(path);
+}
+
+export function isChangesetPath(path: string): boolean {
+  return changesetFile.test(path) && path !== ".changeset/README.md";
+}
+
+export function nulSeparated(text: string): string[] {
+  return text.split("\0").filter((path) => path !== "");
+}

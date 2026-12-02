@@ -7,7 +7,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { join } from "node:path";
-import type { Active, Run } from "../../scripts/check-commits.ts";
+import type { Active, Run } from "../../src/commits/check.ts";
 import { kernelPinFile } from "../../src/kernel-pin.ts";
 import { bunPin } from "./bun-pin.ts";
 import { ownedFolders } from "./fixture-files.ts";

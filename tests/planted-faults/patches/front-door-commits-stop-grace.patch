@@ -1,0 +1,12 @@
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -10,7 +10,7 @@
+ import { startChild } from "../../scripts/process-runner.ts";
+ import { doctor, formatDoctorReport } from "../doctor.ts";
+ 
+-const stopGraceMilliseconds = 200;
++const stopGraceMilliseconds = 2_000;
+ 
+ async function runStep(argv: readonly string[], dir: string, active: Active) {
+   const child = startChild(argv, {

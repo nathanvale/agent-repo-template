@@ -1,0 +1,11 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -171,7 +171,6 @@
+   },
+   {
+     files: ["scripts/**/*.{ts,mts,cts,js,mjs,cjs}"],
+-    ignores: glueRecordedPaths,
+     plugins: { repository: localRules },
+     rules: { "repository/scripts-are-glue": "error" },
+   },

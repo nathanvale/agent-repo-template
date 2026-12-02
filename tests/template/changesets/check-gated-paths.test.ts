@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import {
-  checkGatedPaths,
-  isGatedTemplatePath,
-  runGatedPathCheck,
-} from "../../../scripts/check-gated-paths.ts";
+import { isGatedTemplatePath } from "../../../src/changesets/rules.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,
@@ -15,7 +11,6 @@ import {
   initRepository,
 } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
-import { withEnvironment } from "../../support/recipe-fixture.ts";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 const folder = ownedFolders();
@@ -102,8 +97,27 @@ function resetFixture(repo: string, sha: string): void {
   git(repo, "clean", "-fdq", "-e", "node_modules");
 }
 
+async function runTemplateGate(repo: string, args: readonly string[]) {
+  const run = await spawnBounded(
+    [
+      process.execPath,
+      join(ROOT, "src", "cli.ts"),
+      "changesets",
+      "gate",
+      "--root",
+      repo,
+      ...args,
+      "--json",
+    ],
+    { cwd: repo, env: { ...inherited(), ...gitEnv }, processGroup: true },
+  );
+  const envelope: unknown = JSON.parse(run.stdout || "{}");
+  const message: unknown = Reflect.get(Object(envelope), "message");
+  return { code: run.exit, stderr: String(message), stdout: run.stdout };
+}
+
 function checkTemplateGate(repo: string, baseRef: string) {
-  return withEnvironment(gitEnv, () => checkGatedPaths(repo, baseRef));
+  return runTemplateGate(repo, ["--base", baseRef]);
 }
 
 function runGeneratedGate(repo: string) {
@@ -192,7 +206,7 @@ describe("changedFilePatterns and script predicate parity", () => {
   });
 });
 
-describe("template scripts/check-gated-paths.ts", () => {
+describe("changesets gate", () => {
   test(
     "refuses unnoted gated edits, rename-out, dot-files, non-ASCII, index-only masked edits, and working-tree masked reverts, while admitting non-gated edits and added changesets",
     async () => {
@@ -204,7 +218,7 @@ describe("template scripts/check-gated-paths.ts", () => {
           "export const cli = 2;\n",
       });
       const unnoted = await checkTemplateGate(repo, "origin/main");
-      expect(unnoted.code).toBe(1);
+      expect(unnoted.code).toBe(3);
       expect(unnoted.stderr).toContain(
         'This branch changes 1 gated path(s) (first: "generated-repository/application/src/cli.ts") and adds no changeset. Repair:',
       );
@@ -212,19 +226,11 @@ describe("template scripts/check-gated-paths.ts", () => {
       commitIn(repo, "add empty changeset", {
         ".changeset/empty-change.md": "---\n---\n\n",
       });
-      expect(await checkTemplateGate(repo, "origin/main")).toEqual({
-        stdout: "",
-        stderr: "",
-        code: 0,
-      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
 
       resetFixture(repo, baseSha);
       commitIn(repo, "non-gated edit", { "README.md": "# Updated\n" });
-      expect(await checkTemplateGate(repo, "origin/main")).toEqual({
-        stdout: "",
-        stderr: "",
-        code: 0,
-      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
 
       resetFixture(repo, baseSha);
       mkdirSync(join(repo, "moved"), { recursive: true });
@@ -236,7 +242,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       );
       git(repo, "commit", "--quiet", "-m", "rename out");
       const renamedOut = await checkTemplateGate(repo, "origin/main");
-      expect(renamedOut.code).toBe(1);
+      expect(renamedOut.code).toBe(3);
       expect(renamedOut.stderr).toContain(
         'gated path(s) (first: "generated-repository/application/src/cli.ts")',
       );
@@ -244,7 +250,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       resetFixture(repo, baseSha);
       commitIn(repo, "dot-file", { "generated-repository/.dot": "x\n" });
       const dotFile = await checkTemplateGate(repo, "origin/main");
-      expect(dotFile.code).toBe(1);
+      expect(dotFile.code).toBe(3);
       expect(dotFile.stderr).toContain(
         'gated path(s) (first: "generated-repository/.dot")',
       );
@@ -252,7 +258,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       resetFixture(repo, baseSha);
       commitIn(repo, "non-ascii", { "generated-repository/café.txt": "x\n" });
       const nonAscii = await checkTemplateGate(repo, "origin/main");
-      expect(nonAscii.code).toBe(1);
+      expect(nonAscii.code).toBe(3);
       expect(nonAscii.stderr).toContain(
         'gated path(s) (first: "generated-repository/café.txt")',
       );
@@ -262,7 +268,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       git(repo, "add", "--", "src/recipe.ts");
       writeFileTree(repo, { "src/recipe.ts": "export const recipe = 1;\n" });
       const stagedMasked = await checkTemplateGate(repo, "origin/main");
-      expect(stagedMasked.code).toBe(1);
+      expect(stagedMasked.code).toBe(3);
       expect(stagedMasked.stderr).toContain(
         'gated path(s) (first: "src/recipe.ts")',
       );
@@ -273,7 +279,7 @@ describe("template scripts/check-gated-paths.ts", () => {
       });
       writeFileTree(repo, { "src/recipe.ts": "export const recipe = 1;\n" });
       const workingTreeMasked = await checkTemplateGate(repo, "origin/main");
-      expect(workingTreeMasked.code).toBe(1);
+      expect(workingTreeMasked.code).toBe(3);
       expect(workingTreeMasked.stderr).toContain(
         'gated path(s) (first: "src/recipe.ts")',
       );
@@ -282,20 +288,36 @@ describe("template scripts/check-gated-paths.ts", () => {
         repo,
         "origin/main",
       );
-      expect(stagedAndWorkingTreeMasked.code).toBe(1);
+      expect(stagedAndWorkingTreeMasked.code).toBe(3);
       expect(stagedAndWorkingTreeMasked.stderr).toContain(
         'gated path(s) (first: "src/recipe.ts")',
       );
 
-      expect(
-        await withEnvironment(gitEnv, () =>
-          runGatedPathCheck(["--unknown"], repo),
-        ),
-      ).toMatchObject({
-        code: 2,
-      });
+      expect((await runTemplateGate(repo, ["--unknown", "x"])).code).toBe(2);
     },
     processWatchdog(4),
+  );
+});
+
+describe("changesets gate changeset files", () => {
+  test(
+    "a changed changesets README is not a changeset, and an untracked changeset file is",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path and the README", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/README.md": "# Changed\n",
+      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(3);
+      writeFileTree(repo, { ".changeset/untracked.md": "---\n---\n\n" });
+      const counted = await checkTemplateGate(repo, "origin/main");
+      expect(counted.code).toBe(0);
+      expect(JSON.parse(counted.stdout)).toMatchObject({
+        result: { data: { changesets: [".changeset/untracked.md"] } },
+      });
+    },
+    processWatchdog(2),
   );
 });
 

@@ -4356,5 +4356,180 @@
     "testFile": "tests/template/turbo/agents-routes.test.ts",
     "title": "rewrites a changed block to the committed bytes",
     "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
+  },
+  {
+    "id": "front-door-gate-readme",
+    "patch": "tests/planted-faults/patches/front-door-gate-readme.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a changed changesets README is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-untracked",
+    "patch": "tests/planted-faults/patches/front-door-gate-untracked.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "a changed changesets README is not a changeset",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-repair.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "refuses unnoted gated edits, rename-out, dot-files, non-ASCII, index-only masked edits, and working-tree masked reverts, while admitting non-gated edits and added changesets$",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-git-repair",
+    "patch": "tests/planted-faults/patches/front-door-gate-git-repair.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-stop-grace",
+    "patch": "tests/planted-faults/patches/front-door-commits-stop-grace.patch",
+    "testFile": "tests/template/check-commits/check-commits-worktrees.test.ts",
+    "title": "SIGTERM stops a step that ignores SIGTERM",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-repair",
+    "patch": "tests/planted-faults/patches/front-door-commits-repair.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a green range succeeds",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-none-cause",
+    "patch": "tests/planted-faults/patches/front-door-commits-none-cause.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a range with no commit is refused",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-message-limit",
+    "patch": "tests/planted-faults/patches/front-door-commits-message-limit.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a red commit with a huge log",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-commits-transcript-limit",
+    "patch": "tests/planted-faults/patches/front-door-commits-transcript-limit.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a red commit with a huge log",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-path-strip",
+    "patch": "tests/planted-faults/patches/front-door-tasks-path-strip.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a PATH-hashing task replays from cache",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-failed-names",
+    "patch": "tests/planted-faults/patches/front-door-tasks-failed-names.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failing task is refused, and the plain refusal names the task",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-quiet-flags",
+    "patch": "tests/planted-faults/patches/front-door-tasks-quiet-flags.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failing run keeps the output of tasks that passed out of the refusal",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-message-limit",
+    "patch": "tests/planted-faults/patches/front-door-tasks-message-limit.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failure with a long log keeps the message under 1,900 characters",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-output-bound",
+    "patch": "tests/planted-faults/patches/front-door-tasks-output-bound.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failing task whose log passes 16 MB",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-output-bound-request",
+    "patch": "tests/planted-faults/patches/front-door-tasks-output-bound-request.patch",
+    "testFile": "tests/template/tasks/turbo-run.test.ts",
+    "title": "turbo runs for at most 30 minutes and 16 MB",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-time-bound",
+    "patch": "tests/planted-faults/patches/front-door-tasks-time-bound.patch",
+    "testFile": "tests/template/tasks/turbo-run.test.ts",
+    "title": "turbo runs for at most 30 minutes and 16 MB",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-tasks-install-repair",
+    "patch": "tests/planted-faults/patches/front-door-tasks-install-repair.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a missing turbo binary is refused with an install repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-exit",
+    "patch": "tests/planted-faults/patches/front-door-glue-exit.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a planted process.exit.* in scripts/ fails lint",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-length",
+    "patch": "tests/planted-faults/patches/front-door-glue-length.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "glue longer than 20 lines fails",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-throw",
+    "patch": "tests/planted-faults/patches/front-door-glue-throw.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "each fail lint",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-logic",
+    "patch": "tests/planted-faults/patches/front-door-glue-logic.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "each fail lint",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-glue-recorded",
+    "patch": "tests/planted-faults/patches/front-door-glue-recorded.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "a recorded script is not judged",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-pointer-commit",
+    "patch": "tests/planted-faults/patches/front-door-pointer-commit.patch",
+    "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+    "title": "each pointer skill names the commit package.json pins",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-pointer-full-skill",
+    "patch": "tests/planted-faults/patches/front-door-pointer-full-skill.patch",
+    "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+    "title": "the installed kernel holds the full skill",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-agents-sweep",
+    "patch": "tests/planted-faults/patches/front-door-agents-sweep.patch",
+    "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+    "title": "AGENTS.md sends agents to each pointer skill",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
   }
 ]

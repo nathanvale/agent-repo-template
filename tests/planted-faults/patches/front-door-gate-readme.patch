@@ -1,0 +1,12 @@
+diff --git a/src/changesets/rules.ts b/src/changesets/rules.ts
+--- a/src/changesets/rules.ts
++++ b/src/changesets/rules.ts
+@@ -20,7 +20,7 @@
+ }
+ 
+ export function isChangesetPath(path: string): boolean {
+-  return changesetFile.test(path) && path !== ".changeset/README.md";
++  return changesetFile.test(path);
+ }
+ 
+ export function nulSeparated(text: string): string[] {

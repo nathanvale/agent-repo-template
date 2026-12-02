@@ -1,0 +1,12 @@
+diff --git a/src/turbo/turbo.ts b/src/turbo/turbo.ts
+--- a/src/turbo/turbo.ts
++++ b/src/turbo/turbo.ts
+@@ -105,7 +105,7 @@
+   const result = await programs.inspect({
+     executable: parsePath(env),
+     args: [
+-      `PATH=${pathWithoutBunRunBins(root, process.env.PATH ?? "")}`,
++      `PATH=${process.env.PATH ?? ""}`,
+       turbo,
+       "run",
+       ...args,

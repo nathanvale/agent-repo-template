@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import antiSlop from "./config/anti-slop-rules.mjs";
@@ -6,11 +7,87 @@ import platformRules from "./config/platform-rules.mjs";
 import templateRules from "./config/template-rules.mjs";
 import tseslint from "typescript-eslint";
 
+const glueDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/config/rule-docs/glue.md";
+const glueRepair =
+  "Repair: move the logic into a front-door command (src/cli.ts), whose refusal carries its own repair, and call that command from here.";
+const glueMaxLines = 20;
+const glueLogicNodes = [
+  "IfStatement",
+  "ConditionalExpression",
+  "SwitchStatement",
+  "TryStatement",
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression",
+  "ClassDeclaration",
+  "ClassExpression",
+];
+const glueRecordedPaths = JSON.parse(
+  readFileSync(new URL("./glue-recorded.json", import.meta.url), "utf8"),
+).hits.map((hit) => hit.path);
+
+const scriptsAreGlue = {
+  meta: {
+    type: "problem",
+    schema: [],
+    docs: {
+      description: `scripts/ holds only thin glue that calls front-door commands: no exit codes, no throw, no logic, at most ${String(glueMaxLines)} lines.`,
+      url: glueDocs,
+    },
+    messages: {
+      exit: `scripts/ is glue and never sets an exit code (process.{{member}}). ${glueRepair}`,
+      throw: `scripts/ is glue and never throws. ${glueRepair}`,
+      logic: `scripts/ is glue and holds no logic ({{kind}}). ${glueRepair}`,
+      length: `scripts/ glue is at most ${String(glueMaxLines)} lines; this file has {{lines}}. ${glueRepair}`,
+    },
+  },
+  create(context) {
+    const logic = Object.fromEntries(
+      glueLogicNodes.map((kind) => [
+        kind,
+        (node) => context.report({ node, messageId: "logic", data: { kind } }),
+      ]),
+    );
+    return {
+      ...logic,
+      Program(node) {
+        const all = context.sourceCode.lines;
+        const lines = all.at(-1) === "" ? all.length - 1 : all.length;
+        if (lines > glueMaxLines)
+          context.report({
+            node,
+            messageId: "length",
+            data: { lines: String(lines) },
+          });
+      },
+      ThrowStatement(node) {
+        context.report({ node, messageId: "throw" });
+      },
+      "MemberExpression[object.name='process'][property.name=/^exit(Code)?$/]"(
+        node,
+      ) {
+        context.report({
+          node,
+          messageId: "exit",
+          data: { member: node.property.name },
+        });
+      },
+    };
+  },
+};
+
 const localRules = {
   rules: {
     ...templateRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
+    "scripts-are-glue": scriptsAreGlue,
   },
 };
 
@@ -81,6 +158,12 @@ export default defineConfig(
       "repository/no-locale-compare": "error",
       "repository/no-in-operator": "error",
     },
+  },
+  {
+    files: ["scripts/**/*.{ts,mts,cts,js,mjs,cjs}"],
+    ignores: glueRecordedPaths,
+    plugins: { repository: localRules },
+    rules: { "repository/scripts-are-glue": "error" },
   },
   {
     files: ["tests/**/*.{ts,mts,cts}"],

@@ -1,0 +1,12 @@
+diff --git a/src/turbo/turbo.ts b/src/turbo/turbo.ts
+--- a/src/turbo/turbo.ts
++++ b/src/turbo/turbo.ts
+@@ -16,7 +16,7 @@
+     }
+   | { readonly kind: "missing"; readonly detail: string };
+ 
+-const turboMilliseconds = 30 * 60 * 1_000;
++const turboMilliseconds = 300 * 60 * 1_000;
+ const turboOutputBytes = 16 * 1_048_576;
+ const shutdownMilliseconds = 5_000;
+ const packageRunnerBin = /[\\/]node_modules[\\/]\.bin[\\/]?$/;

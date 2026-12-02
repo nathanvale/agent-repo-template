@@ -20,7 +20,7 @@ reviews:
     - path: "**/*"
       instructions: |
         Review against CODING_STANDARDS.md. Cite a finding as "CODING_STANDARDS.md T<n>".
-        Report the judgement rules (T1, T5, T6) and a missing Repair or witness (T4).
+        Report the judgement rules (T1, T5, T6) and a refusal that names no cause or no Repair (T4).
         Skip what a gate enforces: the Names check, the file size gate, the suppression ratchet and the glossary contract.
         Skip the smell-baseline overrides that CODING_STANDARDS.md lists.
   tools:
@@ -44,13 +44,13 @@ reviews:
       - name: "Merge Danger filled"
         mode: warning
         instructions: |
-          Pass if the pull request body has a Merge Danger section with a Door (one-way or two-way) and a Blast Radius.
-          Fail otherwise and name the missing field.
+          Pass if the pull request body has a Merge Danger section whose Door is filled with one-way or two-way and whose Blast Radius is a real description, not the template's placeholder text.
+          Fail otherwise. Name the cause (the missing or placeholder field) and a Repair line that says which value to write.
       - name: "Glossary word for new names"
         mode: warning
         instructions: |
-          Pass if new file, folder and exported names use words from GLOSSARY.md or GLOSSARY-MAP.md, or the pull request proposes the word.
-          Fail and name the word otherwise.
+          Pass if every word in a new file, folder or exported name comes from GLOSSARY.md or GLOSSARY-MAP.md, is already in a tracked path or public declaration name on the base branch, is in names-plain-words.json, or is proposed in the pull request.
+          Fail otherwise. Name the word as the cause and add a Repair line: use a glossary word or propose it in the pull request.
 knowledge_base:
   code_guidelines:
     filePatterns:

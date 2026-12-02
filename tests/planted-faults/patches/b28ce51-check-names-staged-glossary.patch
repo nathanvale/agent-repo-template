@@ -1,12 +1,13 @@
-diff --git a/scripts/check-names.ts b/scripts/check-names.ts
---- a/scripts/check-names.ts
-+++ b/scripts/check-names.ts
-@@ -96,7 +96,7 @@
-     namesOnPaths(stagedNewPaths(root)),
+diff --git a/scripts/repository-glossary.ts b/scripts/repository-glossary.ts
+index 60652860..80a9a3d9 100644
+--- a/scripts/repository-glossary.ts
++++ b/scripts/repository-glossary.ts
+@@ -89,7 +89,7 @@ export function readRepositoryGlossary(root: string): Glossary {
+ 
+ export function readStagedGlossary(root: string): Glossary {
+   return readMappedGlossary(
+-    (path) => stagedText(root, path),
++    (path) => readOptionalUtf8(join(root, path)) ?? "",
+     (path) => optionalStagedText(root, path),
+     () => trackedFiles(root),
    );
-   return [
--    ...problemsGiven(root, (path) => stagedText(root, path), names, true),
-+    ...problemsGiven(root, (path) => path === "GLOSSARY.md" ? readFileSync(join(root, path), "utf8") : stagedText(root, path), names, true),
-     ...placementProblems(root, names),
-     ...(await publicNameProblems(root, true)),
-     ...(await stagedNameWordProblems(root)),

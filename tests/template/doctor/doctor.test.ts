@@ -244,7 +244,11 @@ describe("doctor", () => {
     ["missing", {}],
     [
       "malformed",
-      { devEngines: { packageManager: { name: "npm", version: "10.0.0" } } },
+      {
+        devEngines: {
+          packageManager: { name: "npm", version: "10.0.0", onFail: "error" },
+        },
+      },
     ],
     [
       "versionless",

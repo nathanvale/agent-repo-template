@@ -1,0 +1,61 @@
+import { startChild } from "../scripts/process-runner.ts";
+import {
+  dependencyAdvisoryResults,
+  type DependencyAdvisoryResult,
+  type ProgramOutput,
+  readAdvisoryReport,
+  readDependencyPathReport,
+  advisoryPackages,
+} from "./dependency-advisory.ts";
+
+export type BunRun = (args: readonly string[]) => Promise<ProgramOutput>;
+
+export type DependencyAdvisoryChecks = {
+  readonly root: string;
+  readonly findings: readonly DependencyAdvisoryResult[];
+};
+
+const bunLimitMilliseconds = 30_000;
+
+export function runBun(
+  root: string,
+  {
+    executable = process.execPath,
+    limitMilliseconds = bunLimitMilliseconds,
+  }: { readonly executable?: string; readonly limitMilliseconds?: number } = {},
+): BunRun {
+  return async (args) => {
+    const { stdout, stderr, exitCode, timedOut } = await startChild(
+      [executable, ...args],
+      { cwd: root, limitMilliseconds },
+    ).finished;
+    return timedOut
+      ? { stdout: "", stderr: "", exitCode: null }
+      : { stdout, stderr, exitCode };
+  };
+}
+
+function failedOutput(error: unknown): ProgramOutput {
+  return {
+    stdout: "",
+    stderr: error instanceof Error ? error.message : String(error),
+    exitCode: null,
+  };
+}
+
+export async function dependencyAdvisoryChecks(
+  bun: BunRun,
+  root: string,
+): Promise<DependencyAdvisoryChecks> {
+  const audit = await bun(["audit", "--json"]).catch(failedOutput);
+  const report = readAdvisoryReport(audit);
+  const installed = Object.fromEntries(
+    await Promise.all(
+      advisoryPackages(report).map(async (name) => {
+        const why = await bun(["why", name]).catch(failedOutput);
+        return [name, readDependencyPathReport(why)] as const;
+      }),
+    ),
+  );
+  return { root, findings: dependencyAdvisoryResults(report, installed) };
+}

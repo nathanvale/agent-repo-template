@@ -1,0 +1,12 @@
+diff --git a/bunfig.toml b/bunfig.toml
+index 20231e18..902c690e 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -1,7 +1,6 @@
+ [install]
+ auto = "disable"
+ linker = "isolated"
+-minimumReleaseAge = "3d"
+ 
+ [test]
+ preload = ["./tests/support/test-run-folder.ts"]

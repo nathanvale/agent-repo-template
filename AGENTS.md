@@ -51,6 +51,8 @@
 - Where the packages and their tasks are: `bunx turbo ls --output=json`.
 - Run only what my change affects: `bunx turbo run build test --affected`.
 - Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.
+- Why a package is installed: `bun why <package>`.
+- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).
 
 <!-- END:agent-repo-template-check-routes -->
 

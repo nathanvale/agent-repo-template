@@ -329,6 +329,57 @@ describe("changesets gate changeset files", () => {
   );
 });
 
+describe("changesets gate unreadable and ignored changeset files", () => {
+  test(
+    "a file the changesets reader ignores is not a changeset, and malformed front matter is refused with its file named",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      for (const name of ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]) {
+        commitIn(repo, `add ${name}`, { [`.changeset/${name}`]: "---\n---\n" });
+        const ignored = await checkTemplateGate(repo, "origin/main");
+        expect([name, ignored.code]).toEqual([name, 3]);
+        expect(ignored.stderr).toContain("adds no changeset");
+      }
+      commitIn(repo, "add malformed changeset", {
+        ".changeset/broken.md": "---\nthis: [is not\n---\n",
+      });
+      const malformed = await checkTemplateGate(repo, "origin/main");
+      expect(malformed.code).toBe(3);
+      expect(JSON.parse(malformed.stdout)).toMatchObject({
+        result: { causeCode: "DOMAIN_CHANGESET_UNREADABLE" },
+      });
+      expect(malformed.stderr).toContain(
+        "The changeset .changeset/broken.md cannot be read as a changeset",
+      );
+      expect(malformed.stderr).toContain(
+        "Repair: fix the front matter of .changeset/broken.md",
+      );
+    },
+    processWatchdog(3),
+  );
+
+  test(
+    "an unreadable changeset the branch did not add does not block it",
+    async () => {
+      const { repo } = createTemplateFixtureRepo();
+      const { sha } = commitIn(repo, "old broken changeset on the base", {
+        ".changeset/old-broken.md": "---\nthis: [is not\n---\n",
+      });
+      git(repo, "update-ref", "refs/remotes/origin/main", sha);
+      commitIn(repo, "edit gated path and add a changeset", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/good.md": "---\n---\n\n",
+      });
+      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
+    },
+    processWatchdog(2),
+  );
+});
+
 describe("changesets gate boundaries", () => {
   test(
     "a git location the caller exports does not point the gate at another repository",

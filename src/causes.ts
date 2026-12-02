@@ -97,6 +97,7 @@ const frontDoorCauses = {
   DOMAIN_TASKS_FAILED: { ...refusedNext, carriesData: true },
   DOMAIN_PROGRAM_MISSING: refusedNext,
   DOMAIN_CHANGESET_MISSING: refusedNext,
+  DOMAIN_CHANGESET_UNREADABLE: refusedNext,
   DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,
   DOMAIN_COMMITS_RED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NONE: { ...refusedNext, carriesData: true },

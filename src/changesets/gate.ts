@@ -1,5 +1,15 @@
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
+import { parseChangesetFile } from "@changesets/parse";
+import { readChangesets } from "@changesets/read";
 import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
@@ -19,6 +29,49 @@ const fetchRepair = (base: string) =>
   `run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`;
 const addRepair =
   "run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.";
+
+const unreadableRepair = (path: string) =>
+  `fix the front matter of ${path} (an empty changeset is "---" then "---"), or delete it, then run changesets gate again.`;
+
+async function readAddedChangesets(
+  root: string,
+  paths: readonly string[],
+): Promise<
+  | { readonly ok: true; readonly changesets: readonly string[] }
+  | { readonly ok: false; readonly path: string; readonly detail: string }
+> {
+  const added = paths.filter(
+    (path) => isChangesetPath(path) && existsSync(join(root, path)),
+  );
+  const scratch = mkdtempSync(join(tmpdir(), "changesets-gate-"));
+  try {
+    mkdirSync(join(scratch, ".changeset"));
+    for (const path of added)
+      copyFileSync(join(root, path), join(scratch, path));
+    const read = new Set(
+      (await readChangesets(scratch)).map((changeset) => changeset.id),
+    );
+    return {
+      ok: true,
+      changesets: added.filter((path) =>
+        read.has(basename(path).replace(/\.md$/, "")),
+      ),
+    };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const broken = added.find((path) => {
+      try {
+        parseChangesetFile(readFileSync(join(root, path), "utf8"));
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    return { ok: false, path: broken ?? ".changeset", detail };
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
 
 type Changes =
   | { readonly ok: true; readonly paths: readonly string[] }
@@ -61,6 +114,12 @@ async function changedPaths(
   if (!untracked.ok) return untracked;
   for (const path of nulSeparated(untracked.stdout)) paths.add(path);
   return { ok: true, paths: [...paths] };
+}
+
+function summary(base: string, gated: number, changesets: number): string {
+  return gated === 0
+    ? `No gated path changed since ${base}.`
+    : `${String(gated)} gated path(s) changed with ${String(changesets)} changeset(s).`;
 }
 
 function missingProgram(): { git: string; env: string } | string {
@@ -127,7 +186,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable:
-          "git diff since the merge base names no gated path, or names a .changeset/*.md file that exists.",
+          "git diff since the merge base names no gated path, or names a .changeset/*.md file that @changesets/read reads.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -143,7 +202,24 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         },
         repairAction: addRepair,
         independentObservable:
-          "git diff since the merge base names a gated path and no .changeset/*.md file.",
+          "git diff since the merge base names a gated path and no .changeset/*.md file that @changesets/read reads.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: identity,
+        causeCode: "DOMAIN_CHANGESET_UNREADABLE",
+        trigger:
+          "A changeset file under .changeset cannot be parsed by the changesets reader.",
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: "Fix the front matter of the named changeset, or delete it, then run changesets gate again.",
+          },
+        },
+        repairAction:
+          "Fix the front matter of the named changeset, or delete it, then run changesets gate again.",
+        independentObservable:
+          "@changesets/read throws while reading .changeset.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -207,9 +283,20 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
           },
         );
       const gated = changes.paths.filter(isGatedTemplatePath);
-      const changesets = changes.paths.filter(
-        (path) => isChangesetPath(path) && existsSync(join(root, path)),
-      );
+      const read = await readAddedChangesets(root, changes.paths);
+      if (!read.ok)
+        return context.result(
+          {
+            commandIdentity: identity,
+            causeCode: "DOMAIN_CHANGESET_UNREADABLE",
+          },
+          {
+            message: `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`,
+            data: null,
+            effects: noChange,
+          },
+        );
+      const changesets = read.changesets;
       const [firstGated] = gated;
       if (firstGated !== undefined && changesets.length === 0)
         return context.result(
@@ -223,10 +310,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
       return context.result(
         { commandIdentity: identity, causeCode: succeeded },
         {
-          message:
-            gated.length === 0
-              ? `No gated path changed since ${base}.`
-              : `${String(gated.length)} gated path(s) changed with ${String(changesets.length)} changeset(s).`,
+          message: summary(base, gated.length, changesets.length),
           data: { base, gatedPaths: gated.length, changesets },
           effects: noChange,
         },

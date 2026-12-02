@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -148,7 +148,7 @@
+   base: string,
+ ): Promise<Changes> {
+   const inside = await git(["rev-parse", "--show-toplevel"]);
+-  if (!inside.ok) return { ...inside, repair: notRepositoryRepair };
++  if (!inside.ok) return inside;
+   const mergeBase = await git(["merge-base", base, "HEAD"]);
+   if (!mergeBase.ok) return mergeBase;
+   const since = mergeBase.stdout.trim();

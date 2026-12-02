@@ -3,12 +3,10 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
-import { parseChangesetFile } from "@changesets/parse";
+import { join, resolve } from "node:path";
 import { readChangesets } from "@changesets/read";
 import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
 import type { commonCauses } from "agent-cli-kernel";
@@ -18,7 +16,12 @@ import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import type { PathBoundary, ProgramRun } from "../programs.ts";
 import { checkoutRoot, runProgram } from "../programs.ts";
-import { isChangesetPath, isGatedTemplatePath, nulSeparated } from "./rules.ts";
+import {
+  changesetId,
+  isChangesetPath,
+  isGatedTemplatePath,
+  nulSeparated,
+} from "./rules.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.changesets.gate";
@@ -32,54 +35,108 @@ const stationMissingRepair =
   "Install the missing program so it is on PATH: git, or the system env program (part of coreutils).";
 const fetchRepair = (base: string) =>
   `run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`;
+const notRepositoryRepair =
+  "pass --root a git checkout (this folder is not a repository git can open), then run changesets gate again.";
 const addRepair =
   "run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.";
 
+const scratchRepair =
+  "free space in the temporary folder, or point TMPDIR at a writable folder, then run changesets gate again.";
 const unreadableRepair = (path: string) =>
   `fix the front matter of ${path} (an empty changeset is "---" then "---"), or delete it, then run changesets gate again.`;
+
+type Scratch =
+  | { readonly ok: true; readonly folder: string }
+  | { readonly ok: false; readonly detail: string };
+
+type ReadResult =
+  | { readonly ok: true; readonly changesets: readonly string[] }
+  | {
+      readonly ok: false;
+      readonly cause:
+        | "DOMAIN_CHANGESET_UNREADABLE"
+        | "DOMAIN_CHANGESETS_SCRATCH_FAILED";
+      readonly path: string;
+      readonly detail: string;
+    };
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function makeScratch(root: string, paths: readonly string[]): Scratch {
+  let folder: string | undefined;
+  try {
+    folder = mkdtempSync(join(tmpdir(), "changesets-gate-"));
+    mkdirSync(join(folder, ".changeset", "pre"), { recursive: true });
+    for (const path of paths)
+      copyFileSync(join(root, path), join(folder, path));
+    return { ok: true, folder };
+  } catch (error) {
+    if (folder !== undefined) rmSync(folder, { recursive: true, force: true });
+    return { ok: false, detail: describe(error) };
+  }
+}
+
+async function unreadablePath(
+  root: string,
+  paths: readonly string[],
+): Promise<string> {
+  for (const path of paths) {
+    const scratch = makeScratch(root, [path]);
+    if (!scratch.ok) continue;
+    try {
+      await readChangesets(scratch.folder);
+    } catch {
+      return path;
+    } finally {
+      rmSync(scratch.folder, { recursive: true, force: true });
+    }
+  }
+  return ".changeset";
+}
 
 async function readAddedChangesets(
   root: string,
   paths: readonly string[],
-): Promise<
-  | { readonly ok: true; readonly changesets: readonly string[] }
-  | { readonly ok: false; readonly path: string; readonly detail: string }
-> {
+): Promise<ReadResult> {
   const added = paths.filter(
     (path) => isChangesetPath(path) && existsSync(join(root, path)),
   );
-  const scratch = mkdtempSync(join(tmpdir(), "changesets-gate-"));
+  const scratch = makeScratch(root, added);
+  if (!scratch.ok)
+    return {
+      ok: false,
+      cause: "DOMAIN_CHANGESETS_SCRATCH_FAILED",
+      path: tmpdir(),
+      detail: scratch.detail,
+    };
   try {
-    mkdirSync(join(scratch, ".changeset"));
-    for (const path of added)
-      copyFileSync(join(root, path), join(scratch, path));
     const read = new Set(
-      (await readChangesets(scratch)).map((changeset) => changeset.id),
+      (await readChangesets(scratch.folder)).map((changeset) => changeset.id),
     );
     return {
       ok: true,
-      changesets: added.filter((path) =>
-        read.has(basename(path).replace(/\.md$/, "")),
-      ),
+      changesets: added.filter((path) => read.has(changesetId(path))),
     };
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    const broken = added.find((path) => {
-      try {
-        parseChangesetFile(readFileSync(join(root, path), "utf8"));
-        return false;
-      } catch {
-        return true;
-      }
-    });
-    return { ok: false, path: broken ?? ".changeset", detail };
+    return {
+      ok: false,
+      cause: "DOMAIN_CHANGESET_UNREADABLE",
+      path: await unreadablePath(root, added),
+      detail: describe(error),
+    };
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    rmSync(scratch.folder, { recursive: true, force: true });
   }
 }
 
 type Changes =
-  | { readonly ok: true; readonly paths: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly paths: readonly string[];
+      readonly changesetPaths: readonly string[];
+    }
   | {
       readonly ok: false;
       readonly detail: string;
@@ -90,6 +147,8 @@ async function changedPaths(
   git: (args: readonly string[]) => Promise<ProgramRun>,
   base: string,
 ): Promise<Changes> {
+  const inside = await git(["rev-parse", "--show-toplevel"]);
+  if (!inside.ok) return { ...inside, repair: notRepositoryRepair };
   const mergeBase = await git(["merge-base", base, "HEAD"]);
   if (!mergeBase.ok) return mergeBase;
   const since = mergeBase.stdout.trim();
@@ -102,10 +161,14 @@ async function changedPaths(
     "--no-relative",
   ];
   const paths = new Set<string>();
+  const workingTree = new Set<string>();
   for (const range of [[since, "HEAD"], ["--cached", since], [since]]) {
     const listed = await git([...diff, ...range]);
     if (!listed.ok) return listed;
-    for (const path of nulSeparated(listed.stdout)) paths.add(path);
+    for (const path of nulSeparated(listed.stdout)) {
+      paths.add(path);
+      if (range.length === 1) workingTree.add(path);
+    }
   }
   const untracked = await git([
     "ls-files",
@@ -117,8 +180,15 @@ async function changedPaths(
     ":(top).changeset",
   ]);
   if (!untracked.ok) return untracked;
-  for (const path of nulSeparated(untracked.stdout)) paths.add(path);
-  return { ok: true, paths: [...paths] };
+  for (const path of nulSeparated(untracked.stdout)) {
+    paths.add(path);
+    workingTree.add(path);
+  }
+  return {
+    ok: true,
+    paths: [...paths],
+    changesetPaths: [...workingTree].filter(isChangesetPath),
+  };
 }
 
 function summary(base: string, gated: number, changesets: number): string {
@@ -233,16 +303,33 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         commandIdentity: identity,
         causeCode: "DOMAIN_CHANGESETS_GIT_FAILED",
         trigger:
-          "git could not find the merge base, or could not list the changed paths in full.",
+          "The root is not a repository, git could not find the merge base, or git could not list the changed paths in full.",
         guidance: {
           next: {
             kind: "instruction",
-            text: "Run git fetch for the base ref (unshallow a shallow clone), then run changesets gate again.",
+            text: "Run git fetch for the base ref (unshallow a shallow clone), or pass --root a git checkout, then run changesets gate again.",
           },
         },
         repairAction:
-          "Run git fetch for the base ref (unshallow a shallow clone), then run changesets gate again.",
+          "Run git fetch for the base ref (unshallow a shallow clone), or pass --root a git checkout, then run changesets gate again.",
         independentObservable: "A git command the gate runs exited non-zero.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: identity,
+        causeCode: "DOMAIN_CHANGESETS_SCRATCH_FAILED",
+        trigger:
+          "The gate could not make or fill its scratch folder in the temporary directory.",
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: "Free space in the temporary folder, or point TMPDIR at a writable folder, then run changesets gate again.",
+          },
+        },
+        repairAction:
+          "Free space in the temporary folder, or point TMPDIR at a writable folder, then run changesets gate again.",
+        independentObservable:
+          "mkdtemp, mkdir or copyFile under the temporary directory threw.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -290,15 +377,18 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
           },
         );
       const gated = changes.paths.filter(isGatedTemplatePath);
-      const read = await readAddedChangesets(root, changes.paths);
+      const read =
+        gated.length === 0
+          ? { ok: true as const, changesets: [] }
+          : await readAddedChangesets(root, changes.changesetPaths);
       if (!read.ok)
         return context.result(
+          { commandIdentity: identity, causeCode: read.cause },
           {
-            commandIdentity: identity,
-            causeCode: "DOMAIN_CHANGESET_UNREADABLE",
-          },
-          {
-            message: `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`,
+            message:
+              read.cause === "DOMAIN_CHANGESETS_SCRATCH_FAILED"
+                ? `Changesets gate could not make a scratch folder in ${read.path}: ${read.detail}. Repair: ${scratchRepair}`
+                : `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`,
             data: null,
             effects: noChange,
           },

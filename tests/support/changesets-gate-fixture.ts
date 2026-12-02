@@ -1,0 +1,94 @@
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { ownedFolders } from "./fixture-files.ts";
+import {
+  commitIn,
+  git,
+  gitEnv,
+  inherited,
+  initRepository,
+} from "./git-fixture.ts";
+import { spawnBounded } from "./process.ts";
+
+export const ROOT = resolve(import.meta.dir, "../..");
+
+export function writeFileTree(
+  root: string,
+  files: Record<string, string>,
+): void {
+  for (const [relativePath, content] of Object.entries(files)) {
+    const fullPath = join(root, relativePath);
+    mkdirSync(dirname(fullPath), { recursive: true });
+    writeFileSync(fullPath, content);
+  }
+}
+
+export function templateGateFixture() {
+  const folder = ownedFolders();
+
+  function createTemplateFixtureRepo(): {
+    readonly repo: string;
+    readonly baseSha: string;
+  } {
+    const repo = folder("check-gated-template-");
+    initRepository(repo);
+    symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
+    const { sha: baseSha } = commitIn(repo, "base", {
+      ".changeset/config.json": readFileSync(
+        join(ROOT, ".changeset/config.json"),
+        "utf8",
+      ),
+      ".changeset/README.md": "# Changesets\n",
+      "README.md": "# Template\n",
+      "generated-repository/application/src/cli.ts": "export const cli = 1;\n",
+      "src/recipe.ts": "export const recipe = 1;\n",
+      "docs/guide.md": "# Guide\n",
+    });
+    git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
+    return { repo, baseSha };
+  }
+
+  function resetFixture(repo: string, sha: string): void {
+    git(repo, "checkout", "--force", "--quiet", "--detach", sha);
+    git(repo, "clean", "-fdq", "-e", "node_modules");
+  }
+
+  async function runTemplateGate(
+    repo: string,
+    args: readonly string[],
+    extraEnv: Readonly<Record<string, string>> = {},
+  ) {
+    const run = await spawnBounded(
+      [
+        process.execPath,
+        join(ROOT, "src", "cli.ts"),
+        "changesets",
+        "gate",
+        "--root",
+        repo,
+        ...args,
+        "--json",
+      ],
+      {
+        cwd: repo,
+        env: { ...inherited(), ...gitEnv, ...extraEnv },
+        processGroup: true,
+      },
+    );
+    const envelope: unknown = JSON.parse(run.stdout || "{}");
+    const message: unknown = Reflect.get(Object(envelope), "message");
+    return { code: run.exit, stderr: String(message), stdout: run.stdout };
+  }
+
+  function checkTemplateGate(repo: string, baseRef: string) {
+    return runTemplateGate(repo, ["--base", baseRef]);
+  }
+
+  return {
+    folder,
+    createTemplateFixtureRepo,
+    resetFixture,
+    runTemplateGate,
+    checkTemplateGate,
+  };
+}

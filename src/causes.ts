@@ -99,6 +99,7 @@ const frontDoorCauses = {
   DOMAIN_CHANGESET_MISSING: refusedNext,
   DOMAIN_CHANGESET_UNREADABLE: refusedNext,
   DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,
+  DOMAIN_CHANGESETS_SCRATCH_FAILED: refusedNext,
   DOMAIN_COMMITS_RED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NONE: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NOT_READY: { ...refusedNext, carriesData: true },

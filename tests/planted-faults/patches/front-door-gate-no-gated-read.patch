@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -378,7 +378,7 @@
+         );
+       const gated = changes.paths.filter(isGatedTemplatePath);
+       const read =
+-        gated.length === 0
++        gated.length < 0
+           ? { ok: true as const, changesets: [] }
+           : await readAddedChangesets(root, changes.changesetPaths);
+       if (!read.ok)

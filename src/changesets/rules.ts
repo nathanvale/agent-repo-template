@@ -13,7 +13,7 @@ const gatedExactPaths = new Set<string>([
   ),
 ]);
 
-const changesetFile = /^\.changeset\/[^/]+\.md$/;
+const changesetFile = /^\.changeset\/(?:pre\/)?[^/]+\.md$/;
 
 export function isGatedTemplatePath(path: string): boolean {
   return path.startsWith("generated-repository/") || gatedExactPaths.has(path);
@@ -21,6 +21,10 @@ export function isGatedTemplatePath(path: string): boolean {
 
 export function isChangesetPath(path: string): boolean {
   return changesetFile.test(path);
+}
+
+export function changesetId(path: string): string {
+  return path.slice(".changeset/".length).replace(/\.md$/, "");
 }
 
 export function nulSeparated(text: string): string[] {

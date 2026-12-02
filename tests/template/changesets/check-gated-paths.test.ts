@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { isGatedTemplatePath } from "../../../src/changesets/rules.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
+import {
+  ROOT,
+  templateGateFixture,
+  writeFileTree,
+} from "../../support/changesets-gate-fixture.ts";
 import {
   commitIn,
   git,
@@ -12,8 +16,13 @@ import {
 } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
-const ROOT = resolve(import.meta.dir, "../../..");
-const folder = ownedFolders();
+const {
+  folder,
+  createTemplateFixtureRepo,
+  resetFixture,
+  runTemplateGate,
+  checkTemplateGate,
+} = templateGateFixture();
 
 type ChangesetConfig = {
   readonly changedFilePatterns?: readonly string[];
@@ -34,36 +43,6 @@ function matchesAnyPattern(
     const glob = new Bun.Glob(pattern);
     return glob.match(candidate);
   });
-}
-
-function writeFileTree(root: string, files: Record<string, string>): void {
-  for (const [relativePath, content] of Object.entries(files)) {
-    const fullPath = join(root, relativePath);
-    mkdirSync(dirname(fullPath), { recursive: true });
-    writeFileSync(fullPath, content);
-  }
-}
-
-function createTemplateFixtureRepo(): {
-  readonly repo: string;
-  readonly baseSha: string;
-} {
-  const repo = folder("check-gated-template-");
-  initRepository(repo);
-  symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
-  const { sha: baseSha } = commitIn(repo, "base", {
-    ".changeset/config.json": readFileSync(
-      join(ROOT, ".changeset/config.json"),
-      "utf8",
-    ),
-    ".changeset/README.md": "# Changesets\n",
-    "README.md": "# Template\n",
-    "generated-repository/application/src/cli.ts": "export const cli = 1;\n",
-    "src/recipe.ts": "export const recipe = 1;\n",
-    "docs/guide.md": "# Guide\n",
-  });
-  git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
-  return { repo, baseSha };
 }
 
 function createGeneratedFixtureRepo(): {
@@ -90,42 +69,6 @@ function createGeneratedFixtureRepo(): {
   });
   git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
   return { repo, baseSha };
-}
-
-function resetFixture(repo: string, sha: string): void {
-  git(repo, "checkout", "--force", "--quiet", "--detach", sha);
-  git(repo, "clean", "-fdq", "-e", "node_modules");
-}
-
-async function runTemplateGate(
-  repo: string,
-  args: readonly string[],
-  extraEnv: Readonly<Record<string, string>> = {},
-) {
-  const run = await spawnBounded(
-    [
-      process.execPath,
-      join(ROOT, "src", "cli.ts"),
-      "changesets",
-      "gate",
-      "--root",
-      repo,
-      ...args,
-      "--json",
-    ],
-    {
-      cwd: repo,
-      env: { ...inherited(), ...gitEnv, ...extraEnv },
-      processGroup: true,
-    },
-  );
-  const envelope: unknown = JSON.parse(run.stdout || "{}");
-  const message: unknown = Reflect.get(Object(envelope), "message");
-  return { code: run.exit, stderr: String(message), stdout: run.stdout };
-}
-
-function checkTemplateGate(repo: string, baseRef: string) {
-  return runTemplateGate(repo, ["--base", baseRef]);
 }
 
 function runGeneratedGate(repo: string) {
@@ -452,8 +395,9 @@ describe("changesets gate boundaries", () => {
         PATH: gitOnly,
       });
       expect(missing.code).toBe(3);
-      expect(missing.stderr).toContain("env is not on PATH. Repair:");
-      expect(missing.stderr).toContain("env");
+      expect(missing.stderr).toContain(
+        "env is not on PATH. Repair: Install the system env program (part of coreutils) so it is on PATH.",
+      );
       expect(missing.stderr).not.toContain("Install git");
     },
     processWatchdog(2),

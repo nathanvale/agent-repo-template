@@ -4707,5 +4707,47 @@
     "testFile": "tests/template/lint/glue.test.ts",
     "title": "a computed string exit property in scripts/ fails lint like the dot form",
     "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-pre",
+    "patch": "tests/planted-faults/patches/front-door-gate-pre.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a changeset under .changeset/pre counts, and one restored to its base content in the working tree does not",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-working-tree",
+    "patch": "tests/planted-faults/patches/front-door-gate-working-tree.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a changeset under .changeset/pre counts, and one restored to its base content in the working tree does not",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-no-gated-read",
+    "patch": "tests/planted-faults/patches/front-door-gate-no-gated-read.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a malformed changeset on a branch with no gated edit does not block it",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-unreadable-name",
+    "patch": "tests/planted-faults/patches/front-door-gate-unreadable-name.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "the refusal names the malformed file, not a README the reader skips",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-scratch",
+    "patch": "tests/planted-faults/patches/front-door-gate-scratch.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a scratch folder that cannot be made is refused with its own Repair",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "front-door-gate-not-repository",
+    "patch": "tests/planted-faults/patches/front-door-gate-not-repository.patch",
+    "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+    "title": "a root that is not a repository is told to pass a checkout, not to fetch",
+    "source": "a hand-planted fault for ticket 261, One front door part 1"
   }
 ]

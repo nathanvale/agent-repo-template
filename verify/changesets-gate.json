@@ -21,7 +21,7 @@
           "causeCode": "DOMAIN_CHANGESETS_GIT_FAILED",
           "outcome": "refused",
           "transactionState": "unchanged",
-          "repairAction": "Run git fetch for the base ref (unshallow a shallow clone), then run changesets gate again."
+          "repairAction": "Run git fetch for the base ref (unshallow a shallow clone), or pass --root a git checkout, then run changesets gate again."
         }
       }
     },

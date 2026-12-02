@@ -1,11 +1,12 @@
 diff --git a/src/commits/check.ts b/src/commits/check.ts
+index 2b1cc00a..4ceb792a 100644
 --- a/src/commits/check.ts
 +++ b/src/commits/check.ts
-@@ -61,7 +61,7 @@
+@@ -65,7 +65,7 @@ function isStopSignal(
  function git({ root, active }: Run, args: readonly string[]) {
    const result = Bun.spawnSync(["git", ...args], {
      cwd: root,
--    env: withoutRepositoryLocation(process.env),
+-    env: gitEnvironment(process.env),
 +    env: process.env,
      stdout: "pipe",
      stderr: "pipe",

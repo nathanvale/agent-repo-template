@@ -4812,5 +4812,26 @@
     "testFile": "tests/template/tasks/turbo-rules.test.ts",
     "title": "the summary file is read whole when its folder holds a space",
     "source": "a hand-planted fault for ticket 261, One front door part 1"
+  },
+  {
+    "id": "c24794f8-gate",
+    "patch": "tests/planted-faults/patches/c24794f8-gate.patch",
+    "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+    "title": "every git call the gate makes runs with locks, lazy fetch, prompts and replaced objects off",
+    "source": "c24794f8 fix(changesets): run every gate and commits check git call with the removed script's hardening"
+  },
+  {
+    "id": "c24794f8-check",
+    "patch": "tests/planted-faults/patches/c24794f8-check.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "the git calls the range makes run with locks, lazy fetch, prompts and replaced objects off",
+    "source": "c24794f8 fix(changesets): run every gate and commits check git call with the removed script's hardening"
+  },
+  {
+    "id": "39f27d93-run",
+    "patch": "tests/planted-faults/patches/39f27d93-run.patch",
+    "testFile": "tests/template/tasks/tasks-run.test.ts",
+    "title": "a failed task whose log file does not exist is named as missing",
+    "source": "39f27d93 fix(tasks): keep a missing log file as structured data and pick the diagnostic repair when no failed task has a readable log"
   }
 ]

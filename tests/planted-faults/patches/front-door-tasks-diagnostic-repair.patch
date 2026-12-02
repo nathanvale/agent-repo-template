@@ -1,13 +1,12 @@
 diff --git a/src/tasks/run.ts b/src/tasks/run.ts
+index 4b123ef0..7b0ef293 100644
 --- a/src/tasks/run.ts
 +++ b/src/tasks/run.ts
-@@ -170,9 +170,7 @@
+@@ -171,7 +171,7 @@ export function tasksRunCommand(parsePath: PathBoundary) {
              message: boundedMessage(
                `${named} failed: ${failureWords(ran.failed, ran.note)}`,
                ran.output,
--              ran.failed.some(({ logFile }) => logFile !== "")
--                ? logRepair
--                : diagnosticRepair,
+-              ran.failed.some(hasReadableLog) ? logRepair : diagnosticRepair,
 +              logRepair,
              ),
              data: {

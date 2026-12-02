@@ -14,11 +14,12 @@ fail() {
 }
 
 pinned_bun() {
-  sed -n 's/.*"packageManager": *"bun@\([^"+]*\).*/\1/p' "$1/package.json"
+  bun "$1/src/toolchain-pin.ts" "$1/package.json" 2>/dev/null || true
 }
 
 require_pinned_bun() {
   pin=$(pinned_bun "$1")
+  [ -n "$pin" ] || fail "session: $1/package.json has no Bun pin. Repair: add \"devEngines\": { \"packageManager\": { \"name\": \"bun\", \"version\": \"<version>\", \"onFail\": \"error\" } } to package.json."
   found=$(bun --version 2>/dev/null || printf 'none')
   [ "$found" = "$pin" ] && return 0
   fail "session: found Bun $found, the template pins $pin. Repair: run this helper as mise exec bun@$pin -- $0 ..., or from a login shell whose PATH puts Bun $pin first. Done when bun --version prints $pin."

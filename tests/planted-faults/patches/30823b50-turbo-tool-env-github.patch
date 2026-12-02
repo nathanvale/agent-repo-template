@@ -1,0 +1,13 @@
+diff --git a/tests/support/tool-env.ts b/tests/support/tool-env.ts
+index 6087c7a3..6126e661 100644
+--- a/tests/support/tool-env.ts
++++ b/tests/support/tool-env.ts
+@@ -11,7 +11,7 @@ export function toolEnv(
+     if (
+       value !== undefined &&
+       !name.startsWith("TURBO_") &&
+-      !groupsLogsAndDropsHashLines.has(name)
++      true
+     )
+       env[name] = value;
+   return { ...env, ...extra };

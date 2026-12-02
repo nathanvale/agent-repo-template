@@ -1,0 +1,12 @@
+diff --git a/tests/support/turbo-config.ts b/tests/support/turbo-config.ts
+--- a/tests/support/turbo-config.ts
++++ b/tests/support/turbo-config.ts
+@@ -50,7 +50,7 @@
+             `turbo.json futureFlags does not set ${flag} to true. Repair: set it, as the skills repository's turbo.json does.`,
+           ],
+     ),
+-    ...(config.noUpdateNotifier === true
++    ...(config.noUpdateNotifier !== false
+       ? []
+       : [
+           "turbo.json does not set noUpdateNotifier to true. Repair: set it, so Turborepo's update notice never reaches an agent.",

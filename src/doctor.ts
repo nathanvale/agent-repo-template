@@ -7,6 +7,7 @@ import {
   type GitCommandResult,
   runGitCommand,
 } from "./template-upgrade-git.ts";
+import { readBunPin } from "./toolchain-pin.ts";
 import { resolveToolchain } from "./toolchain-resolution.ts";
 
 export type CheckResult = {
@@ -25,10 +26,7 @@ const installedKernelFolder = "node_modules/agent-cli-kernel";
 
 async function pinnedBun(root: string): Promise<string | undefined> {
   try {
-    const manifest = (await Bun.file(join(root, "package.json")).json()) as {
-      packageManager?: unknown;
-    };
-    return /^bun@([^+]+)/.exec(String(manifest.packageManager))?.[1];
+    return readBunPin(await Bun.file(join(root, "package.json")).json());
   } catch {
     return undefined;
   }
@@ -41,7 +39,7 @@ async function bunVersion(root: string): Promise<CheckResult> {
       status: "FAIL",
       check: "bun",
       detail:
-        'package.json has no toolchain pin. Repair: add "packageManager": "bun@<version>" to package.json.',
+        'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
     };
   if (pinned === Bun.version)
     return {

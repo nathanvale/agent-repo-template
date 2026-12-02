@@ -1,0 +1,10 @@
+diff --git a/tests/support/turbo-config.ts b/tests/support/turbo-config.ts
+--- a/tests/support/turbo-config.ts
++++ b/tests/support/turbo-config.ts
+@@ -1,6 +1,5 @@
+ const requiredFlags = [
+   "errorsOnlyShowHash",
+-  "filterUsingTasks",
+   "strictTaskEntrypointSelection",
+ ] as const;
+ 

@@ -1,5 +1,6 @@
 import { copyFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { bunPin } from "./bun-pin.ts";
 import { doctorSources, ownedFolders } from "./fixture-files.ts";
 import {
   commitIn,
@@ -30,7 +31,7 @@ export const markers = {
 
 export function manifest(pin: string, scripts: Record<string, string>): string {
   return JSON.stringify({
-    packageManager: `bun@${pin}`,
+    ...bunPin(pin),
     scripts: {
       "check:commits": production["check:commits"],
       doctor: production.doctor,

@@ -1,0 +1,24 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index c37d9af8..8a4f8537 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -56,7 +56,6 @@
+ <!-- END:agent-repo-template-naming-routes -->
+ 
+ <!-- BEGIN:turborepo-agent-rules -->
+-
+ # This is NOT the Turborepo you know
+ 
+ Turborepo configuration, task behavior, and CLI commands can vary between installed versions and may differ from your training data. Resolve the `turbo` package from this file's directory or relevant workspace; in monorepos, it may not be visible from the repository root. For example, run `node -p "require.resolve('turbo/package.json')"` from a workspace that depends on `turbo`.
+diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+index f0e0aca5..6494bf08 100644
+--- a/src/agents-routes.ts
++++ b/src/agents-routes.ts
+@@ -41,7 +41,6 @@ export function namingRoutesBlock(namesCommand: string): string {
+ 
+ export function turborepoBlock(): string {
+   return blockOf(turborepoBlockName, [
+-    "",
+     "# This is NOT the Turborepo you know",
+     "",
+     "Turborepo configuration, task behavior, and CLI commands can vary between installed versions and may differ from your training data. Resolve the `turbo` package from this file's directory or relevant workspace; in monorepos, it may not be visible from the repository root. For example, run `node -p \"require.resolve('turbo/package.json')\"` from a workspace that depends on `turbo`.",

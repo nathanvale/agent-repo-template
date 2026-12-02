@@ -40,14 +40,26 @@ async function generated(): Promise<string> {
 }
 
 function checkOutsideTestRun(destination: string, ci?: "true") {
-  return runCommand(destination, [process.execPath, "run", "check"], {
-    ...process.env,
-    TMPDIR: temporaryRoot(),
-    CI: ci,
-    npm_lifecycle_event: undefined,
-    [testRunFolderVariable]: undefined,
-    [testRunProcessVariable]: undefined,
-  });
+  return runCommand(
+    destination,
+    [
+      process.execPath,
+      "x",
+      "turbo",
+      "run",
+      "build",
+      "test",
+      "--output-logs=errors-only",
+    ],
+    {
+      ...process.env,
+      TMPDIR: temporaryRoot(),
+      CI: ci,
+      npm_lifecycle_event: undefined,
+      [testRunFolderVariable]: undefined,
+      [testRunProcessVariable]: undefined,
+    },
+  );
 }
 
 async function edited(
@@ -68,7 +80,7 @@ async function edited(
 }
 
 test(
-  "a generated repository runs its tests through the test run, and bun run check fails when the test script drops it under CI or bunfig.toml drops it",
+  "a generated repository runs its tests through the test run, and the Turborepo test task of bun run check fails when the test script drops it under CI or bunfig.toml drops it",
   async () => {
     const destination = await generated();
     const passed = await runIn(destination, ["run", "test"], {});
@@ -82,8 +94,8 @@ test(
       async () => {
         const check = await checkOutsideTestRun(destination, "true");
         expect(check.exitCode).not.toBe(0);
-        expect(check.stderr).toContain(
-          "\nerror: bun test started without scripts/test-run.ts in a package script under CI",
+        expect(`${check.stdout}${check.stderr}`).toContain(
+          "error: bun test started without scripts/test-run.ts in a package script under CI",
         );
       },
     );
@@ -98,7 +110,7 @@ test(
       async () => {
         const check = await checkOutsideTestRun(destination);
         expect(check.exitCode).not.toBe(0);
-        expect(check.stderr).toContain(
+        expect(`${check.stdout}${check.stderr}`).toContain(
           "bun test did not load tests/support/test-run-folder.ts",
         );
       },

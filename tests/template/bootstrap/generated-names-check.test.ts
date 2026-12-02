@@ -97,7 +97,7 @@ test(
     const scripts = parsePackage(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
-    expect(scripts["check:pr"]).toContain(
+    expect(scripts["check:branch"]).toContain(
       'bun run check:names --against "${BASE:-origin/main}"',
     );
     expect(await readFile(join(destination, "AGENTS.md"), "utf8")).toContain(

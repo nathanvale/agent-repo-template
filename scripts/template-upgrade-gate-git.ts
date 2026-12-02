@@ -21,6 +21,7 @@ const GIT_ENV = {
   GIT_COMMITTER_NAME: "Template Upgrade Gate",
   GIT_COMMITTER_EMAIL: "template-upgrade-gate@example.com",
   GIT_CONFIG_NOSYSTEM: "1",
+  GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_TERMINAL_PROMPT: "0",
 } as const;
 

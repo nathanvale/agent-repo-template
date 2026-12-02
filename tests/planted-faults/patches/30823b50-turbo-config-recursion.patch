@@ -1,0 +1,12 @@
+diff --git a/tests/support/turbo-config.ts b/tests/support/turbo-config.ts
+--- a/tests/support/turbo-config.ts
++++ b/tests/support/turbo-config.ts
+@@ -32,7 +32,7 @@
+   scripts: Record<string, unknown>,
+ ): string[] {
+   return Object.entries(scripts).flatMap(([name, command]) =>
+-    name in tasks && typeof command === "string" && callsTurbo(command)
++    !(name in tasks) && typeof command === "string" && callsTurbo(command)
+       ? [
+           `package.json script ${name} calls Turborepo, and Turborepo runs the script ${name} for the task ${name}. Repair: rename the script that calls Turborepo, so the task cannot start itself.`,
+         ]

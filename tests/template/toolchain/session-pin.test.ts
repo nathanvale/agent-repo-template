@@ -1,0 +1,59 @@
+import { afterAll, expect, test } from "bun:test";
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { testFolder } from "../../support/test-folder.ts";
+
+const root = join(import.meta.dir, "../../..");
+const session = join(root, ".agents/skills/verify-template/scripts/session.sh");
+const folders: string[] = [];
+
+afterAll(() => {
+  for (const folder of folders) rmSync(folder, { recursive: true });
+});
+
+function checkoutPinning(devEngines: unknown): string {
+  const checkout = testFolder("session-pin-");
+  folders.push(checkout);
+  mkdirSync(join(checkout, "src"));
+  copyFileSync(
+    join(root, "src/toolchain-pin.ts"),
+    join(checkout, "src/toolchain-pin.ts"),
+  );
+  writeFileSync(
+    join(checkout, "package.json"),
+    JSON.stringify({ devEngines }, null, 2),
+  );
+  return checkout;
+}
+
+function launch(checkout: string) {
+  const runRoot = join(checkout, "run");
+  return Bun.spawnSync(["sh", session, "launch", runRoot, checkout], {
+    env: { ...process.env, GIT_DIR: undefined },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+}
+
+test("the session helper compares the running Bun with the Bun entry, not with a runtime listed before it", () => {
+  const result = launch(
+    checkoutPinning({
+      runtime: { name: "node", version: "9.9.9" },
+      packageManager: { name: "bun", version: "0.0.1", onFail: "error" },
+    }),
+  );
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain(
+    `session: found Bun ${Bun.version}, the template pins 0.0.1.`,
+  );
+});
+
+test("the session helper refuses a Bun entry with no version as having no Bun pin", () => {
+  const result = launch(
+    checkoutPinning({ packageManager: { name: "bun", onFail: "error" } }),
+  );
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain(
+    "package.json has no Bun pin. Repair: add",
+  );
+});

@@ -1,0 +1,12 @@
+diff --git a/tests/support/turbo-config.ts b/tests/support/turbo-config.ts
+--- a/tests/support/turbo-config.ts
++++ b/tests/support/turbo-config.ts
+@@ -13,7 +13,7 @@
+ function descriptionProblems(tasks: Record<string, unknown>): string[] {
+   return Object.entries(tasks).flatMap(([name, task]) => {
+     const description = record(task).description;
+-    return typeof description === "string" && description.trim() !== ""
++    return typeof description === "string" || description === undefined
+       ? []
+       : [
+           `turbo.json task ${name} has no description. Repair: write what the task runs and what it caches, so an agent reads it with turbo's agent guidance.`,

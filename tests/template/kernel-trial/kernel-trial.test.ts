@@ -390,6 +390,32 @@ await Bun.sleep(20_000);`;
   );
 
   test(
+    "that fails keeps a failing test's own lines when Turborepo prefixes each line with its task name",
+    async () => {
+      const work = folder("kernel-trial-step-");
+      const failing = [
+        "error: expect(received).toEqual(expected)",
+        '+   "the diagnostic a person needs",',
+        "(fail) the test that Turborepo ran",
+      ];
+      expect(
+        await stepRefusal(work, [
+          "$ bun run check",
+          ...failing.map((line) => `test: ${line}`),
+          "Failed:    //#test",
+        ]),
+      ).toEqual({
+        code: "trial_failed",
+        message: failedStep(
+          work,
+          `Its failing tests:\n${failing.join("\n")}\nIts last lines:\n$ bun run check\n${failing.join("\n")}\nFailed:    //#test`,
+        ),
+      });
+    },
+    processWatchdog(1),
+  );
+
+  test(
     "that fails keeps a failing test's body diagnostic when its teardown fails too",
     async () => {
       const work = folder("kernel-trial-step-");

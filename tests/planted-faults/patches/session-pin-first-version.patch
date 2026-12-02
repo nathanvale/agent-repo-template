@@ -1,0 +1,13 @@
+diff --git a/.agents/skills/verify-template/scripts/session.sh b/.agents/skills/verify-template/scripts/session.sh
+index 05d8a432..8afe4f1e 100755
+--- a/.agents/skills/verify-template/scripts/session.sh
++++ b/.agents/skills/verify-template/scripts/session.sh
+@@ -14,7 +14,7 @@ fail() {
+ }
+ 
+ pinned_bun() {
+-  bun "$1/src/toolchain-pin.ts" "$1/package.json" 2>/dev/null || true
++  sed -n '/"devEngines"/,/}/s/.*"version": *"\([^"+]*\).*/\1/p' "$1/package.json"
+ }
+ 
+ require_pinned_bun() {

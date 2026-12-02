@@ -1,0 +1,12 @@
+diff --git a/turbo.json b/turbo.json
+--- a/turbo.json
++++ b/turbo.json
+@@ -11,7 +11,7 @@
+     "tsconfig.json",
+     "tsconfig.base.json"
+   ],
+-  "globalEnv": ["CI", "NODE_ENV"],
++  "globalEnv": ["CI", "NODE_ENV", "TMPDIR"],
+   "globalPassThroughEnv": [
+     "HOME",
+     "PATH",

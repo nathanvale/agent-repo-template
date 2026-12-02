@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import type { Active, Run } from "../../scripts/check-commits.ts";
 import { kernelPinFile } from "../../src/kernel-pin.ts";
+import { bunPin } from "./bun-pin.ts";
 import { ownedFolders } from "./fixture-files.ts";
 import { commitIn, git, initRepository } from "./git-fixture.ts";
 
@@ -89,7 +90,7 @@ export function createCommitCheckFixture() {
     });
     const base = commit("base", {
       ".gitignore": "node_modules\n",
-      "package.json": JSON.stringify({ packageManager: `bun@${pin}`, scripts }),
+      "package.json": JSON.stringify({ ...bunPin(pin), scripts }),
     });
     const active: Active = {};
     const run: Run = { root, fixedPoint: absentFixedPoint, active };

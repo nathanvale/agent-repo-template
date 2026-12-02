@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { bunPin } from "../../support/bun-pin.ts";
 import { testRunFiles } from "../../support/fixture-files.ts";
 
 const repository = join(import.meta.dir, "../../..");
@@ -25,7 +26,7 @@ function write(root: string, path: string, content: string): void {
   writeFileSync(join(root, path), content);
 }
 
-type PackageManifest = { readonly packageManager?: string };
+type PackageManifest = Record<string, unknown>;
 
 function linkKernel(root: string): void {
   mkdirSync(join(root, "node_modules"), { recursive: true });
@@ -116,15 +117,12 @@ function withToolchain(
   fallow: string | null = fallowDoctor(ready),
 ) {
   const installed = installedToolchain(lintVersion);
-  const root = project(
-    { packageManager: `bun@${Bun.version}` },
-    {
-      ...(fallow === null
-        ? installed
-        : { ...installed, "node_modules/.bin/fallow": fallow }),
-      ...files,
-    },
-  );
+  const root = project(bunPin(Bun.version), {
+    ...(fallow === null
+      ? installed
+      : { ...installed, "node_modules/.bin/fallow": fallow }),
+    ...files,
+  });
   chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
   if (fallow !== null) chmodSync(join(root, "node_modules/.bin/fallow"), 0o755);
   return root;
@@ -158,11 +156,7 @@ const testArea = "scripts/test-area.ts";
 
 describe("doctor", () => {
   function bunRepair(pin: string) {
-    const result = run(
-      project({ packageManager: `bun@${pin}` }),
-      doctor,
-      doctorArgs,
-    );
+    const result = run(project(bunPin(pin)), doctor, doctorArgs);
     const segment = result.stderr
       .split("FAIL bun: ")[1]
       ?.split(/ (?:ok|FAIL|WARN) [a-z]+:/)[0];
@@ -215,9 +209,28 @@ describe("doctor", () => {
     expect(repair?.match(/(?<!-- )\bbun (install|run|test|x)\b/g)).toBeNull();
   });
 
+  test("a Bun pin listed after another package manager is the one compared", () => {
+    const result = run(
+      project({
+        devEngines: {
+          packageManager: [
+            { name: "npm", version: "10.0.0", onFail: "error" },
+            { name: "bun", version: Bun.version, onFail: "error" },
+          ],
+        },
+      }),
+      doctor,
+      doctorArgs,
+    );
+
+    expect(result.stderr).toContain(
+      `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
+    );
+  });
+
   test("a corepack pin with a hash suffix compares only its version", () => {
     const result = run(
-      project({ packageManager: `bun@${Bun.version}+sha512.abc` }),
+      project(bunPin(`${Bun.version}+sha512.abc`)),
       doctor,
       doctorArgs,
     );
@@ -229,20 +242,53 @@ describe("doctor", () => {
 
   test.each([
     ["missing", {}],
-    ["malformed", { packageManager: "npm@10.0.0" }],
+    [
+      "malformed",
+      {
+        devEngines: {
+          packageManager: { name: "npm", version: "10.0.0", onFail: "error" },
+        },
+      },
+    ],
+    [
+      "versionless",
+      { devEngines: { packageManager: { name: "bun", onFail: "error" } } },
+    ],
+    [
+      "null-version",
+      {
+        devEngines: {
+          packageManager: { name: "bun", version: null, onFail: "error" },
+        },
+      },
+    ],
+    [
+      "lenient",
+      {
+        devEngines: {
+          packageManager: { name: "bun", version: Bun.version, onFail: "warn" },
+        },
+      },
+    ],
+    [
+      "unenforced",
+      {
+        devEngines: { packageManager: { name: "bun", version: Bun.version } },
+      },
+    ],
   ])("a %s pin fails with a repair", (_kind, manifest) => {
     const result = run(project(manifest), doctor, doctorArgs);
 
     expect(result.exitCode).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain(
-      'FAIL bun: package.json has no toolchain pin. Repair: add "packageManager": "bun@<version>" to package.json.',
+      'FAIL bun: package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
     );
   });
 
   test("the pinned Bun without node_modules fails with the install repair", () => {
     const result = run(
-      project({ packageManager: `bun@${Bun.version}` }, {}, false),
+      project(bunPin(Bun.version), {}, false),
       doctor,
       doctorArgs,
     );
@@ -255,10 +301,7 @@ describe("doctor", () => {
 
   test("an empty node_modules fails on one toolchain line ending in the repair", () => {
     const result = run(
-      project(
-        { packageManager: `bun@${Bun.version}` },
-        { "node_modules/.keep": "" },
-      ),
+      project(bunPin(Bun.version), { "node_modules/.keep": "" }),
       doctor,
       doctorArgs,
     );
@@ -371,11 +414,7 @@ describe("doctor", () => {
   });
 
   test("a run with a FAIL line ends on the line that says when the repair is done", () => {
-    const result = run(
-      project({ packageManager: `bun@${Bun.version}` }),
-      doctor,
-      doctorArgs,
-    );
+    const result = run(project(bunPin(Bun.version)), doctor, doctorArgs);
 
     expect(result.exitCode).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);

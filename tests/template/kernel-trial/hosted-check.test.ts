@@ -116,7 +116,7 @@ describe("the hosted check", () => {
   });
 
   test.each([
-    ["ci.yml", "test", "bun run test"],
+    ["ci.yml", "test", "turbo run build test"],
     ["ci.yml", "fault-replay", "bun run fault-replay"],
     ["ci.yml", "upgrade-gate", "bun run upgrade-gate"],
     ["macos-nightly.yml", "check", "bun run check"],

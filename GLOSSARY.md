@@ -438,7 +438,7 @@ version.
 **Check command**:
 The one command a repository runs to show that it is sound. The template, the
 kernel repository and every generated repository each have their own. In a Bun
-repository it runs as `bun run check`; `bun check` without `run` is Bun's
+repository it runs as `bun run check`; `bun check --no-script` is Bun's
 built-in type check, not the check command. See also Pull request check.
 _Avoid_: check (unqualified)
 

@@ -126,7 +126,10 @@ function shortened(test: readonly string[]): readonly string[] {
 }
 
 function shownOutput(output: string): string {
-  const lines = output.trimEnd().split("\n");
+  const lines = output
+    .trimEnd()
+    .split("\n")
+    .map((line) => line.replace(/^(?:build|test): /, ""));
   const shown: string[] = [];
   const tests = failingTests(lines);
   for (const [index, test] of tests.entries()) {

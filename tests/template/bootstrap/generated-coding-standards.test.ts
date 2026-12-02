@@ -89,7 +89,10 @@ test(
     const scripts = parsePackage(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
-    expect(scripts?.["check"]).toStartWith("bun run check:standards-block && ");
+    expect(scripts?.["check"]).toStartWith("bun run check:static && ");
+    expect(scripts?.["check:static"]).toStartWith(
+      "bun run check:standards-block && ",
+    );
     const file = join(destination, "CODING_STANDARDS.md");
     const text = await readFile(file, "utf8");
     const run = () =>

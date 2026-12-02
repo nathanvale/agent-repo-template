@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { readKernelPin } from "../../../src/kernel-pin.ts";
+import { bunPin } from "../../support/bun-pin.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { inherited } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
@@ -28,7 +29,7 @@ function write(root: string, path: string, content: string): void {
 
 function copyCliCheckout(
   options: {
-    readonly packageManager?: string;
+    readonly bunVersion?: string;
     readonly linkNodeModules?: boolean;
     readonly kernelTag?: string;
     readonly omitKernel?: boolean;
@@ -46,7 +47,7 @@ function copyCliCheckout(
   const manifest = {
     name: "bun-typescript-template",
     private: true,
-    packageManager: options.packageManager ?? `bun@${Bun.version}`,
+    ...bunPin(options.bunVersion ?? Bun.version),
     dependencies: {
       "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,
     },
@@ -242,7 +243,7 @@ describe("cli front door and doctor route", () => {
     "doctor without --json writes nothing to stdout on failure and reports failed checks on stderr",
     async () => {
       const root = copyCliCheckout({
-        packageManager: "bun@0.0.1",
+        bunVersion: "0.0.1",
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");
@@ -263,7 +264,7 @@ describe("cli front door and doctor route", () => {
     "doctor refuses a checkout that fails a check with DOMAIN_DOCTOR_CHECK_FAILED, results in the envelope, and a diagnostics event",
     async () => {
       const root = copyCliCheckout({
-        packageManager: "bun@0.0.1",
+        bunVersion: "0.0.1",
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");

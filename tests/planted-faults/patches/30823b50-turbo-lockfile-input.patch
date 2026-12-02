@@ -1,0 +1,12 @@
+diff --git a/turbo.json b/turbo.json
+index 300650a7..c4c8a092 100644
+--- a/turbo.json
++++ b/turbo.json
+@@ -7,7 +7,6 @@
+   "cacheMaxSize": "5GB",
+   "globalDependencies": [
+     "bunfig.toml",
+-    "bun.lock",
+     "tsconfig.json",
+     "tsconfig.base.json"
+   ],

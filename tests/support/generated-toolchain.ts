@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readBunPin } from "../../src/toolchain-pin.ts";
 
 type Ranges = Record<string, string>;
 export type PackageJson = {
   name: string;
-  packageManager: string;
+  devEngines: {
+    packageManager?: { name?: string; version?: string; onFail?: string };
+  };
   workspaces: unknown;
   catalog: Record<string, string>;
   dependencies: Record<string, string>;
@@ -46,7 +49,7 @@ const GROUPS = [
 ] as const;
 const NO_PACKAGE_JSON: PackageJson = {
   name: "",
-  packageManager: "",
+  devEngines: {},
   workspaces: [],
   catalog: {},
   dependencies: {},
@@ -309,12 +312,13 @@ async function folderProblems(
   const lock = existsSync(lockPath)
     ? { ...NO_LOCK, ...(await json(lockPath)) }
     : undefined;
-  const bun = template.packageJson.packageManager;
+  const bun = readBunPin(template.packageJson);
+  const own = readBunPin(top);
   return [
-    ...(top.packageManager === bun
+    ...(own === bun
       ? []
       : [
-          `${folder}/package.json has packageManager ${top.packageManager}, and the template's package.json has ${bun}. Repair: set it to ${bun}.`,
+          `${folder}/package.json has ${own === undefined ? "no Bun pin in devEngines.packageManager (name bun, a version and onFail error)" : `devEngines.packageManager version ${own}`}, and the template's package.json has ${bun}. Repair: set it to ${bun}.`,
         ]),
     ...(patterns
       ? []

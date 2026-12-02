@@ -3696,7 +3696,7 @@
     "id": "generated-pull-request-workflow",
     "patch": "tests/planted-faults/patches/generated-pull-request-workflow.patch",
     "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
-    "title": "^the generated hosted check delegates to the pre-push script and AGENTS names it$",
+    "title": "^the generated hosted check delegates to the branch checks and AGENTS names the pre-push script$",
     "source": "f33272b5 fix(template): share generated pre-push gates for #215"
   },
   {
@@ -4132,5 +4132,229 @@
     "testFile": "tests/template/standards/marked-block.test.ts",
     "title": "^MB\\.h ",
     "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+  },
+  {
+    "id": "30823b50-turbo-config-description",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-config-description.patch",
+    "testFile": "tests/template/turbo/turbo-config.test.ts",
+    "title": "^a task with no description is refused$",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-config-recursion",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-config-recursion.patch",
+    "testFile": "tests/template/turbo/turbo-config.test.ts",
+    "title": "^a test script that calls Turborepo",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-config-flag",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-config-flag.patch",
+    "testFile": "tests/template/turbo/turbo-config.test.ts",
+    "title": "^a turbo\\.json without filterUsingTasks is refused$",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-config-notifier",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-config-notifier.patch",
+    "testFile": "tests/template/turbo/turbo-config.test.ts",
+    "title": "^a turbo\\.json without noUpdateNotifier is refused$",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-cache-max-age",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-cache-max-age.patch",
+    "testFile": "tests/template/turbo/worktree-cache.test.ts",
+    "title": "^turbo\\.json sets nonzero cacheMaxAge",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-cache-dir",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-cache-dir.patch",
+    "testFile": "tests/template/turbo/worktree-cache.test.ts",
+    "title": "^a build cached in one git worktree is a cache hit in a second worktree",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-lockfile-input",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-lockfile-input.patch",
+    "testFile": "tests/template/turbo/cache-inputs.test.ts",
+    "title": "input bun\\.lock changes the hash",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-source-input",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-source-input.patch",
+    "testFile": "tests/template/turbo/cache-inputs.test.ts",
+    "title": "input source changes the hash",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-pass-through",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-pass-through.patch",
+    "testFile": "tests/template/turbo/cache-inputs.test.ts",
+    "title": "^task hashes for generated environment values generated values of every pass-through variable change no task hash$",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-nested-dist-output",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-nested-dist-output.patch",
+    "testFile": "tests/template/turbo/turbo-flags.test.ts",
+    "title": "restores a nested bundle from the cache in a second worktree",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-tool-env",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-tool-env.patch",
+    "testFile": "tests/template/turbo/tool-env.test.ts",
+    "title": "strips every inherited TURBO_ variable",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-turbo-tool-env-github",
+    "patch": "tests/planted-faults/patches/30823b50-turbo-tool-env-github.patch",
+    "testFile": "tests/template/turbo/tool-env.test.ts",
+    "title": "strips GITHUB_ACTIONS",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-doctor-dev-engines",
+    "patch": "tests/planted-faults/patches/30823b50-doctor-dev-engines.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "^doctor a malformed pin fails with a repair$",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "d3df2fc4-agents-routes-exit-codes",
+    "patch": "tests/planted-faults/patches/d3df2fc4-agents-routes-exit-codes.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^the check routes name the rerun question",
+    "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
+  },
+  {
+    "id": "d3df2fc4-check-standards-block-route-command",
+    "patch": "tests/planted-faults/patches/d3df2fc4-check-standards-block-route-command.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^a route naming a command the repository lacks is refused$",
+    "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
+  },
+  {
+    "id": "d3df2fc4-check-standards-block-naming-record",
+    "patch": "tests/planted-faults/patches/d3df2fc4-check-standards-block-naming-record.patch",
+    "testFile": "tests/template/bootstrap/generated-agents-routes.test.ts",
+    "title": "^RB\\.a ",
+    "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
+  },
+  {
+    "id": "d3df2fc4-bootstrap-naming-routes",
+    "patch": "tests/planted-faults/patches/d3df2fc4-bootstrap-naming-routes.patch",
+    "testFile": "tests/template/bootstrap/generated-agents-routes.test.ts",
+    "title": "^Bootstrap writes the generated variant of both route blocks",
+    "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
+  },
+  {
+    "id": "d3df2fc4-bootstrap-routes-record",
+    "patch": "tests/planted-faults/patches/d3df2fc4-bootstrap-routes-record.patch",
+    "testFile": "tests/template/bootstrap/generated-agents-routes.test.ts",
+    "title": "^Bootstrap writes the generated variant of both route blocks",
+    "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
+  },
+  {
+    "id": "30823b50-cache-inputs-invalidation",
+    "patch": "tests/planted-faults/patches/30823b50-cache-inputs-invalidation.patch",
+    "testFile": "tests/template/turbo/cache-inputs.test.ts",
+    "title": "removing the source input, warming the cache and changing a source file is refused",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-hosted-check-cache-save",
+    "patch": "tests/planted-faults/patches/30823b50-hosted-check-cache-save.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+    "title": "a workflow with no cache save from main only fails",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-hosted-check-turbo-tasks",
+    "patch": "tests/planted-faults/patches/30823b50-hosted-check-turbo-tasks.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+    "title": "a Turborepo step without the affected or force flag fails",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "30823b50-kernel-trial-task-prefix",
+    "patch": "tests/planted-faults/patches/30823b50-kernel-trial-task-prefix.patch",
+    "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+    "title": "that fails keeps a failing test's own lines when Turborepo prefixes",
+    "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+  },
+  {
+    "id": "a2f1b8ea-upgrade-check-turbo-cache",
+    "patch": "tests/planted-faults/patches/a2f1b8ea-upgrade-check-turbo-cache.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-gate.test.ts",
+    "title": "leaves no Turborepo cache folder",
+    "source": "a2f1b8ea fix(template-upgrade): keep Turborepo's cache out of the repository being upgraded"
+  },
+  {
+    "id": "toolchain-pin-version",
+    "patch": "tests/planted-faults/patches/toolchain-pin-version.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "^doctor a null-version pin fails with a repair$",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-version-pins",
+    "patch": "tests/planted-faults/patches/toolchain-pin-version-pins.patch",
+    "testFile": "tests/template/toolchain/pins.test.ts",
+    "title": "a Bun manager with a null version gives no pin",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-on-fail",
+    "patch": "tests/planted-faults/patches/toolchain-pin-on-fail.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "^doctor a lenient pin fails with a repair$",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-first-entry",
+    "patch": "tests/planted-faults/patches/toolchain-pin-first-entry.patch",
+    "testFile": "tests/template/doctor/doctor.test.ts",
+    "title": "a Bun pin listed after another package manager is the one compared",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "toolchain-pin-name-toolchain",
+    "patch": "tests/planted-faults/patches/toolchain-pin-name-toolchain.patch",
+    "testFile": "tests/template/toolchain/generated-toolchain.test.ts",
+    "title": "another package manager at the same version",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "session-pin-first-version",
+    "patch": "tests/planted-faults/patches/session-pin-first-version.patch",
+    "testFile": "tests/template/toolchain/session-pin.test.ts",
+    "title": "compares the running Bun with the Bun entry",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "session-pin-missing",
+    "patch": "tests/planted-faults/patches/session-pin-missing.patch",
+    "testFile": "tests/template/toolchain/session-pin.test.ts",
+    "title": "a Bun entry with no version as having no Bun pin",
+    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+  },
+  {
+    "id": "agents-routes-types-only-route",
+    "patch": "tests/planted-faults/patches/agents-routes-types-only-route.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it$",
+    "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
+  },
+  {
+    "id": "agents-routes-turborepo-block-bytes",
+    "patch": "tests/planted-faults/patches/agents-routes-turborepo-block-bytes.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "rewrites a changed block to the committed bytes",
+    "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
   }
 ]

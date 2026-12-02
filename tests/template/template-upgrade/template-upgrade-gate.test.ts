@@ -183,6 +183,27 @@ test(
   processWatchdog(9),
 );
 
+test(
+  "runUpgradeGateCase leaves no Turborepo cache folder in a repository whose base predates .turbo/ in its .gitignore",
+  async () => {
+    const resolved = await resolveUpgradeGateBases(ROOT, "HEAD");
+    const report = await runUpgradeGateCase({
+      templateRoot: ROOT,
+      base: {
+        commit: "92de452f75a7250b25b9a89dc8b590ebee799cfd",
+        label: "the mainline commit before Turborepo",
+      },
+      targetCommit: resolved.targetCommit,
+      kernelRepository: siblingKernel(),
+      check: true,
+      alignPin: true,
+      stepLimitMilliseconds: 60_000,
+    });
+    expect(report.mode).toBe("check");
+  },
+  processWatchdog(9),
+);
+
 function gone(pid: number, boundMilliseconds: number): Promise<boolean> {
   const started = Date.now();
   return new Promise((resolve) => {

@@ -2,6 +2,7 @@
 
 This file owns this repository's domain words.
 Follow [the glossary map](GLOSSARY-MAP.md) for context glossaries.
+While designing, run `domain-modeling`: it finds the terms and records them here.
 
 ## Language
 

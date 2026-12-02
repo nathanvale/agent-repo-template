@@ -1,0 +1,11 @@
+diff --git a/turbo.json b/turbo.json
+--- a/turbo.json
++++ b/turbo.json
+@@ -3,7 +3,6 @@
+   "ui": "stream",
+   "noUpdateNotifier": true,
+   "agentGuidance": true,
+-  "cacheMaxAge": "14d",
+   "cacheMaxSize": "5GB",
+   "globalDependencies": [
+     "bunfig.toml",

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { testFolder } from "../../support/test-folder.ts";
 import {
-  beginMarker,
+  startBlockMarker,
   endMarker,
   markedBlockOf,
   markedBlockProblems,
@@ -54,7 +54,7 @@ test("the block has the six rules and its checks line names four checks", () => 
 });
 
 const wrap = (body: string) =>
-  `${beginMarker(standardsBlockName)}\n${body}\n${endMarker(standardsBlockName)}\n`;
+  `${startBlockMarker(standardsBlockName)}\n${body}\n${endMarker(standardsBlockName)}\n`;
 const line = "The checks that enforce them: the Names check.";
 
 test.each([

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   markedBlockOf,
   markedBlockProblems,
-  markedBlockSha256,
+  markedBlockRecord,
 } from "../../../scripts/marked-block.ts";
 import { STANDARDS_BLOCK } from "../../../src/recipe.ts";
 import {
@@ -45,7 +45,7 @@ test(
       Object(stamp),
       "codingStandardsBlockSha256",
     );
-    expect(recorded).toBe(markedBlockSha256(block));
+    expect(recorded).toBe(markedBlockRecord(block));
     expect(
       markedBlockProblems(text, STANDARDS_BLOCK, String(recorded)),
     ).toEqual([]);

@@ -6,7 +6,7 @@ type Found = {
   readonly after: readonly string[];
 };
 
-export function beginMarker(name: string): string {
+export function startBlockMarker(name: string): string {
   return `<!-- BEGIN:${name} -->`;
 }
 
@@ -20,7 +20,7 @@ function lineIndexes(lines: readonly string[], marker: string): number[] {
 
 function find(text: string, name: string): Found | string {
   const lines = text.split("\n");
-  const begin = beginMarker(name);
+  const begin = startBlockMarker(name);
   const end = endMarker(name);
   const begins = lineIndexes(lines, begin);
   const ends = lineIndexes(lines, end);
@@ -48,7 +48,7 @@ export function markedBlockOf(text: string, name: string): string {
   return found.block.join("\n");
 }
 
-export function markedBlockSha256(block: string): string {
+export function markedBlockRecord(block: string): string {
   return createHash("sha256").update(block).digest("hex");
 }
 
@@ -59,7 +59,7 @@ export function markedBlockProblems(
 ): string[] {
   const found = find(text, name);
   if (typeof found === "string") return [found];
-  return markedBlockSha256(found.block.join("\n")) === recordedSha256
+  return markedBlockRecord(found.block.join("\n")) === recordedSha256
     ? []
     : [
         `The ${name} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.`,
@@ -73,13 +73,13 @@ export function replaceMarkedBlock(
 ): string {
   const lines = block.split("\n");
   if (
-    lines[0] !== beginMarker(name) ||
+    lines[0] !== startBlockMarker(name) ||
     lines.at(-1) !== endMarker(name) ||
-    lineIndexes(lines, beginMarker(name)).length !== 1 ||
+    lineIndexes(lines, startBlockMarker(name)).length !== 1 ||
     lineIndexes(lines, endMarker(name)).length !== 1
   )
     throw new Error(
-      `The block to write is not one ${name} block. Repair: pass the whole block, from ${beginMarker(name)} to ${endMarker(name)}.`,
+      `The block to write is not one ${name} block. Repair: pass the whole block, from ${startBlockMarker(name)} to ${endMarker(name)}.`,
     );
   const found = find(text, name);
   if (typeof found === "string") throw new Error(found);

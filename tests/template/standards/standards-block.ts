@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { STANDARDS_BLOCK } from "../../../src/recipe.ts";
 import {
   markedBlockOf,
-  markedBlockSha256,
+  markedBlockRecord,
 } from "../../../scripts/marked-block.ts";
 
 export const standardsBlockName = STANDARDS_BLOCK;
@@ -166,10 +166,10 @@ export function blockProblems(
       (id) =>
         `${file}: rule ${id} is recorded and the block no longer has it. Repair: keep the ID so citations still point at it.`,
     ),
-    ...(markedBlockSha256(block) === recorded.sha256
+    ...(markedBlockRecord(block) === recorded.sha256
       ? []
       : [
-          `${file}: the block's hash is ${markedBlockSha256(block)}, not the recorded ${recorded.sha256}. Repair: if the change is intended, record the new hash and rule IDs in ${recordedBlockFile}.`,
+          `${file}: the block's hash is ${markedBlockRecord(block)}, not the recorded ${recorded.sha256}. Repair: if the change is intended, record the new hash and rule IDs in ${recordedBlockFile}.`,
         ]),
     ...checkProblems(root, recorded, leftOutChecks(block)),
     ...guideLinkProblems(root, file, block),

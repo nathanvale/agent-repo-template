@@ -1,6 +1,6 @@
 import {
   markedBlockOf,
-  markedBlockSha256,
+  markedBlockRecord,
   replaceMarkedBlock,
 } from "../scripts/marked-block.ts";
 import { publicSurfaceFile } from "../scripts/surface-match.ts";
@@ -358,7 +358,7 @@ async function writeStandardsBlock(staging: string): Promise<string> {
       block,
     ),
   );
-  return markedBlockSha256(block);
+  return markedBlockRecord(block);
 }
 
 async function writeRepositoryContext(

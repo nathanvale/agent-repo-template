@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   markedBlockOf,
   markedBlockProblems,
-  markedBlockSha256,
+  markedBlockRecord,
   replaceMarkedBlock,
 } from "../../../scripts/marked-block.ts";
 
@@ -34,12 +34,12 @@ test("MB.a the block is read from whole-line markers and hashed", () => {
   const text = fileOf("owner text", "rule one", "more owner text");
   expect(markedBlockOf(text, name)).toBe(blockOf("rule one"));
   expect(
-    markedBlockProblems(text, name, markedBlockSha256(blockOf("rule one"))),
+    markedBlockProblems(text, name, markedBlockRecord(blockOf("rule one"))),
   ).toEqual([]);
 });
 
 test("MB.b a hand edit inside the block is refused with its Repair", () => {
-  const recorded = markedBlockSha256(blockOf("rule one"));
+  const recorded = markedBlockRecord(blockOf("rule one"));
   const edited = fileOf("owner text", "rule one, edited", "");
   expect(markedBlockProblems(edited, name, recorded)).toEqual([
     `The ${name} block differs from the block recorded for it. ${repair}`,
@@ -47,7 +47,7 @@ test("MB.b a hand edit inside the block is refused with its Repair", () => {
 });
 
 test("MB.c an edit outside the block passes", () => {
-  const recorded = markedBlockSha256(blockOf("rule one"));
+  const recorded = markedBlockRecord(blockOf("rule one"));
   expect(
     markedBlockProblems(
       fileOf("changed head", "rule one", "new tail"),
@@ -95,7 +95,7 @@ test("MB.g generated files: text outside never changes the block, and any inner 
   const next = random(7);
   for (let round = 0; round < 60; round += 1) {
     const body = words(next);
-    const recorded = markedBlockSha256(blockOf(body));
+    const recorded = markedBlockRecord(blockOf(body));
     const original = fileOf(words(next), body, words(next));
     expect(markedBlockOf(original, name)).toBe(blockOf(body));
     expect(markedBlockProblems(original, name, recorded)).toEqual([]);

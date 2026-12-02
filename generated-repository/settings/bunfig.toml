@@ -1,6 +1,7 @@
 [install]
 auto = "disable"
 linker = "isolated"
+minimumReleaseAge = "3d"
 
 [test]
 preload = ["./tests/support/test-run-folder.ts"]

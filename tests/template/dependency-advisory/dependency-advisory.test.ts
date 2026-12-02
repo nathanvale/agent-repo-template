@@ -292,4 +292,22 @@ describe("the Bun runner", () => {
     expect(ran.exitCode).toBeNull();
     expect(performance.now() - started).toBeLessThan(10_000);
   });
+
+  test("drops what a stopped bun had printed, so a half-printed answer is never read as a cause", async () => {
+    const root = folder("advisory-runner-");
+    const slow = writeExecutable(
+      root,
+      "slow-bun",
+      'printf "cross-spawn@7.0.6\\n"; printf "{" >&2; sleep 3',
+    );
+    const ran = await runBun(root, {
+      executable: slow,
+      limitMilliseconds: 300,
+    })(["why", "cross-spawn"]);
+    expect(ran).toEqual({ stdout: "", stderr: "", exitCode: null });
+    expect(readDependencyPathReport(ran)).toMatchObject({
+      kind: "unread",
+      cause: "bun why stopped before it finished (timed out or killed)",
+    });
+  });
 });

@@ -29,7 +29,9 @@ export function runBun(
       [executable, ...args],
       { cwd: root, limitMilliseconds },
     ).finished;
-    return { stdout, stderr, exitCode: timedOut ? null : exitCode };
+    return timedOut
+      ? { stdout: "", stderr: "", exitCode: null }
+      : { stdout, stderr, exitCode };
   };
 }
 

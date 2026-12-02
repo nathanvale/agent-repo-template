@@ -7,7 +7,11 @@ export type PathBoundary = (value: string) => ParsedPath;
 
 export type ProgramRun =
   | { readonly ok: true; readonly stdout: string }
-  | { readonly ok: false; readonly detail: string };
+  | {
+      readonly ok: false;
+      readonly detail: string;
+      readonly repair?: string;
+    };
 
 const outputLimitBytes = 1_048_576;
 const shutdownMilliseconds = 2_000;
@@ -54,6 +58,13 @@ export async function runProgram(
     return {
       ok: false,
       detail: `${executable} ${args.join(" ")} timed out after ${String(timeoutMilliseconds)} ms`,
+    };
+  if (result.outputTruncated)
+    return {
+      ok: false,
+      detail: `${executable} ${args.join(" ")} printed more than ${String(outputLimitBytes)} bytes, so its list may be cut short`,
+      repair:
+        "pass a --base nearer to this branch so fewer paths are listed, then run it again.",
     };
   if (result.exitCode === 0 && result.terminationConfirmed)
     return { ok: true, stdout: result.stdout };

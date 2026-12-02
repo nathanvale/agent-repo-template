@@ -97,7 +97,11 @@ function resetFixture(repo: string, sha: string): void {
   git(repo, "clean", "-fdq", "-e", "node_modules");
 }
 
-async function runTemplateGate(repo: string, args: readonly string[]) {
+async function runTemplateGate(
+  repo: string,
+  args: readonly string[],
+  extraEnv: Readonly<Record<string, string>> = {},
+) {
   const run = await spawnBounded(
     [
       process.execPath,
@@ -109,7 +113,11 @@ async function runTemplateGate(repo: string, args: readonly string[]) {
       ...args,
       "--json",
     ],
-    { cwd: repo, env: { ...inherited(), ...gitEnv }, processGroup: true },
+    {
+      cwd: repo,
+      env: { ...inherited(), ...gitEnv, ...extraEnv },
+      processGroup: true,
+    },
   );
   const envelope: unknown = JSON.parse(run.stdout || "{}");
   const message: unknown = Reflect.get(Object(envelope), "message");
@@ -316,6 +324,68 @@ describe("changesets gate changeset files", () => {
       expect(JSON.parse(counted.stdout)).toMatchObject({
         result: { data: { changesets: [".changeset/untracked.md"] } },
       });
+    },
+    processWatchdog(2),
+  );
+});
+
+describe("changesets gate boundaries", () => {
+  test(
+    "a git location the caller exports does not point the gate at another repository",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      const { repo: other } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      commitIn(repo, "edit gated path", {
+        "src/recipe.ts": "export const recipe = 2;\n",
+      });
+      const hook = {
+        GIT_DIR: join(other, ".git"),
+        GIT_WORK_TREE: other,
+        GIT_INDEX_FILE: join(other, ".git", "index"),
+      };
+      const refused = await runTemplateGate(
+        repo,
+        ["--base", "origin/main"],
+        hook,
+      );
+      expect(refused.code).toBe(3);
+      expect(refused.stderr).toContain('(first: "src/recipe.ts")');
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a path list git cut short at the output limit is refused, never passed",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      const longName = "x".repeat(200);
+      const changes: Record<string, string> = {};
+      for (let index = 0; index < 6_000; index += 1)
+        changes[`docs/${String(index)}-${longName}.md`] = "x\n";
+      writeFileTree(repo, changes);
+      git(repo, "add", "--", "docs");
+      git(repo, "commit", "--quiet", "-m", "many paths");
+      const cut = await runTemplateGate(repo, ["--base", "origin/main"]);
+      expect(cut.code).toBe(3);
+      expect(cut.stderr).toContain("so its list may be cut short");
+      expect(cut.stderr).toContain("Repair: pass a --base nearer");
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "a missing git names its Repair",
+    async () => {
+      const { repo } = createTemplateFixtureRepo();
+      const missing = await runTemplateGate(repo, ["--base", "origin/main"], {
+        PATH: join(repo, "no-such-folder"),
+      });
+      expect(missing.code).toBe(3);
+      expect(missing.stderr).toContain(
+        "git is not on PATH. Repair: Install git so it is on PATH.",
+      );
     },
     processWatchdog(2),
   );

@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
+import { repositoryLocation } from "../../scripts/process-runner.ts";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import type { PathBoundary, ProgramRun } from "../programs.ts";
@@ -13,12 +14,19 @@ const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.changesets.gate";
 const gitMilliseconds = 60_000;
 const defaultBase = "origin/main";
+const missingRepair = "Install git so it is on PATH.";
+const fetchRepair = (base: string) =>
+  `run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`;
 const addRepair =
   "run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.";
 
 type Changes =
   | { readonly ok: true; readonly paths: readonly string[] }
-  | { readonly ok: false; readonly detail: string };
+  | {
+      readonly ok: false;
+      readonly detail: string;
+      readonly repair?: string;
+    };
 
 async function changedPaths(
   git: (args: readonly string[]) => Promise<ProgramRun>,
@@ -55,13 +63,27 @@ async function changedPaths(
   return { ok: true, paths: [...paths] };
 }
 
+function missingProgram(): { git: string; env: string } | string {
+  const git = Bun.which("git");
+  if (git === null) return "git";
+  const env = Bun.which("env");
+  return env === null ? "env" : { git, env };
+}
+
 function gitRunner(
   programs: ProgramsCapability,
-  executable: ParsedPath,
+  env: ParsedPath,
+  git: string,
   root: string,
 ): (args: readonly string[]) => Promise<ProgramRun> {
+  const unset = repositoryLocation.flatMap((name) => ["-u", name]);
   return (args) =>
-    runProgram(programs, executable, ["-C", root, ...args], gitMilliseconds);
+    runProgram(
+      programs,
+      env,
+      [...unset, git, "-C", root, ...args],
+      gitMilliseconds,
+    );
 }
 
 export function changesetsGateCommand(parsePath: PathBoundary) {
@@ -127,7 +149,8 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         ...readOnlyDefaults,
         commandIdentity: identity,
         causeCode: "DOMAIN_CHANGESETS_GIT_FAILED",
-        trigger: "git could not find the merge base or list the changed paths.",
+        trigger:
+          "git could not find the merge base, or could not list the changed paths in full.",
         guidance: {
           next: {
             kind: "instruction",
@@ -142,28 +165,33 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         ...readOnlyDefaults,
         commandIdentity: identity,
         causeCode: "DOMAIN_PROGRAM_MISSING",
-        trigger: "git is not on PATH.",
+        trigger: "git or env is not on PATH.",
         guidance: {
           next: {
             kind: "instruction",
             text: "Install git so it is on PATH, then run changesets gate again.",
           },
         },
-        repairAction: "Install git so it is on PATH.",
-        independentObservable: "Bun.which('git') returns null.",
+        repairAction: missingRepair,
+        independentObservable:
+          "Bun.which('git') or Bun.which('env') returns null.",
       }),
     ],
     run: async (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
       const base = input["--base"] ?? defaultBase;
-      const found = Bun.which("git");
-      if (found === null)
+      const found = missingProgram();
+      if (typeof found === "string")
         return context.result(
           { commandIdentity: identity, causeCode: "DOMAIN_PROGRAM_MISSING" },
-          { message: "git is not on PATH.", data: null, effects: noChange },
+          {
+            message: `${found} is not on PATH. Repair: ${missingRepair}`,
+            data: null,
+            effects: noChange,
+          },
         );
       const changes = await changedPaths(
-        gitRunner(context.programs, parsePath(found), root),
+        gitRunner(context.programs, parsePath(found.env), found.git, root),
         base,
       );
       if (!changes.ok)
@@ -173,7 +201,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
             causeCode: "DOMAIN_CHANGESETS_GIT_FAILED",
           },
           {
-            message: `${changes.detail}. Repair: run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`,
+            message: `${changes.detail}. Repair: ${changes.repair ?? fetchRepair(base)}`,
             data: null,
             effects: noChange,
           },

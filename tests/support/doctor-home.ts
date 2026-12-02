@@ -20,6 +20,7 @@ const agentMarkers = [
   "AGENT",
   "NO_COLOR",
   "TURBO_TELEMETRY_DISABLED",
+  "TURBO_CONFIG_DIR_PATH",
   "DO_NOT_TRACK",
   "XDG_CONFIG_HOME",
 ];

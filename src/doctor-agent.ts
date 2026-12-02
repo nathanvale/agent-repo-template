@@ -168,6 +168,9 @@ function telemetryFiles(
   environment: AgentEnvironment,
   homeGiven: boolean,
 ): readonly string[] {
+  const turboConfig = environment["TURBO_CONFIG_DIR_PATH"];
+  if (turboConfig !== undefined && turboConfig !== "")
+    return [join(turboConfig, "turborepo", "telemetry.json")];
   const xdg = environment["XDG_CONFIG_HOME"];
   return [
     join(home, "Library", "Application Support", "turborepo", "telemetry.json"),

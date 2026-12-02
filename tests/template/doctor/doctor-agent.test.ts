@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "bun:test";
 import { agentChecks } from "../../../src/doctor-agent.ts";
 import {
@@ -125,6 +127,42 @@ test.each(["TURBO_TELEMETRY_DISABLED", "DO_NOT_TRACK"])(
     ).toEqual([]);
   },
 );
+
+test("TURBO_CONFIG_DIR_PATH turns the telemetry finding off even when the home settings file says on", () => {
+  const home = folder("agent-home-");
+  const options = ready(home);
+  turboSettings(home, true);
+  const configFolder = folder("turbo-config-");
+  mkdirSync(join(configFolder, "turborepo"), { recursive: true });
+  writeFileSync(
+    join(configFolder, "turborepo", "telemetry.json"),
+    JSON.stringify({ telemetry_enabled: false }),
+  );
+  expect(
+    warnings({
+      ...options,
+      environment: {
+        ...options.environment,
+        TURBO_CONFIG_DIR_PATH: configFolder,
+      },
+    }),
+  ).toEqual([]);
+});
+
+test("TURBO_CONFIG_DIR_PATH without a settings file reports telemetry on even when the home settings file says off", () => {
+  const home = folder("agent-home-");
+  const options = ready(home);
+  const configFolder = folder("turbo-config-empty-");
+  expect(
+    warnings({
+      ...options,
+      environment: {
+        ...options.environment,
+        TURBO_CONFIG_DIR_PATH: configFolder,
+      },
+    }).map(({ check }) => check),
+  ).toEqual(["telemetry"]);
+});
 
 test("the checks only read: a fixture home gains no file", () => {
   const home = folder("agent-home-");

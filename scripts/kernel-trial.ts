@@ -245,11 +245,9 @@ function exactChildDependencies(
   return [...Object.entries(deps), ...Object.entries(optional)];
 }
 
-function readLockedPackages(dir: string): object | undefined {
-  const candidates = [
-    join(dir, "../generated-repository/bun.lock"),
-    join(dir, "../bun.lock"),
-  ];
+function readLockedPackagesFromPaths(
+  candidates: readonly string[],
+): object | undefined {
   const lockfilePath = candidates.find((candidate) => existsSync(candidate));
   if (lockfilePath === undefined) return undefined;
   const parsed: unknown = Bun.JSONC.parse(readFileSync(lockfilePath, "utf8"));
@@ -262,9 +260,32 @@ function readLockedPackages(dir: string): object | undefined {
     : undefined;
 }
 
+function readInstalledPackageDeps(
+  nodeModulesDirs: readonly string[],
+  name: string,
+): readonly (readonly [string, string])[] {
+  for (const dir of nodeModulesDirs) {
+    const manifestPath = join(dir, name, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+      if (typeof parsed !== "object" || parsed === null) continue;
+      const deps = stringRecord(Reflect.get(parsed, "dependencies"));
+      const optional = stringRecord(
+        Reflect.get(parsed, "optionalDependencies"),
+      );
+      return [...Object.entries(deps), ...Object.entries(optional)];
+    } catch {
+      continue;
+    }
+  }
+  return [];
+}
+
 function collectExactPinnedNames(
   direct: Readonly<Record<string, string>>,
   lockedPackages: object | undefined,
+  nodeModulesDirs: readonly string[] = [],
 ): string[] {
   const visited = new Set<string>();
   const exempt = new Set<string>();
@@ -273,48 +294,80 @@ function collectExactPinnedNames(
     if (name === "" || name === "agent-cli-kernel") return;
     const matched = exactVersion.exec(spec);
     if (matched === null) return;
-    exempt.add(matched[1] ?? name);
-    if (
-      lockedPackages !== undefined &&
-      Object.hasOwn(lockedPackages, name) &&
-      !visited.has(name)
-    ) {
+    const packageName = matched[1] ?? name;
+    exempt.add(packageName);
+    if (!visited.has(name)) {
       visited.add(name);
       queue.push(name);
     }
   };
   for (const [name, spec] of Object.entries(direct)) enqueueExact(name, spec);
-  while (queue.length > 0 && lockedPackages !== undefined) {
+  while (queue.length > 0) {
     const current = queue.shift();
     if (current === undefined) continue;
-    for (const [child, spec] of exactChildDependencies(
-      Reflect.get(lockedPackages, current),
-    ))
-      enqueueExact(child, spec);
+    const fromLock =
+      lockedPackages !== undefined && Object.hasOwn(lockedPackages, current)
+        ? exactChildDependencies(Reflect.get(lockedPackages, current))
+        : [];
+    const children =
+      fromLock.length > 0
+        ? fromLock
+        : readInstalledPackageDeps(nodeModulesDirs, current);
+    for (const [child, spec] of children) enqueueExact(child, spec);
   }
   return [...exempt].sort();
 }
 
-export function kernelTrialInstallArgs(): string[] {
-  const manifestPath = join(
-    import.meta.dir,
-    "../generated-repository/settings/package.json",
-  );
-  if (!existsSync(manifestPath)) return ["install"];
+export function exactPinnedInstallArgs(
+  folder: string,
+  extraArgs: readonly string[] = [],
+  fallbackLockfileDirs: readonly string[] = [],
+): string[] {
+  const manifestPath = join(folder, "package.json");
+  if (!existsSync(manifestPath)) return ["install", ...extraArgs];
   try {
     const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
-    if (typeof manifest !== "object" || manifest === null) return ["install"];
-    const direct = stringRecord(Reflect.get(manifest, "devDependencies"));
+    if (typeof manifest !== "object" || manifest === null)
+      return ["install", ...extraArgs];
+    const direct = {
+      ...stringRecord(Reflect.get(manifest, "dependencies")),
+      ...stringRecord(Reflect.get(manifest, "devDependencies")),
+    };
+    const lockfilePaths = [
+      join(folder, "bun.lock"),
+      ...fallbackLockfileDirs.map((dir) => join(dir, "bun.lock")),
+    ];
+    const nodeModulesDirs = [
+      join(folder, "node_modules"),
+      ...fallbackLockfileDirs.map((dir) => join(dir, "node_modules")),
+      join(import.meta.dir, "../node_modules"),
+    ];
     const names = collectExactPinnedNames(
       direct,
-      readLockedPackages(import.meta.dir),
+      readLockedPackagesFromPaths(lockfilePaths),
+      nodeModulesDirs,
     );
     return names.length === 0
-      ? ["install"]
-      : ["install", `--minimum-release-age-excludes=${names.join(",")}`];
+      ? ["install", ...extraArgs]
+      : [
+          "install",
+          ...extraArgs,
+          `--minimum-release-age-excludes=${names.join(",")}`,
+        ];
   } catch {
-    return ["install"];
+    return ["install", ...extraArgs];
   }
+}
+
+export function kernelTrialInstallArgs(): string[] {
+  return exactPinnedInstallArgs(
+    join(import.meta.dir, "../generated-repository/settings"),
+    [],
+    [
+      join(import.meta.dir, "../generated-repository"),
+      join(import.meta.dir, ".."),
+    ],
+  );
 }
 
 export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
@@ -370,7 +423,7 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
   await trialStep(
     second,
     "frozen install",
-    ["install", "--frozen-lockfile"],
+    exactPinnedInstallArgs(second, ["--frozen-lockfile"]),
     installMilliseconds,
     active,
   );

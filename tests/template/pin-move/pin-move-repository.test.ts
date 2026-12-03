@@ -286,7 +286,7 @@ describe("pin-move --repository", () => {
     const repo = await installedRepository("pin-move-reinstall-fail-");
     const manifest = readFileSync(join(repo, "package.json"), "utf8");
     const staleManifest = manifest.replace(
-      /^ {4}"@types\/bun": "[^"]*",\n/m,
+      /^ {4}"@changesets\/cli": "[^"]*",\n/m,
       "",
     );
     expect(staleManifest).not.toBe(manifest);

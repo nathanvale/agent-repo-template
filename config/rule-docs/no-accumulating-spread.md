@@ -4,7 +4,7 @@ Spreading an accumulator (`[...acc]` or `{ ...acc }`) inside `reduce` or inside 
 
 ## Why
 
-Each spread copies everything gathered so far, so the work grows with the square of the input size. A large input turns a quick loop into a stall.
+Each spread copies everything gathered so far, so the work grows with the square of the input size. A large input turns a short loop into a stall.
 
 ## Bad
 

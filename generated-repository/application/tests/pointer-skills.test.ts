@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import agentGatesPackage from "agent-gates/package.json" with { type: "json" };
 
 const root = join(import.meta.dir, "..");
 const skillFolder = join(root, ".agents", "skills");
@@ -131,6 +132,7 @@ test("each pointer skill names a full skill inside the installed kernel", () => 
 });
 
 test("the installed kernel holds the full skill each pointer skill names", () => {
+  expect(agentGatesPackage.name).toBe("agent-gates");
   const commit = pinnedCommit();
   expect(
     pointerSkills()

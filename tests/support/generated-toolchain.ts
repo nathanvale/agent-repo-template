@@ -110,12 +110,12 @@ function entries(packageJson: PackageJson, catalog: Ranges): Entry[] {
 
 function comparable(
   entry: Entry,
-  templateVersions?: ReadonlyMap<string, string>,
+  acceptedVersions?: ReadonlyMap<string, string>,
 ): entry is VersionedEntry {
   const { name, range } = entry;
   if (range === undefined) return false;
   if (GITHUB_COMMIT.test(range))
-    return templateVersions === undefined || templateVersions.has(name);
+    return acceptedVersions === undefined || acceptedVersions.has(name);
   if (range.includes(":") && !range.startsWith("npm:")) return false;
   const [, version] = split(installedPackage(name, range));
   return EXACT_VERSION.test(version);
@@ -131,10 +131,10 @@ function optionalPeer(packageJson: PackageJson, place: string, name: string) {
 function versioned(
   packageJson: PackageJson,
   catalog: Ranges,
-  templateVersions?: ReadonlyMap<string, string>,
+  acceptedVersions?: ReadonlyMap<string, string>,
 ) {
   return entries(packageJson, catalog).filter((entry) =>
-    comparable(entry, templateVersions),
+    comparable(entry, acceptedVersions),
   );
 }
 

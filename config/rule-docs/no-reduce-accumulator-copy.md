@@ -4,7 +4,7 @@ Copying the `reduce` accumulator on every step with `Object.assign`, `Array.from
 
 ## Why
 
-Each step copies everything gathered so far, so the work grows with the square of the input size. A large input turns a quick loop into a stall.
+Each step copies everything gathered so far, so the work grows with the square of the input size. A large input turns a short loop into a stall.
 
 ## Bad
 

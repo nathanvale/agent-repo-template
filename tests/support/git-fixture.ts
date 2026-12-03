@@ -70,7 +70,7 @@ export function commitIn(
       write(root, path, content);
       git(root, "add", "--", path);
     }
-  git(root, "commit", "--quiet", "--allow-empty", "-m", subject);
+  git(root, "commit", "--no-verify", "--quiet", "--allow-empty", "-m", subject);
   return {
     sha: git(root, "rev-parse", "HEAD"),
     short: git(root, "rev-parse", "--short", "HEAD"),

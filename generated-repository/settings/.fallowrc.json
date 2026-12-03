@@ -29,7 +29,6 @@
     "scripts/repository.ts",
     "scripts/process-runner.ts"
   ],
-  "ignoreDependencies": ["agent-gates"],
   "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
   "typeAware": {
     "enabled": true,

@@ -357,6 +357,7 @@ test(
     const dir = folder("test-output-cache-");
     initRepository(dir);
     for (const file of [
+      ".gitignore",
       "turbo.json",
       "bun.lock",
       "tsconfig.json",

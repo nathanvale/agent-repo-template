@@ -1,0 +1,8 @@
+diff --git a/generated-repository/copilot-setup/copilot-setup-steps.yml b/generated-repository/copilot-setup/copilot-setup-steps.yml
+--- a/generated-repository/copilot-setup/copilot-setup-steps.yml
++++ b/generated-repository/copilot-setup/copilot-setup-steps.yml
+@@ -15,3 +15,4 @@ jobs:
+         with:
+           bun-version: 1.4.4
+       - run: bun install --frozen-lockfile
++      - uses: ./.github/actions/kernel-sibling

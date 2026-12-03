@@ -1,0 +1,6 @@
+{
+  "autoReview": [],
+  "effort": "base",
+  "ignorePatterns": "tests/planted-faults/patches/**\nbun.lock\n**/bun.lock\nCHANGELOG.md\ntests/test-timings.json",
+  "instructions": "Read the ticket the pull request closes and the acceptance criteria quoted in its body, then judge the diff against them. Cite a CODING_STANDARDS.md rule by ID (T1 to T6) and follow its text. Skip what a gate enforces and the patterns under 'Overrides of the smell baseline'."
+}

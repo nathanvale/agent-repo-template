@@ -4945,5 +4945,19 @@
     "testFile": "tests/template/repository-settings/repository-settings.test.ts",
     "title": "plan refuses duplicate rulesets by name and prints their ids",
     "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "copilot-setup-recipe-copy",
+    "patch": "tests/planted-faults/patches/copilot-setup-recipe-copy.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe it copies the Hosted check and Copilot setup workflows into \\.github/workflows$",
+    "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "copilot-setup-kernel-sibling",
+    "patch": "tests/planted-faults/patches/copilot-setup-kernel-sibling.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
+    "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
   }
 ]

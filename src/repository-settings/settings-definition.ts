@@ -412,14 +412,33 @@ export function readSettingsDefinition(root: string): SettingsDefinition {
   return parseSettingsDefinition(parsed);
 }
 
-function matrixCombinations(
-  axes: readonly (readonly [string, readonly string[]])[],
-): readonly string[][] {
-  let combos: string[][] = [[]];
-  for (const [, values] of axes) {
-    const next: string[][] = [];
+function matrixEntryObjects(
+  value: unknown,
+): readonly Record<string, unknown>[] {
+  const entries: Record<string, unknown>[] = [];
+  for (const item of unknownList(value)) {
+    if (typeof item === "object" && item !== null && !Array.isArray(item)) {
+      entries.push(Object.fromEntries(Object.entries(item)));
+    }
+  }
+  return entries;
+}
+
+function matrixValueText(value: unknown): string {
+  if (typeof value === "object" && value !== null) {
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+
+function matrixBaseCombinations(
+  axes: readonly (readonly [string, readonly unknown[]])[],
+): Record<string, unknown>[] {
+  let combos: Record<string, unknown>[] = [{}];
+  for (const [axis, values] of axes) {
+    const next: Record<string, unknown>[] = [];
     for (const prefix of combos) {
-      for (const value of values) next.push([...prefix, value]);
+      for (const value of values) next.push({ ...prefix, [axis]: value });
     }
     combos = next;
   }
@@ -428,15 +447,94 @@ function matrixCombinations(
 
 function matrixAxes(
   matrix: Record<string, unknown>,
-): readonly (readonly [string, readonly string[]])[] {
-  const axes: [string, readonly string[]][] = [];
+): readonly (readonly [string, readonly unknown[]])[] {
+  const axes: [string, readonly unknown[]][] = [];
   for (const [axis, values] of Object.entries(matrix)) {
     if (axis === "include" || axis === "exclude" || !Array.isArray(values))
       continue;
-    const textValues = values.map((entry) => String(entry));
-    if (textValues.length > 0) axes.push([axis, textValues]);
+    if (values.length > 0) axes.push([axis, Array.from<unknown>(values)]);
   }
   return axes;
+}
+
+function matchesAllEntries(
+  combo: Record<string, unknown>,
+  matcher: Record<string, unknown>,
+): boolean {
+  const entries = Object.entries(matcher);
+  if (entries.length === 0) return false;
+  return entries.every(
+    ([key, value]) =>
+      Object.hasOwn(combo, key) &&
+      matrixValueText(combo[key]) === matrixValueText(value),
+  );
+}
+
+function matchesOverlappingEntries(
+  combo: Record<string, unknown>,
+  addition: Record<string, unknown>,
+): boolean {
+  const overlapping = Object.entries(addition).filter(([key]) =>
+    Object.hasOwn(combo, key),
+  );
+  if (overlapping.length === 0) return false;
+  return overlapping.every(
+    ([key, value]) => matrixValueText(combo[key]) === matrixValueText(value),
+  );
+}
+
+function mergeMissingKeys(
+  combo: Record<string, unknown>,
+  addition: Record<string, unknown>,
+): void {
+  for (const [key, value] of Object.entries(addition)) {
+    if (!Object.hasOwn(combo, key)) combo[key] = value;
+  }
+}
+
+function applySingleInclude(
+  combos: Record<string, unknown>[],
+  addition: Record<string, unknown>,
+): void {
+  const matching = combos.filter((combo) =>
+    matchesOverlappingEntries(combo, addition),
+  );
+  if (matching.length === 0) {
+    combos.push({ ...addition });
+    return;
+  }
+  for (const combo of matching) mergeMissingKeys(combo, addition);
+}
+
+function applyMatrixIncludes(
+  combos: Record<string, unknown>[],
+  includes: readonly Record<string, unknown>[],
+): Record<string, unknown>[] {
+  const result = combos.map((combo) => ({ ...combo }));
+  for (const addition of includes) applySingleInclude(result, addition);
+  return result;
+}
+
+function formatMatrixJobName(
+  baseName: string,
+  combo: Record<string, unknown>,
+  axisNames: readonly string[],
+): string {
+  if (baseName.includes("${{")) {
+    return baseName.replace(
+      /\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/g,
+      (_match, key: string) =>
+        Object.hasOwn(combo, key) ? matrixValueText(combo[key]) : "",
+    );
+  }
+  const baseValues = axisNames
+    .filter((axis) => Object.hasOwn(combo, axis))
+    .map((axis) => matrixValueText(combo[axis]));
+  const values =
+    baseValues.length > 0
+      ? baseValues
+      : Object.values(combo).map((value) => matrixValueText(value));
+  return values.length === 0 ? baseName : `${baseName} (${values.join(", ")})`;
 }
 
 function expandJobContexts(jobId: string, job: unknown): readonly string[] {
@@ -448,10 +546,19 @@ function expandJobContexts(jobId: string, job: unknown): readonly string[] {
   const matrix = ownField(ownField(job, "strategy"), "matrix");
   if (typeof matrix !== "object" || matrix === null || Array.isArray(matrix))
     return [baseName];
-  const axes = matrixAxes(Object.fromEntries(Object.entries(matrix)));
-  if (axes.length === 0) return [baseName];
-  return matrixCombinations(axes).map(
-    (values) => `${baseName} (${values.join(", ")})`,
+  const matrixRecord = Object.fromEntries(Object.entries(matrix));
+  const axes = matrixAxes(matrixRecord);
+  const excludes = matrixEntryObjects(matrixRecord["exclude"]);
+  const includes = matrixEntryObjects(matrixRecord["include"]);
+  if (axes.length === 0 && includes.length === 0) return [baseName];
+  const baseCombos = axes.length > 0 ? matrixBaseCombinations(axes) : [];
+  const filtered = baseCombos.filter(
+    (combo) => !excludes.some((rule) => matchesAllEntries(combo, rule)),
+  );
+  const finalCombos = applyMatrixIncludes(filtered, includes);
+  const axisNames = axes.map(([axis]) => axis);
+  return finalCombos.map((combo) =>
+    formatMatrixJobName(baseName, combo, axisNames),
   );
 }
 

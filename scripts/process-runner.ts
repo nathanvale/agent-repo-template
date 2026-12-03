@@ -131,18 +131,8 @@ export function startChild(
           timedOut = true;
           stop();
         }, limitMilliseconds);
-  const collect = (stream: ReadableStream<Uint8Array>) => {
-    const chunks: Uint8Array[] = [];
-    const closed = (async () => {
-      for await (const chunk of stream) chunks.push(chunk);
-    })();
-    return {
-      closed,
-      text: () => new TextDecoder().decode(Buffer.concat(chunks)),
-    };
-  };
-  const out = collect(child.stdout);
-  const err = collect(child.stderr);
+  const out = collectStream(child.stdout);
+  const err = collectStream(child.stderr);
   const finished = (async (): Promise<Finished> => {
     try {
       await Promise.race([
@@ -203,4 +193,143 @@ export async function runWithOwnTools(
   } finally {
     delete tracker.stop;
   }
+}
+
+function collectStream(stream: ReadableStream<Uint8Array>) {
+  const chunks: Uint8Array[] = [];
+  const closed = (async () => {
+    for await (const chunk of stream) chunks.push(chunk);
+  })().catch(() => {});
+  return {
+    closed,
+    text: () => new TextDecoder().decode(Buffer.concat(chunks)),
+  };
+}
+
+function ignoreStdinFailure(operation: () => unknown): void {
+  try {
+    void Promise.resolve(operation()).catch(() => {});
+  } catch {
+    return;
+  }
+}
+
+export type ChildSession = {
+  readonly pid: number;
+  readonly stdout: ReadableStream<Uint8Array>;
+  readonly write: (chunk: string | Uint8Array) => void;
+  readonly endInput: () => void;
+  readonly stop: () => void;
+  readonly finished: Promise<Finished>;
+};
+
+function signalTarget(
+  pid: number,
+  ownGroup: boolean,
+  signal: "SIGTERM" | "SIGKILL",
+  fallback: (signal: "SIGTERM" | "SIGKILL") => void,
+): void {
+  if (!ownGroup) {
+    fallback(signal);
+    return;
+  }
+  try {
+    process.kill(-pid, signal);
+  } catch (error) {
+    if (!groupGone.has(Reflect.get(Object(error), "code"))) throw error;
+  }
+}
+
+export type ChildSessionOptions = {
+  readonly cwd?: string | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly ownGroup?: boolean;
+  readonly limitMilliseconds?: number | undefined;
+  readonly graceMilliseconds?: number;
+};
+
+export function startChildSession(
+  argv: readonly string[],
+  options: ChildSessionOptions = {},
+): ChildSession {
+  const cwd = options.cwd;
+  const env = options.env ?? ownTools(process.env);
+  const ownGroup = options.ownGroup ?? true;
+  const limitMilliseconds = options.limitMilliseconds;
+  const graceMilliseconds =
+    options.graceMilliseconds ?? defaultGraceMilliseconds;
+  const child = Bun.spawn([...argv], {
+    ...(cwd === undefined ? {} : { cwd }),
+    env: { ...env },
+    stdin: "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+    detached: ownGroup,
+  });
+  const kill = (signal: "SIGTERM" | "SIGKILL") =>
+    signalTarget(child.pid, ownGroup, signal, (sig) => child.kill(sig));
+  const state = {
+    stopped: false,
+    settled: false,
+    timedOut: false,
+    escalation: undefined as ReturnType<typeof setTimeout> | undefined,
+  };
+  let release = () => {};
+  const stoppedSignal = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const stop = () => {
+    if (state.stopped || state.settled) return;
+    state.stopped = true;
+    release();
+    if (graceMilliseconds <= 0) {
+      kill("SIGKILL");
+      return;
+    }
+    kill("SIGTERM");
+    state.escalation = setTimeout(() => kill("SIGKILL"), graceMilliseconds);
+  };
+  const timer =
+    limitMilliseconds === undefined
+      ? undefined
+      : setTimeout(() => {
+          state.timedOut = true;
+          stop();
+        }, limitMilliseconds);
+  const err = collectStream(child.stderr);
+  const finished = (async (): Promise<Finished> => {
+    try {
+      const code = await Promise.race([
+        Promise.all([err.closed, child.exited]).then(
+          ([, exitCode]) => exitCode,
+        ),
+        stoppedSignal.then(() => child.exited),
+      ]);
+      if (state.stopped && ownGroup) kill("SIGKILL");
+      return {
+        stdout: "",
+        stderr: err.text(),
+        exitCode: code,
+        signalCode: child.signalCode,
+        timedOut: state.timedOut,
+      };
+    } finally {
+      state.settled = true;
+      clearTimeout(timer);
+      clearTimeout(state.escalation);
+    }
+  })();
+  return {
+    pid: child.pid,
+    stdout: child.stdout,
+    write: (chunk) => {
+      ignoreStdinFailure(() => child.stdin.write(chunk));
+      ignoreStdinFailure(() => child.stdin.flush());
+    },
+    endInput: () => {
+      ignoreStdinFailure(() => child.stdin.end());
+    },
+    stop,
+    finished,
+  };
 }

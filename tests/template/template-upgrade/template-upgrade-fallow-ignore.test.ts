@@ -276,8 +276,8 @@ test(
     writeFileSync(
       fallowPath,
       fallowText.replace(
-        '    "scripts/process-runner.ts"\n  ],',
-        '    "scripts/process-runner.ts",\n    ".turbo/**"\n  ],',
+        '    "scripts/process-runner.ts",',
+        '    "scripts/process-runner.ts",\n    ".turbo/**",',
       ),
     );
     git(

@@ -8,6 +8,10 @@ import {
 } from "./advisory-runner.ts";
 import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
+import {
+  repositorySettingsDriftChecks,
+  type SettingsDriftOptions,
+} from "./repository-settings/doctor-drift.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
   decodeUtf8Strict,
@@ -399,7 +403,9 @@ export async function doctor(
   root: string,
   bun: BunRun = runBun(root),
   agent: AgentCheckOptions = { environment: process.env },
-  options: { readonly slowLint?: boolean | undefined } = {},
+  options: SettingsDriftOptions & {
+    readonly slowLint?: boolean | undefined;
+  } = {},
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
@@ -414,6 +420,7 @@ export async function doctor(
     ...(options.slowLint === true
       ? [{ status: "ok" as const, check: "slow-lint", detail: lintTimingRoute }]
       : []),
+    ...(await repositorySettingsDriftChecks(root, options)),
   ];
   return {
     ready: results.every((result) => result.status !== "FAIL"),

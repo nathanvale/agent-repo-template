@@ -1,0 +1,25 @@
+diff --git a/src/template-upgrade-compiler-gate.ts b/src/template-upgrade-compiler-gate.ts
+--- a/src/template-upgrade-compiler-gate.ts
++++ b/src/template-upgrade-compiler-gate.ts
+@@ -466,16 +466,16 @@ export async function parseCompilerGateProblemsAsync(options: {
+     }
+   | undefined
+ > {
+-  if (!hasTypecheckFailureOutput(options.output)) return undefined;
++  const fallback = parseCompilerTextProblems(
++    options.output,
++    options.normalizePath,
++  );
++  if (fallback === undefined) return undefined;
+   const structured = await readCompilerDiagnostics(
+     options.worktree,
+     options.normalizePath,
+     options.compilerReader,
+   );
+-  const fallback = parseCompilerTextProblems(
+-    options.output,
+-    options.normalizePath,
+-  );
+   if (
+     structured !== undefined &&
+     structured.length > 0 &&

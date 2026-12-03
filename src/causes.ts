@@ -109,6 +109,44 @@ const frontDoorCauses = {
   DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_REVISION_MISSING: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_STOPPED: { ...refusedNext, carriesData: true },
+  DOMAIN_REPOSITORY_SETTINGS_DRIFT: { ...refusedNext, carriesData: true },
+  DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH: {
+    outcome: "failed",
+    transactionState: "unknown",
+    failureClass: "domain",
+    exitCode: 3,
+    retryable: false,
+    guidance: "handoff",
+  },
+  DOMAIN_REPOSITORY_SETTINGS_APPLY_HELD: refusedHandoff,
+  DOMAIN_REPOSITORY_SETTINGS_APPLY_UNRESOLVED: refusedHandoff,
+  DOMAIN_REPOSITORY_SETTINGS_STATE_UNAVAILABLE: refusedHandoff,
+  DOMAIN_REPOSITORY_SETTINGS_APPLY_FAILED_PARTIAL: {
+    outcome: "failed",
+    transactionState: "partially-completed",
+    failureClass: "domain",
+    exitCode: 3,
+    retryable: false,
+    guidance: "handoff",
+  },
+  DOMAIN_REPOSITORY_SETTINGS_APPLY_FAILED_UNKNOWN: {
+    outcome: "failed",
+    transactionState: "unknown",
+    failureClass: "domain",
+    exitCode: 3,
+    retryable: false,
+    guidance: "handoff",
+  },
+  DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_API_FAILED: refusedNext,
 } as const satisfies CauseTable;
 
 const stateCauses = {
@@ -126,6 +164,23 @@ const stateCauses = {
   },
 } as const satisfies CauseTable;
 
+const flakyTestsCauses = {
+  DOMAIN_FLAKY_TESTS_NEW: { ...refusedNext, carriesData: true },
+  DOMAIN_FLAKY_TESTS_REASON_MISSING: { ...refusedNext, carriesData: true },
+  DOMAIN_FLAKY_TESTS_SCOPE_MISSING: refusedNext,
+  DOMAIN_FLAKY_TESTS_RUN_FAILED: refusedNext,
+  DOMAIN_FLAKY_TESTS_PACKAGE_UNKNOWN: refusedNext,
+  DOMAIN_FLAKY_TESTS_FILE_UNREADABLE: refusedNext,
+  DOMAIN_FLAKY_TESTS_HELD: refusedHandoff,
+  DOMAIN_FLAKY_TESTS_UNRESOLVED: refusedHandoff,
+  DOMAIN_FLAKY_TESTS_UNAVAILABLE: refusedHandoff,
+  DOMAIN_FLAKY_TESTS_UNCONFIRMED: {
+    ...refusedHandoff,
+    outcome: "failed",
+    transactionState: "unknown",
+  },
+} as const satisfies CauseTable;
+
 export type PinCauseCode = keyof typeof pinCauses;
 
 export const cliCauses = {
@@ -134,6 +189,7 @@ export const cliCauses = {
   ...pinCauses,
   ...frontDoorCauses,
   ...stateCauses,
+  ...flakyTestsCauses,
 } as const satisfies CauseTable;
 
 export function pinCauseCode(rawCode: string): PinCauseCode | undefined {

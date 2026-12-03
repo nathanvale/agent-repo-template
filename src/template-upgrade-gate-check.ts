@@ -19,8 +19,8 @@ import {
   onlyTemplateAddedIgnorePatternFindings,
 } from "./template-upgrade-fallow-ignore.ts";
 import {
-  classifyTemplateUpgradeGateFailure,
-  matchTemplateUpgradeGateFailure,
+  classifyTemplateUpgradeGateMatch,
+  matchTemplateUpgradeGateFailureAsync,
   parseTemplateUpgradeGateRun,
   readPackageScriptMap,
   type TemplateUpgradeGateName,
@@ -277,7 +277,7 @@ function probePredatedGateProblems(
   }
 }
 
-function createTemplateUpgradeCheckFailureRun(options: {
+async function createTemplateUpgradeCheckFailureRun(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
   readonly worktree: string;
@@ -296,7 +296,7 @@ function createTemplateUpgradeCheckFailureRun(options: {
   readonly timeoutMilliseconds: number;
   readonly beforePackage?: string | undefined;
   readonly afterPackage?: string | undefined;
-}): TemplateUpgradeApplyRun {
+}): Promise<TemplateUpgradeApplyRun> {
   const {
     stepResult,
     env,
@@ -308,7 +308,7 @@ function createTemplateUpgradeCheckFailureRun(options: {
   let gateResult: TemplateUpgradeGateResult | undefined;
   let refusal: string | undefined;
   if (shared.failedStep === "bun run check") {
-    const matched = matchTemplateUpgradeGateFailure({
+    const matched = await matchTemplateUpgradeGateFailureAsync({
       rows: shared.rows,
       dependencyChanges: shared.dependencyChanges,
       checkCommandOutput: stepResult.output,
@@ -331,18 +331,11 @@ function createTemplateUpgradeCheckFailureRun(options: {
       });
       if ("refused" in probe) refusal = probe.refused;
       else
-        gateResult = classifyTemplateUpgradeGateFailure({
-          rows: shared.rows,
-          dependencyChanges: shared.dependencyChanges,
-          checkCommandOutput: stepResult.output,
-          worktree: shared.worktree,
-          exitCode: stepResult.exitCode,
-          timedOut: stepResult.timedOut,
-          signalCode: stepResult.signalCode,
-          beforePackage,
-          afterPackage,
-          predatedProblems: probe.problems,
-        });
+        gateResult = classifyTemplateUpgradeGateMatch(
+          matched,
+          shared.worktree,
+          probe.problems,
+        );
     }
   }
   if (gateResult !== undefined) {
@@ -355,6 +348,9 @@ function createTemplateUpgradeCheckFailureRun(options: {
       gateFiles: gateResult.gateFiles,
       gateProblems: gateResult.problems,
       gateRepair: gateResult.repair,
+      ...(gateResult.diagnosticPath === undefined
+        ? {}
+        : { gateDiagnosticPath: gateResult.diagnosticPath }),
     });
   }
   return createTemplateUpgradeApplyRun({
@@ -534,7 +530,7 @@ function runCheckAndRepairSteps(options: {
   };
 }
 
-export function runTemplateUpgradeCheckSteps(options: {
+export async function runTemplateUpgradeCheckSteps(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
   readonly worktree: string;
@@ -548,18 +544,19 @@ export function runTemplateUpgradeCheckSteps(options: {
   readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
-}):
+}): Promise<
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
-  | { readonly ok: false; readonly run: TemplateUpgradeApplyRun } {
+  | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
+> {
   const checkLimitSeconds = options.inputs.checkLimitSeconds;
   const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
-  const failWith = (
+  const failWith = async (
     failedStep: TemplateUpgradeApplyStep["command"],
     steps: readonly TemplateUpgradeApplyStep[],
     stepResult: TemplateUpgradeBunResult,
   ) => ({
     ok: false as const,
-    run: createTemplateUpgradeCheckFailureRun({
+    run: await createTemplateUpgradeCheckFailureRun({
       ...options,
       failedStep,
       steps: Object.freeze(steps),

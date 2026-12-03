@@ -1,14 +1,14 @@
 diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
 --- a/src/template-upgrade-gate-check.ts
 +++ b/src/template-upgrade-gate-check.ts
-@@ -485,8 +485,8 @@ export function runTemplateUpgradeCheckSteps(options: {
- }):
+@@ -548,8 +548,8 @@ export async function runTemplateUpgradeCheckSteps(options: {
    | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
-   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun } {
+   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
+ > {
 -  const checkLimitSeconds = options.inputs.checkLimitSeconds;
 -  const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
 +  const checkLimitSeconds = 240;
 +  const checkTimeoutMilliseconds = 240_000;
-   const install = runBunStep({
-     worktree: options.worktree,
-     args: bunInstallArgs(
+   const failWith = async (
+     failedStep: TemplateUpgradeApplyStep["command"],
+     steps: readonly TemplateUpgradeApplyStep[],

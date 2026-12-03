@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/rerun.ts b/src/flaky-tests/rerun.ts
+--- a/src/flaky-tests/rerun.ts
++++ b/src/flaky-tests/rerun.ts
+@@ -204,7 +204,7 @@
+ ): Promise<Detection> {
+   const root = resolve(input["--root"] ?? checkoutRoot);
+   const only = input["--package"] ?? [];
+-  if (input["--all"] !== true && only.length === 0)
++  if (false && input["--all"] !== true && only.length === 0)
+     return { kind: "scope-missing" };
+   let recorded: FlakyTest[];
+   try {

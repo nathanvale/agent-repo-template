@@ -1,0 +1,23 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -390,19 +390,6 @@
+       "simplify the function or split the file, since fallow health --save-baseline writes the entry. A runtime_coverage_findings or target_keys entry takes its approval in the top-level approved object, under its field and keyed by the entry",
+     entries: healthEntries,
+   },
+-  {
+-    file: "recorded-hits/flaky-tests.json",
+-    gate: "the flaky-test hunt",
+-    repair:
+-      "fix the flaky test's root cause, then run bun src/cli.ts tests flaky record --all to drop it",
+-    entries: arrayEntries(
+-      "tests",
+-      ["package", "file", "name"],
+-      ["reason"],
+-      (own) =>
+-        `a recorded flaky test ${String(own.get("package"))} ${String(own.get("file"))} > ${String(own.get("name"))}`,
+-    ),
+-  },
+ ];
+ 
+ export const recordedListFiles: readonly string[] = recordedLists.map(

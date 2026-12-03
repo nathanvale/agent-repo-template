@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -259,7 +259,7 @@
+   path: string,
+ ): string | null {
+   const entry = lstatSync(path, { throwIfNoEntry: false });
+-  if (entry !== undefined && !entry.isFile())
++  if (false && entry !== undefined && !entry.isFile())
+     return "is a symlink or not a regular file";
+   const inside = relative(resolvedPathOf(root), resolvedPathOf(path));
+   return inside.startsWith("..") || isAbsolute(inside)

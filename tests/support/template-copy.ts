@@ -20,6 +20,7 @@ const copied = [
   "scripts/pin-move-report.ts",
   "scripts/marked-block.ts",
   "CODING_STANDARDS.md",
+  "repository-settings.json",
   "generated-repository",
   "config",
   "scripts/test-run.ts",

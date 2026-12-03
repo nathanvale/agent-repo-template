@@ -1,0 +1,14 @@
+diff --git a/src/template-upgrade-compiler-gate.ts b/src/template-upgrade-compiler-gate.ts
+--- a/src/template-upgrade-compiler-gate.ts
++++ b/src/template-upgrade-compiler-gate.ts
+@@ -267,8 +267,8 @@ export async function readCompilerDiagnostics(
+       const entry = snapshot.getProjects()[0];
+       if (entry === undefined) return undefined;
+       return await collectProjectDiagnostics(entry.program, normalizePath);
+-    } catch {
+-      return undefined;
++    } catch (error) {
++      throw error;
+     } finally {
+       await cleanup();
+     }

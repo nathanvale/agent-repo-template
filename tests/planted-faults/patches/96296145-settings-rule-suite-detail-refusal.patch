@@ -1,0 +1,23 @@
+--- a/src/repository-settings/ruleset-read.ts
++++ b/src/repository-settings/ruleset-read.ts
+@@ -288,16 +288,11 @@
+     if (detailResponse.status === 403)
+       return forbidden(`rule suite ${String(id)}`, detailResponse);
+-    if (detailResponse.status !== 200)
+-      return requestFailedRefusal(
+-        `GET ${base}/rulesets/rule-suites/${String(id)}`,
+-        detailResponse,
+-        explainRepair,
+-      );
+-    const rawEvaluations = ownField(detailResponse.body, "rule_evaluations");
+-    if (!Array.isArray(rawEvaluations))
+-      return unreadableFieldsRefusal(slug, [
+-        `rule_suites.${String(id)}.rule_evaluations`,
+-      ]);
+-    const detail = detailResponse.body;
++    const detail =
++      detailResponse.status === 200 ? detailResponse.body : suite;
++    const rawEvaluations = ownField(detail, "rule_evaluations");
+     const textField = (obj: unknown, key: string, fallback = "") =>
+       readText(ownField(obj, key), fallback);
+     const evaluations = unknownList(rawEvaluations)

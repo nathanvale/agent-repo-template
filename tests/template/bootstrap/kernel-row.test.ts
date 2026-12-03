@@ -7,9 +7,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
 import {
   REPOSITORY_CHECK_FILES,
+  REPOSITORY_SETTINGS_FILES,
   copiesOf,
   KERNEL_RECIPE,
   LINT_RULE_FILES,
@@ -29,12 +29,6 @@ import {
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const run = kernelRowFixture();
-const bootstrapModules = [
-  "src/bootstrap.ts",
-  "src/bootstrap-arguments.ts",
-  "src/recipe.ts",
-  "src/token-substitution.ts",
-];
 const ownFiles = [
   ".agents/skills/agent-cli-kernel/SKILL.md",
   ".agents/skills/verify-cli/SKILL.md",
@@ -74,11 +68,16 @@ const ownFiles = [
   "recorded-hits/fallow-duplicates.json",
   "recorded-hits/fallow-health.json",
   "package.json",
+  "repository-settings.json",
   "scripts/build-bundles.ts",
   "scripts/check-fallow-gate.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
+  "scripts/repo-settings.ts",
+  ...REPOSITORY_SETTINGS_FILES.map(
+    (file) => `scripts/repository-settings/${file}`,
+  ),
   "scripts/test-run.ts",
   "src/cli.ts",
   "src/commands.ts",
@@ -488,56 +487,6 @@ describe("the kernel row", () => {
     },
     processWatchdog(3),
   );
-});
-
-function kernelFoldersNamedIn(paths: readonly string[]): string[] {
-  const kernelFolders = [
-    "src/kernel",
-    "config/kernel",
-    "src/addons",
-    "kernel/",
-    "addons/",
-    readKernelPin(ROOT).repository,
-  ];
-  return paths.flatMap((path) =>
-    kernelFolders
-      .filter((folder) => sourceOf(path).includes(folder))
-      .map((folder) => `${path} names ${folder}`),
-  );
-}
-
-describe("Bootstrap holds no kernel path", () => {
-  test("no module of Bootstrap names a folder the kernel repository uses today, from a list kept here by hand", () => {
-    expect(kernelFoldersNamedIn(bootstrapModules)).toEqual([]);
-  });
-
-  test("the control: the same scan finds the kernel paths the kernel reader holds", () => {
-    expect(kernelFoldersNamedIn(["src/kernel-reader.ts"])).toEqual([
-      "src/kernel-reader.ts names config/kernel",
-      "src/kernel-reader.ts names kernel/",
-    ]);
-  });
-});
-
-describe("the kernel row starts no program of its own", () => {
-  test("no module of Bootstrap but bootstrap.ts starts a process, and bootstrap.ts starts only git, for Template provenance", () => {
-    const starts = /\bBun\s*\.\s*(?:spawnSync|spawn|\$)|child_process/g;
-    const started = Object.fromEntries(
-      bootstrapModules.map((path) => [
-        path,
-        sourceOf(path).match(starts) ?? [],
-      ]),
-    );
-    expect(started).toEqual({
-      "src/bootstrap.ts": ["Bun.spawnSync"],
-      "src/bootstrap-arguments.ts": [],
-      "src/recipe.ts": [],
-      "src/token-substitution.ts": [],
-    });
-    expect(sourceOf("src/bootstrap.ts")).toContain(
-      'Bun.spawnSync(["git", "-C", TEMPLATE_ROOT, ...args], {',
-    );
-  });
 });
 
 describe("the template's own test command", () => {

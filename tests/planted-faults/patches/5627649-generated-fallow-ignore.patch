@@ -1,12 +1,12 @@
 diff --git a/generated-repository/settings/.fallowrc.json b/generated-repository/settings/.fallowrc.json
 --- a/generated-repository/settings/.fallowrc.json
 +++ b/generated-repository/settings/.fallowrc.json
-@@ -22,7 +22,8 @@
-     "scripts/surface-match.ts",
-     "scripts/staged-texts.ts",
-     "scripts/repository.ts",
--    "scripts/process-runner.ts"
-+    "scripts/process-runner.ts",
+@@ -36,7 +36,8 @@
+     "scripts/repository-settings/settings-drift.ts",
+     "scripts/repository-settings/settings-read.ts",
+     "scripts/repository-settings/settings-refusal.ts",
+-    "scripts/repository-settings/workflow-checks.ts"
++    "scripts/repository-settings/workflow-checks.ts",
 +    "scripts/**"
    ],
    "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],

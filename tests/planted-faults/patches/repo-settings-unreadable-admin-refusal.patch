@@ -1,0 +1,12 @@
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -556,8 +556,7 @@
+   const adminRaw = ownField(
+     ownField(repoResponse.body, "permissions"),
+     "admin",
+   );
+-  if (typeof adminRaw !== "boolean")
+-    return unreadableFieldsRefusal(slug, ["permissions.admin"]);
+-  const admin = adminRaw;
++  const admin = adminRaw === true;
+   const isPrivate = ownField(repoResponse.body, "private") === true;

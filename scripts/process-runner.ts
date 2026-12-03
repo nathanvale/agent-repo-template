@@ -131,18 +131,8 @@ export function startChild(
           timedOut = true;
           stop();
         }, limitMilliseconds);
-  const collect = (stream: ReadableStream<Uint8Array>) => {
-    const chunks: Uint8Array[] = [];
-    const closed = (async () => {
-      for await (const chunk of stream) chunks.push(chunk);
-    })();
-    return {
-      closed,
-      text: () => new TextDecoder().decode(Buffer.concat(chunks)),
-    };
-  };
-  const out = collect(child.stdout);
-  const err = collect(child.stderr);
+  const out = collectStream(child.stdout);
+  const err = collectStream(child.stderr);
   const finished = (async (): Promise<Finished> => {
     try {
       await Promise.race([
@@ -205,6 +195,25 @@ export async function runWithOwnTools(
   }
 }
 
+function collectStream(stream: ReadableStream<Uint8Array>) {
+  const chunks: Uint8Array[] = [];
+  const closed = (async () => {
+    for await (const chunk of stream) chunks.push(chunk);
+  })().catch(() => {});
+  return {
+    closed,
+    text: () => new TextDecoder().decode(Buffer.concat(chunks)),
+  };
+}
+
+function ignoreStdinFailure(operation: () => unknown): void {
+  try {
+    void Promise.resolve(operation()).catch(() => {});
+  } catch {
+    return;
+  }
+}
+
 export type ChildSession = {
   readonly pid: number;
   readonly stdout: ReadableStream<Uint8Array>;
@@ -261,6 +270,7 @@ export function startChildSession(
     signalTarget(child.pid, ownGroup, signal, (sig) => child.kill(sig));
   const state = {
     stopped: false,
+    settled: false,
     timedOut: false,
     escalation: undefined as ReturnType<typeof setTimeout> | undefined,
   };
@@ -269,7 +279,7 @@ export function startChildSession(
     release = resolve;
   });
   const stop = () => {
-    if (state.stopped) return;
+    if (state.stopped || state.settled) return;
     state.stopped = true;
     release();
     if (graceMilliseconds <= 0) {
@@ -286,11 +296,11 @@ export function startChildSession(
           state.timedOut = true;
           stop();
         }, limitMilliseconds);
-  const stderrText = new Response(child.stderr).text();
+  const err = collectStream(child.stderr);
   const finished = (async (): Promise<Finished> => {
     try {
       const code = await Promise.race([
-        Promise.all([stderrText, child.exited]).then(
+        Promise.all([err.closed, child.exited]).then(
           ([, exitCode]) => exitCode,
         ),
         stoppedSignal.then(() => child.exited),
@@ -298,12 +308,13 @@ export function startChildSession(
       if (state.stopped && ownGroup) kill("SIGKILL");
       return {
         stdout: "",
-        stderr: await stderrText.catch(() => ""),
+        stderr: err.text(),
         exitCode: code,
         signalCode: child.signalCode,
         timedOut: state.timedOut,
       };
     } finally {
+      state.settled = true;
       clearTimeout(timer);
       clearTimeout(state.escalation);
     }
@@ -312,11 +323,11 @@ export function startChildSession(
     pid: child.pid,
     stdout: child.stdout,
     write: (chunk) => {
-      void child.stdin.write(chunk);
-      void child.stdin.flush();
+      ignoreStdinFailure(() => child.stdin.write(chunk));
+      ignoreStdinFailure(() => child.stdin.flush());
     },
     endInput: () => {
-      void child.stdin.end();
+      ignoreStdinFailure(() => child.stdin.end());
     },
     stop,
     finished,

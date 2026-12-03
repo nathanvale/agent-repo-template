@@ -5443,5 +5443,54 @@
     "testFile": "tests/template/toolchain/language-server.test.ts",
     "title": "a missing tsc binary fails with the fallback Repair",
     "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "process-runner-session-settled",
+    "patch": "tests/planted-faults/patches/process-runner-session-settled.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.f calling stop on a settled child session does not arm an escalation timer that keeps the process alive$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "process-runner-session-stderr",
+    "patch": "tests/planted-faults/patches/process-runner-session-stderr.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.g stopping a child session with ownGroup false does not wait for a grandchild holding stderr open$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "process-runner-session-stdin",
+    "patch": "tests/planted-faults/patches/process-runner-session-stdin.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.h writing or ending input on a child session after exit does not cause an unhandled rejection$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "agents-routes-manifest-repair",
+    "patch": "tests/planted-faults/patches/agents-routes-manifest-repair.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^languageServerPinMatches refuses an invalid or unreadable manifest with a manifest-specific Repair$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "doctor-language-server-extension",
+    "patch": "tests/planted-faults/patches/doctor-language-server-extension.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "^an agent session with a typescript server entry lacking extensionToLanguage gives a finding with its Repair and fallback$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "doctor-language-server-plugin-path",
+    "patch": "tests/planted-faults/patches/doctor-language-server-plugin-path.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "^an installed plugin whose plugin\\.json lspServers points to a relative config file satisfies the language-server check$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "doctor-language-server-settings",
+    "patch": "tests/planted-faults/patches/doctor-language-server-settings.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "^top-level lspServers in Claude Code settings\\.json does not satisfy the language-server check$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
   }
 ]

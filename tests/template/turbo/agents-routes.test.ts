@@ -10,6 +10,7 @@ import {
   turborepoBlock,
   turborepoBlockName,
 } from "../../../src/agents-routes.ts";
+import { CliError } from "../../../src/cli-error.ts";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
@@ -180,6 +181,48 @@ test("the generated check routes omit the language server route when the generat
   );
   expect(generated).not.toContain("tsc --lsp --stdio");
   expect(generated).not.toContain("textDocument/diagnostic");
+});
+
+test("languageServerPinMatches refuses an invalid or unreadable manifest with a manifest-specific Repair", () => {
+  const root = folder("agents-routes-invalid-manifest-");
+  mkdirSync(join(root, "generated-repository", "settings"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({
+      devDependencies: { "@typescript/native": "npm:typescript@7.1.0-beta" },
+    }),
+  );
+  const badManifest = join(root, "generated-repository/settings/package.json");
+  writeFileSync(badManifest, "{not valid json");
+
+  let parseCaught: unknown;
+  try {
+    languageServerPinMatches(root);
+  } catch (error) {
+    parseCaught = error;
+  }
+  expect(parseCaught).toBeInstanceOf(CliError);
+  if (parseCaught instanceof CliError) {
+    expect(parseCaught.code).toBe("manifest_invalid_json");
+    expect(parseCaught.message).toContain(badManifest);
+    expect(parseCaught.repair).toContain(`restore ${badManifest}`);
+  }
+
+  rmSync(badManifest);
+  let readCaught: unknown;
+  try {
+    languageServerPinMatches(root);
+  } catch (error) {
+    readCaught = error;
+  }
+  expect(readCaught).toBeInstanceOf(CliError);
+  if (readCaught instanceof CliError) {
+    expect(readCaught.code).toBe("manifest_unreadable");
+    expect(readCaught.message).toContain(badManifest);
+    expect(readCaught.repair).toContain(`restore ${badManifest}`);
+  }
 });
 
 test("a route naming a command the repository lacks is refused", () => {

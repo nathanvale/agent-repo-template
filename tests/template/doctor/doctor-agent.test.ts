@@ -83,11 +83,11 @@ test.each(everySkill)(
 test("a home with no install record gives one finding for each skill", () => {
   const options = ready(folder("agent-home-"));
   const empty = folder("agent-empty-home-");
-  installLanguageServer(empty);
   turboSettings(empty, false);
   expect(
     warnings({ ...options, home: empty }).map(({ check }) => check),
   ).toEqual([
+    "language-server",
     "skill-turborepo",
     "skill-domain-modeling",
     "skill-taxonomy-design",
@@ -117,6 +117,9 @@ test("telemetry with no settings file and no environment switch is on", () => {
   ).toEqual(["telemetry"]);
 });
 
+const missingLanguageServerDetail =
+  "this agent session (CLAUDECODE) has no TypeScript language server configured. Repair: install a Claude Code plugin that configures tsc --lsp --stdio in .lsp.json or plugin.json (fallback: bun check --no-script).";
+
 test("an agent session without a TypeScript language server entry gives a finding with its Repair and fallback", () => {
   const home = folder("agent-home-");
   installSkills(home, everySkill);
@@ -133,8 +136,7 @@ test("an agent session without a TypeScript language server entry gives a findin
     {
       status: "WARN",
       check: "language-server",
-      detail:
-        "this agent session (CLAUDECODE) has no TypeScript language server configured. Repair: configure tsc --lsp --stdio in Claude Code settings or a plugin (fallback: bun check --no-script).",
+      detail: missingLanguageServerDetail,
     },
   ]);
 });
@@ -143,10 +145,14 @@ test("an agent session with a typescript server entry lacking a command gives a 
   const home = folder("agent-home-");
   installSkills(home, everySkill);
   turboSettings(home, false);
-  mkdirSync(join(home, ".claude"), { recursive: true });
+  const pluginPath = join(home, "plugin-cache", "turborepo");
   writeFileSync(
-    join(home, ".claude", "settings.json"),
-    JSON.stringify({ lspServers: { typescript: {} } }),
+    join(pluginPath, ".lsp.json"),
+    JSON.stringify({
+      typescript: {
+        extensionToLanguage: { ".ts": "typescript" },
+      },
+    }),
   );
   const found = warnings({
     home,
@@ -160,10 +166,152 @@ test("an agent session with a typescript server entry lacking a command gives a 
     {
       status: "WARN",
       check: "language-server",
-      detail:
-        "this agent session (CLAUDECODE) has no TypeScript language server configured. Repair: configure tsc --lsp --stdio in Claude Code settings or a plugin (fallback: bun check --no-script).",
+      detail: missingLanguageServerDetail,
     },
   ]);
+});
+
+test("an agent session with a typescript server entry lacking extensionToLanguage gives a finding with its Repair and fallback", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  const pluginPath = join(home, "plugin-cache", "turborepo");
+  writeFileSync(
+    join(pluginPath, ".lsp.json"),
+    JSON.stringify({
+      typescript: {
+        command: "tsc",
+        args: ["--lsp", "--stdio"],
+      },
+    }),
+  );
+  const found = warnings({
+    home,
+    environment: sessionFreeEnvironment({
+      CLAUDECODE: "1",
+      AGENT: "1",
+      NO_COLOR: "1",
+    }),
+  });
+  expect(found).toEqual([
+    {
+      status: "WARN",
+      check: "language-server",
+      detail: missingLanguageServerDetail,
+    },
+  ]);
+});
+
+test("top-level lspServers in Claude Code settings.json does not satisfy the language-server check", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  writeFileSync(
+    join(home, ".claude", "settings.json"),
+    JSON.stringify({
+      lspServers: {
+        typescript: {
+          command: "tsc",
+          args: ["--lsp", "--stdio"],
+          extensionToLanguage: { ".ts": "typescript" },
+        },
+      },
+    }),
+  );
+  const found = warnings({
+    home,
+    environment: sessionFreeEnvironment({
+      CLAUDECODE: "1",
+      AGENT: "1",
+      NO_COLOR: "1",
+    }),
+  });
+  expect(found).toEqual([
+    {
+      status: "WARN",
+      check: "language-server",
+      detail: missingLanguageServerDetail,
+    },
+  ]);
+});
+
+test("an installed plugin whose plugin.json lspServers points to a relative config file satisfies the language-server check", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  const pluginPath = join(home, "plugin-cache", "turborepo");
+  mkdirSync(join(pluginPath, ".claude-plugin"), { recursive: true });
+  mkdirSync(join(pluginPath, "config"), { recursive: true });
+  writeFileSync(
+    join(pluginPath, ".claude-plugin", "plugin.json"),
+    JSON.stringify({ lspServers: "./config/typescript.json" }),
+  );
+  writeFileSync(
+    join(pluginPath, "config", "typescript.json"),
+    JSON.stringify({
+      typescript: {
+        command: "tsc",
+        args: ["--lsp", "--stdio"],
+        extensionToLanguage: { ".ts": "typescript" },
+      },
+    }),
+  );
+  expect(
+    warnings({
+      home,
+      environment: sessionFreeEnvironment({
+        CLAUDECODE: "1",
+        AGENT: "1",
+        NO_COLOR: "1",
+      }),
+    }),
+  ).toEqual([]);
+});
+
+test("an installed plugin whose plugin.json lspServers is an array of config files satisfies the language-server check", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  const pluginPath = join(home, "plugin-cache", "turborepo");
+  mkdirSync(join(pluginPath, ".claude-plugin"), { recursive: true });
+  mkdirSync(join(pluginPath, "config"), { recursive: true });
+  writeFileSync(
+    join(pluginPath, ".claude-plugin", "plugin.json"),
+    JSON.stringify({
+      lspServers: ["./config/other.json", "./config/typescript.json"],
+    }),
+  );
+  writeFileSync(
+    join(pluginPath, "config", "other.json"),
+    JSON.stringify({
+      python: {
+        command: "pyright-langserver",
+        args: ["--stdio"],
+        extensionToLanguage: { ".py": "python" },
+      },
+    }),
+  );
+  writeFileSync(
+    join(pluginPath, "config", "typescript.json"),
+    JSON.stringify({
+      typescript: {
+        command: "tsc",
+        args: ["--lsp", "--stdio"],
+        extensionToLanguage: { ".ts": "typescript" },
+      },
+    }),
+  );
+  expect(
+    warnings({
+      home,
+      environment: sessionFreeEnvironment({
+        CLAUDECODE: "1",
+        AGENT: "1",
+        NO_COLOR: "1",
+      }),
+    }),
+  ).toEqual([]);
 });
 
 test("a session with no agent marker is not asked for a language server", () => {

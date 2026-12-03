@@ -1,0 +1,11 @@
+diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
+--- a/src/doctor-agent.ts
++++ b/src/doctor-agent.ts
+@@ -261,7 +261,6 @@ function handlesTypeScriptExtension(config: unknown): boolean {
+ function isTypeScriptLanguageServer(name: string, config: unknown): boolean {
+   const command = nonEmptyString(own(config, "command"));
+   if (command === undefined) return false;
+-  if (!hasValidExtensionToLanguage(config)) return false;
+   return (
+     name.toLowerCase().includes("typescript") ||
+     isTypeScriptCommand(command) ||

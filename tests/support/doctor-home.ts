@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const installKeys = {
@@ -33,11 +33,44 @@ export function sessionFreeEnvironment(
   return { ...environment, ...extra };
 }
 
+function readInstalledPlugins(home: string): Record<string, unknown> {
+  const file = join(home, ".claude", "plugins", "installed_plugins.json");
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    const plugins: unknown =
+      typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+        ? Object.getOwnPropertyDescriptor(parsed, "plugins")?.value
+        : undefined;
+    if (
+      typeof plugins === "object" &&
+      plugins !== null &&
+      !Array.isArray(plugins)
+    )
+      return Object.fromEntries(Object.entries(plugins));
+  } catch {
+    return {};
+  }
+  return {};
+}
+
+function writeInstalledPlugins(
+  home: string,
+  plugins: Record<string, unknown>,
+): void {
+  const record = join(home, ".claude", "plugins");
+  mkdirSync(record, { recursive: true });
+  writeFileSync(
+    join(record, "installed_plugins.json"),
+    JSON.stringify({ version: 2, plugins }),
+  );
+}
+
 export function installSkills(
   home: string,
   skills: readonly InstalledSkill[],
 ): void {
-  const plugins: Record<string, unknown> = {};
+  const plugins = readInstalledPlugins(home);
+  for (const key of Object.values(installKeys)) delete plugins[key];
   for (const skill of skills) {
     const installPath = join(home, "plugin-cache", skill);
     const folder =
@@ -48,30 +81,26 @@ export function installSkills(
     writeFileSync(join(folder, "SKILL.md"), `---\nname: ${skill}\n---\n`);
     plugins[installKeys[skill]] = [{ scope: "user", installPath }];
   }
-  const record = join(home, ".claude", "plugins");
-  mkdirSync(record, { recursive: true });
-  writeFileSync(
-    join(record, "installed_plugins.json"),
-    JSON.stringify({ version: 2, plugins }),
-  );
+  writeInstalledPlugins(home, plugins);
 }
 
 export function installLanguageServer(home: string): string {
-  const folder = join(home, ".claude");
-  mkdirSync(folder, { recursive: true });
-  const file = join(folder, "settings.json");
+  const installPath = join(home, "plugin-cache", "typescript-lsp");
+  mkdirSync(installPath, { recursive: true });
+  const file = join(installPath, ".lsp.json");
   writeFileSync(
     file,
     JSON.stringify({
-      lspServers: {
-        typescript: {
-          command: "tsc",
-          args: ["--lsp", "--stdio"],
-          extensionToLanguage: { ".ts": "typescript" },
-        },
+      typescript: {
+        command: "tsc",
+        args: ["--lsp", "--stdio"],
+        extensionToLanguage: { ".ts": "typescript" },
       },
     }),
   );
+  const plugins = readInstalledPlugins(home);
+  plugins["typescript-lsp@local"] = [{ scope: "user", installPath }];
+  writeInstalledPlugins(home, plugins);
   return file;
 }
 

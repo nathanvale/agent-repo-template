@@ -5,6 +5,7 @@ import {
   namingRoutesBlockName,
 } from "../scripts/check-standards-block.ts";
 import { endMarker, startBlockMarker } from "../scripts/marked-block.ts";
+import { CliError } from "./cli-error.ts";
 
 export const turborepoBlockName = "turborepo-agent-rules";
 
@@ -24,8 +25,34 @@ const templateOnlyRoutes: readonly string[] = [
   "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.",
 ];
 
+function readManifestJson(manifestPath: string): unknown {
+  let text: string;
+  try {
+    text = readFileSync(manifestPath, "utf8");
+  } catch (error) {
+    throw new CliError(
+      "manifest_unreadable",
+      `cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`,
+      `restore ${manifestPath} in the template repository`,
+      1,
+      false,
+    );
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new CliError(
+      "manifest_invalid_json",
+      `${manifestPath} is not valid JSON`,
+      `restore ${manifestPath} in the template repository`,
+      1,
+      false,
+    );
+  }
+}
+
 function nativeCompilerPin(manifestPath: string): string | undefined {
-  const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const parsed = readManifestJson(manifestPath);
   const devDependencies: unknown =
     typeof parsed === "object" && parsed !== null
       ? Reflect.get(parsed, "devDependencies")

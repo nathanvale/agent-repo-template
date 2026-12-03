@@ -5,7 +5,7 @@ diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repos
  ): Finished {
    const result = Bun.spawnSync(["git", ...args], {
      cwd: root,
--    env: { ...withoutRepositoryLocation(env), ...gitHardening },
+-    env: { ...withoutRepositoryLocation(env), ...gitHardening, ...extra },
 +    env: { ...env },
      stdout: "pipe",
      stderr: "pipe",

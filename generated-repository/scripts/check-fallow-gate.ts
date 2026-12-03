@@ -8,7 +8,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 const repositoryLocation: readonly string[] = [
   "GIT_DIR",
@@ -66,11 +66,12 @@ const gitHardening: Readonly<Record<string, string>> = {
 function git(
   root: string,
   args: readonly string[],
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Env = process.env,
+  extra: Readonly<Record<string, string>> = {},
 ): Finished {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
-    env: { ...withoutRepositoryLocation(env), ...gitHardening },
+    env: { ...withoutRepositoryLocation(env), ...gitHardening, ...extra },
     stdout: "pipe",
     stderr: "pipe",
     timeout: gitTimeoutMilliseconds,
@@ -157,8 +158,25 @@ function mergeParents(root: string): string[] {
   return readFileSync(file, "utf8").split("\n").filter(Boolean);
 }
 
-function stagedCommit(root: string): string {
-  const tree = git(root, ["write-tree"]);
+function stagedIndexOverride(
+  root: string,
+  env: Env,
+): Readonly<Record<string, string>> {
+  const indexFile = env.GIT_INDEX_FILE;
+  if (indexFile === undefined || indexFile === "") return {};
+  const gitDir = git(root, ["rev-parse", "--absolute-git-dir"], env);
+  if (gitDir.code !== 0 || gitDir.stdout === "") return {};
+  const resolvedIndex = resolve(root, indexFile);
+  if (!existsSync(resolvedIndex)) return {};
+  const realDir = realpathSync(gitDir.stdout);
+  const realIndex = realpathSync(resolvedIndex);
+  return realIndex.startsWith(`${realDir}${sep}`)
+    ? { GIT_INDEX_FILE: realIndex }
+    : {};
+}
+
+function stagedCommit(root: string, env: Env): string {
+  const tree = git(root, ["write-tree"], env, stagedIndexOverride(root, env));
   if (tree.code !== 0)
     throw failure(
       `git could not write the staged tree: ${tree.stderr}.`,
@@ -227,7 +245,7 @@ function gateStagedTree(
       return { stdout: result.stdout, stderr: result.stderr, code: 0 };
     return result;
   }
-  const commit = stagedCommit(root);
+  const commit = stagedCommit(root, env);
   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
   const tree = join(scratch, "tree");
   try {

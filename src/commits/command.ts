@@ -109,7 +109,7 @@ export function commitsCheckCommand() {
     identity,
     route: ["commits", "check"],
     summary:
-      "Check out each commit in base..head in its own worktree, run install, typecheck and lint there, and name every red commit with its failing step and a rerun line. SIGINT and SIGTERM stop the run with exit 130 and 143 and print no result.",
+      "Check out each commit in base..head in its own worktree, check its commit message, run install, typecheck and lint there, and name every red commit with its failing step and a rerun line. SIGINT and SIGTERM stop the run with exit 130 and 143 and print no result.",
     input: {
       arguments: [baseArgument, headArgument],
       options: [rootOption],
@@ -125,16 +125,16 @@ export function commitsCheckCommand() {
         commandIdentity: identity,
         causeCode: succeeded,
         trigger:
-          "Every commit in the range passed install, typecheck and lint.",
+          "Every commit in the range passed the commit message check, install, typecheck and lint.",
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable:
-          "Each commit's worktree ran bun install, bun run typecheck and bun run lint and exited 0.",
+          "Each commit's message carried no em or en dash outside backticks, and its worktree ran bun install, bun run typecheck and bun run lint and exited 0.",
       }),
       refusalStation(
         "DOMAIN_COMMITS_RED",
-        "At least one commit in the range failed install, typecheck or lint.",
-        "A commit's worktree ran a step that exited non-zero.",
+        "At least one commit in the range failed the commit message check, install, typecheck or lint.",
+        "A commit carried an em or en dash outside backticks or its worktree ran a step that exited non-zero.",
       ),
       refusalStation(
         "DOMAIN_COMMITS_NOT_READY",

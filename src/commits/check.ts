@@ -36,7 +36,7 @@ export type Step = (typeof steps)[number];
 export type Commit = { sha: string; short: string; subject: string };
 export type Result =
   | { status: "green" }
-  | { status: "red"; failed: Step; output: string };
+  | { status: "red"; failed: Step | "commit-message"; output: string };
 export type Checked = Commit & { result: Result };
 
 const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
@@ -133,7 +133,78 @@ function haltIfStopped({ active }: Run, commit: Commit): void {
     );
 }
 
+const dashPattern = /[\u2013\u2014]/;
+const dashRepair = "replace the dash with a full stop, comma, colon or `to`";
+
+function findClosingFence(text: string, from: number, fence: string): number {
+  let search = from;
+  while (search < text.length) {
+    const found = text.indexOf(fence, search);
+    if (found === -1) return -1;
+    if (text[found - 1] !== "`" && text[found + fence.length] !== "`")
+      return found;
+    search = found + 1;
+  }
+  return -1;
+}
+
+function stripBacktickSpans(text: string): string {
+  let stripped = "";
+  let index = 0;
+  while (index < text.length) {
+    if (text[index] !== "`") {
+      stripped += text[index];
+      index += 1;
+      continue;
+    }
+    let end = index;
+    while (text[end] === "`") end += 1;
+    const fence = text.slice(index, end);
+    const close = findClosingFence(text, end, fence);
+    if (close === -1) {
+      stripped += fence;
+      index = end;
+    } else {
+      index = close + fence.length;
+    }
+  }
+  return stripped;
+}
+
+function commitMessageDashFailure(
+  subject: string,
+  body: string,
+): string | undefined {
+  const places: string[] = [];
+  if (dashPattern.test(stripBacktickSpans(subject))) places.push("subject");
+  if (dashPattern.test(stripBacktickSpans(body))) places.push("body");
+  if (places.length === 0) return undefined;
+  return `Commit message contains an em dash or en dash outside backticks in its ${places.join(" and ")}.`;
+}
+
+function commitMessage(
+  run: Run,
+  sha: string,
+):
+  | { readonly ok: true; readonly subject: string; readonly body: string }
+  | { readonly ok: false } {
+  const shown = git(run, ["show", "--no-patch", "--format=%s%x00%b", sha]);
+  if (!shown.ok) return { ok: false };
+  const [subject = "", body = ""] = shown.stdout.split("\0");
+  return { ok: true, subject, body };
+}
+
 export async function check(run: Run, commit: Commit): Promise<Checked> {
+  const message = commitMessage(run, commit.sha);
+  haltIfStopped(run, commit);
+  if (message.ok) {
+    const failure = commitMessageDashFailure(message.subject, message.body);
+    if (failure !== undefined)
+      return {
+        ...commit,
+        result: { status: "red", failed: "commit-message", output: failure },
+      };
+  }
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "check-commits-")));
   let admin: string | undefined;
   try {
@@ -175,11 +246,16 @@ function report(run: Run, { sha, short, subject, result }: Checked): void {
     return;
   }
   print(run, `RED ${short} ${subject}`);
-  print(run, `Failed: ${shown(result.failed)}`);
-  print(
-    run,
-    `Repair: change ${short} itself so that ${shown(result.failed)} passes at that commit.`,
-  );
+  const failed =
+    result.failed === "commit-message"
+      ? "commit message"
+      : shown(result.failed);
+  const repair =
+    result.failed === "commit-message"
+      ? dashRepair
+      : `change ${short} itself so that ${failed} passes at that commit.`;
+  print(run, `Failed: ${failed}`);
+  print(run, `Repair: ${repair}`);
   print(
     run,
     `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha} --root ${shellQuoted(root)}`,

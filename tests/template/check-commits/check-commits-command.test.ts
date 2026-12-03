@@ -214,4 +214,81 @@ describe("commits check as a front-door command", () => {
     },
     processWatchdog(2),
   );
+
+  test(
+    "an em dash or en dash in a commit subject is refused with the dash repair",
+    async () => {
+      for (const [label, dash] of [
+        ["em dash", "\u2014"],
+        ["en dash", "\u2013"],
+      ] as const) {
+        const { root, base, commit } = repositoryAt();
+        const red = commit(`feat: add ${label} ${dash} check`, {
+          "a.txt": "a",
+        });
+        const checked = await checkCommits(root, [base.sha], {
+          CHECK_COMMITS_SINCE: base.sha,
+        });
+        const refusal = resultOf(checked.stdout);
+        expect(checked.exit).toBe(3);
+        expect(refusal.causeCode).toBe("DOMAIN_COMMITS_RED");
+        expect(refusal.message).toContain(`RED ${red.short} `);
+        expect(refusal.message).toContain("Failed: commit message");
+        expect(refusal.message).toContain(
+          "Repair: replace the dash with a full stop, comma, colon or `to`",
+        );
+      }
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "an em dash or en dash in a commit body is refused with the dash repair",
+    async () => {
+      for (const [label, dash] of [
+        ["em dash", "\u2014"],
+        ["en dash", "\u2013"],
+      ] as const) {
+        const { root, base, commit } = repositoryAt();
+        const red = commit(
+          `feat: clean subject for ${label}`,
+          { "a.txt": "a" },
+          `Body explains the rule ${dash} outside backticks.`,
+        );
+        const checked = await checkCommits(root, [base.sha], {
+          CHECK_COMMITS_SINCE: base.sha,
+        });
+        const refusal = resultOf(checked.stdout);
+        expect(checked.exit).toBe(3);
+        expect(refusal.causeCode).toBe("DOMAIN_COMMITS_RED");
+        expect(refusal.message).toContain(`RED ${red.short} `);
+        expect(refusal.message).toContain("Failed: commit message");
+        expect(refusal.message).toContain(
+          "Repair: replace the dash with a full stop, comma, colon or `to`",
+        );
+      }
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "an em dash or en dash inside backticks in subject or body passes",
+    async () => {
+      const { root, base, commit } = repositoryAt();
+      commit(
+        "feat: allow `\u2014` and `\u2013` in backticks",
+        { "a.txt": "a" },
+        "Inline `\u2014` and `\u2013` pass.\n\n```\nconst a = '\u2014';\nconst b = '\u2013';\n```",
+      );
+      const checked = await checkCommits(root, [base.sha], {
+        CHECK_COMMITS_SINCE: base.sha,
+      });
+      expect(checked.exit).toBe(0);
+      expect(resultOf(checked.stdout)).toMatchObject({
+        causeCode: "SUCCESS_UNCHANGED",
+        data: { base: base.sha },
+      });
+    },
+    processWatchdog(2),
+  );
 });

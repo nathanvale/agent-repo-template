@@ -324,4 +324,52 @@ describe("check", () => {
     },
     processWatchdog(1),
   );
+
+  test(
+    "an em dash or en dash outside backticks fails at commit-message before any worktree step runs",
+    async () => {
+      const ledger = join(folder("check-commits-process-ledger-"), "steps");
+      const { commit, run } = repositoryAt({
+        scripts: {
+          typecheck: ledgerScript(ledger, "typecheck", "true"),
+          lint: ledgerScript(ledger, "lint", "true"),
+        },
+      });
+      const cases = [
+        commit("feat: subject \u2014 dash", { "a.txt": "a" }),
+        commit("feat: subject \u2013 dash", { "b.txt": "b" }),
+        commit("feat: body em dash", { "c.txt": "c" }, "Body \u2014 dash"),
+        commit("feat: body en dash", { "d.txt": "d" }, "Body \u2013 dash"),
+        commit("feat: `code` \u2014 prose", { "e.txt": "e" }),
+        commit("feat: `unclosed \u2014 dash", { "f.txt": "f" }),
+      ];
+
+      for (const red of cases) {
+        const checked = await check(run, red);
+        expect(checked).toMatchObject({
+          ...red,
+          result: { status: "red", failed: "commit-message" },
+        });
+      }
+      expect(ledgered(ledger)).toEqual([]);
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "dashes inside single backticks, double backticks, fenced code blocks and plain ASCII hyphens pass",
+    async () => {
+      const { commit, run } = repositoryAt();
+      const green = commit(
+        "feat: allow `\u2014` and ``a ` \u2013 b`` and --flag",
+        { "a.txt": "a" },
+        "Plain - hyphen and -- double.\n\nInline `\u2014` and ``\u2013``.\n\n```ts\nconst x = '\u2014';\n```",
+      );
+
+      const checked = await check(run, green);
+
+      expect(checked).toEqual({ ...green, result: { status: "green" } });
+    },
+    processWatchdog(1),
+  );
 });

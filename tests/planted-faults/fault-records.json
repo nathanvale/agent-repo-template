@@ -4924,5 +4924,26 @@
     "testFile": "tests/template/bootstrap/recipe.test.ts",
     "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
     "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "commits-check-dash-subject",
+    "patch": "tests/planted-faults/patches/commits-check-dash-subject.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-dash-body",
+    "patch": "tests/planted-faults/patches/commits-check-dash-body.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit body is refused with the dash repair",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-dash-backticks",
+    "patch": "tests/planted-faults/patches/commits-check-dash-backticks.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash inside backticks in subject or body passes",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
   }
 ]

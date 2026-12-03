@@ -414,7 +414,8 @@ export function moveStateRows() {
       commandIdentity: pinMoveIdentity,
       causeCode: "DOMAIN_PIN_MOVE_HELD",
       trigger: "Another pin move process is changing this target now.",
-      repairAction: "Wait for that pin move to finish, then try again.",
+      repairAction:
+        "Run bun run pending to see the other pin move, wait for it to finish, then try again.",
       guidance: { handoff: inspectPinState },
       independentObservable: `${pinMoveIdentity}:held`,
     }),
@@ -424,7 +425,7 @@ export function moveStateRows() {
       causeCode: "DOMAIN_PIN_MOVE_UNRESOLVED",
       trigger: "An earlier pin move on this target never finished.",
       repairAction:
-        "Check git status, any pin-move/<commit> branches, and bun run pin:verify by hand. This repository stays blocked for pin move until a qualified close exists.",
+        "Run bun run pending to see the unfinished pin move, then check git status, any pin-move/<commit> branches, and bun run pin:verify by hand. This repository stays blocked for pin move until a qualified close exists.",
       guidance: { handoff: inspectUnresolvedPinState },
       independentObservable: `${pinMoveIdentity}:unresolved`,
     }),
@@ -434,7 +435,7 @@ export function moveStateRows() {
       causeCode: "DOMAIN_PIN_STATE_UNAVAILABLE",
       trigger: "The front door state folder cannot accept this change.",
       repairAction:
-        "Check permissions on the XDG_STATE_HOME state folder, then run bun run pin:move again.",
+        "Check permissions on the state folder (TEMPLATE_STATE_HOME, or the XDG_STATE_HOME folder; bun run pending lists what it holds), then run bun run pin:move again.",
       guidance: { handoff: inspectPinState },
       independentObservable: `${pinMoveIdentity}:state-unavailable`,
     }),
@@ -475,7 +476,7 @@ export function moveStateRows() {
       causeCode: "DOMAIN_PIN_MOVE_FAILED_UNKNOWN",
       trigger: "The pin move could not confirm whether its writes completed.",
       repairAction:
-        "Inspect git status and run bun run pin:verify before retrying.",
+        "Run bun run pending to see the unconfirmed change, inspect git status and run bun run pin:verify before retrying.",
       guidance: { handoff: inspectPinState },
       independentObservable: `${pinMoveIdentity}:failed-unknown`,
     }),

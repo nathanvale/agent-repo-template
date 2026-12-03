@@ -586,6 +586,7 @@ describe("cli front door pin routes", () => {
         expect(second.stderr).toBe("");
         const secondEnv = JSON.parse(second.stdout) as PinEnvelope;
         expect(secondEnv.result.causeCode).toBe("DOMAIN_PIN_MOVE_HELD");
+        expect(secondEnv.result.repairAction).toContain("bun run pending");
         const starts = readFileSync(ledger, "utf8")
           .split("\n")
           .filter((line) => line === "trial-started");

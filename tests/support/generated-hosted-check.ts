@@ -324,6 +324,24 @@ function pinStepProblems(
   return problems;
 }
 
+function jobGuardProblems(check: PlainObject, where: string): string[] {
+  const problems: string[] = [];
+  if (scalar(own(check, "if")) !== NIGHTLY_OPT_IN_CONDITION)
+    problems.push(
+      `${where} job check must keep scheduled nightly runs off unless opted in. Repair: set if: ${NIGHTLY_OPT_IN_CONDITION} on jobs.check.`,
+    );
+  const timeoutMinutes = own(check, "timeout-minutes");
+  if (
+    typeof timeoutMinutes !== "number" ||
+    !Number.isInteger(timeoutMinutes) ||
+    timeoutMinutes <= 0
+  )
+    problems.push(
+      `${where} job check has no positive timeout-minutes bound. Repair: set timeout-minutes to a positive integer on jobs.check.`,
+    );
+  return problems;
+}
+
 function jobProblems(
   document: PlainObject,
   pins: TemplatePins,
@@ -339,20 +357,7 @@ function jobProblems(
     return [
       `${where} job check is not a mapping. Repair: define jobs.check with runs-on and steps.`,
     ];
-  const problems: string[] = [];
-  if (scalar(own(check, "if")) !== NIGHTLY_OPT_IN_CONDITION)
-    problems.push(
-      `${where} job check must keep scheduled nightly runs off unless opted in. Repair: set if: ${NIGHTLY_OPT_IN_CONDITION} on jobs.check.`,
-    );
-  const timeoutMinutes = own(check, "timeout-minutes");
-  if (
-    typeof timeoutMinutes !== "number" ||
-    !Number.isInteger(timeoutMinutes) ||
-    timeoutMinutes <= 0
-  )
-    problems.push(
-      `${where} job check has no positive timeout-minutes bound. Repair: set timeout-minutes to a positive integer on jobs.check.`,
-    );
+  const problems = jobGuardProblems(check, where);
   if (scalar(own(check, "runs-on")) !== "ubuntu-latest")
     problems.push(
       `${where} job check runs on ${String(own(check, "runs-on"))}, not ubuntu-latest. Repair: set runs-on: ubuntu-latest.`,

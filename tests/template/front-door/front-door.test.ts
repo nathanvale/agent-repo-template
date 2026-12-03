@@ -3,6 +3,7 @@ import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
+import { toolEnv } from "../../support/tool-env.ts";
 import { frontDoorCommands } from "../../../src/front-door-commands.ts";
 
 const cli = join(ROOT, "src", "cli.ts");
@@ -111,9 +112,12 @@ const verifier = join(
   "verify.ts",
 );
 
-function verify(args: readonly string[]) {
+function verify(args: readonly string[], stateHome?: string) {
   const ran = Bun.spawnSync([process.execPath, verifier, ...args], {
     cwd: ROOT,
+    env: toolEnv(
+      stateHome === undefined ? {} : { TEMPLATE_STATE_HOME: stateHome },
+    ),
     stdout: "pipe",
     stderr: "pipe",
     timeout: 240_000,
@@ -134,6 +138,7 @@ test(
     try {
       const runFolder = join(folder, "run");
       expect(verify(["launch", runFolder, "src/cli.ts"]).exitCode).toBe(0);
+      const stateHome = join(runFolder, "scratch", "state");
       expect(scenarios).toEqual([
         "bootstrap.json",
         "changesets-gate.json",
@@ -141,14 +146,19 @@ test(
         "commits-check.json",
         "fault-replay-run.json",
         "kernel-trial.json",
+        "pending.json",
         "pin-report.json",
         "planted-fault-add.json",
         "setup.json",
+        "stop-hook.json",
         "tasks-run.json",
         "test-area.json",
       ]);
       for (const scenario of scenarios) {
-        const driven = verify(["drive", runFolder, join("verify", scenario)]);
+        const driven = verify(
+          ["drive", runFolder, join("verify", scenario)],
+          stateHome,
+        );
         expect([scenario, driven.exitCode]).toEqual([scenario, 0]);
         expect(driven.output).toMatch(/^\d+ steps met\./);
       }
@@ -158,3 +168,11 @@ test(
   },
   verifyTimeout,
 );
+
+const stateCommands = [["pending"], ["stop-hook"]] as const;
+
+test.each(stateCommands)("%s prints help that names its route", (route) => {
+  const help = run([route, "--help"]);
+  expect(help.exitCode).toBe(0);
+  expect(help.stdout).toContain(route);
+});

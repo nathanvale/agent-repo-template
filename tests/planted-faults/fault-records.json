@@ -2660,7 +2660,7 @@
     "id": "ebc1803-recorded-lists-rise",
     "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-rise.patch",
     "testFile": "tests/template/names-check/recorded-lists.test.ts",
-    "title": "^eslint-suppressions.json refuses a planted addition or rise",
+    "title": "^recorded-hits/eslint-suppressions.json refuses a planted addition or rise",
     "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
   },
   {
@@ -5815,5 +5815,54 @@
     "testFile": "tests/template/flaky-tests/report.test.ts",
     "title": "accepts <properties> and <property> blocks inside testsuites, testsuite and testcase",
     "source": "PR 302 CI failure: accept Bun JUnit <properties> and <property> elements inside testsuites, testsuite and testcase"
+  },
+  {
+    "id": "f267-agent-lint-format-url",
+    "patch": "tests/planted-faults/patches/f267-agent-lint-format-url.patch",
+    "testFile": "tests/template/lint/rule-docs.test.ts",
+    "title": "^agentLintFormat prints one line per finding with its docs url and nothing on a pass$",
+    "source": "ticket 267: ESLint agent formatter prints docs url on each finding"
+  },
+  {
+    "id": "f267-rule-docs-url",
+    "patch": "tests/planted-faults/patches/f267-rule-docs-url.patch",
+    "testFile": "tests/template/lint/rule-docs.test.ts",
+    "title": "^every custom ESLint rule has meta\\.docs\\.url pointing to its page with Why, Bad and Good sections$",
+    "source": "ticket 267: every custom ESLint rule carries meta.docs.url pointing to its docs page"
+  },
+  {
+    "id": "f267-bun-readers",
+    "patch": "tests/planted-faults/patches/f267-bun-readers.patch",
+    "testFile": "tests/template/lint/rule-docs.test.ts",
+    "title": "^lint refuses external YAML, TOML and JSONC readers and allows Bun's built-in readers$",
+    "source": "ticket 267: ESLint refuses external YAML, TOML and JSONC reader packages"
+  },
+  {
+    "id": "f267-doctor-slow-lint",
+    "patch": "tests/planted-faults/patches/f267-doctor-slow-lint.patch",
+    "testFile": "tests/template/doctor/doctor-lint-timing.test.ts",
+    "title": "^doctor omits the slow-lint route by default and prints it when asked$",
+    "source": "ticket 267: Doctor prints the slow-lint timing route when asked"
+  },
+  {
+    "id": "f267-routes-safe-autofix",
+    "patch": "tests/planted-faults/patches/f267-routes-safe-autofix.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^check-routes block carries the safe ESLint autofix line in both variants$",
+    "source": "ticket 267: check-routes block names safe ESLint autofix route"
+  },
+  {
+    "id": "f267-pre-commit-partial-staged",
+    "patch": "tests/planted-faults/patches/f267-pre-commit-partial-staged.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^pre-commit hook checks staged copies without rewriting partly staged files, skips binary files, and refuses missing tools$",
+    "source": "ticket 267: pre-commit checks staged copy and refuses partly staged unformatted files without rewriting"
+  },
+  {
+    "id": "f267-rumdl-dashes",
+    "patch": "tests/planted-faults/patches/f267-rumdl-dashes.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^rumdl reports one line per Markdown finding, fixes em/en dashes to hyphens, leaves bare code fences, and formats for GitHub Actions$",
+    "source": "ticket 267: rumdl MD088 normalizes em/en dashes to hyphens"
   }
 ]

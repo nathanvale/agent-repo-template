@@ -36,7 +36,11 @@ const emptyAfter = Object.fromEntries(
 describe("a Template upgrade moves each repository's own recorded hits into recorded-hits", () => {
   test("the old and new paths pair up, and each current path names its old one", () => {
     expect(entries.map(([current]) => current).toSorted()).toEqual(
-      [...RECORDED_HITS_FILES, "recorded-hits/file-size.json"].toSorted(),
+      [
+        ...RECORDED_HITS_FILES,
+        "recorded-hits/eslint-suppressions.json",
+        "recorded-hits/file-size.json",
+      ].toSorted(),
     );
     for (const file of RECORDED_HITS_FILES)
       expect(recordedHitsPaths(file)).toEqual([

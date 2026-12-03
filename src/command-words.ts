@@ -42,3 +42,12 @@ export const homeOption = {
     pattern: null,
   },
 } as const;
+
+export const lintTimingOption = {
+  name: "--slow-lint",
+  aliases: [],
+  summary: "Print the slow-lint timing route for ESLint.",
+  required: false,
+  repeatable: false,
+  value: null,
+} as const;

@@ -112,7 +112,7 @@ export const plants = new Map<string, Plant>([
     },
   ],
   [
-    "eslint-suppressions.json",
+    "recorded-hits/eslint-suppressions.json",
     {
       landed: { "tests/a.test.ts": suppression(2) },
       grown: [

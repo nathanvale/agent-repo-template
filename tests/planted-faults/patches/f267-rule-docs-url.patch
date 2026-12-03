@@ -1,0 +1,12 @@
+diff --git a/config/rule-docs.mjs b/config/rule-docs.mjs
+--- a/config/rule-docs.mjs
++++ b/config/rule-docs.mjs
+@@ -12,7 +12,7 @@ export function withRuleDocs(rules) {
+         ...rule,
+         meta: {
+           ...rule.meta,
+-          docs: { ...rule.meta?.docs, url: ruleDocsUrl(name) },
++          docs: { ...rule.meta?.docs },
+         },
+       },
+     ]),

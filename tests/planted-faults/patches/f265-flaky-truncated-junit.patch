@@ -1,7 +1,7 @@
 diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
 --- a/src/flaky-tests/report.ts
 +++ b/src/flaky-tests/report.ts
-@@ -157,12 +157,6 @@
+@@ -226,12 +226,6 @@
  
  export function junitTestRuns(xml: string): TestCaseRun[] {
    const trimmed = xml.trim();
@@ -11,14 +11,15 @@ diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
 -    trimmed.lastIndexOf("<") > trimmed.lastIndexOf(">")
 -  )
 -    throw new Error("JUnit report is truncated mid-tag.");
+   const body = trimmed.replace(xmlHeaderPattern, "");
    const reader: ReportReader = {
      sawRoot: false,
-     rootsOpen: 0,
-@@ -174,7 +168,6 @@
-     tagPattern,
-   ))
+@@ -248,8 +242,5 @@
+     cursor = match.index + match[0].length;
      applyTag(reader, closing, name, raw, selfClosing);
+   }
+-  if (body.slice(cursor).trim() !== "")
+-    throw new Error("JUnit report contains trailing or unrecognized content.");
 -  assertReportComplete(reader);
    return reader.runs;
  }
- 

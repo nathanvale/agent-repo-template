@@ -303,6 +303,15 @@ describe("tests flaky reports tests whose reruns disagree", () => {
     });
     expect(messageOf(ran.body)).toContain("is a symlink");
     expect(readFileSync(victim, "utf8")).toBe('{ "tests": [] }\n');
+
+    rmSync(join(fixture.root, flakyFile));
+    symlinkSync(join(outside, "missing.json"), join(fixture.root, flakyFile));
+    const dangling = runCli(fixture, ["tests", "flaky"]);
+    expect(dangling).toMatchObject({
+      exitCode: 3,
+      body: { result: { causeCode: "DOMAIN_FLAKY_TESTS_FILE_UNREADABLE" } },
+    });
+    expect(messageOf(dangling.body)).toContain("is a symlink");
   });
 
   test("refuses while another record holds the flaky-tests file or state home is unusable", async () => {
@@ -376,6 +385,52 @@ describe("tests flaky reports tests whose reruns disagree", () => {
     expect(detected.kind).toBe("run-failed");
     if (detected.kind === "run-failed")
       expect(detected.detail).toContain("invalid or truncated JUnit report");
+  });
+
+  test("refuses a rerun whose output was truncated or whose termination was not confirmed", async () => {
+    const fixture = repositoryFixture({ "stable.test.ts": stableTest() });
+    const parseable =
+      '<?xml version="1.0"?><testsuites><testsuite name="a.test.ts"><testcase name="a" file="a.test.ts" /></testsuite></testsuites>';
+    const stubPrograms = (
+      overrides: Partial<{
+        readonly outputTruncated: boolean;
+        readonly terminationConfirmed: boolean;
+      }>,
+    ): Pick<ProgramsCapability, "inspect"> => ({
+      inspect: async ({ args }) => {
+        const outfile = args.find((arg) =>
+          arg.startsWith("--reporter-outfile="),
+        );
+        if (outfile !== undefined)
+          writeFileSync(outfile.slice("--reporter-outfile=".length), parseable);
+        return await Promise.resolve({
+          exitCode: 0,
+          signal: null,
+          stdout: "",
+          stderr: "",
+          outputTruncated: overrides.outputTruncated ?? false,
+          terminationConfirmed: overrides.terminationConfirmed ?? true,
+        });
+      },
+    });
+
+    const truncated = await detectFlakyTests(
+      stubPrograms({ outputTruncated: true }),
+      (value) => value as ParsedPath,
+      { "--root": fixture.root, "--all": true },
+    );
+    expect(truncated.kind).toBe("run-failed");
+    if (truncated.kind === "run-failed")
+      expect(truncated.detail).toContain("output was truncated");
+
+    const unconfirmed = await detectFlakyTests(
+      stubPrograms({ terminationConfirmed: false }),
+      (value) => value as ParsedPath,
+      { "--root": fixture.root, "--all": true },
+    );
+    expect(unconfirmed.kind).toBe("run-failed");
+    if (unconfirmed.kind === "run-failed")
+      expect(unconfirmed.detail).toContain("termination was not confirmed");
   });
 
   test("nightly workflow runs tests flaky read-only and never gates", () => {

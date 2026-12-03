@@ -132,6 +132,46 @@ describe("junitTestRuns reads Bun's JUnit report", () => {
       '<testsuites><testsuite name="a.test.ts"><testcase name="a"></testsuite></testsuites>',
       "unclosed <testcase> element",
     ],
+    [
+      "trailing unrecognized tag",
+      "<testsuites></testsuites><partial>",
+      "unexpected <partial> tag",
+    ],
+    [
+      "trailing non-tag markup",
+      "<testsuites></testsuites><123>",
+      "trailing or unrecognized content",
+    ],
+    [
+      "stray text outside tags",
+      "<testsuites>garbage</testsuites>",
+      "unexpected content outside tags",
+    ],
+    [
+      "multiple testsuites roots",
+      "<testsuites></testsuites><testsuites></testsuites>",
+      "more than one <testsuites> root element",
+    ],
+    [
+      "nested testsuites root",
+      "<testsuites><testsuites></testsuites></testsuites>",
+      "more than one <testsuites> root element",
+    ],
+    [
+      "testsuite outside testsuites",
+      '<testsuite name="a.test.ts"></testsuite><testsuites></testsuites>',
+      "places <testsuite> outside <testsuites>",
+    ],
+    [
+      "testcase outside testsuite",
+      '<testsuites><testcase name="a" /></testsuites>',
+      "places <testcase> outside <testsuite>",
+    ],
+    [
+      "unclosed failure inside testcase",
+      '<testsuites><testsuite name="a.test.ts"><testcase name="a"><failure>oops</testcase></testsuite></testsuites>',
+      "unclosed <failure> element",
+    ],
   ])(
     "refuses %s instead of returning no flaky tests",
     (_label, xml, message) => {
@@ -154,7 +194,9 @@ describe("readFlakyTests validates recorded-hits/flaky-tests.json", () => {
     const file = join(root, flakyTestsFile);
 
     writeFileSync(file, "{not json");
-    expect(() => readFlakyTests(root)).toThrow("Repair:");
+    expect(() => readFlakyTests(root)).toThrow(
+      "Repair: restore recorded-hits/flaky-tests.json from git, or remove it so the next bun src/cli.ts tests flaky record --all writes it again.",
+    );
 
     writeFileSync(file, JSON.stringify({ wrong: [] }));
     expect(() => readFlakyTests(root)).toThrow('has no "tests" list. Repair:');
@@ -162,12 +204,26 @@ describe("readFlakyTests validates recorded-hits/flaky-tests.json", () => {
     writeFileSync(file, JSON.stringify({ tests: [{ package: "a" }] }));
     expect(() => readFlakyTests(root)).toThrow("Repair:");
 
+    for (const blank of [
+      { package: " ", file: "a.test.ts", name: "x", reason: "why" },
+      { package: "a", file: "", name: "x", reason: "why" },
+      { package: "a", file: "a.test.ts", name: "\t", reason: "why" },
+      { package: "a", file: "a.test.ts", name: "x", reason: "  " },
+    ]) {
+      writeFileSync(file, JSON.stringify({ tests: [blank] }));
+      expect(() => readFlakyTests(root)).toThrow("non-empty string");
+    }
+
     const outside = testFolder("flaky-read-outside-");
     folders.push(outside);
     const target = join(outside, "target.json");
     writeFileSync(target, '{ "tests": [] }\n');
     rmSync(file);
     symlinkSync(target, file);
+    expect(() => readFlakyTests(root)).toThrow("is a symlink");
+
+    rmSync(file);
+    symlinkSync(join(outside, "missing.json"), file);
     expect(() => readFlakyTests(root)).toThrow("is a symlink");
   });
 });

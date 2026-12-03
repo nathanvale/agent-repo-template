@@ -107,6 +107,24 @@ function rootPackageIn(
   };
 }
 
+function runFailure(
+  tested: TestedPackage,
+  report: string,
+  result: Awaited<ReturnType<ProgramsCapability["inspect"]>>,
+): string | null {
+  if (programDetails(result)?.timedOut === true)
+    return `${tested.name}: bun test timed out after ${String(rerunMilliseconds)} ms`;
+  if (result.outputTruncated)
+    return `${tested.name}: bun test printed more than ${String(outputLimitBytes)} bytes, so its output was truncated`;
+  if (!result.terminationConfirmed)
+    return `${tested.name}: bun test termination was not confirmed`;
+  if (!existsSync(report)) {
+    const stderr = result.stderr.trim();
+    return `${tested.name}: bun test exited ${String(result.exitCode)} without a JUnit report${stderr === "" ? "" : `: ${stderr.slice(-2_000)}`}`;
+  }
+  return null;
+}
+
 function readObservedReport(
   tested: TestedPackage,
   report: string,
@@ -114,16 +132,8 @@ function readObservedReport(
 ):
   | { readonly kind: "ran"; readonly rerun: PackageRerun }
   | { readonly kind: "failed"; readonly detail: string } {
-  if (programDetails(result)?.timedOut === true)
-    return {
-      kind: "failed",
-      detail: `${tested.name}: bun test timed out after ${String(rerunMilliseconds)} ms`,
-    };
-  if (!existsSync(report))
-    return {
-      kind: "failed",
-      detail: `${tested.name}: bun test exited ${String(result.exitCode)} without a JUnit report${result.stderr.trim() === "" ? "" : `: ${result.stderr.trim().slice(-2_000)}`}`,
-    };
+  const failure = runFailure(tested, report, result);
+  if (failure !== null) return { kind: "failed", detail: failure };
   try {
     const observed = observedTests(
       tested.name,

@@ -1,0 +1,11 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -204,7 +204,6 @@
+   else if (name === "testcase") readTestCase(reader, tag);
+   else if (outcomeTags.has(name) || outputTags.has(name))
+     readDetail(reader, name, tag);
+-  else throw new Error(`JUnit report contains unexpected <${name}> tag.`);
+ }
+ 
+ function assertReportComplete(reader: ReportReader): void {

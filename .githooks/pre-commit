@@ -55,7 +55,7 @@ trap 'rm -rf "$scratch"' EXIT
 check_staged_blobs() {
   unformatted=$(staged | BIOME="$bin/biome" SCRATCH="$scratch" xargs -0 sh -c '
     for file do
-      case "$(git diff --cached --numstat -- "$file")" in
+      case "$(GIT_LITERAL_PATHSPECS=1 git diff --cached --numstat -- "$file")" in
         "-	-	"*) continue ;;
       esac
       git show ":$file" > "$SCRATCH/staged"
@@ -70,18 +70,18 @@ check_staged_blobs() {
 }
 
 if [ -n "$(staged | tr -d '\0')" ]; then
-  if ! staged | xargs -0 git diff --quiet --; then
+  if ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
     check_staged_blobs
   else
     "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
-    staged | xargs -0 git add --
+    staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git add --
   fi
 fi
 
 eslint_args="--config eslint.config.mjs --max-warnings 0 --no-warn-ignored --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs"
 staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" xargs -0 sh -c '
   for file do
-    if git diff --quiet -- "$file"; then
+    if GIT_LITERAL_PATHSPECS=1 git diff --quiet -- "$file"; then
       printf "%s\0" "$file" >> "$SCRATCH/whole"
     else
       printf "%s\0" "$file" >> "$SCRATCH/partial"

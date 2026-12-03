@@ -33,7 +33,8 @@
     "src/repository-settings/github-seam.ts",
     "src/repository-settings/settings-apply.ts",
     "src/repository-settings/settings-definition.ts",
-    "src/repository-settings/settings-drift.ts"
+    "src/repository-settings/settings-drift.ts",
+    "src/repository-settings/settings-read.ts"
   ],
   "consumedExports": ["src/*.ts"],
   "importers": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]

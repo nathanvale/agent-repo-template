@@ -222,27 +222,84 @@ export async function trialStep(
   }
 }
 
-function kernelTrialInstallArgs(): string[] {
-  const generatedLockfile = join(
+const exactVersion = /^(?:npm:(.+)@)?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u;
+
+function stringRecord(value: unknown): Readonly<Record<string, string>> {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return {};
+  const out: Record<string, string> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string") out[key] = item;
+  }
+  return out;
+}
+
+function exactChildDependencies(
+  entry: unknown,
+): readonly (readonly [string, string])[] {
+  if (!Array.isArray(entry)) return [];
+  const meta: unknown = entry[2];
+  if (typeof meta !== "object" || meta === null) return [];
+  const deps = stringRecord(Reflect.get(meta, "dependencies"));
+  const optional = stringRecord(Reflect.get(meta, "optionalDependencies"));
+  return [...Object.entries(deps), ...Object.entries(optional)];
+}
+
+export function kernelTrialInstallArgs(): string[] {
+  const manifestPath = join(
+    import.meta.dir,
+    "../generated-repository/settings/package.json",
+  );
+  const lockfilePath = join(
     import.meta.dir,
     "../generated-repository/bun.lock",
   );
-  const lockfilePath = existsSync(generatedLockfile)
-    ? generatedLockfile
-    : join(import.meta.dir, "../bun.lock");
-  if (!existsSync(lockfilePath)) return ["install"];
+  if (!existsSync(manifestPath) || !existsSync(lockfilePath))
+    return ["install"];
   try {
-    const parsed: unknown = Bun.JSONC.parse(readFileSync(lockfilePath, "utf8"));
-    const packages: unknown =
-      typeof parsed === "object" && parsed !== null
-        ? Reflect.get(parsed, "packages")
-        : undefined;
-    if (typeof packages !== "object" || packages === null) return ["install"];
-    const names = Object.keys(packages).filter(
-      (name) => name !== "" && name !== "agent-cli-kernel",
+    const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+    const lockfile: unknown = Bun.JSONC.parse(
+      readFileSync(lockfilePath, "utf8"),
     );
-    if (names.length === 0) return ["install"];
-    return ["install", `--minimum-release-age-excludes=${names.join(",")}`];
+    const packages: unknown =
+      typeof lockfile === "object" && lockfile !== null
+        ? Reflect.get(lockfile, "packages")
+        : undefined;
+    if (
+      typeof manifest !== "object" ||
+      manifest === null ||
+      typeof packages !== "object" ||
+      packages === null
+    )
+      return ["install"];
+    const direct = stringRecord(Reflect.get(manifest, "devDependencies"));
+    const visited = new Set<string>();
+    const exempt = new Set<string>();
+    const queue: string[] = [];
+    const enqueueExact = (name: string, spec: string) => {
+      if (name === "" || name === "agent-cli-kernel") return;
+      const matched = exactVersion.exec(spec);
+      if (matched === null || !Object.hasOwn(packages, name)) return;
+      exempt.add(matched[1] ?? name);
+      if (!visited.has(name)) {
+        visited.add(name);
+        queue.push(name);
+      }
+    };
+    for (const [name, spec] of Object.entries(direct)) enqueueExact(name, spec);
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current === undefined) continue;
+      for (const [child, spec] of exactChildDependencies(
+        Reflect.get(packages, current),
+      ))
+        enqueueExact(child, spec);
+    }
+    if (exempt.size === 0) return ["install"];
+    return [
+      "install",
+      `--minimum-release-age-excludes=${[...exempt].sort().join(",")}`,
+    ];
   } catch {
     return ["install"];
   }

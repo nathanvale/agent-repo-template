@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { kernelTrialInstallArgs } from "../../scripts/kernel-trial.ts";
 import { pinCauseCode } from "../../src/causes.ts";
 import { readKernelPin } from "../../src/kernel-pin.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
@@ -81,7 +82,7 @@ async function installStartingKernel(
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<void> {
   const installed = await spawnBounded(
-    [process.execPath, "install", "--minimum-release-age=0"],
+    [process.execPath, ...kernelTrialInstallArgs()],
     {
       cwd: repository,
       env,

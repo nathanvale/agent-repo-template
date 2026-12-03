@@ -54,6 +54,10 @@ type Job = {
 type Workflow = {
   readonly name: string;
   readonly on: Record<string, unknown>;
+  readonly concurrency?: {
+    readonly group?: string;
+    readonly "cancel-in-progress"?: boolean;
+  };
   readonly permissions?: Record<string, string>;
   readonly jobs: Record<string, Job>;
 };
@@ -113,6 +117,44 @@ describe("the hosted check", () => {
       undefined,
     ]);
     expect(jobOf("ci.yml", "test").strategy?.matrix.shard).toEqual([1, 2, 3]);
+  });
+
+  test("ci.yml cancels stale pull request runs without cancelling pushes to the default branch", () => {
+    expect(workflowOf("ci.yml").concurrency).toEqual({
+      group: "${{ github.workflow }}-${{ github.head_ref || github.run_id }}",
+      "cancel-in-progress": true,
+    });
+  });
+
+  test("every job in every hosted workflow sets a positive timeout-minutes bound", () => {
+    const missing = readdirSync(workflows)
+      .toSorted()
+      .flatMap((workflow) =>
+        Object.entries(workflowOf(workflow).jobs).flatMap(([name, job]) => {
+          const bound = job["timeout-minutes"];
+          return typeof bound === "number" &&
+            Number.isInteger(bound) &&
+            bound > 0
+            ? []
+            : [`${workflow} ${name}`];
+        }),
+      );
+    expect(missing).toEqual([]);
+  });
+
+  test("the template's own nightly workflows still run without an opt-in variable", () => {
+    const macos = workflowOf("macos-nightly.yml");
+    const faultReplay = workflowOf("fault-replay-nightly.yml");
+    const hosted = workflowOf("ci.yml");
+    expect(Object.hasOwn(macos.on, "schedule")).toBe(true);
+    expect(jobOf("macos-nightly.yml", "check").if).toBeUndefined();
+    expect(Object.hasOwn(faultReplay.on, "schedule")).toBe(true);
+    expect(jobOf("fault-replay-nightly.yml", "fault-replay-nightly").if).toBe(
+      "github.ref == 'refs/heads/main'",
+    );
+    expect(Object.hasOwn(hosted.on, "schedule")).toBe(true);
+    expect(jobOf("ci.yml", "check").if).toBeUndefined();
+    expect(jobOf("ci.yml", "test").if).toBeUndefined();
   });
 
   test.each([

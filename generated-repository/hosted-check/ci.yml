@@ -14,8 +14,13 @@ permissions:
 env:
   TURBO_TELEMETRY_DISABLED: "1"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

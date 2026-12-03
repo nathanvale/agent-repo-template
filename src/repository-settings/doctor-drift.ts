@@ -24,7 +24,7 @@ export type SettingsDriftOptions = {
   readonly slug?: RepositoryTarget | undefined;
 };
 
-const applyRepair = "Repair: run bun run repo-settings --apply.";
+const applyRepair = "Repair: run bun run repo-settings apply.";
 
 function originGitHubSlug(root: string): RepositoryTarget | undefined {
   const result = Bun.spawnSync(

@@ -84,23 +84,29 @@ function readVisibleString(
   return { ok: true, value };
 }
 
-function readSecurityAnalysisStatus(
+function readVisibleFeatureState(
   repo: unknown,
   field: "secret_scanning" | "secret_scanning_push_protection",
-): FeatureState {
+):
+  | { readonly ok: true; readonly value: FeatureState }
+  | { readonly ok: false; readonly field: string } {
   const analysis = ownField(repo, "security_and_analysis");
   const entry = ownField(analysis, field);
   const status = ownField(entry, "status");
-  return status === "enabled" ? "enabled" : "disabled";
+  if (status !== "enabled" && status !== "disabled")
+    return { ok: false, field: `security_and_analysis.${field}.status` };
+  return { ok: true, value: status };
 }
 
 function buildRepositoryFields(
-  repo: unknown,
   booleans: ReadonlyMap<string, boolean>,
   strings: ReadonlyMap<string, string>,
+  features: ReadonlyMap<string, FeatureState>,
 ): RepositoryFields {
   const flag = (key: string) => booleans.get(key) === true;
   const text = (key: string) => strings.get(key) ?? "";
+  const feature = (key: string): FeatureState =>
+    features.get(key) === "enabled" ? "enabled" : "disabled";
   return {
     allow_merge_commit: flag("allow_merge_commit"),
     allow_squash_merge: flag("allow_squash_merge"),
@@ -112,13 +118,15 @@ function buildRepositoryFields(
     merge_commit_message: text("merge_commit_message"),
     has_wiki: flag("has_wiki"),
     has_projects: flag("has_projects"),
-    secret_scanning: readSecurityAnalysisStatus(repo, "secret_scanning"),
-    secret_scanning_push_protection: readSecurityAnalysisStatus(
-      repo,
-      "secret_scanning_push_protection",
-    ),
+    secret_scanning: feature("secret_scanning"),
+    secret_scanning_push_protection: feature("secret_scanning_push_protection"),
   };
 }
+
+const securityFeatureKeys = [
+  "secret_scanning",
+  "secret_scanning_push_protection",
+] as const;
 
 export function readRepositoryFields(
   repo: unknown,
@@ -138,8 +146,17 @@ export function readRepositoryFields(
     if (!read.ok) unreadable.push(read.field);
     else strings.set(key, read.value);
   }
+  const features = new Map<string, FeatureState>();
+  for (const key of securityFeatureKeys) {
+    const read = readVisibleFeatureState(repo, key);
+    if (!read.ok) unreadable.push(read.field);
+    else features.set(key, read.value);
+  }
   if (unreadable.length > 0) return { ok: false, unreadableFields: unreadable };
-  return { ok: true, fields: buildRepositoryFields(repo, booleans, strings) };
+  return {
+    ok: true,
+    fields: buildRepositoryFields(booleans, strings, features),
+  };
 }
 
 function normalisePullRequestParameters(
@@ -393,7 +410,7 @@ export function compareSettings(
   for (const context of checkContexts) {
     if (!knownChecks.has(context)) {
       warnings.push(
-        `Required status check ${JSON.stringify(context)} has not been seen in recent check runs on ${live.defaultBranch}; GitHub cannot require a check until it runs.`,
+        `Required status check ${JSON.stringify(context)} has not been seen in recent check runs on ${live.defaultBranch} or recent pull requests; GitHub cannot require a check until it runs.`,
       );
     }
   }

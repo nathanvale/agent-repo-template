@@ -68,6 +68,7 @@ export const REPOSITORY_SETTINGS_FILES: readonly string[] = [
   "settings-apply.ts",
   "settings-definition.ts",
   "settings-drift.ts",
+  "settings-read.ts",
 ];
 
 export const KERNEL_RECIPE: Recipe = {

@@ -2,12 +2,12 @@ diff --git a/generated-repository/settings/.fallowrc.json b/generated-repository
 index 1fbbc251..1f70142c 100644
 --- a/generated-repository/settings/.fallowrc.json
 +++ b/generated-repository/settings/.fallowrc.json
-@@ -30,7 +30,8 @@
-     "scripts/repository-settings/github-seam.ts",
+@@ -31,7 +31,8 @@
      "scripts/repository-settings/settings-apply.ts",
      "scripts/repository-settings/settings-definition.ts",
--    "scripts/repository-settings/settings-drift.ts"
-+    "scripts/repository-settings/settings-drift.ts",
+     "scripts/repository-settings/settings-drift.ts",
+-    "scripts/repository-settings/settings-read.ts"
++    "scripts/repository-settings/settings-read.ts",
 +    "scripts/**"
    ],
    "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],

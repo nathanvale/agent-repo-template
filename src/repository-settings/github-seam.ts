@@ -165,6 +165,12 @@ export type FixtureState = {
   fork_pr_contributor_approval?: { approval_policy: string };
   artifact_and_log_retention?: { days: number };
   check_runs?: { check_runs: { name: string }[] };
+  pulls?: { head: { sha: string } }[];
+  commit_check_runs?: Record<string, { check_runs: { name: string }[] }>;
+  endpoint_errors?: Record<
+    string,
+    { status: number; message?: string | undefined }
+  >;
   rule_suites?: Record<string, unknown>[];
   rule_suite_details?: Record<string, Record<string, unknown>>;
   rule_suites_status?: number;
@@ -409,6 +415,47 @@ function handleRulesetItem(
   return { status: 200, body: structuredClone(updated) };
 }
 
+function matchEndpointError(
+  state: FixtureState,
+  clean: string,
+): SeamResult | undefined {
+  if (state.endpoint_errors === undefined) return undefined;
+  for (const [pattern, failure] of Object.entries(state.endpoint_errors)) {
+    if (clean === pattern || clean.endsWith(pattern)) {
+      return fixtureError(
+        failure.status,
+        failure.message ?? `HTTP ${String(failure.status)}`,
+      );
+    }
+  }
+  return undefined;
+}
+
+function handleCheckRunsEndpoint(
+  state: FixtureState,
+  clean: string,
+): SeamResult {
+  const ref = /\/commits\/([^/]+)\/check-runs$/.exec(clean)?.[1];
+  if (
+    ref !== undefined &&
+    state.commit_check_runs !== undefined &&
+    Object.hasOwn(state.commit_check_runs, ref)
+  ) {
+    return {
+      status: 200,
+      body: structuredClone(state.commit_check_runs[ref]),
+    };
+  }
+  const defaultBranch = readText(state.repository["default_branch"], "main");
+  if (ref === defaultBranch || state.commit_check_runs === undefined) {
+    return {
+      status: 200,
+      body: structuredClone(state.check_runs ?? { check_runs: [] }),
+    };
+  }
+  return { status: 200, body: { check_runs: [] } };
+}
+
 function dispatchFixtureRequest(
   state: FixtureState,
   method: SeamAction,
@@ -417,6 +464,8 @@ function dispatchFixtureRequest(
   allocateId: () => number,
   onMutate?: () => void,
 ): SeamResult | undefined {
+  const forcedError = matchEndpointError(state, clean);
+  if (forcedError !== undefined) return forcedError;
   const routes: readonly (readonly [boolean, () => SeamResult | undefined])[] =
     [
       [
@@ -448,11 +497,15 @@ function dispatchFixtureRequest(
         () => handleActionsEndpoint(state, clean, method, bodyObj, onMutate),
       ],
       [
-        /\/commits\/[^/]+\/check-runs$/.test(clean) && method === "GET",
+        clean.endsWith("/pulls") && method === "GET",
         () => ({
           status: 200,
-          body: structuredClone(state.check_runs ?? { check_runs: [] }),
+          body: structuredClone(state.pulls ?? []),
         }),
+      ],
+      [
+        /\/commits\/[^/]+\/check-runs$/.test(clean) && method === "GET",
+        () => handleCheckRunsEndpoint(state, clean),
       ],
       [
         clean.includes("/rulesets/rule-suites"),

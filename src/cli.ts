@@ -35,6 +35,7 @@ async function loadKernel() {
     causes,
     pinCommands,
     front,
+    repoSettingsApply,
   ] = await Promise.all([
     import("agent-cli-kernel"),
     import("agent-cli-kernel/addons/diagnostics"),
@@ -43,6 +44,7 @@ async function loadKernel() {
     import("./causes.ts"),
     import("./pin-commands.ts"),
     import("./front-door-commands.ts"),
+    import("./repository-settings/apply-command.ts"),
   ]);
   return {
     kernel,
@@ -52,6 +54,7 @@ async function loadKernel() {
     causes,
     pinCommands,
     front,
+    repoSettingsApply,
   };
 }
 
@@ -78,6 +81,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       pinVerifyCommand,
       pinVerifyIdentity,
     },
+    repoSettingsApply: { repoSettingsApplyCommand },
   } = loaded;
 
   const state = stateAddon({
@@ -173,6 +177,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       pinVerifyCommand(root),
       pinPlanCommand(root),
       pinMoveCommand(root, state),
+      repoSettingsApplyCommand(state),
       ...frontDoorCommands,
     ] as const,
     causes: cliCauses,

@@ -11,7 +11,6 @@ import {
   type SettingsSeam,
 } from "./github-seam.ts";
 import {
-  applyRepositorySettings,
   readRuleSuites,
   planRepositorySettings,
   type SettingsRefusal,
@@ -22,14 +21,14 @@ import { formatDriftLine, type SettingsDrift } from "./settings-drift.ts";
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.repo-settings";
 
-const refusalCause = {
+export const inspectRefusalCause = {
   "not-authenticated": "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
   "not-admin": "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
   "plan-limit": "DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT",
   "duplicate-ruleset": "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
   "unreadable-field": "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
   "merge-method-conflict": "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
-  "readback-mismatch": "DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH",
+  "readback-mismatch": "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
   "rule-suites-forbidden": "DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN",
   "invalid-definition": "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
   "api-failed": "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
@@ -45,16 +44,6 @@ const planOption = {
   value: null,
 } as const;
 
-const applyOption = {
-  name: "--apply",
-  aliases: [],
-  summary:
-    "Apply the planned GitHub settings changes, then read back and verify.",
-  required: false,
-  repeatable: false,
-  value: null,
-} as const;
-
 const explainOption = {
   name: "--explain",
   aliases: [],
@@ -65,7 +54,7 @@ const explainOption = {
   value: null,
 } as const;
 
-const repoOption = {
+export const repoOption = {
   name: "--repo",
   aliases: [],
   summary:
@@ -81,7 +70,7 @@ const repoOption = {
   },
 } as const;
 
-const fixturesOption = {
+export const fixturesOption = {
   name: "--fixtures",
   aliases: [],
   summary:
@@ -97,24 +86,15 @@ const fixturesOption = {
   },
 } as const;
 
-function refusalStation(
-  causeCode:
-    | (typeof refusalCause)[SettingsRefusalKind]
-    | "DOMAIN_REPOSITORY_SETTINGS_DRIFT"
-    | "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
-  trigger: string,
-  repair: string,
-  observable: string,
-) {
-  return station(cliCauses, {
+function refusalFields(trigger: string, repair: string, observable: string) {
+  return {
     ...readOnlyDefaults,
     commandIdentity: identity,
-    causeCode,
     trigger,
     guidance: { next: { kind: "instruction", text: repair } },
     repairAction: `Repair: ${repair}`,
     independentObservable: observable,
-  });
+  } as const;
 }
 
 function serialiseDifferences(differences: readonly SettingsDrift[]) {
@@ -126,8 +106,27 @@ function serialiseDifferences(differences: readonly SettingsDrift[]) {
   }));
 }
 
-function formatRefusalMessage(refusal: SettingsRefusal): string {
+export function formatRefusalMessage(refusal: SettingsRefusal): string {
   return `${refusal.message} Repair: ${refusal.repair}`;
+}
+
+export function resolveCommandInput(
+  input: {
+    readonly "--root"?: string | undefined;
+    readonly "--repo"?: string | undefined;
+    readonly "--fixtures"?: string | undefined;
+  },
+  seamOverride?: SettingsSeam,
+) {
+  const root = resolve(input["--root"] ?? checkoutRoot);
+  const slug = resolveRepositoryTarget(root, input["--repo"]);
+  if (slug === undefined) return undefined;
+  const seam =
+    seamOverride ??
+    (input["--fixtures"] !== undefined
+      ? fileFixtureSeam(resolve(input["--fixtures"]))
+      : commandSeam(root));
+  return { root, slug, seam };
 }
 
 function buildExplainOutcome(
@@ -136,7 +135,7 @@ function buildExplainOutcome(
 ) {
   if (!explained.ok) {
     return {
-      causeCode: refusalCause[explained.kind],
+      causeCode: inspectRefusalCause[explained.kind],
       message: formatRefusalMessage(explained),
       data: null,
     };
@@ -152,7 +151,7 @@ function buildExplainOutcome(
       ? `No failed rule suites found on ${slug.repositoryOwner}/${slug.name}.`
       : `Failed rule suites on ${slug.repositoryOwner}/${slug.name}: ${summaryLines.join("; ")}`;
   return {
-    causeCode: "SUCCESS_UNCHANGED" as const,
+    causeCode: succeeded,
     message,
     data: {
       repo: `${slug.repositoryOwner}/${slug.name}`,
@@ -164,7 +163,7 @@ function buildExplainOutcome(
         evaluations: suite.evaluations.map((item) => ({ ...item })),
       })),
     },
-  };
+  } as const;
 }
 
 function buildPlanOutcome(
@@ -173,7 +172,7 @@ function buildPlanOutcome(
 ) {
   if (!planned.ok) {
     return {
-      causeCode: refusalCause[planned.kind],
+      causeCode: inspectRefusalCause[planned.kind],
       message: formatRefusalMessage(planned),
       data: null,
     };
@@ -194,53 +193,16 @@ function buildPlanOutcome(
   };
   if (plan.differences.length === 0) {
     return {
-      causeCode: "SUCCESS_UNCHANGED" as const,
+      causeCode: succeeded,
       message: `No settings differences on ${slug.repositoryOwner}/${slug.name}.${warningsNote}${checklistNote}`,
       data,
-    };
+    } as const;
   }
   const diffLines = plan.differences.map(formatDriftLine).join("; ");
   return {
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT" as const,
-    message: `Found ${String(plan.differences.length)} setting difference(s) on ${slug.repositoryOwner}/${slug.name}: ${diffLines}.${warningsNote}${checklistNote} Repair: run bun run repo-settings --apply with the owner's approval.`,
+    message: `Found ${String(plan.differences.length)} setting difference(s) on ${slug.repositoryOwner}/${slug.name}: ${diffLines}.${warningsNote}${checklistNote} Repair: run bun run repo-settings apply with the owner's approval.`,
     data,
-  };
-}
-
-function buildApplyOutcome(
-  slug: { readonly repositoryOwner: string; readonly name: string },
-  applied: Awaited<ReturnType<typeof applyRepositorySettings>>,
-) {
-  if (!applied.ok) {
-    const causeCode = refusalCause[applied.kind];
-    if (causeCode === "DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH") {
-      return {
-        causeCode,
-        message: formatRefusalMessage(applied),
-        data: {
-          repo: `${slug.repositoryOwner}/${slug.name}`,
-          remaining: serialiseDifferences(applied.remaining ?? []),
-        },
-      };
-    }
-    return {
-      causeCode,
-      message: formatRefusalMessage(applied),
-      data: null,
-    };
-  }
-  const message =
-    applied.applied === 0
-      ? `No settings differences on ${slug.repositoryOwner}/${slug.name}; nothing changed.`
-      : `Applied ${String(applied.applied)} setting change(s) to ${slug.repositoryOwner}/${slug.name} and verified read-back with 0 remaining differences.`;
-  return {
-    causeCode: "SUCCESS_UNCHANGED" as const,
-    message,
-    data: {
-      repo: `${slug.repositoryOwner}/${slug.name}`,
-      applied: applied.applied,
-      warnings: [...applied.plan.warnings],
-    },
   };
 }
 
@@ -249,20 +211,17 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
     identity,
     route: ["repo-settings"],
     summary:
-      "Plan, apply, or explain a repository's GitHub settings and default-branch ruleset from repository-settings.json.",
+      "Plan or explain a repository's GitHub settings and default-branch ruleset from repository-settings.json.",
     input: {
       arguments: [],
       options: [
         planOption,
-        applyOption,
         explainOption,
         rootOption,
         repoOption,
         fixturesOption,
       ],
-      constraints: [
-        { kind: "exclusive", members: ["--plan", "--apply", "--explain"] },
-      ],
+      constraints: [{ kind: "exclusive", members: ["--plan", "--explain"] }],
       deadlineSupported: false,
       additionalArguments: false,
       additionalOptions: false,
@@ -273,89 +232,103 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
         ...readOnlyDefaults,
         commandIdentity: identity,
         causeCode: succeeded,
-        trigger:
-          "Settings match the definition, apply completed with clean read-back, or explain succeeded.",
+        trigger: "Settings match the definition or explain succeeded.",
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable: `${identity}:ok`,
       }),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
-        "One or more live GitHub settings differ from repository-settings.json.",
-        "run bun run repo-settings --apply with the owner's approval.",
-        `${identity}:drift`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
-        "gh is not signed in or credentials were refused.",
-        "run gh auth login, then rerun bun run repo-settings.",
-        `${identity}:not-authenticated`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
-        "The signed-in account lacks admin permission on the repository.",
-        "sign in as an account with admin on the repository, then rerun bun run repo-settings --apply.",
-        `${identity}:not-admin`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT",
-        "The repository is a private repository on a GitHub plan without rulesets.",
-        "upgrade to GitHub Pro, Team or Enterprise, or make the repository public.",
-        `${identity}:plan-limit`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
-        "More than one repository ruleset shares the configured ruleset name.",
-        "remove or rename the duplicate rulesets, then rerun bun run repo-settings.",
-        `${identity}:duplicate-ruleset`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
-        "The token cannot read one or more required repository settings fields.",
-        "sign in with admin or Contents read permission, then rerun bun run repo-settings.",
-        `${identity}:unreadable-field`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
-        "Repository merge methods disagree with the ruleset's allowed merge methods.",
-        "align merge methods in repository-settings.json, then rerun bun run repo-settings.",
-        `${identity}:merge-conflict`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH",
-        "Settings read-back after apply still showed differences.",
-        "inspect the repository settings on GitHub and rerun bun run repo-settings --plan.",
-        `${identity}:readback-mismatch`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN",
-        "Reading rule suites returned HTTP 403.",
-        "ask a repository admin to inspect rule suites or grant read access.",
-        `${identity}:rule-suites-forbidden`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
-        "repository-settings.json or .github/workflows/ci.yml is missing or invalid.",
-        "restore repository-settings.json and .github/workflows/ci.yml, then rerun bun run repo-settings.",
-        `${identity}:invalid-definition`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
-        "No GitHub owner/name could be resolved from --repo, origin, or repository.json.",
-        "pass --repo owner/name or configure a GitHub origin remote.",
-        `${identity}:repository-unknown`,
-      ),
-      refusalStation(
-        "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
-        "A GitHub API request returned an unexpected error.",
-        "resolve the GitHub API error and rerun bun run repo-settings.",
-        `${identity}:api-failed`,
-      ),
+      station(cliCauses, {
+        ...refusalFields(
+          "One or more live GitHub settings differ from repository-settings.json.",
+          "run bun run repo-settings apply with the owner's approval.",
+          `${identity}:drift`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "gh is not signed in or credentials were refused.",
+          "run gh auth login, then rerun bun run repo-settings.",
+          `${identity}:not-authenticated`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "The signed-in account lacks admin permission on the repository.",
+          "sign in as an account with admin on the repository, then rerun bun run repo-settings apply.",
+          `${identity}:not-admin`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "The repository is a private repository on a GitHub plan without rulesets.",
+          "upgrade to GitHub Pro, Team or Enterprise, or make the repository public.",
+          `${identity}:plan-limit`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "More than one repository ruleset shares the configured ruleset name.",
+          "remove or rename the duplicate rulesets, then rerun bun run repo-settings.",
+          `${identity}:duplicate-ruleset`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "The token cannot read one or more required repository settings fields.",
+          "sign in with admin or Contents read permission, then rerun bun run repo-settings.",
+          `${identity}:unreadable-field`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "Repository merge methods disagree with the ruleset's allowed merge methods.",
+          "align merge methods in repository-settings.json, then rerun bun run repo-settings.",
+          `${identity}:merge-conflict`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "Reading rule suites returned HTTP 403.",
+          "ask a repository admin to inspect rule suites or grant read access.",
+          `${identity}:rule-suites-forbidden`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "repository-settings.json or .github/workflows/ci.yml is missing or invalid.",
+          "restore repository-settings.json and .github/workflows/ci.yml, then rerun bun run repo-settings.",
+          `${identity}:invalid-definition`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "No GitHub owner/name could be resolved from --repo, origin, or repository.json.",
+          "pass --repo owner/name or configure a GitHub origin remote.",
+          `${identity}:repository-unknown`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
+      }),
+      station(cliCauses, {
+        ...refusalFields(
+          "A GitHub API request returned an unexpected error.",
+          "resolve the GitHub API error and rerun bun run repo-settings.",
+          `${identity}:api-failed`,
+        ),
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
+      }),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
-      const slug = resolveRepositoryTarget(root, input["--repo"]);
-      if (slug === undefined) {
+      const target = resolveCommandInput(input, seamOverride);
+      if (target === undefined) {
         return context.result(
           {
             commandIdentity: identity,
@@ -370,38 +343,22 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
         );
       }
 
-      const seam =
-        seamOverride ??
-        (input["--fixtures"] !== undefined
-          ? fileFixtureSeam(resolve(input["--fixtures"]))
-          : commandSeam(root));
+      const { root, slug, seam } = target;
 
-      const mode =
-        input["--apply"] === true
-          ? "apply"
-          : input["--explain"] === true
-            ? "explain"
-            : "plan";
-
-      if (mode === "explain") {
+      if (input["--explain"] === true) {
         const outcome = buildExplainOutcome(
           slug,
           await readRuleSuites(seam, slug),
         );
+        if (outcome.causeCode === succeeded) {
+          return context.result(
+            { commandIdentity: identity, causeCode: succeeded },
+            { message: outcome.message, data: outcome.data, effects: noChange },
+          );
+        }
         return context.result(
           { commandIdentity: identity, causeCode: outcome.causeCode },
-          { message: outcome.message, data: outcome.data, effects: noChange },
-        );
-      }
-
-      if (mode === "apply") {
-        const outcome = buildApplyOutcome(
-          slug,
-          await applyRepositorySettings(root, seam, slug),
-        );
-        return context.result(
-          { commandIdentity: identity, causeCode: outcome.causeCode },
-          { message: outcome.message, data: outcome.data, effects: noChange },
+          { message: outcome.message, data: null, effects: noChange },
         );
       }
 
@@ -409,9 +366,24 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
         slug,
         await planRepositorySettings(root, seam, slug),
       );
+      if (outcome.causeCode === succeeded) {
+        return context.result(
+          { commandIdentity: identity, causeCode: succeeded },
+          { message: outcome.message, data: outcome.data, effects: noChange },
+        );
+      }
+      if (outcome.causeCode === "DOMAIN_REPOSITORY_SETTINGS_DRIFT") {
+        return context.result(
+          {
+            commandIdentity: identity,
+            causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
+          },
+          { message: outcome.message, data: outcome.data, effects: noChange },
+        );
+      }
       return context.result(
         { commandIdentity: identity, causeCode: outcome.causeCode },
-        { message: outcome.message, data: outcome.data, effects: noChange },
+        { message: outcome.message, data: null, effects: noChange },
       );
     },
   });

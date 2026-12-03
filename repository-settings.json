@@ -14,6 +14,7 @@
     "secret_scanning_push_protection": "enabled"
   },
   "security": {
+    "vulnerability_alerts": true,
     "automated_security_fixes": true,
     "private_vulnerability_reporting": true
   },

@@ -167,6 +167,11 @@ export async function applySettingsPlan(
       },
     ],
     [
+      changedFields.has("security.vulnerability_alerts"),
+      definition.security.vulnerability_alerts ? "PUT" : "DELETE",
+      `${base}/vulnerability-alerts`,
+    ],
+    [
       changedFields.has("security.automated_security_fixes"),
       definition.security.automated_security_fixes ? "PUT" : "DELETE",
       `${base}/automated-security-fixes`,

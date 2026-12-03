@@ -460,7 +460,8 @@ test("apply handoff binds target repo and root, reports unresolved cases via pen
     },
   });
 
-  const blockedDifferentCase = await run([
+  ignored.ignore_writes = false;
+  const resumedDifferentCase = await run([
     "repo-settings",
     "apply",
     "--root",
@@ -468,20 +469,25 @@ test("apply handoff binds target repo and root, reports unresolved cases via pen
     "--repo",
     "owner/sandbox",
   ]);
-  expect(blockedDifferentCase).toMatchObject({
-    exitCode: 3,
+  expect(resumedDifferentCase).toMatchObject({
+    exitCode: 0,
     envelope: {
       result: {
-        causeCode: "DOMAIN_REPOSITORY_SETTINGS_APPLY_UNRESOLVED",
+        causeCode: "SUCCESS_COMPLETED",
+        transactionState: "completed",
       },
     },
   });
-  const blockedMessage =
-    blockedDifferentCase.kind === "envelope"
-      ? blockedDifferentCase.envelope.message
-      : "";
-  expect(blockedMessage).toContain("bun run pending");
-  expect(blockedMessage).not.toContain("pin:verify");
+
+  const pendingAfterResume = await run(["pending"]);
+  expect(pendingAfterResume).toMatchObject({
+    exitCode: 0,
+    envelope: {
+      result: {
+        data: { unfinished: [] },
+      },
+    },
+  });
 });
 
 test("review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures", async () => {

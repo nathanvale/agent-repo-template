@@ -22,6 +22,7 @@ export type RepositoryFields = {
 };
 
 export type AdvisoryFields = {
+  readonly vulnerability_alerts: boolean;
   readonly automated_security_fixes: boolean;
   readonly private_vulnerability_reporting: boolean;
 };
@@ -224,12 +225,8 @@ function requireArray(value: unknown, label: string): readonly unknown[] {
 function parseSettingsDefinition(raw: unknown): SettingsDefinition {
   const root = recordObject(raw, SETTINGS_DEFINITION_FILE);
   const rulesetObj = recordObject(root["ruleset"], "ruleset");
-  const conditions = recordObject(
-    rulesetObj["conditions"],
-    "ruleset.conditions",
-  );
   const refName = recordObject(
-    conditions["ref_name"],
+    recordObject(rulesetObj["conditions"], "ruleset.conditions")["ref_name"],
     "ruleset.conditions.ref_name",
   );
   const prObj = recordObject(
@@ -241,16 +238,18 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
     key: string,
     label = key,
   ) => sectionReader(recordObject(parent[key], label), label);
-  const repo = readSection(root, "repository");
-  const security = readSection(root, "security");
-  const actions = readSection(root, "actions");
-  const ruleset = sectionReader(rulesetObj, "ruleset");
-  const pr = sectionReader(prObj, "ruleset.pull_request");
-  const copilot = readSection(
-    rulesetObj,
-    "copilot_code_review",
-    "ruleset.copilot_code_review",
-  );
+  const [repo, security, actions, ruleset, pr, copilot] = [
+    readSection(root, "repository"),
+    readSection(root, "security"),
+    readSection(root, "actions"),
+    sectionReader(rulesetObj, "ruleset"),
+    sectionReader(prObj, "ruleset.pull_request"),
+    readSection(
+      rulesetObj,
+      "copilot_code_review",
+      "ruleset.copilot_code_review",
+    ),
+  ];
 
   return {
     repository: {
@@ -270,6 +269,7 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
       ),
     },
     security: {
+      vulnerability_alerts: security.bool("vulnerability_alerts"),
       automated_security_fixes: security.bool("automated_security_fixes"),
       private_vulnerability_reporting: security.bool(
         "private_vulnerability_reporting",
@@ -582,14 +582,15 @@ export function readWorkflowChecks(root: string): readonly string[] {
 export function mergeConflictError(
   definition: SettingsDefinition,
 ): string | undefined {
-  const repoMethods: string[] = [];
-  if (definition.repository.allow_merge_commit) repoMethods.push("merge");
-  if (definition.repository.allow_squash_merge) repoMethods.push("squash");
-  if (definition.repository.allow_rebase_merge) repoMethods.push("rebase");
-  const rulesetMethods = [
-    ...definition.ruleset.pull_request.allowed_merge_methods,
+  const { repository: r, ruleset } = definition;
+  const sortedRepo = [
+    ...(r.allow_merge_commit ? ["merge"] : []),
+    ...(r.allow_squash_merge ? ["squash"] : []),
+    ...(r.allow_rebase_merge ? ["rebase"] : []),
   ].sort(compareText);
-  const sortedRepo = [...repoMethods].sort(compareText);
+  const rulesetMethods = [...ruleset.pull_request.allowed_merge_methods].sort(
+    compareText,
+  );
   if (
     sortedRepo.length === rulesetMethods.length &&
     sortedRepo.every((method, index) => method === rulesetMethods[index])
@@ -621,12 +622,8 @@ export function targetRulesetRecord(
     {
       type: "pull_request",
       parameters: {
+        ...pr,
         allowed_merge_methods: [...pr.allowed_merge_methods].sort(compareText),
-        dismiss_stale_reviews_on_push: pr.dismiss_stale_reviews_on_push,
-        require_code_owner_review: pr.require_code_owner_review,
-        require_last_push_approval: pr.require_last_push_approval,
-        required_approving_review_count: pr.required_approving_review_count,
-        required_review_thread_resolution: pr.required_review_thread_resolution,
         required_reviewers: [...pr.required_reviewers],
       },
     },

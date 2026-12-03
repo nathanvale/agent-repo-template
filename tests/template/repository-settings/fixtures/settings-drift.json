@@ -25,6 +25,7 @@
       "pull": true
     }
   },
+  "vulnerability_alerts": { "enabled": false },
   "automated_security_fixes": { "enabled": false },
   "private_vulnerability_reporting": { "enabled": false },
   "workflow_permissions": {

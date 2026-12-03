@@ -35,3 +35,9 @@ idempotent.
 **Manual checklist**:
 The list of web-only GitHub settings (such as the Copilot coding agent firewall
 and MCP servers) that `--plan` prints because no REST endpoint manages them.
+
+**Vulnerability alerts**:
+The GitHub repository security setting (`GET /repos/{owner}/{repo}/vulnerability-alerts`)
+that reports vulnerable dependencies and must be enabled before automated
+security fixes can be turned on; secret scanning and push protection are
+separate repository fields.

@@ -5169,5 +5169,19 @@
     "testFile": "tests/template/repository-settings/settings-apply.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: refuse missing or invalid --fixtures file"
+  },
+  {
+    "id": "repo-settings-vulnerability-alerts-order",
+    "patch": "tests/planted-faults/patches/repo-settings-vulnerability-alerts-order.patch",
+    "testFile": "tests/template/repository-settings/settings-vulnerability-alerts.test.ts",
+    "title": "vulnerability alerts off is reported by plan and doctor, enabled before automated security fixes, and read back",
+    "source": "PR 293 live trial fix: enable vulnerability alerts before automated security fixes"
+  },
+  {
+    "id": "repo-settings-apply-retry-supersede",
+    "patch": "tests/planted-faults/patches/repo-settings-apply-retry-supersede.patch",
+    "testFile": "tests/template/repository-settings/settings-vulnerability-alerts.test.ts",
+    "title": "mid-apply write failure reads back remaining differences and a second apply resumes and finishes the rest",
+    "source": "PR 293 live trial fix: allow retry apply to supersede an earlier failed apply case"
   }
 ]

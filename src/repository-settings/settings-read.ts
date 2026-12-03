@@ -424,19 +424,15 @@ async function readSecondarySettings(
   base: string,
   defaultBranch: string,
 ): Promise<SecondarySettingsOutcome> {
-  const [autoFixes, pvr, workflowPerms, forkApproval, retention] =
+  const get = (path: string) => seam.request("GET", `${base}${path}`);
+  const [vulnAlerts, autoFixes, pvr, workflowPerms, forkApproval, retention] =
     await Promise.all([
-      seam.request("GET", `${base}/automated-security-fixes`),
-      seam.request("GET", `${base}/private-vulnerability-reporting`),
-      seam.request("GET", `${base}/actions/permissions/workflow`),
-      seam.request(
-        "GET",
-        `${base}/actions/permissions/fork-pr-contributor-approval`,
-      ),
-      seam.request(
-        "GET",
-        `${base}/actions/permissions/artifact-and-log-retention`,
-      ),
+      get("/vulnerability-alerts"),
+      get("/automated-security-fixes"),
+      get("/private-vulnerability-reporting"),
+      get("/actions/permissions/workflow"),
+      get("/actions/permissions/fork-pr-contributor-approval"),
+      get("/actions/permissions/artifact-and-log-retention"),
     ]);
 
   const unreadable: string[] = [];
@@ -454,71 +450,67 @@ async function readSecondarySettings(
     unreadable.push(fieldName);
     return fallback;
   };
-  const automatedSecurityFixes = read(
-    autoFixes,
-    "enabled",
-    "security.automated_security_fixes",
-    false,
-    isBoolean,
-  );
-  const privateVulnerabilityReporting = read(
-    pvr,
-    "enabled",
-    "security.private_vulnerability_reporting",
-    false,
-    isBoolean,
-  );
-  const defaultWorkflowPermissions = read(
-    workflowPerms,
-    "default_workflow_permissions",
-    "actions.default_workflow_permissions",
-    "read",
-    isWorkflowPermission,
-  );
-  const canApprovePullRequestReviews = read(
-    workflowPerms,
-    "can_approve_pull_request_reviews",
-    "actions.can_approve_pull_request_reviews",
-    false,
-    isBoolean,
-  );
-  const forkPrContributorApproval = read(
-    forkApproval,
-    "approval_policy",
-    "actions.fork_pr_contributor_approval",
-    "",
-    isNonEmptyString,
-  );
-  const artifactAndLogRetentionDays = read(
-    retention,
-    "days",
-    "actions.artifact_and_log_retention_days",
-    0,
-    isNonNegativeInteger,
-  );
+  const vulnerabilityAlerts =
+    vulnAlerts.status === 204 || vulnAlerts.status === 200
+      ? true
+      : vulnAlerts.status === 404
+        ? false
+        : (unreadable.push("security.vulnerability_alerts"), false);
+  const security: LiveRepositoryState["security"] = {
+    vulnerability_alerts: vulnerabilityAlerts,
+    automated_security_fixes: read(
+      autoFixes,
+      "enabled",
+      "security.automated_security_fixes",
+      false,
+      isBoolean,
+    ),
+    private_vulnerability_reporting: read(
+      pvr,
+      "enabled",
+      "security.private_vulnerability_reporting",
+      false,
+      isBoolean,
+    ),
+  };
+  const actions: LiveRepositoryState["actions"] = {
+    default_workflow_permissions: read(
+      workflowPerms,
+      "default_workflow_permissions",
+      "actions.default_workflow_permissions",
+      "read",
+      isWorkflowPermission,
+    ),
+    can_approve_pull_request_reviews: read(
+      workflowPerms,
+      "can_approve_pull_request_reviews",
+      "actions.can_approve_pull_request_reviews",
+      false,
+      isBoolean,
+    ),
+    fork_pr_contributor_approval: read(
+      forkApproval,
+      "approval_policy",
+      "actions.fork_pr_contributor_approval",
+      "",
+      isNonEmptyString,
+    ),
+    artifact_and_log_retention_days: read(
+      retention,
+      "days",
+      "actions.artifact_and_log_retention_days",
+      0,
+      isNonNegativeInteger,
+    ),
+  };
   const recentChecks = await readRecentChecks(
     seam,
     base,
     defaultBranch,
     unreadable,
   );
-
   if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
-
-  return {
-    ok: true,
-    security: {
-      automated_security_fixes: automatedSecurityFixes,
-      private_vulnerability_reporting: privateVulnerabilityReporting,
-    },
-    actions: {
-      default_workflow_permissions: defaultWorkflowPermissions,
-      can_approve_pull_request_reviews: canApprovePullRequestReviews,
-      fork_pr_contributor_approval: forkPrContributorApproval,
-      artifact_and_log_retention_days: artifactAndLogRetentionDays,
-    },
-    recentChecks,
-  };
+  return { ok: true, security, actions, recentChecks };
 }
 
 export async function readLiveSettings(

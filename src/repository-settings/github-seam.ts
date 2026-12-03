@@ -234,6 +234,7 @@ export type FixtureState = {
   rulesets?: Record<string, unknown>[];
   rulesets_status?: number;
   rulesets_message?: string;
+  vulnerability_alerts?: { enabled: boolean };
   automated_security_fixes?: { enabled: boolean };
   private_vulnerability_reporting?: { enabled: boolean };
   workflow_permissions?: {
@@ -275,25 +276,57 @@ function mergeSecurityAnalysis(
   return { ...current, ...next };
 }
 
+function cloneResult(body: unknown, status = 200): SeamResult {
+  return { status, body: structuredClone(body) };
+}
+
+function applyFixtureWrite(
+  state: FixtureState,
+  onMutate: (() => void) | undefined,
+  write: () => void,
+): void {
+  if (state.ignore_writes === true) return;
+  write();
+  onMutate?.();
+}
+
 function handleRepositoryEndpoint(
   state: FixtureState,
   method: SeamAction,
   bodyObj: Record<string, unknown>,
   onMutate?: () => void,
 ): SeamResult | undefined {
-  if (method === "GET")
-    return { status: 200, body: structuredClone(state.repository) };
+  if (method === "GET") return cloneResult(state.repository);
   if (method !== "PATCH") return undefined;
-  if (state.ignore_writes !== true) {
+  applyFixtureWrite(state, onMutate, () => {
     for (const [key, value] of Object.entries(bodyObj)) {
       state.repository[key] =
         key === "security_and_analysis"
           ? mergeSecurityAnalysis(state.repository[key], value)
           : value;
     }
-    onMutate?.();
+  });
+  return cloneResult(state.repository);
+}
+
+function handleVulnerabilityAlertsEndpoint(
+  state: FixtureState,
+  method: SeamAction,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (method === "GET") {
+    return state.vulnerability_alerts?.enabled === true
+      ? { status: 204, body: null }
+      : fixtureError(
+          404,
+          "Vulnerability alerts are disabled for this repository.",
+        );
   }
-  return { status: 200, body: structuredClone(state.repository) };
+  if (method !== "PUT" && method !== "DELETE") return undefined;
+  applyFixtureWrite(state, onMutate, () => {
+    state.vulnerability_alerts = { enabled: method === "PUT" };
+  });
+  return { status: 204, body: null };
 }
 
 function handleToggleEndpoint(
@@ -302,95 +335,35 @@ function handleToggleEndpoint(
   method: SeamAction,
   onMutate?: () => void,
 ): SeamResult | undefined {
-  if (method === "GET")
-    return {
-      status: 200,
-      body: structuredClone(state[key] ?? { enabled: false }),
-    };
+  if (method === "GET") return cloneResult(state[key] ?? { enabled: false });
   if (method !== "PUT" && method !== "DELETE") return undefined;
-  if (state.ignore_writes !== true) {
+  if (
+    state.ignore_writes !== true &&
+    key === "automated_security_fixes" &&
+    method === "PUT" &&
+    state.vulnerability_alerts?.enabled !== true
+  ) {
+    return fixtureError(
+      422,
+      "Vulnerability alerts must be enabled to configure automated security fixes.",
+    );
+  }
+  applyFixtureWrite(state, onMutate, () => {
     state[key] = { enabled: method === "PUT" };
-    onMutate?.();
-  }
+  });
   return { status: 204, body: null };
 }
 
-function handleWorkflowPermissions(
+function handleGetPutEndpoint(
   state: FixtureState,
   method: SeamAction,
-  bodyObj: Record<string, unknown>,
+  current: unknown,
+  write: () => void,
   onMutate?: () => void,
 ): SeamResult | undefined {
-  if (method === "GET")
-    return {
-      status: 200,
-      body: structuredClone(
-        state.workflow_permissions ?? {
-          default_workflow_permissions: "read",
-          can_approve_pull_request_reviews: false,
-        },
-      ),
-    };
+  if (method === "GET") return cloneResult(current);
   if (method !== "PUT") return undefined;
-  if (state.ignore_writes !== true) {
-    state.workflow_permissions = {
-      default_workflow_permissions: readText(
-        bodyObj["default_workflow_permissions"],
-        "read",
-      ),
-      can_approve_pull_request_reviews: Boolean(
-        bodyObj["can_approve_pull_request_reviews"],
-      ),
-    };
-    onMutate?.();
-  }
-  return { status: 204, body: null };
-}
-
-function handleForkApproval(
-  state: FixtureState,
-  method: SeamAction,
-  bodyObj: Record<string, unknown>,
-  onMutate?: () => void,
-): SeamResult | undefined {
-  if (method === "GET")
-    return {
-      status: 200,
-      body: structuredClone(
-        state.fork_pr_contributor_approval ?? {
-          approval_policy: "first_time_contributors",
-        },
-      ),
-    };
-  if (method !== "PUT") return undefined;
-  if (state.ignore_writes !== true) {
-    state.fork_pr_contributor_approval = {
-      approval_policy: readText(
-        bodyObj["approval_policy"],
-        "all_external_contributors",
-      ),
-    };
-    onMutate?.();
-  }
-  return { status: 204, body: null };
-}
-
-function handleRetention(
-  state: FixtureState,
-  method: SeamAction,
-  bodyObj: Record<string, unknown>,
-  onMutate?: () => void,
-): SeamResult | undefined {
-  if (method === "GET")
-    return {
-      status: 200,
-      body: structuredClone(state.artifact_and_log_retention ?? { days: 90 }),
-    };
-  if (method !== "PUT") return undefined;
-  if (state.ignore_writes !== true) {
-    state.artifact_and_log_retention = { days: Number(bodyObj["days"] ?? 30) };
-    onMutate?.();
-  }
+  applyFixtureWrite(state, onMutate, write);
   return { status: 204, body: null };
 }
 
@@ -402,11 +375,55 @@ function handleActionsEndpoint(
   onMutate?: () => void,
 ): SeamResult | undefined {
   if (clean.endsWith("/actions/permissions/workflow"))
-    return handleWorkflowPermissions(state, method, bodyObj, onMutate);
+    return handleGetPutEndpoint(
+      state,
+      method,
+      state.workflow_permissions ?? {
+        default_workflow_permissions: "read",
+        can_approve_pull_request_reviews: false,
+      },
+      () => {
+        state.workflow_permissions = {
+          default_workflow_permissions: readText(
+            bodyObj["default_workflow_permissions"],
+            "read",
+          ),
+          can_approve_pull_request_reviews: Boolean(
+            bodyObj["can_approve_pull_request_reviews"],
+          ),
+        };
+      },
+      onMutate,
+    );
   if (clean.endsWith("/actions/permissions/fork-pr-contributor-approval"))
-    return handleForkApproval(state, method, bodyObj, onMutate);
+    return handleGetPutEndpoint(
+      state,
+      method,
+      state.fork_pr_contributor_approval ?? {
+        approval_policy: "first_time_contributors",
+      },
+      () => {
+        state.fork_pr_contributor_approval = {
+          approval_policy: readText(
+            bodyObj["approval_policy"],
+            "all_external_contributors",
+          ),
+        };
+      },
+      onMutate,
+    );
   if (clean.endsWith("/actions/permissions/artifact-and-log-retention"))
-    return handleRetention(state, method, bodyObj, onMutate);
+    return handleGetPutEndpoint(
+      state,
+      method,
+      state.artifact_and_log_retention ?? { days: 90 },
+      () => {
+        state.artifact_and_log_retention = {
+          days: Number(bodyObj["days"] ?? 30),
+        };
+      },
+      onMutate,
+    );
   return undefined;
 }
 
@@ -473,11 +490,10 @@ function handleRulesetsCollection(
   if (method === "GET") return listRulesetSummaries(state, query);
   if (method !== "POST") return undefined;
   const created = { id: allocateId(), source_type: "Repository", ...bodyObj };
-  if (state.ignore_writes !== true) {
+  applyFixtureWrite(state, onMutate, () => {
     state.rulesets = [...(state.rulesets ?? []), created];
-    onMutate?.();
-  }
-  return { status: 201, body: structuredClone(created) };
+  });
+  return cloneResult(created, 201);
 }
 
 function handleRulesetItem(
@@ -489,21 +505,14 @@ function handleRulesetItem(
 ): SeamResult | undefined {
   const list = state.rulesets ?? [];
   const index = list.findIndex((item) => Number(item["id"]) === targetId);
-  if (index < 0)
-    return {
-      status: 404,
-      body: { message: "Not Found" },
-      message: "Not Found",
-    };
-  if (method === "GET")
-    return { status: 200, body: structuredClone(list[index]) };
+  if (index < 0) return fixtureError(404, "Not Found");
+  if (method === "GET") return cloneResult(list[index]);
   if (method !== "PUT") return undefined;
   const updated = { id: targetId, source_type: "Repository", ...bodyObj };
-  if (state.ignore_writes !== true) {
+  applyFixtureWrite(state, onMutate, () => {
     list[index] = updated;
-    onMutate?.();
-  }
-  return { status: 200, body: structuredClone(updated) };
+  });
+  return cloneResult(updated);
 }
 
 function matchEndpointError(
@@ -532,17 +541,11 @@ function handleCheckRunsEndpoint(
     state.commit_check_runs !== undefined &&
     Object.hasOwn(state.commit_check_runs, ref)
   ) {
-    return {
-      status: 200,
-      body: structuredClone(state.commit_check_runs[ref]),
-    };
+    return cloneResult(state.commit_check_runs[ref]);
   }
   const defaultBranch = readText(state.repository["default_branch"], "main");
   if (ref === defaultBranch || state.commit_check_runs === undefined) {
-    return {
-      status: 200,
-      body: structuredClone(state.check_runs ?? { check_runs: [] }),
-    };
+    return cloneResult(state.check_runs ?? { check_runs: [] });
   }
   return { status: 200, body: { check_runs: [] } };
 }
@@ -563,6 +566,10 @@ function dispatchFixtureRequest(
       [
         /^\/repos\/[^/]+\/[^/]+$/.test(clean),
         () => handleRepositoryEndpoint(state, method, bodyObj, onMutate),
+      ],
+      [
+        clean.endsWith("/vulnerability-alerts"),
+        () => handleVulnerabilityAlertsEndpoint(state, method, onMutate),
       ],
       [
         clean.endsWith("/automated-security-fixes"),

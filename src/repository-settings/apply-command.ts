@@ -109,6 +109,7 @@ async function runApplyTransaction(
       command: applyIdentity,
       scope: { resources: [{ resource: "repository", key: coordinationKey }] },
       facts: { repo: repoKey },
+      supersedeUnresolved: true,
     },
     async (transaction) => {
       await transaction.record(
@@ -123,6 +124,12 @@ async function runApplyTransaction(
           );
           if (failure !== undefined) {
             writeFailure = failure;
+            readBackOutcome = await verifySettingsReadBack(
+              seam,
+              slug,
+              planned.definition,
+              planned.checkContexts,
+            );
             throw new Error(failure.message);
           }
         },
@@ -159,7 +166,21 @@ function unknownFailureDetail(
   writeFailure: SettingsRefusal | undefined,
   readBackOutcome: PlanOutcome | undefined,
 ): string {
-  if (writeFailure !== undefined) return formatRefusalMessage(writeFailure);
+  if (writeFailure !== undefined) {
+    if (readBackOutcome !== undefined && !readBackOutcome.ok) {
+      return `${writeFailure.message} Read-back also failed: ${readBackOutcome.message} Repair: ${writeFailure.repair}`;
+    }
+    if (
+      readBackOutcome?.ok === true &&
+      readBackOutcome.plan.differences.length > 0
+    ) {
+      const remainingText = readBackOutcome.plan.differences
+        .map(formatDriftLine)
+        .join("; ");
+      return `${writeFailure.message} Read-back found ${String(readBackOutcome.plan.differences.length)} remaining difference(s): ${remainingText}. Repair: ${writeFailure.repair}`;
+    }
+    return formatRefusalMessage(writeFailure);
+  }
   if (readBackOutcome !== undefined && !readBackOutcome.ok)
     return formatRefusalMessage(readBackOutcome);
   return `Repository settings apply could not confirm the final state on ${repoKey}. Repair: ${unresolvedRepair}`;
@@ -172,6 +193,7 @@ function classifyFailureOutcome(
   readBackOutcome: PlanOutcome | undefined,
 ) {
   if (
+    writeFailure === undefined &&
     proof.transactionState === "unknown" &&
     readBackOutcome?.ok === true &&
     readBackOutcome.plan.differences.length > 0

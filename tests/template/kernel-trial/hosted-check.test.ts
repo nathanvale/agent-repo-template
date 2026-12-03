@@ -33,6 +33,8 @@ const plantedFixture = createPlantedFaultFixture();
 const sibling = "./.github/actions/kernel-sibling";
 
 type Step = {
+  readonly name?: string;
+  readonly if?: string;
   readonly uses?: string;
   readonly run?: string;
   readonly env?: Record<string, string>;
@@ -111,7 +113,6 @@ describe("the hosted check", () => {
     expect(Object.keys(workflow.jobs)).toEqual([
       "check",
       "test",
-      "commits",
       "fault-replay",
       "upgrade-gate",
     ]);
@@ -120,9 +121,63 @@ describe("the hosted check", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
     ]);
     expect(jobOf("ci.yml", "test").strategy?.matrix.shard).toEqual([1, 2, 3]);
+  });
+
+  test("the check job validates the pull request title and body via environment variables without shell interpolation", async () => {
+    const step = jobOf("ci.yml", "check").steps.find(
+      ({ name }) => name === "Pull request message",
+    );
+    expect(step).toEqual({
+      name: "Pull request message",
+      if: "github.event_name == 'pull_request'",
+      env: {
+        PR_TITLE: "${{ github.event.pull_request.title }}",
+        PR_BODY: "${{ github.event.pull_request.body }}",
+      },
+      run: "bun src/cli.ts commits message --from-env",
+    });
+    if (step?.run === undefined)
+      throw new Error("ci.yml check job has no Pull request message step.");
+
+    const currentPath = process.env.PATH ?? "";
+    const runStepWith = async (title: string, body = "") =>
+      await spawnBounded(["bash", "-e", "-c", step.run ?? ""], {
+        cwd: ROOT,
+        env: {
+          ...inherited(),
+          PR_TITLE: title,
+          PR_BODY: body,
+          PATH: `${dirname(process.execPath)}:${currentPath}`,
+        },
+        boundMilliseconds: 15_000,
+        processGroup: true,
+      });
+
+    const good = await runStepWith(
+      "feat: govern squash commit messages",
+      "Allows `—` inside backticks.",
+    );
+    expect(good.exit).toBe(0);
+
+    const shellChars = await runStepWith(
+      "feat: keep $(exit 99) and `id` out of shell",
+      "",
+    );
+    expect(shellChars.exit).toBe(0);
+
+    const badDash = await runStepWith("feat: reject em dash \u2014 in title");
+    expect(badDash.exit).toBe(3);
+
+    const badType = await runStepWith("Update README without a type");
+    expect(badType.exit).toBe(3);
+
+    const badBodyDash = await runStepWith(
+      "feat: clean title",
+      "Body has an en dash \u2013 outside backticks.",
+    );
+    expect(badBodyDash.exit).toBe(3);
   });
 
   test("ci.yml cancels stale pull request runs without cancelling pushes to the default branch", () => {

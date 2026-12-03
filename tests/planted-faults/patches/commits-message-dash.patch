@@ -1,0 +1,16 @@
+diff --git a/src/commits/message.ts b/src/commits/message.ts
+--- a/src/commits/message.ts
++++ b/src/commits/message.ts
+@@ -133,12 +133,5 @@ export function commitMessageFailures(
+       detail: typeFailure,
+       repair: subjectTypeRepair,
+     });
+-  const dashFailure = commitMessageDashFailure(subject, body);
+-  if (dashFailure !== undefined)
+-    failures.push({
+-      rule: "dash",
+-      detail: dashFailure,
+-      repair: dashRepair,
+-    });
+   return failures;
+ }

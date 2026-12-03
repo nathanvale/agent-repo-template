@@ -13,6 +13,7 @@ import {
   UnresolvedRevision,
   type Verdict,
 } from "./check.ts";
+import { commitMessageFailures } from "./message.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.commits.check";
@@ -223,6 +224,161 @@ export function commitsCheckCommand() {
         {
           message: `${fitted(messageParts, messageLimit - repair.length)}${repair}`,
           data,
+          effects: noChange,
+        },
+      );
+    },
+  });
+}
+
+const messageIdentity = "bun-typescript-template.commits.message";
+const missingMessageRepair =
+  "pass --subject <title> or set PR_TITLE and pass --from-env, then run commits message again.";
+const messageRedRepair =
+  "fix each commit message rule violation named above, then run commits message again.";
+
+const subjectOption = {
+  name: "--subject",
+  aliases: [],
+  summary: "Commit subject or pull request title to check.",
+  required: false,
+  repeatable: false,
+  value: {
+    kind: "string",
+    minLength: 0,
+    maxLength: 65_536,
+    choices: null,
+    pattern: null,
+  },
+} as const;
+
+const bodyOption = {
+  name: "--body",
+  aliases: [],
+  summary: "Commit or pull request body to check.",
+  required: false,
+  repeatable: false,
+  value: {
+    kind: "string",
+    minLength: 0,
+    maxLength: 1_000_000,
+    choices: null,
+    pattern: null,
+  },
+} as const;
+
+const fromEnvOption = {
+  name: "--from-env",
+  aliases: [],
+  summary: "Read the subject from PR_TITLE and the body from PR_BODY.",
+  required: false,
+  repeatable: false,
+  value: null,
+} as const;
+
+export function commitsMessageCommand(
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  return command({
+    identity: messageIdentity,
+    route: ["commits", "message"],
+    summary:
+      "Check a commit or pull request title and body against the commit message rules (conventional commit type and no em or en dashes outside backticks).",
+    input: {
+      arguments: [],
+      options: [subjectOption, bodyOption, fromEnvOption],
+      constraints: [
+        { kind: "exclusive", members: ["--from-env", "--subject"] },
+        { kind: "exclusive", members: ["--from-env", "--body"] },
+      ],
+      deadlineSupported: false,
+      additionalArguments: false,
+      additionalOptions: false,
+    },
+    capabilities: {},
+    stations: [
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: messageIdentity,
+        causeCode: succeeded,
+        trigger: "The subject and body passed every commit message rule.",
+        guidance: { next: { kind: "done" } },
+        repairAction: null,
+        independentObservable:
+          "The subject starts with a conventional commit type and neither subject nor body contains an em or en dash outside backticks.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: messageIdentity,
+        causeCode: "DOMAIN_COMMITS_MESSAGE_RED",
+        trigger:
+          "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks).",
+        guidance: { next: { kind: "instruction", text: messageRedRepair } },
+        repairAction: `Repair: ${messageRedRepair}`,
+        independentObservable:
+          "The subject lacked a conventional commit type, or the subject or body contained an em or en dash outside backticks.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: messageIdentity,
+        causeCode: "DOMAIN_COMMITS_MESSAGE_MISSING",
+        trigger:
+          "No subject was supplied via --subject or via PR_TITLE with --from-env.",
+        guidance: {
+          next: { kind: "instruction", text: missingMessageRepair },
+        },
+        repairAction: `Repair: ${missingMessageRepair}`,
+        independentObservable:
+          "Neither --subject nor PR_TITLE with --from-env was provided.",
+      }),
+    ],
+    run: (input, context) => {
+      const fromEnv = input["--from-env"] === true;
+      const subject = fromEnv ? environment["PR_TITLE"] : input["--subject"];
+      const body = fromEnv
+        ? (environment["PR_BODY"] ?? "")
+        : (input["--body"] ?? "");
+      if (subject === undefined) {
+        return context.result(
+          {
+            commandIdentity: messageIdentity,
+            causeCode: "DOMAIN_COMMITS_MESSAGE_MISSING",
+          },
+          {
+            message: `${fromEnv ? "PR_TITLE is unset." : "No commit subject was provided."}\nRepair: ${missingMessageRepair}`,
+            data: null,
+            effects: noChange,
+          },
+        );
+      }
+      const failures = commitMessageFailures(subject, body);
+      if (failures.length === 0) {
+        return context.result(
+          { commandIdentity: messageIdentity, causeCode: succeeded },
+          {
+            message: "Commit message passed all rules.",
+            data: { subject, failures: [] },
+            effects: noChange,
+          },
+        );
+      }
+      const detail = failures.map((failure) => failure.detail).join(" ");
+      const repair = failures.map((failure) => failure.repair).join("; ");
+      return context.result(
+        {
+          commandIdentity: messageIdentity,
+          causeCode: "DOMAIN_COMMITS_MESSAGE_RED",
+        },
+        {
+          message: `${detail}\nRepair: ${repair}.`,
+          data: {
+            subject,
+            failures: failures.map(({ rule, detail: text, repair: fix }) => ({
+              rule,
+              detail: text,
+              repair: fix,
+            })),
+          },
           effects: noChange,
         },
       );

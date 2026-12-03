@@ -1,7 +1,8 @@
 --- a/src/repository-settings/github-seam.ts
 +++ b/src/repository-settings/github-seam.ts
-@@ -204,26 +204,16 @@
-         ...commandSeamArguments(method, endpoint, payload !== undefined),
+@@ -211,26 +211,16 @@
+           executable,
+         ),
        ];
 -      let result: Bun.SyncSubprocess<"pipe", "pipe">;
 -      try {

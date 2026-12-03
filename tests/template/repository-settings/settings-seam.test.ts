@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
 import { chmodSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { doctor } from "../../../src/doctor.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
-import { commandSeam } from "../../../src/repository-settings/github-seam.ts";
+import {
+  commandSeam,
+  type SettingsSeam,
+} from "../../../src/repository-settings/github-seam.ts";
 import {
   planRepositorySettings,
   readRuleSuites,
@@ -25,7 +29,8 @@ const stubBun = async (args: readonly string[]) => {
 };
 
 test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an install Repair, and refuses cleanly in generated repo-settings", async () => {
-  const seam = commandSeam(ROOT, { PATH: "" });
+  const missingGh = "/nonexistent/gh-missing";
+  const seam = commandSeam(ROOT, process.env, missingGh);
   const result = await seam.request(
     "GET",
     "/repos/nathanvale/agent-repo-template",
@@ -83,24 +88,25 @@ test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an in
       join(genTemp, "scripts", "repository-settings", name),
     );
   }
-  const genRun = Bun.spawnSync(
-    [
-      process.execPath,
-      join(genTemp, "scripts", "repo-settings.ts"),
-      "--plan",
-      "--repo",
-      "nathanvale/agent-repo-template",
-      "--root",
-      ROOT,
-    ],
-    {
-      env: { PATH: "" },
-      stdout: "pipe",
-      stderr: "pipe",
+  // SAFETY: generated repo-settings.ts exports runRepositorySettings with this signature.
+  const generatedScript = (await import(
+    pathToFileURL(join(genTemp, "scripts", "repo-settings.ts")).href
+  )) as {
+    readonly runRepositorySettings: (
+      args?: readonly string[],
+      seamOverride?: SettingsSeam,
+      writeStderr?: (text: string) => void,
+    ) => Promise<number>;
+  };
+  let stderr = "";
+  const exitCode = await generatedScript.runRepositorySettings(
+    ["--plan", "--repo", "nathanvale/agent-repo-template", "--root", ROOT],
+    seam,
+    (chunk) => {
+      stderr += chunk;
     },
   );
-  expect(genRun.exitCode).toBe(3);
-  const stderr = genRun.stderr.toString();
+  expect(exitCode).toBe(3);
   expect(stderr).toContain("GitHub CLI (gh)");
   expect(stderr).toContain("Repair: install GitHub CLI (gh)");
 });

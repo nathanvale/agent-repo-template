@@ -76,8 +76,14 @@ function parseArguments(args: readonly string[]) {
   return { mode: explicitMode ?? "plan", repo, root, fixtures, json, help };
 }
 
-async function main(): Promise<number> {
-  const parsed = parseArguments(process.argv.slice(2));
+export async function runRepositorySettings(
+  args: readonly string[] = process.argv.slice(2),
+  seamOverride?: ReturnType<typeof commandSeam>,
+  writeStderr: (text: string) => void = (text) => {
+    process.stderr.write(text);
+  },
+): Promise<number> {
+  const parsed = parseArguments(args);
   if (parsed === undefined) return 2;
   if (parsed.help) {
     process.stdout.write(`${usage}\n`);
@@ -86,19 +92,21 @@ async function main(): Promise<number> {
 
   const slug = resolveRepositoryTarget(parsed.root, parsed.repo);
   if (slug === undefined) {
-    process.stderr.write(
+    writeStderr(
       "Cannot determine GitHub repository owner/name. Repair: pass --repo owner/name or configure a GitHub origin remote.\n",
     );
     return 3;
   }
 
   let seam: ReturnType<typeof commandSeam>;
-  if (parsed.fixtures !== undefined) {
+  if (seamOverride !== undefined) {
+    seam = seamOverride;
+  } else if (parsed.fixtures !== undefined) {
     try {
       seam = fileFixtureSeam(parsed.fixtures);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      process.stderr.write(
+      writeStderr(
         `Cannot load fixtures from ${parsed.fixtures}: ${detail}. Repair: pass a readable JSON file to --fixtures.\n`,
       );
       return 3;
@@ -110,9 +118,7 @@ async function main(): Promise<number> {
   if (parsed.mode === "explain") {
     const explained = await readRuleSuites(seam, slug);
     if (!explained.ok) {
-      process.stderr.write(
-        `${explained.message} Repair: ${explained.repair}\n`,
-      );
+      writeStderr(`${explained.message} Repair: ${explained.repair}\n`);
       return 3;
     }
     if (parsed.json) {
@@ -137,7 +143,7 @@ async function main(): Promise<number> {
       generatedApplyCommand,
     );
     if (!applied.ok) {
-      process.stderr.write(`${applied.message} Repair: ${applied.repair}\n`);
+      writeStderr(`${applied.message} Repair: ${applied.repair}\n`);
       return 3;
     }
     if (parsed.json) {
@@ -152,7 +158,7 @@ async function main(): Promise<number> {
 
   const planned = await planRepositorySettings(parsed.root, seam, slug);
   if (!planned.ok) {
-    process.stderr.write(`${planned.message} Repair: ${planned.repair}\n`);
+    writeStderr(`${planned.message} Repair: ${planned.repair}\n`);
     return 3;
   }
   if (parsed.json) {
@@ -171,4 +177,6 @@ async function main(): Promise<number> {
   return planned.plan.differences.length === 0 ? 0 : 1;
 }
 
-process.exitCode = await main();
+if (import.meta.main) {
+  process.exitCode = await runRepositorySettings();
+}

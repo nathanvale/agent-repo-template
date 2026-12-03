@@ -162,9 +162,10 @@ export function commandSeamArguments(
   method: SeamAction,
   endpoint: string,
   hasPayload: boolean,
+  executable = "gh",
 ): readonly string[] {
   const args = [
-    "gh",
+    executable,
     "api",
     "--hostname",
     "github.com",
@@ -198,11 +199,17 @@ function startErrorMessage(
 export function commandSeam(
   cwd: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
+  executable = "gh",
 ): SettingsSeam {
   return {
     request: async (method, endpoint, payload) => {
       const args = [
-        ...commandSeamArguments(method, endpoint, payload !== undefined),
+        ...commandSeamArguments(
+          method,
+          endpoint,
+          payload !== undefined,
+          executable,
+        ),
       ];
       let result: Bun.SyncSubprocess<"pipe", "pipe">;
       try {
@@ -282,23 +289,16 @@ export type FixtureState = {
   ignore_writes?: boolean;
 };
 
+const asRecord = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : {};
+
 function mergeSecurityAnalysis(
   existing: unknown,
   incoming: unknown,
 ): Record<string, unknown> {
-  const current =
-    typeof existing === "object" &&
-    existing !== null &&
-    !Array.isArray(existing)
-      ? Object.fromEntries(Object.entries(existing))
-      : {};
-  const next =
-    typeof incoming === "object" &&
-    incoming !== null &&
-    !Array.isArray(incoming)
-      ? Object.fromEntries(Object.entries(incoming))
-      : {};
-  return { ...current, ...next };
+  return { ...asRecord(existing), ...asRecord(incoming) };
 }
 
 function cloneResult(body: unknown, status = 200): SeamResult {
@@ -627,12 +627,7 @@ export function createFixtureSeam(
     request: async (method, endpoint, payload) => {
       await Promise.resolve();
       const [clean = endpoint, query = ""] = endpoint.split("?");
-      const bodyObj: Record<string, unknown> =
-        typeof payload === "object" &&
-        payload !== null &&
-        !Array.isArray(payload)
-          ? Object.fromEntries(Object.entries(payload))
-          : {};
+      const bodyObj = asRecord(payload);
       return (
         dispatchFixtureRequest(
           state,

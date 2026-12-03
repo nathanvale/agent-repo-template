@@ -16,11 +16,13 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     ),
   ) as { ignorePatterns?: unknown };
   expect(settings.ignorePatterns).toEqual([
+    "config/agent-lint-format.mjs",
     "config/anti-slop-bindings.mjs",
     "config/anti-slop-rules.mjs",
     "config/anti-slop-type-rules.mjs",
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
+    "config/rule-docs.mjs",
     "config/template-rules.mjs",
     "scripts/check-recorded-health-sizes.ts",
     "scripts/fallow-health-at-base-settings.ts",

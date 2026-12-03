@@ -385,7 +385,7 @@ test("every template rule is on for a tracked template file", async () => {
 
 test("every recorded hit names a tracked file with that rule on", async () => {
   const recorded = (await Bun.file(
-    resolve(root, "eslint-suppressions.json"),
+    resolve(root, "recorded-hits/eslint-suppressions.json"),
   ).json()) as Record<string, Record<string, unknown>>;
   const dead: string[] = [];
   for (const [path, rules] of Object.entries(recorded))

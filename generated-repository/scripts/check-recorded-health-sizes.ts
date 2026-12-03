@@ -31,7 +31,8 @@ type HealthData = {
 
 const HEALTH_FILE = "recorded-hits/fallow-health.json";
 const LEGACY_HEALTH_FILE = "fallow-health-recorded-hits.json";
-const ESLINT_FILE = "eslint-suppressions.json";
+const ESLINT_FILE = "recorded-hits/eslint-suppressions.json";
+const LEGACY_ESLINT_FILE = "eslint-suppressions.json";
 const HEALTH_KEYS =
   "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved file_lines_categories".split(
     " ",
@@ -443,12 +444,16 @@ function suppressionRefusalFor(
 }
 
 function compareEslintSuppressions(options: Options) {
-  const [baseTable, headTable] = readPair(options, ESLINT_FILE, (text, rev) =>
-    parseCountTable(
-      parseJson(text, `${ESLINT_FILE} at ${rev}`),
-      `${ESLINT_FILE} at ${rev}`,
-      '{ "<path>": { "<rule>": { count, approved? } } }',
-    ),
+  const [baseTable, headTable] = readPair(
+    options,
+    ESLINT_FILE,
+    (text, rev) =>
+      parseCountTable(
+        parseJson(text, `${ESLINT_FILE} at ${rev}`),
+        `${ESLINT_FILE} at ${rev}`,
+        '{ "<path>": { "<rule>": { count, approved? } } }',
+      ),
+    LEGACY_ESLINT_FILE,
   );
   if (headTable === undefined) return [];
   return [...headTable.keys()].toSorted(byCodeUnit).flatMap((file) => {

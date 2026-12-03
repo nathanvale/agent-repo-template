@@ -93,6 +93,7 @@ function isFallowConfigPath(path: string): boolean {
 function isLintGatePath(path: string): boolean {
   return (
     path === "eslint.config.mjs" ||
+    path === "recorded-hits/eslint-suppressions.json" ||
     (path.startsWith("config/") && path.endsWith(".mjs"))
   );
 }

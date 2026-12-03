@@ -1,0 +1,11 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -10,7 +10,6 @@ import tseslint from "typescript-eslint";
+ 
+ const glueDocs = ruleDocsUrl("scripts-are-glue");
+ const bunBuiltInReaders = [
+-  "yaml",
+   "js-yaml",
+   "smol-toml",
+   "@iarna/toml",

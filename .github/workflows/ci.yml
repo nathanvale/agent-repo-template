@@ -45,6 +45,11 @@ jobs:
         run: bun src/cli.ts commits message --from-env
       - name: Lint
         run: bun run lint
+      - name: Markdown lint
+        if: ${{ !cancelled() }}
+        env:
+          RUMDL_OUTPUT_FORMAT: github
+        run: bun run lint:md
       - name: Format
         if: ${{ !cancelled() }}
         run: bun run format:check

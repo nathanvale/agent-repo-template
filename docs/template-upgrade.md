@@ -33,7 +33,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 ### Inputs and refusals
 
-`plan` and `apply` read only committed state (`HEAD:.template.json` — or `HEAD:.cli-design-template.json` when `.template.json` is absent — and `HEAD:package.json`). They never move the repository's kernel Pin: they read `dependencies.agent-cli-kernel` (`#<40-hex>`) from `HEAD:package.json` and regenerate both trees against that Pin. Refusals name an error code and repair step when:
+`plan` and `apply` read only committed state (`HEAD:.template.json` - or `HEAD:.cli-design-template.json` when `.template.json` is absent - and `HEAD:package.json`). They never move the repository's kernel Pin: they read `dependencies.agent-cli-kernel` (`#<40-hex>`) from `HEAD:package.json` and regenerate both trees against that Pin. Refusals name an error code and repair step when:
 
 - `--repository` is not a git repository root or has no `HEAD`.
 - `HEAD` has neither `.template.json` nor `.cli-design-template.json`.
@@ -47,7 +47,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 - The target branch `template-upgrade/<base7>-<target7>` already exists from a different `HEAD`.
 - Any ancestor folder of an upgraded path (in the old tree, new tree, or worktree), or `.worktrees` itself, is a symbolic link (`symlink_ancestor`).
 - The active upgrade worktree `.worktrees/template-upgrade-<target7>` exists at a different `HEAD` (`worktree_exists_other_head`); run `bun run upgrade recover --repository PATH --to <target7>` and rerun.
-- Either `.worktrees/template-upgrade-tmp` or `.worktrees/template-upgrade-<target7>` holds anything not locked by this command with a reason starting `template-upgrade ` (`worktree_not_owned`), such as an unlocked worktree, a worktree locked for another reason, or a plain folder or file; move or remove it after saving any work, then rerun.
+- Either `.worktrees/template-upgrade-tmp` or `.worktrees/template-upgrade-<target7>` holds anything not locked by this command with a reason starting `template-upgrade` (`worktree_not_owned`), such as an unlocked worktree, a worktree locked for another reason, or a plain folder or file; move or remove it after saving any work, then rerun.
 
 If `templateRevision` equals the resolved target commit, `plan` and `apply` exit `0` with status `up-to-date` and write nothing. When the template's Pin at the target (`kernel-pin.json`) differs from the repository's Pin, both print one notice (`pinMoveNotice` in `--json`) naming both Pins and reminding you that a Template upgrade does not move a Pin.
 

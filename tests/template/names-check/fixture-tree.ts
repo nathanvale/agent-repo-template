@@ -77,6 +77,7 @@ const sources = [
   ".codex/hooks.json",
   ".codex/hooks/names-check.sh",
   ".githooks/pre-commit",
+  "config/agent-lint-format.mjs",
 ];
 const folders: string[] = [];
 const { scripts: production } = (await Bun.file(

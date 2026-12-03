@@ -397,7 +397,7 @@ test(
       )}\n`,
     });
     commitIn(repo, "raise eslint suppression count", {
-      "eslint-suppressions.json": `${JSON.stringify(
+      "recorded-hits/eslint-suppressions.json": `${JSON.stringify(
         { "src/commands.ts": { "no-console": { count: 2 } } },
         null,
         2,
@@ -422,7 +422,7 @@ test(
   async () => {
     const { repo, baseSha } = await createFixture();
     commitIn(repo, "add new eslint suppression pair", {
-      "eslint-suppressions.json": `${JSON.stringify(
+      "recorded-hits/eslint-suppressions.json": `${JSON.stringify(
         { "src/long.ts": { "no-console": { count: 1 } } },
         null,
         2,
@@ -462,7 +462,7 @@ test(
         recordedHits["recorded-hits/fallow-health.json"] ?? "",
         { longApproved: " PR #10 " },
       ),
-      "eslint-suppressions.json": `${JSON.stringify(
+      "recorded-hits/eslint-suppressions.json": `${JSON.stringify(
         {
           "src/commands.ts": {
             "no-console": { count: 2, approved: " PR #10 " },
@@ -501,7 +501,7 @@ test(
 
     commitIn(repo, "shrink recorded file and suppression", {
       "src/long.ts": longFileSource(505),
-      "eslint-suppressions.json": `${JSON.stringify(
+      "recorded-hits/eslint-suppressions.json": `${JSON.stringify(
         { "src/commands.ts": { "no-console": { count: 1 } } },
         null,
         2,
@@ -520,7 +520,7 @@ test(
           longApproved: "PR #20: temporary growth",
         },
       ),
-      "eslint-suppressions.json": `${JSON.stringify(
+      "recorded-hits/eslint-suppressions.json": `${JSON.stringify(
         {
           "src/commands.ts": {
             "no-console": { count: 3, approved: "PR #20: temporary growth" },
@@ -542,7 +542,7 @@ test(
         join(SHIPPED_SETTINGS_DIR, "recorded-hits/fallow-health.json"),
         "utf8",
       ),
-      "eslint-suppressions.json": "{}\n",
+      "recorded-hits/eslint-suppressions.json": "{}\n",
     });
     expect((await runHostedGrowthStep(repo, baseSha)).exit).toBe(0);
   },
@@ -575,7 +575,7 @@ test(
       eslintSuppressions: "{}\n",
     });
     commitIn(repo, "malformed eslint suppressions", {
-      "eslint-suppressions.json": JSON.stringify({
+      "recorded-hits/eslint-suppressions.json": JSON.stringify({
         "src/commands.ts": { "no-console": { count: -1 } },
       }),
     });
@@ -589,7 +589,7 @@ test(
       repo,
       "non-identity health baseline without identity_finding_counts",
       {
-        "eslint-suppressions.json": "{}\n",
+        "recorded-hits/eslint-suppressions.json": "{}\n",
         "recorded-hits/fallow-health.json": JSON.stringify({
           kind: "health",
           finding_counts: {

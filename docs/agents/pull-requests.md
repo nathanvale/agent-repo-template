@@ -12,7 +12,7 @@
   `src/bootstrap.ts`, `src/bootstrap-arguments.ts`,
   `src/token-substitution.ts`, or `src/kernel-pin.ts`): run
   `bun run --bun changeset add --minor bun-typescript-template -m "<summary>"`
-  (or `--empty` when there is no consumer effect), include a later `Action: `
+  (or `--empty` when there is no consumer effect), include a later `Action:`
   line on every `major` changeset, and run `bun run check:changesets`. See
   [.changeset/README.md](../../.changeset/README.md).
 - Open the pull request ready for review, never as a draft.

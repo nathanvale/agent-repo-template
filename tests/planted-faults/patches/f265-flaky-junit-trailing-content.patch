@@ -1,0 +1,11 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -266,7 +266,6 @@
+   if (read !== undefined) read(reader, tag);
+   else if (outcomeTags.has(name) || outputTags.has(name))
+     readDetail(reader, name, tag);
+-  else throw new Error(`JUnit report contains unexpected <${name}> tag.`);
+ }
+ 
+ function assertReportComplete(reader: ReportReader): void {

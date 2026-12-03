@@ -9,6 +9,7 @@ import type {
   TemplateUpgradeGateName,
   TemplateUpgradeGateProblem,
 } from "./template-upgrade-gates.ts";
+import { parseAgentEslintProblems } from "./template-upgrade-lint-output.ts";
 
 const ESLINT_PROBLEM_PATTERN =
   /^\s+(\d+):(\d+)\s+error\s+(.+?)\s{2,}([\w@/-]+)\s*$/;
@@ -86,7 +87,10 @@ function parseEslintProblems(
   worktree: string,
 ): readonly TemplateUpgradeGateProblem[] | undefined {
   const summaryMatch = ESLINT_SUMMARY_PATTERN.exec(checkOutput);
-  if (summaryMatch === null) return undefined;
+  if (summaryMatch === null)
+    return parseAgentEslintProblems(checkOutput, (rawPath) =>
+      normalizeWorktreePath(worktree, rawPath),
+    );
   const expectedErrors = Number.parseInt(summaryMatch[1] ?? "0", 10);
   const problems: TemplateUpgradeGateProblem[] = [];
   let currentPath: string | undefined;

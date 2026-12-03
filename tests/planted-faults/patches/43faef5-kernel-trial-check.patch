@@ -1,6 +1,6 @@
-diff --git a/scripts/kernel-trial.ts b/scripts/kernel-trial.ts
---- a/scripts/kernel-trial.ts
-+++ b/scripts/kernel-trial.ts
+diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
+--- a/src/kernel-trial.ts
++++ b/src/kernel-trial.ts
 @@ -188,7 +188,7 @@
          `The kernel trial's ${name} in ${folder} was stopped by ${stoppedBy}.`,
          "trial_stopped",

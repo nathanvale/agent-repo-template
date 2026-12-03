@@ -1,7 +1,7 @@
-diff --git a/scripts/kernel-trial.ts b/scripts/kernel-trial.ts
+diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
 index 7dc5db0..544e61c 100644
---- a/scripts/kernel-trial.ts
-+++ b/scripts/kernel-trial.ts
+--- a/src/kernel-trial.ts
++++ b/src/kernel-trial.ts
 @@ -135,7 +135,7 @@ function shownOutput(output: string): string {
      shown.push(...kept);
    }

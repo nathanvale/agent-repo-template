@@ -357,6 +357,7 @@ describe("the recipe", () => {
         "scripts/repository-settings/settings-apply.ts",
         "scripts/repository-settings/settings-definition.ts",
         "scripts/repository-settings/settings-drift.ts",
+        "scripts/repository-settings/settings-read.ts",
         "scripts/process-runner.ts",
         "scripts/file-size-recorded-hits.json",
       ].toSorted(),

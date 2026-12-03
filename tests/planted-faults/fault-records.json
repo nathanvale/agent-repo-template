@@ -5492,5 +5492,48 @@
     "testFile": "tests/template/doctor/doctor-agent.test.ts",
     "title": "^top-level lspServers in Claude Code settings\\.json does not satisfy the language-server check$",
     "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "compiler-gate-drop-message-chain",
+    "patch": "tests/planted-faults/patches/compiler-gate-drop-message-chain.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured path reads real two-line TS2339 diagnostics with file, line, code, message chain, and related information in Repair$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+  },
+  {
+    "id": "compiler-gate-no-fallback-on-throw",
+    "patch": "tests/planted-faults/patches/compiler-gate-no-fallback-on-throw.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^fallback when API throws disposes resources and gives the same result as when unavailable$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+  },
+  {
+    "id": "compiler-gate-no-timeout-bound",
+    "patch": "tests/planted-faults/patches/compiler-gate-no-timeout-bound.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^stalled API call falls back to the text path within the timeout bound$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)",
+    "removesBound": true
+  },
+  {
+    "id": "compiler-gate-text-before-structured",
+    "patch": "tests/planted-faults/patches/compiler-gate-text-before-structured.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured path runs when tsc output does not match the text error pattern$",
+    "source": "fix(upgrade): run structured compiler reader before text fallback (#297)"
+  },
+  {
+    "id": "compiler-gate-non-typecheck-output",
+    "patch": "tests/planted-faults/patches/compiler-gate-non-typecheck-output.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^non-typecheck check output skips the compiler API and returns undefined$",
+    "source": "fix(upgrade): run structured compiler reader before text fallback (#297)"
+  },
+  {
+    "id": "compiler-gate-skip-text-validation",
+    "patch": "tests/planted-faults/patches/compiler-gate-skip-text-validation.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured diagnostics that diverge from tsc text output fall back to the text path$",
+    "source": "fix(upgrade): validate structured compiler diagnostics against text output (#297)"
   }
 ]

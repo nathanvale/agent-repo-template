@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
 --- a/src/template-upgrade-gate-check.ts
 +++ b/src/template-upgrade-gate-check.ts
-@@ -491,13 +491,7 @@ function runCheckAndRepairSteps(options: {
+@@ -487,13 +487,7 @@ function runCheckAndRepairSteps(options: {
        stepResult: check,
      };
    }

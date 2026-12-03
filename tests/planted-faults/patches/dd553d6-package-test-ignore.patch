@@ -1,13 +1,8 @@
-diff --git a/package.json b/package.json
-index 9859dc3..4f7d8b9 100644
---- a/package.json
-+++ b/package.json
-@@ -19,7 +19,7 @@
-     "pin-move": "bun run scripts/pin-move.ts",
-     "pin-verification": "bun run scripts/pin-verification.ts",
-     "pretest": "bun run doctor",
--    "test": "bun scripts/test-run.ts --parallel=2 --path-ignore-patterns 'generated-repository/**'",
-+    "test": "bun scripts/test-run.ts --parallel=2",
-     "test:area": "bun run scripts/test-area.ts",
-     "typecheck": "tsc --noEmit -p tsconfig.json",
-     "lint": "eslint . --max-warnings 0",
+diff --git a/bunfig.toml b/bunfig.toml
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -10,4 +10,3 @@
+ coverageReporter = ["lcov"]
+ coverageDir = ".coverage"
+ coveragePathIgnorePatterns = ["tests/**"]
+-pathIgnorePatterns = ["generated-repository/**"]

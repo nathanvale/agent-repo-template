@@ -256,6 +256,7 @@ const TURBO_TASKS =
   'bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only';
 const CACHE_RESTORE = "actions/cache/restore";
 const CACHE_SAVE = "actions/cache/save";
+const UPLOAD_ARTIFACT = "actions/upload-artifact";
 const SAVE_FROM_MAIN =
   "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'";
 
@@ -400,6 +401,7 @@ function jobProblems(
     { ...noFields, run: ADVISORY_AUDIT },
     { ...noFields, run: STATIC_CHECKS },
     { ...noFields, run: TURBO_TASKS },
+    { ...noFields, uses: UPLOAD_ARTIFACT, if: "always()" },
     {
       ...noFields,
       if: "github.event_name != 'schedule'",
@@ -411,7 +413,7 @@ function jobProblems(
   ];
   if (!Bun.deepEquals(validSteps.map(stepSummary), expectedSummary))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

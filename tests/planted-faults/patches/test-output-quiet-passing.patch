@@ -1,0 +1,11 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -51,7 +51,6 @@
+   }, 500).unref();
+ }
+ 
+-holdPassingTestConsoleOutput();
+ 
+ const runFolder = real(process.env[testRunFolderVariable]);
+ const temp = real(process.env.TMPDIR);

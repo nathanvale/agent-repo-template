@@ -108,6 +108,25 @@ test("readPendingSnapshots migrates legacy recorded-hit keys and basenames", () 
   ).toBe(Buffer.from('{"kind":"health"}\n').toString());
 });
 
+test("readPendingSnapshots refuses non-boolean presence values with a repair action", () => {
+  const pendingDir = folder("pending-malformed-");
+  mkdirSync(join(pendingDir, "files"), { recursive: true });
+  writeFileSync(
+    join(pendingDir, "state.json"),
+    `${JSON.stringify({
+      targetCommit: "1111111111111111111111111111111111111111",
+      action: "refresh-changed",
+      files: {
+        "recorded-hits/fallow-dead-code.json": "true",
+        "recorded-hits/fallow-health.json": false,
+      },
+    })}\n`,
+  );
+  expect(() => readPendingSnapshots(pendingDir)).toThrow(
+    /non-boolean.*Repair:/u,
+  );
+});
+
 test("onlyTemplateAddedIgnorePatternFindings admits only listed ignore-pattern findings", () => {
   const allowed = new Set([".turbo/**"]);
   const onlyAllowed = JSON.stringify({
@@ -142,6 +161,101 @@ test("onlyTemplateAddedIgnorePatternFindings admits only listed ignore-pattern f
 
   const unlisted = onlyAllowed.replace(".turbo/**", ".secret/**");
   expect(onlyTemplateAddedIgnorePatternFindings(unlisted, allowed)).toBe(false);
+
+  const withUnusedExport = JSON.stringify({
+    kind: "audit",
+    verdict: "fail",
+    summary: {
+      dead_code_issues: 1,
+      dead_code_has_errors: true,
+      complexity_findings: 0,
+      duplication_clone_groups: 0,
+    },
+    attribution: {
+      dead_code_introduced: 0,
+      complexity_introduced: 0,
+      complexity_worsened: 0,
+      duplication_introduced: 0,
+      styling_introduced: 0,
+    },
+    dead_code: { total_issues: 1 },
+    diff_risk: {
+      findings: [
+        {
+          rule: "weakened-tests",
+          kind: "ignore-pattern",
+          path: ".fallowrc.json",
+          evidence: "ignorePatterns: + .turbo/**",
+        },
+      ],
+    },
+  });
+  expect(
+    onlyTemplateAddedIgnorePatternFindings(withUnusedExport, allowed),
+  ).toBe(false);
+
+  const withComplexityFinding = JSON.stringify({
+    kind: "audit",
+    verdict: "fail",
+    summary: {
+      dead_code_issues: 0,
+      dead_code_has_errors: false,
+      complexity_findings: 0,
+      duplication_clone_groups: 0,
+    },
+    complexity: {
+      findings: [{ path: "src/index.ts", name: "busy" }],
+    },
+    diff_risk: {
+      findings: [
+        {
+          rule: "weakened-tests",
+          kind: "ignore-pattern",
+          path: ".fallowrc.json",
+          evidence: "ignorePatterns: + .turbo/**",
+        },
+      ],
+    },
+  });
+  expect(
+    onlyTemplateAddedIgnorePatternFindings(withComplexityFinding, allowed),
+  ).toBe(false);
+
+  const ruleDowngradeBefore = JSON.stringify({
+    rules: { "weakened-tests": "error", "added-suppression": "error" },
+  });
+  const ruleDowngradeAfter = JSON.stringify({
+    rules: { "weakened-tests": "off", "added-suppression": "off" },
+  });
+  expect(
+    addedFallowIgnorePatterns(ruleDowngradeBefore, ruleDowngradeAfter),
+  ).toEqual([]);
+  const ruleSeverityFinding = JSON.stringify({
+    kind: "audit",
+    verdict: "fail",
+    summary: {
+      dead_code_issues: 0,
+      dead_code_has_errors: false,
+      complexity_findings: 0,
+      duplication_clone_groups: 0,
+    },
+    diff_risk: {
+      findings: [
+        {
+          rule: "weakened-tests",
+          kind: "rule-severity",
+          path: ".fallowrc.json",
+          evidence: "weakened-tests: error -> off",
+        },
+      ],
+    },
+  });
+  expect(
+    onlyTemplateAddedIgnorePatternFindings(
+      ruleSeverityFinding,
+      new Set(["rule-severity: weakened-tests: error -> off"]),
+    ),
+  ).toBe(false);
 });
 
 test(

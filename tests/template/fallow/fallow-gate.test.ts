@@ -234,6 +234,40 @@ describe("the Fallow gate on the staged tree", () => {
     expect(unlisted.done.code).toBe(1);
     expect(unlisted.done.stdout).toContain(".secret/**");
   });
+
+  test("during a Template upgrade an allowed ignorePatterns entry plus a new unused export still fails", () => {
+    const root = fixture();
+    const upgradeEnv = {
+      ...process.env,
+      TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
+    };
+    write(
+      root,
+      ".fallowrc.json",
+      `${JSON.stringify({
+        ignorePatterns: [".turbo/**"],
+        rules: {
+          "weakened-tests": "error",
+          "added-suppression": "error",
+          "unused-exports": "error",
+        },
+        audit: { gate: "all" },
+      })}\n`,
+    );
+    write(
+      root,
+      "src/lib.ts",
+      "export const used = 1;\nexport const extraUnused = 2;\n",
+    );
+    write(
+      root,
+      "src/index.ts",
+      'import { used } from "./lib.ts";\nexport const one = used;\n',
+    );
+    const { done } = run(root, [], upgradeEnv);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("extraUnused");
+  });
 });
 
 describe("planning the base", () => {
@@ -281,6 +315,26 @@ describe("hosted Template upgrade path and git hardening", () => {
     const cleanEnv = { ...process.env };
     delete cleanEnv.TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS;
     expect(run(root, [], cleanEnv).done.code).toBe(0);
+
+    commitIn(
+      root,
+      "chore(template): attempt to disable diff guard\n\n- relaxes `added-suppression: error -> off` in Fallow's rules\n",
+      {
+        ".template.json": `${JSON.stringify({ templateRevision: "3333333333333333333333333333333333333333" })}\n`,
+        ".fallowrc.json": `${JSON.stringify({
+          ignorePatterns: [".turbo/**"],
+          rules: {
+            "weakened-tests": "error",
+            "added-suppression": "off",
+            "type-only-dependencies": "off",
+          },
+          audit: { gate: "all" },
+        })}\n`,
+      },
+    );
+    const relaxedGuard = run(root, [], cleanEnv);
+    expect(relaxedGuard.done.code).toBe(1);
+    expect(relaxedGuard.done.stdout).toContain("added-suppression");
 
     commitIn(root, "add unlisted ignore pattern", {
       ".fallowrc.json": `${JSON.stringify({

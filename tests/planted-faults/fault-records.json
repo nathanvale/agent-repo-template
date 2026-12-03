@@ -5295,5 +5295,33 @@
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
     "title": "pre-commit hooks run the staged Fallow gate for config-only commits",
     "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KqF and PRRT_kwDOUWQWSM6-_KrA: pre-commit hook runs staged Fallow gate for config-only commits"
+  },
+  {
+    "id": "f259-upgrade-other-issues-refused",
+    "patch": "tests/planted-faults/patches/f259-upgrade-other-issues-refused.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "during a Template upgrade an allowed ignorePatterns entry plus a new unused export still fails",
+    "source": "ticket 259 P1: upgrade ignore-pattern exception still fails when audit reports dead code, complexity, or duplication under gate: all"
+  },
+  {
+    "id": "f259-pending-presence-boolean",
+    "patch": "tests/planted-faults/patches/f259-pending-presence-boolean.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+    "title": "readPendingSnapshots refuses non-boolean presence values with a repair action",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbO5: reject malformed non-boolean snapshot presence values before recovery"
+  },
+  {
+    "id": "f259-mutation-short-config",
+    "patch": "tests/planted-faults/patches/f259-mutation-short-config.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "mutationRun refuses the short config flag -c",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbO8: mutationRun rejects short config alias -c"
+  },
+  {
+    "id": "f259-protected-diff-rule-refused",
+    "patch": "tests/planted-faults/patches/f259-protected-diff-rule-refused.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbOL and PRRT_kwDOUWQWSM6_BbOe: forbid relaxing weakened-tests or added-suppression even during a Template upgrade"
   }
 ]

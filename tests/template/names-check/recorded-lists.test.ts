@@ -487,3 +487,10 @@ test("a Fallow run or config that names a list another way is refused", () => {
   overlay = new Map();
   expect(refused).toEqual(dodgedRuns.map(([path]) => [path]));
 });
+
+test("mutationRun refuses the short config flag -c", () => {
+  const path = "generated-repository/hosted-check/mutation.yml";
+  const base = 'node_modules/.bin/fallow mutation --changed-since "$base"';
+  expect(mutationRun(path, `${base} --format json --quiet`)).toBe(true);
+  expect(mutationRun(path, `${base} -cextra-fallow.json`)).toBe(false);
+});

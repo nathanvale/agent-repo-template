@@ -151,3 +151,24 @@ describe("fallow guard", () => {
     expect(zoneOf(root, "src/widgets/thing.ts")).toStartWith("subject");
   });
 });
+
+test("every Fallow skill stub carries the version pinned in package.json", () => {
+  const pin = String(section(jsonAt("package.json").devDependencies).fallow);
+  const stubs = [
+    ".agents/skills/fallow/SKILL.md",
+    ".agents/skills/fallow-setup/SKILL.md",
+    ".claude/skills/fallow/SKILL.md",
+    ".claude/skills/fallow-setup/SKILL.md",
+  ];
+  const mismatches = stubs.flatMap((stub) => {
+    const version = /<!-- fallow:agent-install [^\n]*version=([^\s>]+)/.exec(
+      readFileSync(join(repository, stub), "utf8"),
+    )?.[1];
+    return version === pin
+      ? []
+      : [
+          `${stub} carries version=${version ?? "none"}, expected ${pin}. Repair: bunx fallow agent install`,
+        ];
+  });
+  expect(mismatches).toEqual([]);
+});

@@ -35,12 +35,12 @@ const common = ["--baseline-mode", "identity", "--quiet"];
 const usage = `Usage: bun run ${check} [--staged]\n`;
 const upgradeIgnoreEnv = "TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS";
 const ruleSeverityPrefix = "rule-severity: ";
+const protectedRules = new Set(["weakened-tests", "added-suppression"]);
 const templateRecordFiles = [".template.json", ".cli-design-template.json"];
 const ignorePatternEvidence =
   /^(ignorePatterns|entry|boundaries\.coverage\.allowUnmatched):\s*\+\s*(.+)$/u;
 const upgradeSkipListLine = /^\s*-\s+adds `([^`]+)` to Fallow's skip list\s*$/u;
-const upgradeRuleSeverityLine =
-  /^\s*-\s+relaxes `([^`]+)` in Fallow's rules\s*$/u;
+const upgradeRuleLine = /^\s*-\s+relaxes `([^`]+)` in Fallow's rules\s*$/u;
 
 export type Finished = {
   readonly stdout: string;
@@ -274,9 +274,7 @@ function gateStagedTree(
   }
 }
 
-function allowedUpgradeIgnorePatterns(
-  env: Readonly<Record<string, string | undefined>>,
-): ReadonlySet<string> {
+function allowedUpgradeIgnorePatterns(env: Env): ReadonlySet<string> {
   const raw = env[upgradeIgnoreEnv];
   if (raw === undefined || raw === "") return new Set();
   let parsed: unknown;
@@ -293,25 +291,16 @@ function allowedUpgradeIgnorePatterns(
   );
 }
 
-function asRecord(
-  value: unknown,
-): Readonly<Record<string, unknown>> | undefined {
+type Rec = Readonly<Record<string, unknown>>;
+
+function asRecord(value: unknown): Rec | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     return undefined;
   return Object.fromEntries(Object.entries(value));
 }
 
-function isZeroKeys(
-  record: Readonly<Record<string, unknown>> | undefined,
-  keys: readonly string[],
-): boolean {
-  return record !== undefined && keys.every((key) => record[key] === 0);
-}
-
-function findAuditReport(
-  stdout: string,
-): Readonly<Record<string, unknown>> | undefined {
-  let parsed: Readonly<Record<string, unknown>> | undefined;
+function findAuditReport(stdout: string): Rec | undefined {
+  let parsed: Rec | undefined;
   for (const line of stdout.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) continue;
@@ -325,16 +314,31 @@ function findAuditReport(
   return parsed;
 }
 
-function hasZeroOtherIssues(
-  parsed: Readonly<Record<string, unknown>>,
-): boolean {
-  return isZeroKeys(asRecord(parsed.attribution), [
-    "dead_code_introduced",
-    "complexity_introduced",
-    "complexity_worsened",
-    "duplication_introduced",
-    "styling_introduced",
-  ]);
+function isEmptyList(value: unknown): boolean {
+  return value == null || (Array.isArray(value) && value.length === 0);
+}
+
+function hasZeroOtherIssues(parsed: Rec): boolean {
+  const s = asRecord(parsed.summary);
+  if (
+    !s ||
+    s.dead_code_issues !== 0 ||
+    s.complexity_findings !== 0 ||
+    s.duplication_clone_groups !== 0 ||
+    s.dead_code_has_errors === true ||
+    s.dead_code_skipped === true ||
+    s.complexity_skipped === true ||
+    s.duplication_skipped === true
+  )
+    return false;
+  const dc = asRecord(parsed.dead_code);
+  const cx = asRecord(parsed.complexity);
+  const dp = asRecord(parsed.duplication);
+  return (
+    (!dc || dc.total_issues === 0) &&
+    (!cx || (isEmptyList(cx.findings) && isEmptyList(cx.styling_findings))) &&
+    (!dp || isEmptyList(dp.clone_groups))
+  );
 }
 
 function readTemplateRevisionAt(
@@ -360,7 +364,7 @@ function parseUpgradeCommitPatterns(body: string): string[] {
   for (const line of body.split(/\r?\n/)) {
     const skip = upgradeSkipListLine.exec(line)?.[1];
     if (skip !== undefined) entries.push(skip);
-    const rule = upgradeRuleSeverityLine.exec(line)?.[1];
+    const rule = upgradeRuleLine.exec(line)?.[1];
     if (rule !== undefined) entries.push(`${ruleSeverityPrefix}${rule}`);
   }
   return entries;
@@ -374,21 +378,14 @@ function upgradeCommitAllowedPatterns(
   checkWorkingTreeClean: boolean,
 ): ReadonlySet<string> {
   if (base === head) return new Set();
-  const baseRevision = readTemplateRevisionAt(root, base, env);
-  const headRevision = readTemplateRevisionAt(root, head, env);
-  if (
-    baseRevision === undefined ||
-    headRevision === undefined ||
-    baseRevision === headRevision
-  ) {
-    return new Set();
-  }
+  const baseRev = readTemplateRevisionAt(root, base, env);
+  const headRev = readTemplateRevisionAt(root, head, env);
+  if (!baseRev || !headRev || baseRev === headRev) return new Set();
   if (
     checkWorkingTreeClean &&
     git(root, ["diff", "--quiet", head, "--", ".fallowrc.json"], env).code !== 0
-  ) {
+  )
     return new Set();
-  }
   const commits = git(
     root,
     ["log", "--format=%H", `${base}..${head}`, "--", ".template.json"],
@@ -398,10 +395,9 @@ function upgradeCommitAllowedPatterns(
   const allowed = new Set<string>();
   for (const sha of commits.stdout.split(/\r?\n/).filter(Boolean)) {
     const body = git(root, ["log", "-1", "--format=%B", sha], env);
-    if (body.code === 0) {
+    if (body.code === 0)
       for (const entry of parseUpgradeCommitPatterns(body.stdout))
         allowed.add(entry);
-    }
   }
   return allowed;
 }
@@ -410,24 +406,26 @@ function isAllowedIgnoreFinding(
   entry: unknown,
   allowed: ReadonlySet<string>,
 ): boolean {
-  const finding = asRecord(entry);
+  const f = asRecord(entry);
   if (
-    finding?.rule !== "weakened-tests" ||
-    finding.path !== ".fallowrc.json" ||
-    typeof finding.evidence !== "string"
-  ) {
+    f?.rule !== "weakened-tests" ||
+    f.path !== ".fallowrc.json" ||
+    typeof f.evidence !== "string"
+  )
     return false;
-  }
-  if (finding.kind === "ignore-pattern") {
-    const match = ignorePatternEvidence.exec(finding.evidence);
-    const field = match?.[1];
-    const pattern = match?.[2]?.trim();
-    if (field === undefined || pattern === undefined) return false;
-    const key = field === "ignorePatterns" ? pattern : `${field}: ${pattern}`;
+  if (f.kind === "ignore-pattern") {
+    const m = ignorePatternEvidence.exec(f.evidence);
+    if (!m?.[1] || !m[2]) return false;
+    const key =
+      m[1] === "ignorePatterns" ? m[2].trim() : `${m[1]}: ${m[2].trim()}`;
     return allowed.has(key);
   }
-  if (finding.kind === "rule-severity") {
-    return allowed.has(`${ruleSeverityPrefix}${finding.evidence.trim()}`);
+  if (f.kind === "rule-severity") {
+    const ev = f.evidence.trim();
+    const rule = ev.split(":")[0]?.trim() ?? "";
+    return (
+      !protectedRules.has(rule) && allowed.has(`${ruleSeverityPrefix}${ev}`)
+    );
   }
   return false;
 }
@@ -451,7 +449,7 @@ export function runFallowGate(
   args: readonly string[],
   root: string,
   say: Written = (text) => process.stderr.write(`${text}\n`),
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Env = process.env,
 ): Finished {
   const staged = args[0] === "--staged";
   if (args.length > 1 || (args.length === 1 && !staged))

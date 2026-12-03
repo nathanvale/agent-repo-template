@@ -1,6 +1,7 @@
 const IGNORE_PATTERN_EVIDENCE =
   /^(ignorePatterns|entry|boundaries\.coverage\.allowUnmatched):\s*\+\s*(.+)$/u;
 const RULE_SEVERITY_PREFIX = "rule-severity: ";
+const PROTECTED_DIFF_RULES = new Set(["weakened-tests", "added-suppression"]);
 const RULE_SEVERITY_RANK: Readonly<Record<string, number>> = {
   off: 0,
   warn: 1,
@@ -116,6 +117,7 @@ export function addedFallowIgnorePatterns(
   const oldRules = readRuleSeverities(oldText);
   const newRules = readRuleSeverities(newText);
   for (const [rule, oldSeverity] of oldRules) {
+    if (PROTECTED_DIFF_RULES.has(rule)) continue;
     const newSeverity = newRules.get(rule);
     if (newSeverity === undefined) continue;
     const oldRank = RULE_SEVERITY_RANK[oldSeverity];
@@ -166,6 +168,19 @@ function ignorePatternKey(evidence: string | undefined): string | undefined {
   return field === "ignorePatterns" ? pattern : `${field}: ${pattern}`;
 }
 
+function isAllowedRuleSeverityEvidence(
+  evidence: string | undefined,
+  allowedPatterns: ReadonlySet<string>,
+): boolean {
+  if (evidence === undefined) return false;
+  const trimmed = evidence.trim();
+  const ruleName = trimmed.split(":")[0]?.trim() ?? "";
+  return (
+    !PROTECTED_DIFF_RULES.has(ruleName) &&
+    allowedPatterns.has(`${RULE_SEVERITY_PREFIX}${trimmed}`)
+  );
+}
+
 function isAllowedIgnorePatternFinding(
   entry: unknown,
   allowedPatterns: ReadonlySet<string>,
@@ -184,10 +199,57 @@ function isAllowedIgnorePatternFinding(
     const key = ignorePatternKey(evidence);
     return key !== undefined && allowedPatterns.has(key);
   }
-  if (kind === "rule-severity" && evidence !== undefined) {
-    return allowedPatterns.has(`${RULE_SEVERITY_PREFIX}${evidence.trim()}`);
+  if (kind === "rule-severity") {
+    return isAllowedRuleSeverityEvidence(evidence, allowedPatterns);
   }
   return false;
+}
+
+const ZERO_SUMMARY_KEYS = [
+  "dead_code_issues",
+  "complexity_findings",
+  "duplication_clone_groups",
+];
+const FAILING_SUMMARY_FLAGS = [
+  "dead_code_has_errors",
+  "dead_code_skipped",
+  "complexity_skipped",
+  "duplication_skipped",
+];
+
+function isEmptyList(value: unknown): boolean {
+  return value == null || (Array.isArray(value) && value.length === 0);
+}
+
+function hasCleanAuditSummary(
+  audit: Readonly<Record<string, unknown>>,
+): boolean {
+  const summary = asObject(audit.summary);
+  if (!isZeroField(summary, ZERO_SUMMARY_KEYS)) return false;
+  return FAILING_SUMMARY_FLAGS.every((key) => summary?.[key] !== true);
+}
+
+function hasEmptyAuditSections(
+  audit: Readonly<Record<string, unknown>>,
+): boolean {
+  const deadCode = asObject(audit.dead_code);
+  if (deadCode !== undefined && deadCode.total_issues !== 0) return false;
+  const complexity = asObject(audit.complexity);
+  if (
+    complexity !== undefined &&
+    (!isEmptyList(complexity.findings) ||
+      !isEmptyList(complexity.styling_findings))
+  ) {
+    return false;
+  }
+  const duplication = asObject(audit.duplication);
+  return duplication === undefined || isEmptyList(duplication.clone_groups);
+}
+
+function hasZeroOtherAuditIssues(
+  audit: Readonly<Record<string, unknown>>,
+): boolean {
+  return hasCleanAuditSummary(audit) && hasEmptyAuditSections(audit);
 }
 
 export function onlyTemplateAddedIgnorePatternFindings(
@@ -199,15 +261,7 @@ export function onlyTemplateAddedIgnorePatternFindings(
   if (audit === undefined || readTextField(audit, "verdict") !== "fail") {
     return false;
   }
-  if (
-    !isZeroField(asObject(audit.attribution), [
-      "dead_code_introduced",
-      "complexity_introduced",
-      "complexity_worsened",
-      "duplication_introduced",
-      "styling_introduced",
-    ])
-  ) {
+  if (!hasZeroOtherAuditIssues(audit)) {
     return false;
   }
   const diffRisk = asObject(audit.diff_risk);

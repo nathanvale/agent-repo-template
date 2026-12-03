@@ -25,21 +25,33 @@ const LEGACY_PENDING_KEYS: Readonly<Record<string, string>> = {
   "recorded-hits/file-size.json": "scripts/file-size-recorded-hits.json",
 };
 
+function readBooleanPresence(
+  statePath: string,
+  key: string,
+  value: unknown,
+): boolean {
+  if (typeof value === "boolean") return value;
+  throw new Error(
+    `Pending recorded-hits manifest ${statePath} has a non-boolean entry for ${key}: ${JSON.stringify(value)}. Repair: delete ${statePath} after verifying recorded-hits files, then rerun template-upgrade.`,
+  );
+}
+
 function readSnapshotEntry(
   pendingDir: string,
+  statePath: string,
   filesMap: Readonly<Record<string, unknown>>,
   file: string,
 ): Uint8Array | undefined {
   if (Object.hasOwn(filesMap, file)) {
-    return filesMap[file] === true
+    return readBooleanPresence(statePath, file, filesMap[file])
       ? readFileSync(join(pendingDir, PENDING_FILES_DIR, basename(file)))
       : undefined;
   }
   const legacyKey = LEGACY_PENDING_KEYS[file];
-  if (legacyKey !== undefined && filesMap[legacyKey] === true) {
-    return readFileSync(
-      join(pendingDir, PENDING_FILES_DIR, basename(legacyKey)),
-    );
+  if (legacyKey !== undefined && Object.hasOwn(filesMap, legacyKey)) {
+    return readBooleanPresence(statePath, legacyKey, filesMap[legacyKey])
+      ? readFileSync(join(pendingDir, PENDING_FILES_DIR, basename(legacyKey)))
+      : undefined;
   }
   return undefined;
 }
@@ -101,7 +113,10 @@ export function readPendingSnapshots(
   }
   const snapshots = new Map<string, Uint8Array | undefined>();
   for (const file of RECORDED_HITS_FILES) {
-    snapshots.set(file, readSnapshotEntry(pendingDir, filesMap, file));
+    snapshots.set(
+      file,
+      readSnapshotEntry(pendingDir, statePath, filesMap, file),
+    );
   }
   return { action, snapshots };
 }

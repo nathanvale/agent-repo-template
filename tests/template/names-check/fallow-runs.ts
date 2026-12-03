@@ -47,6 +47,8 @@ export function mutationRun(path: string, text: string): boolean {
   return (
     path.endsWith("mutation.yml") &&
     text.includes("fallow mutation --changed-since") &&
-    !/baseline|FALLOW_CONFIG|--config|--suppressions-location/.test(text)
+    !/baseline|FALLOW_CONFIG|--config|(^|\s)-c|--suppressions-location/.test(
+      text,
+    )
   );
 }

@@ -1,9 +1,9 @@
 diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
 --- a/src/template-upgrade-gate-check.ts
 +++ b/src/template-upgrade-gate-check.ts
-@@ -518,11 +518,7 @@ export function runTemplateUpgradeCheckSteps(options: {
-       }),
-     };
+@@ -590,11 +590,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
+       install,
+     );
    }
 -  const formatted = runJsonFormatStep(
 -    options.worktree,
@@ -12,5 +12,5 @@ diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-chec
 -  );
 +  const formatted = { ok: true as const, steps: [] as const };
    if (!formatted.ok) {
-     return {
-       ok: false,
+     return failWith(
+       JSON_FORMAT_STEP,

@@ -1,0 +1,12 @@
+diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+--- a/src/agents-routes.ts
++++ b/src/agents-routes.ts
+@@ -52,7 +52,7 @@ function readManifestJson(manifestPath: string): unknown {
+ }
+ 
+ function nativeCompilerPin(manifestPath: string): string | undefined {
+-  const parsed = readManifestJson(manifestPath);
++  const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+   const devDependencies: unknown =
+     typeof parsed === "object" && parsed !== null
+       ? Reflect.get(parsed, "devDependencies")

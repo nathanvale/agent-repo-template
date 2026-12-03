@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
 } from "../scripts/check-standards-block.ts";
 import { endMarker, startBlockMarker } from "../scripts/marked-block.ts";
+import { CliError } from "./cli-error.ts";
 
 export const turborepoBlockName = "turborepo-agent-rules";
 
@@ -13,20 +16,74 @@ function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
 
+const languageServerRoute =
+  "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.";
+
 const templateOnlyRoutes: readonly string[] = [
   "- Claude Code's Stop hook runs `bun run stop-hook`: it blocks a stop while the affected `build` and `test` tasks fail, and steps aside after three blocked stops in a row. The commit hook and the Hosted check stay the gates for everyone.",
   "- Changes that started and never finished: `bun run pending`.",
   "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.",
 ];
 
+function readManifestJson(manifestPath: string): unknown {
+  let text: string;
+  try {
+    text = readFileSync(manifestPath, "utf8");
+  } catch (error) {
+    throw new CliError(
+      "manifest_unreadable",
+      `cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`,
+      `restore ${manifestPath} in the template repository`,
+      1,
+      false,
+    );
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new CliError(
+      "manifest_invalid_json",
+      `${manifestPath} is not valid JSON`,
+      `restore ${manifestPath} in the template repository`,
+      1,
+      false,
+    );
+  }
+}
+
+function nativeCompilerPin(manifestPath: string): string | undefined {
+  const parsed = readManifestJson(manifestPath);
+  const devDependencies: unknown =
+    typeof parsed === "object" && parsed !== null
+      ? Reflect.get(parsed, "devDependencies")
+      : undefined;
+  const pin: unknown =
+    typeof devDependencies === "object" && devDependencies !== null
+      ? Reflect.get(devDependencies, "@typescript/native")
+      : undefined;
+  return typeof pin === "string" && pin !== "" ? pin : undefined;
+}
+
+export function languageServerPinMatches(
+  root: string = resolve(import.meta.dir, ".."),
+): boolean {
+  const templatePin = nativeCompilerPin(join(root, "package.json"));
+  const generatedPin = nativeCompilerPin(
+    join(root, "generated-repository/settings/package.json"),
+  );
+  return templatePin !== undefined && templatePin === generatedPin;
+}
+
 export function checkRoutesBlock(
   variant: "template" | "generated" = "generated",
+  languageServer = variant === "template" || languageServerPinMatches(),
 ): string {
   return blockOf(checkRoutesBlockName, [
     "",
     "## Check routes",
     "",
     "- The whole gate: `bun run check`. Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).",
+    ...(languageServer ? [languageServerRoute] : []),
     "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
     "- Run only what my change affects: `bunx turbo run build test --affected`.",

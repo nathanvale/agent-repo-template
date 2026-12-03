@@ -1,0 +1,22 @@
+diff --git a/src/template-upgrade-compiler-gate.ts b/src/template-upgrade-compiler-gate.ts
+--- a/src/template-upgrade-compiler-gate.ts
++++ b/src/template-upgrade-compiler-gate.ts
+@@ -114,15 +114,8 @@ function collectMessageChain(
+   items: readonly CompilerRawDiagnostic[] | undefined,
+   depth = 1,
+ ): CompilerDiagnosticChainLink[] {
+-  if (items === undefined || items.length === 0) return [];
+-  const links: CompilerDiagnosticChainLink[] = [];
+-  for (const item of items) {
+-    const text = item.text.trim();
+-    if (text !== "") {
+-      links.push(Object.freeze({ text, depth }));
+-    }
+-    links.push(...collectMessageChain(item.messageChain, depth + 1));
+-  }
+-  return links;
++  void items;
++  void depth;
++  return [];
+ }
+ 

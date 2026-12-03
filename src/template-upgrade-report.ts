@@ -1,6 +1,7 @@
 import type { TemplateUpgradeChangesetPlan } from "./template-upgrade-changeset-write.ts";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
 import type {
+  CompilerDiagnosticPath,
   TemplateUpgradeGateName,
   TemplateUpgradeGateProblem,
 } from "./template-upgrade-gates.ts";
@@ -81,6 +82,7 @@ export interface TemplateUpgradeApplyResult {
   readonly gateFiles?: readonly string[];
   readonly gateProblems?: readonly TemplateUpgradeGateProblem[];
   readonly gateRepair?: string;
+  readonly gateDiagnosticPath?: CompilerDiagnosticPath;
 }
 
 export interface TemplateUpgradeRecoverResult {
@@ -131,6 +133,7 @@ export interface TemplateUpgradeApplyReportOptions {
   readonly gateFiles?: readonly string[];
   readonly gateProblems?: readonly TemplateUpgradeGateProblem[];
   readonly gateRepair?: string;
+  readonly gateDiagnosticPath?: CompilerDiagnosticPath;
 }
 
 export interface TemplateUpgradePlanReportOptions {
@@ -243,6 +246,7 @@ function definedApplyFields(
     ["gateFiles", options.gateFiles],
     ["gateProblems", options.gateProblems],
     ["gateRepair", options.gateRepair],
+    ["gateDiagnosticPath", options.gateDiagnosticPath],
   ];
   return Object.fromEntries(pairs.filter((pair) => pair[1] !== undefined));
 }

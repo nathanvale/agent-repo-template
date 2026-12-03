@@ -5,6 +5,7 @@ import {
   type Child,
   type Finished,
   startChild,
+  startChildSession,
 } from "../../../scripts/process-runner.ts";
 import { spawnBounded, watchLedger } from "../../support/process.ts";
 import { signalGroupIfPresent } from "../../support/signal.ts";
@@ -50,6 +51,14 @@ async function released(
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function killProcessIfPresent(pid: number): void {
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch (error) {
+    if (Reflect.get(Object(error), "code") !== "ESRCH") throw error;
   }
 }
 
@@ -243,6 +252,84 @@ test(
     } finally {
       Reflect.deleteProperty(process.env, name);
     }
+  },
+  testTimeout,
+);
+
+test(
+  "CE.f calling stop on a settled child session does not arm an escalation timer that keeps the process alive",
+  async () => {
+    const runner = join(import.meta.dir, "../../../scripts/process-runner.ts");
+    const graceMilliseconds = 2_000;
+    const caller = `import { startChildSession } from ${JSON.stringify(runner)};
+const session = startChildSession([process.execPath, "-e", "process.exit(0)"], { graceMilliseconds: ${graceMilliseconds} });
+await session.finished;
+session.stop();`;
+    const started = Date.now();
+    const run = await spawnBounded([process.execPath, "-e", caller], {
+      boundMilliseconds: 10_000,
+    });
+    const elapsed = Date.now() - started;
+
+    expect(run.exit).toBe(0);
+    expect(elapsed).toBeLessThan(graceMilliseconds / 2);
+  },
+  testTimeout,
+);
+
+test(
+  "CE.g stopping a child session with ownGroup false does not wait for a grandchild holding stderr open",
+  async () => {
+    const root = testFolder("process-runner-session-");
+    let grandchild: number | undefined;
+    try {
+      const session = startChildSession(
+        [
+          "sh",
+          "-c",
+          `sleep 300 & echo $! > '${join(root, "pids")}'; echo started >> '${join(root, "ledger")}'; wait`,
+        ],
+        { ownGroup: false, graceMilliseconds: 500 },
+      );
+      try {
+        await watchLedger(join(root, "ledger"), "started", ledgerBound).reached;
+        grandchild = Number(readFileSync(join(root, "pids"), "utf8"));
+        session.stop();
+        const run = await finishedWithin({
+          pid: session.pid,
+          signal: () => {},
+          stop: session.stop,
+          finished: session.finished,
+        });
+        expect(run.timedOut).toBe(false);
+      } finally {
+        session.stop();
+        if (grandchild !== undefined && Number.isInteger(grandchild))
+          killProcessIfPresent(grandchild);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  testTimeout,
+);
+
+test(
+  "CE.h writing or ending input on a child session after exit does not cause an unhandled rejection",
+  async () => {
+    const runner = join(import.meta.dir, "../../../scripts/process-runner.ts");
+    const caller = `import { startChildSession } from ${JSON.stringify(runner)};
+const session = startChildSession([process.execPath, "-e", "setTimeout(() => process.exit(0), 50)"]);
+session.write(new Uint8Array(2 * 1024 * 1024));
+session.endInput();
+await session.finished;
+await new Promise((resolve) => setTimeout(resolve, 50));`;
+    const run = await spawnBounded([process.execPath, "-e", caller], {
+      boundMilliseconds: 5_000,
+    });
+
+    expect(run.exit).toBe(0);
+    expect(run.stderr).toBe("");
   },
   testTimeout,
 );

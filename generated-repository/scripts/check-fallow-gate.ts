@@ -76,6 +76,12 @@ function hasRemoteMain(root: string): boolean {
   );
 }
 
+function hasHeadCommit(root: string): boolean {
+  return (
+    git(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]).code === 0
+  );
+}
+
 function failure(reason: string, repair: string): Error {
   return new Error(`${check}: ${reason} Repair: ${repair}`);
 }
@@ -178,6 +184,12 @@ function gateStagedTree(
   const allowed = allowedUpgradeIgnorePatterns(env);
   const formatArgs = allowed.size > 0 ? ["--format", "json"] : [];
   if (!hasRemoteMain(root)) {
+    if (!hasHeadCommit(root)) {
+      say(
+        `${check}: no commit exists yet, so the Fallow diff gate has nothing to compare; commit once to enable diff checks.`,
+      );
+      return { stdout: "", stderr: "", code: 0 };
+    }
     say(planGate(root, "HEAD").notice ?? "");
     const result = runFallow(
       root,
@@ -332,6 +344,12 @@ export function runFallowGate(
   try {
     const tree = realpathSync(root);
     if (staged) return gateStagedTree(tree, say, env);
+    if (!hasRemoteMain(tree) && !hasHeadCommit(tree)) {
+      say(
+        `${check}: no commit exists yet, so the Fallow diff gate has nothing to compare; commit once to enable diff checks.`,
+      );
+      return { stdout: "", stderr: "", code: 0 };
+    }
     const audit = planGate(tree, "HEAD");
     if (audit.notice !== null) say(audit.notice);
     const result = runFallow(tree, tree, [

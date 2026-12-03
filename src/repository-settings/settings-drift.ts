@@ -159,6 +159,128 @@ export function readRepositoryFields(
   };
 }
 
+const pullRequestBooleanKeys = [
+  "dismiss_stale_reviews_on_push",
+  "require_code_owner_review",
+  "require_last_push_approval",
+  "required_review_thread_resolution",
+] as const;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validatePullRequestRule(
+  parameters: unknown,
+  unreadable: string[],
+): void {
+  if (!isPlainRecord(parameters)) {
+    unreadable.push("ruleset.rules.pull_request.parameters");
+    return;
+  }
+  for (const key of pullRequestBooleanKeys) {
+    if (typeof ownField(parameters, key) !== "boolean")
+      unreadable.push(`ruleset.rules.pull_request.parameters.${key}`);
+  }
+  const reviewCount = ownField(parameters, "required_approving_review_count");
+  if (
+    typeof reviewCount !== "number" ||
+    !Number.isSafeInteger(reviewCount) ||
+    reviewCount < 0
+  ) {
+    unreadable.push(
+      "ruleset.rules.pull_request.parameters.required_approving_review_count",
+    );
+  }
+  const methods = ownField(parameters, "allowed_merge_methods");
+  if (
+    methods !== undefined &&
+    (!Array.isArray(methods) ||
+      methods.some((item) => typeof item !== "string"))
+  ) {
+    unreadable.push(
+      "ruleset.rules.pull_request.parameters.allowed_merge_methods",
+    );
+  }
+  const reviewers = ownField(parameters, "required_reviewers");
+  if (reviewers !== undefined && !Array.isArray(reviewers)) {
+    unreadable.push("ruleset.rules.pull_request.parameters.required_reviewers");
+  }
+}
+
+function validateRequiredChecksRule(
+  parameters: unknown,
+  unreadable: string[],
+): void {
+  if (!isPlainRecord(parameters)) {
+    unreadable.push("ruleset.rules.required_status_checks.parameters");
+    return;
+  }
+  if (
+    typeof ownField(parameters, "strict_required_status_checks_policy") !==
+    "boolean"
+  ) {
+    unreadable.push(
+      "ruleset.rules.required_status_checks.parameters.strict_required_status_checks_policy",
+    );
+  }
+  const enforceOnCreate = ownField(parameters, "do_not_enforce_on_create");
+  if (enforceOnCreate !== undefined && typeof enforceOnCreate !== "boolean") {
+    unreadable.push(
+      "ruleset.rules.required_status_checks.parameters.do_not_enforce_on_create",
+    );
+  }
+  if (!Array.isArray(ownField(parameters, "required_status_checks"))) {
+    unreadable.push(
+      "ruleset.rules.required_status_checks.parameters.required_status_checks",
+    );
+  }
+}
+
+function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
+  if (!isPlainRecord(parameters)) {
+    unreadable.push("ruleset.rules.copilot_code_review.parameters");
+    return;
+  }
+  if (typeof ownField(parameters, "review_draft_pull_requests") !== "boolean") {
+    unreadable.push(
+      "ruleset.rules.copilot_code_review.parameters.review_draft_pull_requests",
+    );
+  }
+  if (typeof ownField(parameters, "review_on_push") !== "boolean") {
+    unreadable.push(
+      "ruleset.rules.copilot_code_review.parameters.review_on_push",
+    );
+  }
+}
+
+export function checkLiveRuleset(raw: unknown): readonly string[] {
+  const unreadable: string[] = [];
+  if (!isPlainRecord(raw)) return ["ruleset"];
+  if (!Array.isArray(ownField(raw, "bypass_actors")))
+    unreadable.push("ruleset.bypass_actors");
+  const rules = ownField(raw, "rules");
+  if (!Array.isArray(rules)) {
+    unreadable.push("ruleset.rules");
+    return unreadable;
+  }
+  for (const rule of rules) {
+    if (!isPlainRecord(rule)) {
+      unreadable.push("ruleset.rules");
+      continue;
+    }
+    const type = ownField(rule, "type");
+    const parameters = ownField(rule, "parameters");
+    if (type === "pull_request")
+      validatePullRequestRule(parameters, unreadable);
+    else if (type === "required_status_checks")
+      validateRequiredChecksRule(parameters, unreadable);
+    else if (type === "copilot_code_review")
+      validateCopilotRule(parameters, unreadable);
+  }
+  return unreadable;
+}
+
 function normalisePullRequestParameters(
   parameters: unknown,
 ): Record<string, unknown> {

@@ -29,6 +29,8 @@ export type PlanOutcome =
       readonly ok: true;
       readonly plan: SettingsPlan;
       readonly slug: RepositoryTarget;
+      readonly definition: SettingsDefinition;
+      readonly checkContexts: readonly string[];
     }
   | SettingsRefusal;
 
@@ -40,6 +42,18 @@ export type ApplyOutcome =
       readonly slug: RepositoryTarget;
     }
   | SettingsRefusal;
+
+export async function verifySettingsReadBack(
+  seam: SettingsSeam,
+  slug: RepositoryTarget,
+  definition: SettingsDefinition,
+  checkContexts: readonly string[],
+): Promise<PlanOutcome> {
+  const live = await readLiveSettings(seam, slug, definition);
+  if (!live.ok) return live;
+  const plan = compareSettings(live.live, definition, checkContexts);
+  return { ok: true, plan, slug, definition, checkContexts };
+}
 
 export async function planRepositorySettings(
   root: string,
@@ -72,10 +86,7 @@ export async function planRepositorySettings(
         "align repository merge methods with ruleset.pull_request.allowed_merge_methods in repository-settings.json.",
     };
 
-  const live = await readLiveSettings(seam, slug, definition);
-  if (!live.ok) return live;
-  const plan = compareSettings(live.live, definition, checkContexts);
-  return { ok: true, plan, slug };
+  return await verifySettingsReadBack(seam, slug, definition, checkContexts);
 }
 
 const defaultApplyCommand = "bun run repo-settings apply";
@@ -235,20 +246,23 @@ export async function applyRepositorySettings(
     };
   }
 
-  if (plan.differences.length === 0)
-    return { ok: true, applied: 0, plan, slug };
+  if (plan.differences.length > 0) {
+    const writeError = await applySettingsPlan(
+      seam,
+      slug,
+      planned.definition,
+      plan,
+      applyCommand,
+    );
+    if (writeError !== undefined) return writeError;
+  }
 
-  const definition = readSettingsDefinition(root);
-  const writeError = await applySettingsPlan(
+  const readBack = await verifySettingsReadBack(
     seam,
     slug,
-    definition,
-    plan,
-    applyCommand,
+    planned.definition,
+    planned.checkContexts,
   );
-  if (writeError !== undefined) return writeError;
-
-  const readBack = await planRepositorySettings(root, seam, slug);
   if (!readBack.ok) return readBack;
   if (readBack.plan.differences.length > 0) {
     const remainingText = readBack.plan.differences

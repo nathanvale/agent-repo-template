@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   commandSeam,
-  parseRemoteTarget,
+  originRepositoryTarget,
   type SettingsSeam,
   type RepositoryTarget,
 } from "./github-seam.ts";
@@ -27,20 +27,6 @@ export type SettingsDriftOptions = {
 
 const defaultApplyCommand = "bun run repo-settings apply";
 
-function originGitHubSlug(root: string): RepositoryTarget | undefined {
-  const result = Bun.spawnSync(
-    ["git", "remote", "get-url", "--push", "origin"],
-    {
-      cwd: root,
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: 4_000,
-    },
-  );
-  if (result.exitCode !== 0) return undefined;
-  return parseRemoteTarget(result.stdout.toString());
-}
-
 export async function repositorySettingsDriftChecks(
   root: string,
   options: SettingsDriftOptions = {},
@@ -51,7 +37,7 @@ export async function repositorySettingsDriftChecks(
   )
     return [];
 
-  const slug = options.slug ?? originGitHubSlug(root);
+  const slug = options.slug ?? originRepositoryTarget(root);
   if (slug === undefined) return [];
 
   const seam = options.seam ?? commandSeam(root);

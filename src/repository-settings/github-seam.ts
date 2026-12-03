@@ -24,8 +24,57 @@ export type RepositoryTarget = {
 };
 
 const ghTimeoutMilliseconds = 15_000;
+const gitTimeoutMilliseconds = 4_000;
+const gitLocationVariables: readonly string[] = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+];
 
-export function parseRemoteTarget(url: string): RepositoryTarget | undefined {
+function sanitizedGitEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  const cleaned = Object.fromEntries(
+    Object.entries(env).filter(
+      ([name]) => !gitLocationVariables.includes(name),
+    ),
+  );
+  return {
+    ...cleaned,
+    GIT_OPTIONAL_LOCKS: "0",
+    GIT_NO_LAZY_FETCH: "1",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_NO_REPLACE_OBJECTS: "1",
+  };
+}
+
+function runGitOriginUrl(
+  root: string,
+  args: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+): RepositoryTarget | undefined {
+  const remote = Bun.spawnSync(["git", ...args], {
+    cwd: root,
+    env: sanitizedGitEnvironment(env),
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: gitTimeoutMilliseconds,
+  });
+  if (remote.exitCode !== 0) return undefined;
+  return parseRemoteTarget(remote.stdout.toString());
+}
+
+export function originRepositoryTarget(
+  root: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): RepositoryTarget | undefined {
+  return runGitOriginUrl(root, ["remote", "get-url", "--push", "origin"], env);
+}
+
+function parseRemoteTarget(url: string): RepositoryTarget | undefined {
   const trimmed = url.trim().replace(/\.git$/, "");
   const httpsMatch = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/i.exec(
     trimmed,
@@ -48,18 +97,17 @@ function parseRepositorySlug(value: string): RepositoryTarget | undefined {
 export function resolveRepositoryTarget(
   root: string,
   explicitRepo?: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): RepositoryTarget | undefined {
   if (explicitRepo !== undefined) return parseRepositorySlug(explicitRepo);
-  const remote = Bun.spawnSync(["git", "remote", "get-url", "origin"], {
-    cwd: root,
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: 4_000,
-  });
-  if (remote.exitCode === 0) {
-    const parsed = parseRemoteTarget(remote.stdout.toString());
-    if (parsed !== undefined) return parsed;
-  }
+  const pushTarget = originRepositoryTarget(root, env);
+  if (pushTarget !== undefined) return pushTarget;
+  const fetchTarget = runGitOriginUrl(
+    root,
+    ["remote", "get-url", "origin"],
+    env,
+  );
+  if (fetchTarget !== undefined) return fetchTarget;
   const repositoryJson = join(root, "repository.json");
   if (!existsSync(repositoryJson)) return undefined;
   try {
@@ -106,21 +154,34 @@ function extractMessage(stderr: string, body: unknown): string {
   return stderr.trim();
 }
 
+export function commandSeamArguments(
+  method: SeamAction,
+  endpoint: string,
+  hasPayload: boolean,
+): readonly string[] {
+  const args = [
+    "gh",
+    "api",
+    "--hostname",
+    "github.com",
+    "--method",
+    method,
+    "-H",
+    "Accept: application/vnd.github+json",
+    "-H",
+    "X-GitHub-Api-Version: 2022-11-28",
+    endpoint,
+  ];
+  if (hasPayload) args.push("--input", "-");
+  return args;
+}
+
 export function commandSeam(cwd: string): SettingsSeam {
   return {
     request: async (method, endpoint, payload) => {
       const args = [
-        "gh",
-        "api",
-        "--method",
-        method,
-        "-H",
-        "Accept: application/vnd.github+json",
-        "-H",
-        "X-GitHub-Api-Version: 2022-11-28",
-        endpoint,
+        ...commandSeamArguments(method, endpoint, payload !== undefined),
       ];
-      if (payload !== undefined) args.push("--input", "-");
       const result = Bun.spawnSync(args, {
         cwd,
         stdin:
@@ -358,7 +419,7 @@ function handleRuleSuitesEndpoint(
     : { status: 200, body: structuredClone(detail) };
 }
 
-function listRulesetSummaries(state: FixtureState): SeamResult {
+function listRulesetSummaries(state: FixtureState, query: string): SeamResult {
   const summaries = (state.rulesets ?? []).map((ruleset) => ({
     id: ruleset["id"],
     name: ruleset["name"],
@@ -366,12 +427,25 @@ function listRulesetSummaries(state: FixtureState): SeamResult {
     source_type: ruleset["source_type"] ?? "Repository",
     enforcement: ruleset["enforcement"],
   }));
+  const params = new URLSearchParams(query);
+  const perPageRaw = Number(params.get("per_page"));
+  const pageRaw = Number(params.get("page"));
+  if (
+    Number.isSafeInteger(perPageRaw) &&
+    perPageRaw > 0 &&
+    Number.isSafeInteger(pageRaw) &&
+    pageRaw > 0
+  ) {
+    const start = (pageRaw - 1) * perPageRaw;
+    return { status: 200, body: summaries.slice(start, start + perPageRaw) };
+  }
   return { status: 200, body: summaries };
 }
 
 function handleRulesetsCollection(
   state: FixtureState,
   method: SeamAction,
+  query: string,
   bodyObj: Record<string, unknown>,
   allocateId: () => number,
   onMutate?: () => void,
@@ -379,7 +453,7 @@ function handleRulesetsCollection(
   const failedStatus = state.rulesets_status;
   if (failedStatus !== undefined && failedStatus >= 400)
     return fixtureError(failedStatus, state.rulesets_message ?? "Forbidden");
-  if (method === "GET") return listRulesetSummaries(state);
+  if (method === "GET") return listRulesetSummaries(state, query);
   if (method !== "POST") return undefined;
   const created = { id: allocateId(), source_type: "Repository", ...bodyObj };
   if (state.ignore_writes !== true) {
@@ -460,6 +534,7 @@ function dispatchFixtureRequest(
   state: FixtureState,
   method: SeamAction,
   clean: string,
+  query: string,
   bodyObj: Record<string, unknown>,
   allocateId: () => number,
   onMutate?: () => void,
@@ -517,6 +592,7 @@ function dispatchFixtureRequest(
           handleRulesetsCollection(
             state,
             method,
+            query,
             bodyObj,
             allocateId,
             onMutate,
@@ -544,7 +620,7 @@ export function createFixtureSeam(
   return {
     request: async (method, endpoint, payload) => {
       await Promise.resolve();
-      const clean = endpoint.split("?")[0] ?? endpoint;
+      const [clean = endpoint, query = ""] = endpoint.split("?");
       const bodyObj: Record<string, unknown> =
         typeof payload === "object" &&
         payload !== null &&
@@ -556,6 +632,7 @@ export function createFixtureSeam(
           state,
           method,
           clean,
+          query,
           bodyObj,
           allocateId,
           onMutate,

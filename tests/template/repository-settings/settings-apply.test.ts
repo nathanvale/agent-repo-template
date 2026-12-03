@@ -1,12 +1,30 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { contractFor, runInProcess } from "agent-cli-kernel";
+import { stateAddon } from "agent-cli-kernel/addons/state";
+import { cliCauses } from "../../../src/causes.ts";
+import { pendingCommand } from "../../../src/pending/command.ts";
+import { repoSettingsApplyCommand } from "../../../src/repository-settings/apply-command.ts";
+import { repoSettingsCommand } from "../../../src/repository-settings/command.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
 import {
+  commandSeamArguments,
   createFixtureSeam,
   type FixtureState,
+  originRepositoryTarget,
+  resolveRepositoryTarget,
+  type SettingsSeam,
 } from "../../../src/repository-settings/github-seam.ts";
-import { applyRepositorySettings } from "../../../src/repository-settings/settings-apply.ts";
+import {
+  applyRepositorySettings,
+  planRepositorySettings,
+} from "../../../src/repository-settings/settings-apply.ts";
+import {
+  SETTINGS_DEFINITION_FILE,
+  workflowChecks,
+} from "../../../src/repository-settings/settings-definition.ts";
+import { pendingIdentity } from "../../../src/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 
@@ -90,4 +108,370 @@ test("template apply Repairs name repo-settings apply while a generated reposito
   expect(generatedWarnings[0]?.detail).toContain(
     "Repair: run bun run repo-settings --apply.",
   );
+});
+
+function copySettingsRoot(prefix: string): string {
+  const dir = folder(prefix);
+  cpSync(
+    join(ROOT, SETTINGS_DEFINITION_FILE),
+    join(dir, SETTINGS_DEFINITION_FILE),
+  );
+  mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
+  cpSync(
+    join(ROOT, ".github", "workflows", "ci.yml"),
+    join(dir, ".github", "workflows", "ci.yml"),
+  );
+  return dir;
+}
+
+function initGitRemote(
+  prefix: string,
+  fetchUrl: string,
+  pushUrl?: string,
+): string {
+  const dir = folder(prefix);
+  Bun.spawnSync(["git", "init", "-q"], { cwd: dir });
+  Bun.spawnSync(["git", "remote", "add", "origin", fetchUrl], { cwd: dir });
+  if (pushUrl !== undefined) {
+    Bun.spawnSync(["git", "remote", "set-url", "--push", "origin", pushUrl], {
+      cwd: dir,
+    });
+  }
+  return dir;
+}
+
+function buildApplyRunner(seam: SettingsSeam) {
+  const stateRoot = join(folder("repo-settings-state-"), "state");
+  const state = stateAddon({ root: stateRoot, report: pendingIdentity });
+  const contract = contractFor({
+    cli: "bun-typescript-template",
+    commands: [
+      pendingCommand(state, stateRoot),
+      repoSettingsCommand(seam),
+      repoSettingsApplyCommand(state, seam),
+    ] as const,
+    causes: cliCauses,
+    state: state.descriptor,
+    installedAddons: ["state"],
+  });
+  return runInProcess(contract, { emergencyRecord: state.emergencyRecord });
+}
+
+test("git target discovery strips GIT_DIR, aligns Doctor with apply on split remotes, and binds gh api to github.com", () => {
+  const realRepo = initGitRemote(
+    "real-origin-",
+    "https://github.com/owner/fetch-repo.git",
+    "https://github.com/owner/push-repo.git",
+  );
+  const decoyRepo = initGitRemote(
+    "decoy-origin-",
+    "https://github.com/other/wrong-repo.git",
+  );
+  const poisonedEnv = {
+    ...process.env,
+    GIT_DIR: join(decoyRepo, ".git"),
+    GIT_COMMON_DIR: join(decoyRepo, ".git"),
+  };
+
+  expect(originRepositoryTarget(realRepo, poisonedEnv)).toEqual({
+    repositoryOwner: "owner",
+    name: "push-repo",
+  });
+  expect(resolveRepositoryTarget(realRepo, undefined, poisonedEnv)).toEqual({
+    repositoryOwner: "owner",
+    name: "push-repo",
+  });
+  expect(commandSeamArguments("GET", "/repos/owner/repo", false)).toContain(
+    "--hostname",
+  );
+  const args = commandSeamArguments("PATCH", "/repos/owner/repo", true);
+  expect(args[args.indexOf("--hostname") + 1]).toBe("github.com");
+  expect(args).toContain("--input");
+});
+
+test("definition rejects invalid workflow permissions before any write", async () => {
+  const tempRoot = copySettingsRoot("bad-workflow-perm-");
+  const raw = JSON.parse(
+    readFileSync(join(tempRoot, SETTINGS_DEFINITION_FILE), "utf8"),
+  ) as Record<string, unknown>;
+  const actions = raw["actions"] as Record<string, unknown>;
+  actions["default_workflow_permissions"] = "readonly";
+  writeFileSync(
+    join(tempRoot, SETTINGS_DEFINITION_FILE),
+    JSON.stringify(raw, null, 2),
+  );
+
+  const planned = await planRepositorySettings(
+    tempRoot,
+    createFixtureSeam(loadFixture("settings-drift.json")),
+    throwawaySlug,
+  );
+  expect(planned.ok).toBe(false);
+  if (planned.ok) return;
+  expect(planned.kind).toBe("invalid-definition");
+  expect(planned.message).toContain("default_workflow_permissions");
+});
+
+test("workflowChecks matches matrix includes against original axes, keeps added rows separate, and refuses invalid jobs or dynamic matrices", () => {
+  const colorWorkflow = [
+    "jobs:",
+    "  pet:",
+    "    name: pet (${{ matrix.animal }}, ${{ matrix.color }})",
+    "    strategy:",
+    "      matrix:",
+    "        animal: [cat, dog]",
+    "        include:",
+    "          - color: green",
+    "          - animal: cat",
+    "            color: pink",
+  ].join("\n");
+  expect(workflowChecks(colorWorkflow)).toEqual([
+    "pet (cat, pink)",
+    "pet (dog, green)",
+  ]);
+
+  const fruitWorkflow = [
+    "jobs:",
+    "  pick:",
+    "    strategy:",
+    "      matrix:",
+    "        fruit: [apple]",
+    "        include:",
+    "          - fruit: banana",
+    "          - fruit: banana",
+    "            animal: cat",
+  ].join("\n");
+  expect(workflowChecks(fruitWorkflow)).toEqual([
+    "pick (apple)",
+    "pick (banana)",
+    "pick (banana, cat)",
+  ]);
+
+  const dynamicMatrix = [
+    "jobs:",
+    "  build:",
+    "    strategy:",
+    "      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}",
+  ].join("\n");
+  expect(() => workflowChecks(dynamicMatrix)).toThrow(/build.*Repair:/);
+
+  const nullJob = ["jobs:", "  broken: null"].join("\n");
+  expect(() => workflowChecks(nullJob)).toThrow(/broken.*Repair:/);
+});
+
+test("plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets", async () => {
+  const missingBypass = loadFixture("template-settings.json");
+  if (missingBypass.rulesets?.[0] !== undefined) {
+    delete missingBypass.rulesets[0]["bypass_actors"];
+  }
+  const bypassRes = await planRepositorySettings(
+    ROOT,
+    createFixtureSeam(missingBypass),
+    templateSlug,
+  );
+  expect(bypassRes.ok).toBe(false);
+  if (!bypassRes.ok) {
+    expect(bypassRes.kind).toBe("unreadable-field");
+    expect(bypassRes.message).toContain("ruleset.bypass_actors");
+  }
+
+  const missingCopilotParams = loadFixture("template-settings.json");
+  const rules = missingCopilotParams.rulesets?.[0]?.["rules"] as Record<
+    string,
+    unknown
+  >[];
+  const copilot = rules.find((rule) => rule["type"] === "copilot_code_review");
+  if (copilot !== undefined) delete copilot["parameters"];
+  const copilotRes = await planRepositorySettings(
+    ROOT,
+    createFixtureSeam(missingCopilotParams),
+    templateSlug,
+  );
+  expect(copilotRes.ok).toBe(false);
+  if (!copilotRes.ok) {
+    expect(copilotRes.kind).toBe("unreadable-field");
+    expect(copilotRes.message).toContain("copilot_code_review.parameters");
+  }
+
+  const baseSeam = createFixtureSeam(loadFixture("template-settings.json"));
+  const malformedListSeam: SettingsSeam = {
+    request: async (method, endpoint, payload) => {
+      if (endpoint.includes("/rulesets?")) return { status: 200, body: {} };
+      return await baseSeam.request(method, endpoint, payload);
+    },
+  };
+  const malformedRes = await planRepositorySettings(
+    ROOT,
+    malformedListSeam,
+    templateSlug,
+  );
+  expect(malformedRes.ok).toBe(false);
+  if (!malformedRes.ok) {
+    expect(malformedRes.kind).toBe("unreadable-field");
+    expect(malformedRes.message).toContain("rulesets");
+  }
+
+  const pagedState = loadFixture("template-settings.json");
+  const targetRuleset = pagedState.rulesets?.[0];
+  if (targetRuleset !== undefined) {
+    const filler = Array.from({ length: 105 }, (_, index) => ({
+      ...targetRuleset,
+      id: 10_000 + index,
+      name: `other-${String(index)}`,
+    }));
+    pagedState.rulesets = [...filler, targetRuleset];
+  }
+  const pagedRes = await planRepositorySettings(
+    ROOT,
+    createFixtureSeam(pagedState),
+    templateSlug,
+  );
+  expect(pagedRes.ok).toBe(true);
+  if (pagedRes.ok) {
+    expect(pagedRes.plan.rulesetAction).toBe("none");
+    expect(pagedRes.plan.matchedRulesetId).toBe(27489633);
+  }
+});
+
+test("apply uses the planned definition and check contexts across intervening disk edits and always runs read-back", async () => {
+  const tempRoot = copySettingsRoot("intervening-edit-");
+  const drifted = loadFixture("settings-drift.json");
+  const inner = createFixtureSeam(drifted);
+  let wroteRetention: number | undefined;
+  let planReadsFinished = false;
+  const seam: SettingsSeam = {
+    request: async (method, endpoint, payload) => {
+      if (
+        method === "GET" &&
+        endpoint.endsWith("/artifact-and-log-retention") &&
+        !planReadsFinished
+      ) {
+        planReadsFinished = true;
+        const edited = JSON.parse(
+          readFileSync(join(tempRoot, SETTINGS_DEFINITION_FILE), "utf8"),
+        ) as Record<string, unknown>;
+        (edited["actions"] as Record<string, unknown>)[
+          "artifact_and_log_retention_days"
+        ] = 60;
+        writeFileSync(
+          join(tempRoot, SETTINGS_DEFINITION_FILE),
+          JSON.stringify(edited, null, 2),
+        );
+      }
+      if (
+        method === "PUT" &&
+        endpoint.endsWith("/artifact-and-log-retention")
+      ) {
+        wroteRetention = (payload as { days?: number }).days;
+        writeFileSync(
+          join(tempRoot, ".github", "workflows", "ci.yml"),
+          "jobs:\n  renamed-after-write:\n    steps: []\n",
+        );
+      }
+      return await inner.request(method, endpoint, payload);
+    },
+  };
+
+  const applied = await applyRepositorySettings(tempRoot, seam, throwawaySlug);
+  expect(applied.ok).toBe(true);
+  expect(wroteRetention).toBe(30);
+
+  const cleanState = loadFixture("template-settings.json");
+  const cleanInner = createFixtureSeam(cleanState);
+  let retentionReads = 0;
+  const zeroWriteDriftSeam: SettingsSeam = {
+    request: async (method, endpoint, payload) => {
+      if (
+        method === "GET" &&
+        endpoint.endsWith("/artifact-and-log-retention")
+      ) {
+        retentionReads += 1;
+        if (retentionReads === 2) {
+          cleanState.artifact_and_log_retention = { days: 90 };
+        }
+      }
+      return await cleanInner.request(method, endpoint, payload);
+    },
+  };
+  const zeroWriteResult = await applyRepositorySettings(
+    ROOT,
+    zeroWriteDriftSeam,
+    templateSlug,
+  );
+  expect(zeroWriteResult.ok).toBe(false);
+  if (!zeroWriteResult.ok) {
+    expect(zeroWriteResult.kind).toBe("readback-mismatch");
+  }
+});
+
+test("apply handoff binds target repo and root, reports unresolved cases via pending, and normalizes lock keys by case", async () => {
+  const ignored = loadFixture("settings-drift.json");
+  ignored.ignore_writes = true;
+  const run = buildApplyRunner(createFixtureSeam(ignored));
+
+  const mismatch = await run([
+    "repo-settings",
+    "apply",
+    "--root",
+    ROOT,
+    "--repo",
+    "Owner/Sandbox",
+  ]);
+  expect(mismatch).toMatchObject({
+    exitCode: 3,
+    envelope: {
+      result: {
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH",
+        handoff: {
+          inspect: [
+            { kind: "command", command: pendingIdentity, args: [] },
+            {
+              kind: "command",
+              command: "bun-typescript-template.repo-settings",
+              args: ["--plan", "--repo", "Owner/Sandbox", "--root", ROOT],
+            },
+            {
+              kind: "instruction",
+              text: "Inspect the repository settings on GitHub and rerun bun run repo-settings --plan.",
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  const pendingResult = await run(["pending"]);
+  expect(pendingResult).toMatchObject({
+    exitCode: 0,
+    envelope: {
+      result: {
+        data: {
+          unfinished: [{ scope: ["repository owner/sandbox"] }],
+        },
+      },
+    },
+  });
+
+  const blockedDifferentCase = await run([
+    "repo-settings",
+    "apply",
+    "--root",
+    ROOT,
+    "--repo",
+    "owner/sandbox",
+  ]);
+  expect(blockedDifferentCase).toMatchObject({
+    exitCode: 3,
+    envelope: {
+      result: {
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_APPLY_UNRESOLVED",
+      },
+    },
+  });
+  const blockedMessage =
+    blockedDifferentCase.kind === "envelope"
+      ? blockedDifferentCase.envelope.message
+      : "";
+  expect(blockedMessage).toContain("bun run pending");
+  expect(blockedMessage).not.toContain("pin:verify");
 });

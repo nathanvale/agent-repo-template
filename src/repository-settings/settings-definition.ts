@@ -26,8 +26,10 @@ export type AdvisoryFields = {
   readonly private_vulnerability_reporting: boolean;
 };
 
+export type WorkflowPermission = "read" | "write";
+
 export type ActionsFields = {
-  readonly default_workflow_permissions: string;
+  readonly default_workflow_permissions: WorkflowPermission;
   readonly can_approve_pull_request_reviews: boolean;
   readonly fork_pr_contributor_approval: string;
   readonly artifact_and_log_retention_days: number;
@@ -117,10 +119,14 @@ export function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function ownField(value: unknown, key: string): unknown {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return undefined;
-  return Object.getOwnPropertyDescriptor(value, key)?.value;
+  return isPlainRecord(value)
+    ? Object.getOwnPropertyDescriptor(value, key)?.value
+    : undefined;
 }
 
 export function readText(value: unknown, fallback = ""): string {
@@ -131,193 +137,168 @@ export function unknownList(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? Array.from<unknown>(value) : [];
 }
 
+function definitionError(detail: string, repair: string): Error {
+  return new Error(
+    `${SETTINGS_DEFINITION_FILE}: ${detail}. Repair: ${repair} in ${SETTINGS_DEFINITION_FILE}.`,
+  );
+}
+
 function recordObject(value: unknown, label: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    throw new Error(
-      `${label} must be a JSON object. Repair: restore ${SETTINGS_DEFINITION_FILE} from the template.`,
+  if (!isPlainRecord(value))
+    throw definitionError(
+      `${label} must be a JSON object`,
+      `restore ${SETTINGS_DEFINITION_FILE} from the template`,
     );
   return Object.fromEntries(Object.entries(value));
 }
 
-function requireBoolean(
-  object: Record<string, unknown>,
-  key: string,
-  section: string,
-): boolean {
-  const value = object[key];
-  if (typeof value !== "boolean")
-    throw new Error(
-      `${SETTINGS_DEFINITION_FILE}: ${section}.${key} must be a boolean. Repair: set ${section}.${key} to true or false in ${SETTINGS_DEFINITION_FILE}.`,
-    );
-  return value;
-}
-
-function requireString(
-  object: Record<string, unknown>,
-  key: string,
-  section: string,
-): string {
-  const value = object[key];
-  if (typeof value !== "string" || value.trim() === "")
-    throw new Error(
-      `${SETTINGS_DEFINITION_FILE}: ${section}.${key} must be a non-empty string. Repair: set ${section}.${key} in ${SETTINGS_DEFINITION_FILE}.`,
-    );
-  return value;
-}
-
-function requireInteger(
-  object: Record<string, unknown>,
-  key: string,
-  section: string,
-): number {
-  const value = object[key];
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
-    throw new Error(
-      `${SETTINGS_DEFINITION_FILE}: ${section}.${key} must be a non-negative integer. Repair: set ${section}.${key} in ${SETTINGS_DEFINITION_FILE}.`,
-    );
-  return value;
-}
-
-function requireSecurityStatus(
-  object: Record<string, unknown>,
-  key: string,
-  section: string,
-): FeatureState {
-  const value = object[key];
-  if (value !== "enabled" && value !== "disabled")
-    throw new Error(
-      `${SETTINGS_DEFINITION_FILE}: ${section}.${key} must be "enabled" or "disabled". Repair: update ${section}.${key} in ${SETTINGS_DEFINITION_FILE}.`,
-    );
-  return value;
+function sectionReader(object: Record<string, unknown>, section: string) {
+  return {
+    bool(key: string): boolean {
+      const value = object[key];
+      if (typeof value !== "boolean")
+        throw definitionError(
+          `${section}.${key} must be a boolean`,
+          `set ${section}.${key} to true or false`,
+        );
+      return value;
+    },
+    str(key: string): string {
+      const value = object[key];
+      if (typeof value !== "string" || value.trim() === "")
+        throw definitionError(
+          `${section}.${key} must be a non-empty string`,
+          `set ${section}.${key}`,
+        );
+      return value;
+    },
+    int(key: string): number {
+      const value = object[key];
+      if (
+        typeof value !== "number" ||
+        !Number.isSafeInteger(value) ||
+        value < 0
+      )
+        throw definitionError(
+          `${section}.${key} must be a non-negative integer`,
+          `set ${section}.${key}`,
+        );
+      return value;
+    },
+    feature(key: string): FeatureState {
+      const value = object[key];
+      if (value !== "enabled" && value !== "disabled")
+        throw definitionError(
+          `${section}.${key} must be "enabled" or "disabled"`,
+          `update ${section}.${key}`,
+        );
+      return value;
+    },
+    permission(key: string): WorkflowPermission {
+      const value = object[key];
+      if (value !== "read" && value !== "write")
+        throw definitionError(
+          `${section}.${key} must be "read" or "write"`,
+          `set ${section}.${key} to "read" or "write"`,
+        );
+      return value;
+    },
+  };
 }
 
 function requireStringList(value: unknown, label: string): readonly string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
-    throw new Error(
-      `${SETTINGS_DEFINITION_FILE}: ${label} must be an array of strings. Repair: fix ${label} in ${SETTINGS_DEFINITION_FILE}.`,
+    throw definitionError(
+      `${label} must be an array of strings`,
+      `fix ${label}`,
     );
   return value.filter((item): item is string => typeof item === "string");
 }
 
 function requireArray(value: unknown, label: string): readonly unknown[] {
   if (!Array.isArray(value))
-    throw new Error(
-      `${SETTINGS_DEFINITION_FILE}: ${label} must be an array. Repair: fix ${label} in ${SETTINGS_DEFINITION_FILE}.`,
-    );
+    throw definitionError(`${label} must be an array`, `fix ${label}`);
   return Array.from<unknown>(value);
 }
 
 function parseSettingsDefinition(raw: unknown): SettingsDefinition {
   const root = recordObject(raw, SETTINGS_DEFINITION_FILE);
-  const repo = recordObject(root["repository"], "repository");
-  const security = recordObject(root["security"], "security");
-  const actions = recordObject(root["actions"], "actions");
-  const ruleset = recordObject(root["ruleset"], "ruleset");
-  const conditions = recordObject(ruleset["conditions"], "ruleset.conditions");
+  const rulesetObj = recordObject(root["ruleset"], "ruleset");
+  const conditions = recordObject(
+    rulesetObj["conditions"],
+    "ruleset.conditions",
+  );
   const refName = recordObject(
     conditions["ref_name"],
     "ruleset.conditions.ref_name",
   );
-  const pullRequest = recordObject(
-    ruleset["pull_request"],
+  const prObj = recordObject(
+    rulesetObj["pull_request"],
     "ruleset.pull_request",
   );
-  const copilot = recordObject(
-    ruleset["copilot_code_review"],
+  const repo = sectionReader(
+    recordObject(root["repository"], "repository"),
+    "repository",
+  );
+  const security = sectionReader(
+    recordObject(root["security"], "security"),
+    "security",
+  );
+  const actions = sectionReader(
+    recordObject(root["actions"], "actions"),
+    "actions",
+  );
+  const ruleset = sectionReader(rulesetObj, "ruleset");
+  const pr = sectionReader(prObj, "ruleset.pull_request");
+  const copilot = sectionReader(
+    recordObject(
+      rulesetObj["copilot_code_review"],
+      "ruleset.copilot_code_review",
+    ),
     "ruleset.copilot_code_review",
   );
 
   return {
     repository: {
-      allow_merge_commit: requireBoolean(
-        repo,
-        "allow_merge_commit",
-        "repository",
-      ),
-      allow_squash_merge: requireBoolean(
-        repo,
-        "allow_squash_merge",
-        "repository",
-      ),
-      allow_rebase_merge: requireBoolean(
-        repo,
-        "allow_rebase_merge",
-        "repository",
-      ),
-      allow_auto_merge: requireBoolean(repo, "allow_auto_merge", "repository"),
-      delete_branch_on_merge: requireBoolean(
-        repo,
-        "delete_branch_on_merge",
-        "repository",
-      ),
-      allow_update_branch: requireBoolean(
-        repo,
-        "allow_update_branch",
-        "repository",
-      ),
-      merge_commit_title: requireString(
-        repo,
-        "merge_commit_title",
-        "repository",
-      ),
-      merge_commit_message: requireString(
-        repo,
-        "merge_commit_message",
-        "repository",
-      ),
-      has_wiki: requireBoolean(repo, "has_wiki", "repository"),
-      has_projects: requireBoolean(repo, "has_projects", "repository"),
-      secret_scanning: requireSecurityStatus(
-        repo,
-        "secret_scanning",
-        "repository",
-      ),
-      secret_scanning_push_protection: requireSecurityStatus(
-        repo,
+      allow_merge_commit: repo.bool("allow_merge_commit"),
+      allow_squash_merge: repo.bool("allow_squash_merge"),
+      allow_rebase_merge: repo.bool("allow_rebase_merge"),
+      allow_auto_merge: repo.bool("allow_auto_merge"),
+      delete_branch_on_merge: repo.bool("delete_branch_on_merge"),
+      allow_update_branch: repo.bool("allow_update_branch"),
+      merge_commit_title: repo.str("merge_commit_title"),
+      merge_commit_message: repo.str("merge_commit_message"),
+      has_wiki: repo.bool("has_wiki"),
+      has_projects: repo.bool("has_projects"),
+      secret_scanning: repo.feature("secret_scanning"),
+      secret_scanning_push_protection: repo.feature(
         "secret_scanning_push_protection",
-        "repository",
       ),
     },
     security: {
-      automated_security_fixes: requireBoolean(
-        security,
-        "automated_security_fixes",
-        "security",
-      ),
-      private_vulnerability_reporting: requireBoolean(
-        security,
+      automated_security_fixes: security.bool("automated_security_fixes"),
+      private_vulnerability_reporting: security.bool(
         "private_vulnerability_reporting",
-        "security",
       ),
     },
     actions: {
-      default_workflow_permissions: requireString(
-        actions,
+      default_workflow_permissions: actions.permission(
         "default_workflow_permissions",
-        "actions",
       ),
-      can_approve_pull_request_reviews: requireBoolean(
-        actions,
+      can_approve_pull_request_reviews: actions.bool(
         "can_approve_pull_request_reviews",
-        "actions",
       ),
-      fork_pr_contributor_approval: requireString(
-        actions,
-        "fork_pr_contributor_approval",
-        "actions",
-      ),
-      artifact_and_log_retention_days: requireInteger(
-        actions,
+      fork_pr_contributor_approval: actions.str("fork_pr_contributor_approval"),
+      artifact_and_log_retention_days: actions.int(
         "artifact_and_log_retention_days",
-        "actions",
       ),
     },
     ruleset: {
-      name: requireString(ruleset, "name", "ruleset"),
-      target: requireString(ruleset, "target", "ruleset"),
-      enforcement: requireString(ruleset, "enforcement", "ruleset"),
+      name: ruleset.str("name"),
+      target: ruleset.str("target"),
+      enforcement: ruleset.str("enforcement"),
       bypass_actors: requireArray(
-        ruleset["bypass_actors"],
+        rulesetObj["bypass_actors"],
         "ruleset.bypass_actors",
       ),
       conditions: {
@@ -332,67 +313,35 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
           ),
         },
       },
-      required_status_checks_integration_id: requireInteger(
-        ruleset,
+      required_status_checks_integration_id: ruleset.int(
         "required_status_checks_integration_id",
-        "ruleset",
       ),
-      strict_required_status_checks_policy: requireBoolean(
-        ruleset,
+      strict_required_status_checks_policy: ruleset.bool(
         "strict_required_status_checks_policy",
-        "ruleset",
       ),
-      do_not_enforce_on_create: requireBoolean(
-        ruleset,
-        "do_not_enforce_on_create",
-        "ruleset",
-      ),
+      do_not_enforce_on_create: ruleset.bool("do_not_enforce_on_create"),
       pull_request: {
         allowed_merge_methods: requireStringList(
-          pullRequest["allowed_merge_methods"],
+          prObj["allowed_merge_methods"],
           "ruleset.pull_request.allowed_merge_methods",
         ),
-        dismiss_stale_reviews_on_push: requireBoolean(
-          pullRequest,
-          "dismiss_stale_reviews_on_push",
-          "ruleset.pull_request",
-        ),
-        require_code_owner_review: requireBoolean(
-          pullRequest,
-          "require_code_owner_review",
-          "ruleset.pull_request",
-        ),
-        require_last_push_approval: requireBoolean(
-          pullRequest,
-          "require_last_push_approval",
-          "ruleset.pull_request",
-        ),
-        required_approving_review_count: requireInteger(
-          pullRequest,
+        dismiss_stale_reviews_on_push: pr.bool("dismiss_stale_reviews_on_push"),
+        require_code_owner_review: pr.bool("require_code_owner_review"),
+        require_last_push_approval: pr.bool("require_last_push_approval"),
+        required_approving_review_count: pr.int(
           "required_approving_review_count",
-          "ruleset.pull_request",
         ),
-        required_review_thread_resolution: requireBoolean(
-          pullRequest,
+        required_review_thread_resolution: pr.bool(
           "required_review_thread_resolution",
-          "ruleset.pull_request",
         ),
         required_reviewers: requireArray(
-          pullRequest["required_reviewers"],
+          prObj["required_reviewers"],
           "ruleset.pull_request.required_reviewers",
         ),
       },
       copilot_code_review: {
-        review_draft_pull_requests: requireBoolean(
-          copilot,
-          "review_draft_pull_requests",
-          "ruleset.copilot_code_review",
-        ),
-        review_on_push: requireBoolean(
-          copilot,
-          "review_on_push",
-          "ruleset.copilot_code_review",
-        ),
+        review_draft_pull_requests: copilot.bool("review_draft_pull_requests"),
+        review_on_push: copilot.bool("review_on_push"),
       },
     },
     manual_checklist: requireStringList(
@@ -412,23 +361,39 @@ export function readSettingsDefinition(root: string): SettingsDefinition {
   return parseSettingsDefinition(parsed);
 }
 
+function workflowError(detail: string, repair: string): Error {
+  return new Error(
+    `${HOSTED_CHECK_WORKFLOW_FILE}: ${detail}. Repair: ${repair} in ${HOSTED_CHECK_WORKFLOW_FILE} before running repo-settings.`,
+  );
+}
+
 function matrixEntryObjects(
   value: unknown,
+  jobId: string,
+  field: "include" | "exclude",
 ): readonly Record<string, unknown>[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value))
+    throw workflowError(
+      `job ${JSON.stringify(jobId)} strategy.matrix.${field} must be a YAML list`,
+      `replace dynamic or malformed strategy.matrix.${field}`,
+    );
   const entries: Record<string, unknown>[] = [];
-  for (const item of unknownList(value)) {
-    if (typeof item === "object" && item !== null && !Array.isArray(item)) {
-      entries.push(Object.fromEntries(Object.entries(item)));
-    }
+  for (const item of value) {
+    if (!isPlainRecord(item))
+      throw workflowError(
+        `job ${JSON.stringify(jobId)} strategy.matrix.${field} entries must be YAML mappings`,
+        `fix strategy.matrix.${field}`,
+      );
+    entries.push(Object.fromEntries(Object.entries(item)));
   }
   return entries;
 }
 
 function matrixValueText(value: unknown): string {
-  if (typeof value === "object" && value !== null) {
-    return JSON.stringify(value);
-  }
-  return String(value);
+  return typeof value === "object" && value !== null
+    ? JSON.stringify(value)
+    : String(value);
 }
 
 function matrixBaseCombinations(
@@ -447,12 +412,17 @@ function matrixBaseCombinations(
 
 function matrixAxes(
   matrix: Record<string, unknown>,
+  jobId: string,
 ): readonly (readonly [string, readonly unknown[]])[] {
   const axes: [string, readonly unknown[]][] = [];
   for (const [axis, values] of Object.entries(matrix)) {
-    if (axis === "include" || axis === "exclude" || !Array.isArray(values))
-      continue;
-    if (values.length > 0) axes.push([axis, Array.from<unknown>(values)]);
+    if (axis === "include" || axis === "exclude") continue;
+    if (!Array.isArray(values) || values.length === 0)
+      throw workflowError(
+        `job ${JSON.stringify(jobId)} strategy.matrix.${axis} must be a non-empty list`,
+        `replace dynamic or empty strategy.matrix.${axis}`,
+      );
+    axes.push([axis, Array.from<unknown>(values)]);
   }
   return axes;
 }
@@ -470,56 +440,57 @@ function matchesAllEntries(
   );
 }
 
-function matchesOverlappingEntries(
+type MatrixRow = {
+  readonly values: Record<string, unknown>;
+  readonly original: boolean;
+};
+
+function matchesOriginalAxes(
   combo: Record<string, unknown>,
   addition: Record<string, unknown>,
+  axisNames: readonly string[],
 ): boolean {
-  const overlapping = Object.entries(addition).filter(([key]) =>
-    Object.hasOwn(combo, key),
+  const axisKeys = axisNames.filter((axis) => Object.hasOwn(addition, axis));
+  return axisKeys.every(
+    (axis) =>
+      Object.hasOwn(combo, axis) &&
+      matrixValueText(combo[axis]) === matrixValueText(addition[axis]),
   );
-  if (overlapping.length === 0) return false;
-  return overlapping.every(
-    ([key, value]) => matrixValueText(combo[key]) === matrixValueText(value),
-  );
-}
-
-function mergeMissingKeys(
-  combo: Record<string, unknown>,
-  addition: Record<string, unknown>,
-): void {
-  for (const [key, value] of Object.entries(addition)) {
-    if (!Object.hasOwn(combo, key)) combo[key] = value;
-  }
-}
-
-function applySingleInclude(
-  combos: Record<string, unknown>[],
-  addition: Record<string, unknown>,
-): void {
-  const matching = combos.filter((combo) =>
-    matchesOverlappingEntries(combo, addition),
-  );
-  if (matching.length === 0) {
-    combos.push({ ...addition });
-    return;
-  }
-  for (const combo of matching) mergeMissingKeys(combo, addition);
 }
 
 function applyMatrixIncludes(
   combos: Record<string, unknown>[],
   includes: readonly Record<string, unknown>[],
-): Record<string, unknown>[] {
-  const result = combos.map((combo) => ({ ...combo }));
-  for (const addition of includes) applySingleInclude(result, addition);
-  return result;
+  axisNames: readonly string[],
+): readonly MatrixRow[] {
+  const originalRows: MatrixRow[] = combos.map((combo) => ({
+    values: { ...combo },
+    original: true,
+  }));
+  const addedRows: MatrixRow[] = [];
+  for (const addition of includes) {
+    const matching = originalRows.filter((row) =>
+      matchesOriginalAxes(row.values, addition, axisNames),
+    );
+    if (matching.length === 0) {
+      addedRows.push({ values: { ...addition }, original: false });
+      continue;
+    }
+    for (const row of matching) {
+      for (const [key, value] of Object.entries(addition)) {
+        row.values[key] = value;
+      }
+    }
+  }
+  return [...originalRows, ...addedRows];
 }
 
 function formatMatrixJobName(
   baseName: string,
-  combo: Record<string, unknown>,
+  row: MatrixRow,
   axisNames: readonly string[],
 ): string {
+  const combo = row.values;
   if (baseName.includes("${{")) {
     return baseName.replace(
       /\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/g,
@@ -530,9 +501,14 @@ function formatMatrixJobName(
   const baseValues = axisNames
     .filter((axis) => Object.hasOwn(combo, axis))
     .map((axis) => matrixValueText(combo[axis]));
+  const extraValues = row.original
+    ? []
+    : Object.entries(combo)
+        .filter(([key]) => !axisNames.includes(key))
+        .map(([, value]) => matrixValueText(value));
   const values =
-    baseValues.length > 0
-      ? baseValues
+    baseValues.length > 0 || extraValues.length > 0
+      ? [...baseValues, ...extraValues]
       : Object.values(combo).map((value) => matrixValueText(value));
   return values.length === 0 ? baseName : `${baseName} (${values.join(", ")})`;
 }
@@ -543,34 +519,58 @@ function expandJobContexts(jobId: string, job: unknown): readonly string[] {
     typeof customName === "string" && customName.trim() !== ""
       ? customName.trim()
       : jobId;
-  const matrix = ownField(ownField(job, "strategy"), "matrix");
-  if (typeof matrix !== "object" || matrix === null || Array.isArray(matrix))
-    return [baseName];
+  const strategy = ownField(job, "strategy");
+  if (strategy === undefined) return [baseName];
+  if (!isPlainRecord(strategy))
+    throw workflowError(
+      `job ${JSON.stringify(jobId)} strategy must be a YAML mapping`,
+      "fix strategy",
+    );
+  const matrix = ownField(strategy, "matrix");
+  if (matrix === undefined) return [baseName];
+  if (!isPlainRecord(matrix))
+    throw workflowError(
+      `job ${JSON.stringify(jobId)} strategy.matrix cannot be resolved statically`,
+      "define a static strategy.matrix mapping",
+    );
   const matrixRecord = Object.fromEntries(Object.entries(matrix));
-  const axes = matrixAxes(matrixRecord);
-  const excludes = matrixEntryObjects(matrixRecord["exclude"]);
-  const includes = matrixEntryObjects(matrixRecord["include"]);
-  if (axes.length === 0 && includes.length === 0) return [baseName];
+  const axes = matrixAxes(matrixRecord, jobId);
+  const excludes = matrixEntryObjects(
+    matrixRecord["exclude"],
+    jobId,
+    "exclude",
+  );
+  const includes = matrixEntryObjects(
+    matrixRecord["include"],
+    jobId,
+    "include",
+  );
+  if (axes.length === 0 && includes.length === 0)
+    throw workflowError(
+      `job ${JSON.stringify(jobId)} strategy.matrix defines no axes or include entries`,
+      "add matrix axes or include entries",
+    );
   const baseCombos = axes.length > 0 ? matrixBaseCombinations(axes) : [];
   const filtered = baseCombos.filter(
     (combo) => !excludes.some((rule) => matchesAllEntries(combo, rule)),
   );
-  const finalCombos = applyMatrixIncludes(filtered, includes);
   const axisNames = axes.map(([axis]) => axis);
-  return finalCombos.map((combo) =>
-    formatMatrixJobName(baseName, combo, axisNames),
-  );
+  const finalRows = applyMatrixIncludes(filtered, includes, axisNames);
+  return finalRows.map((row) => formatMatrixJobName(baseName, row, axisNames));
 }
 
 export function workflowChecks(workflowText: string): readonly string[] {
   const parsed: unknown = Bun.YAML.parse(workflowText);
   const jobs = ownField(parsed, "jobs");
-  if (typeof jobs !== "object" || jobs === null || Array.isArray(jobs))
-    throw new Error(
-      `${HOSTED_CHECK_WORKFLOW_FILE} has no jobs map. Repair: define jobs in ${HOSTED_CHECK_WORKFLOW_FILE} before running repo-settings.`,
-    );
+  if (!isPlainRecord(jobs))
+    throw workflowError("has no jobs map", "define jobs");
   const contexts: string[] = [];
   for (const [jobId, job] of Object.entries(jobs)) {
+    if (!isPlainRecord(job))
+      throw workflowError(
+        `job ${JSON.stringify(jobId)} must be a YAML mapping`,
+        `fix or remove job ${JSON.stringify(jobId)}`,
+      );
     contexts.push(...expandJobContexts(jobId, job));
   }
   return [...new Set(contexts)].sort(compareText);
@@ -608,17 +608,18 @@ export function targetRulesetRecord(
   definition: SettingsDefinition,
   checkContexts: readonly string[],
 ): RulesetRecord {
+  const { ruleset } = definition;
+  const { pull_request: pr, copilot_code_review: copilot } = ruleset;
   const checks = [...checkContexts].sort(compareText).map((context) => ({
     context,
-    integration_id: definition.ruleset.required_status_checks_integration_id,
+    integration_id: ruleset.required_status_checks_integration_id,
   }));
   const rules: RulesetRule[] = [
     {
       type: "copilot_code_review",
       parameters: {
-        review_draft_pull_requests:
-          definition.ruleset.copilot_code_review.review_draft_pull_requests,
-        review_on_push: definition.ruleset.copilot_code_review.review_on_push,
+        review_draft_pull_requests: copilot.review_draft_pull_requests,
+        review_on_push: copilot.review_on_push,
       },
     },
     { type: "deletion" },
@@ -626,43 +627,34 @@ export function targetRulesetRecord(
     {
       type: "pull_request",
       parameters: {
-        allowed_merge_methods: [
-          ...definition.ruleset.pull_request.allowed_merge_methods,
-        ].sort(compareText),
-        dismiss_stale_reviews_on_push:
-          definition.ruleset.pull_request.dismiss_stale_reviews_on_push,
-        require_code_owner_review:
-          definition.ruleset.pull_request.require_code_owner_review,
-        require_last_push_approval:
-          definition.ruleset.pull_request.require_last_push_approval,
-        required_approving_review_count:
-          definition.ruleset.pull_request.required_approving_review_count,
-        required_review_thread_resolution:
-          definition.ruleset.pull_request.required_review_thread_resolution,
-        required_reviewers: [
-          ...definition.ruleset.pull_request.required_reviewers,
-        ],
+        allowed_merge_methods: [...pr.allowed_merge_methods].sort(compareText),
+        dismiss_stale_reviews_on_push: pr.dismiss_stale_reviews_on_push,
+        require_code_owner_review: pr.require_code_owner_review,
+        require_last_push_approval: pr.require_last_push_approval,
+        required_approving_review_count: pr.required_approving_review_count,
+        required_review_thread_resolution: pr.required_review_thread_resolution,
+        required_reviewers: [...pr.required_reviewers],
       },
     },
     {
       type: "required_status_checks",
       parameters: {
-        do_not_enforce_on_create: definition.ruleset.do_not_enforce_on_create,
+        do_not_enforce_on_create: ruleset.do_not_enforce_on_create,
         strict_required_status_checks_policy:
-          definition.ruleset.strict_required_status_checks_policy,
+          ruleset.strict_required_status_checks_policy,
         required_status_checks: checks,
       },
     },
   ];
   return {
-    name: definition.ruleset.name,
-    target: definition.ruleset.target,
-    enforcement: definition.ruleset.enforcement,
-    bypass_actors: [...definition.ruleset.bypass_actors],
+    name: ruleset.name,
+    target: ruleset.target,
+    enforcement: ruleset.enforcement,
+    bypass_actors: [...ruleset.bypass_actors],
     conditions: {
       ref_name: {
-        include: [...definition.ruleset.conditions.ref_name.include],
-        exclude: [...definition.ruleset.conditions.ref_name.exclude],
+        include: [...ruleset.conditions.ref_name.include],
+        exclude: [...ruleset.conditions.ref_name.exclude],
       },
     },
     rules,

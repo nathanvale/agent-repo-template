@@ -8,9 +8,11 @@ import {
   readText,
   type SettingsDefinition,
   unknownList,
+  type WorkflowPermission,
 } from "./settings-definition.ts";
 import {
   type LiveRepositoryState,
+  checkLiveRuleset,
   readRepositoryFields,
   rulesetRecord,
   type SettingsDrift,
@@ -148,6 +150,8 @@ async function readSingleRulesetDetail(
       message: `GET ${base}/rulesets/${String(id)} failed (HTTP ${String(detail.status)}): ${detail.message ?? "unknown error"}.`,
       repair: `check ruleset read permissions on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings.`,
     };
+  const unreadable = checkLiveRuleset(detail.body);
+  if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
   return {
     ok: true,
     matchedRulesetId: id,
@@ -206,6 +210,52 @@ async function findCandidateRulesets(
   return candidates;
 }
 
+const rulesetsPerPage = 100;
+const maxRulesetPages = 50;
+
+function isValidRulesetSummary(entry: unknown): boolean {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+    return false;
+  const id = ownField(entry, "id");
+  const name = ownField(entry, "name");
+  const sourceType = ownField(entry, "source_type");
+  return (
+    typeof id === "number" &&
+    Number.isSafeInteger(id) &&
+    typeof name === "string" &&
+    (sourceType === undefined || typeof sourceType === "string")
+  );
+}
+
+async function readAllRulesetSummaries(
+  seam: SettingsSeam,
+  slug: RepositoryTarget,
+  isPrivate: boolean,
+): Promise<
+  | { readonly ok: true; readonly summaries: readonly unknown[] }
+  | SettingsRefusal
+> {
+  const base = repoBase(slug);
+  const allSummaries: unknown[] = [];
+  for (let page = 1; page <= maxRulesetPages; page += 1) {
+    const response = await seam.request(
+      "GET",
+      `${base}/rulesets?includes_parents=false&per_page=${String(rulesetsPerPage)}&page=${String(page)}`,
+    );
+    if (response.status !== 200)
+      return rulesetsListError(slug, response, isPrivate);
+    if (!Array.isArray(response.body))
+      return unreadableFieldsRefusal(slug, ["rulesets"]);
+    const entries = Array.from<unknown>(response.body);
+    if (entries.some((entry) => !isValidRulesetSummary(entry)))
+      return unreadableFieldsRefusal(slug, ["rulesets"]);
+    allSummaries.push(...entries);
+    if (entries.length < rulesetsPerPage)
+      return { ok: true, summaries: allSummaries };
+  }
+  return unreadableFieldsRefusal(slug, ["rulesets"]);
+}
+
 async function readRulesetByName(
   seam: SettingsSeam,
   slug: RepositoryTarget,
@@ -213,14 +263,10 @@ async function readRulesetByName(
   isPrivate: boolean,
 ): Promise<RulesetLookup> {
   const base = repoBase(slug);
-  const rulesetsResponse = await seam.request(
-    "GET",
-    `${base}/rulesets?includes_parents=false`,
-  );
-  if (rulesetsResponse.status !== 200)
-    return rulesetsListError(slug, rulesetsResponse, isPrivate);
+  const listed = await readAllRulesetSummaries(seam, slug, isPrivate);
+  if (!listed.ok) return listed;
 
-  const repoRulesets = unknownList(rulesetsResponse.body).filter((entry) => {
+  const repoRulesets = listed.summaries.filter((entry) => {
     const sourceType = ownField(entry, "source_type");
     return sourceType === undefined || sourceType === "Repository";
   });
@@ -267,59 +313,30 @@ type SecondarySettingsOutcome =
     }
   | SettingsRefusal;
 
-function readEndpointBoolean(
+function readEndpointField<T>(
   response: SeamResult,
   key: string,
   fieldName: string,
   unreadable: string[],
-): boolean {
-  if (response.status !== 200) {
-    unreadable.push(fieldName);
-    return false;
+  fallback: T,
+  check: (value: unknown) => value is T,
+): T {
+  if (response.status === 200) {
+    const value = ownField(response.body, key);
+    if (check(value)) return value;
   }
-  const value = ownField(response.body, key);
-  if (typeof value !== "boolean") {
-    unreadable.push(fieldName);
-    return false;
-  }
-  return value;
+  unreadable.push(fieldName);
+  return fallback;
 }
 
-function readEndpointString(
-  response: SeamResult,
-  key: string,
-  fieldName: string,
-  unreadable: string[],
-): string {
-  if (response.status !== 200) {
-    unreadable.push(fieldName);
-    return "";
-  }
-  const value = ownField(response.body, key);
-  if (typeof value !== "string" || value.trim() === "") {
-    unreadable.push(fieldName);
-    return "";
-  }
-  return value;
-}
-
-function readEndpointInteger(
-  response: SeamResult,
-  key: string,
-  fieldName: string,
-  unreadable: string[],
-): number {
-  if (response.status !== 200) {
-    unreadable.push(fieldName);
-    return 0;
-  }
-  const value = ownField(response.body, key);
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    unreadable.push(fieldName);
-    return 0;
-  }
-  return value;
-}
+const isBoolean = (value: unknown): value is boolean =>
+  typeof value === "boolean";
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.trim() !== "";
+const isNonNegativeInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const isWorkflowPermission = (value: unknown): value is WorkflowPermission =>
+  value === "read" || value === "write";
 
 function checkRunNames(response: SeamResult): readonly string[] | undefined {
   if (response.status !== 200) return undefined;
@@ -409,41 +426,53 @@ async function readSecondarySettings(
     ]);
 
   const unreadable: string[] = [];
-  const automatedSecurityFixes = readEndpointBoolean(
+  const automatedSecurityFixes = readEndpointField(
     autoFixes,
     "enabled",
     "security.automated_security_fixes",
     unreadable,
+    false,
+    isBoolean,
   );
-  const privateVulnerabilityReporting = readEndpointBoolean(
+  const privateVulnerabilityReporting = readEndpointField(
     pvr,
     "enabled",
     "security.private_vulnerability_reporting",
     unreadable,
+    false,
+    isBoolean,
   );
-  const defaultWorkflowPermissions = readEndpointString(
+  const defaultWorkflowPermissions = readEndpointField(
     workflowPerms,
     "default_workflow_permissions",
     "actions.default_workflow_permissions",
     unreadable,
+    "read",
+    isWorkflowPermission,
   );
-  const canApprovePullRequestReviews = readEndpointBoolean(
+  const canApprovePullRequestReviews = readEndpointField(
     workflowPerms,
     "can_approve_pull_request_reviews",
     "actions.can_approve_pull_request_reviews",
     unreadable,
+    false,
+    isBoolean,
   );
-  const forkPrContributorApproval = readEndpointString(
+  const forkPrContributorApproval = readEndpointField(
     forkApproval,
     "approval_policy",
     "actions.fork_pr_contributor_approval",
     unreadable,
+    "",
+    isNonEmptyString,
   );
-  const artifactAndLogRetentionDays = readEndpointInteger(
+  const artifactAndLogRetentionDays = readEndpointField(
     retention,
     "days",
     "actions.artifact_and_log_retention_days",
     unreadable,
+    0,
+    isNonNegativeInteger,
   );
   const recentChecks = await readRecentChecks(
     seam,

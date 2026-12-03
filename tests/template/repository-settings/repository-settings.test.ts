@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { command, contractFor, runInProcess, station } from "agent-cli-kernel";
+import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../../../src/causes.ts";
-import { noChange, readOnlyDefaults } from "../../../src/command-words.ts";
+import { pendingCommand } from "../../../src/pending/command.ts";
 import { repoSettingsApplyCommand } from "../../../src/repository-settings/apply-command.ts";
 import { repoSettingsCommand } from "../../../src/repository-settings/command.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
@@ -22,6 +22,7 @@ import {
   workflowChecks,
   SETTINGS_DEFINITION_FILE,
 } from "../../../src/repository-settings/settings-definition.ts";
+import { pendingIdentity } from "../../../src/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 
@@ -437,45 +438,10 @@ test("explain refuses non-200 rule-suite detail responses instead of returning e
 
 test("repo-settings apply runs as a changing command with transaction proof and read-back", async () => {
   const stateDir = folder("repo-settings-state-");
-  const reportIdentity = "bun-typescript-template.pin.verify" as const;
+  const stateRoot = join(stateDir, "state");
   const state = stateAddon({
-    root: join(stateDir, "state"),
-    report: reportIdentity,
-  });
-  const reportCommand = command({
-    identity: reportIdentity,
-    route: ["pin", "verify"],
-    summary: "Report unfinished state cases.",
-    input: {
-      arguments: [],
-      options: [],
-      constraints: [],
-      deadlineSupported: false,
-      additionalArguments: false,
-      additionalOptions: false,
-    },
-    capabilities: {},
-    stations: [
-      station(cliCauses, {
-        ...readOnlyDefaults,
-        commandIdentity: reportIdentity,
-        causeCode: "SUCCESS_UNCHANGED",
-        trigger: "Reported unfinished state cases.",
-        guidance: {
-          next: {
-            kind: "instruction",
-            text: "Inspect any unfinished cases before retrying.",
-          },
-        },
-        repairAction: null,
-        independentObservable: `${reportIdentity}:ok`,
-      }),
-    ],
-    run: (_input, context) =>
-      context.result(
-        { commandIdentity: reportIdentity, causeCode: "SUCCESS_UNCHANGED" },
-        { message: "ok", data: { unfinished: [] }, effects: noChange },
-      ),
+    root: stateRoot,
+    report: pendingIdentity,
   });
 
   const fixtureState = loadFixture("settings-drift.json");
@@ -483,7 +449,7 @@ test("repo-settings apply runs as a changing command with transaction proof and 
   const contract = contractFor({
     cli: "bun-typescript-template",
     commands: [
-      reportCommand,
+      pendingCommand(state, stateRoot),
       repoSettingsCommand(seam),
       repoSettingsApplyCommand(state, seam),
     ] as const,

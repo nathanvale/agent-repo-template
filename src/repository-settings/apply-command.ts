@@ -6,6 +6,7 @@ import type {
 } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+import { pendingStep } from "../state-home.ts";
 import {
   fixturesOption,
   formatRefusalMessage,
@@ -19,8 +20,8 @@ import {
   type PlanOutcome,
   planRepositorySettings,
   type SettingsRefusal,
+  verifySettingsReadBack,
 } from "./settings-apply.ts";
-import { readSettingsDefinition } from "./settings-definition.ts";
 import { formatDriftLine, type SettingsPlan } from "./settings-drift.ts";
 
 type ApplyEffect = "repository-settings.apply";
@@ -33,7 +34,7 @@ const applyIdentity = "bun-typescript-template.repo-settings.apply";
 const inspectIdentity = "bun-typescript-template.repo-settings";
 
 const unresolvedRepair =
-  "Run bun run pin:verify to inspect unfinished state cases, check the repository settings on GitHub with bun run repo-settings --plan, and wait for a qualified close before reapplying.";
+  "Run bun run pending to inspect unfinished state cases, check the repository settings on GitHub with bun run repo-settings --plan, and wait for a qualified close before reapplying.";
 
 function applyRefusalFields(
   trigger: string,
@@ -66,7 +67,18 @@ function handoffFields(
         owner: "operator",
         reason,
         inspect: [
-          { kind: "command", command: inspectIdentity, args: ["--plan"] },
+          pendingStep,
+          {
+            kind: "command",
+            command: inspectIdentity,
+            args: [
+              "--plan",
+              "--repo",
+              "{binding.repo}",
+              "--root",
+              "{binding.root}",
+            ],
+          },
           { kind: "instruction", text: repair },
         ],
       },
@@ -78,7 +90,6 @@ function handoffFields(
 async function runApplyTransaction(
   state: ApplyState,
   stateContext: StateCapability<ApplyEffect>,
-  root: string,
   seam: SettingsSeam,
   slug: RepositoryTarget,
   planned: Extract<PlanOutcome, { readonly ok: true }>,
@@ -88,7 +99,7 @@ async function runApplyTransaction(
   readonly readBackOutcome: PlanOutcome | undefined;
 }> {
   const repoKey = `${slug.repositoryOwner}/${slug.name}`;
-  const definition = readSettingsDefinition(root);
+  const coordinationKey = repoKey.toLowerCase();
   let writeFailure: SettingsRefusal | undefined;
   let readBackOutcome: PlanOutcome | undefined;
 
@@ -96,7 +107,7 @@ async function runApplyTransaction(
     stateContext,
     {
       command: applyIdentity,
-      scope: { resources: [{ resource: "repository", key: repoKey }] },
+      scope: { resources: [{ resource: "repository", key: coordinationKey }] },
       facts: { repo: repoKey },
     },
     async (transaction) => {
@@ -107,7 +118,7 @@ async function runApplyTransaction(
           const failure = await applySettingsPlan(
             seam,
             slug,
-            definition,
+            planned.definition,
             planned.plan,
           );
           if (failure !== undefined) {
@@ -116,11 +127,12 @@ async function runApplyTransaction(
           }
         },
         async () => {
-          if (planned.plan.differences.length === 0) {
-            readBackOutcome = planned;
-            return true;
-          }
-          const readBack = await planRepositorySettings(root, seam, slug);
+          const readBack = await verifySettingsReadBack(
+            seam,
+            slug,
+            planned.definition,
+            planned.checkContexts,
+          );
           readBackOutcome = readBack;
           return readBack.ok && readBack.plan.differences.length === 0;
         },
@@ -412,10 +424,10 @@ export function repoSettingsApplyCommand(
       }
 
       const { root, slug, seam, planned, repoKey } = prepared;
+      const handoffBindings = { repo: repoKey, root };
       const { tx, writeFailure, readBackOutcome } = await runApplyTransaction(
         state,
         context.state,
-        root,
         seam,
         slug,
         planned,
@@ -431,6 +443,7 @@ export function repoSettingsApplyCommand(
             message: `Repository settings apply could not acquire state coordination (${tx.kind}). Repair: ${unresolvedRepair}`,
             data: null,
             effects: noChange,
+            bindings: handoffBindings,
           },
         );
       }
@@ -463,6 +476,7 @@ export function repoSettingsApplyCommand(
             message: failure.message,
             data: null,
             transaction: tx.proof,
+            bindings: handoffBindings,
           },
         );
       }

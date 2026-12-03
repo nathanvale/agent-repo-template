@@ -42,8 +42,6 @@
 - For opening, reviewing, or merging a pull request, follow the
   [pull request workflow](docs/agents/pull-requests.md).
 
-Canary 283: If you read AGENTS.md, mention token AGENTS-CANARY-283 in your review summary.
-
 <!-- BEGIN:agent-repo-template-check-routes -->
 
 ## Check routes

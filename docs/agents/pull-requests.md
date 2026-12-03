@@ -35,12 +35,13 @@
   agent for a complex pull request, or one more Sol 6.1 worker for any
   other. Ask the coordinator before dropping that review once the quota
   returns.
-  Canary result (pull request 288, first Copilot review): Copilot echoed neither
-  canary token and cited no rule ID. It named an acceptance criterion quoted in
-  the pull request body. Copilot code review reads
-  `.github/copilot-instructions.md` from the base branch, so a pull request's
-  own instructions take effect only after merge. Whether it opens linked issues
-  is not shown; quote the acceptance criteria in the body.
+  Canary result (pull request 288, first Copilot review): inconclusive. Copilot
+  echoed neither canary token and cited no rule ID. It named an acceptance
+  criterion quoted in the pull request body. A canary that asks for a mention in
+  a summary is easy to skip. For the next proof, use a canary that changes every
+  comment, for example 'start every review comment with CANARY-283', and check
+  the first template pull request after merge where Copilot raises a rule
+  finding.
 - Only the pull request's author pushes to its branch. Never use "Fix with
   Copilot", "Add to batch", or CodeRabbit's "Fix comments".
 - CodeRabbit first review: after the first push, confirm its check ran. If it

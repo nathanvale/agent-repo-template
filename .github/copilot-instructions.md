@@ -9,5 +9,3 @@
   - Malformed input fails closed.
   - A migration keeps the removed code's behaviour.
   - Every refusal names its cause and a `Repair:`.
-
-Canary 283: If you read .github/copilot-instructions.md, mention token COPILOT-CANARY-283 in your review summary.

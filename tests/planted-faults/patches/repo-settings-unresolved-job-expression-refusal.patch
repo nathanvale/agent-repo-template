@@ -1,0 +1,13 @@
+--- a/src/repository-settings/settings-definition.ts
++++ b/src/repository-settings/settings-definition.ts
+@@ -505,10 +505,5 @@
+ function requireStaticJobName(jobId: string, contextName: string): string {
+-  if (!contextName.includes("${{")) return contextName;
+-  throw workflowError(
+-    `job ${JSON.stringify(jobId)} name ${JSON.stringify(contextName)} contains an unresolved GitHub Actions expression`,
+-    `use a static job name or direct \${{ matrix.<key> }} references for job ${JSON.stringify(jobId)}`,
+-  );
++  return contextName;
+ }
+ 
+ function expandJobContexts(jobId: string, job: unknown): readonly string[] {

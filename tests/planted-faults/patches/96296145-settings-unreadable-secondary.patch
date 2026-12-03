@@ -1,0 +1,10 @@
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -450,7 +450,6 @@
+     if (response.status === 200) {
+       const value = ownField(response.body, key);
+       if (check(value)) return value;
+     }
+-    unreadable.push(fieldName);
+     return fallback;
+   };

@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-apply.ts
++++ b/src/repository-settings/settings-apply.ts
+@@ -172,7 +172,7 @@ function rulesetsListError(
+   response: SeamResult,
+   isPrivate: boolean,
+ ): SettingsRefusal {
+-  if (isPlanLimitError(response, isPrivate))
++  if (false && isPlanLimitError(response, isPrivate))
+     return {
+       ok: false,
+       kind: "plan-limit",

@@ -1,0 +1,36 @@
+{
+  "repository": {
+    "id": 2005,
+    "name": "agent-repo-template",
+    "full_name": "nathanvale/agent-repo-template",
+    "private": false,
+    "default_branch": "main",
+    "permissions": { "admin": true, "push": true, "pull": true }
+  },
+  "rule_suites": [
+    {
+      "id": 7701,
+      "result": "fail",
+      "ref": "refs/heads/main",
+      "actor_name": "agent-worker",
+      "before_sha": "1111111111111111111111111111111111111111",
+      "after_sha": "2222222222222222222222222222222222222222"
+    }
+  ],
+  "rule_suite_details": {
+    "7701": {
+      "id": 7701,
+      "result": "fail",
+      "ref": "refs/heads/main",
+      "actor_name": "agent-worker",
+      "rule_evaluations": [
+        {
+          "rule_type": "non_fast_forward",
+          "result": "fail",
+          "enforcement": "active",
+          "rule_source": { "name": "main" }
+        }
+      ]
+    }
+  }
+}

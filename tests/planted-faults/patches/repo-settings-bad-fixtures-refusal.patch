@@ -1,0 +1,18 @@
+--- a/src/repository-settings/command.ts
++++ b/src/repository-settings/command.ts
+@@ -143,18 +143,7 @@
+   if (input["--fixtures"] !== undefined) {
+     const fixturePath = resolve(input["--fixtures"]);
+-    try {
+-      return { ok: true, root, slug, seam: fileFixtureSeam(fixturePath) };
+-    } catch (error) {
+-      const detail = error instanceof Error ? error.message : String(error);
+-      return {
+-        ok: false,
+-        causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+-        message: `Cannot load fixtures from ${fixturePath}: ${detail}. Repair: pass a readable JSON file to --fixtures.`,
+-      };
+-    }
++    return { ok: true, root, slug, seam: fileFixtureSeam(fixturePath) };
+   }
+   return { ok: true, root, slug, seam: commandSeam(root) };

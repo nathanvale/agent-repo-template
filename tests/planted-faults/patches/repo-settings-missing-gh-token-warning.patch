@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -78,8 +78,6 @@
+   return (
+     text.includes("not logged into") ||
+     text.includes("gh auth login") ||
+-    text.includes("gh_token") ||
+-    text.includes("github_token") ||
+     text.includes("bad credentials") ||
+     text.includes("authentication")
+   );

@@ -29,7 +29,17 @@
     "scripts/surface-match.ts",
     "scripts/staged-texts.ts",
     "scripts/repository.ts",
-    "scripts/process-runner.ts"
+    "scripts/process-runner.ts",
+    "src/repository-settings/github-fixture-seam.ts",
+    "src/repository-settings/github-seam.ts",
+    "src/repository-settings/ruleset-read.ts",
+    "src/repository-settings/ruleset-record.ts",
+    "src/repository-settings/settings-apply.ts",
+    "src/repository-settings/settings-definition.ts",
+    "src/repository-settings/settings-drift.ts",
+    "src/repository-settings/settings-read.ts",
+    "src/repository-settings/settings-refusal.ts",
+    "src/repository-settings/workflow-checks.ts"
   ],
   "consumedExports": ["src/*.ts"],
   "importers": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]

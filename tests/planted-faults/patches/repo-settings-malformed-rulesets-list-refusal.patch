@@ -1,0 +1,11 @@
+--- a/src/repository-settings/ruleset-read.ts
++++ b/src/repository-settings/ruleset-read.ts
+@@ -183,8 +183,7 @@
+     if (response.status !== 200)
+       return rulesetsListError(slug, response, isPrivate);
+     if (!Array.isArray(response.body))
+-      return unreadableFieldsRefusal(slug, ["rulesets"]);
++      return { ok: true, summaries: allSummaries };
+     const entries = Array.from<unknown>(response.body);
+     if (entries.some((entry) => !isValidRulesetSummary(entry)))
+       return unreadableFieldsRefusal(slug, ["rulesets"]);

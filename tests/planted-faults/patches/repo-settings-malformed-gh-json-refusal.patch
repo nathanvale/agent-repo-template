@@ -1,0 +1,16 @@
+--- a/src/repository-settings/github-seam.ts
++++ b/src/repository-settings/github-seam.ts
+@@ -211,13 +211,8 @@
+       const stderr = result.stderr.toString();
+       const parsed = parseJsonBody(stdout);
+       if (result.exitCode === 0) {
+-        if (!parsed.ok)
+-          return {
+-            status: 0,
+-            body: null,
+-            message: `gh api ${method} ${endpoint} returned invalid JSON`,
+-          };
+-        return { status: 200, body: parsed.body };
++        return { status: 200, body: parsed.ok ? parsed.body : parsed.raw };
+       }
+       const body = parsed.ok ? parsed.body : parsed.raw;

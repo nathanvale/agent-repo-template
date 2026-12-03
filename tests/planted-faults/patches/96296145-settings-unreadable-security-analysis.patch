@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-drift.ts
++++ b/src/repository-settings/settings-drift.ts
+@@ -93,7 +93,7 @@ function readVisibleFeatureState(
+   const analysis = ownField(repo, "security_and_analysis");
+   const entry = ownField(analysis, field);
+   const status = ownField(entry, "status");
+   if (status !== "enabled" && status !== "disabled")
+-    return { ok: false, field: `security_and_analysis.${field}.status` };
++    return { ok: true, value: "disabled" };
+   return { ok: true, value: status };
+ }

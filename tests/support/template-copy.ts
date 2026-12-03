@@ -17,6 +17,7 @@ const copied = [
   ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
   "scripts/marked-block.ts",
   "CODING_STANDARDS.md",
+  "repository-settings.json",
   "generated-repository",
   "config",
   "scripts/test-run.ts",

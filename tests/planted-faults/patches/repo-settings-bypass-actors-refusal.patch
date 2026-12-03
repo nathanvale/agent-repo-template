@@ -1,0 +1,11 @@
+--- a/src/repository-settings/ruleset-record.ts
++++ b/src/repository-settings/ruleset-record.ts
+@@ -109,8 +109,6 @@
+ export function checkLiveRuleset(raw: unknown): readonly string[] {
+   const unreadable: string[] = [];
+   if (!isPlainRecord(raw)) return ["ruleset"];
+-  if (!Array.isArray(ownField(raw, "bypass_actors")))
+-    unreadable.push("ruleset.bypass_actors");
+   const rules = ownField(raw, "rules");
+   if (!Array.isArray(rules)) {
+     unreadable.push("ruleset.rules");

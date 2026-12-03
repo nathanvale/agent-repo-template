@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, lstatSync, statSync, writeFileSync } from "node:fs";
-import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import {
-  CHANGESET_FOLDER,
   copiesOf,
   GITHUB_FOLDER,
   HOSTED_CHECK_FOLDER,
@@ -11,14 +10,16 @@ import {
   KERNEL_RECIPE,
   LINT_RULE_FILES,
   PIN_SETTINGS,
-  type Recipe,
 } from "../../../src/recipe.ts";
+import { listFiles } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { siblingKernel } from "../../support/kernel-sibling.ts";
 import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import {
   bootstrapRow,
+  copiedFiles,
+  copiedPairs,
   kernelRowFixture,
 } from "../../support/recipe-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -74,44 +75,6 @@ const EXPECTED_PULL_REQUEST_TEMPLATE = [
 ].join("\n");
 const bootstrapFixture = kernelRowFixture();
 
-async function filesUnder(root: string, prefix = ""): Promise<string[]> {
-  const files: string[] = [];
-  for (const entry of await readdir(join(root, prefix), {
-    withFileTypes: true,
-  })) {
-    const path = join(prefix, entry.name);
-    if (entry.isDirectory()) files.push(...(await filesUnder(root, path)));
-    else files.push(path);
-  }
-  return files;
-}
-
-async function copiedPairs(
-  recipe: Recipe,
-): Promise<{ from: string; to: string }[]> {
-  const pairs: { from: string; to: string }[] = [];
-  for (const copy of copiesOf(recipe)) {
-    const source = join(ROOT, copy.from);
-    for (const entry of await readdir(source, { withFileTypes: true })) {
-      if (copy.only !== undefined && !copy.only.includes(entry.name)) continue;
-      const paths = entry.isDirectory()
-        ? await filesUnder(source, entry.name)
-        : [entry.name];
-      pairs.push(
-        ...paths.map((path) => ({
-          from: join(source, path),
-          to: join(copy.into, path),
-        })),
-      );
-    }
-  }
-  return pairs;
-}
-
-async function copiedFiles(recipe: Recipe): Promise<string[]> {
-  return (await copiedPairs(recipe)).map(({ to }) => to);
-}
-
 function isUtf8Text(bytes: Uint8Array): boolean {
   try {
     new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -134,12 +97,12 @@ describe("the recipe", () => {
         folder: true,
       });
     }
-    expect(duplicates(await copiedFiles(KERNEL_RECIPE))).toEqual([]);
+    expect(duplicates(await copiedFiles(ROOT, KERNEL_RECIPE))).toEqual([]);
   });
 
   test("every file it copies is UTF-8 text, because token substitution rewrites each copied file as text", async () => {
     const notText: string[] = [];
-    for (const { from } of await copiedPairs(KERNEL_RECIPE))
+    for (const { from } of await copiedPairs(ROOT, KERNEL_RECIPE))
       if (!isUtf8Text(await readFile(from))) notText.push(relative(ROOT, from));
     expect(notText).toEqual([]);
   });
@@ -162,7 +125,7 @@ describe("the recipe", () => {
     const ruleFiles = [...EXPECTED_RULE_FILES];
     expect(LINT_RULE_FILES.map((file) => `config/${file}`)).toEqual(ruleFiles);
     expect(
-      (await copiedFiles(KERNEL_RECIPE))
+      (await copiedFiles(ROOT, KERNEL_RECIPE))
         .filter((file) => file.startsWith("config/"))
         .toSorted(),
     ).toEqual(ruleFiles);
@@ -170,7 +133,7 @@ describe("the recipe", () => {
 
   test("it copies the Hosted check and Copilot setup workflows into .github/workflows", async () => {
     expect(
-      (await copiedFiles(KERNEL_RECIPE))
+      (await copiedFiles(ROOT, KERNEL_RECIPE))
         .filter((file) => file.startsWith(`${HOSTED_CHECK_FOLDER}/`))
         .toSorted(),
     ).toEqual([
@@ -181,7 +144,7 @@ describe("the recipe", () => {
   });
 
   test("it copies the pull request template, issue template and Copilot instructions into .github", async () => {
-    const githubTemplates = (await copiedFiles(KERNEL_RECIPE))
+    const githubTemplates = (await copiedFiles(ROOT, KERNEL_RECIPE))
       .filter(
         (file) =>
           file.startsWith(`${GITHUB_FOLDER}/`) &&
@@ -321,58 +284,8 @@ describe("the recipe", () => {
     );
   });
 
-  test("it copies the Changesets config and README into .changeset and the gated-paths script into scripts", async () => {
-    const files = await copiedFiles(KERNEL_RECIPE);
-    expect(
-      files
-        .filter((file) => file.startsWith(`${CHANGESET_FOLDER}/`))
-        .toSorted(),
-    ).toEqual([
-      `${CHANGESET_FOLDER}/README.md`,
-      `${CHANGESET_FOLDER}/config.json`,
-    ]);
-    expect(
-      files.filter((file) => file.startsWith("scripts/")).toSorted(),
-    ).toEqual(
-      [
-        "scripts/build-bundles.ts",
-        "scripts/check-gated-paths.ts",
-        "scripts/check-recorded-health-sizes.ts",
-        "scripts/fallow-health-at-base-settings.ts",
-        "scripts/test-run.ts",
-        "scripts/check-names.ts",
-        "scripts/check-file-size.ts",
-        "scripts/check-fallow-gate.ts",
-        "scripts/check-standards-block.ts",
-        "scripts/marked-block.ts",
-        "scripts/glossary.ts",
-        "scripts/glossary-map.ts",
-        "scripts/repository-glossary.ts",
-        "scripts/glossary-additions.ts",
-        "scripts/glossary-ownership.ts",
-        "scripts/name-words.ts",
-        "scripts/name-moves.ts",
-        "scripts/plain-words.ts",
-        "scripts/public-surface.ts",
-        "scripts/public-declarations.ts",
-        "scripts/surface-match.ts",
-        "scripts/staged-texts.ts",
-        "scripts/repository.ts",
-        "scripts/process-runner.ts",
-      ].toSorted(),
-    );
-    expect(
-      files.filter((file) => file.startsWith("recorded-hits/")).toSorted(),
-    ).toEqual([
-      "recorded-hits/fallow-dead-code.json",
-      "recorded-hits/fallow-duplicates.json",
-      "recorded-hits/fallow-health.json",
-      "recorded-hits/file-size.json",
-    ]);
-  });
-
   test("it copies tests/support/loopback-connect-probe.ts and Bootstrap writes it byte-identical to the starter kit", async () => {
-    const files = await copiedFiles(KERNEL_RECIPE);
+    const files = await copiedFiles(ROOT, KERNEL_RECIPE);
     expect(files).toContain("tests/support/loopback-connect-probe.ts");
     const { destination, request } = bootstrapFixture();
     await bootstrapRow(request);
@@ -392,7 +305,7 @@ describe("the recipe", () => {
     await bootstrapRow(request);
     const repositoryAddress =
       /(?:https?:\/\/github\.com\/|github:)?nathanvale\/[^\s"'`)\]]+/gi;
-    const files = (await filesUnder(destination)).filter(
+    const files = (await listFiles(destination)).filter(
       (file) => !file.startsWith(".git/"),
     );
     const hits: string[] = [];

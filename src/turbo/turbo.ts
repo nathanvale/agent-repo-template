@@ -22,7 +22,7 @@ export type TurboRun =
 
 const turboMilliseconds = 30 * 60 * 1_000;
 const turboOutputBytes = 16 * 1_048_576;
-const shutdownMilliseconds = 5_000;
+export const shutdownMilliseconds = 5_000;
 const packageRunnerBin = /[\\/]node_modules[\\/]\.bin[\\/]?$/;
 
 export function turboBinary(root: string): string {
@@ -89,11 +89,18 @@ function failedRun(root: string, output: string, note: string | null) {
   } as const;
 }
 
+function timeoutWords(milliseconds: number): string {
+  return milliseconds % 60_000 === 0
+    ? `${String(milliseconds / 60_000)} minutes`
+    : `${String(Math.round(milliseconds / 1_000))} seconds`;
+}
+
 export async function runTurboTasks(
   programs: ProgramsCapability,
   parsePath: PathBoundary,
   root: string,
   args: readonly string[],
+  timeoutMilliseconds = turboMilliseconds,
 ): Promise<TurboRun> {
   const turbo = turboBinary(root);
   const env = Bun.which("env");
@@ -119,7 +126,7 @@ export async function runTurboTasks(
       ...quietFlags,
       `--cwd=${root}`,
     ],
-    timeoutMilliseconds: turboMilliseconds,
+    timeoutMilliseconds,
     outputLimitBytes: turboOutputBytes,
     shutdownMilliseconds,
   });
@@ -128,7 +135,7 @@ export async function runTurboTasks(
     return failedRun(
       root,
       output,
-      `turbo run timed out after ${String(turboMilliseconds / 60_000)} minutes`,
+      `turbo run timed out after ${timeoutWords(timeoutMilliseconds)}`,
     );
   if (result.exitCode === 0 && result.terminationConfirmed)
     return { kind: "passed", output };

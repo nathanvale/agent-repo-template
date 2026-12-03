@@ -39,7 +39,7 @@ function scriptsOf(file: string): string[] {
 
 test("the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it", () => {
   expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(
-    checkRoutesBlock(true),
+    checkRoutesBlock("template"),
   );
   expect(markedBlockOf(agents, namingRoutesBlockName)).toBe(
     namingRoutesBlock(templateNamesCommand),
@@ -72,6 +72,18 @@ test("the naming routes hold the three lines, with each variant's own names chec
   }
 });
 
+test("the template's check routes name the Stop hook and pending, and a generated repository's do not", () => {
+  const stopHook = "`bun run stop-hook`";
+  const pending = "`bun run pending`";
+  expect(checkRoutesBlock("template")).toContain(stopHook);
+  expect(checkRoutesBlock("template")).toContain(
+    "steps aside after three blocked stops in a row",
+  );
+  expect(checkRoutesBlock("template")).toContain(pending);
+  expect(checkRoutesBlock()).not.toContain("stop-hook");
+  expect(checkRoutesBlock()).not.toContain("pending");
+});
+
 test.each([
   ["the template", "package.json", templateNamesCommand, "template"],
   [
@@ -84,9 +96,9 @@ test.each([
   "%s names only commands its package.json has",
   (_home, manifest, namesCommand, variant) => {
     const scripts = scriptsOf(manifest);
-    expect(
-      routeCommandProblems(checkRoutesBlock(variant === "template"), scripts),
-    ).toEqual([]);
+    expect(routeCommandProblems(checkRoutesBlock(variant), scripts)).toEqual(
+      [],
+    );
     expect(
       routeCommandProblems(namingRoutesBlock(namesCommand), scripts),
     ).toEqual([]);
@@ -96,13 +108,15 @@ test.each([
 test("only the template's check routes name the fresh worktree route, because a generated repository has no setup", () => {
   const route =
     "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
-  expect(checkRoutesBlock(true)).toContain(route);
+  expect(checkRoutesBlock("template")).toContain(route);
   expect(checkRoutesBlock()).not.toContain("setup");
   expect(scriptsOf("package.json")).toContain("setup");
   expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
     "setup",
   );
-  expect(routeCommandProblems(checkRoutesBlock(true), ["check"])).toContain(
+  expect(
+    routeCommandProblems(checkRoutesBlock("template"), ["check"]),
+  ).toContain(
     "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
   );
 });
@@ -121,7 +135,7 @@ test("a route naming a command the repository lacks is refused", () => {
 });
 
 test("an END marker whose name differs from its BEGIN marker is refused", () => {
-  const sealed = markedBlockRecord(checkRoutesBlock());
+  const sealed = markedBlockRecord(checkRoutesBlock("template"));
   const broken = agents.replace(
     "<!-- END:agent-repo-template-check-routes -->",
     "<!-- END:agent-repo-template-check-route -->",
@@ -155,7 +169,7 @@ test("a block rewrite leaves the text outside the block as it was", () => {
   const rewritten = replaceMarkedBlock(
     agents,
     checkRoutesBlockName,
-    checkRoutesBlock().replace("Run everything", "Run all of it"),
+    checkRoutesBlock("template").replace("Run everything", "Run all of it"),
   );
   const outside = (text: string) =>
     text.replace(markedBlockOf(text, checkRoutesBlockName), "");

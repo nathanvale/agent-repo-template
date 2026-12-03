@@ -3,7 +3,10 @@ set -eu
 bun run check:names --staged
 bun run check:file-size --staged
 
-if git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.mts' '*.cts' '*.mjs' | tr -d '\0' | grep -q .; then
+if ! git diff --cached --no-renames --quiet -- \
+  '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
+  '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
+  'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
   bun --no-install scripts/check-fallow-gate.ts --staged || {
     echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
     exit 1

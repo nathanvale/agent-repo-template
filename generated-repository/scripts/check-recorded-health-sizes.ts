@@ -30,6 +30,7 @@ type HealthData = {
 };
 
 const HEALTH_FILE = "recorded-hits/fallow-health.json";
+const LEGACY_HEALTH_FILE = "fallow-health-recorded-hits.json";
 const ESLINT_FILE = "eslint-suppressions.json";
 const HEALTH_KEYS =
   "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved file_lines_categories".split(
@@ -375,12 +376,17 @@ function readPair(
   options: Options,
   file: string,
   parse: (text: string, rev: string) => CountTable,
+  baseFallback?: string,
 ) {
-  const load = (rev: string) => {
-    const text = readCommittedFile(options.root, rev, file);
+  const load = (rev: string, fallback?: string) => {
+    const text =
+      readCommittedFile(options.root, rev, file) ??
+      (fallback === undefined
+        ? undefined
+        : readCommittedFile(options.root, rev, fallback));
     return text === undefined ? undefined : parse(text, rev);
   };
-  return [load(options.base), load(options.head)] as const;
+  return [load(options.base, baseFallback), load(options.head)] as const;
 }
 
 function compareHealthSizes(
@@ -392,6 +398,7 @@ function compareHealthSizes(
     options,
     HEALTH_FILE,
     parseHealthHits,
+    LEGACY_HEALTH_FILE,
   );
   if (baseHealth === undefined) return [];
   const identities = [...baseHealth.entries()]

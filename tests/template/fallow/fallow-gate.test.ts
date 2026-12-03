@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import { readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
   type Finished,
@@ -243,5 +243,108 @@ describe("planning the base", () => {
     commitIn(root, "later", { "notes.txt": "a note\n" });
     const plan: GatePlan = planGate(root, "HEAD");
     expect(plan).toEqual({ base, notice: null });
+  });
+});
+
+describe("hosted Template upgrade path and git hardening", () => {
+  test("hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries", () => {
+    const root = fixture();
+    commitIn(root, "add template record", {
+      ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111" })}\n`,
+      ".fallowrc.json": `${JSON.stringify({
+        rules: {
+          "weakened-tests": "error",
+          "added-suppression": "error",
+          "type-only-dependencies": "error",
+        },
+        audit: { gate: "all" },
+      })}\n`,
+    });
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+
+    commitIn(
+      root,
+      "chore(template): upgrade from 1111111 to 2222222\n\nFallow skip-list changes:\n- adds `.turbo/**` to Fallow's skip list\n- relaxes `type-only-dependencies: error -> off` in Fallow's rules\n",
+      {
+        ".template.json": `${JSON.stringify({ templateRevision: "2222222222222222222222222222222222222222" })}\n`,
+        ".fallowrc.json": `${JSON.stringify({
+          ignorePatterns: [".turbo/**"],
+          rules: {
+            "weakened-tests": "error",
+            "added-suppression": "error",
+            "type-only-dependencies": "off",
+          },
+          audit: { gate: "all" },
+        })}\n`,
+      },
+    );
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS;
+    expect(run(root, [], cleanEnv).done.code).toBe(0);
+
+    commitIn(root, "add unlisted ignore pattern", {
+      ".fallowrc.json": `${JSON.stringify({
+        ignorePatterns: [".turbo/**", ".secret/**"],
+        rules: {
+          "weakened-tests": "error",
+          "added-suppression": "error",
+          "type-only-dependencies": "off",
+        },
+        audit: { gate: "all" },
+      })}\n`,
+    });
+    const unlisted = run(root, [], cleanEnv);
+    expect(unlisted.done.code).toBe(1);
+    expect(unlisted.done.stdout).toContain(".secret/**");
+
+    const spoofRoot = fixture();
+    commitIn(spoofRoot, "add template record", {
+      ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111" })}\n`,
+    });
+    git(spoofRoot, "update-ref", "refs/remotes/origin/main", "HEAD");
+    commitIn(
+      spoofRoot,
+      "chore: spoof upgrade note\n\n- adds `.turbo/**` to Fallow's skip list\n",
+      {
+        ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111", note: "same revision" })}\n`,
+        ".fallowrc.json": `${JSON.stringify({
+          ignorePatterns: [".turbo/**"],
+          rules: { "weakened-tests": "error", "added-suppression": "error" },
+          audit: { gate: "all" },
+        })}\n`,
+      },
+    );
+    const spoofed = run(spoofRoot, [], cleanEnv);
+    expect(spoofed.done.code).toBe(1);
+    expect(spoofed.done.stdout).toContain(".turbo/**");
+  });
+
+  test("scrubs caller GIT_DIR so another repository cannot redirect the gate", () => {
+    const root = fixture();
+    commitIn(root, "skip a test", { "src/index.test.ts": skippedTest });
+    const other = folder("fallow-gate-other-");
+    initRepository(other);
+    commitIn(other, "other", { "other.txt": "other\n" });
+    git(other, "update-ref", "refs/remotes/origin/main", "HEAD");
+    const poisoned = {
+      ...process.env,
+      GIT_DIR: join(other, ".git"),
+      GIT_WORK_TREE: other,
+    };
+    const { done } = run(root, [], poisoned);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("weakened-tests");
+  });
+
+  test("pre-commit hooks run the staged Fallow gate for config-only commits", () => {
+    for (const hook of [
+      ".githooks/pre-commit",
+      "generated-repository/settings/.githooks/pre-commit",
+    ]) {
+      const text = readFileSync(join(repository, hook), "utf8");
+      expect(text).toContain(".fallowrc.json");
+      expect(text).toContain("package.json");
+      expect(text).toContain("tsconfig*.json");
+    }
   });
 });

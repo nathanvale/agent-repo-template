@@ -93,6 +93,11 @@ export function kernelTrialCommand() {
       const root = resolve(input["--root"] ?? checkoutRoot);
       const folder = mkdtempSync(join(tmpdir(), "kernel-trial-"));
       const active: TrialActive = {};
+      const onAbort = () => {
+        active.stoppedBy ??= "SIGTERM";
+        active.stop?.();
+      };
+      context.signal.addEventListener("abort", onAbort, { once: true });
       try {
         const repository =
           input["--kernel"] ?? siblingKernelPath(root, readKernelPin(root));
@@ -116,6 +121,7 @@ export function kernelTrialCommand() {
           { message: refused.message, data: null, effects: noChange },
         );
       } finally {
+        context.signal.removeEventListener("abort", onAbort);
         rmSync(folder, { recursive: true, force: true });
       }
     },

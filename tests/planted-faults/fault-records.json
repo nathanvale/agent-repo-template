@@ -5134,5 +5134,12 @@
     "testFile": "tests/template/front-door/front-door.test.ts",
     "title": "fault-replay run accepts four or more ids via repeatable --id",
     "source": "fix(front-door): support repeatable --id on fault-replay run"
+  },
+  {
+    "id": "front-door-kernel-trial-stop-grace",
+    "patch": "tests/planted-faults/patches/front-door-kernel-trial-stop-grace.patch",
+    "testFile": "tests/template/front-door/kernel-trial-signal.test.ts",
+    "title": "SIGTERM kills a trial child that traps SIGTERM and removes the temporary folder",
+    "source": "a hand-planted fault for ticket 262, One front door part 2"
   }
 ]

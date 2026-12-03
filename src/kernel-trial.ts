@@ -47,6 +47,7 @@ function recordOf(kernel: KernelSeam, bytes: Uint8Array): TrialPassed {
 
 const installMilliseconds = 120_000;
 const checkMilliseconds = 240_000;
+const stopGraceMilliseconds = 200;
 export const trialMilliseconds = 2 * installMilliseconds + checkMilliseconds;
 
 const repair =
@@ -201,6 +202,7 @@ export async function trialStep(
       cwd: folder,
       env: stepEnv(runTemp),
       limitMilliseconds,
+      graceMilliseconds: stopGraceMilliseconds,
     });
     active.stop = child.stop;
     const run = await child.finished.finally(() => {

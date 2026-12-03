@@ -142,11 +142,18 @@ describe("the hosted check", () => {
     },
   );
 
-  test("the fault replay job runs on pull requests with read-only permissions, full history, KERNEL_REPOSITORY, BASE_REF from github.base_ref, and merge-base selection", () => {
+  test("the fault replay job runs on pull requests with read-only permissions, full history, frozen install, KERNEL_REPOSITORY, BASE_REF from github.base_ref, and merge-base selection", () => {
     const job = jobOf("ci.yml", "fault-replay");
     const checkout = job.steps.find(
       ({ uses }) => uses === "actions/checkout@v4",
     );
+    const setupBunIndex = job.steps.findIndex(
+      ({ uses }) => uses === "oven-sh/setup-bun@v2",
+    );
+    const installIndex = job.steps.findIndex(
+      ({ run }) => run === "bun install --frozen-lockfile",
+    );
+    const replayIndex = job.steps.length - 1;
     const replayStep = job.steps.at(-1);
     expect([
       job.name,
@@ -156,6 +163,9 @@ describe("the hosted check", () => {
       job["timeout-minutes"],
       job.env,
       checkout?.with,
+      setupBunIndex >= 0 &&
+        installIndex > setupBunIndex &&
+        replayIndex > installIndex,
       replayStep,
     ]).toEqual([
       undefined,
@@ -165,6 +175,7 @@ describe("the hosted check", () => {
       30,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
       { "fetch-depth": 0 },
+      true,
       {
         env: { BASE_REF: "${{ github.base_ref }}" },
         run: 'base="$(git merge-base "origin/$BASE_REF" HEAD)"\nbun run fault-replay --changed-since "$base"\n',
@@ -259,6 +270,7 @@ describe("the hosted check", () => {
       [
         { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
         { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+        { run: "bun install --frozen-lockfile" },
         { uses: sibling },
         { run: "bun run fault-replay" },
       ],

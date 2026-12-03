@@ -83,10 +83,12 @@ exit 0
         },
       ],
     });
-    expect(readFileSync(ledger, "utf8").trim().split("\n")).toEqual([
-      "install",
-      "run check",
-    ]);
+    expect(
+      readFileSync(ledger, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => (line.startsWith("install ") ? "install" : line)),
+    ).toEqual(["install", "run check"]);
     expect(git(repo, "show", `${branch}:bun.lock`)).toContain(
       "updated-by-install",
     );
@@ -239,10 +241,12 @@ exit 0
       ],
     });
     expect(existsSync(expectedWorktree)).toBe(true);
-    expect(readFileSync(ledger, "utf8").trim().split("\n")).toEqual([
-      "install",
-      "run check",
-    ]);
+    expect(
+      readFileSync(ledger, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => (line.startsWith("install ") ? "install" : line)),
+    ).toEqual(["install", "run check"]);
 
     const failTextRun = await invokeTemplateUpgradeMain(
       stdout,

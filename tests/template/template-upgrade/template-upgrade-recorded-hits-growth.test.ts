@@ -34,7 +34,7 @@ const { applyJson, runMoveCase } = createRecordedHitsGrowthHelpers(
 );
 
 test(
-  "refuses with recorded_hits_would_grow when the recording step adds keys to fallow-health-recorded-hits.json, commits nothing, and leaves the file byte-identical to the base",
+  "refuses with recorded_hits_would_grow when the recording step adds keys to recorded-hits/fallow-health.json, commits nothing, and leaves the file byte-identical to the base",
   async () => {
     const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
     const repo = await bootstrapGeneratedRepository(
@@ -152,7 +152,7 @@ test(
       target_keys: ["src/legacy.ts"],
     });
     commitIn(repo, "owner recorded hits", {
-      "fallow-dead-code-recorded-hits.json": baseDeadCode,
+      "recorded-hits/fallow-dead-code.json": baseDeadCode,
       [HEALTH_FILE]: baseHealth,
     });
     const target = commitFallowGateChange(templateClone);
@@ -163,14 +163,14 @@ test(
     const { env } = writeScriptedBun(
       folder,
       "scripted-bun-reidentify-",
-      `#!/bin/sh\necho "$*" >> __LEDGER__\nif [ "$1 $2" = "run quality:fallow:record-hits" ]; then\ncat <<'EOF' > fallow-dead-code-recorded-hits.json\n${refreshedDeadCode}EOF\nfi\nexit 0\n`,
+      `#!/bin/sh\necho "$*" >> __LEDGER__\nif [ "$1 $2" = "run quality:fallow:record-hits" ]; then\ncat <<'EOF' > recorded-hits/fallow-dead-code.json\n${refreshedDeadCode}EOF\nfi\nexit 0\n`,
     );
     const run = await applyJson(repo, target, templateClone, env);
     expect(run.exitCode).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
     const committed = JSON.parse(
-      git(repo, "show", `${branch}:fallow-dead-code-recorded-hits.json`),
+      git(repo, "show", `${branch}:recorded-hits/fallow-dead-code.json`),
     ) as {
       readonly analysis_identity: { readonly project_config_hash: string };
       readonly identity: string;

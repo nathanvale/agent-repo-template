@@ -211,10 +211,11 @@ describe("cli front door and doctor route", () => {
       expect(envelope.result.exitCode).toBe(0);
       expect(envelope.result.data.ready).toBe(true);
       const checks = envelope.result.data.results.map((f) => f.check);
-      expect(checks.slice(0, 6)).toEqual([
+      expect(checks.slice(0, 7)).toEqual([
         "bun",
         "toolchain",
         "fallow",
+        "cache",
         "load",
         "push",
         "audit",

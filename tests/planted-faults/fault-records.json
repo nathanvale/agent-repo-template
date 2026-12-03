@@ -2674,7 +2674,7 @@
     "id": "ebc1803-recorded-lists-lifetime",
     "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-lifetime.patch",
     "testFile": "tests/template/names-check/recorded-lists.test.ts",
-    "title": "^scripts/file-size-recorded-hits.json refuses a planted addition or rise",
+    "title": "^recorded-hits/file-size.json refuses a planted addition or rise",
     "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
   },
   {
@@ -2688,7 +2688,7 @@
     "id": "8d8f920-recorded-lists-health-keys",
     "patch": "tests/planted-faults/patches/8d8f920-recorded-lists-health-keys.patch",
     "testFile": "tests/template/names-check/recorded-lists.test.ts",
-    "title": "^fallow-health-recorded-hits.json refuses a planted addition or rise",
+    "title": "^recorded-hits/fallow-health.json refuses a planted addition or rise",
     "source": "8d8f920 fix(recorded-lists): read each recorded list strictly and refuse other Fallow config forms"
   },
   {
@@ -3080,7 +3080,7 @@
     "id": "2618ac3-template-upgrade-recorded-hits-growth",
     "patch": "tests/planted-faults/patches/2618ac3-template-upgrade-recorded-hits-growth.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
-    "title": "^refuses with recorded_hits_would_grow when the recording step adds keys to fallow-health-recorded-hits\\.json, commits nothing, and leaves the file byte-identical to the base$",
+    "title": "^refuses with recorded_hits_would_grow when the recording step adds keys to recorded-hits/fallow-health\\.json, commits nothing, and leaves the file byte-identical to the base$",
     "source": "2618ac3 fix(template-upgrade): refuse recorded-hits growth during upgrade"
   },
   {
@@ -3185,7 +3185,7 @@
     "id": "a49800c-template-upgrade-recorded-hits-health-keys",
     "patch": "tests/planted-faults/patches/a49800c-template-upgrade-recorded-hits-health-keys.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-health.test.ts",
-    "title": "^drops advisory target_keys additions in fallow-health-recorded-hits\\.json, keeps the file byte-identical to the base, and applies when bun run check passes without them$",
+    "title": "^drops advisory target_keys additions in recorded-hits/fallow-health\\.json, keeps the file byte-identical to the base, and applies when bun run check passes without them$",
     "source": "a49800c fix(template-upgrade): drop advisory target_keys additions in recorded hits"
   },
   {
@@ -3478,8 +3478,8 @@
   {
     "id": "7996ff76-pin-move-branch",
     "patch": "tests/planted-faults/patches/7996ff76-pin-move-branch.patch",
-    "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
-    "title": "says the installed kernel was not restored when the starting branch's frozen install fails",
+    "testFile": "tests/template/pin-move/pin-move-branch.test.ts",
+    "title": "bounds reasons over 600 characters and unrestored detail over 400 characters on each refusal branch",
     "source": "7996ff76 fix(pin): emit DOMAIN_PIN_* refusal causes on repository pin-move failures and bound refusal detail"
   },
   {
@@ -5057,5 +5057,271 @@
     "testFile": "tests/template/bootstrap/generated-strict-checks.test.ts",
     "title": "^bootstrapped tsconfig\\.base\\.json drops DOM so browser globals are type errors$",
     "source": "feat(tsconfig): drop DOM from TypeScript lib so browser globals are type errors (#277)"
+  },
+  {
+    "id": "f62b3f30-gate-merge-base",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-merge-base.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a branch whose upstream already holds the finding still reports it",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-gate-no-remote",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-no-remote.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "with no origin/main it compares with HEAD, says so once, and passes",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-gate-merge-parents",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-merge-parents.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a merge of origin/main is not blamed for main's own lines",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-gate-scratch-cleanup",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-scratch-cleanup.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a staged weakened test fails and leaves no temporary worktree",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-gate-usage",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-usage.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a usage mistake exits 2 and names the usage",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-gate-missing-binary",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-missing-binary.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a missing Fallow binary exits 2 and names the install",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-gate-no-shared-history",
+    "patch": "tests/planted-faults/patches/f62b3f30-gate-no-shared-history.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a history that shares nothing with origin/main exits 2 with a repair",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "bcb9fd79-fallow-cache-round",
+    "patch": "tests/planted-faults/patches/bcb9fd79-fallow-cache-round.patch",
+    "testFile": "tests/template/fallow/fallow-cache.test.ts",
+    "title": "a cache never reads a size equal to the limit while above it",
+    "source": "bcb9fd79 feat(doctor): warn when the Fallow cache is large or unreadable"
+  },
+  {
+    "id": "bcb9fd79-fallow-cache-limit",
+    "patch": "tests/planted-faults/patches/bcb9fd79-fallow-cache-limit.patch",
+    "testFile": "tests/template/fallow/fallow-cache.test.ts",
+    "title": "a cache at the limit passes",
+    "source": "bcb9fd79 feat(doctor): warn when the Fallow cache is large or unreadable"
+  },
+  {
+    "id": "bcb9fd79-fallow-cache-unreadable",
+    "patch": "tests/planted-faults/patches/bcb9fd79-fallow-cache-unreadable.patch",
+    "testFile": "tests/template/fallow/fallow-cache.test.ts",
+    "title": "an unreadable cache folder gives its own warning naming the folder, never a size of zero",
+    "source": "bcb9fd79 feat(doctor): warn when the Fallow cache is large or unreadable"
+  },
+  {
+    "id": "f62b3f30-upgrade-move-old-path",
+    "patch": "tests/planted-faults/patches/f62b3f30-upgrade-move-old-path.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts",
+    "title": "lands at the new path, and the old path goes",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-upgrade-move-overwrite",
+    "patch": "tests/planted-faults/patches/f62b3f30-upgrade-move-overwrite.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts",
+    "title": "never overwritten by the one at the old path",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-fallowrc-diff-rule",
+    "patch": "tests/planted-faults/patches/f62b3f30-fallowrc-diff-rule.patch",
+    "testFile": "tests/template/fallow/fallow-config.test.ts",
+    "title": "the diff rules and the pinned rules are errors",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-fallowrc-added-suppression",
+    "patch": "tests/planted-faults/patches/f62b3f30-fallowrc-added-suppression.patch",
+    "testFile": "tests/template/fallow/fallow-config.test.ts",
+    "title": "the diff rules and the pinned rules are errors",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-fallowrc-cache-age",
+    "patch": "tests/planted-faults/patches/f62b3f30-fallowrc-cache-age.patch",
+    "testFile": "tests/template/fallow/fallow-config.test.ts",
+    "title": "every baseline lives in recorded-hits and audit entries expire after 7 days",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-package-prune-check",
+    "patch": "tests/planted-faults/patches/f62b3f30-package-prune-check.patch",
+    "testFile": "tests/template/fallow/fallow-config.test.ts",
+    "title": "the static check runs the full run, the stale entry check, and the gate against the merge base",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-package-record-hits",
+    "patch": "tests/planted-faults/patches/f62b3f30-package-record-hits.patch",
+    "testFile": "tests/template/fallow/fallow-config.test.ts",
+    "title": "recording a baseline reads only complexity, so no refactoring target needs an approval",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-ci-growth-missing-base",
+    "patch": "tests/planted-faults/patches/f62b3f30-ci-growth-missing-base.patch",
+    "testFile": "tests/template/toolchain/hosted-check-fallow.test.ts",
+    "title": "a pull request whose base commit is missing fails with a Repair to fetch full history",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-ci-growth-nightly",
+    "patch": "tests/planted-faults/patches/f62b3f30-ci-growth-nightly.patch",
+    "testFile": "tests/template/toolchain/hosted-check-fallow.test.ts",
+    "title": "the nightly run skips it",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-ci-generated-repair",
+    "patch": "tests/planted-faults/patches/f62b3f30-ci-generated-repair.patch",
+    "testFile": "tests/template/toolchain/hosted-check-fallow.test.ts",
+    "title": "a pull request whose base commit is missing fails with a Repair to fetch full history",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-mutation-gate",
+    "patch": "tests/planted-faults/patches/f62b3f30-mutation-gate.patch",
+    "testFile": "tests/template/toolchain/hosted-check-fallow.test.ts",
+    "title": "reports and never gates",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-hook-gate",
+    "patch": "tests/planted-faults/patches/f62b3f30-hook-gate.patch",
+    "testFile": "tests/template/fallow/fallow-config.test.ts",
+    "title": "the commit hook audits the staged tree through the gate against the merge base",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-glossary-additions-moved",
+    "patch": "tests/planted-faults/patches/f62b3f30-glossary-additions-moved.patch",
+    "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+    "title": "a list that moved into recorded-hits is compared with the list at its old path",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-glossary-additions-lines",
+    "patch": "tests/planted-faults/patches/f62b3f30-glossary-additions-lines.patch",
+    "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+    "title": "the health list accepts the file_lines_categories key that Fallow 3.52.0 saves",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-health-sizes-lines",
+    "patch": "tests/planted-faults/patches/f62b3f30-health-sizes-lines.patch",
+    "testFile": "tests/template/toolchain/recorded-health-sizes-file-lines.test.ts",
+    "title": "reads a health list that Fallow 3.52.0 saved with file_lines_categories, and still refuses any other unknown key",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-growth-lines",
+    "patch": "tests/planted-faults/patches/f62b3f30-growth-lines.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-clone.test.ts",
+    "title": "a health file that gains the file_lines_categories key Fallow 3.52.0 saves does not grow",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-agents-routes-guard",
+    "patch": "tests/planted-faults/patches/f62b3f30-agents-routes-guard.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "the check routes name the Fallow audit, guard, Decision section and recorded hits lines",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f62b3f30-pr-template-decisions",
+    "patch": "tests/planted-faults/patches/f62b3f30-pr-template-decisions.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "the starter kit pull request template and issue template match",
+    "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+  },
+  {
+    "id": "f259-upgrade-ignore-patterns",
+    "patch": "tests/planted-faults/patches/f259-upgrade-ignore-patterns.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+    "title": "^a Template upgrade that adds an ignorePatterns entry passes and names it in plain words$",
+    "source": "ticket 259: Template upgrade skips weakened-tests only for template-added ignorePatterns entries and names each entry in plain words"
+  },
+  {
+    "id": "f259-non-upgrade-ignore-refused",
+    "patch": "tests/planted-faults/patches/f259-non-upgrade-ignore-refused.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests$",
+    "source": "ticket 259: outside a Template upgrade adding an ignorePatterns entry is still refused by weakened-tests"
+  },
+  {
+    "id": "f259-hosted-upgrade-requires-revision",
+    "patch": "tests/planted-faults/patches/f259-hosted-upgrade-requires-revision.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_DvB: hosted path only grants upgrade exception when .template.json templateRevision changes"
+  },
+  {
+    "id": "f259-gate-git-location-scrub",
+    "patch": "tests/planted-faults/patches/f259-gate-git-location-scrub.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "scrubs caller GIT_DIR so another repository cannot redirect the gate",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_Kqq: check-fallow-gate.ts scrubs repository location env vars on every git call"
+  },
+  {
+    "id": "f259-install-args-exact-pins",
+    "patch": "tests/planted-faults/patches/f259-install-args-exact-pins.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+    "title": "addedFallowIgnorePatterns and templateUpgradeCommitMessage name each added entry in plain words",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KrT: bunInstallArgs only exempts exact-pinned devDependencies from minimumReleaseAge"
+  },
+  {
+    "id": "f259-hook-config-only-audit",
+    "patch": "tests/planted-faults/patches/f259-hook-config-only-audit.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "pre-commit hooks run the staged Fallow gate for config-only commits",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KqF and PRRT_kwDOUWQWSM6-_KrA: pre-commit hook runs staged Fallow gate for config-only commits"
+  },
+  {
+    "id": "f259-upgrade-other-issues-refused",
+    "patch": "tests/planted-faults/patches/f259-upgrade-other-issues-refused.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "during a Template upgrade an allowed ignorePatterns entry plus a new unused export still fails",
+    "source": "ticket 259 P1: upgrade ignore-pattern exception still fails when audit reports dead code, complexity, or duplication under gate: all"
+  },
+  {
+    "id": "f259-pending-presence-boolean",
+    "patch": "tests/planted-faults/patches/f259-pending-presence-boolean.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+    "title": "readPendingSnapshots refuses non-boolean presence values with a repair action",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbO5: reject malformed non-boolean snapshot presence values before recovery"
+  },
+  {
+    "id": "f259-mutation-short-config",
+    "patch": "tests/planted-faults/patches/f259-mutation-short-config.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "mutationRun refuses the short config flag -c",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbO8: mutationRun rejects short config alias -c"
+  },
+  {
+    "id": "f259-protected-diff-rule-refused",
+    "patch": "tests/planted-faults/patches/f259-protected-diff-rule-refused.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbOL and PRRT_kwDOUWQWSM6_BbOe: forbid relaxing weakened-tests or added-suppression even during a Template upgrade"
   }
 ]

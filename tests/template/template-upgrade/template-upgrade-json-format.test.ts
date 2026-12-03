@@ -33,7 +33,7 @@ const ONE_ENTRY =
 const TWO_ENTRIES =
   '"entry": [\n    "tests/cli.test.ts",\n    "tests/support/loopback-connect-probe.ts",\n    "tests/skills.test.ts"\n  ]';
 const AUDIT_BASELINES =
-  '"cssDeep": false,\n    "deadCodeBaseline": "fallow-dead-code-recorded-hits.json",\n    "dupesBaseline": "fallow-duplicates-recorded-hits.json",\n    "healthBaseline": "fallow-health-recorded-hits.json"\n';
+  '"cssDeep": false,\n    "deadCodeBaseline": "recorded-hits/fallow-dead-code.json",\n    "dupesBaseline": "recorded-hits/fallow-duplicates.json",\n    "healthBaseline": "recorded-hits/fallow-health.json",\n    "cacheMaxAgeDays": 7\n';
 const SKILLS_TEST =
   'import { expect, test } from "bun:test";\n\ntest("skills entry runs", () => {\n  expect([1, 2]).toHaveLength(2);\n});\n';
 const SPLIT_EXCLUDE =

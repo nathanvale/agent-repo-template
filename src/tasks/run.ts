@@ -56,6 +56,25 @@ function flag<Name extends string>(name: Name, summary: string) {
   } as const;
 }
 
+function turboArgs(input: {
+  readonly task?: string | undefined;
+  readonly "second-task"?: string | undefined;
+  readonly "third-task"?: string | undefined;
+  readonly "--filter"?: readonly string[] | undefined;
+  readonly "--affected"?: boolean | undefined;
+  readonly "--force"?: boolean | undefined;
+}): string[] {
+  const tasks = [input.task, input["second-task"], input["third-task"]].flatMap(
+    (task) => (task === undefined ? [] : [task]),
+  );
+  return [
+    ...tasks,
+    ...(input["--filter"] ?? []).map((filter) => `--filter=${filter}`),
+    ...(input["--affected"] === true ? ["--affected"] : []),
+    ...(input["--force"] === true ? ["--force"] : []),
+  ];
+}
+
 export function tasksRunCommand(parsePath: PathBoundary) {
   return command({
     identity,
@@ -138,17 +157,7 @@ export function tasksRunCommand(parsePath: PathBoundary) {
     ],
     run: async (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
-      const tasks = [
-        input.task,
-        input["second-task"],
-        input["third-task"],
-      ].flatMap((task) => (task === undefined ? [] : [task]));
-      const args = [
-        ...tasks,
-        ...(input["--filter"] ?? []).map((filter) => `--filter=${filter}`),
-        ...(input["--affected"] === true ? ["--affected"] : []),
-        ...(input["--force"] === true ? ["--force"] : []),
-      ];
+      const args = turboArgs(input);
       const ran = await runTurboTasks(context.programs, parsePath, root, args);
       const named = `turbo run ${args.join(" ")}`;
       if (ran.kind === "missing")

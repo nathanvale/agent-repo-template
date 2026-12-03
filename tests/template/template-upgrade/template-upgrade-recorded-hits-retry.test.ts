@@ -47,7 +47,7 @@ test(
 echo "$*" >> __LEDGER__
 if [ "$1" = "run" ] && [ "$2" = "quality:fallow:record-hits" ]; then
   if [ -f src/repair-export.ts ]; then
-    printf '{"recorded":"unusedRepairExport"}\\n' > fallow-dead-code-recorded-hits.json
+    printf '{"recorded":"unusedRepairExport"}\\n' > recorded-hits/fallow-dead-code.json
   fi
   exit 0
 fi
@@ -56,7 +56,7 @@ if [ "$1" = "run" ] && [ "$2" = "check" ]; then
     echo "planted check failure" >&2
     exit 1
   fi
-  if [ -f src/repair-export.ts ] && ! grep -q unusedRepairExport fallow-dead-code-recorded-hits.json; then
+  if [ -f src/repair-export.ts ] && ! grep -q unusedRepairExport recorded-hits/fallow-dead-code.json; then
     echo "new finding: unused export unusedRepairExport" >&2
     exit 1
   fi
@@ -83,7 +83,7 @@ exit 0
     const emptyDeadCode = readFileSync(
       join(
         templateClone,
-        "generated-repository/settings/fallow-dead-code-recorded-hits.json",
+        "generated-repository/settings/recorded-hits/fallow-dead-code.json",
       ),
       "utf8",
     );
@@ -111,7 +111,7 @@ exit 0
     });
     expect(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ).toBe(emptyDeadCode);
@@ -147,7 +147,7 @@ exit 0
     ]);
     expect(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ).toBe(emptyDeadCode);
@@ -170,9 +170,9 @@ test(
       const { sha: repositoryHead } = commitIn(repo, "committed hits", {
         "package.json":
           '{"name":"interrupt-app","scripts":{"quality:fallow:record-hits":"true"}}\n',
-        "fallow-dead-code-recorded-hits.json": originalDeadCode,
-        "fallow-duplicates-recorded-hits.json": originalDupes,
-        "fallow-health-recorded-hits.json": originalHealth,
+        "recorded-hits/fallow-dead-code.json": originalDeadCode,
+        "recorded-hits/fallow-duplicates.json": originalDupes,
+        "recorded-hits/fallow-health.json": originalHealth,
       });
       const worktree = folder(`${name}-wt-`);
       git(
@@ -192,11 +192,11 @@ test(
         `#!/bin/sh
 echo "$*" >> __LEDGER__
 if [ "$1" = "run" ] && [ "$2" = "quality:fallow:record-hits" ]; then
-  printf '{"kind":"dead-code","analysis_identity":{"project_config_hash":"new"},"boundary_violations":["b1"]}\\n' > fallow-dead-code-recorded-hits.json
-  printf '{"kind":"dupes","clone_groups":["g1"],"clone_fingerprints":["d1"]}\\n' > fallow-duplicates-recorded-hits.json
-  printf '{"kind":"health","runtime_coverage_findings":[],"target_keys":["h1"]}\\n' > fallow-health-recorded-hits.json
+  printf '{"kind":"dead-code","analysis_identity":{"project_config_hash":"new"},"boundary_violations":["b1"]}\\n' > recorded-hits/fallow-dead-code.json
+  printf '{"kind":"dupes","clone_groups":["g1"],"clone_fingerprints":["d1"]}\\n' > recorded-hits/fallow-duplicates.json
+  printf '{"kind":"health","runtime_coverage_findings":[],"target_keys":["h1"]}\\n' > recorded-hits/fallow-health.json
   if [ -f ${JSON.stringify(interruptFlag)} ]; then
-    chmod 444 fallow-duplicates-recorded-hits.json
+    chmod 444 recorded-hits/fallow-duplicates.json
     exit ${recordExitCode}
   fi
   exit 0
@@ -241,7 +241,7 @@ exit 0
       const scenario = setupInterruptedCase(name, exitCode);
       const dupesPath = join(
         scenario.worktree,
-        "fallow-duplicates-recorded-hits.json",
+        "recorded-hits/fallow-duplicates.json",
       );
       try {
         expect(() => runRecordedHitsStep(scenario.request, 10_000)).toThrow(
@@ -258,7 +258,7 @@ exit 0
       expect(
         JSON.parse(
           readFileSync(
-            join(scenario.worktree, "fallow-dead-code-recorded-hits.json"),
+            join(scenario.worktree, "recorded-hits/fallow-dead-code.json"),
             "utf8",
           ),
         ),
@@ -270,7 +270,7 @@ exit 0
       expect(readFileSync(dupesPath, "utf8")).toBe(scenario.originalDupes);
       expect(
         readFileSync(
-          join(scenario.worktree, "fallow-health-recorded-hits.json"),
+          join(scenario.worktree, "recorded-hits/fallow-health.json"),
           "utf8",
         ),
       ).toBe(scenario.originalHealth);

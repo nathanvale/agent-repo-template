@@ -1,0 +1,13 @@
+diff --git a/src/fallow-cache.ts b/src/fallow-cache.ts
+index 876af15a..e04e9559 100644
+--- a/src/fallow-cache.ts
++++ b/src/fallow-cache.ts
+@@ -53,7 +53,7 @@ export function fallowCache(root: string): FallowCacheCheck {
+   try {
+     bytes = folderBytes(folder);
+   } catch (error) {
+-    if (errorCode(error) === "ENOENT")
++    if (error !== undefined)
+       return {
+         status: "ok",
+         check: "cache",

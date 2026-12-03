@@ -1,12 +1,12 @@
 diff --git a/generated-repository/settings/package.json b/generated-repository/settings/package.json
 --- a/generated-repository/settings/package.json
 +++ b/generated-repository/settings/package.json
-@@ -13,7 +13,7 @@
+@@ -14,7 +14,7 @@
    "scripts": {
      "start": "bun run src/cli.ts",
      "check": "bun run check:static && turbo run build test --output-logs=errors-only",
--    "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-+    "check:static": "bun run check:standards-block && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
+-    "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
++    "check:static": "bun run check:standards-block && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
      "build": "bun scripts/build-bundles.ts",
      "build:bundles": "bun scripts/build-bundles.ts",
      "check:bundles": "bun scripts/build-bundles.ts --check",

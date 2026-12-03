@@ -16,6 +16,7 @@ const METADATA_KEYS = new Set([
   "kind",
   "identity",
   "analysis_identity",
+  "file_lines_categories",
   "schema_version",
   "version",
 ]);

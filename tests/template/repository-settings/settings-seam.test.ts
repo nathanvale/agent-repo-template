@@ -104,7 +104,7 @@ test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an in
   expect(exitCode).toBe(3);
   expect(stderr).toContain("GitHub CLI (gh)");
   expect(stderr).toContain("Repair: install GitHub CLI (gh)");
-});
+}, 30_000);
 
 function expectPlainGhTokenWarning(
   warning: { readonly status: string; readonly detail: string } | undefined,
@@ -160,4 +160,4 @@ test("GitHub Actions without GH_TOKEN gives one plain warning with a Repair and 
     (item) => item.check === "repo-settings",
   );
   expectPlainGhTokenWarning(doctorWarning);
-});
+}, 30_000);

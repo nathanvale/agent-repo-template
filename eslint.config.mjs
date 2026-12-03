@@ -4,11 +4,23 @@ import { defineConfig } from "eslint/config";
 import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
+import { ruleDocsUrl } from "./config/rule-docs.mjs";
 import templateRules from "./config/template-rules.mjs";
 import tseslint from "typescript-eslint";
 
-const glueDocs =
-  "https://github.com/nathanvale/agent-repo-template/blob/main/config/rule-docs/glue.md";
+const glueDocs = ruleDocsUrl("scripts-are-glue");
+const bunBuiltInReaders = [
+  "yaml",
+  "js-yaml",
+  "smol-toml",
+  "@iarna/toml",
+  "toml",
+  "jsonc-parser",
+  "json5",
+  "strip-json-comments",
+];
+const bunBuiltInReaderMessage =
+  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC.";
 const glueRepair =
   "Repair: move the logic into a front-door command (src/cli.ts), whose refusal carries its own repair, and call that command from here.";
 const glueMaxLines = 20;
@@ -198,6 +210,27 @@ export default defineConfig(
       "anti-slop/no-unknown-type-aliases": "error",
       "anti-slop/no-module-mocking": "error",
       "anti-slop/no-reduce-accumulator-copy": "error",
+    },
+  },
+  {
+    files: ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],
+    plugins: { "@typescript-eslint": tseslint.plugin },
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: bunBuiltInReaders.map((name) => ({
+            name,
+            message: bunBuiltInReaderMessage,
+          })),
+          patterns: [
+            {
+              group: bunBuiltInReaders.map((name) => `${name}/*`),
+              message: bunBuiltInReaderMessage,
+            },
+          ],
+        },
+      ],
     },
   },
   {

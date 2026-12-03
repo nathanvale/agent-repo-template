@@ -392,10 +392,14 @@ export async function dependencyAdvisoryCheck(
   }));
 }
 
+export const lintTimingRoute =
+  "Lint is slow? Run TIMING=1 bunx eslint . (or --stats -f json) and time rules one at a time: the first type-aware rule always looks slowest.";
+
 export async function doctor(
   root: string,
   bun: BunRun = runBun(root),
   agent: AgentCheckOptions = { environment: process.env },
+  options: { readonly slowLint?: boolean | undefined } = {},
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
@@ -407,6 +411,9 @@ export async function doctor(
     pushTransport(root),
     ...(await dependencyAdvisoryCheck(root, bun)),
     ...agentChecks(agent),
+    ...(options.slowLint === true
+      ? [{ status: "ok" as const, check: "slow-lint", detail: lintTimingRoute }]
+      : []),
   ];
   return {
     ready: results.every((result) => result.status !== "FAIL"),

@@ -41,6 +41,7 @@ type VersionedEntry = Entry & { range: string };
 const SELF = "tests/support/generated-toolchain.ts";
 const EXACT_VERSION =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const GITHUB_COMMIT = /^github:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[0-9a-f]{40}$/;
 const GROUPS = [
   "dependencies",
   "devDependencies",
@@ -107,10 +108,15 @@ function entries(packageJson: PackageJson, catalog: Ranges): Entry[] {
   );
 }
 
-function comparable(entry: Entry): entry is VersionedEntry {
+function comparable(
+  entry: Entry,
+  templateVersions?: ReadonlyMap<string, string>,
+): entry is VersionedEntry {
   const { name, range } = entry;
-  if (range === undefined || (range.includes(":") && !range.startsWith("npm:")))
-    return false;
+  if (range === undefined) return false;
+  if (GITHUB_COMMIT.test(range))
+    return templateVersions === undefined || templateVersions.has(name);
+  if (range.includes(":") && !range.startsWith("npm:")) return false;
   const [, version] = split(installedPackage(name, range));
   return EXACT_VERSION.test(version);
 }
@@ -122,8 +128,14 @@ function optionalPeer(packageJson: PackageJson, place: string, name: string) {
   );
 }
 
-function versioned(packageJson: PackageJson, catalog: Ranges) {
-  return entries(packageJson, catalog).filter(comparable);
+function versioned(
+  packageJson: PackageJson,
+  catalog: Ranges,
+  templateVersions?: ReadonlyMap<string, string>,
+) {
+  return entries(packageJson, catalog).filter((entry) =>
+    comparable(entry, templateVersions),
+  );
 }
 
 function memberPatterns(workspaces: unknown): string[] | undefined {
@@ -172,19 +184,21 @@ function versionProblems(
   template: Template,
 ): string[] {
   const where = `${folder}/${file}`;
-  const drift = versioned(packageJson, {}).flatMap(({ place, name, range }) => {
-    const [installed, version] = split(installedPackage(name, range));
-    const accepted = template.versions.get(installed);
-    return accepted === undefined || accepted === version
-      ? []
-      : [
-          `${where} ${place} installs ${installed}@${version}, and the template's package.json has ${installed}@${accepted}. Repair: make it install ${installed}@${accepted}, then regenerate ${folder}/bun.lock.`,
-        ];
-  });
+  const drift = versioned(packageJson, {}, template.versions).flatMap(
+    ({ place, name, range }) => {
+      const [installed, version] = split(installedPackage(name, range));
+      const accepted = template.versions.get(installed);
+      return accepted === undefined || accepted === version
+        ? []
+        : [
+            `${where} ${place} installs ${installed}@${version}, and the template's package.json has ${installed}@${accepted}. Repair: make it install ${installed}@${accepted}, then regenerate ${folder}/bun.lock.`,
+          ];
+    },
+  );
   const unread = entries(packageJson, catalog)
     .filter(
       (entry) =>
-        !comparable(entry) &&
+        !comparable(entry, template.versions) &&
         !entry.given.startsWith("workspace:") &&
         !isKernel(entry, template.kernel),
     )
@@ -227,6 +241,19 @@ function overrideProblems(
   return [...declared, ...missing];
 }
 
+function lockEntryMatches(
+  entry: unknown[] | undefined,
+  name: string,
+  range: string,
+  wanted: string,
+): boolean {
+  if (entry?.[0] === wanted) return true;
+  return (
+    GITHUB_COMMIT.test(range) &&
+    entry?.[0] === `${name}@${range.slice(0, range.indexOf("#") + 8)}`
+  );
+}
+
 function workspaceLockProblems(
   folder: string,
   lock: LockFile,
@@ -249,7 +276,7 @@ function workspaceLockProblems(
     const entry =
       own(lock.packages, `${packageJson.name}/${name}`) ??
       own(lock.packages, name);
-    return entry?.[0] === wanted ||
+    return lockEntryMatches(entry, name, range, wanted) ||
       (entry === undefined && optionalPeer(packageJson, place, name))
       ? []
       : [

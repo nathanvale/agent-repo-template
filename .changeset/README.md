@@ -4,6 +4,6 @@ A branch that changes any gated path needs a changeset in this folder. Gated pat
 
 - Add a changeset: `bun run --bun changeset add --minor bun-typescript-template -m "<past-tense summary>"`, then run `git add .changeset`.
 - Record a gated change with no consumer effect: `bun run --bun changeset add --empty`, then run `git add .changeset`.
-- Include a later line starting with `Action: ` in every `major` changeset to tell the reader what to do.
+- Include a later line starting with `Action:` in every `major` changeset to tell the reader what to do.
 
 Run `bun run check:changesets` before you push.

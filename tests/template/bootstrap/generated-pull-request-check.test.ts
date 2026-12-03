@@ -148,7 +148,7 @@ test(
         join(destination, "recorded-hits/fallow-health.json"),
         "utf8",
       ),
-      ".changeset/recorded-hit.md": "---\n---\n\n",
+      ".changeset/recorded-hit.md": "---\n---\n",
     });
     requireSuccess(
       await runIn(destination, ["run", "check"], gitEnv),

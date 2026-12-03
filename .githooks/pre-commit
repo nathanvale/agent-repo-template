@@ -49,19 +49,61 @@ if [ ! -f node_modules/tiktoken/package.json ]; then
 fi
 bun --no-install scripts/check-file-size.ts --staged
 
-if [ -n "$(staged | tr -d '\0')" ]; then
-  staged | xargs -0 "$bin/biome" format --no-errors-on-unmatched --files-ignore-unknown=true || {
-    echo "pre-commit: Biome formatting differs in the files above. Repair: run bun run format, stage the rewritten files with git add, and commit again. Done when bun run format:check passes." >&2
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+check_staged_blobs() {
+  unformatted=$(staged | BIOME="$bin/biome" SCRATCH="$scratch" xargs -0 sh -c '
+    for file do
+      case "$(git diff --cached --numstat -- "$file")" in
+        "-	-	"*) continue ;;
+      esac
+      git show ":$file" > "$SCRATCH/staged"
+      "$BIOME" format --stdin-file-path="$file" < "$SCRATCH/staged" > "$SCRATCH/formatted" 2>/dev/null || true
+      cmp -s "$SCRATCH/staged" "$SCRATCH/formatted" || printf " %s" "$file"
+    done
+  ' sh)
+  if [ -n "$unformatted" ]; then
+    echo "pre-commit: the staged copy of these files is not Biome-formatted:$unformatted. Some staged files also have unstaged edits, so the hook will not rewrite them. Repair: run bun run format, stage the rewritten files, and commit again. Done when bun run format:check passes." >&2
     exit 1
-  }
+  fi
+}
+
+if [ -n "$(staged | tr -d '\0')" ]; then
+  if ! staged | xargs -0 git diff --quiet --; then
+    check_staged_blobs
+  else
+    "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
+    staged | xargs -0 git add --
+  fi
 fi
 
-source_edits=$(staged '*.ts' '*.mts' '*.cts' '*.mjs' | tr -d '\0')
-if [ -n "$source_edits" ]; then
-  staged '*.ts' '*.mts' '*.cts' '*.mjs' | xargs -0 "$bin/eslint" --config eslint.config.mjs --max-warnings 0 --no-warn-ignored -- || {
-    echo "pre-commit: lint errors above. Repair: correct each one in code, stage the change, and commit again. Done when bun run lint passes." >&2
-    exit 1
-  }
+eslint_args="--config eslint.config.mjs --max-warnings 0 --no-warn-ignored --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs"
+staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" xargs -0 sh -c '
+  for file do
+    if git diff --quiet -- "$file"; then
+      printf "%s\0" "$file" >> "$SCRATCH/whole"
+    else
+      printf "%s\0" "$file" >> "$SCRATCH/partial"
+    fi
+  done
+' sh
+lint_failed=0
+if [ -s "$scratch/whole" ]; then
+  xargs -0 "$bin/eslint" $eslint_args -- < "$scratch/whole" || lint_failed=1
+fi
+if [ -s "$scratch/partial" ]; then
+  ESLINT="$bin/eslint" ESLINT_ARGS="$eslint_args" xargs -0 sh -c '
+    failed=0
+    for file do
+      git show ":$file" | "$ESLINT" $ESLINT_ARGS --stdin --stdin-filename "$file" || failed=1
+    done
+    exit "$failed"
+  ' sh < "$scratch/partial" || lint_failed=1
+fi
+if [ "$lint_failed" -ne 0 ]; then
+  echo "pre-commit: lint errors above (staged copies). Repair: correct each one in code, stage the change, and commit again. Done when bun run lint passes." >&2
+  exit 1
 fi
 
 if ! git diff --cached --no-renames --quiet -- \

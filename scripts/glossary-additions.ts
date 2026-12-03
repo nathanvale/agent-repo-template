@@ -371,14 +371,15 @@ const recordedLists: readonly RecordedList[] = [
     },
   },
   {
-    file: "eslint-suppressions.json",
+    file: "recorded-hits/eslint-suppressions.json",
+    movedFrom: "eslint-suppressions.json",
     gate: "lint",
     repair: "fix the lint error, since eslint --suppress-rule writes the entry",
     entries: (file, text) =>
       countEntries(
         file,
         JSON.parse(text),
-        "eslint-suppressions.json",
+        "recorded-hits/eslint-suppressions.json",
         (path, rule) => `a recorded ${rule} hit for ${path}`,
       ),
   },

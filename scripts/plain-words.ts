@@ -307,7 +307,12 @@ export function unknownPathProblems(
   items: readonly PathItem[],
 ): string[] {
   items = items.filter(
-    ({ path, isFile }) => !(isFile && isChangesetMarkdownPath(path)),
+    ({ path, isFile }) =>
+      !(
+        isFile &&
+        (isChangesetMarkdownPath(path) ||
+          /^config\/rule-docs\/[^/]+\.md$/.test(path))
+      ),
   );
   return items.flatMap(({ path, isFile }) =>
     isPlantedFaultPatch(path, isFile)

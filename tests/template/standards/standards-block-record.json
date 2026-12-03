@@ -5,7 +5,7 @@
   "checks": [
     {
       "name": "the suppression ratchet",
-      "evidence": "eslint-suppressions.json"
+      "evidence": "recorded-hits/eslint-suppressions.json"
     },
     {
       "name": "the Names check",

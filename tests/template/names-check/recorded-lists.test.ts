@@ -117,7 +117,7 @@ const plants = new Map<string, Plant>([
     },
   ],
   [
-    "eslint-suppressions.json",
+    "recorded-hits/eslint-suppressions.json",
     {
       landed: { "tests/a.test.ts": suppression(2) },
       grown: [
@@ -214,8 +214,10 @@ test("a list the base revision holds but git cannot read stops the run, not read
   );
 });
 
+const eslintSuppressions = "recorded-hits/eslint-suppressions.json";
+
 test("an approval the base revision already holds does not admit a rise, even with spaces around it", () => {
-  const file = "eslint-suppressions.json";
+  const file = eslintSuppressions;
   const landed = { "tests/a.test.ts": suppression(2, { approved: "MAG-1" }) };
   expect(
     landedList(
@@ -231,9 +233,9 @@ test("an approval the base revision already holds does not admit a rise, even wi
 
 test("a recorded list in a form its reader does not know is refused, not read as empty", () => {
   const malformed: [string, unknown, unknown][] = [
-    ["eslint-suppressions.json", {}, []],
-    ["eslint-suppressions.json", {}, { "tests/a.test.ts": ["not-an-object"] }],
-    ["eslint-suppressions.json", {}, { "tests/a.test.ts": suppression(-1) }],
+    [eslintSuppressions, {}, []],
+    [eslintSuppressions, {}, { "tests/a.test.ts": ["not-an-object"] }],
+    [eslintSuppressions, {}, { "tests/a.test.ts": suppression(-1) }],
     ["recorded-hits/file-size.json", {}, []],
     ["recorded-hits/fallow-health.json", health({}), []],
     ["recorded-hits/fallow-health.json", health({}), health({}, { more: [] })],
@@ -281,6 +283,7 @@ const generatedGuarded = new Set([
   "generated-repository/application/tests/template/names-check/recorded-hits.json",
   "generated-repository/application/tests/template/names-check/recorded-unused-terms.json",
   "generated-repository/settings/recorded-hits/file-size.json",
+  "generated-repository/settings/recorded-hits/eslint-suppressions.json",
   ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
     .split(" ")
     .filter((word) => word.endsWith(".json"))
@@ -367,7 +370,7 @@ function configProblems(paths: readonly string[], root: string): string[] {
 function listsIn(paths: readonly string[], settings: string) {
   return new Set([
     ...paths.filter((path) => listName.test(path)),
-    `${settings}eslint-suppressions.json`,
+    `${settings}recorded-hits/eslint-suppressions.json`,
   ]);
 }
 

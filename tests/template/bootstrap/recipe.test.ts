@@ -11,6 +11,7 @@ import {
   KERNEL_RECIPE,
   LINT_RULE_FILES,
   PIN_SETTINGS,
+  REPOSITORY_CHECK_FILES,
   type Recipe,
 } from "../../../src/recipe.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -336,34 +337,18 @@ describe("the recipe", () => {
     ).toEqual(
       [
         "scripts/build-bundles.ts",
+        "scripts/check-fallow-gate.ts",
         "scripts/check-gated-paths.ts",
         "scripts/check-recorded-health-sizes.ts",
         "scripts/fallow-health-at-base-settings.ts",
         "scripts/test-run.ts",
-        "scripts/check-names.ts",
-        "scripts/check-file-size.ts",
-        "scripts/check-fallow-gate.ts",
-        "scripts/check-standards-block.ts",
-        "scripts/marked-block.ts",
-        "scripts/glossary.ts",
-        "scripts/glossary-map.ts",
-        "scripts/repository-glossary.ts",
-        "scripts/glossary-additions.ts",
-        "scripts/glossary-ownership.ts",
-        "scripts/name-words.ts",
-        "scripts/name-moves.ts",
-        "scripts/plain-words.ts",
-        "scripts/public-surface.ts",
-        "scripts/public-declarations.ts",
-        "scripts/surface-match.ts",
-        "scripts/staged-texts.ts",
-        "scripts/repository.ts",
-        "scripts/process-runner.ts",
+        ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
       ].toSorted(),
     );
     expect(
       files.filter((file) => file.startsWith("recorded-hits/")).toSorted(),
     ).toEqual([
+      "recorded-hits/eslint-suppressions.json",
       "recorded-hits/fallow-dead-code.json",
       "recorded-hits/fallow-duplicates.json",
       "recorded-hits/fallow-health.json",

@@ -39,6 +39,11 @@ jobs:
         run: bun run --bun changeset status --since "origin/${{ github.base_ref }}" && bun src/cli.ts changesets gate --base "origin/${{ github.base_ref }}"
       - name: Lint
         run: bun run lint
+      - name: Markdown lint
+        if: ${{ !cancelled() }}
+        env:
+          RUMDL_OUTPUT_FORMAT: github
+        run: bun run lint:md
       - name: Format
         if: ${{ !cancelled() }}
         run: bun run format:check

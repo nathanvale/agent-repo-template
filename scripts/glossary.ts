@@ -330,7 +330,6 @@ export function isChangesetMarkdownPath(path: string): boolean {
   const rest = path.slice(prefix.length);
   return rest !== "" && !rest.includes("/") && rest !== "README.md";
 }
-
 function nearestFolder(path: string, glossary: Glossary): string | undefined {
   const folders = new Set(
     glossary.terms.flatMap(({ folder }) => (folder === "" ? [] : [folder])),
@@ -339,13 +338,17 @@ function nearestFolder(path: string, glossary: Glossary): string | undefined {
     .filter((folder) => path === folder || path.startsWith(`${folder}/`))
     .sort((one, other) => other.length - one.length)[0];
 }
-
 export function hitsIn(
   path: string,
   glossary: Glossary,
   declarationName?: string,
 ): NameHit[] {
-  if (declarationName === undefined && isChangesetMarkdownPath(path)) return [];
+  if (
+    declarationName === undefined &&
+    (isChangesetMarkdownPath(path) ||
+      /^config\/rule-docs\/[^/]+\.md$/.test(path))
+  )
+    return [];
   const name =
     declarationName ?? (path.split("/").at(-1) ?? path).replace(/^\.+/, "");
   const words = wordsOf(name);

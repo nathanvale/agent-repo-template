@@ -383,7 +383,8 @@ export async function createFixture(options?: {
   Object.assign(files, shippedScripts());
 
   if (options?.eslintSuppressions !== undefined) {
-    files["eslint-suppressions.json"] = options.eslintSuppressions;
+    files["recorded-hits/eslint-suppressions.json"] =
+      options.eslintSuppressions;
   }
 
   const { sha: baseSha } = commitIn(repo, "base commit", files);

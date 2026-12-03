@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import {
   noCheckTemplateUpgradeSteps,
   recordedHitsRequestFor,
@@ -524,8 +530,10 @@ test(
       ),
     );
     for (const file of RECORDED_HITS_FILES) {
+      const target = join(worktree, file);
+      mkdirSync(dirname(target), { recursive: true });
       writeFileSync(
-        join(worktree, file),
+        target,
         readFileSync(
           join(templateClone, "generated-repository/settings", file),
         ),

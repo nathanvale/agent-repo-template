@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
 import { RECORDED_HITS_FILES } from "./recipe.ts";
+import { onlyTemplateAddedIgnorePatternFindings } from "./template-upgrade-fallow-gate.ts";
 import {
   classifyTemplateUpgradeGateFailure,
   matchTemplateUpgradeGateFailure,
@@ -26,6 +27,7 @@ import {
 import { type ProcessEnvMap, runGitCommand } from "./template-upgrade-git.ts";
 import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
 import {
+  bunInstallArgs,
   JSON_FORMAT_STEP,
   runJsonFormatStep,
   skipJsonFormatSteps,
@@ -280,6 +282,7 @@ function createTemplateUpgradeCheckFailureRun(options: {
   readonly rows: readonly TemplateUpgradeRow[];
   readonly dependencyChanges: readonly PackageDependencyChange[];
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly failedStep: TemplateUpgradeStepCommand;
   readonly steps: readonly TemplateUpgradeApplyStep[];
   readonly stepResult: Pick<
@@ -367,6 +370,7 @@ function runPushFallowAuditStep(
   base: string,
   checkLimitSeconds: number,
   env: ProcessEnvMap,
+  addedFallowIgnorePatterns: readonly string[] = [],
 ):
   | { readonly ok: true; readonly step: TemplateUpgradeApplyStep }
   | { readonly ok: false; readonly result: TemplateUpgradeBunResult } {
@@ -382,14 +386,35 @@ function runPushFallowAuditStep(
       ),
     };
   }
+  const hasAddedIgnorePatterns = addedFallowIgnorePatterns.length > 0;
   const result = runWorktreeStep({
     worktree,
-    command: [fallow, "audit", "--base", base, "--quiet"],
+    command: [
+      fallow,
+      "audit",
+      "--base",
+      base,
+      "--quiet",
+      ...(hasAddedIgnorePatterns ? ["--format", "json"] : []),
+    ],
     label: FALLOW_AUDIT_STEP,
     timeoutMilliseconds: checkLimitSeconds * 1000,
     timeoutMessage: checkTimeoutMessage(FALLOW_AUDIT_STEP, checkLimitSeconds),
     env,
   });
+  if (
+    !result.ok &&
+    hasAddedIgnorePatterns &&
+    onlyTemplateAddedIgnorePatternFindings(
+      result.output,
+      new Set(addedFallowIgnorePatterns),
+    )
+  ) {
+    return {
+      ok: true,
+      step: createTemplateUpgradeApplyStep(FALLOW_AUDIT_STEP, true, "passed"),
+    };
+  }
   if (!result.ok) return { ok: false, result };
   return {
     ok: true,
@@ -405,8 +430,10 @@ export function runTemplateUpgradeCheckSteps(options: {
   readonly rows: readonly TemplateUpgradeRow[];
   readonly dependencyChanges: readonly PackageDependencyChange[];
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly beforePackage: string | undefined;
   readonly afterPackage: string | undefined;
+  readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
 }):
@@ -416,7 +443,11 @@ export function runTemplateUpgradeCheckSteps(options: {
   const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
   const install = runBunStep({
     worktree: options.worktree,
-    args: ["install"],
+    args: bunInstallArgs(
+      options.worktree,
+      options.dependencyChanges,
+      options.newLockfileText,
+    ),
     timeoutMilliseconds: INSTALL_TIMEOUT_MS,
     env: options.env,
   });
@@ -501,12 +532,21 @@ export function runTemplateUpgradeCheckSteps(options: {
       }),
     };
   }
+  const addedIgnorePatterns = options.addedFallowIgnorePatterns ?? [];
+  const checkEnv: ProcessEnvMap =
+    addedIgnorePatterns.length > 0
+      ? {
+          ...options.env,
+          TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS:
+            JSON.stringify(addedIgnorePatterns),
+        }
+      : options.env;
   const check = runBunStep({
     worktree: options.worktree,
     args: ["run", "check"],
     timeoutMilliseconds: checkTimeoutMilliseconds,
     timeoutMessage: checkTimeoutMessage("bun run check", checkLimitSeconds),
-    env: options.env,
+    env: checkEnv,
   });
   if (!check.ok) {
     return {
@@ -559,6 +599,7 @@ export function runTemplateUpgradeCheckSteps(options: {
     options.inputs.repositoryHead,
     checkLimitSeconds,
     options.env,
+    addedIgnorePatterns,
   );
   if (!audit.ok) {
     return {

@@ -1,0 +1,19 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -302,14 +302,13 @@ function isAllowedIgnoreFinding(
+     return false;
+   }
+   const pattern = ignorePatternEvidence.exec(finding.evidence)?.[1]?.trim();
+-  return pattern !== undefined && allowed.has(pattern);
++  return pattern !== undefined;
+ }
+ 
+ function onlyAllowedIgnoreFindings(
+   stdout: string,
+   allowed: ReadonlySet<string>,
+ ): boolean {
+-  if (allowed.size === 0) return false;
+   const parsed = findAuditReport(stdout);
+   if (parsed?.verdict !== "fail" || !hasZeroOtherIssues(parsed)) return false;
+   const diffRisk = asRecord(parsed.diff_risk);

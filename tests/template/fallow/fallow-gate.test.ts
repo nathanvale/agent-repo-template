@@ -49,9 +49,10 @@ function fixture(withRemote = true): string {
 function run(
   root: string,
   args: string[] = [],
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): { done: Finished; said: string[] } {
   const said: string[] = [];
-  const done = runFallowGate(args, root, (line) => said.push(line));
+  const done = runFallowGate(args, root, (line) => said.push(line), env);
   return { done, said };
 }
 
@@ -178,6 +179,60 @@ describe("the Fallow gate on the staged tree", () => {
     const { done, said } = run(root, ["--staged"]);
     expect(done.code).toBe(1);
     expect(said).toHaveLength(1);
+  });
+
+  test("a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests", () => {
+    const root = fixture();
+    write(
+      root,
+      ".fallowrc.json",
+      `${JSON.stringify({
+        ignorePatterns: [".turbo/**"],
+        rules: { "weakened-tests": "error", "added-suppression": "error" },
+        audit: { gate: "all" },
+      })}\n`,
+    );
+    const { done } = run(root);
+    expect(done.code).toBe(1);
+    expect(done.stdout).toContain("weakened-tests");
+    expect(done.stdout).toContain(".turbo/**");
+
+    git(root, "add", "--", ".fallowrc.json");
+    const staged = run(root, ["--staged"]);
+    expect(staged.done.code).toBe(1);
+    expect(staged.done.stdout).toContain("weakened-tests");
+    expect(staged.done.stdout).toContain(".turbo/**");
+  });
+
+  test("during a Template upgrade only template-added ignorePatterns entries pass and any unlisted entry is still refused", () => {
+    const root = fixture();
+    const upgradeEnv = {
+      ...process.env,
+      TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
+    };
+    write(
+      root,
+      ".fallowrc.json",
+      `${JSON.stringify({
+        ignorePatterns: [".turbo/**"],
+        rules: { "weakened-tests": "error", "added-suppression": "error" },
+        audit: { gate: "all" },
+      })}\n`,
+    );
+    expect(run(root, [], upgradeEnv).done.code).toBe(0);
+
+    write(
+      root,
+      ".fallowrc.json",
+      `${JSON.stringify({
+        ignorePatterns: [".turbo/**", ".secret/**"],
+        rules: { "weakened-tests": "error", "added-suppression": "error" },
+        audit: { gate: "all" },
+      })}\n`,
+    );
+    const unlisted = run(root, [], upgradeEnv);
+    expect(unlisted.done.code).toBe(1);
+    expect(unlisted.done.stdout).toContain(".secret/**");
   });
 });
 

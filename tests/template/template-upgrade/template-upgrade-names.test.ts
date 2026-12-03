@@ -76,7 +76,7 @@ test(
       ].join("\n"),
       "src/commands.ts":
         readFileSync(join(repository, "src/commands.ts"), "utf8") +
-        '\nimport { sampleThing } from "./thing.ts";\nvoid sampleThing;\n',
+        '\nimport { sampleThing, type ThingKind } from "./thing.ts";\nconst sample: ThingKind = sampleThing;\nvoid sample;\n',
     });
     const repositoryHead = git(repository, "rev-parse", "HEAD");
 
@@ -266,7 +266,7 @@ test(
       ].join("\n"),
       "src/commands.ts":
         readFileSync(join(repository, "src/commands.ts"), "utf8") +
-        '\nimport { sampleThing } from "./thing.ts";\nvoid sampleThing;\n',
+        '\nimport { sampleThing, type ThingKind } from "./thing.ts";\nconst sample: ThingKind = sampleThing;\nvoid sample;\n',
     });
 
     const { applied } = await applyUpgrade(
@@ -341,8 +341,9 @@ test(
         "",
       ].join("\n");
       imports.push(
-        `import { ${valueName} } from "./thing-${fileIndex}.ts";`,
-        `void ${valueName};`,
+        `import { ${valueName}, type ${typeName} } from "./thing-${fileIndex}.ts";`,
+        `const sample${group}: ${typeName} = ${valueName};`,
+        `void sample${group};`,
       );
     }
     files["src/commands.ts"] =

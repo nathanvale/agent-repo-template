@@ -7,6 +7,7 @@ import {
   formatChangesetLines,
   type TemplateChangesetEntry,
 } from "./template-upgrade-changesets.ts";
+import { formatAddedFallowIgnorePatternLine } from "./template-upgrade-fallow-gate.ts";
 import { CliError } from "./cli-error.ts";
 import {
   formatCommandPath,
@@ -188,13 +189,24 @@ export function templateUpgradeCommitMessage(
   baseCommit: string,
   targetCommit: string,
   changesets: readonly TemplateChangesetEntry[] = [],
+  addedFallowIgnorePatterns: readonly string[] = [],
 ): string {
   const subject = `Upgrade template ${baseCommit.slice(0, 7)} to ${targetCommit.slice(0, 7)}`;
-  if (changesets.length === 0) {
+  const sections: string[] = [];
+  if (changesets.length > 0) {
+    const lines = formatChangesetLines(changesets);
+    sections.push(`Changesets (${changesets.length}):\n${lines.join("\n")}`);
+  }
+  if (addedFallowIgnorePatterns.length > 0) {
+    const lines = addedFallowIgnorePatterns.map(
+      (pattern) => `- ${formatAddedFallowIgnorePatternLine(pattern)}`,
+    );
+    sections.push(`Fallow skip list changes:\n${lines.join("\n")}`);
+  }
+  if (sections.length === 0) {
     return subject;
   }
-  const lines = formatChangesetLines(changesets);
-  return `${subject}\n\nChangesets (${changesets.length}):\n${lines.join("\n")}`;
+  return `${subject}\n\n${sections.join("\n\n")}`;
 }
 
 export function templateUpgradeWorktreePaths(

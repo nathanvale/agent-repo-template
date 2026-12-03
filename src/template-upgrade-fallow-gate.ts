@@ -351,3 +351,117 @@ export function parseFallowGateProblems(
     paths: paths.map(normalizePath),
   }));
 }
+
+const IGNORE_PATTERN_EVIDENCE = /^ignorePatterns:\s*\+\s*(.+)$/u;
+
+export function readFallowIgnorePatterns(
+  text: string | undefined,
+): readonly string[] {
+  if (text === undefined) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const obj = asObject(parsed);
+  if (obj === undefined) return [];
+  return readArrayField(obj, "ignorePatterns").filter(
+    (entry): entry is string => typeof entry === "string" && entry !== "",
+  );
+}
+
+export function addedFallowIgnorePatterns(
+  oldText: string | undefined,
+  newText: string | undefined,
+): readonly string[] {
+  const existing = new Set(readFallowIgnorePatterns(oldText));
+  const added: string[] = [];
+  const seen = new Set<string>();
+  for (const pattern of readFallowIgnorePatterns(newText)) {
+    if (!existing.has(pattern) && !seen.has(pattern)) {
+      seen.add(pattern);
+      added.push(pattern);
+    }
+  }
+  return Object.freeze(added);
+}
+
+export function formatAddedFallowIgnorePatternLine(pattern: string): string {
+  return `adds \`${pattern}\` to Fallow's skip list`;
+}
+
+function isZeroField(
+  record: Readonly<Record<string, unknown>> | undefined,
+  keys: readonly string[],
+): boolean {
+  if (record === undefined) return false;
+  return keys.every((key) => record[key] === 0);
+}
+
+function findAuditJson(
+  output: string,
+): Readonly<Record<string, unknown>> | undefined {
+  let audit: Readonly<Record<string, unknown>> | undefined;
+  for (const rawLine of output.split(/\r?\n/)) {
+    const obj = parseJsonLine(rawLine);
+    if (obj !== undefined && obj.kind === "audit") audit = obj;
+  }
+  return audit;
+}
+
+function isAllowedIgnorePatternFinding(
+  entry: unknown,
+  allowedPatterns: ReadonlySet<string>,
+): boolean {
+  const finding = asObject(entry);
+  if (finding === undefined) return false;
+  if (
+    readStringField(finding, "rule") !== "weakened-tests" ||
+    readStringField(finding, "kind") !== "ignore-pattern" ||
+    readStringField(finding, "path") !== ".fallowrc.json"
+  ) {
+    return false;
+  }
+  const evidence = readStringField(finding, "evidence");
+  const match =
+    evidence === undefined ? null : IGNORE_PATTERN_EVIDENCE.exec(evidence);
+  const pattern = match?.[1]?.trim();
+  return pattern !== undefined && allowedPatterns.has(pattern);
+}
+
+export function onlyTemplateAddedIgnorePatternFindings(
+  auditJsonOutput: string,
+  allowedPatterns: ReadonlySet<string>,
+): boolean {
+  if (allowedPatterns.size === 0) return false;
+  const audit = findAuditJson(auditJsonOutput);
+  if (audit === undefined || readStringField(audit, "verdict") !== "fail") {
+    return false;
+  }
+  if (
+    !isZeroField(asObject(audit.summary), [
+      "dead_code_issues",
+      "complexity_findings",
+      "duplication_clone_groups",
+    ]) ||
+    !isZeroField(asObject(audit.attribution), [
+      "dead_code_introduced",
+      "complexity_introduced",
+      "complexity_worsened",
+      "duplication_introduced",
+      "styling_introduced",
+    ])
+  ) {
+    return false;
+  }
+  const diffRisk = asObject(audit.diff_risk);
+  const findings =
+    diffRisk === undefined ? [] : readArrayField(diffRisk, "findings");
+  return (
+    findings.length > 0 &&
+    findings.every((entry) =>
+      isAllowedIgnorePatternFinding(entry, allowedPatterns),
+    )
+  );
+}

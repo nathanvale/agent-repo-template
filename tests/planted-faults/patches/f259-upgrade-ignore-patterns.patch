@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-fallow-gate.ts b/src/template-upgrade-fallow-gate.ts
+--- a/src/template-upgrade-fallow-gate.ts
++++ b/src/template-upgrade-fallow-gate.ts
+@@ -384,7 +384,7 @@ export function addedFallowIgnorePatterns(
+       added.push(pattern);
+     }
+   }
+-  return Object.freeze(added);
++  return Object.freeze([]);
+ }
+ 
+ export function formatAddedFallowIgnorePatternLine(pattern: string): string {

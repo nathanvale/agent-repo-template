@@ -5106,5 +5106,19 @@
     "testFile": "tests/template/doctor/doctor-agent.test.ts",
     "title": "TURBO_CONFIG_DIR_PATH turns the telemetry finding off even when the home settings file says on",
     "source": "0355753c fix(doctor): honour TURBO_CONFIG_DIR_PATH when reading Turborepo telemetry settings"
+  },
+  {
+    "id": "f259-upgrade-ignore-patterns",
+    "patch": "tests/planted-faults/patches/f259-upgrade-ignore-patterns.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+    "title": "^a Template upgrade that adds an ignorePatterns entry passes and names it in plain words$",
+    "source": "ticket 259: Template upgrade skips weakened-tests only for template-added ignorePatterns entries and names each entry in plain words"
+  },
+  {
+    "id": "f259-non-upgrade-ignore-refused",
+    "patch": "tests/planted-faults/patches/f259-non-upgrade-ignore-refused.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "^a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests$",
+    "source": "ticket 259: outside a Template upgrade adding an ignorePatterns entry is still refused by weakened-tests"
   }
 ]

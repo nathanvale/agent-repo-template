@@ -1,3 +1,9 @@
+Closes #<ticket number>
+
+## Acceptance criteria
+
+> <quote the ticket's acceptance criteria>
+
 ## Summary
 
 <diagram, diff-sketch, or tree>
@@ -16,5 +22,3 @@
 **Blast Radius:** <one-word description>
 
 <optional: potential ramifications of merge>
-
-Closes #<ticket number>

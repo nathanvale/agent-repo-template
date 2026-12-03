@@ -30,6 +30,11 @@
       "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
     },
     {
+      "word": "greptile",
+      "reason": "Greptile's name and its fixed configuration folder, .greptile.",
+      "approved": "Nathan, 3 December 2026 09:32 (\"yes\", to allowing greptile and copilot as plain words)"
+    },
+    {
       "word": "license",
       "reason": "The fixed root file name LICENSE and the license field in package.json, which tools and the Open Source Program read; no concept in this repository owns it.",
       "approved": "Nathan, 3 December 2026 09:10 (\"allow \\\"license\\\" now and queue the template fix\")"

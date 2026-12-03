@@ -130,7 +130,8 @@ test(
     );
     expect(marked).toContain("<<<<<<< ours\n");
     expect(marked).toContain("## Custom Summary\n\nOwner notes.\n");
-    expect(marked).toContain("=======\n## Summary\n");
+    expect(marked).toContain("=======\nCloses #<ticket number>\n");
+    expect(marked).toContain("## Summary\n");
     expect(marked).toContain(">>>>>>> new\n");
     expect(
       readFileSync(join(payload.worktree, ISSUE_TEMPLATE_PATH), "utf8"),

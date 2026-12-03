@@ -4912,6 +4912,20 @@
     "source": "0355753c fix(doctor): honour TURBO_CONFIG_DIR_PATH when reading Turborepo telemetry settings"
   },
   {
+    "id": "copilot-setup-recipe-copy",
+    "patch": "tests/planted-faults/patches/copilot-setup-recipe-copy.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe it copies the Hosted check and Copilot setup workflows into \\.github/workflows$",
+    "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "copilot-setup-kernel-sibling",
+    "patch": "tests/planted-faults/patches/copilot-setup-kernel-sibling.patch",
+    "testFile": "tests/template/bootstrap/recipe.test.ts",
+    "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
+    "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
     "id": "hosted-check-template-concurrency",
     "patch": "tests/planted-faults/patches/hosted-check-template-concurrency.patch",
     "testFile": "tests/template/kernel-trial/hosted-check.test.ts",

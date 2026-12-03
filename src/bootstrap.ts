@@ -74,21 +74,16 @@ export interface BootstrapPlan extends BootstrapOptions {
   readonly lockfile: Uint8Array | undefined;
 }
 
-function isMissingPathError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    Object.hasOwn(error, "code") &&
-    Reflect.get(error, "code") === "ENOENT"
-  );
-}
-
 async function lstatIfPresent(path: string) {
   try {
     return await lstat(path);
   } catch (error) {
-    if (isMissingPathError(error)) {
+    if (
+      error instanceof Error &&
+      Object.hasOwn(error, "code") &&
+      Reflect.get(error, "code") === "ENOENT"
+    )
       return undefined;
-    }
     throw error;
   }
 }
@@ -111,21 +106,6 @@ function destinationRefusal(message: string): CliError {
   );
 }
 
-function requireOrdinaryDirectory(
-  stats: Awaited<ReturnType<typeof lstat>>,
-): void {
-  if (!stats.isDirectory()) {
-    throw destinationRefusal(
-      "destination already exists and is not an empty directory",
-    );
-  }
-  if (stats.isSymbolicLink()) {
-    throw destinationRefusal(
-      "destination already exists and is not an empty directory",
-    );
-  }
-}
-
 async function validateDestination(
   destination: string,
 ): Promise<"absent" | "empty"> {
@@ -138,20 +118,15 @@ async function validateDestination(
       true,
     );
   }
-
   const stats = await lstatIfPresent(destination);
-  if (stats === undefined) {
-    return "absent";
-  }
-  requireOrdinaryDirectory(stats);
-  if ((await readdir(destination)).length > 0) {
+  if (stats === undefined) return "absent";
+  if (!stats.isDirectory() || stats.isSymbolicLink())
+    throw destinationRefusal(
+      "destination already exists and is not an empty directory",
+    );
+  if ((await readdir(destination)).length > 0)
     throw destinationRefusal("destination already contains files");
-  }
   return "empty";
-}
-
-function isCopied(name: string, only: readonly string[] | undefined): boolean {
-  return only === undefined || only.includes(name);
 }
 
 async function copyDirectoryContents(
@@ -160,9 +135,7 @@ async function copyDirectoryContents(
   only: readonly string[] | undefined,
 ): Promise<void> {
   for (const entry of await readdir(source, { withFileTypes: true })) {
-    if (!isCopied(entry.name, only)) {
-      continue;
-    }
+    if (only !== undefined && !only.includes(entry.name)) continue;
     await cp(join(source, entry.name), join(destination, entry.name), {
       errorOnExist: true,
       force: false,
@@ -560,13 +533,11 @@ export async function planBootstrapOnKernel(
   },
 ): Promise<BootstrapPlan> {
   const destination = resolve(options.destination);
-  const sourcePacket = normalizeSourcePacket(options.sourcePacket);
-  const name = resolveRepositoryName(destination, options.name);
-  const kernel = {
+  const pin = readKernelPin(TEMPLATE_ROOT);
+  const { commit } = readKernel({
     repository: findSiblingKernel(TEMPLATE_ROOT, process.env),
-    commit: readKernelPin(TEMPLATE_ROOT).commit,
-  };
-  const { commit } = readKernel(kernel);
+    commit: pin.commit,
+  });
   const lockfile = await lockfileFor("committed");
   const packageName = readEnvPackageName(process.env);
   await validateDestination(destination);
@@ -574,26 +545,16 @@ export async function planBootstrapOnKernel(
   return {
     destination,
     json: false,
-    name,
+    name: resolveRepositoryName(destination, options.name),
     ...(packageName === undefined ? {} : { packageName }),
-    sourcePacket,
-    kernelPin: generatedPin(readKernelPin(TEMPLATE_ROOT), commit),
+    sourcePacket: normalizeSourcePacket(options.sourcePacket),
+    kernelPin: generatedPin(pin, commit),
     kernelCommit: commit,
     lockfile,
   };
 }
 
-export function runBootstrapPlan(
-  plan: BootstrapPlan,
-): Promise<BootstrapResult> {
-  return bootstrap(plan);
-}
-
-async function bootstrapOnKernel(
-  options: BootstrapOptions,
-): Promise<BootstrapResult> {
-  return runBootstrapPlan(await planBootstrapOnKernel(options));
-}
+export { bootstrap as runBootstrapPlan };
 
 async function main(argv: string[]): Promise<number> {
   const json = argv.includes("--json");
@@ -603,7 +564,7 @@ async function main(argv: string[]): Promise<number> {
       process.stdout.write(HELP);
       return 0;
     }
-    const result = await bootstrapOnKernel(options);
+    const result = await bootstrap(await planBootstrapOnKernel(options));
     process.stdout.write(
       options.json
         ? `${JSON.stringify(result)}\n`

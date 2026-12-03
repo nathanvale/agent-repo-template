@@ -1,6 +1,6 @@
---- a/src/repository-settings/settings-drift.ts
-+++ b/src/repository-settings/settings-drift.ts
-@@ -257,8 +257,6 @@ function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
+--- a/src/repository-settings/ruleset-record.ts
++++ b/src/repository-settings/ruleset-record.ts
+@@ -109,8 +109,6 @@
  export function checkLiveRuleset(raw: unknown): readonly string[] {
    const unreadable: string[] = [];
    if (!isPlainRecord(raw)) return ["ruleset"];

@@ -5376,21 +5376,21 @@
   {
     "id": "96296145-settings-rule-suite-detail-refusal",
     "patch": "tests/planted-faults/patches/96296145-settings-rule-suite-detail-refusal.patch",
-    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
     "title": "explain refuses non-200 rule-suite detail responses instead of returning empty evaluations",
     "source": "96296145 fix(repo-settings): fail closed on unreadable reads, probe PR checks, refuse failed rule-suite details, and split changing apply"
   },
   {
     "id": "98a88fbc-generated-script-conflicting-modes",
     "patch": "tests/planted-faults/patches/98a88fbc-generated-script-conflicting-modes.patch",
-    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
     "title": "generated-repository repo-settings script refuses conflicting mode flags and missing option values",
     "source": "98a88fbc fix(repo-settings): reject conflicting mode flags and missing option values in generated script"
   },
   {
     "id": "98a88fbc-generated-script-missing-option-value",
     "patch": "tests/planted-faults/patches/98a88fbc-generated-script-missing-option-value.patch",
-    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
     "title": "generated-repository repo-settings script refuses conflicting mode flags and missing option values",
     "source": "98a88fbc fix(repo-settings): reject conflicting mode flags and missing option values in generated script"
   },
@@ -5419,21 +5419,21 @@
     "id": "repo-settings-bypass-actors-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-bypass-actors-refusal.patch",
     "testFile": "tests/template/repository-settings/settings-apply.test.ts",
-    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
     "source": "PR 293 review fix: refuse omitted or malformed bypass_actors"
   },
   {
     "id": "repo-settings-copilot-parameters-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-copilot-parameters-refusal.patch",
     "testFile": "tests/template/repository-settings/settings-apply.test.ts",
-    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
     "source": "PR 293 review fix: validate rule parameters before comparison"
   },
   {
     "id": "repo-settings-malformed-rulesets-list-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-malformed-rulesets-list-refusal.patch",
     "testFile": "tests/template/repository-settings/settings-apply.test.ts",
-    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
     "source": "PR 293 review fix: refuse malformed ruleset inventory"
   },
   {
@@ -5446,42 +5446,42 @@
   {
     "id": "repo-settings-unreadable-admin-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-unreadable-admin-refusal.patch",
-    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: refuse missing or non-boolean permissions.admin"
   },
   {
     "id": "repo-settings-candidate-ruleset-detail-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-candidate-ruleset-detail-refusal.patch",
-    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: fail closed when candidate ruleset detail read fails"
   },
   {
     "id": "repo-settings-malformed-rule-suites-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-malformed-rule-suites-refusal.patch",
-    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: refuse non-array rule-suites response"
   },
   {
     "id": "repo-settings-malformed-gh-json-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-malformed-gh-json-refusal.patch",
-    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: refuse malformed JSON from gh api on exit 0"
   },
   {
     "id": "repo-settings-write-failure-readback",
     "patch": "tests/planted-faults/patches/repo-settings-write-failure-readback.patch",
-    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: still run read-back when a planned write fails"
   },
   {
     "id": "repo-settings-bad-fixtures-refusal",
     "patch": "tests/planted-faults/patches/repo-settings-bad-fixtures-refusal.patch",
-    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
     "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
     "source": "PR 293 review fix: refuse missing or invalid --fixtures file"
   },

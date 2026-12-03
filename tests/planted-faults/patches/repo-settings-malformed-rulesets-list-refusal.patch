@@ -1,6 +1,6 @@
---- a/src/repository-settings/settings-read.ts
-+++ b/src/repository-settings/settings-read.ts
-@@ -245,8 +245,7 @@ async function readAllRulesetSummaries(
+--- a/src/repository-settings/ruleset-read.ts
++++ b/src/repository-settings/ruleset-read.ts
+@@ -183,8 +183,7 @@
      if (response.status !== 200)
        return rulesetsListError(slug, response, isPrivate);
      if (!Array.isArray(response.body))

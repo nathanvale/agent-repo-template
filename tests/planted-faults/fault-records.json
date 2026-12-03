@@ -4835,6 +4835,76 @@
     "source": "39f27d93 fix(tasks): keep a missing log file as structured data and pick the diagnostic repair when no failed task has a readable log"
   },
   {
+    "id": "stop-hook-limit",
+    "patch": "tests/planted-faults/patches/stop-hook-limit.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^through the glue, with the Stop payload on stdin, a planted failing test blocks three stops",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "stop-hook-step-aside",
+    "patch": "tests/planted-faults/patches/stop-hook-step-aside.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^through the glue, with the Stop payload on stdin, a planted failing test blocks three stops",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "stop-hook-glue-exit",
+    "patch": "tests/planted-faults/patches/stop-hook-glue-exit.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^through the glue, with the Stop payload on stdin, a planted failing test blocks three stops",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "stop-hook-held-repair",
+    "patch": "tests/planted-faults/patches/stop-hook-held-repair.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^a Stop hook for a checkout whose count another run is writing is refused as held and names pending",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "state-home-relative",
+    "patch": "tests/planted-faults/patches/state-home-relative.patch",
+    "testFile": "tests/template/pending/pending.test.ts",
+    "title": "^a relative TEMPLATE_STATE_HOME is not a state home",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "pin-move-held-names-pending",
+    "patch": "tests/planted-faults/patches/pin-move-held-names-pending.patch",
+    "testFile": "tests/template/pending/state-home.test.ts",
+    "title": "^every held, unresolved, unavailable or unconfirmed refusal of a changing command names pending",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "agents-routes-stop-hook-line",
+    "patch": "tests/planted-faults/patches/agents-routes-stop-hook-line.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^the template's check routes name the Stop hook and pending",
+    "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+  },
+  {
+    "id": "stop-hook-task-timeout",
+    "patch": "tests/planted-faults/patches/stop-hook-task-timeout.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^the Stop hook task timeout plus shutdown leaves headroom inside Claude's Stop hook timeout$",
+    "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+  },
+  {
+    "id": "stop-hook-missing-repair",
+    "patch": "tests/planted-faults/patches/stop-hook-missing-repair.patch",
+    "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+    "title": "^when turbo is missing, the JSON repairAction tells the caller to install dependencies rather than fix failed tasks$",
+    "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+  },
+  {
+    "id": "stop-hook-attempts-replace",
+    "patch": "tests/planted-faults/patches/stop-hook-attempts-replace.patch",
+    "testFile": "tests/template/stop-hook/attempts.test.ts",
+    "title": "^replacing an existing count writes a new file atomically and leaves no temp file behind$",
+    "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+  },
+  {
     "id": "262337c3-setup-doctor-step",
     "patch": "tests/planted-faults/patches/262337c3-setup-doctor-step.patch",
     "testFile": "tests/template/setup/setup.test.ts",
@@ -4973,5 +5043,19 @@
     "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
     "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
     "source": "feat(hosted-check): add copilot-setup-steps timeouts and move nightly opt-in doc"
+  },
+  {
+    "id": "template-lib-without-dom",
+    "patch": "tests/planted-faults/patches/template-lib-without-dom.patch",
+    "testFile": "tests/template/bootstrap/generated-strict-checks.test.ts",
+    "title": "^template tsconfig\\.base\\.json drops DOM so browser globals are type errors$",
+    "source": "feat(tsconfig): drop DOM from TypeScript lib so browser globals are type errors (#277)"
+  },
+  {
+    "id": "generated-lib-without-dom",
+    "patch": "tests/planted-faults/patches/generated-lib-without-dom.patch",
+    "testFile": "tests/template/bootstrap/generated-strict-checks.test.ts",
+    "title": "^bootstrapped tsconfig\\.base\\.json drops DOM so browser globals are type errors$",
+    "source": "feat(tsconfig): drop DOM from TypeScript lib so browser globals are type errors (#277)"
   }
 ]

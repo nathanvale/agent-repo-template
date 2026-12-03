@@ -22,6 +22,7 @@ import {
   withStopSignals,
 } from "./pin-move.ts";
 import { RepositoryPinRefusal } from "./pin-move-branch.ts";
+import { missingStateHomeMessage, missingStateHomeRow } from "./state-home.ts";
 import {
   moveRepositoryPin,
   type RepositoryPinMoveOutcome,
@@ -354,6 +355,7 @@ function createAbortHandler(signal: AbortSignal, active: TrialActive) {
 export function pinMoveCommand(
   root: string,
   state: ReturnType<typeof stateAddon>,
+  home: string | undefined,
 ) {
   return changing({
     identity: pinMoveIdentity,
@@ -386,8 +388,21 @@ export function pinMoveCommand(
       }),
       ...moveRefusalRows(pinMoveIdentity),
       ...moveStateRows(),
+      missingStateHomeRow(pinMoveIdentity),
     ],
     run: async (input, context) => {
+      if (home === undefined)
+        return context.result(
+          {
+            commandIdentity: pinMoveIdentity,
+            causeCode: "DOMAIN_STATE_HOME_UNSET",
+          },
+          {
+            message: missingStateHomeMessage,
+            data: null,
+            effects: pinNoChange,
+          },
+        );
       const active: TrialActive = {};
       const detachAbort = createAbortHandler(context.signal, active);
 

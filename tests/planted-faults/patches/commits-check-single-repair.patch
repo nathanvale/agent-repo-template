@@ -1,0 +1,12 @@
+diff --git a/src/commits/command.ts b/src/commits/command.ts
+--- a/src/commits/command.ts
++++ b/src/commits/command.ts
+@@ -221,7 +221,7 @@ export function commitsCheckCommand() {
+       return context.result(
+         { commandIdentity: identity, causeCode: refusalFor[verdict] },
+         {
+-          message: `${fitted(messageParts, messageLimit - repair.length)}${repair}`,
++          message: `${fitted(parts, messageLimit - repair.length)}${repair}`,
+           data,
+           effects: noChange,
+         },

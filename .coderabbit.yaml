@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 tone_instructions: "Short and plain. One idea per thread. Cite CODING_STANDARDS.md rule IDs. No em or en dashes."
 reviews:
-  profile: chill
+  profile: quiet
   in_progress_fortune: false
   high_level_summary_in_walkthrough: true
   estimate_code_review_effort: false
@@ -24,6 +24,9 @@ reviews:
         Report the judgement rules (T1, T5, T6) and a refusal that names no cause or no Repair (T4).
         Skip what a gate enforces: the Names check, the file size gate, the suppression ratchet and the glossary contract.
         Skip the smell-baseline overrides that CODING_STANDARDS.md lists.
+        Comment only on issues that block merging: bugs, security, data loss, a CODING_STANDARDS.md rule or an acceptance criterion.
+        Ignore style, wording and formatting. Gates and linters cover them.
+        Mention a repeated pattern once, at summary level.
   tools:
     biome:
       enabled: false

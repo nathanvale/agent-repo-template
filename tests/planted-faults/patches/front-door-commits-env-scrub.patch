@@ -1,13 +1,21 @@
 diff --git a/src/commits/check.ts b/src/commits/check.ts
-index 2b1cc00a..4ceb792a 100644
 --- a/src/commits/check.ts
 +++ b/src/commits/check.ts
-@@ -65,7 +65,7 @@ function isStopSignal(
- function git({ root, active }: Run, args: readonly string[]) {
+@@ -70,7 +70,7 @@ function git(
+ ) {
    const result = Bun.spawnSync(["git", ...args], {
      cwd: root,
 -    env: gitEnvironment(process.env),
 +    env: process.env,
      stdout: "pipe",
      stderr: "pipe",
+     timeout: limit ?? gitLimitMilliseconds,
+@@ -87,7 +87,7 @@ async function runGit(run: Run, args: readonly string[]) {
+   const limit = run.gitLimitMilliseconds ?? gitLimitMilliseconds;
+   const child = startChild(["git", ...args], {
+     cwd: run.root,
+-    env: gitEnvironment(process.env),
++    env: process.env,
+     limitMilliseconds: limit,
+     graceMilliseconds: stopGraceMilliseconds,
    });

@@ -7,7 +7,6 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
-  lockedInstallArgs,
   type TrialActive,
   TrialRefusal,
   trialStep,
@@ -343,20 +342,14 @@ function declaresRegenerate(packageText: string): boolean {
 
 type CheckStep = readonly [string, readonly string[], number];
 
-function repositoryInstallSteps(repository: string): readonly CheckStep[] {
-  return [
-    [
-      "install",
-      lockedInstallArgs(join(repository, "bun.lock")),
-      repositoryInstallMilliseconds,
-    ],
-    [
-      "frozen install",
-      ["install", "--frozen-lockfile"],
-      repositoryInstallMilliseconds,
-    ],
-  ];
-}
+const installSteps: readonly CheckStep[] = [
+  ["install", ["install"], repositoryInstallMilliseconds],
+  [
+    "frozen install",
+    ["install", "--frozen-lockfile"],
+    repositoryInstallMilliseconds,
+  ],
+];
 
 async function runRepositoryCheckSteps(
   repository: string,
@@ -365,7 +358,7 @@ async function runRepositoryCheckSteps(
   regenerate: boolean,
 ): Promise<readonly string[]> {
   await runCheckSteps(repository, branch, active, [
-    ...repositoryInstallSteps(repository),
+    ...installSteps,
     ...(regenerate
       ? [
           [

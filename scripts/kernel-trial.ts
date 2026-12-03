@@ -222,11 +222,15 @@ export async function trialStep(
   }
 }
 
-export function lockedInstallArgs(
-  lockfilePath: string,
-  missingFallback: readonly string[] = ["install"],
-): string[] {
-  if (!existsSync(lockfilePath)) return [...missingFallback];
+function kernelTrialInstallArgs(): string[] {
+  const generatedLockfile = join(
+    import.meta.dir,
+    "../generated-repository/bun.lock",
+  );
+  const lockfilePath = existsSync(generatedLockfile)
+    ? generatedLockfile
+    : join(import.meta.dir, "../bun.lock");
+  if (!existsSync(lockfilePath)) return ["install"];
   try {
     const parsed: unknown = Bun.JSONC.parse(readFileSync(lockfilePath, "utf8"));
     const packages: unknown =
@@ -237,26 +241,11 @@ export function lockedInstallArgs(
     const names = Object.keys(packages).filter(
       (name) => name !== "" && name !== "agent-cli-kernel",
     );
-    return names.length === 0
-      ? ["install"]
-      : ["install", `--minimum-release-age-excludes=${names.join(",")}`];
+    if (names.length === 0) return ["install"];
+    return ["install", `--minimum-release-age-excludes=${names.join(",")}`];
   } catch {
     return ["install"];
   }
-}
-
-function kernelTrialInstallArgs(): string[] {
-  const generatedLockfile = join(
-    import.meta.dir,
-    "../generated-repository/bun.lock",
-  );
-  const lockfilePath = existsSync(generatedLockfile)
-    ? generatedLockfile
-    : join(import.meta.dir, "../bun.lock");
-  return lockedInstallArgs(lockfilePath, [
-    "install",
-    "--minimum-release-age=0",
-  ]);
 }
 
 export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {

@@ -245,61 +245,73 @@ function exactChildDependencies(
   return [...Object.entries(deps), ...Object.entries(optional)];
 }
 
+function readLockedPackages(dir: string): object | undefined {
+  const candidates = [
+    join(dir, "../generated-repository/bun.lock"),
+    join(dir, "../bun.lock"),
+  ];
+  const lockfilePath = candidates.find((candidate) => existsSync(candidate));
+  if (lockfilePath === undefined) return undefined;
+  const parsed: unknown = Bun.JSONC.parse(readFileSync(lockfilePath, "utf8"));
+  const packages: unknown =
+    typeof parsed === "object" && parsed !== null
+      ? Reflect.get(parsed, "packages")
+      : undefined;
+  return typeof packages === "object" && packages !== null
+    ? packages
+    : undefined;
+}
+
+function collectExactPinnedNames(
+  direct: Readonly<Record<string, string>>,
+  lockedPackages: object | undefined,
+): string[] {
+  const visited = new Set<string>();
+  const exempt = new Set<string>();
+  const queue: string[] = [];
+  const enqueueExact = (name: string, spec: string) => {
+    if (name === "" || name === "agent-cli-kernel") return;
+    const matched = exactVersion.exec(spec);
+    if (matched === null) return;
+    exempt.add(matched[1] ?? name);
+    if (
+      lockedPackages !== undefined &&
+      Object.hasOwn(lockedPackages, name) &&
+      !visited.has(name)
+    ) {
+      visited.add(name);
+      queue.push(name);
+    }
+  };
+  for (const [name, spec] of Object.entries(direct)) enqueueExact(name, spec);
+  while (queue.length > 0 && lockedPackages !== undefined) {
+    const current = queue.shift();
+    if (current === undefined) continue;
+    for (const [child, spec] of exactChildDependencies(
+      Reflect.get(lockedPackages, current),
+    ))
+      enqueueExact(child, spec);
+  }
+  return [...exempt].sort();
+}
+
 export function kernelTrialInstallArgs(): string[] {
   const manifestPath = join(
     import.meta.dir,
     "../generated-repository/settings/package.json",
   );
-  const lockfilePath = join(
-    import.meta.dir,
-    "../generated-repository/bun.lock",
-  );
-  if (!existsSync(manifestPath) || !existsSync(lockfilePath))
-    return ["install"];
+  if (!existsSync(manifestPath)) return ["install"];
   try {
     const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
-    const lockfile: unknown = Bun.JSONC.parse(
-      readFileSync(lockfilePath, "utf8"),
-    );
-    const packages: unknown =
-      typeof lockfile === "object" && lockfile !== null
-        ? Reflect.get(lockfile, "packages")
-        : undefined;
-    if (
-      typeof manifest !== "object" ||
-      manifest === null ||
-      typeof packages !== "object" ||
-      packages === null
-    )
-      return ["install"];
+    if (typeof manifest !== "object" || manifest === null) return ["install"];
     const direct = stringRecord(Reflect.get(manifest, "devDependencies"));
-    const visited = new Set<string>();
-    const exempt = new Set<string>();
-    const queue: string[] = [];
-    const enqueueExact = (name: string, spec: string) => {
-      if (name === "" || name === "agent-cli-kernel") return;
-      const matched = exactVersion.exec(spec);
-      if (matched === null || !Object.hasOwn(packages, name)) return;
-      exempt.add(matched[1] ?? name);
-      if (!visited.has(name)) {
-        visited.add(name);
-        queue.push(name);
-      }
-    };
-    for (const [name, spec] of Object.entries(direct)) enqueueExact(name, spec);
-    while (queue.length > 0) {
-      const current = queue.shift();
-      if (current === undefined) continue;
-      for (const [child, spec] of exactChildDependencies(
-        Reflect.get(packages, current),
-      ))
-        enqueueExact(child, spec);
-    }
-    if (exempt.size === 0) return ["install"];
-    return [
-      "install",
-      `--minimum-release-age-excludes=${[...exempt].sort().join(",")}`,
-    ];
+    const names = collectExactPinnedNames(
+      direct,
+      readLockedPackages(import.meta.dir),
+    );
+    return names.length === 0
+      ? ["install"]
+      : ["install", `--minimum-release-age-excludes=${names.join(",")}`];
   } catch {
     return ["install"];
   }

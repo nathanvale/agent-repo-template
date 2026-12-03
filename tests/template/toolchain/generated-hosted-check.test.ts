@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   invoke,
@@ -54,8 +54,13 @@ permissions:
 env:
   TURBO_TELEMETRY_DISABLED: "1"
 
+concurrency:
+  group: \${{ github.workflow }}-\${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -81,6 +86,7 @@ jobs:
           TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
       - name: Check Fallow recorded hits did not grow
+        if: github.event_name != 'schedule'
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT_NAME: \${{ github.event_name }}
@@ -145,6 +151,9 @@ test(
     expect(
       await generatedHostedCheckProblems(ROOT, destination, "generated"),
     ).toEqual([]);
+    expect(
+      readFileSync(join(destination, ".github/workflows/ci.yml"), "utf8"),
+    ).toContain("gh variable set ENABLE_NIGHTLY --body true");
   },
   processWatchdog(1),
 );
@@ -254,6 +263,35 @@ test.each<[string, string, string]>([
     "a Turborepo step without the affected or force flag",
     GENERATED_WORKFLOW.replace(' "$TURBO_FLAG"', ""),
     STEPS_MESSAGE,
+  ],
+  [
+    "omitted concurrency",
+    GENERATED_WORKFLOW.replace(
+      "concurrency:\n  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}\n  cancel-in-progress: true\n\n",
+      "",
+    ),
+    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }} and cancel-in-progress: true.",
+  ],
+  [
+    "concurrency grouping on github.ref that cancels pushes to main",
+    GENERATED_WORKFLOW.replace(
+      "github.head_ref || github.run_id",
+      "github.ref",
+    ),
+    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }} and cancel-in-progress: true.",
+  ],
+  [
+    "omitted timeout-minutes",
+    GENERATED_WORKFLOW.replace("    timeout-minutes: 10\n", ""),
+    "recipe .github/workflows/ci.yml job check has no positive timeout-minutes bound. Repair: set timeout-minutes to a positive integer on jobs.check.",
+  ],
+  [
+    "unguarded nightly schedule",
+    GENERATED_WORKFLOW.replace(
+      "    if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'\n",
+      "",
+    ),
+    "recipe .github/workflows/ci.yml job check must keep scheduled nightly runs off unless opted in. Repair: set if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true' on jobs.check.",
   ],
   [
     "a GitHub secret reference",

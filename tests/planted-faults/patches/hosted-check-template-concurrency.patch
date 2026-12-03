@@ -1,0 +1,14 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -11,10 +11,6 @@
+ env:
+   TURBO_TELEMETRY_DISABLED: "1"
+ 
+-concurrency:
+-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+-  cancel-in-progress: true
+-
+ jobs:
+   check:
+     runs-on: ubuntu-latest

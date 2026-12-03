@@ -195,7 +195,7 @@ export function shippedScripts(): Record<string, string> {
     }),
     "tests/template/names-check/recorded-hits.json": '{"hits":[]}',
     "tests/template/names-check/recorded-unused-terms.json": '{"terms":[]}',
-    "scripts/file-size-recorded-hits.json": "{}",
+    "recorded-hits/file-size.json": "{}",
   };
   return {
     ...namesFiles,
@@ -374,8 +374,8 @@ export async function createFixture(options?: {
   };
 
   if (options?.healthApprovals !== undefined) {
-    files["fallow-health-recorded-hits.json"] = withHealthApproval(
-      recordedHits["fallow-health-recorded-hits.json"] ?? "",
+    files["recorded-hits/fallow-health.json"] = withHealthApproval(
+      recordedHits["recorded-hits/fallow-health.json"] ?? "",
       options.healthApprovals,
     );
   }

@@ -48,7 +48,7 @@ const ownFiles = [
   "GLOSSARY-MAP.md",
   "CODING_STANDARDS.md",
   "names-plain-words.json",
-  "scripts/file-size-recorded-hits.json",
+  "recorded-hits/file-size.json",
   "tests/template/names-check/public-surface.json",
   "tests/template/names-check/recorded-hits.json",
   "tests/template/names-check/recorded-unused-terms.json",
@@ -59,6 +59,7 @@ const ownFiles = [
   ".github/pull_request_template.md",
   ".github/workflows/ci.yml",
   ".github/workflows/copilot-setup-steps.yml",
+  ".github/workflows/mutation.yml",
   ".gitignore",
   ".template.json",
   "AGENTS.md",
@@ -72,12 +73,13 @@ const ownFiles = [
   "config/platform-rules.mjs",
   "config/template-rules.mjs",
   "eslint.config.mjs",
-  "fallow-dead-code-recorded-hits.json",
-  "fallow-duplicates-recorded-hits.json",
-  "fallow-health-recorded-hits.json",
+  "recorded-hits/fallow-dead-code.json",
+  "recorded-hits/fallow-duplicates.json",
+  "recorded-hits/fallow-health.json",
   "package.json",
   "repository-settings.json",
   "scripts/build-bundles.ts",
+  "scripts/check-fallow-gate.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
@@ -245,13 +247,13 @@ describe("the kernel row", () => {
     const recordedHits = {
       deadCode: generatedJson(
         destination,
-        "fallow-dead-code-recorded-hits.json",
+        "recorded-hits/fallow-dead-code.json",
       ),
       duplicates: generatedJson(
         destination,
-        "fallow-duplicates-recorded-hits.json",
+        "recorded-hits/fallow-duplicates.json",
       ),
-      health: generatedJson(destination, "fallow-health-recorded-hits.json"),
+      health: generatedJson(destination, "recorded-hits/fallow-health.json"),
     };
     expect({
       check: scripts.check,
@@ -276,14 +278,14 @@ describe("the kernel row", () => {
       check:
         "bun run check:static && turbo run build test --output-logs=errors-only",
       qualityFallow:
-        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline fallow-dead-code-recorded-hits.json --dupes-baseline fallow-duplicates-recorded-hits.json --health-baseline fallow-health-recorded-hits.json",
+        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       recordHits:
-        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline fallow-dead-code-recorded-hits.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline fallow-duplicates-recorded-hits.json && node_modules/.bin/fallow health --report-only --format json --quiet --baseline-mode identity --save-baseline fallow-health-recorded-hits.json && biome format --write fallow-dead-code-recorded-hits.json fallow-duplicates-recorded-hits.json fallow-health-recorded-hits.json",
+        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
       stampScripts: [],
       fallowSettings: {
-        deadCodeBaseline: "fallow-dead-code-recorded-hits.json",
-        dupesBaseline: "fallow-duplicates-recorded-hits.json",
-        healthBaseline: "fallow-health-recorded-hits.json",
+        deadCodeBaseline: "recorded-hits/fallow-dead-code.json",
+        dupesBaseline: "recorded-hits/fallow-duplicates.json",
+        healthBaseline: "recorded-hits/fallow-health.json",
         typeOnlyDependencies: "off",
         cyclomatic: "error",
         cognitive: "error",

@@ -107,7 +107,7 @@ test(
   processWatchdog(2),
 );
 
-test.each(["zorb.ts", "zorb/test.ts", "symbol"])(
+test.each(["src/zorb.ts", "src/zorb/test.ts", "symbol"])(
   "generated names check refuses %s until its glossary owns the word",
   async (path) => {
     const destination = await bootstrapRepository();
@@ -117,9 +117,16 @@ test.each(["zorb.ts", "zorb/test.ts", "symbol"])(
       path === "symbol" ? await readFile(join(destination, file), "utf8") : "";
     await writeFile(
       join(destination, file),
-      `${original}\n${path === "symbol" ? "export const zorb = 1;" : ""}\n`,
+      `${original}\nexport const zorb = 1;\n`,
     );
-    git(destination, "add", "--", file);
+    const cliPath = join(destination, "src/cli.ts");
+    const importPath =
+      path === "symbol" ? "./commands.ts" : `./${path.slice("src/".length)}`;
+    await writeFile(
+      cliPath,
+      `${await readFile(cliPath, "utf8")}\nimport { zorb } from "${importPath}";\nvoid zorb;\n`,
+    );
+    git(destination, "add", "--", file, "src/cli.ts");
     const refused = await runCommand(
       destination,
       ["git", "commit", "-m", "test: add word"],

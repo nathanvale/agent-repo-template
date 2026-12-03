@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { RECORDED_HITS_FILES } from "../../../src/recipe.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
@@ -44,6 +43,15 @@ async function createPreGateRepository(options: {
     "tests/pointer-skills.test.ts",
   );
   const filesToCommit: Record<string, string> = { ...options.files };
+  const pkgPath = join(repo, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as Record<
+    string,
+    unknown
+  >;
+  if (pkg.main === undefined) {
+    pkg.main = "src/cli.ts";
+    filesToCommit["package.json"] = `${JSON.stringify(pkg, null, 2)}\n`;
+  }
   if (options.extraCommand !== undefined) {
     filesToCommit["src/commands.ts"] = commandsWithExtraCall(
       repo,
@@ -78,11 +86,13 @@ async function createPreGateRepository(options: {
         `base quality:fallow:record-hits failed (exit ${record.exit}): ${record.stderr}\n${record.stdout}`,
       );
     }
+    const baseRecordedHits = [
+      "fallow-dead-code-recorded-hits.json",
+      "fallow-duplicates-recorded-hits.json",
+      "fallow-health-recorded-hits.json",
+    ];
     const updatedFiles: Record<string, string> = {};
-    for (const file of [
-      ...Object.keys(filesToCommit),
-      ...RECORDED_HITS_FILES,
-    ]) {
+    for (const file of [...Object.keys(filesToCommit), ...baseRecordedHits]) {
       updatedFiles[file] = readFileSync(join(repo, file), "utf8");
     }
     commitIn(repo, "commit formatted code and recorded hits", updatedFiles);
@@ -186,6 +196,7 @@ test(
     expect(payload.gateFiles).toContain(".fallowrc.json");
     expect(payload.steps).toEqual([
       { command: "bun install", ran: true, outcome: "passed" },
+      { command: "biome format --write", ran: true, outcome: "passed" },
       {
         command: "bun run quality:fallow:record-hits",
         ran: true,
@@ -209,7 +220,7 @@ test(
 
     const deadCodeHits = JSON.parse(
       readFileSync(
-        join(worktree, "fallow-dead-code-recorded-hits.json"),
+        join(worktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ) as { readonly boundary_violations?: readonly string[] };
@@ -305,6 +316,7 @@ test(
       branch,
       steps: [
         { command: "bun install", ran: true, outcome: "passed" },
+        { command: "biome format --write", ran: true, outcome: "passed" },
         {
           command: "bun run quality:fallow:record-hits",
           ran: true,

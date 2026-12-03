@@ -10,7 +10,7 @@ diff --git a/generated-repository/application/tests/template/names-check/public-
 -    "tests/template/names-check/recorded-hits.json",
 -    "tests/template/names-check/recorded-unused-terms.json",
 -    "names-plain-words.json",
--    "scripts/file-size-recorded-hits.json",
+-    "recorded-hits/file-size.json",
 -    "eslint-suppressions.json"
 -  ]
 +  "templateDeclarations": ["src/commands.ts#commands"]

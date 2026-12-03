@@ -7,6 +7,7 @@ import {
   runBun,
 } from "./advisory-runner.ts";
 import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
+import { fallowCache } from "./fallow-cache.ts";
 import {
   repositorySettingsDriftChecks,
   type SettingsDriftOptions,
@@ -406,6 +407,7 @@ export async function doctor(
     await bunVersion(root),
     installed,
     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),
+    fallowCache(root),
     hostLoad(),
     pushTransport(root),
     ...(await dependencyAdvisoryCheck(root, bun)),

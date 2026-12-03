@@ -42,6 +42,7 @@ export interface TemplateUpgradePlanResult {
   readonly dependencyChangesNotice?: string;
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
   readonly changesets: readonly TemplateChangesetEntry[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
@@ -69,6 +70,7 @@ export interface TemplateUpgradeApplyResult {
   readonly dependencyChangesNotice?: string;
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
   readonly changesets: readonly TemplateChangesetEntry[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly steps: readonly TemplateUpgradeApplyStep[];
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
@@ -113,6 +115,7 @@ export interface TemplateUpgradeApplyReportOptions {
   readonly branch: string;
   readonly status: TemplateUpgradeApplyResult["status"];
   readonly changesets: readonly TemplateChangesetEntry[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly steps: readonly TemplateUpgradeApplyStep[];
   readonly commit?: string;
   readonly worktree?: string;
@@ -140,6 +143,7 @@ export interface TemplateUpgradePlanReportOptions {
   readonly dependencyChangesNotice?: string;
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
   readonly changesets: readonly TemplateChangesetEntry[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
 }
 
@@ -203,6 +207,10 @@ export function createTemplateUpgradePlanResult(
       : { dependencyChangesNotice: options.dependencyChangesNotice }),
     templateCopyChanges: options.templateCopyChanges,
     changesets: options.changesets,
+    ...(options.addedFallowIgnorePatterns === undefined ||
+    options.addedFallowIgnorePatterns.length === 0
+      ? {}
+      : { addedFallowIgnorePatterns: options.addedFallowIgnorePatterns }),
     ...(options.upgradeChangeset === undefined
       ? {}
       : { upgradeChangeset: options.upgradeChangeset }),
@@ -222,6 +230,13 @@ function definedApplyFields(
     ["pinMoveNotice", pinMoveNotice],
     ["templateHeadNotice", options.inputs.templateHeadNotice],
     ["leftoverWorktreeNotice", options.leftoverWorktreeNotice],
+    [
+      "addedFallowIgnorePatterns",
+      options.addedFallowIgnorePatterns !== undefined &&
+      options.addedFallowIgnorePatterns.length > 0
+        ? options.addedFallowIgnorePatterns
+        : undefined,
+    ],
     ["failedStep", options.failedStep],
     ["checkCommandOutput", options.checkCommandOutput],
     ["gate", options.gate],

@@ -111,10 +111,25 @@ export const TEMPLATE_JSON_FILE = ".template.json";
 export const STANDARDS_FILE = "CODING_STANDARDS.md";
 export const STANDARDS_BLOCK = standardsBlockName;
 export const RECORDED_HITS_FILES: readonly string[] = [
-  "fallow-dead-code-recorded-hits.json",
-  "fallow-duplicates-recorded-hits.json",
-  "fallow-health-recorded-hits.json",
+  "recorded-hits/fallow-dead-code.json",
+  "recorded-hits/fallow-duplicates.json",
+  "recorded-hits/fallow-health.json",
 ];
+export const OLD_RECORDED_HITS_FILES: ReadonlyMap<string, string> = new Map([
+  [
+    "recorded-hits/fallow-dead-code.json",
+    "fallow-dead-code-recorded-hits.json",
+  ],
+  [
+    "recorded-hits/fallow-duplicates.json",
+    "fallow-duplicates-recorded-hits.json",
+  ],
+  ["recorded-hits/fallow-health.json", "fallow-health-recorded-hits.json"],
+  ["recorded-hits/file-size.json", "scripts/file-size-recorded-hits.json"],
+]);
+export function recordedHitsPaths(file: string): readonly string[] {
+  return [file, OLD_RECORDED_HITS_FILES.get(file) ?? file];
+}
 export const RECORDED_HITS_SCRIPT = "quality:fallow:record-hits";
 export const REGENERATE_SCRIPT = "regenerate";
 

@@ -152,7 +152,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 ### Refreshing Fallow recorded-hits identities
 
-The first Template upgrade that adds the recorded-hits files (`fallow-dead-code-recorded-hits.json`, `fallow-duplicates-recorded-hits.json`, `fallow-health-recorded-hits.json`) runs `bun run quality:fallow:record-hits` after `bun install` and before `bun run check`.
+The first Template upgrade that adds the recorded-hits files (`recorded-hits/fallow-dead-code.json`, `recorded-hits/fallow-duplicates.json`, `recorded-hits/fallow-health.json`) runs `bun run quality:fallow:record-hits` after `bun install` and before `bun run check`.
 
 When a repository already commits recorded-hits files and a later upgrade changes Fallow or TypeScript settings (`.fallowrc.json`, `tsconfig*.json`, Fallow or TypeScript dependencies, or the Fallow scripts in `package.json`), `apply` runs `bun run quality:fallow:record-hits` once and never grows the recorded lists:
 

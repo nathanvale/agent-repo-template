@@ -1,0 +1,174 @@
+import { describe, expect, test } from "bun:test";
+import { cpSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ownedFolders, write } from "../../support/fixture-files.ts";
+
+const repository = join(import.meta.dir, "../../..");
+const folder = ownedFolders();
+const variants = [
+  { name: "template", config: ".fallowrc.json", manifest: "package.json" },
+  {
+    name: "generated repository",
+    config: "generated-repository/settings/.fallowrc.json",
+    manifest: "generated-repository/settings/package.json",
+  },
+] as const;
+
+function jsonAt(path: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(
+    readFileSync(join(repository, path), "utf8"),
+  );
+  if (typeof parsed !== "object" || parsed === null)
+    throw new Error(`${path} is not an object`);
+  return Object.fromEntries(Object.entries(parsed));
+}
+
+function section(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null)
+    throw new Error("a section is not an object");
+  return Object.fromEntries(Object.entries(value));
+}
+
+function hookOf(manifest: string): string {
+  return manifest.startsWith("generated-repository/")
+    ? "generated-repository/settings/.githooks/pre-commit"
+    : ".githooks/pre-commit";
+}
+
+const errorRules = [
+  "weakened-tests",
+  "added-suppression",
+  "complexity-cyclomatic",
+  "complexity-cognitive",
+  "complexity-file-lines",
+  "require-suppression-reason",
+  "stale-suppressions",
+  "unlisted-dependencies",
+  "unresolved-imports",
+];
+
+describe.each(variants)(
+  "Fallow settings in the $name",
+  ({ config, manifest }) => {
+    const settings = jsonAt(config);
+    const scripts = section(jsonAt(manifest).scripts);
+
+    test("the diff rules and the pinned rules are errors", () => {
+      const rules = section(settings.rules);
+      for (const rule of errorRules) expect(rules[rule]).toBe("error");
+      expect(rules).not.toHaveProperty("package-cycle");
+      expect(section(settings.health).maxFileLines).toBe(500);
+    });
+
+    test("every baseline lives in recorded-hits and audit entries expire after 7 days", () => {
+      expect(section(settings.audit)).toMatchObject({
+        deadCodeBaseline: "recorded-hits/fallow-dead-code.json",
+        dupesBaseline: "recorded-hits/fallow-duplicates.json",
+        healthBaseline: "recorded-hits/fallow-health.json",
+        cacheMaxAgeDays: 7,
+      });
+    });
+
+    test("Fallow and its type-aware backend are at 3.52.0", () => {
+      const dev = section(jsonAt(manifest).devDependencies);
+      expect(dev.fallow).toBe("3.52.0");
+      expect(dev["fallow-type-aware"]).toBe("3.52.0");
+    });
+
+    test("the static check runs the full run, the stale entry check, and the gate against the merge base", () => {
+      const steps = String(scripts["check:static"]);
+      const gateScript = manifest.startsWith("generated-repository/")
+        ? "scripts/check-fallow-gate.ts"
+        : "generated-repository/scripts/check-fallow-gate.ts";
+      expect(steps).toContain("quality:fallow &&");
+      expect(steps).toContain("quality:fallow:prune-check");
+      expect(steps).toContain("quality:fallow:gate");
+      expect(scripts["quality:fallow:gate"]).toBe(
+        `bun --no-install ${gateScript}`,
+      );
+      expect(scripts["quality:fallow:prune-check"]).toContain(
+        "fallow baselines prune --check",
+      );
+    });
+
+    test("the commit hook audits the staged tree through the gate against the merge base", () => {
+      const hook = readFileSync(join(repository, hookOf(manifest)), "utf8");
+      const gateScript = manifest.startsWith("generated-repository/")
+        ? "scripts/check-fallow-gate.ts"
+        : "generated-repository/scripts/check-fallow-gate.ts";
+      expect(hook).toContain(`${gateScript} --staged`);
+    });
+
+    test("recording a baseline reads only complexity, so no refactoring target needs an approval", () => {
+      expect(scripts["quality:fallow:record-hits"]).toContain(
+        "fallow health --report-only --complexity",
+      );
+    });
+  },
+);
+
+describe("fallow guard", () => {
+  function project(config: string, files: Record<string, string>): string {
+    const root = folder("fallow-guard-");
+    symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
+    cpSync(join(repository, config), join(root, ".fallowrc.json"));
+    writeFileSync(
+      join(root, "package.json"),
+      '{"name":"guard","private":true,"type":"module"}\n',
+    );
+    for (const [path, text] of Object.entries(files)) write(root, path, text);
+    return root;
+  }
+
+  function zoneOf(root: string, path: string): string {
+    const result = Bun.spawnSync(
+      [
+        join(root, "node_modules/.bin/fallow"),
+        "guard",
+        "--format",
+        "json",
+        "--quiet",
+        path,
+      ],
+      { cwd: root, stdout: "pipe", stderr: "pipe" },
+    );
+    const report = section(JSON.parse(result.stdout.toString()));
+    const files: unknown[] = Array.isArray(report.files) ? report.files : [];
+    return String(section(section(files[0]).zone).name);
+  }
+
+  test("names the template's cli zone for a path under src", () => {
+    const root = project(".fallowrc.json", {
+      "src/example.ts": "export const x = 1;\n",
+    });
+    expect(zoneOf(root, "src/example.ts")).toBe("cli");
+  });
+
+  test("names a generated repository's subject zone for a subject folder", () => {
+    const root = project("generated-repository/settings/.fallowrc.json", {
+      "src/widgets/thing.ts": "export const x = 1;\n",
+    });
+    expect(zoneOf(root, "src/widgets/thing.ts")).toStartWith("subject");
+  });
+});
+
+test("every Fallow skill stub carries the version pinned in package.json", () => {
+  const pin = String(section(jsonAt("package.json").devDependencies).fallow);
+  const stubs = [
+    ".agents/skills/fallow/SKILL.md",
+    ".agents/skills/fallow-setup/SKILL.md",
+    ".claude/skills/fallow/SKILL.md",
+    ".claude/skills/fallow-setup/SKILL.md",
+  ];
+  const mismatches = stubs.flatMap((stub) => {
+    const version = /<!-- fallow:agent-install [^\n]*version=([^\s>]+)/.exec(
+      readFileSync(join(repository, stub), "utf8"),
+    )?.[1];
+    return version === pin
+      ? []
+      : [
+          `${stub} carries version=${version ?? "none"}, expected ${pin}. Repair: bunx fallow agent install`,
+        ];
+  });
+  expect(mismatches).toEqual([]);
+});

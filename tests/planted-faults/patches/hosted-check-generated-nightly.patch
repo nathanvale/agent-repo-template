@@ -1,0 +1,11 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -21,7 +21,6 @@
+ jobs:
+   check:
+     # Opt in to nightly schedule runs in one step: gh variable set ENABLE_NIGHTLY --body true
+-    if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+     steps:

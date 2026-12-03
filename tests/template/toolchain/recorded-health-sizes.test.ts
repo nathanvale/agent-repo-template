@@ -458,8 +458,8 @@ test(
     });
     commitIn(repo, "grow with stale approval", {
       "src/long.ts": longFileSource(515),
-      "fallow-health-recorded-hits.json": withHealthApproval(
-        recordedHits["fallow-health-recorded-hits.json"] ?? "",
+      "recorded-hits/fallow-health.json": withHealthApproval(
+        recordedHits["recorded-hits/fallow-health.json"] ?? "",
         { longApproved: " PR #10 " },
       ),
       "eslint-suppressions.json": `${JSON.stringify(
@@ -512,8 +512,8 @@ test(
     commitIn(repo, "grow with new approvals", {
       "src/commands.ts": `${routeSource(21, 4)}\n${nestSource(true)}`,
       "src/long.ts": longFileSource(520),
-      "fallow-health-recorded-hits.json": withHealthApproval(
-        recordedHits["fallow-health-recorded-hits.json"] ?? "",
+      "recorded-hits/fallow-health.json": withHealthApproval(
+        recordedHits["recorded-hits/fallow-health.json"] ?? "",
         {
           routeApproved: "PR #20: temporary growth",
           nestApproved: "PR #20: temporary growth",
@@ -538,8 +538,8 @@ test(
     commitIn(repo, "remove findings completely", {
       "src/commands.ts": simpleCommandsSource(),
       "src/long.ts": "export const total = 0;\n",
-      "fallow-health-recorded-hits.json": readFileSync(
-        join(SHIPPED_SETTINGS_DIR, "fallow-health-recorded-hits.json"),
+      "recorded-hits/fallow-health.json": readFileSync(
+        join(SHIPPED_SETTINGS_DIR, "recorded-hits/fallow-health.json"),
         "utf8",
       ),
       "eslint-suppressions.json": "{}\n",
@@ -556,13 +556,13 @@ test(
     const blob = git(
       repo,
       "rev-parse",
-      `${baseSha}:fallow-health-recorded-hits.json`,
+      `${baseSha}:recorded-hits/fallow-health.json`,
     );
     rmSync(join(repo, ".git/objects", blob.slice(0, 2), blob.slice(2)));
 
     const result = await runScriptDirect(repo, ["--base", baseSha]);
     expect(result.exit).toBe(2);
-    expect(result.stderr).toContain("fallow-health-recorded-hits.json");
+    expect(result.stderr).toContain("recorded-hits/fallow-health.json");
     expect(result.stderr).toContain("git cannot read");
   },
   processWatchdog(2),
@@ -590,7 +590,7 @@ test(
       "non-identity health baseline without identity_finding_counts",
       {
         "eslint-suppressions.json": "{}\n",
-        "fallow-health-recorded-hits.json": JSON.stringify({
+        "recorded-hits/fallow-health.json": JSON.stringify({
           kind: "health",
           finding_counts: {
             "src/long.ts": { complexity_moderate: { count: 1 } },
@@ -603,7 +603,7 @@ test(
 
     const nonIdentity = await runScriptDirect(repo, ["--base", baseSha]);
     expect(nonIdentity.exit).toBe(2);
-    expect(nonIdentity.stderr).toContain("fallow-health-recorded-hits.json");
+    expect(nonIdentity.stderr).toContain("recorded-hits/fallow-health.json");
     expect(nonIdentity.stderr).toContain("is not");
   },
   processWatchdog(2),

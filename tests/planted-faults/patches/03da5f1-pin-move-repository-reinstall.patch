@@ -1,8 +1,7 @@
 diff --git a/src/pin-move-branch.ts b/src/pin-move-branch.ts
-index 785d9cb..586f1ec 100644
 --- a/src/pin-move-branch.ts
 +++ b/src/pin-move-branch.ts
-@@ -279,16 +279,6 @@ async function restoreInstalledKernel(
+@@ -286,24 +286,7 @@ async function restoreInstalledKernel(
    attempt: PinMoveAttempt,
  ): Promise<string | undefined> {
    const { repository, startingRef, startingPin, kernelPackage } = attempt;
@@ -12,7 +11,14 @@ index 785d9cb..586f1ec 100644
 -      trialStep(
 -        repository,
 -        "frozen install",
--        ["install", "--frozen-lockfile"],
+-        exactPinnedInstallArgs(
+-          repository,
+-          ["--frozen-lockfile"],
+-          [
+-            join(import.meta.dir, "../generated-repository"),
+-            join(import.meta.dir, ".."),
+-          ],
+-        ),
 -        restoreInstallMilliseconds,
 -        restoreActive,
 -      ),

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { join } from "node:path";
 import type { TemplateUpgradeGateProblemEntry } from "./template-upgrade-fallow-gate.ts";
 import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
 
@@ -90,7 +90,6 @@ export interface CompilerAsyncModule {
 export interface CompilerDiagnosticReaderOptions {
   readonly loadModule?: () => Promise<CompilerAsyncModule | undefined>;
   readonly timeoutMilliseconds?: number;
-  readonly configFile?: string;
 }
 
 const DEFAULT_COMPILER_TIMEOUT_MILLISECONDS = 15_000;
@@ -245,10 +244,7 @@ export async function readCompilerDiagnostics(
   normalizePath: (rawPath: string) => string,
   options: CompilerDiagnosticReaderOptions = {},
 ): Promise<readonly CompilerDiagnostic[] | undefined> {
-  const configFile = options.configFile ?? "tsconfig.json";
-  const configPath = isAbsolute(configFile)
-    ? configFile
-    : join(worktree, configFile);
+  const configPath = join(worktree, "tsconfig.json");
   if (!existsSync(configPath)) return undefined;
 
   const timeoutMilliseconds =
@@ -333,6 +329,15 @@ export function parseCompilerTextProblems(
     : undefined;
 }
 
+function formatDiagnosticLocation(
+  file: string,
+  line: number,
+  column: number,
+): string {
+  if (file !== "" && line > 0) return `${file}(${line},${column}): `;
+  return file !== "" ? `${file}: ` : "";
+}
+
 function formatChainAndRelatedLines(
   chain: readonly CompilerDiagnosticChainLink[],
   related: readonly CompilerDiagnosticLink[],
@@ -342,12 +347,11 @@ function formatChainAndRelatedLines(
     lines.push(`${"  ".repeat(link.depth)}${link.text}`);
   }
   for (const entry of related) {
-    const location =
-      entry.file !== "" && entry.line > 0
-        ? `${entry.file}(${entry.line},${entry.column}): `
-        : entry.file !== ""
-          ? `${entry.file}: `
-          : "";
+    const location = formatDiagnosticLocation(
+      entry.file,
+      entry.line,
+      entry.column,
+    );
     lines.push(`  ${location}${entry.text}`);
     for (const link of entry.chain) {
       lines.push(`${"  ".repeat(link.depth + 1)}${link.text}`);
@@ -373,12 +377,11 @@ export function formatCompilerGateRepair(
 function formatCompilerDiagnosticForRepair(
   diagnostic: CompilerDiagnostic,
 ): string {
-  const location =
-    diagnostic.file !== "" && diagnostic.line > 0
-      ? `${diagnostic.file}(${diagnostic.line},${diagnostic.column}): `
-      : diagnostic.file !== ""
-        ? `${diagnostic.file}: `
-        : "";
+  const location = formatDiagnosticLocation(
+    diagnostic.file,
+    diagnostic.line,
+    diagnostic.column,
+  );
   const header = `${location}error ${diagnostic.code}: ${diagnostic.text}`;
   const continuation = formatChainAndRelatedLines(
     diagnostic.chain,
@@ -433,6 +436,11 @@ export async function parseCompilerGateProblemsAsync(options: {
     }
   | undefined
 > {
+  const fallback = parseCompilerTextProblems(
+    options.output,
+    options.normalizePath,
+  );
+  if (fallback === undefined) return undefined;
   const structured = await readCompilerDiagnostics(
     options.worktree,
     options.normalizePath,
@@ -445,11 +453,6 @@ export async function parseCompilerGateProblemsAsync(options: {
       structuredDiagnostics: structured,
     };
   }
-  const fallback = parseCompilerTextProblems(
-    options.output,
-    options.normalizePath,
-  );
-  if (fallback === undefined) return undefined;
   return {
     entries: fallback.map((problem) => ({
       problem,

@@ -520,7 +520,7 @@ function buildGateMatch(
   };
 }
 
-function parseNonTypecheckGateRun(
+function parseGateRunText(
   gate: TemplateUpgradeGateName,
   options: TemplateUpgradeGateFailureInput,
 ): readonly TemplateUpgradeGateProblemEntry[] | undefined {
@@ -541,7 +541,7 @@ function matchTemplateUpgradeGateFailure(
   const excludedPaths = excludedNonRepositoryPaths(options.rows);
   for (const [gate, changedFiles] of changedGateOrder(options)) {
     if (changedFiles.length === 0) continue;
-    const parsed = parseNonTypecheckGateRun(gate, options);
+    const parsed = parseGateRunText(gate, options);
     if (parsed === undefined) continue;
     return buildGateMatch(gate, changedFiles, parsed, excludedPaths);
   }
@@ -627,7 +627,7 @@ export async function matchTemplateUpgradeGateFailureAsync(
       if (outcome.done) return outcome.match;
       continue;
     }
-    const parsed = parseNonTypecheckGateRun(gate, options);
+    const parsed = parseGateRunText(gate, options);
     if (parsed === undefined) continue;
     return buildGateMatch(gate, changedFiles, parsed, excludedPaths);
   }

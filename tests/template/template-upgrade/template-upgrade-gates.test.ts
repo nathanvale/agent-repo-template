@@ -417,9 +417,12 @@ test(
         readonly code: string;
         readonly path: string;
       }[];
+      readonly gateRepair?: string;
+      readonly gateDiagnosticPath?: string;
     };
     expect(tsPayload.status).toBe("gate-adoption-required");
     expect(tsPayload.gate).toBe("typecheck");
+    expect(tsPayload.gateDiagnosticPath).toBe("structured");
     expect(tsPayload.gateFiles).toContain("tsconfig.base.json");
     expect(tsPayload.gateProblems).toMatchObject([
       {
@@ -427,6 +430,8 @@ test(
         path: "src/label.ts",
       },
     ]);
+    expect(tsPayload.gateRepair).toContain("src/label.ts");
+    expect(tsPayload.gateRepair).toContain("TS7027");
 
     const { templateClone: brokenTemplate } = cloneTemplateAtHead(folder);
     const helperPath = join(brokenTemplate, "tests/support/test-folder.ts");

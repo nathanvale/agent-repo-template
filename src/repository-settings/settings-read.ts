@@ -15,7 +15,7 @@ import {
   readRepositoryFields,
 } from "./settings-drift.ts";
 import {
-  ghCommandRefusal,
+  commandSeamRefusal,
   repoBase,
   repoLabel,
   requestFailedRefusal,
@@ -197,7 +197,7 @@ export async function readLiveSettings(
   const repoResponse = await seam.request("GET", base);
   if (repoResponse.status !== 200)
     return (
-      ghCommandRefusal(slug, repoResponse) ??
+      commandSeamRefusal(slug, repoResponse) ??
       requestFailedRefusal(
         `GET ${base}`,
         repoResponse,

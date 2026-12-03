@@ -55,7 +55,7 @@ export const refusal = (
   repair: string,
 ): SettingsRefusal => ({ ok: false, kind, message, repair });
 
-export function ghCommandRefusal(
+export function commandSeamRefusal(
   slug: RepositoryTarget,
   response: SeamResult,
 ): SettingsRefusal | undefined {

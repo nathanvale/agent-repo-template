@@ -12,7 +12,7 @@ import {
   unknownList,
 } from "./settings-definition.ts";
 import {
-  ghCommandRefusal,
+  commandSeamRefusal,
   refusal,
   repoBase,
   repoLabel,
@@ -42,14 +42,14 @@ export type RuleSuiteOutcome =
     }
   | SettingsRefusal;
 
-export type RulesetCandidate = { readonly id: number; readonly name: string };
+export type RulesetSummary = { readonly id: number; readonly name: string };
 
 export type RulesetReadOutcome =
   | {
       readonly ok: true;
       readonly matchedRulesetId: number | undefined;
       readonly liveRuleset: Record<string, unknown> | undefined;
-      readonly candidateRulesets: readonly RulesetCandidate[];
+      readonly candidateRulesets: readonly RulesetSummary[];
     }
   | SettingsRefusal;
 
@@ -132,7 +132,7 @@ async function findCandidateRulesets(
   repoRulesets: readonly unknown[],
   definition: SettingsDefinition,
 ): Promise<
-  | { readonly ok: true; readonly candidates: readonly RulesetCandidate[] }
+  | { readonly ok: true; readonly candidates: readonly RulesetSummary[] }
   | SettingsRefusal
 > {
   const candidates: { id: number; name: string }[] = [];
@@ -264,7 +264,7 @@ export async function readRuleSuites(
     return forbidden("rule suites", listResponse);
   if (listResponse.status !== 200)
     return (
-      ghCommandRefusal(slug, listResponse) ??
+      commandSeamRefusal(slug, listResponse) ??
       requestFailedRefusal(
         `GET ${base}/rulesets/rule-suites`,
         listResponse,

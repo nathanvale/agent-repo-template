@@ -8,6 +8,10 @@ import {
 } from "./advisory-runner.ts";
 import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
+import {
+  repositorySettingsDriftChecks,
+  type SettingsDriftOptions,
+} from "./repository-settings/doctor-drift.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
   decodeUtf8Strict,
@@ -396,6 +400,7 @@ export async function doctor(
   root: string,
   bun: BunRun = runBun(root),
   agent: AgentCheckOptions = { environment: process.env },
+  settingsDrift: SettingsDriftOptions = {},
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
@@ -407,6 +412,7 @@ export async function doctor(
     pushTransport(root),
     ...(await dependencyAdvisoryCheck(root, bun)),
     ...agentChecks(agent),
+    ...(await repositorySettingsDriftChecks(root, settingsDrift)),
   ];
   return {
     ready: results.every((result) => result.status !== "FAIL"),

@@ -25,6 +25,7 @@ test("the front door holds the commits, changesets and tasks commands", () => {
   expect(frontDoorCommands.map(({ route }) => route.join(" "))).toEqual([
     "changesets gate",
     "commits check",
+    "repo-settings",
     "setup",
     "tasks run",
   ]);
@@ -136,6 +137,7 @@ test(
         "changesets-gate.json",
         "commits-check.json",
         "pending.json",
+        "repo-settings.json",
         "setup.json",
         "stop-hook.json",
         "tasks-run.json",

@@ -1,0 +1,13 @@
+--- a/src/repository-settings/ruleset-read.ts
++++ b/src/repository-settings/ruleset-read.ts
+@@ -272,9 +272,7 @@
+       )
+     );
+ 
+-  if (!Array.isArray(listResponse.body))
+-    return unreadableFieldsRefusal(slug, ["rule_suites"]);
+-  const failedSuites = Array.from<unknown>(listResponse.body).filter(
++  const failedSuites = unknownList(listResponse.body).filter(
+     (entry) => ownField(entry, "result") === "fail",
+   );
+   const explanations: RuleSuiteReport[] = [];

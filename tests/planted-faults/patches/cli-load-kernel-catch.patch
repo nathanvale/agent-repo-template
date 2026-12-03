@@ -1,8 +1,7 @@
 diff --git a/src/cli.ts b/src/cli.ts
-index e9ad34cc..cdc28e6a 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -27,41 +27,45 @@ const noEffects = {
+@@ -28,44 +28,48 @@
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
@@ -14,6 +13,7 @@ index e9ad34cc..cdc28e6a 100644
 -    causes,
 -    pinCommands,
 -    front,
+-    repoSettingsApply,
 -    pending,
 -    stopHook,
 -    stateHome,
@@ -25,6 +25,7 @@ index e9ad34cc..cdc28e6a 100644
 -    import("./causes.ts"),
 -    import("./pin-commands.ts"),
 -    import("./front-door-commands.ts"),
+-    import("./repository-settings/apply-command.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
 -    import("./state-home.ts"),
@@ -37,6 +38,7 @@ index e9ad34cc..cdc28e6a 100644
 -    causes,
 -    pinCommands,
 -    front,
+-    repoSettingsApply,
 -    pending,
 -    stopHook,
 -    stateHome,
@@ -50,6 +52,7 @@ index e9ad34cc..cdc28e6a 100644
 +      causes,
 +      pinCommands,
 +      front,
++      repoSettingsApply,
 +      pending,
 +      stopHook,
 +      stateHome,
@@ -61,6 +64,7 @@ index e9ad34cc..cdc28e6a 100644
 +      import("./causes.ts"),
 +      import("./pin-commands.ts"),
 +      import("./front-door-commands.ts"),
++      import("./repository-settings/apply-command.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
 +      import("./state-home.ts"),
@@ -73,6 +77,7 @@ index e9ad34cc..cdc28e6a 100644
 +      causes,
 +      pinCommands,
 +      front,
++      repoSettingsApply,
 +      pending,
 +      stopHook,
 +      stateHome,

@@ -1,0 +1,67 @@
+import { describe, expect, test } from "bun:test";
+import { CHANGESET_FOLDER, KERNEL_RECIPE } from "../../../src/recipe.ts";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { copiedFiles } from "../../support/recipe-fixture.ts";
+
+describe("the recipe", () => {
+  test("it copies the Changesets config and README into .changeset and the gated-paths script into scripts", async () => {
+    const files = await copiedFiles(ROOT, KERNEL_RECIPE);
+    expect(
+      files
+        .filter((file) => file.startsWith(`${CHANGESET_FOLDER}/`))
+        .toSorted(),
+    ).toEqual([
+      `${CHANGESET_FOLDER}/README.md`,
+      `${CHANGESET_FOLDER}/config.json`,
+    ]);
+    expect(
+      files.filter((file) => file.startsWith("scripts/")).toSorted(),
+    ).toEqual(
+      [
+        "scripts/build-bundles.ts",
+        "scripts/check-gated-paths.ts",
+        "scripts/check-recorded-health-sizes.ts",
+        "scripts/fallow-health-at-base-settings.ts",
+        "scripts/test-run.ts",
+        "scripts/check-names.ts",
+        "scripts/check-file-size.ts",
+        "scripts/check-fallow-gate.ts",
+        "scripts/check-standards-block.ts",
+        "scripts/marked-block.ts",
+        "scripts/glossary.ts",
+        "scripts/glossary-map.ts",
+        "scripts/repository-glossary.ts",
+        "scripts/glossary-additions.ts",
+        "scripts/glossary-ownership.ts",
+        "scripts/name-words.ts",
+        "scripts/name-moves.ts",
+        "scripts/plain-words.ts",
+        "scripts/public-surface.ts",
+        "scripts/public-declarations.ts",
+        "scripts/surface-match.ts",
+        "scripts/staged-texts.ts",
+        "scripts/repository.ts",
+        "scripts/repo-settings.ts",
+        "scripts/repository-settings/github-fixture-seam.ts",
+        "scripts/repository-settings/github-seam.ts",
+        "scripts/repository-settings/ruleset-read.ts",
+        "scripts/repository-settings/ruleset-record.ts",
+        "scripts/repository-settings/settings-apply.ts",
+        "scripts/repository-settings/settings-definition.ts",
+        "scripts/repository-settings/settings-drift.ts",
+        "scripts/repository-settings/settings-read.ts",
+        "scripts/repository-settings/settings-refusal.ts",
+        "scripts/repository-settings/workflow-checks.ts",
+        "scripts/process-runner.ts",
+      ].toSorted(),
+    );
+    expect(
+      files.filter((file) => file.startsWith("recorded-hits/")).toSorted(),
+    ).toEqual([
+      "recorded-hits/fallow-dead-code.json",
+      "recorded-hits/fallow-duplicates.json",
+      "recorded-hits/fallow-health.json",
+      "recorded-hits/file-size.json",
+    ]);
+  });
+});

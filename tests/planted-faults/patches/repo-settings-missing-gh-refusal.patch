@@ -1,0 +1,40 @@
+--- a/src/repository-settings/github-seam.ts
++++ b/src/repository-settings/github-seam.ts
+@@ -211,26 +211,16 @@
+           executable,
+         ),
+       ];
+-      let result: Bun.SyncSubprocess<"pipe", "pipe">;
+-      try {
+-        result = Bun.spawnSync(args, {
+-          cwd,
+-          env,
+-          stdin:
+-            payload === undefined
+-              ? "ignore"
+-              : new TextEncoder().encode(JSON.stringify(payload)),
+-          stdout: "pipe",
+-          stderr: "pipe",
+-          timeout: ghTimeoutMilliseconds,
+-        });
+-      } catch (error) {
+-        await Promise.resolve();
+-        return {
+-          status: 0,
+-          body: null,
+-          message: startErrorMessage(method, endpoint, error),
+-        };
+-      }
++      const result = Bun.spawnSync(args, {
++        cwd,
++        env,
++        stdin:
++          payload === undefined
++            ? "ignore"
++            : new TextEncoder().encode(JSON.stringify(payload)),
++        stdout: "pipe",
++        stderr: "pipe",
++        timeout: ghTimeoutMilliseconds,
++      });
+       await Promise.resolve();
+       if (result.exitedDueToTimeout)

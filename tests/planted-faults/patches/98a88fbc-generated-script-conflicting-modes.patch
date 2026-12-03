@@ -1,0 +1,11 @@
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -42,7 +42,7 @@ function parseArguments(args: readonly string[]) {
+     const arg = args[index];
+     if (arg === "--help" || arg === "-h") help = true;
+     else if (arg === "--plan" || arg === "--apply" || arg === "--explain") {
+-      if (explicitMode !== undefined) {
++      if (false && explicitMode !== undefined) {
+         process.stderr.write(
+           `Conflicting mode flags: ${String(explicitModeFlag)} and ${arg} cannot be combined. Repair: pass at most one of --plan, --apply, or --explain. ${usage}\n`,
+         );

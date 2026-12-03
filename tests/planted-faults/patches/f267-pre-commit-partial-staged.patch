@@ -1,0 +1,12 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -70,7 +70,7 @@ check_staged_blobs() {
+ 
+ if [ -n "$(staged | tr -d '\0')" ]; then
+   if ! staged | xargs -0 git diff --quiet --; then
+-    check_staged_blobs
++    :
+   else
+     "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
+     staged | xargs -0 git add --

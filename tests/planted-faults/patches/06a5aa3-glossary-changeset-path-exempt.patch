@@ -1,12 +1,14 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -246,7 +246,7 @@ export function isChangesetMarkdownPath(path: string): boolean {
-       : undefined;
-   if (prefix === undefined) return false;
-   const rest = path.slice(prefix.length);
--  return rest !== "" && !rest.includes("/") && rest !== "README.md";
+@@ -322,9 +322,7 @@ export function isChangesetMarkdownPath(path: string): boolean {
+   const rest = path.endsWith(".md")
+     ? path.replace(/^\.changeset\/(?:pre\/)?/, "")
+     : "";
+-  return (
+-    rest !== "" && rest !== path && !rest.includes("/") && rest !== "README.md"
+-  );
 +  return false;
  }
- 
- export function hitsIn(
+ function nearestFolder(path: string, glossary: Glossary): string | undefined {
+   const folders = new Set(

@@ -1,0 +1,12 @@
+diff --git a/.rumdl.toml b/.rumdl.toml
+--- a/.rumdl.toml
++++ b/.rumdl.toml
+@@ -16,7 +16,7 @@ exclude = [
+ ]
+ 
+ [MD088]
+-normalize-dashes = true
++normalize-dashes = false
+ 
+ [per-file-ignores]
+ "AGENTS.md" = ["MD025"]

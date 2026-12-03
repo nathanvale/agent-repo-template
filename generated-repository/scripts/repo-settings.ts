@@ -72,7 +72,9 @@ async function main(): Promise<number> {
   if (parsed.mode === "explain") {
     const explained = await readRuleSuites(seam, slug);
     if (!explained.ok) {
-      process.stderr.write(`${explained.message} Repair: ${explained.repair}\n`);
+      process.stderr.write(
+        `${explained.message} Repair: ${explained.repair}\n`,
+      );
       return 3;
     }
     if (parsed.json) {

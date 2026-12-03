@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { timeoutErrorName } from "../../scripts/planted-fault-verdict.ts";
+import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
 import { type Child, startChild } from "../../scripts/process-runner.ts";
 
 const exitBound = 20_000;

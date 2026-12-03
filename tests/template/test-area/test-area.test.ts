@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { testArea } from "../../../scripts/test-area.ts";
+import { testArea } from "../../../src/test-area/area.ts";
 import {
   doctorKernelFiles,
   testRunFiles,

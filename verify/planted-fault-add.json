@@ -1,0 +1,42 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "planted-fault-add",
+  "steps": [
+    {
+      "name": "invalid-commit-sha",
+      "argv": [
+        "planted-fault",
+        "add",
+        "no-such-commit",
+        "src/cli.ts",
+        "tests/template/front-door/front-door.test.ts",
+        "title",
+        "--root",
+        "{repository}",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.planted-fault.add",
+          "causeCode": "DOMAIN_PLANTED_FAULT_INVALID",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "missing-required-arguments",
+      "argv": ["planted-fault", "add", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

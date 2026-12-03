@@ -1,0 +1,10 @@
+diff --git a/src/pin-report-command.ts b/src/pin-report-command.ts
+--- a/src/pin-report-command.ts
++++ b/src/pin-report-command.ts
+@@ -96,7 +96,7 @@ export function pinReportCommand() {
+         return context.result(
+-          { commandIdentity: identity, causeCode: "DOMAIN_PIN_REPORT_FAILED" },
++          { commandIdentity: identity, causeCode: succeeded },
+           { message, data: null, effects: noChange },
+         );
+       }

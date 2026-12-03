@@ -23,9 +23,7 @@ const repository = join(import.meta.dir, "../..");
 const bound = 15_000;
 const processGroupProbeBound = 4_000;
 export const timeout = 20_000;
-const { scripts: production } = (await Bun.file(
-  join(repository, "package.json"),
-).json()) as { scripts: Record<string, string> };
+const cliEntry = join(repository, "src", "cli.ts");
 
 const unguarded = `export function limit(value: number): number {
   return value;
@@ -186,17 +184,12 @@ function records(root: string): FaultRecord[] {
 }
 
 export function verdicts(lines: readonly string[]): string[] {
-  return lines.flatMap((line) =>
-    /^(KILLED|SURVIVED|STALE|BROKEN|TIMEOUT) /.test(line)
-      ? [line.split(" ", 2).join(" ")]
-      : [],
-  );
-}
-
-export function lineOf(lines: readonly string[], start: string): string {
-  const line = lines.find((each) => each.startsWith(start));
-  if (line === undefined) throw new Error(`No line starts with ${start}.`);
-  return line;
+  const found: string[] = [];
+  for (const match of lines
+    .join("\n")
+    .matchAll(/\b(KILLED|SURVIVED|STALE|BROKEN|TIMEOUT) (\S+) in \d/g))
+    found.push(`${match[1]} ${match[2]}`);
+  return found;
 }
 
 export function expectOneTestProcessGone(pids: string): void {
@@ -279,7 +272,12 @@ export function createPlantedFaultFixture() {
           signalAt,
         },
       );
-      return { ...run, temporary, pids, lines: run.stdout.split("\n") };
+      return {
+        ...run,
+        temporary,
+        pids,
+        lines: `${run.stdout}${run.stderr}`.split("\n"),
+      };
     } catch (error) {
       await release(pids);
       releaseWorktrees(root);
@@ -297,27 +295,11 @@ export function createPlantedFaultFixture() {
         name: "fixture",
         private: true,
         scripts: {
-          "fault-replay": production["fault-replay"],
-          "planted-fault:add": production["planted-fault:add"],
+          "fault-replay": `bun ${cliEntry} fault-replay run --root ${root}`,
+          "planted-fault:add": `bun ${cliEntry} planted-fault add --root ${root}`,
         },
       }),
       ".gitignore": "node_modules/\n",
-      "scripts/planted-faults.ts": readFileSync(
-        join(repository, "scripts/planted-faults.ts"),
-        "utf8",
-      ),
-      "scripts/planted-fault-patch.ts": readFileSync(
-        join(repository, "scripts/planted-fault-patch.ts"),
-        "utf8",
-      ),
-      "scripts/planted-fault-verdict.ts": readFileSync(
-        join(repository, "scripts/planted-fault-verdict.ts"),
-        "utf8",
-      ),
-      "scripts/process-runner.ts": readFileSync(
-        join(repository, "scripts/process-runner.ts"),
-        "utf8",
-      ),
       "src/limit.ts": unguarded,
     });
     const fix = commit(root, "fix: refuse a NaN limit", {
@@ -325,8 +307,8 @@ export function createPlantedFaultFixture() {
       "tests/limit.test.ts": tests(refusalTest),
     });
     const added = await addFault(root, fix, "src/limit.ts");
-    expect(added.stdout).toBe(
-      `Added ${fix}-limit. Replay it: bun run fault-replay ${fix}-limit\n`,
+    expect(added.stdout).toContain(
+      `Added ${fix}-limit. Replay it: bun run fault-replay ${fix}-limit`,
     );
     const [killed] = records(root);
     if (killed === undefined)

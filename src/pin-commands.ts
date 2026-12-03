@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { command, station } from "agent-cli-kernel";
-import type { TrialActive } from "../scripts/kernel-trial.ts";
+import type { TrialActive } from "./kernel-trial.ts";
 import { cliCauses } from "./causes.ts";
 import {
   readKernelPin,

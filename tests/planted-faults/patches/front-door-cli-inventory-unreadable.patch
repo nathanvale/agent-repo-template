@@ -1,0 +1,12 @@
+diff --git a/src/cli-inventory-command.ts b/src/cli-inventory-command.ts
+--- a/src/cli-inventory-command.ts
++++ b/src/cli-inventory-command.ts
+@@ -102,7 +102,7 @@ export function cliInventoryCheckCommand() {
+         return context.result(
+           {
+             commandIdentity: identity,
+-            causeCode: "DOMAIN_CLI_INVENTORY_UNREADABLE",
++            causeCode: succeeded,
+           },
+           {
+             message: `${reason}. Repair: ${unreadableRepair}`,

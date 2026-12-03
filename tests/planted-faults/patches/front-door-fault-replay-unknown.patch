@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+--- a/src/planted-faults/command.ts
++++ b/src/planted-faults/command.ts
+@@ -183,7 +183,7 @@ export function faultReplayRunCommand() {
+         if (outcome.kind === "unknown")
+           return context.result(
+             {
+               commandIdentity: replayIdentity,
+-              causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID",
++              causeCode: succeeded,
+             },
+             {
+               message: `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.`,

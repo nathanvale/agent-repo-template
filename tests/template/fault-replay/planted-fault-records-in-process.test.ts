@@ -5,7 +5,7 @@ import {
   add,
   type Fault,
   readRecords,
-} from "../../../scripts/planted-faults.ts";
+} from "../../../src/planted-faults/replay.ts";
 import {
   createPlantedFaultFixture,
   guarded,

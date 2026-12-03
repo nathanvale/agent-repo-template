@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+--- a/src/planted-faults/command.ts
++++ b/src/planted-faults/command.ts
+@@ -382,7 +382,7 @@ export function plantedFaultAddCommand() {
+       } catch (error) {
+         return context.result(
+           {
+             commandIdentity: addIdentity,
+-            causeCode: "DOMAIN_PLANTED_FAULT_INVALID",
++            causeCode: succeeded,
+           },
+           {
+             message: errorMessage(

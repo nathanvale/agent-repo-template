@@ -20,12 +20,19 @@ function run(args: readonly string[]) {
   };
 }
 
-test("the front door holds the commits, changesets and tasks commands", () => {
+test("the front door holds the template's own commands", () => {
   expect(frontDoorCommands.map(({ route }) => route.join(" "))).toEqual([
+    "bootstrap",
     "changesets gate",
+    "cli-inventory check",
     "commits check",
+    "fault-replay run",
+    "kernel-trial",
+    "pin report",
+    "planted-fault add",
     "setup",
     "tasks run",
+    "test area",
   ]);
 });
 
@@ -128,10 +135,17 @@ test(
       const runFolder = join(folder, "run");
       expect(verify(["launch", runFolder, "src/cli.ts"]).exitCode).toBe(0);
       expect(scenarios).toEqual([
+        "bootstrap.json",
         "changesets-gate.json",
+        "cli-inventory-check.json",
         "commits-check.json",
+        "fault-replay-run.json",
+        "kernel-trial.json",
+        "pin-report.json",
+        "planted-fault-add.json",
         "setup.json",
         "tasks-run.json",
+        "test-area.json",
       ]);
       for (const scenario of scenarios) {
         const driven = verify(["drive", runFolder, join("verify", scenario)]);

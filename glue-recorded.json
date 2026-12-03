@@ -78,34 +78,6 @@
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },
     {
-      "path": "scripts/kernel-trial-command.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
-      "path": "scripts/kernel-trial.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
-      "path": "scripts/pin-move-report.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
-      "path": "scripts/planted-fault-patch.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
-      "path": "scripts/planted-fault-verdict.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
-      "path": "scripts/planted-faults.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
-      "path": "scripts/test-area.ts",
-      "reason": "Ticket 05 (front door, part 2) moves this script into a command of src/cli.ts, and removes this entry."
-    },
-    {
       "path": "scripts/template-upgrade-gate-git.ts",
       "reason": "This script retires with the Template upgrade, so it is not moved."
     },

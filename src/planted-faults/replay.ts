@@ -1,13 +1,11 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import {
+  gitEnvironment,
+  runWithOwnTools,
+  startChild,
+} from "../../scripts/process-runner.ts";
 import {
   hunksOf,
   patchText,
@@ -16,25 +14,17 @@ import {
   replantRepair,
   type Source,
   sourceIn,
-} from "./planted-fault-patch.ts";
-import { judged, testRun, type Verdict } from "./planted-fault-verdict.ts";
+} from "./patch.ts";
 import {
-  runWithOwnTools,
-  startChild,
-  withoutRepositoryLocation,
-} from "./process-runner.ts";
+  type Fault,
+  faultRecordsPath as recordsPath,
+  parseFault,
+  patchFolder,
+  readRecords,
+} from "./records.ts";
+import { judged, testRun, type Verdict } from "./verdict.ts";
 
-const recordsPath = "tests/planted-faults/fault-records.json";
-const patchFolder = "tests/planted-faults/patches";
-
-export type Fault = {
-  id: string;
-  patch: string;
-  testFile: string;
-  title: string;
-  source: string;
-  removesBound?: true;
-};
+export { type Fault, readRecords } from "./records.ts";
 
 const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
 const active: { stop?: () => void; stoppedBy?: (typeof signals)[number] } = {};
@@ -48,10 +38,6 @@ const snapshotAuthor = {
   GIT_COMMITTER_EMAIL: "fault-replay@localhost",
 };
 
-function print(line: string): void {
-  process.stdout.write(`${line}\n`);
-}
-
 function git(
   root: string,
   args: readonly string[],
@@ -59,7 +45,7 @@ function git(
 ) {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
-    env: { ...withoutRepositoryLocation(process.env), ...extra },
+    env: { ...gitEnvironment(process.env), ...extra },
     stdout: "pipe",
     stderr: "pipe",
     detached: true,
@@ -78,7 +64,7 @@ function git(
   };
 }
 
-function gitOrThrow(
+export function gitOrThrow(
   root: string,
   args: readonly string[],
   extra?: Readonly<Record<string, string>>,
@@ -87,70 +73,6 @@ function gitOrThrow(
   if (!result.ok)
     throw new Error(`git ${args.join(" ")}: ${result.stderr.trim()}`);
   return result.stdout;
-}
-
-const repairFor: { readonly [name in keyof Fault]: string } = {
-  id: "name it <fix short sha>-<source file name>.",
-  patch: `name the planted fault's patch under ${patchFolder}.`,
-  testFile: "name a test file relative to the repository root.",
-  title:
-    "name the bun test -t pattern that selects the test that kills the planted fault.",
-  source: "name it <fix short sha> <fix subject>.",
-  removesBound:
-    "write true for a fault whose only symptom is a timeout, or leave it out.",
-};
-
-function parseFault(entry: unknown, where: string, root: string): Fault {
-  const own = new Map<string, unknown>(
-    typeof entry === "object" && entry !== null ? Object.entries(entry) : [],
-  );
-  const field = (name: keyof Fault): string => {
-    const value = own.get(name);
-    if (typeof value !== "string" || value === "")
-      throw new Error(
-        `${where} needs a non-empty string ${name}. Repair: ${repairFor[name]}`,
-      );
-    return value;
-  };
-  const fault = {
-    id: field("id"),
-    patch: field("patch"),
-    testFile: field("testFile"),
-    title: field("title"),
-    source: field("source"),
-  };
-  const removesBound = own.get("removesBound");
-  if (removesBound !== undefined && removesBound !== true)
-    throw new Error(
-      `${where} has removesBound ${JSON.stringify(removesBound)}. Repair: ${repairFor.removesBound}`,
-    );
-  if (!existsSync(join(root, fault.testFile)))
-    throw new Error(
-      `${where} names testFile ${fault.testFile}, which does not exist. Repair: ${repairFor.testFile}`,
-    );
-  return removesBound === true ? { ...fault, removesBound } : fault;
-}
-
-export function readRecords(root: string): Fault[] {
-  const path = join(root, recordsPath);
-  if (!existsSync(path)) return [];
-  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
-  if (!Array.isArray(parsed))
-    throw new Error(
-      `${recordsPath} must hold an array of fault records. Repair: make its top level one JSON array.`,
-    );
-  const faults = parsed.map((entry, index) =>
-    parseFault(entry, `${recordsPath} record ${index}`, root),
-  );
-  const ids = new Set<string>();
-  for (const { id } of faults) {
-    if (ids.has(id))
-      throw new Error(
-        `${recordsPath} lists ${id} twice. Repair: remove one record, or give it another id.`,
-      );
-    ids.add(id);
-  }
-  return faults;
 }
 
 function commitWorkingTreeInScratchIndex(root: string): string {
@@ -192,11 +114,18 @@ class StepTimedOut extends Error {
   }
 }
 
+export class StoppedBySignal extends Error {
+  constructor(
+    readonly signal: (typeof signals)[number],
+    id: string,
+  ) {
+    super(`Stopped by ${signal} while replaying ${id}, so it has no verdict.`);
+  }
+}
+
 function haltIfStopped(id: string): void {
   if (active.stoppedBy !== undefined)
-    throw new Error(
-      `Stopped by ${active.stoppedBy} while replaying ${id}, so it has no verdict.`,
-    );
+    throw new StoppedBySignal(active.stoppedBy, id);
 }
 
 async function step(
@@ -206,12 +135,29 @@ async function step(
   limitMilliseconds: number,
   without?: readonly string[],
 ) {
-  const { exitCode, signalCode, timedOut, output } = await runWithOwnTools(
-    argv,
-    cwd,
-    active,
-    { limitMilliseconds, without },
-  );
+  const { exitCode, signalCode, timedOut, output } =
+    argv[0] === "git"
+      ? await (async () => {
+          const child = startChild(argv, {
+            cwd,
+            env: gitEnvironment(process.env),
+            limitMilliseconds,
+          });
+          active.stop = child.stop;
+          try {
+            const finished = await child.finished;
+            return {
+              ...finished,
+              output: finished.stdout + finished.stderr,
+            };
+          } finally {
+            delete active.stop;
+          }
+        })()
+      : await runWithOwnTools(argv, cwd, active, {
+          limitMilliseconds,
+          without,
+        });
   haltIfStopped(id);
   const shown = argv.filter((arg) => !arg.startsWith("--reporter")).join(" ");
   if (timedOut) throw new StepTimedOut(shown);
@@ -254,8 +200,11 @@ async function removeWorktree(
   limitMilliseconds: number,
 ): Promise<void> {
   const worktree = (argv: readonly string[]) =>
-    startChild(["git", "worktree", ...argv], { cwd: root, limitMilliseconds })
-      .finished;
+    startChild(["git", "worktree", ...argv], {
+      cwd: root,
+      env: gitEnvironment(process.env),
+      limitMilliseconds,
+    }).finished;
   const removed = await worktree(["remove", "--force", dir]);
   rmSync(folder, { recursive: true, force: true });
   if (removed.timedOut || removed.exitCode !== 0) await worktree(["prune"]);
@@ -321,52 +270,56 @@ export async function replay(
   }
 }
 
+function formatReport(
+  fault: Fault,
+  verdict: Verdict,
+  seconds: number,
+  limitMilliseconds: number,
+): string {
+  const took = `in ${seconds.toFixed(1)} s`;
+  const shown = `bun test ./${fault.testFile} -t ${quoted(fault.title)}`;
+  const done = `Done when bun run fault-replay ${fault.id} passes.`;
+  switch (verdict.kind) {
+    case "KILLED":
+      return `KILLED ${fault.id} ${took}. Failed: ${verdict.failing.join(" | ")}\n`;
+    case "SURVIVED":
+      return [
+        `SURVIVED ${fault.id} ${took}. ${shown} passed with ${fault.patch} applied, so no test catches this planted fault.`,
+        `Repair: change ${fault.testFile} so that test fails with the patch applied. ${done}`,
+        "",
+      ].join("\n");
+    case "STALE":
+      return [
+        `STALE ${fault.id} ${took}. ${fault.patch} no longer applies at this head.`,
+        verdict.output.replace(/\n?$/, ""),
+        replantRepair(fault),
+        "",
+      ].join("\n");
+    case "BROKEN":
+      return [
+        `BROKEN ${fault.id} ${took}. ${shown} ${verdict.cause}`,
+        verdict.output.replace(/\n?$/, ""),
+        `Repair: make that test pass without the patch, and fail by its own check with it, not by a timeout or a test file that does not load. ${done}`,
+        "",
+      ].join("\n");
+    case "TIMEOUT":
+      return [
+        `TIMEOUT ${fault.id} ${took}. ${verdict.step} did not finish within ${limitMilliseconds / 1000} s, so the planted fault has no verdict.`,
+        `Repair: run that step by hand to see where it hangs, or raise ${stepLimitVariable}. ${done}`,
+        "",
+      ].join("\n");
+  }
+}
+
 export function report(
   fault: Fault,
   verdict: Verdict,
   seconds: number,
   limitMilliseconds: number,
 ): void {
-  const took = `in ${seconds.toFixed(1)} s`;
-  const shown = `bun test ./${fault.testFile} -t ${quoted(fault.title)}`;
-  const done = `Done when bun run fault-replay ${fault.id} passes.`;
-  switch (verdict.kind) {
-    case "KILLED":
-      print(
-        `KILLED ${fault.id} ${took}. Failed: ${verdict.failing.join(" | ")}`,
-      );
-      return;
-    case "SURVIVED":
-      print(
-        `SURVIVED ${fault.id} ${took}. ${shown} passed with ${fault.patch} applied, so no test catches this planted fault.`,
-      );
-      print(
-        `Repair: change ${fault.testFile} so that test fails with the patch applied. ${done}`,
-      );
-      return;
-    case "STALE":
-      print(
-        `STALE ${fault.id} ${took}. ${fault.patch} no longer applies at this head.`,
-      );
-      process.stdout.write(verdict.output.replace(/\n?$/, "\n"));
-      print(replantRepair(fault));
-      return;
-    case "BROKEN":
-      print(`BROKEN ${fault.id} ${took}. ${shown} ${verdict.cause}`);
-      process.stdout.write(verdict.output.replace(/\n?$/, "\n"));
-      print(
-        `Repair: make that test pass without the patch, and fail by its own check with it, not by a timeout or a test file that does not load. ${done}`,
-      );
-      return;
-    case "TIMEOUT":
-      print(
-        `TIMEOUT ${fault.id} ${took}. ${verdict.step} did not finish within ${limitMilliseconds / 1000} s, so the planted fault has no verdict.`,
-      );
-      print(
-        `Repair: run that step by hand to see where it hangs, or raise ${stepLimitVariable}. ${done}`,
-      );
-      return;
-  }
+  process.stdout.write(
+    formatReport(fault, verdict, seconds, limitMilliseconds),
+  );
 }
 
 const recordFields = [
@@ -434,48 +387,163 @@ export function faultsTouchedSince(root: string, base: string): string[] {
     .map(({ id }) => id);
 }
 
+export type ReplayOutcome =
+  | { readonly kind: "unknown"; readonly unknown: readonly string[] }
+  | { readonly kind: "empty" }
+  | {
+      readonly kind: "done";
+      readonly passed: boolean;
+      readonly killed: number;
+      readonly total: number;
+      readonly verdicts: readonly {
+        readonly id: string;
+        readonly kind: Verdict["kind"];
+      }[];
+      readonly output: string;
+    };
+
+export async function runReplay(
+  root: string,
+  ids: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+): Promise<ReplayOutcome> {
+  const faults = readRecords(root);
+  const unknown = ids.filter((id) => !faults.some((fault) => fault.id === id));
+  if (unknown.length > 0) return { kind: "unknown", unknown };
+  const chosen =
+    ids.length === 0 ? faults : faults.filter(({ id }) => ids.includes(id));
+  if (chosen.length === 0) return { kind: "empty" };
+  const limitMilliseconds = stepLimitMilliseconds(env);
+  const commit = commitWorkingTreeInScratchIndex(root);
+  const started = performance.now();
+  let killed = 0;
+  const chunks: string[] = [];
+  const verdicts: { readonly id: string; readonly kind: Verdict["kind"] }[] =
+    [];
+  const listeners = signals.map((signal) => {
+    const onSignal = () => {
+      active.stoppedBy ??= signal;
+      process.exitCode = 128 + constants.signals[active.stoppedBy];
+      active.stop?.();
+    };
+    process.prependListener(signal, onSignal);
+    return [signal, onSignal] as const;
+  });
+  try {
+    for (const fault of chosen) {
+      const begun = performance.now();
+      const verdict = await replay(root, fault, commit, limitMilliseconds);
+      haltIfStopped(fault.id);
+      chunks.push(
+        formatReport(
+          fault,
+          verdict,
+          (performance.now() - begun) / 1000,
+          limitMilliseconds,
+        ),
+      );
+      verdicts.push({ id: fault.id, kind: verdict.kind });
+      if (verdict.kind === "KILLED") killed += 1;
+    }
+  } finally {
+    for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
+    delete active.stoppedBy;
+  }
+  const seconds = (performance.now() - started) / 1000;
+  chunks.push(
+    `${killed} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
+  );
+  return {
+    kind: "done",
+    passed: killed === chosen.length,
+    killed,
+    total: chosen.length,
+    verdicts,
+    output: chunks.join(""),
+  };
+}
+
 export async function replayAll(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<number> {
-  const faults = readRecords(root);
-  const unknown = ids.filter((id) => !faults.some((fault) => fault.id === id));
-  if (unknown.length > 0) {
+  const outcome = await runReplay(root, ids, env);
+  if (outcome.kind === "unknown") {
     process.stderr.write(
-      `No fault record ${unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.\n`,
+      `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.\n`,
     );
     return 2;
   }
-  const chosen =
-    ids.length === 0 ? faults : faults.filter(({ id }) => ids.includes(id));
-  if (chosen.length === 0) {
-    print(
-      `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
+  if (outcome.kind === "empty") {
+    process.stdout.write(
+      `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.\n`,
     );
     return 1;
   }
-  const limitMilliseconds = stepLimitMilliseconds(env);
-  const commit = commitWorkingTreeInScratchIndex(root);
-  const started = performance.now();
-  let killed = 0;
-  for (const fault of chosen) {
-    const begun = performance.now();
-    const verdict = await replay(root, fault, commit, limitMilliseconds);
-    haltIfStopped(fault.id);
-    report(
-      fault,
-      verdict,
-      (performance.now() - begun) / 1000,
-      limitMilliseconds,
-    );
-    if (verdict.kind === "KILLED") killed += 1;
-  }
-  const seconds = (performance.now() - started) / 1000;
-  print(
-    `${killed} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}.`,
+  process.stdout.write(outcome.output);
+  return outcome.passed ? 0 : 1;
+}
+
+export type AddFaultOutcome =
+  | { readonly kind: "added"; readonly fault: Fault }
+  | {
+      readonly kind: "unchanged";
+      readonly short: string;
+      readonly sourcePath: string;
+    }
+  | {
+      readonly kind: "duplicate";
+      readonly id: string;
+      readonly patch: string;
+      readonly sourcePath: string;
+    };
+
+export function addPlantedFault(
+  root: string,
+  sha: string,
+  sourcePath: string,
+  testFile: string,
+  title: string,
+): AddFaultOutcome {
+  const full = gitOrThrow(root, [
+    "rev-parse",
+    "--verify",
+    `${sha}^{commit}`,
+  ]).trim();
+  const short = gitOrThrow(root, ["rev-parse", "--short", full]).trim();
+  const subject = gitOrThrow(root, ["log", "-1", "--format=%s", full]).trim();
+  const reverse = gitOrThrow(root, [
+    "diff",
+    full,
+    `${full}^`,
+    "--",
+    sourcePath,
+  ]);
+  if (reverse === "") return { kind: "unchanged", short, sourcePath };
+  const id = `${short}-${basename(sourcePath).replace(/\.[^.]+$/, "")}`;
+  const fault = parseFault(
+    {
+      id,
+      patch: `${patchFolder}/${id}.patch`,
+      testFile,
+      title,
+      source: `${short} ${subject}`,
+    },
+    "planted-fault:add",
+    root,
   );
-  return killed === chosen.length ? 0 : 1;
+  const faults = readRecords(root);
+  if (faults.some((each) => each.id === id))
+    return { kind: "duplicate", id, patch: fault.patch, sourcePath };
+  mkdirSync(join(root, patchFolder), { recursive: true });
+  writeFileSync(join(root, fault.patch), reverse);
+  faults.push(fault);
+  writeFileSync(
+    join(root, recordsPath),
+    `${JSON.stringify(faults, null, 2)}\n`,
+  );
+  return { kind: "added", fault };
 }
 
 export function add(root: string, argv: readonly string[]): number {
@@ -491,109 +559,21 @@ export function add(root: string, argv: readonly string[]): number {
     );
     return 2;
   }
-  const full = gitOrThrow(root, [
-    "rev-parse",
-    "--verify",
-    `${sha}^{commit}`,
-  ]).trim();
-  const short = gitOrThrow(root, ["rev-parse", "--short", full]).trim();
-  const subject = gitOrThrow(root, ["log", "-1", "--format=%s", full]).trim();
-  const reverse = gitOrThrow(root, [
-    "diff",
-    full,
-    `${full}^`,
-    "--",
-    sourcePath,
-  ]);
-  if (reverse === "") {
+  const outcome = addPlantedFault(root, sha, sourcePath, testFile, title);
+  if (outcome.kind === "unchanged") {
     process.stderr.write(
-      `${short} does not change ${sourcePath}. Repair: pass a path that git diff --name-only ${short}^ ${short} lists.\n`,
+      `${outcome.short} does not change ${outcome.sourcePath}. Repair: pass a path that git diff --name-only ${outcome.short}^ ${outcome.short} lists.\n`,
     );
     return 2;
   }
-  const id = `${short}-${basename(sourcePath).replace(/\.[^.]+$/, "")}`;
-  const fault = parseFault(
-    {
-      id,
-      patch: `${patchFolder}/${id}.patch`,
-      testFile,
-      title,
-      source: `${short} ${subject}`,
-    },
-    "planted-fault:add",
-    root,
-  );
-  const faults = readRecords(root);
-  if (faults.some((each) => each.id === id)) {
+  if (outcome.kind === "duplicate") {
     process.stderr.write(
-      `${recordsPath} already lists ${id}. Repair: plant it again by hand, run git diff -- ${quoted(sourcePath)} > ${quoted(fault.patch)}, then undo the planted edit; or add the new record by hand under another id.\n`,
+      `${recordsPath} already lists ${outcome.id}. Repair: plant it again by hand, run git diff -- ${quoted(outcome.sourcePath)} > ${quoted(outcome.patch)}, then undo the planted edit; or add the new record by hand under another id.\n`,
     );
     return 2;
   }
-  mkdirSync(join(root, patchFolder), { recursive: true });
-  writeFileSync(join(root, fault.patch), reverse);
-  faults.push(fault);
-  writeFileSync(
-    join(root, recordsPath),
-    `${JSON.stringify(faults, null, 2)}\n`,
-  );
-  print(`Added ${id}. Replay it: bun run fault-replay ${id}`);
-  return 0;
-}
-
-function replayChangedSince(
-  root: string,
-  [, base, ...extra]: readonly string[],
-): Promise<number> | number {
-  if (base === undefined || extra.length > 0) {
-    process.stderr.write(
-      "Usage: bun run fault-replay --changed-since <base>\n",
-    );
-    return 2;
-  }
-  if (readRecords(root).length === 0) return replayAll(root, [], process.env);
-  const ids = faultsTouchedSince(root, base);
-  if (ids.length > 0) return replayAll(root, ids, process.env);
-  const short = gitOrThrow(root, ["rev-parse", "--short", base]).trim();
-  print(
-    `No planted fault patches a file changed since ${short}, so there is nothing to replay.`,
+  process.stdout.write(
+    `Added ${outcome.fault.id}. Replay it: bun run fault-replay ${outcome.fault.id}\n`,
   );
   return 0;
-}
-
-async function main(
-  root: string,
-  [command, ...rest]: readonly string[],
-): Promise<number> {
-  if (command === "replay" && rest[0] === "--changed-since")
-    return replayChangedSince(root, rest);
-  if (command === "replay") return replayAll(root, rest, process.env);
-  if (command === "add") return add(root, rest);
-  process.stderr.write(
-    "Usage: bun run fault-replay [id ...] | bun run fault-replay --changed-since <base> | bun run planted-fault:add <fix sha> <source path> <test file> <title>\n",
-  );
-  return 2;
-}
-
-if (import.meta.main) {
-  for (const signal of signals)
-    process.on(signal, () => {
-      active.stoppedBy ??= signal;
-      process.exitCode = 128 + constants.signals[active.stoppedBy];
-      active.stop?.();
-    });
-
-  let code: number;
-  try {
-    code = await main(join(import.meta.dir, ".."), process.argv.slice(2));
-  } catch (error) {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`,
-    );
-    code = 2;
-  }
-  process.exitCode =
-    active.stoppedBy === undefined
-      ? code
-      : 128 + constants.signals[active.stoppedBy];
 }

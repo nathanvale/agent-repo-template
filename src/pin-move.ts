@@ -1,15 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  qualifiedBy,
+  trialRecordOf,
   type TrialPassed,
   withStopSignals,
-} from "../scripts/kernel-trial.ts";
+} from "./kernel-trial.ts";
 export { withStopSignals };
-import {
-  type PinMoveReport,
-  pinMoveReport,
-} from "../scripts/pin-move-report.ts";
+import { type PinMoveReport, pinMoveReport } from "./pin-move-report.ts";
 import {
   generatedPin,
   type KernelPin,
@@ -284,7 +281,7 @@ export function movePin(
   template: string,
   branchCommit: string,
 ): PinMove {
-  const qualified = qualifiedBy(trial);
+  const qualified = trialRecordOf(trial);
   const pin = readKernelPin(template);
   const repository = verifyPin(qualified.kernel, pin, branchCommit);
   openCommit({ repository, commit: pin.commit });

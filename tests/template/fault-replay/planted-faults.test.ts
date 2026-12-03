@@ -7,7 +7,6 @@ import {
   addFault,
   expectNoLeftovers,
   guarded,
-  lineOf,
   refusalTest,
   tests,
   timeout,
@@ -40,11 +39,11 @@ describe("bun run fault-replay", () => {
       );
       const run = await faultReplay(root);
       expect(verdicts(run.lines)).toEqual([`KILLED ${id}`]);
-      expect(lineOf(run.lines, "KILLED")).toMatch(
-        new RegExp(`^KILLED ${id} in [\\d.]+ s\\. Failed: L\\.refuses NaN$`),
+      expect(run.stdout).toMatch(
+        new RegExp(`KILLED ${id} in [\\d.]+ s\\. Failed: L\\.refuses NaN`),
       );
-      expect(lineOf(run.lines, "1 of 1 planted faults KILLED in ")).toMatch(
-        /s per fault, with Bun /,
+      expect(run.stdout).toMatch(
+        /1 of 1 planted faults KILLED in [\d.]+ s, [\d.]+ s per fault, with Bun /,
       );
       expect(run.exit).toBe(0);
       expectNoLeftovers(root, run.temporary);
@@ -60,10 +59,10 @@ describe("bun run fault-replay", () => {
       });
       const run = await faultReplay(root);
       expect(verdicts(run.lines)).toEqual([`KILLED ${id}`, "SURVIVED weak"]);
-      expect(run.lines).toContain(
+      expect(run.stderr).toContain(
         "Repair: change tests/limit.test.ts so that test fails with the patch applied. Done when bun run fault-replay weak passes.",
       );
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expectNoLeftovers(root, run.temporary);
     },
     timeout,
@@ -81,15 +80,15 @@ describe("bun run fault-replay", () => {
       });
       const run = await faultReplay(root, [id]);
       expect(verdicts(run.lines)).toEqual([`STALE ${id}`]);
-      expect(lineOf(run.lines, "STALE")).toMatch(
+      expect(run.stderr).toMatch(
         new RegExp(
-          `^STALE ${id} in [\\d.]+ s\\. tests/planted-faults/patches/${id}\\.patch no longer applies at this head\\.$`,
+          `STALE ${id} in [\\d.]+ s\\. tests/planted-faults/patches/${id}\\.patch no longer applies at this head\\.`,
         ),
       );
-      expect(run.lines).toContain(
+      expect(run.stderr).toContain(
         `Repair: plant the fault again by hand, run git diff -- <each file you edited> > 'tests/planted-faults/patches/${id}.patch', then undo the planted edit. Done when bun run fault-replay ${id} passes.`,
       );
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expectNoLeftovers(root, run.temporary);
     },
     timeout,
@@ -101,13 +100,13 @@ describe("bun run fault-replay", () => {
       const { root } = await repositoryWithFault({ red: "^L\\.red " });
       const run = await faultReplay(root, ["red"]);
       expect(verdicts(run.lines)).toEqual(["BROKEN red"]);
-      expect(lineOf(run.lines, "BROKEN")).toMatch(
-        /^BROKEN red in [\d.]+ s\. bun test \.\/tests\/limit\.test\.ts -t '\^L\\\.red ' fails without the patch, so the planted fault shows nothing\.$/,
+      expect(run.stderr).toMatch(
+        /BROKEN red in [\d.]+ s\. bun test \.\/tests\/limit\.test\.ts -t '\^L\\\.red ' fails without the patch, so the planted fault shows nothing\./,
       );
-      expect(run.lines).toContain(
+      expect(run.stderr).toContain(
         "Repair: make that test pass without the patch, and fail by its own check with it, not by a timeout or a test file that does not load. Done when bun run fault-replay red passes.",
       );
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expectNoLeftovers(root, run.temporary);
     },
     timeout,
@@ -118,11 +117,11 @@ describe("bun run fault-replay", () => {
     async () => {
       const { root } = await repositoryWithFault({});
       const run = await faultReplay(root, ["missing"]);
-      expect(run.stderr).toBe(
-        "No fault record missing in tests/planted-faults/fault-records.json. Repair: pass an id that file lists.\n",
+      expect(run.stderr).toContain(
+        "No fault record missing in tests/planted-faults/fault-records.json. Repair: pass an id that file lists.",
       );
       expect(verdicts(run.lines)).toEqual([]);
-      expect(run.exit).toBe(2);
+      expect(run.exit).toBe(3);
     },
     timeout,
   );
@@ -133,11 +132,11 @@ describe("bun run fault-replay", () => {
       const { root } = await repositoryWithFault({});
       write(root, "tests/planted-faults/fault-records.json", "[]\n");
       const run = await faultReplay(root, []);
-      expect(run.lines).toContain(
+      expect(run.stderr).toContain(
         "tests/planted-faults/fault-records.json has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.",
       );
       expect(verdicts(run.lines)).toEqual([]);
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
     },
     timeout,
   );
@@ -149,7 +148,7 @@ describe("bun run fault-replay", () => {
       const base = gitOutput(root, "rev-parse", "HEAD").trim();
       commit(root, "notes", { "README.md": "notes\n" });
       const untouched = await faultReplay(root, ["--changed-since", base]);
-      expect(untouched.lines).toContain(
+      expect(untouched.stdout).toContain(
         `No planted fault patches a file changed since ${base.slice(0, 7)}, so there is nothing to replay.`,
       );
       expect(verdicts(untouched.lines)).toEqual([]);
@@ -162,7 +161,7 @@ describe("bun run fault-replay", () => {
       });
       const touched = await faultReplay(root, ["--changed-since", base]);
       expect(verdicts(touched.lines)).toEqual([`STALE ${id}`]);
-      expect(touched.exit).toBe(1);
+      expect(touched.exit).toBe(3);
       expectNoLeftovers(root, touched.temporary);
     },
     timeout,
@@ -177,10 +176,10 @@ describe("bun run fault-replay", () => {
         "tests/planted-faults/fault-records.json": "[]\n",
       });
       const run = await faultReplay(root, ["--changed-since", base]);
-      expect(run.lines).toContain(
+      expect(run.stderr).toContain(
         "tests/planted-faults/fault-records.json has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.",
       );
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
     },
     timeout,
   );
@@ -213,9 +212,8 @@ describe("bun run fault-replay", () => {
         env: hook,
       });
 
-      expect(run.stderr).toBe("");
       expect(verdicts(run.lines)).toEqual([`STALE ${id}`]);
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(gitOutput(caller, "rev-parse", "HEAD").trim()).toBe(callerHead);
       expect(gitOutput(caller, "status", "--porcelain")).toBe("");
       expectNoLeftovers(root, run.temporary);
@@ -232,9 +230,7 @@ describe("bun run fault-replay", () => {
         ["--changed-since", "HEAD", "HEAD"],
       ]) {
         const run = await faultReplay(root, args);
-        expect(run.stderr).toBe(
-          "Usage: bun run fault-replay --changed-since <base>\n",
-        );
+        expect(run.stderr).toContain("USAGE_INVALID_INVOCATION");
         expect(verdicts(run.lines)).toEqual([]);
         expect(run.exit).toBe(2);
       }
@@ -251,10 +247,10 @@ describe("bun run fault-replay", () => {
         "utf8",
       );
       const added = await addFault(root, fix, "package.json");
-      expect(added.stderr).toBe(
-        `${fix} does not change package.json. Repair: pass a path that git diff --name-only ${fix}^ ${fix} lists.\n`,
+      expect(added.stderr).toContain(
+        `${fix} does not change package.json. Repair: pass a path that git diff --name-only ${fix}^ ${fix} lists.`,
       );
-      expect(added.exit).toBe(2);
+      expect(added.exit).toBe(3);
       expect(
         readFileSync(
           join(root, "tests/planted-faults/fault-records.json"),
@@ -303,8 +299,13 @@ describe("bun run fault-replay", () => {
           testFile,
           title,
         );
-        expect(added.stderr).toBe(`${refusal}\n`);
-        expect(added.exit).toBe(2);
+        if (title === "") {
+          expect(added.exit).toBe(2);
+          expect(added.stderr).toContain("USAGE_INVALID_INVOCATION");
+        } else {
+          expect(added.stderr).toContain(refusal);
+          expect(added.exit).toBe(3);
+        }
         expect(
           readFileSync(
             join(root, "tests/planted-faults/fault-records.json"),
@@ -325,11 +326,11 @@ describe("bun run fault-replay", () => {
       const run = await faultReplay(root, [], {
         env: { FAULT_REPLAY_STEP_SECONDS: "0" },
       });
-      expect(run.stderr).toBe(
-        "FAULT_REPLAY_STEP_SECONDS is '0'. Repair: set it to a positive number of seconds, or unset it for 300 s.\n",
+      expect(run.stderr).toContain(
+        "FAULT_REPLAY_STEP_SECONDS is '0'. Repair: set it to a positive number of seconds, or unset it for 300 s.",
       );
       expect(verdicts(run.lines)).toEqual([]);
-      expect(run.exit).toBe(2);
+      expect(run.exit).toBe(3);
       expectNoLeftovers(root, run.temporary);
     },
     timeout,

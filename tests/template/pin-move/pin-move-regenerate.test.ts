@@ -431,7 +431,7 @@ describe("pin-move --repository with a regenerate step", () => {
     const sources = [
       "src/pin-move.ts",
       "src/pin-move-branch.ts",
-      "scripts/pin-move-report.ts",
+      "src/pin-move-report.ts",
       "src/pin-move-repository.ts",
     ].map((file) => ({
       file,

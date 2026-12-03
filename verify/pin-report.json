@@ -1,0 +1,40 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "pin-report",
+  "steps": [
+    {
+      "name": "missing-kernel-repository",
+      "argv": [
+        "pin",
+        "report",
+        "no-such-from",
+        "no-such-to",
+        "--kernel",
+        "{scratch}/no-such-kernel",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.pin.report",
+          "causeCode": "DOMAIN_PIN_REPORT_FAILED",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "missing-target-commit",
+      "argv": ["pin", "report", "HEAD", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

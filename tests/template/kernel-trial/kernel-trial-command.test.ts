@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { main } from "../../../scripts/kernel-trial-command.ts";
-import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   git,
@@ -9,7 +7,6 @@ import {
   gitOutput,
   inherited,
 } from "../../support/git-fixture.ts";
-import { withEnvironment } from "../../support/recipe-fixture.ts";
 import {
   absentCommit,
   commitOn,
@@ -23,22 +20,14 @@ import {
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
-import { streamWrites } from "../../support/stream-writes.ts";
 import { templateCopy } from "../../support/template-copy.ts";
 
 const folder = ownedFolders();
-const written = streamWrites();
 const { trialEnv } = kernelTrials();
-const usage =
-  "Usage: bun run kernel-trial <full kernel commit> [--kernel <path to the kernel repository>]\n";
 
-function kernelTrialCommand(
-  copy: string,
-  args: readonly string[],
-  bound?: number,
-) {
+function runKernelTrial(copy: string, args: readonly string[], bound?: number) {
   return spawnBounded(
-    [process.execPath, join(copy, "scripts/kernel-trial-command.ts"), ...args],
+    [process.execPath, join(copy, "src/cli.ts"), "kernel-trial", ...args],
     {
       cwd: copy,
       env: { ...inherited(), ...gitEnv, ...trialEnv() },
@@ -50,37 +39,47 @@ function kernelTrialCommand(
 
 describe("the kernel trial command", () => {
   test(
-    "in process, exits 2 with its usage on arguments it cannot read, and 1 with the kernel reader's code on a commit the kernel repository does not hold",
-    async () => {
-      const stderr = written(process.stderr);
-      const kernel = siblingKernel();
-      const exits = await withEnvironment(gitEnv, async () => [
-        await main([], ROOT),
-        await main([absentCommit, "--kernel", kernel], ROOT),
-      ]);
-      expect(exits).toEqual([2, 1]);
-      expect(stderr()).toStartWith(
-        `${usage}kernel_commit_missing: Commit ${absentCommit} `,
-      );
-    },
-    processWatchdog(1),
-  );
-
-  test(
-    "with no commit prints its usage and exits 2",
+    "with no commit exits 2 with a usage refusal",
     async () => {
       const copy = templateCopy(folder("kernel-trial-command-"));
-      expect(await kernelTrialCommand(copy, [])).toEqual({
-        exit: 2,
-        stdout: "",
-        stderr: usage,
+      const run = await runKernelTrial(copy, ["--json"]);
+      expect(run.exit).toBe(2);
+      expect(run.stderr).toBe("");
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        result: {
+          causeCode: "USAGE_INVALID_INVOCATION",
+          failureClass: "usage",
+        },
       });
     },
     processWatchdog(1),
   );
 
   test(
-    "fails a commit the kernel pin's remote does not serve at its install, and exits 1 with the trial's code",
+    "refuses a commit the kernel repository does not hold with exit 3 and a Repair",
+    async () => {
+      const copy = templateCopy(folder("kernel-trial-command-"));
+      const run = await runKernelTrial(copy, [
+        absentCommit,
+        "--kernel",
+        siblingKernel(),
+        "--json",
+      ]);
+      expect(run.exit).toBe(3);
+      expect(run.stderr).toBe("");
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        result: {
+          commandIdentity: "bun-typescript-template.kernel-trial",
+          causeCode: "DOMAIN_PIN_KERNEL_COMMIT_MISSING",
+          outcome: "refused",
+        },
+      });
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "fails a commit the kernel pin's remote does not serve at its install, and exits 3 with DOMAIN_PIN_TRIAL_FAILED",
     async () => {
       const repository = kernelClone(
         folder("kernel-trial-command-kernel-"),
@@ -90,18 +89,16 @@ describe("the kernel trial command", () => {
       moveBranch(repository, "main", unpushed);
       expect(git(repository, "cat-file", "-t", unpushed)).toBe("commit");
       const copy = templateCopy(folder("kernel-trial-command-"));
-      const run = await kernelTrialCommand(
+      const run = await runKernelTrial(
         copy,
         [unpushed, "--kernel", repository],
         trialTimeout(1) - 10_000,
       );
       expect({ exit: run.exit, stdout: run.stdout }).toEqual({
-        exit: 1,
+        exit: 3,
         stdout: "",
       });
-      expect(run.stderr).toStartWith(
-        "trial_failed: The kernel trial's install in ",
-      );
+      expect(run.stderr).toContain("The kernel trial's install in ");
       expect(run.stderr).toContain(
         `error: GET https://codeload.github.com/nathanvale/agent-cli-kernel/legacy.tar.gz/${unpushed} - 404`,
       );
@@ -113,16 +110,14 @@ describe("the kernel trial command", () => {
     "passes a kernel commit installed from the kernel pin's remote, and changes nothing in the template",
     async () => {
       const copy = templateCopy(folder("kernel-trial-command-"));
-      const run = await kernelTrialCommand(
+      const run = await runKernelTrial(
         copy,
         [trialBase, "--kernel", siblingKernel()],
         trialTimeout(1) - 10_000,
       );
-      expect(run).toEqual({
-        exit: 0,
-        stdout: `Kernel trial passed: ${trialBase}.\n`,
-        stderr: "",
-      });
+      expect(run.exit).toBe(0);
+      expect(run.stderr).toBe("");
+      expect(run.stdout).toContain(`Kernel trial passed: ${trialBase}.`);
       expect(
         gitOutput(copy, "status", "--porcelain", "--untracked-files=all"),
       ).toBe("");

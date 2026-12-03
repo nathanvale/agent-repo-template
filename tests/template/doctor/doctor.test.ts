@@ -152,7 +152,8 @@ function run(root: string, script: string, args: string[] = [], cwd = root) {
 
 const doctor = "src/cli.ts";
 const doctorArgs = ["doctor"];
-const testArea = "scripts/test-area.ts";
+const testArea = "src/cli.ts";
+const testAreaArgs = ["test", "area"];
 
 describe("doctor", () => {
   function bunRepair(pin: string) {
@@ -467,27 +468,33 @@ describe("test:area", () => {
       'import { test } from "bun:test";\ntest("second root case", () => {});\n',
   };
 
-  test("an unknown area exits 2 listing the areas found on disk from any working directory", () => {
+  test("an unknown area exits 3 listing the areas found on disk from any working directory", () => {
     const root = withToolchain("6.0.2", probe);
-    const result = run(root, testArea, ["nope"], join(root, "scripts"));
+    const result = run(
+      root,
+      testArea,
+      [...testAreaArgs, "nope"],
+      join(root, "scripts"),
+    );
 
-    expect(result.exitCode).toBe(2);
-    expect(result.stderr).toBe(
-      'Usage: bun run test:area <area> [bun test options]. Unknown area "nope". Valid areas: kernel, probe, template.\n',
+    expect(result.exitCode).toBe(3);
+    expect(result.stderr).toContain(
+      'Unknown area "nope". Valid areas: kernel, probe, template. Repair:',
     );
   });
 
   test("an area runs only its own folder and passes options to bun test", () => {
     const result = run(withToolchain("6.0.2", probe), testArea, [
+      ...testAreaArgs,
       "probe",
       "-t",
       "chosen",
     ]);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stderr).toContain(" 1 pass\n");
-    expect(result.stderr).toContain(" 1 filtered out\n");
-    expect(result.stderr).toContain("Ran 1 test across 1 file.");
+    expect(result.stdout).toContain(" 1 pass");
+    expect(result.stdout).toContain(" 1 filtered out");
+    expect(result.stdout).toContain("Ran 1 test across 1 file.");
   });
 
   test("a declared area that holds no test file fails, naming it, and runs nothing", () => {
@@ -498,11 +505,11 @@ describe("test:area", () => {
         { name: "lost", folder: "tests/lost", holds: "folder" },
       ]),
     });
-    const result = run(root, testArea, ["template"]);
+    const result = run(root, testArea, [...testAreaArgs, "template"]);
 
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas.\n",
+    expect(result.exitCode).toBe(3);
+    expect(result.stderr).toContain(
+      "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas.",
     );
   });
 
@@ -517,11 +524,11 @@ describe("test:area", () => {
         'import { test } from "bun:test";\ntest("more case", () => {});\n',
     });
 
-    const result = run(root, testArea, ["kernel"]);
+    const result = run(root, testArea, [...testAreaArgs, "kernel"]);
 
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder.\n",
+    expect(result.exitCode).toBe(3);
+    expect(result.stderr).toContain(
+      "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder.",
     );
   });
 
@@ -532,11 +539,11 @@ describe("test:area", () => {
         'import { test } from "bun:test";\ntest("subfolder case", () => {});\n',
     });
 
-    const result = run(root, testArea, ["kernel"]);
+    const result = run(root, testArea, [...testAreaArgs, "kernel"]);
 
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder.\n",
+    expect(result.exitCode).toBe(3);
+    expect(result.stderr).toContain(
+      "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder.",
     );
   });
 
@@ -555,17 +562,20 @@ describe("test:area", () => {
       "tests/nested/deep/deep.test.ts":
         'import { test } from "bun:test";\ntest("deep case", () => {});\n',
     });
-    const result = run(root, testArea, ["deep"]);
+    const result = run(root, testArea, [...testAreaArgs, "deep"]);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stderr).toContain("Ran 1 test across 1 file.");
+    expect(result.stdout).toContain("Ran 1 test across 1 file.");
   });
 
   test("the template area runs only the test files directly under tests", () => {
-    const result = run(withToolchain("6.0.2", probe), testArea, ["template"]);
+    const result = run(withToolchain("6.0.2", probe), testArea, [
+      ...testAreaArgs,
+      "template",
+    ]);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stderr).toContain(" 2 pass\n");
-    expect(result.stderr).toContain("Ran 2 tests across 2 files.");
+    expect(result.stdout).toContain(" 2 pass");
+    expect(result.stdout).toContain("Ran 2 tests across 2 files.");
   });
 });

@@ -265,6 +265,7 @@ const fallowRuns = new Map<string, readonly string[]>([
     [
       "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
       "bun run check:static && bun run tasks build test",
+      "bun src/cli.ts cli-inventory check",
       "bun src/cli.ts commits check",
       "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
     ],

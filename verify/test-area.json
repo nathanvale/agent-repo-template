@@ -1,0 +1,39 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "test-area",
+  "steps": [
+    {
+      "name": "unknown-area",
+      "argv": [
+        "test",
+        "area",
+        "no-such-area",
+        "--root",
+        "{repository}",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.test.area",
+          "causeCode": "DOMAIN_TEST_AREA_UNKNOWN",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "missing-area-argument",
+      "argv": ["test", "area", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

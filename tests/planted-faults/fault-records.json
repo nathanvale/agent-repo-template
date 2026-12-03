@@ -1617,14 +1617,14 @@
     "id": "736b288-kernel-trial-command-exit",
     "patch": "tests/planted-faults/patches/736b288-kernel-trial-command-exit.patch",
     "testFile": "tests/template/kernel-trial/kernel-trial-command.test.ts",
-    "title": "in process, exits 2 with its usage on arguments it cannot read, and 1 with the kernel reader's code on a commit the kernel repository does not hold$",
+    "title": "refuses a commit the kernel repository does not hold",
     "source": "736b288 feat(kernel-trial): run the kernel trial on any kernel commit as a command"
   },
   {
     "id": "736b288-kernel-trial-command-usage",
     "patch": "tests/planted-faults/patches/736b288-kernel-trial-command-usage.patch",
     "testFile": "tests/template/kernel-trial/kernel-trial-command.test.ts",
-    "title": "with no commit prints its usage and exits 2$",
+    "title": "with no commit exits 2 with a usage refusal",
     "source": "736b288 feat(kernel-trial): run the kernel trial on any kernel commit as a command"
   },
   {
@@ -4924,5 +4924,54 @@
     "testFile": "tests/template/bootstrap/recipe.test.ts",
     "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
     "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "front-door-bootstrap-refused",
+    "patch": "tests/planted-faults/patches/front-door-bootstrap-refused.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add bootstrap front-door command"
+  },
+  {
+    "id": "front-door-cli-inventory-refused",
+    "patch": "tests/planted-faults/patches/front-door-cli-inventory-refused.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add cli-inventory check front-door command"
+  },
+  {
+    "id": "front-door-cli-inventory-unreadable",
+    "patch": "tests/planted-faults/patches/front-door-cli-inventory-unreadable.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add cli-inventory check front-door command"
+  },
+  {
+    "id": "front-door-fault-replay-unknown",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-unknown.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add fault-replay run front-door command"
+  },
+  {
+    "id": "front-door-pin-report-failed",
+    "patch": "tests/planted-faults/patches/front-door-pin-report-failed.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add pin report front-door command"
+  },
+  {
+    "id": "front-door-planted-fault-add-invalid",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-invalid.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add planted-fault add front-door command"
+  },
+  {
+    "id": "front-door-test-area-unknown",
+    "patch": "tests/planted-faults/patches/front-door-test-area-unknown.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add test area front-door command"
   }
 ]

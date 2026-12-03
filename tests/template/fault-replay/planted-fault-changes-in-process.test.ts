@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   type Fault,
   faultsTouchedSince,
-} from "../../../scripts/planted-faults.ts";
+} from "../../../src/planted-faults/replay.ts";
 import {
   createPlantedFaultFixture,
   guarded,

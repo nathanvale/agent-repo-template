@@ -1,0 +1,39 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "bootstrap",
+  "steps": [
+    {
+      "name": "invalid-source-packet-refused",
+      "argv": [
+        "bootstrap",
+        "--destination",
+        "{scratch}/new-repo",
+        "--source-packet",
+        "relative/not-allowed",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.bootstrap",
+          "causeCode": "DOMAIN_BOOTSTRAP_REFUSED",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "missing-required-option",
+      "argv": ["bootstrap", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

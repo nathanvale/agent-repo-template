@@ -9,7 +9,6 @@ import {
   expectOneTestProcessGone,
   guarded,
   ledgered,
-  lineOf,
   tests,
   timeout,
   verdicts,
@@ -75,10 +74,10 @@ describe("bun run fault-replay", () => {
       const { root } = await repositoryWithFault({ dies: "^L\\.dies " });
       const run = await faultReplay(root, ["dies"]);
       expect(run.stderr).toContain(
-        " was killed by SIGKILL while replaying dies, so it has no verdict.\n",
+        " was killed by SIGKILL while replaying dies, so it has no verdict.",
       );
       expect(verdicts(run.lines)).toEqual([]);
-      expect(run.exit).toBe(2);
+      expect(run.exit).toBe(3);
       expectNoLeftovers(root, run.temporary);
     },
     processWatchdog(2),
@@ -128,15 +127,15 @@ describe("bun run fault-replay", () => {
           boundMilliseconds: hangBound,
         });
         expect(verdicts(run.lines)).toEqual([`TIMEOUT ${id}`]);
-        expect(lineOf(run.lines, "TIMEOUT")).toMatch(
+        expect(run.stderr).toMatch(
           new RegExp(
-            `^TIMEOUT ${id} in [\\d.]+ s\\. \\S+ test \\./tests/limit\\.test\\.ts -t \\^L\\\\\\.${id}  did not finish within ${stepSeconds} s, so the planted fault has no verdict\\.$`,
+            `TIMEOUT ${id} in [\\d.]+ s\\. \\S+ test \\./tests/limit\\.test\\.ts -t \\^L\\\\\\.${id}  did not finish within ${stepSeconds} s, so the planted fault has no verdict\\.`,
           ),
         );
-        expect(run.lines).toContain(
+        expect(run.stderr).toContain(
           `Repair: run that step by hand to see where it hangs, or raise FAULT_REPLAY_STEP_SECONDS. Done when bun run fault-replay ${id} passes.`,
         );
-        expect(run.exit).toBe(1);
+        expect(run.exit).toBe(3);
         expect(hang.lines().filter((line) => line === "trapped")).toEqual([
           ...trapped,
         ]);
@@ -335,7 +334,7 @@ exec '${realGit}' "$@"
       });
 
       expect(verdicts(run.lines)).toEqual([`STALE ${id}`]);
-      expect(run.exit).toBe(1);
+      expect(run.exit).toBe(3);
       expect(performance.now() - began).toBeLessThan(
         stepSeconds * 1000 + 4_000,
       );

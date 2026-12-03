@@ -8,8 +8,8 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { kernelPinFile, readKernelPin } from "../../../src/kernel-pin.ts";
-import type { TrialPassed } from "../../../scripts/kernel-trial.ts";
-import { TrialRefusal } from "../../../scripts/kernel-trial.ts";
+import type { TrialPassed } from "../../../src/kernel-trial.ts";
+import { TrialRefusal } from "../../../src/kernel-trial.ts";
 import { movePin, PinRefusal } from "../../../src/pin-move.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";

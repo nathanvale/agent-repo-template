@@ -1,0 +1,40 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "fault-replay-run",
+  "steps": [
+    {
+      "name": "unknown-fault-id",
+      "argv": [
+        "fault-replay",
+        "run",
+        "no-such-fault-id",
+        "--root",
+        "{repository}",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.fault-replay.run",
+          "causeCode": "DOMAIN_FAULT_REPLAY_UNKNOWN_ID",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "empty-records-in-scratch",
+      "argv": ["fault-replay", "run", "--root", "{scratch}", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.fault-replay.run",
+          "causeCode": "DOMAIN_FAULT_REPLAY_EMPTY",
+          "outcome": "refused"
+        }
+      }
+    }
+  ]
+}

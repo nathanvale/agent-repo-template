@@ -554,7 +554,7 @@ export async function bootstrapWithKernel(
   });
 }
 
-function bootstrapOnKernel(
+export function bootstrapOnKernel(
   options: BootstrapOptions,
 ): Promise<BootstrapResult> {
   const packageName = readEnvPackageName(process.env);
@@ -571,7 +571,7 @@ function bootstrapOnKernel(
   });
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const json = argv.includes("--json");
   try {
     const options = parseArgs(argv);

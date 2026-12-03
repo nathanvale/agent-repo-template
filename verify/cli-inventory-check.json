@@ -1,0 +1,34 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "cli-inventory-check",
+  "steps": [
+    {
+      "name": "empty-folder-refused",
+      "argv": ["cli-inventory", "check", "{scratch}", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.cli-inventory.check",
+          "causeCode": "DOMAIN_CLI_INVENTORY_REFUSED",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "data": { "entries": [], "status": "refused" }
+        }
+      }
+    },
+    {
+      "name": "missing-folder-unreadable",
+      "argv": ["cli-inventory", "check", "{scratch}/no-such-folder", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.cli-inventory.check",
+          "causeCode": "DOMAIN_CLI_INVENTORY_UNREADABLE",
+          "outcome": "refused"
+        }
+      }
+    }
+  ]
+}

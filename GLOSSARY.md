@@ -1,10 +1,9 @@
 # Agent repo template glossary
 
-This file is the source of truth for the words this repository owns: the
-template and the recipe table that Bootstrap follows, the Toolkit, the kernel
-split, and the gates that keep its own code honest. `GLOSSARY-MAP.md` names the
-glossaries that own every other word, the kernel's among them. The shared tool
-words are this repository's, and the kernel holds a copy.
+This file owns the template's words: Bootstrap's recipe table, the Toolkit, the
+kernel split, and the gates that keep its code honest. `GLOSSARY-MAP.md` names
+the glossaries for every other word, including the kernel's. Shared tool words
+belong here, and the kernel holds a copy.
 
 ## Language
 
@@ -266,6 +265,10 @@ A test run that stops after its first few failures, for an agent's inner loop.
 Full runs in the Check command and the Hosted check never stop early.
 _Avoid_: fast test, smoke test (for a quick loop)
 
+**Language server**:
+The compiler's editor protocol mode, which answers pull diagnostics for an
+unsaved buffer. The template proves and names the route; a harness starts it.
+
 ### Template gates
 
 **File size gate**:
@@ -274,11 +277,10 @@ hit admits it. It is a kind of Gate.
 _Avoid_: token check (for the file size gate)
 
 **Glossary contract**:
-The rules that keep a repository's glossaries consistent. Every glossary is
-linked from `GLOSSARY-MAP.md` with the folder it governs; every link resolves;
-each heading has one owner, though another glossary may keep a pointer, a scope
-sentence with a link to the owner; and Avoid lines come from the nearest
-glossary and the root one. It is a kind of Gate, and part of the Names check.
+The rules keeping glossaries consistent. `GLOSSARY-MAP.md` links every glossary
+with its folder; every link resolves; each heading has one owner (another
+glossary may keep a linked pointer); and Avoid lines come from the nearest and
+root glossaries. It is a kind of Gate, and part of the Names check.
 _Avoid_: glossary rules (for the glossary contract)
 
 ### The kernel split
@@ -290,9 +292,9 @@ the kernel through its pin. See also Kernel migration.
 _Avoid_: extraction, migration (when the kernel split is meant)
 
 **Sibling repository**:
-A repository checked out beside another on the same machine and reached by a
-local path or a local package link. A generated repository's linked Tool
-packages come from a Sibling repository at its Toolkit pin.
+A repository beside another on the same machine, reached by a local path or
+package link. A generated repository's linked Tool packages come from a Sibling
+repository at its Toolkit pin.
 _Avoid_: sister repository, sister checkout (for a sibling repository); submodule, dependency (unless one is meant)
 
 **Kernel migration**:

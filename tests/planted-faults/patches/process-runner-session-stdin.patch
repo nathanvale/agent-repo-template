@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -208,7 +208,7 @@ function collectStream(stream: ReadableStream<Uint8Array>) {
+ 
+ function ignoreStdinFailure(operation: () => unknown): void {
+   try {
+-    void Promise.resolve(operation()).catch(() => {});
++    void Promise.resolve(operation());
+   } catch {
+     return;
+   }

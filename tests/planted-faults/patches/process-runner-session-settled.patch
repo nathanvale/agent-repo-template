@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -279,7 +279,7 @@ export function startChildSession(
+     release = resolve;
+   });
+   const stop = () => {
+-    if (state.stopped || state.settled) return;
++    if (state.stopped) return;
+     state.stopped = true;
+     release();
+     if (graceMilliseconds <= 0) {

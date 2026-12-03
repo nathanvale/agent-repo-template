@@ -99,6 +99,7 @@ test("setup still prints Ready. when only warnings remain, and names each warnin
   expect(ran.stdout).toStartWith("Ready.");
   for (const check of [
     "agent-env",
+    "language-server",
     "skill-turborepo",
     "skill-domain-modeling",
     "skill-taxonomy-design",

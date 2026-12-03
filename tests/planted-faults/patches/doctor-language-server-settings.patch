@@ -1,0 +1,13 @@
+diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
+--- a/src/doctor-agent.ts
++++ b/src/doctor-agent.ts
+@@ -335,6 +335,9 @@ function installedPluginPaths(home: string): string[] {
+ }
+ 
+ function configuredLanguageServer(home: string): string | undefined {
++  const settings = join(home, ".claude", "settings.json");
++  if (hasTypeScriptServerIn(own(readJson(settings), "lspServers")))
++    return settings;
+   for (const installPath of installedPluginPaths(home)) {
+     const manifest = join(installPath, ".lsp.json");
+     if (hasTypeScriptServerIn(readJson(manifest))) return manifest;

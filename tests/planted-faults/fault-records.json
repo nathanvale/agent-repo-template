@@ -4959,5 +4959,19 @@
     "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
     "title": "a repository Bootstrap generates holds a Hosted check workflow pinned to the template's actions and Bun version",
     "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+  },
+  {
+    "id": "copilot-setup-template-timeout",
+    "patch": "tests/planted-faults/patches/copilot-setup-template-timeout.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+    "source": "feat(hosted-check): add copilot-setup-steps timeouts and move nightly opt-in doc"
+  },
+  {
+    "id": "copilot-setup-generated-timeout",
+    "patch": "tests/planted-faults/patches/copilot-setup-generated-timeout.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+    "source": "feat(hosted-check): add copilot-setup-steps timeouts and move nightly opt-in doc"
   }
 ]

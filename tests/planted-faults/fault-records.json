@@ -2674,7 +2674,7 @@
     "id": "ebc1803-recorded-lists-lifetime",
     "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-lifetime.patch",
     "testFile": "tests/template/names-check/recorded-lists.test.ts",
-    "title": "^scripts/file-size-recorded-hits.json refuses a planted addition or rise",
+    "title": "^recorded-hits/file-size.json refuses a planted addition or rise",
     "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
   },
   {
@@ -2688,7 +2688,7 @@
     "id": "8d8f920-recorded-lists-health-keys",
     "patch": "tests/planted-faults/patches/8d8f920-recorded-lists-health-keys.patch",
     "testFile": "tests/template/names-check/recorded-lists.test.ts",
-    "title": "^fallow-health-recorded-hits.json refuses a planted addition or rise",
+    "title": "^recorded-hits/fallow-health.json refuses a planted addition or rise",
     "source": "8d8f920 fix(recorded-lists): read each recorded list strictly and refuse other Fallow config forms"
   },
   {
@@ -3080,7 +3080,7 @@
     "id": "2618ac3-template-upgrade-recorded-hits-growth",
     "patch": "tests/planted-faults/patches/2618ac3-template-upgrade-recorded-hits-growth.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
-    "title": "^refuses with recorded_hits_would_grow when the recording step adds keys to fallow-health-recorded-hits\\.json, commits nothing, and leaves the file byte-identical to the base$",
+    "title": "^refuses with recorded_hits_would_grow when the recording step adds keys to recorded-hits/fallow-health\\.json, commits nothing, and leaves the file byte-identical to the base$",
     "source": "2618ac3 fix(template-upgrade): refuse recorded-hits growth during upgrade"
   },
   {
@@ -3185,7 +3185,7 @@
     "id": "a49800c-template-upgrade-recorded-hits-health-keys",
     "patch": "tests/planted-faults/patches/a49800c-template-upgrade-recorded-hits-health-keys.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-health.test.ts",
-    "title": "^drops advisory target_keys additions in fallow-health-recorded-hits\\.json, keeps the file byte-identical to the base, and applies when bun run check passes without them$",
+    "title": "^drops advisory target_keys additions in recorded-hits/fallow-health\\.json, keeps the file byte-identical to the base, and applies when bun run check passes without them$",
     "source": "a49800c fix(template-upgrade): drop advisory target_keys additions in recorded hits"
   },
   {

@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type BootstrapResult,
@@ -6,6 +7,8 @@ import {
   type KernelBootstrap,
 } from "../../src/bootstrap.ts";
 import { KernelRefusal } from "../../src/kernel-reader.ts";
+import { copiesOf, type Recipe } from "../../src/recipe.ts";
+import { listFiles } from "./bootstrap-cli-fixture.ts";
 import { ownedFolders } from "./fixture-files.ts";
 import { gitEnv } from "./git-fixture.ts";
 import {
@@ -93,4 +96,34 @@ export function generatedJson(destination: string, path: string) {
     readFileSync(join(destination, path), "utf8"),
   );
   return parsed;
+}
+
+export async function copiedPairs(
+  root: string,
+  recipe: Recipe,
+): Promise<{ from: string; to: string }[]> {
+  const pairs: { from: string; to: string }[] = [];
+  for (const copy of copiesOf(recipe)) {
+    const source = join(root, copy.from);
+    for (const entry of await readdir(source, { withFileTypes: true })) {
+      if (copy.only !== undefined && !copy.only.includes(entry.name)) continue;
+      const paths = entry.isDirectory()
+        ? await listFiles(source, entry.name)
+        : [entry.name];
+      pairs.push(
+        ...paths.map((path) => ({
+          from: join(source, path),
+          to: join(copy.into, path),
+        })),
+      );
+    }
+  }
+  return pairs;
+}
+
+export async function copiedFiles(
+  root: string,
+  recipe: Recipe,
+): Promise<string[]> {
+  return (await copiedPairs(root, recipe)).map(({ to }) => to);
 }

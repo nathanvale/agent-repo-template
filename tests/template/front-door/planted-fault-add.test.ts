@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
@@ -8,56 +7,124 @@ import { cliCauses } from "../../../src/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
 import { plantedFaultAddCommand } from "../../../src/planted-faults/add-command.ts";
 import { pendingIdentity } from "../../../src/state-home.ts";
-import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { commit, initRepository } from "../../support/git-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
-import { toolEnv } from "../../support/tool-env.ts";
+import { runFrontDoor, writeCorruptStateStore } from "./front-door-fixture.ts";
 
-const cli = join(ROOT, "src", "cli.ts");
+test("planted-fault add reads fault-records.json inside the transaction so concurrent adds keep both records", async () => {
+  const scratch = testFolder("front-door-planted-fault-concurrent-");
+  try {
+    const repo = join(scratch, "repo");
+    const stateHome = join(scratch, "state");
+    initRepository(repo);
+    commit(repo, "base", {
+      "package.json": JSON.stringify({ name: "fixture", private: true }),
+      "src/alpha.ts": "export const alpha = 0;\n",
+      "src/beta.ts": "export const beta = 0;\n",
+    });
+    const fixAlpha = commit(repo, "fix: guard alpha", {
+      "src/alpha.ts": "export const alpha = 1;\n",
+      "tests/alpha.test.ts":
+        'import { expect, test } from "bun:test";\ntest("alpha", () => expect(1).toBe(1));\n',
+    });
+    const fixBeta = commit(repo, "fix: guard beta", {
+      "src/beta.ts": "export const beta = 1;\n",
+      "tests/beta.test.ts":
+        'import { expect, test } from "bun:test";\ntest("beta", () => expect(1).toBe(1));\n',
+    });
 
-function runCli(
-  args: readonly string[],
-  extraEnv?: Readonly<Record<string, string>>,
-) {
-  const ran = Bun.spawnSync([process.execPath, cli, ...args], {
-    ...(extraEnv === undefined ? {} : { env: toolEnv(extraEnv) }),
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: 60_000,
-  });
-  return {
-    exitCode: ran.exitCode,
-    stdout: ran.stdout.toString(),
-    stderr: ran.stderr.toString(),
-  };
-}
+    const realState = stateAddon({ root: stateHome, report: pendingIdentity });
+    const buildContract = (state: ReturnType<typeof stateAddon>) =>
+      contractFor({
+        cli: "bun-typescript-template",
+        causes: cliCauses,
+        installedAddons: ["state"],
+        state: state.descriptor,
+        commands: [
+          plantedFaultAddCommand(state, stateHome),
+          pendingCommand(state, stateHome),
+        ],
+      });
 
-function writeCorruptStateStore(stateHome: string): void {
-  mkdirSync(join(stateHome, "coordination"), {
-    recursive: true,
-    mode: 0o700,
-  });
-  mkdirSync(join(stateHome, "staging"), { recursive: true, mode: 0o700 });
-  mkdirSync(join(stateHome, "operations", "unexpected-entry"), {
-    recursive: true,
-    mode: 0o700,
-  });
-  chmodSync(stateHome, 0o700);
-  chmodSync(join(stateHome, "operations"), 0o700);
-  const formatBody = JSON.stringify({
-    journal: "contract3.state",
-    format: 1,
-    kind: "format",
-  });
-  const formatDigest = createHash("sha256")
-    .update("format\n")
-    .update(formatBody)
-    .digest("hex");
-  writeFileSync(
-    join(stateHome, "format"),
-    `C3S1 format ${String(Buffer.byteLength(formatBody)).padStart(10, "0")} ${formatDigest}\n${formatBody}\n`,
-  );
-}
+    const runWith = (
+      state: ReturnType<typeof stateAddon>,
+      argv: readonly string[],
+    ) =>
+      runInProcess(buildContract(state), {
+        emergencyRecord: state.emergencyRecord,
+      })(argv);
+
+    let interleaved = false;
+    const wrappedState: ReturnType<typeof stateAddon> = {
+      ...realState,
+      transaction: async (capability, declaration, work) => {
+        if (!interleaved) {
+          interleaved = true;
+          const first = await runWith(realState, [
+            "planted-fault",
+            "add",
+            fixAlpha,
+            "src/alpha.ts",
+            "tests/alpha.test.ts",
+            "alpha",
+            "--root",
+            repo,
+            "--json",
+          ]);
+          expect(first.kind).toBe("envelope");
+          if (first.kind === "envelope") expect(first.exitCode).toBe(0);
+        }
+        return realState.transaction(capability, declaration, work);
+      },
+    };
+
+    const second = await runWith(wrappedState, [
+      "planted-fault",
+      "add",
+      fixBeta,
+      "src/beta.ts",
+      "tests/beta.test.ts",
+      "beta",
+      "--root",
+      repo,
+      "--json",
+    ]);
+    expect(second.kind).toBe("envelope");
+    if (second.kind === "envelope") expect(second.exitCode).toBe(0);
+
+    const saved = JSON.parse(
+      readFileSync(
+        join(repo, "tests", "planted-faults", "fault-records.json"),
+        "utf8",
+      ),
+    ) as { readonly id: string }[];
+    expect(saved.map(({ id }) => id)).toEqual([
+      `${fixAlpha}-alpha`,
+      `${fixBeta}-beta`,
+    ]);
+
+    const duplicate = await runWith(realState, [
+      "planted-fault",
+      "add",
+      fixBeta,
+      "src/beta.ts",
+      "tests/beta.test.ts",
+      "beta",
+      "--root",
+      repo,
+      "--json",
+    ]);
+    expect(duplicate.kind).toBe("envelope");
+    if (duplicate.kind === "envelope") {
+      expect(duplicate.exitCode).toBe(3);
+      expect(duplicate.envelope.result.causeCode).toBe(
+        "DOMAIN_PLANTED_FAULT_DUPLICATE",
+      );
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
 
 test("planted-fault add preserves a corrupt state store reason, detail and matching Repair", async () => {
   const scratch = testFolder("front-door-planted-fault-corrupt-state-");
@@ -75,7 +142,7 @@ test("planted-fault add preserves a corrupt state store reason, detail and match
         'import { expect, test } from "bun:test";\ntest("alpha", () => expect(1).toBe(1));\n',
     });
     writeCorruptStateStore(stateHome);
-    const refused = runCli(
+    const refused = runFrontDoor(
       [
         "planted-fault",
         "add",

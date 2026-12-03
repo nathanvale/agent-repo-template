@@ -1,0 +1,244 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { commit, initRepository } from "../../support/git-fixture.ts";
+import { testFolder } from "../../support/test-folder.ts";
+import { runFrontDoor, writeCorruptStateStore } from "./front-door-fixture.ts";
+
+test("fault-replay run accepts four or more ids via repeatable --id and refuses combining --id with --changed-since", () => {
+  const scratch = testFolder("front-door-fault-replay-ids-");
+  try {
+    mkdirSync(join(scratch, "tests", "planted-faults"), { recursive: true });
+    writeFileSync(
+      join(scratch, "tests", "planted-faults", "fault-records.json"),
+      JSON.stringify([
+        {
+          id: "known-fault",
+          patch: "tests/planted-faults/patches/known.patch",
+          testFile: "tests/known.test.ts",
+          title: "known",
+          source: "fixture",
+        },
+      ]),
+    );
+    writeFileSync(join(scratch, "tests", "known.test.ts"), "");
+    const fourIds = runFrontDoor([
+      "fault-replay",
+      "run",
+      "--id",
+      "missing-one",
+      "--id",
+      "missing-two",
+      "--id",
+      "missing-three",
+      "--id",
+      "missing-four",
+      "--root",
+      scratch,
+      "--json",
+    ]);
+    expect(fourIds.exitCode).toBe(3);
+    expect(
+      Reflect.get(Object(JSON.parse(fourIds.stdout)), "result"),
+    ).toMatchObject({
+      causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID",
+      outcome: "refused",
+    });
+    expect(
+      String(Reflect.get(Object(JSON.parse(fourIds.stdout)), "message")),
+    ).toContain("missing-four");
+    const conflict = runFrontDoor([
+      "fault-replay",
+      "run",
+      "--id",
+      "missing-one",
+      "--changed-since",
+      "HEAD",
+      "--json",
+    ]);
+    expect(conflict.exitCode).toBe(2);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("test area accepts repeatable --bun-test-option values", () => {
+  const ran = runFrontDoor([
+    "test",
+    "area",
+    "no-such-area",
+    "--bun-test-option=--only-failures",
+    "--bun-test-option=--rerun-each=1",
+    "--root",
+    ROOT,
+    "--json",
+  ]);
+  expect(ran.exitCode).toBe(3);
+  expect(Reflect.get(Object(JSON.parse(ran.stdout)), "result")).toMatchObject({
+    causeCode: "DOMAIN_TEST_AREA_UNKNOWN",
+    outcome: "refused",
+  });
+});
+
+test("test area empty and shared refusals name the bun run test:area rerun command", () => {
+  const scratch = testFolder("front-door-test-area-repair-");
+  try {
+    mkdirSync(join(scratch, "tests", "empty-area"), { recursive: true });
+    writeFileSync(
+      join(scratch, "repository.json"),
+      JSON.stringify({
+        web: "https://github.com/owner/fixture",
+        checkCommitsSince: "0123456789abcdef0123456789abcdef01234567",
+        testAreas: [
+          { name: "empty", folder: "tests/empty-area", holds: "folder" },
+        ],
+      }),
+    );
+    const emptyRun = runFrontDoor([
+      "test",
+      "area",
+      "empty",
+      "--root",
+      scratch,
+      "--json",
+    ]);
+    expect(emptyRun.exitCode).toBe(3);
+    const emptyBody: unknown = JSON.parse(emptyRun.stdout);
+    expect(Reflect.get(Object(emptyBody), "result")).toMatchObject({
+      causeCode: "DOMAIN_TEST_AREA_EMPTY",
+    });
+    expect(String(Reflect.get(Object(emptyBody), "message"))).toContain(
+      "bun run test:area",
+    );
+
+    mkdirSync(join(scratch, "tests", "first"), { recursive: true });
+    mkdirSync(join(scratch, "tests", "second"), { recursive: true });
+    writeFileSync(join(scratch, "tests", "first", "a.test.ts"), "");
+    writeFileSync(join(scratch, "tests", "second", "b.test.ts"), "");
+    writeFileSync(
+      join(scratch, "repository.json"),
+      JSON.stringify({
+        web: "https://github.com/owner/fixture",
+        checkCommitsSince: "0123456789abcdef0123456789abcdef01234567",
+        testAreas: [
+          { name: "same", folder: "tests/first", holds: "folder" },
+          { name: "same", folder: "tests/second", holds: "folder" },
+        ],
+      }),
+    );
+    const sharedRun = runFrontDoor([
+      "test",
+      "area",
+      "same",
+      "--root",
+      scratch,
+      "--json",
+    ]);
+    expect(sharedRun.exitCode).toBe(3);
+    const sharedBody: unknown = JSON.parse(sharedRun.stdout);
+    expect(Reflect.get(Object(sharedBody), "result")).toMatchObject({
+      causeCode: "DOMAIN_TEST_AREA_SHARED",
+    });
+    expect(String(Reflect.get(Object(sharedBody), "message"))).toContain(
+      "bun run test:area",
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("bootstrap preserves a corrupt state store reason, detail and matching Repair", () => {
+  const scratch = testFolder("front-door-bootstrap-corrupt-state-");
+  try {
+    const stateHome = join(scratch, "state");
+    writeCorruptStateStore(stateHome);
+    const destination = join(scratch, "dest");
+    const packet = join(scratch, "packet");
+    mkdirSync(packet, { recursive: true });
+    const refused = runFrontDoor(
+      [
+        "bootstrap",
+        "--destination",
+        destination,
+        "--source-packet",
+        packet,
+        "--json",
+      ],
+      { TEMPLATE_STATE_HOME: stateHome },
+    );
+    expect(refused.exitCode).toBe(3);
+    const body: unknown = JSON.parse(refused.stdout);
+    expect(Reflect.get(Object(body), "result")).toMatchObject({
+      causeCode: "DOMAIN_BOOTSTRAP_UNAVAILABLE",
+      outcome: "refused",
+      transactionState: "unchanged",
+    });
+    const message = String(Reflect.get(Object(body), "message"));
+    expect(message).toContain("store-corrupt");
+    expect(message).toContain("Repair:");
+    expect(message).toContain("corrupt");
+    expect(message).not.toContain("writable folder");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("fault-replay preserves earlier fault reports and Repair lines when a later fault throws", () => {
+  const scratch = testFolder("front-door-fault-replay-aborted-");
+  try {
+    const repo = join(scratch, "repo");
+    initRepository(repo);
+    commit(repo, "base", {
+      "package.json": JSON.stringify({ name: "fixture", private: true }),
+      "src/limit.ts": "export const value = 1;\n",
+      "tests/limit.test.ts":
+        'import { expect, test } from "bun:test";\ntest("weak", () => expect(1).toBe(1));\n',
+      "tests/planted-faults/patches/survived.patch": [
+        "diff --git a/src/limit.ts b/src/limit.ts",
+        "--- a/src/limit.ts",
+        "+++ b/src/limit.ts",
+        "@@ -1 +1 @@",
+        "-export const value = 1;",
+        "+export const value = 2;",
+        "",
+      ].join("\n"),
+      "tests/planted-faults/fault-records.json": JSON.stringify([
+        {
+          id: "survived-first",
+          patch: "tests/planted-faults/patches/survived.patch",
+          testFile: "tests/limit.test.ts",
+          title: "weak",
+          source: "fixture",
+        },
+        {
+          id: "missing-second",
+          patch: "tests/planted-faults/patches/does-not-exist.patch",
+          testFile: "tests/limit.test.ts",
+          title: "weak",
+          source: "fixture",
+        },
+      ]),
+    });
+    const ran = runFrontDoor([
+      "fault-replay",
+      "run",
+      "survived-first",
+      "missing-second",
+      "--root",
+      repo,
+      "--json",
+    ]);
+    expect(ran.exitCode).toBe(3);
+    const body: unknown = JSON.parse(ran.stdout);
+    expect(Reflect.get(Object(body), "result")).toMatchObject({
+      causeCode: "DOMAIN_FAULT_REPLAY_INVALID",
+    });
+    const message = String(Reflect.get(Object(body), "message"));
+    expect(message).toContain("SURVIVED survived-first");
+    expect(message).toContain("Repair: change tests/limit.test.ts");
+    expect(message).toContain("does-not-exist.patch");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

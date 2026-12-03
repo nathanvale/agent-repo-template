@@ -5118,7 +5118,7 @@
     "id": "f259-non-upgrade-ignore-refused",
     "patch": "tests/planted-faults/patches/f259-non-upgrade-ignore-refused.patch",
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
-    "title": "^a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests$",
+    "title": "a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests$",
     "source": "ticket 259: outside a Template upgrade adding an ignorePatterns entry is still refused by weakened-tests"
   }
 ]

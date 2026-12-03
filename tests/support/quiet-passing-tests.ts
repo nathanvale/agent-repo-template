@@ -69,7 +69,7 @@ function replay(calls: readonly HeldConsoleCall[]): void {
   for (const call of calls) realConsole[call.method](call.text);
 }
 
-function isThenable(value: unknown): value is PromiseLike<unknown> {
+function isThenable(value: unknown): boolean {
   return (
     (typeof value === "object" || typeof value === "function") &&
     value !== null &&
@@ -77,10 +77,20 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
   );
 }
 
-function endsWithFunction(body: AnyFunction, args: unknown[]): boolean {
+function applyFunction(
+  target: unknown,
+  receiver: unknown,
+  args: readonly unknown[],
+): unknown {
+  if (typeof target !== "function") return undefined;
+  const result: unknown = Reflect.apply(target, receiver, args);
+  return result;
+}
+
+function endsWithFunction(bodyLength: number, args: unknown[]): boolean {
   return (
-    body.length > 0 &&
-    body.length === args.length &&
+    bodyLength > 0 &&
+    bodyLength === args.length &&
     typeof args.at(-1) === "function"
   );
 }
@@ -107,14 +117,15 @@ function replayTestsThatNeverFinished(): void {
 }
 
 function heldTestBody(
-  body: AnyFunction,
+  body: unknown,
   kind: TestBodyKind,
   name: string,
 ): AnyFunction {
+  const bodyLength = typeof body === "function" ? body.length : 0;
   function heldBody(this: unknown, ...args: unknown[]): unknown {
-    const lastArgumentIsFunction = endsWithFunction(body, args);
+    const lastArgumentIsFunction = endsWithFunction(bodyLength, args);
     if (kind === "each" && lastArgumentIsFunction)
-      return body.apply(this, args);
+      return applyFunction(body, this, args);
     const held: HeldTest = { name, calls: [], finished: false };
     passedBodyAwaitingAfterEach = undefined;
     let runsAlone = false;
@@ -131,17 +142,17 @@ function heldTestBody(
         passedBodyAwaitingAfterEach = undefined;
     });
     if (lastArgumentIsFunction) {
-      const done = args.at(-1) as AnyFunction;
+      const done = args.at(-1);
       args[args.length - 1] = (error?: unknown) => {
         finish(error === undefined || error === null);
-        return done(error);
+        return applyFunction(done, undefined, [error]);
       };
-      return heldTests.run(held, () => body.apply(this, args));
+      return heldTests.run(held, () => applyFunction(body, this, args));
     }
     let returned = false;
     let result: unknown;
     try {
-      result = heldTests.run(held, () => body.apply(this, args));
+      result = heldTests.run(held, () => applyFunction(body, this, args));
       returned = true;
     } finally {
       if (!returned) finish(false);
@@ -161,7 +172,7 @@ function heldTestBody(
       },
     );
   }
-  Object.defineProperty(heldBody, "length", { value: body.length });
+  Object.defineProperty(heldBody, "length", { value: bodyLength });
   return heldBody;
 }
 
@@ -173,13 +184,12 @@ function replayPassedBodyAfterHookFailure(): void {
 
 function heldCallbackHook(hook: AnyFunction): AnyFunction {
   return function heldCallback(this: unknown, done: unknown): unknown {
-    const finishHook = done as AnyFunction;
     let returned = false;
     try {
       const result = hook.call(this, (error?: unknown) => {
         if (error !== undefined && error !== null)
           replayPassedBodyAfterHookFailure();
-        return finishHook(error);
+        return applyFunction(done, undefined, [error]);
       });
       returned = true;
       return result;
@@ -225,13 +235,11 @@ function heldTestApi<Api extends object>(api: Api, kind: TestBodyKind): Api {
   const held = new Proxy(api, {
     apply(target, thisArgument, args: unknown[]) {
       const name = typeof args[0] === "string" ? args[0] : "unnamed test";
-      const result: unknown = Reflect.apply(
-        target as AnyFunction,
+      const result = applyFunction(
+        target,
         unwrappedReceiver(thisArgument),
         args.map((arg) =>
-          typeof arg === "function"
-            ? heldTestBody(arg as AnyFunction, kind, name)
-            : arg,
+          typeof arg === "function" ? heldTestBody(arg, kind, name) : arg,
         ),
       );
       return typeof result === "function" ? heldTestApi(result, kind) : result;

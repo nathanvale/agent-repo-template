@@ -18,6 +18,7 @@ import {
   refusal,
 } from "../../support/check-commits-in-process-fixture.ts";
 import { git, worktreeLines } from "../../support/git-fixture.ts";
+import { whileGitHangs } from "../../support/hung-git.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const { folder, repositoryAt, inTemporaryFolder, worktreeAt } =
@@ -271,7 +272,7 @@ describe("check", () => {
           await refusal(
             check(run, { sha, short: "0000000", subject: "no such commit" }),
           ),
-        ).toBe(`fatal: invalid reference: ${sha}`);
+        ).toBe(`fatal: bad object ${sha}`);
         expect(readdirSync(temporary)).toEqual([]);
       });
 
@@ -369,6 +370,75 @@ describe("check", () => {
       const checked = await check(run, green);
 
       expect(checked).toEqual({ ...green, result: { status: "green" } });
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "a fenced code block containing backticks or closed by a longer fence with trailing whitespace passes, while a dash after the closing fence or an unclosed fence fails",
+    async () => {
+      const { commit, run } = repositoryAt();
+      const quotedFence = commit(
+        "feat: fenced block with quoted backticks",
+        { "a.txt": "a" },
+        ["```txt", "const marker = '```';", "\u2014", "```"].join("\n"),
+      );
+      const longerFence = commit(
+        "feat: fenced block with longer closing fence",
+        { "b.txt": "b" },
+        ["```txt", "\u2014", "````  "].join("\n"),
+      );
+      const afterFence = commit(
+        "feat: dash after fenced block",
+        { "c.txt": "c" },
+        ["```txt", "const marker = '```';", "```", "Prose \u2014 dash"].join(
+          "\n",
+        ),
+      );
+      const unclosedFence = commit(
+        "feat: fenced block with trailing text on fence line",
+        { "d.txt": "d" },
+        ["```txt", "\u2014", "``` not a close"].join("\n"),
+      );
+
+      expect(await check(run, quotedFence)).toEqual({
+        ...quotedFence,
+        result: { status: "green" },
+      });
+      expect(await check(run, longerFence)).toEqual({
+        ...longerFence,
+        result: { status: "green" },
+      });
+      expect(await check(run, afterFence)).toMatchObject({
+        ...afterFence,
+        result: { status: "red", failed: "commit-message" },
+      });
+      expect(await check(run, unclosedFence)).toMatchObject({
+        ...unclosedFence,
+        result: { status: "red", failed: "commit-message" },
+      });
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a stalled git show stops at its bound, names the limit, and leaves no worktree behind",
+    async () => {
+      const { root, commit, run } = repositoryAt();
+      const target = commit("a commit whose git show hangs", { "a.txt": "a" });
+      const bin = folder("check-commits-hung-git-");
+
+      await inTemporaryFolder(async (temporary) => {
+        const message = await whileGitHangs(bin, () =>
+          refusal(check({ ...run, gitLimitMilliseconds: 150 }, target)),
+        );
+        expect(message).toBe(
+          `git show did not finish within 150 ms while reading ${target.short}, so it has no verdict.`,
+        );
+        expect(readdirSync(temporary)).toEqual([]);
+      });
+
+      expect(worktreeLines(root)).toHaveLength(1);
     },
     processWatchdog(1),
   );

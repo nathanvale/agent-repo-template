@@ -11,6 +11,7 @@ import { startChild, gitEnvironment } from "../../scripts/process-runner.ts";
 import { doctor, formatDoctorReport } from "../doctor.ts";
 
 const stopGraceMilliseconds = 200;
+const gitLimitMilliseconds = 30_000;
 
 async function runStep(argv: readonly string[], dir: string, active: Active) {
   const child = startChild(argv, {
@@ -48,6 +49,7 @@ export type Run = {
   readonly active: Active;
   readonly write?: (text: string) => void;
   readonly writeLog?: (text: string) => void;
+  readonly gitLimitMilliseconds?: number;
 };
 
 export class UnresolvedRevision extends Error {}
@@ -57,17 +59,21 @@ function shellQuoted(value: string): string {
 }
 
 function isStopSignal(
-  signal: NodeJS.Signals | number | undefined,
+  signal: NodeJS.Signals | number | null | undefined,
 ): signal is StopSignal {
   return signals.some((each) => each === signal);
 }
 
-function git({ root, active }: Run, args: readonly string[]) {
+function git(
+  { root, active, gitLimitMilliseconds: limit }: Run,
+  args: readonly string[],
+) {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
     env: gitEnvironment(process.env),
     stdout: "pipe",
     stderr: "pipe",
+    timeout: limit ?? gitLimitMilliseconds,
   });
   if (isStopSignal(result.signalCode)) active.stoppedBy ??= result.signalCode;
   return {
@@ -75,6 +81,34 @@ function git({ root, active }: Run, args: readonly string[]) {
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
   };
+}
+
+async function runGit(run: Run, args: readonly string[]) {
+  const limit = run.gitLimitMilliseconds ?? gitLimitMilliseconds;
+  const child = startChild(["git", ...args], {
+    cwd: run.root,
+    env: gitEnvironment(process.env),
+    limitMilliseconds: limit,
+    graceMilliseconds: stopGraceMilliseconds,
+  });
+  run.active.stop = child.stop;
+  try {
+    const { stdout, stderr, exitCode, signalCode, timedOut } =
+      await child.finished;
+    if (!timedOut && isStopSignal(signalCode))
+      run.active.stoppedBy ??= signalCode;
+    return {
+      ok: !timedOut && signalCode === null && exitCode === 0,
+      stdout,
+      stderr,
+      exitCode,
+      signalCode,
+      timedOut,
+      limit,
+    };
+  } finally {
+    delete run.active.stop;
+  }
 }
 
 function shown(step: Step): string {
@@ -90,9 +124,12 @@ function print(run: Run, line: string): void {
   emit(run, `${line}\n`);
 }
 
-function adminFolderOf(run: Run, dir: string): string | undefined {
+async function adminFolderOf(
+  run: Run,
+  dir: string,
+): Promise<string | undefined> {
   if (!existsSync(join(dir, ".git"))) return undefined;
-  const found = git(run, [
+  const found = await runGit(run, [
     "-C",
     dir,
     "rev-parse",
@@ -135,6 +172,8 @@ function haltIfStopped({ active }: Run, commit: Commit): void {
 
 const dashPattern = /[\u2013\u2014]/;
 const dashRepair = "replace the dash with a full stop, comma, colon or `to`";
+const openingFencePattern = /^ {0,3}(`{3,})[^`]*$/;
+const closingFencePattern = /^ {0,3}(`{3,})[ \t]*$/;
 
 function findClosingFence(text: string, from: number, fence: string): number {
   let search = from;
@@ -148,7 +187,12 @@ function findClosingFence(text: string, from: number, fence: string): number {
   return -1;
 }
 
-function stripBacktickSpans(text: string): string {
+function isClosingFence(line: string, openerLength: number): boolean {
+  const match = closingFencePattern.exec(line);
+  return match !== null && (match[1]?.length ?? 0) >= openerLength;
+}
+
+function stripInlineBackticks(text: string): string {
   let stripped = "";
   let index = 0;
   while (index < text.length) {
@@ -171,44 +215,108 @@ function stripBacktickSpans(text: string): string {
   return stripped;
 }
 
+function findClosingFenceLine(
+  lines: readonly string[],
+  from: number,
+  openerLength: number,
+): number {
+  for (let scan = from; scan < lines.length; scan += 1)
+    if (isClosingFence(lines[scan] ?? "", openerLength)) return scan;
+  return -1;
+}
+
+function flushInlineChunk(chunks: string[], current: string[]): void {
+  if (current.length === 0) return;
+  chunks.push(stripInlineBackticks(current.join("\n")));
+  current.length = 0;
+}
+
+function stripFencedAndInlineBackticks(body: string): string {
+  const lines = body.split(/\r?\n/);
+  const chunks: string[] = [];
+  const current: string[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index] ?? "";
+    const opened = openingFencePattern.exec(line);
+    if (opened === null) {
+      current.push(line);
+      index += 1;
+      continue;
+    }
+    flushInlineChunk(chunks, current);
+    const closeIndex = findClosingFenceLine(
+      lines,
+      index + 1,
+      opened[1]?.length ?? 0,
+    );
+    if (closeIndex === -1) {
+      chunks.push(line);
+      index += 1;
+    } else {
+      index = closeIndex + 1;
+    }
+  }
+  flushInlineChunk(chunks, current);
+  return chunks.join("\n");
+}
+
 function commitMessageDashFailure(
   subject: string,
   body: string,
 ): string | undefined {
   const places: string[] = [];
-  if (dashPattern.test(stripBacktickSpans(subject))) places.push("subject");
-  if (dashPattern.test(stripBacktickSpans(body))) places.push("body");
+  if (dashPattern.test(stripInlineBackticks(subject))) places.push("subject");
+  if (dashPattern.test(stripFencedAndInlineBackticks(body)))
+    places.push("body");
   if (places.length === 0) return undefined;
   return `Commit message contains an em dash or en dash outside backticks in its ${places.join(" and ")}.`;
 }
 
-function commitMessage(
+async function commitMessage(
   run: Run,
-  sha: string,
-):
-  | { readonly ok: true; readonly subject: string; readonly body: string }
-  | { readonly ok: false } {
-  const shown = git(run, ["show", "--no-patch", "--format=%s%x00%b", sha]);
-  if (!shown.ok) return { ok: false };
+  commit: Commit,
+): Promise<{ readonly subject: string; readonly body: string }> {
+  const shown = await runGit(run, [
+    "show",
+    "--no-patch",
+    "--encoding=UTF-8",
+    "--format=%s%x00%b",
+    commit.sha,
+  ]);
+  haltIfStopped(run, commit);
+  if (shown.timedOut)
+    throw new Error(
+      `git show did not finish within ${shown.limit} ms while reading ${commit.short}, so it has no verdict.`,
+    );
+  if (shown.signalCode !== null)
+    throw new Error(
+      `git show was killed by ${shown.signalCode} while reading ${commit.short}, so it has no verdict.`,
+    );
+  if (!shown.ok) {
+    const detail = shown.stderr.trim();
+    throw new Error(
+      detail === ""
+        ? `git show exited ${shown.exitCode} while reading ${commit.short}, so it has no verdict.`
+        : detail,
+    );
+  }
   const [subject = "", body = ""] = shown.stdout.split("\0");
-  return { ok: true, subject, body };
+  return { subject, body };
 }
 
 export async function check(run: Run, commit: Commit): Promise<Checked> {
-  const message = commitMessage(run, commit.sha);
-  haltIfStopped(run, commit);
-  if (message.ok) {
-    const failure = commitMessageDashFailure(message.subject, message.body);
-    if (failure !== undefined)
-      return {
-        ...commit,
-        result: { status: "red", failed: "commit-message", output: failure },
-      };
-  }
+  const message = await commitMessage(run, commit);
+  const failure = commitMessageDashFailure(message.subject, message.body);
+  if (failure !== undefined)
+    return {
+      ...commit,
+      result: { status: "red", failed: "commit-message", output: failure },
+    };
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "check-commits-")));
   let admin: string | undefined;
   try {
-    const added = git(run, [
+    const added = await runGit(run, [
       "worktree",
       "add",
       "--detach",
@@ -216,8 +324,16 @@ export async function check(run: Run, commit: Commit): Promise<Checked> {
       dir,
       commit.sha,
     ]);
-    admin = adminFolderOf(run, dir);
+    admin = await adminFolderOf(run, dir);
     haltIfStopped(run, commit);
+    if (added.timedOut)
+      throw new Error(
+        `git worktree add did not finish within ${added.limit} ms while checking ${commit.short}, so it has no verdict.`,
+      );
+    if (added.signalCode !== null)
+      throw new Error(
+        `git worktree add was killed by ${added.signalCode} while checking ${commit.short}, so it has no verdict.`,
+      );
     if (!added.ok) throw new Error(added.stderr.trim());
     for (const step of steps) {
       const { exitCode, signalCode, output } = await runStep(
@@ -265,28 +381,34 @@ function report(run: Run, { sha, short, subject, result }: Checked): void {
   else run.writeLog(log);
 }
 
-function failedRange(
+async function failedRange(
   run: Run,
   revisions: { readonly base: string; readonly head: string },
   stderr: string,
-): Error {
+): Promise<Error> {
   for (const [name, revision] of Object.entries(revisions))
-    if (!git(run, ["rev-list", "--max-count=1", revision]).ok)
+    if (!(await runGit(run, ["rev-list", "--max-count=1", revision])).ok)
       return new UnresolvedRevision(
         `The ${name} revision ${revision} does not resolve to a commit in this repository (${stderr}).`,
       );
   return new Error(stderr);
 }
 
-function commitsToCheck(run: Run, base: string, head: string): Commit[] {
+async function commitsToCheck(
+  run: Run,
+  base: string,
+  head: string,
+): Promise<Commit[]> {
   const { fixedPoint } = run;
-  const present = git(run, ["cat-file", "-e", `${fixedPoint}^{commit}`]).ok;
+  const present = (
+    await runGit(run, ["cat-file", "-e", `${fixedPoint}^{commit}`])
+  ).ok;
   if (!present)
     print(
       run,
       `since ${fixedPoint} is not in this clone, so every commit in ${base}..${head} is checked.`,
     );
-  const listed = git(run, [
+  const listed = await runGit(run, [
     "rev-list",
     "--reverse",
     "--no-commit-header",
@@ -296,7 +418,12 @@ function commitsToCheck(run: Run, base: string, head: string): Commit[] {
     "--not",
     base,
   ]);
-  if (!listed.ok) throw failedRange(run, { base, head }, listed.stderr.trim());
+  if (listed.timedOut)
+    throw new Error(
+      `git rev-list did not finish within ${listed.limit} ms while listing ${base}..${head}.`,
+    );
+  if (!listed.ok)
+    throw await failedRange(run, { base, head }, listed.stderr.trim());
   return listed.stdout
     .split("\n")
     .filter((line) => line !== "")
@@ -306,7 +433,13 @@ function commitsToCheck(run: Run, base: string, head: string): Commit[] {
     });
 }
 
-export type Verdict = "green" | "red" | "not-ready" | "none" | "usage";
+export type Verdict =
+  | "green"
+  | "red"
+  | "message-red"
+  | "not-ready"
+  | "none"
+  | "usage";
 
 export async function checkRange(
   argv: readonly string[],
@@ -323,7 +456,7 @@ export async function checkRange(
     print(run, "Refused: repair the doctor's FAIL lines, then rerun.");
     return { code: 1, verdict: "not-ready" };
   }
-  const commits = commitsToCheck(run, base, head);
+  const commits = await commitsToCheck(run, base, head);
   if (commits.length === 0) {
     print(
       run,
@@ -333,17 +466,21 @@ export async function checkRange(
   }
   const started = performance.now();
   let red = 0;
+  let stepRed = 0;
   for (const commit of commits) {
     const checked = await check(run, commit);
     haltIfStopped(run, commit);
     report(run, checked);
-    if (checked.result.status === "red") red += 1;
+    if (checked.result.status === "red") {
+      red += 1;
+      if (checked.result.failed !== "commit-message") stepRed += 1;
+    }
   }
   const seconds = (performance.now() - started) / 1000;
   const pace = ` in ${seconds.toFixed(1)} s, ${(seconds / commits.length).toFixed(1)} s per commit`;
   if (red > 0) {
     print(run, `${red} of ${commits.length} commits are red${pace}.`);
-    return { code: 1, verdict: "red" };
+    return { code: 1, verdict: stepRed === 0 ? "message-red" : "red" };
   }
   print(run, `Checked ${commits.length} commits: all green${pace}.`);
   return { code: 0, verdict: "green" };

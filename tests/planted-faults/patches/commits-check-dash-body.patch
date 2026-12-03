@@ -1,11 +1,12 @@
 diff --git a/src/commits/check.ts b/src/commits/check.ts
 --- a/src/commits/check.ts
 +++ b/src/commits/check.ts
-@@ -177,7 +177,6 @@ function commitMessageDashFailure(
+@@ -261,8 +261,6 @@ function commitMessageDashFailure(
  ): string | undefined {
    const places: string[] = [];
-   if (dashPattern.test(stripBacktickSpans(subject))) places.push("subject");
--  if (dashPattern.test(stripBacktickSpans(body))) places.push("body");
+   if (dashPattern.test(stripInlineBackticks(subject))) places.push("subject");
+-  if (dashPattern.test(stripFencedAndInlineBackticks(body)))
+-    places.push("body");
    if (places.length === 0) return undefined;
    return `Commit message contains an em dash or en dash outside backticks in its ${places.join(" and ")}.`;
  }

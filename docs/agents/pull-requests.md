@@ -17,7 +17,7 @@
   [.changeset/README.md](../../.changeset/README.md).
 - Open the pull request ready for review, never as a draft.
 - Write its body with the `pr` skill.
-- The pull request template (`.github/pull_request_template.md`, copied from `generated-repository/github-templates/pull_request_template.md`) is the `pr` skill's template block at mattpocock-skills 1.3.2 plus a `Closes #` line; when the skill changes, update the file to match and keep that line.
+- The pull request template (`.github/pull_request_template.md`, copied from `generated-repository/github-templates/pull_request_template.md`) places `Closes #<ticket number>` and the quoted acceptance criteria above the `pr` skill's template block at mattpocock-skills 1.3.2 so reviewers that cannot open issues still have them; when the skill changes, update the block below it to match and keep those lines.
 - Fill in `Closes #N` so reviewers and CodeRabbit read the linked ticket and its acceptance criteria.
 - Drive the open pull request with the Babysit playbook in pstack's
   `poteto-mode` skill.
@@ -26,15 +26,26 @@
 - Push over HTTPS, not SSH: the pre-push fault replay can outlive an idle SSH
   connection, while HTTPS connects after the hook finishes. Run
   `bun run doctor` for the repair command when `origin` pushes over SSH.
-- Copilot reviews each pull request once when it opens. A complex pull request gets up to three
-  Copilot reviews, one after each round of fixes, at Balanced effort when it
-  is really complex; the repository default stays at Lite. While Copilot has
-  no review quota, add one review in its place before merge: a fresh Fable
-  5.2 agent for a complex pull request, or one more Sol 6.1 worker for any
+- Copilot reviews each pull request once when it opens. Request Copilot at
+  most three times per pull request. Use Balanced effort only for pull
+  requests that change process, git or CI plumbing, and record it in the
+  merge record; the repository default stays at Lite. Keep `review_on_push`
+  and `review_draft_pull_requests` off in the ruleset. While Copilot has no
+  review quota, add one review in its place before merge: a fresh Fable 5.2
+  agent for a complex pull request, or one more Sol 6.1 worker for any
   other. Ask the coordinator before dropping that review once the quota
   returns.
-- Only the pull request's author pushes to its branch. Leave the review
-  bots' fix buttons, such as CodeRabbit's "Fix comments", unticked.
+  Canary result (pull request 288, first Copilot review): inconclusive. Copilot
+  echoed neither canary token and cited no rule ID. It named an acceptance
+  criterion quoted in the pull request body. Whether it opened issue #283 is not
+  shown. A canary that asks for a mention in a summary is easy to skip. For the
+  next proof, place a distinct, visible canary in each input (`AGENTS.md`,
+  `.github/copilot-instructions.md`, and only in the linked issue's body), each
+  asking for a different marker at the start of every review comment so the
+  markers show which inputs Copilot read, and check the first template pull
+  request after merge where Copilot raises a rule finding.
+- Only the pull request's author pushes to its branch. Never use "Fix with
+  Copilot", "Add to batch", or CodeRabbit's "Fix comments".
 - CodeRabbit first review: after the first push, confirm its check ran. If it
   is absent or shows "Review paused", post `@coderabbitai review` as a whole
   comment.
@@ -53,7 +64,9 @@
   finding against current code.
 - Never post `@coderabbitai autofix`, `fix comments`, `simplify`, `fix-ci`,
   `resolve merge conflict`, or a top-level `@coderabbitai resolve`.
-- Answer every review thread. Commit each fix, then run the
+- Answer every review thread. Sweep by class: after fixing a finding, search
+  the whole diff for the same pattern before the next push or review
+  request. Commit each fix, then run the
   [repo-gardener](../../.agents/skills/repo-gardener/SKILL.md) Sow job on
   a clean tree for each finding about code, tests, check commands, or
   gates. Commit what Sow writes. Route instruction wording to the

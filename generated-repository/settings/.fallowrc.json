@@ -25,7 +25,12 @@
     "scripts/surface-match.ts",
     "scripts/staged-texts.ts",
     "scripts/repository.ts",
-    "scripts/process-runner.ts"
+    "scripts/process-runner.ts",
+    "scripts/repo-settings.ts",
+    "scripts/repository-settings/github-seam.ts",
+    "scripts/repository-settings/settings-apply.ts",
+    "scripts/repository-settings/settings-definition.ts",
+    "scripts/repository-settings/settings-drift.ts"
   ],
   "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
   "typeAware": {

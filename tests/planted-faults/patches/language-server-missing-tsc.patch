@@ -1,0 +1,17 @@
+diff --git a/tests/support/language-server.ts b/tests/support/language-server.ts
+--- a/tests/support/language-server.ts
++++ b/tests/support/language-server.ts
+@@ -207,12 +207,7 @@ export async function pullDiagnostics({
+   } catch (error) {
+     const message = error instanceof Error ? error.message : String(error);
+     if (message.includes(languageServerFallbackRepair)) throw error;
+-    if (session === undefined) {
+-      throw new Error(
+-        `TypeScript language server failed to start (${message}). ${languageServerFallbackRepair}`,
+-        { cause: error },
+-      );
+-    }
++    if (session === undefined) throw error;
+     session.stop();
+     const finished = await session.finished;
+     const detail = finished.timedOut

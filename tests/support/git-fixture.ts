@@ -63,6 +63,7 @@ export function commitIn(
   root: string,
   subject: string,
   changes: Record<string, string | null>,
+  body?: string,
 ) {
   for (const [path, content] of Object.entries(changes))
     if (content === null) git(root, "rm", "--quiet", "--", path);
@@ -70,7 +71,9 @@ export function commitIn(
       write(root, path, content);
       git(root, "add", "--", path);
     }
-  git(root, "commit", "--no-verify", "--quiet", "--allow-empty", "-m", subject);
+  const message =
+    body === undefined ? ["-m", subject] : ["-m", subject, "-m", body];
+  git(root, "commit", "--no-verify", "--quiet", "--allow-empty", ...message);
   return {
     sha: git(root, "rev-parse", "HEAD"),
     short: git(root, "rev-parse", "--short", "HEAD"),

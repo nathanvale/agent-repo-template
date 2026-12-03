@@ -1,14 +1,16 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
   generatedNamesCommand,
+  languageServerPinMatches,
   namingRoutesBlock,
   templateNamesCommand,
   turborepoBlock,
   turborepoBlockName,
 } from "../../../src/agents-routes.ts";
+import { CliError } from "../../../src/cli-error.ts";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
@@ -21,7 +23,10 @@ import {
   replaceMarkedBlock,
 } from "../../../scripts/marked-block.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
 import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
+
+const folder = ownedFolders();
 
 const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
 const repair = "Repair: restore the block; put repository rules outside it.";
@@ -123,7 +128,8 @@ test("only the template's check routes name the fresh worktree route, because a 
   const route =
     "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
   expect(checkRoutesBlock("template")).toContain(route);
-  expect(checkRoutesBlock()).not.toContain("setup");
+  expect(checkRoutesBlock()).not.toContain("bun run setup");
+  expect(checkRoutesBlock()).not.toContain(route);
   expect(scriptsOf("package.json")).toContain("setup");
   expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
     "setup",
@@ -133,6 +139,90 @@ test("only the template's check routes name the fresh worktree route, because a 
   ).toContain(
     "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
   );
+});
+
+test("both variants name the edit-time language server route and its fallback when both pin the same native compiler", () => {
+  expect(languageServerPinMatches(ROOT)).toBe(true);
+  for (const block of [checkRoutesBlock(), checkRoutesBlock("template")]) {
+    expect(block).toContain(
+      "Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`)",
+    );
+    expect(block).toContain(
+      "your harness's setup starts it; the template does not",
+    );
+    expect(block).toContain(
+      "Fallback: `bun check --no-script` or `bun run check`.",
+    );
+  }
+});
+
+test("the generated check routes omit the language server route when the generated repository pins a different native compiler", () => {
+  const root = folder("agents-routes-pins-");
+  mkdirSync(join(root, "generated-repository", "settings"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({
+      devDependencies: { "@typescript/native": "npm:typescript@7.1.0-beta" },
+    }),
+  );
+  writeFileSync(
+    join(root, "generated-repository", "settings", "package.json"),
+    JSON.stringify({
+      devDependencies: { "@typescript/native": "npm:typescript@7.0.0" },
+    }),
+  );
+
+  expect(languageServerPinMatches(root)).toBe(false);
+  const generated = checkRoutesBlock(
+    "generated",
+    languageServerPinMatches(root),
+  );
+  expect(generated).not.toContain("tsc --lsp --stdio");
+  expect(generated).not.toContain("textDocument/diagnostic");
+});
+
+test("languageServerPinMatches refuses an invalid or unreadable manifest with a manifest-specific Repair", () => {
+  const root = folder("agents-routes-invalid-manifest-");
+  mkdirSync(join(root, "generated-repository", "settings"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({
+      devDependencies: { "@typescript/native": "npm:typescript@7.1.0-beta" },
+    }),
+  );
+  const badManifest = join(root, "generated-repository/settings/package.json");
+  writeFileSync(badManifest, "{not valid json");
+
+  let parseCaught: unknown;
+  try {
+    languageServerPinMatches(root);
+  } catch (error) {
+    parseCaught = error;
+  }
+  expect(parseCaught).toBeInstanceOf(CliError);
+  if (parseCaught instanceof CliError) {
+    expect(parseCaught.code).toBe("manifest_invalid_json");
+    expect(parseCaught.message).toContain(badManifest);
+    expect(parseCaught.repair).toContain(`restore ${badManifest}`);
+  }
+
+  rmSync(badManifest);
+  let readCaught: unknown;
+  try {
+    languageServerPinMatches(root);
+  } catch (error) {
+    readCaught = error;
+  }
+  expect(readCaught).toBeInstanceOf(CliError);
+  if (readCaught instanceof CliError) {
+    expect(readCaught.code).toBe("manifest_unreadable");
+    expect(readCaught.message).toContain(badManifest);
+    expect(readCaught.repair).toContain(`restore ${badManifest}`);
+  }
 });
 
 test("a route naming a command the repository lacks is refused", () => {

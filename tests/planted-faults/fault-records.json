@@ -5325,6 +5325,175 @@
     "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbOL and PRRT_kwDOUWQWSM6_BbOe: forbid relaxing weakened-tests or added-suppression even during a Template upgrade"
   },
   {
+    "id": "commits-check-dash-subject",
+    "patch": "tests/planted-faults/patches/commits-check-dash-subject.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-dash-body",
+    "patch": "tests/planted-faults/patches/commits-check-dash-body.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit body is refused with the dash repair",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-dash-backticks",
+    "patch": "tests/planted-faults/patches/commits-check-dash-backticks.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash inside backticks in subject or body passes",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-git-show-timeout",
+    "patch": "tests/planted-faults/patches/commits-check-git-show-timeout.patch",
+    "testFile": "tests/template/check-commits/check-commits-in-process.test.ts",
+    "title": "a stalled git show stops at its bound, names the limit, and leaves no worktree behind",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)",
+    "removesBound": true
+  },
+  {
+    "id": "commits-check-git-show-fail-closed",
+    "patch": "tests/planted-faults/patches/commits-check-git-show-fail-closed.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a commit message git show cannot read or that is killed by SIGKILL is refused as a git failure before any worktree runs",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-git-show-utf8",
+    "patch": "tests/planted-faults/patches/commits-check-git-show-utf8.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a commit message with an em dash is still refused when i18n\\.logOutputEncoding is CP1252",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-dash-fenced-block",
+    "patch": "tests/planted-faults/patches/commits-check-dash-fenced-block.patch",
+    "testFile": "tests/template/check-commits/check-commits-in-process.test.ts",
+    "title": "a fenced code block containing backticks or closed by a longer fence with trailing whitespace passes",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-message-red-station",
+    "patch": "tests/planted-faults/patches/commits-check-message-red-station.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-single-repair",
+    "patch": "tests/planted-faults/patches/commits-check-single-repair.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "language-server-empty-diagnostics",
+    "patch": "tests/planted-faults/patches/language-server-empty-diagnostics.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "pinned TypeScript language server reports a planted type error for an unsaved buffer within the bound",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "language-server-fallback-repair",
+    "patch": "tests/planted-faults/patches/language-server-fallback-repair.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "a failing language server flag reports the fallback Repair",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "agents-routes-language-server-route",
+    "patch": "tests/planted-faults/patches/agents-routes-language-server-route.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "both variants name the edit-time language server route and its fallback when both pin the same native compiler",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "doctor-language-server-missing",
+    "patch": "tests/planted-faults/patches/doctor-language-server-missing.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "an agent session without a TypeScript language server entry gives a finding with its Repair and fallback",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "agents-routes-language-server-unequal-pin",
+    "patch": "tests/planted-faults/patches/agents-routes-language-server-unequal-pin.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "the generated check routes omit the language server route when the generated repository pins a different native compiler",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "doctor-language-server-empty-command",
+    "patch": "tests/planted-faults/patches/doctor-language-server-empty-command.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "an agent session with a typescript server entry lacking a command gives a finding with its Repair and fallback",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "language-server-invalid-diagnostic-item",
+    "patch": "tests/planted-faults/patches/language-server-invalid-diagnostic-item.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "an invalid pull-diagnostics item fails with the fallback Repair",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "language-server-missing-tsc",
+    "patch": "tests/planted-faults/patches/language-server-missing-tsc.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "a missing tsc binary fails with the fallback Repair",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "process-runner-session-settled",
+    "patch": "tests/planted-faults/patches/process-runner-session-settled.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.f calling stop on a settled child session does not arm an escalation timer that keeps the process alive$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "process-runner-session-stderr",
+    "patch": "tests/planted-faults/patches/process-runner-session-stderr.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.g stopping a child session with ownGroup false does not wait for a grandchild holding stderr open$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "process-runner-session-stdin",
+    "patch": "tests/planted-faults/patches/process-runner-session-stdin.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.h writing or ending input on a child session after exit does not cause an unhandled rejection$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "agents-routes-manifest-repair",
+    "patch": "tests/planted-faults/patches/agents-routes-manifest-repair.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "^languageServerPinMatches refuses an invalid or unreadable manifest with a manifest-specific Repair$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "doctor-language-server-extension",
+    "patch": "tests/planted-faults/patches/doctor-language-server-extension.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "^an agent session with a typescript server entry lacking extensionToLanguage gives a finding with its Repair and fallback$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "doctor-language-server-plugin-path",
+    "patch": "tests/planted-faults/patches/doctor-language-server-plugin-path.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "^an installed plugin whose plugin\\.json lspServers points to a relative config file satisfies the language-server check$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
+    "id": "doctor-language-server-settings",
+    "patch": "tests/planted-faults/patches/doctor-language-server-settings.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "^top-level lspServers in Claude Code settings\\.json does not satisfy the language-server check$",
+    "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+  },
+  {
     "id": "f267-agent-lint-format-url",
     "patch": "tests/planted-faults/patches/f267-agent-lint-format-url.patch",
     "testFile": "tests/template/lint/rule-docs.test.ts",

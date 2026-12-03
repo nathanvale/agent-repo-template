@@ -1,0 +1,11 @@
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -260,7 +260,6 @@ function commitMessageDashFailure(
+   body: string,
+ ): string | undefined {
+   const places: string[] = [];
+-  if (dashPattern.test(stripInlineBackticks(subject))) places.push("subject");
+   if (dashPattern.test(stripFencedAndInlineBackticks(body)))
+     places.push("body");
+   if (places.length === 0) return undefined;

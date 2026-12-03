@@ -1,0 +1,23 @@
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -283,18 +283,7 @@ async function commitMessage(
+     throw new Error(
+       `git show did not finish within ${shown.limit} ms while reading ${commit.short}, so it has no verdict.`,
+     );
+-  if (shown.signalCode !== null)
+-    throw new Error(
+-      `git show was killed by ${shown.signalCode} while reading ${commit.short}, so it has no verdict.`,
+-    );
+-  if (!shown.ok) {
+-    const detail = shown.stderr.trim();
+-    throw new Error(
+-      detail === ""
+-        ? `git show exited ${shown.exitCode} while reading ${commit.short}, so it has no verdict.`
+-        : detail,
+-    );
+-  }
++  if (shown.signalCode !== null || !shown.ok) return { subject: "", body: "" };
+   const [subject = "", body = ""] = shown.stdout.split("\0");
+   return { subject, body };
+ }

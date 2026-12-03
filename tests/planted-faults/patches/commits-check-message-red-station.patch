@@ -1,0 +1,12 @@
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -474,7 +474,7 @@ export async function checkRange(
+   const pace = ` in ${seconds.toFixed(1)} s, ${(seconds / commits.length).toFixed(1)} s per commit`;
+   if (red > 0) {
+     print(run, `${red} of ${commits.length} commits are red${pace}.`);
+-    return { code: 1, verdict: stepRed === 0 ? "message-red" : "red" };
++    return { code: 1, verdict: "red" };
+   }
+   print(run, `Checked ${commits.length} commits: all green${pace}.`);
+   return { code: 0, verdict: "green" };

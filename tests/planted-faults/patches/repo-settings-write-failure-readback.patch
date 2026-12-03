@@ -1,0 +1,10 @@
+--- a/src/repository-settings/settings-apply.ts
++++ b/src/repository-settings/settings-apply.ts
+@@ -257,6 +257,7 @@
+       plan,
+       applyCommand,
+     );
++    if (writeError !== undefined) return writeError;
+   }
+ 
+   const readBack = await verifySettingsReadBack(

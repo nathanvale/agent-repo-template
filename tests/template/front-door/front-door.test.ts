@@ -26,6 +26,7 @@ test("the front door holds the commits, changesets and tasks commands", () => {
     "changesets gate",
     "commits check",
     "tests flaky",
+    "repo-settings",
     "setup",
     "tasks run",
   ]);
@@ -138,6 +139,7 @@ test(
         "commits-check.json",
         "flaky-tests.json",
         "pending.json",
+        "repo-settings.json",
         "setup.json",
         "stop-hook.json",
         "tasks-run.json",

@@ -1,0 +1,14 @@
+--- a/src/repository-settings/settings-definition.ts
++++ b/src/repository-settings/settings-definition.ts
+@@ -566,11 +566,6 @@ export function workflowChecks(workflowText: string): readonly string[] {
+     throw workflowError("has no jobs map", "define jobs");
+   const contexts: string[] = [];
+   for (const [jobId, job] of Object.entries(jobs)) {
+-    if (!isPlainRecord(job))
+-      throw workflowError(
+-        `job ${JSON.stringify(jobId)} must be a YAML mapping`,
+-        `fix or remove job ${JSON.stringify(jobId)}`,
+-      );
+     contexts.push(...expandJobContexts(jobId, job));
+   }
+   return [...new Set(contexts)].sort(compareText);

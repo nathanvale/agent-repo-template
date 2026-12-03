@@ -1,4 +1,7 @@
-import { REPOSITORY_CHECK_FILES } from "../../../src/recipe.ts";
+import {
+  REPOSITORY_CHECK_FILES,
+  REPOSITORY_SETTINGS_FILES,
+} from "../../../src/recipe.ts";
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -24,6 +27,10 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     ...REPOSITORY_CHECK_FILES.filter(
       (file) => file !== "check-file-size.ts",
     ).map((file) => `scripts/${file}`),
+    "scripts/repo-settings.ts",
+    ...REPOSITORY_SETTINGS_FILES.map(
+      (file) => `scripts/repository-settings/${file}`,
+    ),
   ]);
   for (const pattern of settings.ignorePatterns as string[])
     expect(pattern).not.toMatch(/[*?[\]{}!]/);

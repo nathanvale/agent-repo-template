@@ -32,7 +32,7 @@ export function pendingCommand(
     identity: pendingIdentity,
     route: ["pending"],
     summary:
-      "List the changes (pin move, stop-hook) that started and never finished.",
+      "List the changes (pin move, repo-settings apply, stop-hook) that started and never finished.",
     input: {
       arguments: [],
       options: [],

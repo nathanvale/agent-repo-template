@@ -1,7 +1,7 @@
 diff --git a/src/cli.ts b/src/cli.ts
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -27,44 +27,48 @@ const noEffects = {
+@@ -28,47 +28,51 @@
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
@@ -13,6 +13,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    causes,
 -    pinCommands,
 -    front,
+-    repoSettingsApply,
 -    pending,
 -    stopHook,
 -    flakyRecord,
@@ -25,6 +26,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    import("./causes.ts"),
 -    import("./pin-commands.ts"),
 -    import("./front-door-commands.ts"),
+-    import("./repository-settings/apply-command.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
 -    import("./flaky-tests/record.ts"),
@@ -38,6 +40,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    causes,
 -    pinCommands,
 -    front,
+-    repoSettingsApply,
 -    pending,
 -    stopHook,
 -    flakyRecord,
@@ -52,6 +55,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      causes,
 +      pinCommands,
 +      front,
++      repoSettingsApply,
 +      pending,
 +      stopHook,
 +      flakyRecord,
@@ -64,6 +68,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      import("./causes.ts"),
 +      import("./pin-commands.ts"),
 +      import("./front-door-commands.ts"),
++      import("./repository-settings/apply-command.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
 +      import("./flaky-tests/record.ts"),
@@ -77,6 +82,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      causes,
 +      pinCommands,
 +      front,
++      repoSettingsApply,
 +      pending,
 +      stopHook,
 +      flakyRecord,

@@ -5494,6 +5494,245 @@
     "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
   },
   {
+    "id": "compiler-gate-drop-message-chain",
+    "patch": "tests/planted-faults/patches/compiler-gate-drop-message-chain.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured path reads real two-line TS2339 diagnostics with file, line, code, message chain, and related information in Repair$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+  },
+  {
+    "id": "compiler-gate-no-fallback-on-throw",
+    "patch": "tests/planted-faults/patches/compiler-gate-no-fallback-on-throw.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^fallback when API throws disposes resources and gives the same result as when unavailable$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+  },
+  {
+    "id": "compiler-gate-no-timeout-bound",
+    "patch": "tests/planted-faults/patches/compiler-gate-no-timeout-bound.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^stalled API call falls back to the text path within the timeout bound$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)",
+    "removesBound": true
+  },
+  {
+    "id": "compiler-gate-text-before-structured",
+    "patch": "tests/planted-faults/patches/compiler-gate-text-before-structured.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured path runs when tsc output does not match the text error pattern$",
+    "source": "fix(upgrade): run structured compiler reader before text fallback (#297)"
+  },
+  {
+    "id": "compiler-gate-non-typecheck-output",
+    "patch": "tests/planted-faults/patches/compiler-gate-non-typecheck-output.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^non-typecheck check output skips the compiler API and returns undefined$",
+    "source": "fix(upgrade): run structured compiler reader before text fallback (#297)"
+  },
+  {
+    "id": "compiler-gate-skip-text-validation",
+    "patch": "tests/planted-faults/patches/compiler-gate-skip-text-validation.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured diagnostics that diverge from tsc text output fall back to the text path$",
+    "source": "fix(upgrade): validate structured compiler diagnostics against text output (#297)"
+  },
+  {
+    "id": "fddec356-settings-drift",
+    "patch": "tests/planted-faults/patches/fddec356-settings-drift.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan lists every difference on a drifted throwaway repository, apply fixes them, and a second plan and apply report none",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-read-back",
+    "patch": "tests/planted-faults/patches/fddec356-settings-read-back.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "apply fails on read-back mismatch when GitHub ignores a write",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-apply-refusal",
+    "patch": "tests/planted-faults/patches/fddec356-settings-apply-refusal.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "apply without admin rights refuses with a Repair and changes nothing",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-plan-limit",
+    "patch": "tests/planted-faults/patches/fddec356-settings-plan-limit.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan refuses clearly on a Free private repository naming the plan limit",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-ruleset-duplicates",
+    "patch": "tests/planted-faults/patches/fddec356-settings-ruleset-duplicates.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan refuses duplicate rulesets by name and prints their ids",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "96296145-settings-unreadable-secondary",
+    "patch": "tests/planted-faults/patches/96296145-settings-unreadable-secondary.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan refuses unreadable secondary endpoints with unreadable-field naming the field and apply makes no writes",
+    "source": "96296145 fix(repo-settings): fail closed on unreadable reads, probe PR checks, refuse failed rule-suite details, and split changing apply"
+  },
+  {
+    "id": "96296145-settings-unreadable-security-analysis",
+    "patch": "tests/planted-faults/patches/96296145-settings-unreadable-security-analysis.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan refuses missing security_and_analysis status instead of collapsing to disabled",
+    "source": "96296145 fix(repo-settings): fail closed on unreadable reads, probe PR checks, refuse failed rule-suite details, and split changing apply"
+  },
+  {
+    "id": "96296145-settings-rule-suite-detail-refusal",
+    "patch": "tests/planted-faults/patches/96296145-settings-rule-suite-detail-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
+    "title": "explain refuses non-200 rule-suite detail responses instead of returning empty evaluations",
+    "source": "96296145 fix(repo-settings): fail closed on unreadable reads, probe PR checks, refuse failed rule-suite details, and split changing apply"
+  },
+  {
+    "id": "98a88fbc-generated-script-conflicting-modes",
+    "patch": "tests/planted-faults/patches/98a88fbc-generated-script-conflicting-modes.patch",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
+    "title": "generated-repository repo-settings script refuses conflicting mode flags and missing option values",
+    "source": "98a88fbc fix(repo-settings): reject conflicting mode flags and missing option values in generated script"
+  },
+  {
+    "id": "98a88fbc-generated-script-missing-option-value",
+    "patch": "tests/planted-faults/patches/98a88fbc-generated-script-missing-option-value.patch",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
+    "title": "generated-repository repo-settings script refuses conflicting mode flags and missing option values",
+    "source": "98a88fbc fix(repo-settings): reject conflicting mode flags and missing option values in generated script"
+  },
+  {
+    "id": "repo-settings-workflow-permission-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-workflow-permission-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "definition rejects invalid workflow permissions before any write",
+    "source": "PR 293 review fix: validate default_workflow_permissions locally"
+  },
+  {
+    "id": "repo-settings-dynamic-matrix-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-dynamic-matrix-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "workflowChecks matches matrix includes against original axes, keeps added rows separate, and refuses invalid jobs or dynamic matrices",
+    "source": "PR 293 review fix: refuse unresolved dynamic strategy.matrix"
+  },
+  {
+    "id": "repo-settings-invalid-job-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-invalid-job-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "workflowChecks matches matrix includes against original axes, keeps added rows separate, and refuses invalid jobs or dynamic matrices",
+    "source": "PR 293 review fix: reject non-mapping job entries in ci.yml"
+  },
+  {
+    "id": "repo-settings-bypass-actors-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-bypass-actors-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
+    "source": "PR 293 review fix: refuse omitted or malformed bypass_actors"
+  },
+  {
+    "id": "repo-settings-copilot-parameters-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-copilot-parameters-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
+    "source": "PR 293 review fix: validate rule parameters before comparison"
+  },
+  {
+    "id": "repo-settings-malformed-rulesets-list-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-malformed-rulesets-list-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
+    "source": "PR 293 review fix: refuse malformed ruleset inventory"
+  },
+  {
+    "id": "repo-settings-zero-write-readback",
+    "patch": "tests/planted-faults/patches/repo-settings-zero-write-readback.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "apply uses the planned definition and check contexts across intervening disk edits and always runs read-back",
+    "source": "PR 293 review fix: read back settings even on zero-write apply"
+  },
+  {
+    "id": "repo-settings-unreadable-admin-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-unreadable-admin-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse missing or non-boolean permissions.admin"
+  },
+  {
+    "id": "repo-settings-candidate-ruleset-detail-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-candidate-ruleset-detail-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: fail closed when candidate ruleset detail read fails"
+  },
+  {
+    "id": "repo-settings-malformed-rule-suites-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-malformed-rule-suites-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse non-array rule-suites response"
+  },
+  {
+    "id": "repo-settings-malformed-gh-json-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-malformed-gh-json-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse malformed JSON from gh api on exit 0"
+  },
+  {
+    "id": "repo-settings-write-failure-readback",
+    "patch": "tests/planted-faults/patches/repo-settings-write-failure-readback.patch",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: still run read-back when a planned write fails"
+  },
+  {
+    "id": "repo-settings-bad-fixtures-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-bad-fixtures-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse missing or invalid --fixtures file"
+  },
+  {
+    "id": "repo-settings-vulnerability-alerts-order",
+    "patch": "tests/planted-faults/patches/repo-settings-vulnerability-alerts-order.patch",
+    "testFile": "tests/template/repository-settings/settings-vulnerability-alerts.test.ts",
+    "title": "vulnerability alerts off is reported by plan and doctor, enabled before automated security fixes, and read back",
+    "source": "PR 293 live trial fix: enable vulnerability alerts before automated security fixes"
+  },
+  {
+    "id": "repo-settings-apply-retry-supersede",
+    "patch": "tests/planted-faults/patches/repo-settings-apply-retry-supersede.patch",
+    "testFile": "tests/template/repository-settings/settings-vulnerability-alerts.test.ts",
+    "title": "mid-apply write failure reads back remaining differences and a second apply resumes and finishes the rest",
+    "source": "PR 293 live trial fix: allow retry apply to supersede an earlier failed apply case"
+  },
+  {
+    "id": "repo-settings-unresolved-job-expression-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-unresolved-job-expression-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-definition.test.ts",
+    "title": "workflowChecks and plan refuse unresolved GitHub Actions expressions in job names",
+    "source": "PR 293 review fix: refuse unresolved GitHub Actions expressions in job names"
+  },
+  {
+    "id": "repo-settings-missing-gh-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-missing-gh-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+    "title": "missing gh on PATH returns a failed SeamResult, warns in Doctor with an install Repair, and refuses cleanly in generated repo-settings",
+    "source": "PR 293 review fix: catch missing gh start-up errors in commandSeam"
+  },
+  {
+    "id": "repo-settings-missing-gh-token-warning",
+    "patch": "tests/planted-faults/patches/repo-settings-missing-gh-token-warning.patch",
+    "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+    "title": "GitHub Actions without GH_TOKEN gives one plain warning with a Repair and no HTTP 0",
+    "source": "PR 293 review fix: warn cleanly without HTTP 0 when GH_TOKEN is unset in GitHub Actions"
+  },
+  {
     "id": "f265-flaky-reason-missing",
     "patch": "tests/planted-faults/patches/f265-flaky-reason-missing.patch",
     "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",

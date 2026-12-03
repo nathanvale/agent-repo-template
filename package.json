@@ -23,6 +23,7 @@
     "quality:fallow:record-hits": "node_modules/.bin/fallow --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
     "doctor": "bun src/cli.ts doctor",
     "pending": "bun src/cli.ts pending",
+    "repo-settings": "bun src/cli.ts repo-settings",
     "setup": "bun src/cli.ts setup",
     "stop-hook": "bun src/cli.ts stop-hook",
     "check:changesets": "bun run --bun changeset status --since origin/main && bun src/cli.ts changesets gate",

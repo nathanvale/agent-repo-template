@@ -1,0 +1,11 @@
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -20,7 +20,7 @@ function requireOptionValue(
+   flag: string,
+ ): string | undefined {
+   const next = args[index];
+-  if (next === undefined || next.trim() === "" || next.startsWith("-")) {
++  if (false && (next === undefined || next.trim() === "" || next.startsWith("-"))) {
+     process.stderr.write(
+       `Missing value for ${flag}. Repair: pass a value after ${flag}. ${usage}\n`,
+     );

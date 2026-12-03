@@ -11,7 +11,7 @@ const SKIP = new Set([
 ]);
 const SOURCE = new Set([".ts", ".tsx", ".js", ".mjs", ".mts", ".cts", ".cjs"]);
 const TOOL_SCRIPT =
-  /^(?:test|check|lint|format|typecheck|build|quality|prepare|prepublish|postinstall|clean)(?::|$)/;
+  /^(?:test|check|lint|format|typecheck|build|quality|prepare|prepublish|postinstall|clean|repo-settings)(?::|$)/;
 
 function object(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value))

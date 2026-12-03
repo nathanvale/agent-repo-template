@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-apply.ts
++++ b/src/repository-settings/settings-apply.ts
+@@ -209,7 +209,7 @@ async function readRulesetByName(
+   const matched = repoRulesets.filter(
+     (entry) => ownField(entry, "name") === definition.ruleset.name,
+   );
+-  if (matched.length > 1) {
++  if (matched.length > 99) {
+     const ids = matched
+       .map((entry) => String(ownField(entry, "id")))
+       .join(", ");

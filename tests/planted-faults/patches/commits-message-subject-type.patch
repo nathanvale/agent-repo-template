@@ -1,0 +1,11 @@
+diff --git a/src/commits/message.ts b/src/commits/message.ts
+--- a/src/commits/message.ts
++++ b/src/commits/message.ts
+@@ -110,7 +110,5 @@ export function commitMessageDashFailure(
+ function commitSubjectTypeFailure(subject: string): string | undefined {
+   if (subject.trim() === "") return "Commit subject is empty.";
+   if (/[\r\n]/.test(subject)) return "Commit subject must be a single line.";
+-  if (!conventionalSubjectPattern.test(subject))
+-    return "Commit subject does not start with a conventional commit type (for example `feat:`, `fix:`, `chore:` or `docs:`).";
+   return undefined;
+ }

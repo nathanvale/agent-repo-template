@@ -5983,5 +5983,26 @@
     "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
     "title": "^rumdl reports one line per Markdown finding, fixes em/en dashes to hyphens, leaves bare code fences, and formats for GitHub Actions$",
     "source": "ticket 267: rumdl MD088 normalizes em/en dashes to hyphens"
+  },
+  {
+    "id": "commits-message-subject-type",
+    "patch": "tests/planted-faults/patches/commits-message-subject-type.patch",
+    "testFile": "tests/template/check-commits/commits-message.test.ts",
+    "title": "refuses a title without a conventional commit type with a Repair",
+    "source": "ticket 299: require a conventional commit type on squash commit subjects"
+  },
+  {
+    "id": "commits-message-dash",
+    "patch": "tests/planted-faults/patches/commits-message-dash.patch",
+    "testFile": "tests/template/check-commits/commits-message.test.ts",
+    "title": "refuses an em dash or en dash outside backticks in title or body",
+    "source": "ticket 299: enforce the dash rule on squash commit titles and bodies"
+  },
+  {
+    "id": "hosted-check-pr-message-step",
+    "patch": "tests/planted-faults/patches/hosted-check-pr-message-step.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "the check job validates the pull request title and body via environment variables without shell interpolation",
+    "source": "ticket 299: validate pull request title and body in the hosted check job"
   }
 ]

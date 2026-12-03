@@ -1,0 +1,76 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "commits-message",
+  "steps": [
+    {
+      "name": "valid-conventional-subject",
+      "argv": [
+        "commits",
+        "message",
+        "--subject",
+        "feat: govern squash merge commit messages",
+        "--body",
+        "Body with `—` inside backticks.",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 0,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.commits.message",
+          "causeCode": "SUCCESS_UNCHANGED",
+          "outcome": "success",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "subject-missing-type",
+      "argv": ["commits", "message", "--subject", "Update README", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.commits.message",
+          "causeCode": "DOMAIN_COMMITS_MESSAGE_RED",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "subject-with-dash",
+      "argv": [
+        "commits",
+        "message",
+        "--subject",
+        "feat: reject em dash — in title",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.commits.message",
+          "causeCode": "DOMAIN_COMMITS_MESSAGE_RED",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "subject-missing",
+      "argv": ["commits", "message", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.commits.message",
+          "causeCode": "DOMAIN_COMMITS_MESSAGE_MISSING",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    }
+  ]
+}

@@ -121,7 +121,6 @@ test("required status checks are derived from ci.yml so a generated repository r
   );
   expect(workflowChecks(templateWorkflow)).toEqual([
     "check",
-    "commits",
     "fault-replay",
     "test (1)",
     "test (2)",
@@ -346,4 +345,80 @@ test("plan refuses missing security_and_analysis status instead of collapsing to
   expect(planned.message).toContain(
     "security_and_analysis.secret_scanning_push_protection.status",
   );
+});
+
+test("plan removes the dropped commits job from a ruleset fixture that still requires it", async () => {
+  const state = loadFixture("template-settings.json");
+  const ruleset = state.rulesets?.[0];
+  const rules = Array.isArray(ruleset?.["rules"])
+    ? (ruleset["rules"] as Record<string, unknown>[])
+    : [];
+  const checksRule = rules.find(
+    (rule) => rule["type"] === "required_status_checks",
+  );
+  const params = checksRule?.["parameters"] as
+    | { required_status_checks?: { context: string; integration_id: number }[] }
+    | undefined;
+  params?.required_status_checks?.push({
+    context: "commits",
+    integration_id: 15368,
+  });
+
+  const { seam, writes } = trackingSeam(state);
+  const planned = await planRepositorySettings(ROOT, seam, templateSlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.rulesetAction).toBe("update");
+  expect(planned.plan.differences.map((diff) => diff.field)).toContain(
+    "ruleset.rules.required_status_checks",
+  );
+  const wantedChecks = planned.plan.wantedRuleset.rules.find(
+    (rule) => rule.type === "required_status_checks",
+  );
+  expect(wantedChecks?.type).toBe("required_status_checks");
+  if (wantedChecks?.type === "required_status_checks") {
+    expect(
+      wantedChecks.parameters.required_status_checks.map((c) => c.context),
+    ).not.toContain("commits");
+  }
+  expect(writes).toEqual([]);
+});
+
+test("in a generated repository layout, plan sets squash as the only merge method", async () => {
+  const generatedRoot = folder("generated-squash-");
+  cpSync(
+    join(ROOT, SETTINGS_DEFINITION_FILE),
+    join(generatedRoot, SETTINGS_DEFINITION_FILE),
+  );
+  mkdirSync(join(generatedRoot, ".github", "workflows"), { recursive: true });
+  cpSync(
+    join(ROOT, "generated-repository", "hosted-check", "ci.yml"),
+    join(generatedRoot, ".github", "workflows", "ci.yml"),
+  );
+
+  const { seam, writes } = trackingSeam(loadFixture("settings-drift.json"));
+  const planned = await planRepositorySettings(
+    generatedRoot,
+    seam,
+    throwawaySlug,
+  );
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.definition.repository.allow_squash_merge).toBe(true);
+  expect(planned.definition.repository.allow_merge_commit).toBe(false);
+  expect(planned.definition.repository.allow_rebase_merge).toBe(false);
+  expect(planned.definition.repository.squash_merge_commit_title).toBe(
+    "PR_TITLE",
+  );
+  expect(planned.definition.repository.squash_merge_commit_message).toBe(
+    "PR_BODY",
+  );
+  const prRule = planned.plan.wantedRuleset.rules.find(
+    (rule) => rule.type === "pull_request",
+  );
+  expect(prRule?.type).toBe("pull_request");
+  if (prRule?.type === "pull_request") {
+    expect(prRule.parameters.allowed_merge_methods).toEqual(["squash"]);
+  }
+  expect(writes).toEqual([]);
 });

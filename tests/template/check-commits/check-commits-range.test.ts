@@ -356,22 +356,12 @@ describe("check:commits", () => {
     processWatchdog(2),
   );
 
-  test("the hosted commits job runs each commit's steps with no stored git token", async () => {
+  test("ci.yml has no per-commit commits job", async () => {
     const workflow = Bun.YAML.parse(
       await Bun.file(join(repository, ".github/workflows/ci.yml")).text(),
-    ) as {
-      jobs: {
-        commits: { steps: { uses?: string; with?: Record<string, unknown> }[] };
-      };
-    };
-    const checkout = workflow.jobs.commits.steps.find((step) =>
-      step.uses?.startsWith("actions/checkout@"),
-    );
+    ) as { jobs: Record<string, unknown> };
 
-    expect(checkout?.with).toMatchObject({
-      "fetch-depth": 0,
-      "persist-credentials": false,
-    });
+    expect(Object.hasOwn(workflow.jobs, "commits")).toBe(false);
   });
 
   test(

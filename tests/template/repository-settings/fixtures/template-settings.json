@@ -39,7 +39,6 @@
   "check_runs": {
     "check_runs": [
       { "name": "check" },
-      { "name": "commits" },
       { "name": "fault-replay" },
       { "name": "test (1)" },
       { "name": "test (2)" },
@@ -83,7 +82,6 @@
               { "context": "test (3)", "integration_id": 15368 },
               { "context": "test (1)", "integration_id": 15368 },
               { "context": "check", "integration_id": 15368 },
-              { "context": "commits", "integration_id": 15368 },
               { "context": "fault-replay", "integration_id": 15368 },
               { "context": "test (2)", "integration_id": 15368 }
             ]

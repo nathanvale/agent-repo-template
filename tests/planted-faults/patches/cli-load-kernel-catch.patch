@@ -1,8 +1,7 @@
 diff --git a/src/cli.ts b/src/cli.ts
-index 6190e993..d70ccab6 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -26,32 +26,36 @@ const noEffects = {
+@@ -27,35 +27,39 @@ const noEffects = {
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
@@ -14,6 +13,7 @@ index 6190e993..d70ccab6 100644
 -    causes,
 -    pinCommands,
 -    front,
+-    repoSettingsApply,
 -  ] = await Promise.all([
 -    import("agent-cli-kernel"),
 -    import("agent-cli-kernel/addons/diagnostics"),
@@ -22,6 +22,7 @@ index 6190e993..d70ccab6 100644
 -    import("./causes.ts"),
 -    import("./pin-commands.ts"),
 -    import("./front-door-commands.ts"),
+-    import("./repository-settings/apply-command.ts"),
 -  ]);
 -  return {
 -    kernel,
@@ -31,6 +32,7 @@ index 6190e993..d70ccab6 100644
 -    causes,
 -    pinCommands,
 -    front,
+-    repoSettingsApply,
 -  };
 +  try {
 +    const [
@@ -41,6 +43,7 @@ index 6190e993..d70ccab6 100644
 +      causes,
 +      pinCommands,
 +      front,
++      repoSettingsApply,
 +    ] = await Promise.all([
 +      import("agent-cli-kernel"),
 +      import("agent-cli-kernel/addons/diagnostics"),
@@ -49,6 +52,7 @@ index 6190e993..d70ccab6 100644
 +      import("./causes.ts"),
 +      import("./pin-commands.ts"),
 +      import("./front-door-commands.ts"),
++      import("./repository-settings/apply-command.ts"),
 +    ]);
 +    return {
 +      kernel,
@@ -58,6 +62,7 @@ index 6190e993..d70ccab6 100644
 +      causes,
 +      pinCommands,
 +      front,
++      repoSettingsApply,
 +    };
 +  } catch {
 +    return undefined;

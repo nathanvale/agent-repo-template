@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 599d9562..d2139ca3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -51,7 +51,7 @@ jobs:
+         if: ${{ !cancelled() }}
+         run: bun run --silent quality:fallow:gate
+       - name: Check Fallow recorded hits did not grow
+-        if: ${{ !cancelled() && github.event_name != 'schedule' }}
++        if: ${{ !cancelled() }}
+         env:
+           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+           EVENT_NAME: ${{ github.event_name }}

@@ -1,8 +1,8 @@
 diff --git a/src/cli.ts b/src/cli.ts
-index 6190e993..d70ccab6 100644
+index e9ad34cc..cdc28e6a 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -26,32 +26,36 @@ const noEffects = {
+@@ -27,41 +27,45 @@ const noEffects = {
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
@@ -14,6 +14,9 @@ index 6190e993..d70ccab6 100644
 -    causes,
 -    pinCommands,
 -    front,
+-    pending,
+-    stopHook,
+-    stateHome,
 -  ] = await Promise.all([
 -    import("agent-cli-kernel"),
 -    import("agent-cli-kernel/addons/diagnostics"),
@@ -22,6 +25,9 @@ index 6190e993..d70ccab6 100644
 -    import("./causes.ts"),
 -    import("./pin-commands.ts"),
 -    import("./front-door-commands.ts"),
+-    import("./pending/command.ts"),
+-    import("./stop-hook/command.ts"),
+-    import("./state-home.ts"),
 -  ]);
 -  return {
 -    kernel,
@@ -31,6 +37,9 @@ index 6190e993..d70ccab6 100644
 -    causes,
 -    pinCommands,
 -    front,
+-    pending,
+-    stopHook,
+-    stateHome,
 -  };
 +  try {
 +    const [
@@ -41,6 +50,9 @@ index 6190e993..d70ccab6 100644
 +      causes,
 +      pinCommands,
 +      front,
++      pending,
++      stopHook,
++      stateHome,
 +    ] = await Promise.all([
 +      import("agent-cli-kernel"),
 +      import("agent-cli-kernel/addons/diagnostics"),
@@ -49,6 +61,9 @@ index 6190e993..d70ccab6 100644
 +      import("./causes.ts"),
 +      import("./pin-commands.ts"),
 +      import("./front-door-commands.ts"),
++      import("./pending/command.ts"),
++      import("./stop-hook/command.ts"),
++      import("./state-home.ts"),
 +    ]);
 +    return {
 +      kernel,
@@ -58,6 +73,9 @@ index 6190e993..d70ccab6 100644
 +      causes,
 +      pinCommands,
 +      front,
++      pending,
++      stopHook,
++      stateHome,
 +    };
 +  } catch {
 +    return undefined;

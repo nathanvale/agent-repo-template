@@ -1,0 +1,13 @@
+diff --git a/src/state-home.ts b/src/state-home.ts
+index b516b591..23d745f1 100644
+--- a/src/state-home.ts
++++ b/src/state-home.ts
+@@ -14,7 +14,7 @@ export function frontDoorStateRoot(
+ ): string | undefined {
+   const configured = environment[stateHomeVariable];
+   if (configured !== undefined && configured !== "")
+-    return isAbsolute(configured) ? resolve(configured) : undefined;
++    return resolve(configured);
+   const base = xdgBaseFolder(environment, "state");
+   if (base === undefined) return undefined;
+   return join(base, userFolderSuite(), "bun-typescript-template", "state");

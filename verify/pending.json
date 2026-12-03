@@ -1,0 +1,32 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "pending",
+  "steps": [
+    {
+      "name": "no-unfinished-change",
+      "argv": ["pending", "--json"],
+      "expect": {
+        "exitCode": 0,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.pending",
+          "causeCode": "SUCCESS_UNCHANGED",
+          "outcome": "success",
+          "data": { "unfinished": [] }
+        }
+      }
+    },
+    {
+      "name": "unknown-option",
+      "argv": ["pending", "--no-such-option", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

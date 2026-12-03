@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -380,7 +380,7 @@ function upgradeCommitAllowedPatterns(
+   if (base === head) return new Set();
+   const baseRev = readTemplateRevisionAt(root, base, env);
+   const headRev = readTemplateRevisionAt(root, head, env);
+-  if (!baseRev || !headRev || baseRev === headRev) return new Set();
++  if (!baseRev || !headRev) return new Set();
+   if (
+     checkWorkingTreeClean &&
+     git(root, ["diff", "--quiet", head, "--", ".fallowrc.json"], env).code !== 0

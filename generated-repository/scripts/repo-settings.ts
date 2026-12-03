@@ -11,6 +11,7 @@ import {
 } from "./repository-settings/settings-apply.ts";
 import { formatDriftLine } from "./repository-settings/settings-drift.ts";
 
+const generatedApplyCommand = "bun run repo-settings --apply";
 const usage =
   "Usage: bun run repo-settings [--plan | --apply | --explain] [--repo owner/name] [--root path] [--fixtures path] [--json]";
 
@@ -119,7 +120,12 @@ async function main(): Promise<number> {
   }
 
   if (parsed.mode === "apply") {
-    const applied = await applyRepositorySettings(parsed.root, seam, slug);
+    const applied = await applyRepositorySettings(
+      parsed.root,
+      seam,
+      slug,
+      generatedApplyCommand,
+    );
     if (!applied.ok) {
       process.stderr.write(`${applied.message} Repair: ${applied.repair}\n`);
       return 3;

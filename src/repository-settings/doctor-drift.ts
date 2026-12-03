@@ -22,9 +22,10 @@ export type SettingsDriftCheck = {
 export type SettingsDriftOptions = {
   readonly seam?: SettingsSeam | undefined;
   readonly slug?: RepositoryTarget | undefined;
+  readonly applyCommand?: string | undefined;
 };
 
-const applyRepair = "Repair: run bun run repo-settings apply.";
+const defaultApplyCommand = "bun run repo-settings apply";
 
 function originGitHubSlug(root: string): RepositoryTarget | undefined {
   const result = Bun.spawnSync(
@@ -67,9 +68,11 @@ export async function repositorySettingsDriftChecks(
 
   if (outcome.plan.differences.length === 0) return [];
 
+  const applyCommand = options.applyCommand ?? defaultApplyCommand;
+
   return outcome.plan.differences.map((diff) => ({
     status: "WARN",
     check: `repo-settings:${diff.field}`,
-    detail: `GitHub setting drifted: ${formatDriftLine(diff)}. ${applyRepair}`,
+    detail: `GitHub setting drifted: ${formatDriftLine(diff)}. Repair: run ${applyCommand}.`,
   }));
 }

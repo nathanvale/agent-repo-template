@@ -78,23 +78,26 @@ export async function planRepositorySettings(
   return { ok: true, plan, slug };
 }
 
+const defaultApplyCommand = "bun run repo-settings apply";
+
 function writeFailure(
   slug: RepositoryTarget,
   action: string,
   response: SeamResult,
+  applyCommand: string,
 ): SettingsRefusal {
   if (response.status === 403 || response.status === 404)
     return {
       ok: false,
       kind: "not-admin",
       message: `${action} on ${slug.repositoryOwner}/${slug.name} was refused (HTTP ${String(response.status)}): ${response.message ?? "insufficient permissions"}.`,
-      repair: `sign in as an account with admin on ${slug.repositoryOwner}/${slug.name}, then rerun bun run repo-settings --apply.`,
+      repair: `sign in as an account with admin on ${slug.repositoryOwner}/${slug.name}, then rerun ${applyCommand}.`,
     };
   return {
     ok: false,
     kind: "api-failed",
     message: `${action} failed (HTTP ${String(response.status)}): ${response.message ?? "unknown error"}.`,
-    repair: `resolve the GitHub API error on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings --apply.`,
+    repair: `resolve the GitHub API error on ${slug.repositoryOwner}/${slug.name} and rerun ${applyCommand}.`,
   };
 }
 
@@ -103,12 +106,13 @@ async function applyWrite(
   slug: RepositoryTarget,
   method: "PATCH" | "POST" | "PUT" | "DELETE",
   endpoint: string,
+  applyCommand: string,
   payload?: unknown,
 ): Promise<SettingsRefusal | undefined> {
   const res = await seam.request(method, endpoint, payload);
   return res.status >= 200 && res.status < 300
     ? undefined
-    : writeFailure(slug, `${method} ${endpoint}`, res);
+    : writeFailure(slug, `${method} ${endpoint}`, res, applyCommand);
 }
 
 export async function applySettingsPlan(
@@ -116,6 +120,7 @@ export async function applySettingsPlan(
   slug: RepositoryTarget,
   definition: SettingsDefinition,
   plan: SettingsPlan,
+  applyCommand = defaultApplyCommand,
 ): Promise<SettingsRefusal | undefined> {
   const base = repoBase(slug);
   const changedFields = new Set(plan.differences.map((diff) => diff.field));
@@ -198,7 +203,14 @@ export async function applySettingsPlan(
 
   for (const [needed, method, endpoint, payload] of writes) {
     if (!needed) continue;
-    const failure = await applyWrite(seam, slug, method, endpoint, payload);
+    const failure = await applyWrite(
+      seam,
+      slug,
+      method,
+      endpoint,
+      applyCommand,
+      payload,
+    );
     if (failure !== undefined) return failure;
   }
   return undefined;
@@ -208,6 +220,7 @@ export async function applyRepositorySettings(
   root: string,
   seam: SettingsSeam,
   slug: RepositoryTarget,
+  applyCommand = defaultApplyCommand,
 ): Promise<ApplyOutcome> {
   const planned = await planRepositorySettings(root, seam, slug);
   if (!planned.ok) return planned;
@@ -218,7 +231,7 @@ export async function applyRepositorySettings(
       ok: false,
       kind: "not-admin",
       message: `Account lacks admin permission on ${slug.repositoryOwner}/${slug.name}; no settings were changed.`,
-      repair: `sign in as an account with admin on ${slug.repositoryOwner}/${slug.name}, then rerun bun run repo-settings --apply.`,
+      repair: `sign in as an account with admin on ${slug.repositoryOwner}/${slug.name}, then rerun ${applyCommand}.`,
     };
   }
 
@@ -226,7 +239,13 @@ export async function applyRepositorySettings(
     return { ok: true, applied: 0, plan, slug };
 
   const definition = readSettingsDefinition(root);
-  const writeError = await applySettingsPlan(seam, slug, definition, plan);
+  const writeError = await applySettingsPlan(
+    seam,
+    slug,
+    definition,
+    plan,
+    applyCommand,
+  );
   if (writeError !== undefined) return writeError;
 
   const readBack = await planRepositorySettings(root, seam, slug);

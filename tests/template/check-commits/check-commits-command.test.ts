@@ -5,6 +5,7 @@ import {
   checkCommitsFixture,
   markers,
 } from "../../support/check-commits-fixture.ts";
+import { git } from "../../support/git-fixture.ts";
 import {
   recordedGitEnvironment,
   hardenedGitEnvironment,
@@ -50,6 +51,7 @@ describe("commits check as a front-door command", () => {
       expect(refusal.message).toMatch(
         /\nRepair: change each red commit itself/,
       );
+      expect(refusal.message.match(/^Repair:/gm)).toHaveLength(1);
       expect(String(refusal.repairAction)).toStartWith("Repair: ");
     },
     processWatchdog(2),
@@ -211,6 +213,146 @@ describe("commits check as a front-door command", () => {
         causeCode: "SUCCESS_UNCHANGED",
         data: { base: base.sha },
       });
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "an em dash or en dash in a commit subject is refused with the dash repair",
+    async () => {
+      for (const [label, dash] of [
+        ["em dash", "\u2014"],
+        ["en dash", "\u2013"],
+      ] as const) {
+        const { root, base, commit } = repositoryAt();
+        const red = commit(`feat: add ${label} ${dash} check`, {
+          "a.txt": "a",
+        });
+        const checked = await checkCommits(root, [base.sha], {
+          CHECK_COMMITS_SINCE: base.sha,
+        });
+        const refusal = resultOf(checked.stdout);
+        expect(checked.exit).toBe(3);
+        expect(refusal.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
+        expect(refusal.message).toContain(`RED ${red.short} `);
+        expect(refusal.message).toContain("Failed: commit message");
+        expect(refusal.message).toContain(
+          "Repair: replace the dash with a full stop, comma, colon or `to`",
+        );
+        expect(refusal.message.match(/^Repair:/gm)).toHaveLength(1);
+        expect(refusal.message).not.toContain("change each red commit itself");
+        expect(refusal.repairAction).toBe(
+          "Repair: replace the dash with a full stop, comma, colon or `to`, then run commits check again.",
+        );
+      }
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "an em dash or en dash in a commit body is refused with the dash repair",
+    async () => {
+      for (const [label, dash] of [
+        ["em dash", "\u2014"],
+        ["en dash", "\u2013"],
+      ] as const) {
+        const { root, base, commit } = repositoryAt();
+        const red = commit(
+          `feat: clean subject for ${label}`,
+          { "a.txt": "a" },
+          `Body explains the rule ${dash} outside backticks.`,
+        );
+        const checked = await checkCommits(root, [base.sha], {
+          CHECK_COMMITS_SINCE: base.sha,
+        });
+        const refusal = resultOf(checked.stdout);
+        expect(checked.exit).toBe(3);
+        expect(refusal.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
+        expect(refusal.message).toContain(`RED ${red.short} `);
+        expect(refusal.message).toContain("Failed: commit message");
+        expect(refusal.message).toContain(
+          "Repair: replace the dash with a full stop, comma, colon or `to`",
+        );
+        expect(refusal.message.match(/^Repair:/gm)).toHaveLength(1);
+        expect(refusal.message).not.toContain("change each red commit itself");
+        expect(refusal.repairAction).toBe(
+          "Repair: replace the dash with a full stop, comma, colon or `to`, then run commits check again.",
+        );
+      }
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "an em dash or en dash inside backticks in subject or body passes",
+    async () => {
+      const { root, base, commit } = repositoryAt();
+      commit(
+        "feat: allow `\u2014` and `\u2013` in backticks",
+        { "a.txt": "a" },
+        "Inline `\u2014` and `\u2013` pass.\n\n```\nconst a = '\u2014';\nconst b = '\u2013';\n```",
+      );
+      const checked = await checkCommits(root, [base.sha], {
+        CHECK_COMMITS_SINCE: base.sha,
+      });
+      expect(checked.exit).toBe(0);
+      expect(resultOf(checked.stdout)).toMatchObject({
+        causeCode: "SUCCESS_UNCHANGED",
+        data: { base: base.sha },
+      });
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a commit message git show cannot read or that is killed by SIGKILL is refused as a git failure before any worktree runs",
+    async () => {
+      const cases = [
+        {
+          script: `if [ "$1" = "show" ]; then echo 'fatal: stubbed show' >&2; exit 128; fi`,
+          expected: "fatal: stubbed show",
+        },
+        {
+          script: `if [ "$1" = "show" ]; then kill -KILL $$; fi`,
+          expected: "git show was killed by SIGKILL",
+        },
+      ] as const;
+      for (const { script, expected } of cases) {
+        const { root, base, commit } = repositoryAt();
+        commit("a green commit", { "a.txt": "a" });
+        const bin = folder("check-commits-show-bin-");
+        writeFileSync(
+          join(bin, "git"),
+          `#!/bin/sh\n${script}\nexec '${Bun.which("git")}' "$@"\n`,
+          { mode: 0o755 },
+        );
+        const failed = await checkCommits(root, [base.sha], {
+          CHECK_COMMITS_SINCE: base.sha,
+          PATH: `${bin}:${process.env.PATH ?? ""}`,
+        });
+        const refusal = resultOf(failed.stdout);
+        expect(failed.exit).toBe(3);
+        expect(refusal.causeCode).toBe("DOMAIN_COMMITS_GIT_FAILED");
+        expect(refusal.message).toContain(expected);
+        expect(refusal.message).toContain("Repair: fetch the base");
+      }
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a commit message with an em dash is still refused when i18n.logOutputEncoding is CP1252",
+    async () => {
+      const { root, base, commit } = repositoryAt();
+      git(root, "config", "i18n.logOutputEncoding", "CP1252");
+      commit("feat: cp1252 \u2014 dash", { "a.txt": "a" });
+      const checked = await checkCommits(root, [base.sha], {
+        CHECK_COMMITS_SINCE: base.sha,
+      });
+      const refusal = resultOf(checked.stdout);
+      expect(checked.exit).toBe(3);
+      expect(refusal.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
+      expect(refusal.message).toContain("Failed: commit message");
     },
     processWatchdog(2),
   );

@@ -20,6 +20,7 @@ const messageLimit = 1_900;
 const transcriptLimit = 65_536;
 const refusalFor = {
   red: "DOMAIN_COMMITS_RED",
+  "message-red": "DOMAIN_COMMITS_MESSAGE_RED",
   "not-ready": "DOMAIN_COMMITS_NOT_READY",
   none: "DOMAIN_COMMITS_NONE",
   usage: "DOMAIN_COMMITS_NONE",
@@ -76,6 +77,8 @@ function fitted(parts: readonly Part[], room: number): string {
 const repairFor = {
   DOMAIN_COMMITS_RED:
     "change each red commit itself so the step the message names passes at that commit, then run commits check again.",
+  DOMAIN_COMMITS_MESSAGE_RED:
+    "replace the dash with a full stop, comma, colon or `to`, then run commits check again.",
   DOMAIN_COMMITS_NOT_READY:
     "apply each repair the doctor names, then run commits check again.",
   DOMAIN_COMMITS_NONE:
@@ -109,7 +112,7 @@ export function commitsCheckCommand() {
     identity,
     route: ["commits", "check"],
     summary:
-      "Check out each commit in base..head in its own worktree, run install, typecheck and lint there, and name every red commit with its failing step and a rerun line. SIGINT and SIGTERM stop the run with exit 130 and 143 and print no result.",
+      "Check out each commit in base..head in its own worktree, check its commit message, run install, typecheck and lint there, and name every red commit with its failing step and a rerun line. SIGINT and SIGTERM stop the run with exit 130 and 143 and print no result.",
     input: {
       arguments: [baseArgument, headArgument],
       options: [rootOption],
@@ -125,16 +128,21 @@ export function commitsCheckCommand() {
         commandIdentity: identity,
         causeCode: succeeded,
         trigger:
-          "Every commit in the range passed install, typecheck and lint.",
+          "Every commit in the range passed the commit message check, install, typecheck and lint.",
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable:
-          "Each commit's worktree ran bun install, bun run typecheck and bun run lint and exited 0.",
+          "Each commit's message carried no em or en dash outside backticks, and its worktree ran bun install, bun run typecheck and bun run lint and exited 0.",
       }),
       refusalStation(
         "DOMAIN_COMMITS_RED",
         "At least one commit in the range failed install, typecheck or lint.",
         "A commit's worktree ran a step that exited non-zero.",
+      ),
+      refusalStation(
+        "DOMAIN_COMMITS_MESSAGE_RED",
+        "At least one commit in the range carried an em or en dash outside backticks in its commit message.",
+        "A commit message contained an em or en dash outside backticks.",
       ),
       refusalStation(
         "DOMAIN_COMMITS_NOT_READY",
@@ -148,7 +156,7 @@ export function commitsCheckCommand() {
       ),
       refusalStation(
         "DOMAIN_COMMITS_GIT_FAILED",
-        "git could not list the range or make a worktree.",
+        "git could not list the range, read a commit message, or make a worktree.",
         "A git command the check runs exited non-zero.",
       ),
       refusalStation(
@@ -206,11 +214,14 @@ export function commitsCheckCommand() {
             effects: noChange,
           },
         );
+      const messageParts = parts.filter(
+        (part) => !part.text.startsWith("Repair: "),
+      );
       const repair = `\nRepair: ${repairFor[refusalFor[verdict]]}`;
       return context.result(
         { commandIdentity: identity, causeCode: refusalFor[verdict] },
         {
-          message: `${fitted(parts, messageLimit - repair.length)}${repair}`,
+          message: `${fitted(messageParts, messageLimit - repair.length)}${repair}`,
           data,
           effects: noChange,
         },

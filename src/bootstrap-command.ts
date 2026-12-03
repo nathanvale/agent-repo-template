@@ -1,9 +1,14 @@
 import { existsSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { changing, station } from "agent-cli-kernel";
 import type { Refusal } from "agent-cli-kernel/addons/state";
-import { planBootstrapOnKernel, runBootstrapPlan } from "./bootstrap.ts";
+import {
+  installStagedBootstrap,
+  planBootstrapOnKernel,
+  stageBootstrapPlan,
+} from "./bootstrap.ts";
 import { cliCauses } from "./causes.ts";
 import { CliError } from "./cli-error.ts";
 import { noChange, readOnlyDefaults } from "./command-words.ts";
@@ -19,7 +24,8 @@ import {
   stateRefusalRepair,
 } from "./state-home.ts";
 
-const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
+const completed =
+  "SUCCESS_COMPLETED" as const satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.bootstrap";
 const refusalRepair =
   "fix the destination, source packet, repository name or kernel repository named above, then run bun run bootstrap again.";
@@ -60,6 +66,58 @@ const bootstrapStateRepairs = {
 
 function refusalRepairText(outcome: Refusal): string {
   return stateRefusalRepair(outcome, bootstrapStateRepairs);
+}
+
+function errorDetail(error: unknown): string {
+  if (error === undefined) return "";
+  const text =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "unknown error";
+  return ` (${text})`;
+}
+
+function bootstrapOutcome(
+  outcome: Awaited<ReturnType<FrontDoorState["transaction"]>>,
+  destination: string,
+  result: Awaited<ReturnType<typeof installStagedBootstrap>> | undefined,
+  stagingError: unknown,
+  installError: unknown,
+) {
+  if (stagingError !== undefined)
+    return {
+      causeCode: "DOMAIN_BOOTSTRAP_REFUSED" as const,
+      message: formatError(stagingError),
+      unchanged: true as const,
+    };
+  if (outcome.kind !== "ran")
+    return {
+      causeCode: refusalCause(outcome.kind),
+      message: `Bootstrap did not start for ${destination}: ${refusalCauseText(outcome)}. ${refusalRepairText(outcome)}`,
+      unchanged: true as const,
+    };
+  if (outcome.proof.transactionState === "unchanged")
+    return {
+      causeCode: "DOMAIN_BOOTSTRAP_UNAVAILABLE" as const,
+      message: `Bootstrap did not start for ${destination}. ${unavailableRepair}`,
+      unchanged: true as const,
+    };
+  if (outcome.proof.transactionState !== "completed" || result === undefined)
+    return {
+      causeCode: "DOMAIN_BOOTSTRAP_UNCONFIRMED" as const,
+      message: `Bootstrap could not confirm the generated repository at ${destination}${errorDetail(installError)}. ${unconfirmedRepair}`,
+      unchanged: false as const,
+      proof: outcome.proof,
+    };
+  return {
+    causeCode: completed,
+    message: `Created a repository at ${result.destination}, with the kernel at the template's Pin.`,
+    unchanged: false as const,
+    proof: outcome.proof,
+    result,
+  };
 }
 
 function formatError(error: unknown): string {
@@ -214,7 +272,11 @@ export function bootstrapCommand(
         );
       }
       const scopeKey = resolvedPathOf(plan.destination);
-      let result: Awaited<ReturnType<typeof runBootstrapPlan>> | undefined;
+      let result:
+        | Awaited<ReturnType<typeof installStagedBootstrap>>
+        | undefined;
+      let stagingError: unknown;
+      let installError: unknown;
       const outcome = await state.transaction(
         context.state,
         {
@@ -223,71 +285,72 @@ export function bootstrapCommand(
           facts: { destination: plan.destination, name: plan.name },
         },
         async (transaction) => {
-          await transaction.record(
-            "bootstrap.create",
-            async () => {
-              result = await runBootstrapPlan(plan);
-            },
-            () => {
-              const created = result;
-              return Promise.resolve(
-                created !== undefined &&
-                  existsSync(join(created.destination, "package.json")) &&
-                  existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
-              );
-            },
-          );
+          let staged: Awaited<ReturnType<typeof stageBootstrapPlan>>;
+          try {
+            staged = await stageBootstrapPlan(plan);
+          } catch (error) {
+            stagingError = error;
+            return;
+          }
+          try {
+            await transaction.record(
+              "bootstrap.create",
+              async () => {
+                try {
+                  result = await installStagedBootstrap(staged);
+                } catch (error) {
+                  installError = error;
+                  throw error;
+                }
+              },
+              () => {
+                const created = result;
+                return Promise.resolve(
+                  created !== undefined &&
+                    existsSync(join(created.destination, "package.json")) &&
+                    existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
+                );
+              },
+            );
+          } finally {
+            await rm(staged.staging, { force: true, recursive: true });
+          }
         },
       );
-      if (outcome.kind !== "ran")
+      const classified = bootstrapOutcome(
+        outcome,
+        plan.destination,
+        result,
+        stagingError,
+        installError,
+      );
+      if (classified.unchanged)
         return context.result(
-          { commandIdentity: identity, causeCode: refusalCause(outcome.kind) },
-          {
-            message: `Bootstrap did not start for ${plan.destination}: ${refusalCauseText(outcome)}. ${refusalRepairText(outcome)}`,
-            data: null,
-            effects: noChange,
-          },
+          { commandIdentity: identity, causeCode: classified.causeCode },
+          { message: classified.message, data: null, effects: noChange },
         );
-      if (outcome.proof.transactionState === "unchanged")
+      if (classified.causeCode === completed)
         return context.result(
+          { commandIdentity: identity, causeCode: completed },
           {
-            commandIdentity: identity,
-            causeCode: "DOMAIN_BOOTSTRAP_UNAVAILABLE",
-          },
-          {
-            message: `Bootstrap did not start for ${plan.destination}. ${unavailableRepair}`,
-            data: null,
-            effects: noChange,
-          },
-        );
-      if (
-        outcome.proof.transactionState !== "completed" ||
-        result === undefined
-      )
-        return context.result(
-          {
-            commandIdentity: identity,
-            causeCode: "DOMAIN_BOOTSTRAP_UNCONFIRMED",
-          },
-          {
-            message: `Bootstrap could not confirm the generated repository at ${plan.destination}. ${unconfirmedRepair}`,
-            data: null,
-            transaction: outcome.proof,
+            message: classified.message,
+            data: {
+              destination: classified.result.destination,
+              generatedFiles: classified.result.generatedFiles,
+              runId: classified.result.runId,
+              schemaVersion: classified.result.schemaVersion,
+              sourcePacket: classified.result.sourcePacket,
+              status: classified.result.status,
+            },
+            transaction: classified.proof,
           },
         );
       return context.result(
-        { commandIdentity: identity, causeCode: completed },
+        { commandIdentity: identity, causeCode: classified.causeCode },
         {
-          message: `Created a repository at ${result.destination}, with the kernel at the template's Pin.`,
-          data: {
-            destination: result.destination,
-            generatedFiles: result.generatedFiles,
-            runId: result.runId,
-            schemaVersion: result.schemaVersion,
-            sourcePacket: result.sourcePacket,
-            status: result.status,
-          },
-          transaction: outcome.proof,
+          message: classified.message,
+          data: null,
+          transaction: classified.proof,
         },
       );
     },

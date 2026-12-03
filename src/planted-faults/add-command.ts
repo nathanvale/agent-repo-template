@@ -75,10 +75,22 @@ function errorMessage(error: unknown, fallback: string): string {
   return raw.includes("Repair:") ? raw : `${raw} Repair: ${fallback}`;
 }
 
+function failureDetail(error: unknown): string {
+  if (error === undefined) return "";
+  const text =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "unknown error";
+  return ` (${text})`;
+}
+
 function addOutcomeCause(
   outcome: Awaited<ReturnType<FrontDoorState["transaction"]>>,
   fault: { readonly id: string; readonly patch: string },
   root: string,
+  writeError: unknown,
 ) {
   if (outcome.kind !== "ran")
     return {
@@ -95,14 +107,14 @@ function addOutcomeCause(
   if (outcome.proof.transactionState === "partially-completed")
     return {
       causeCode: "DOMAIN_PLANTED_FAULT_PARTIAL" as const,
-      message: `Wrote ${fault.patch} without updating ${recordsPath}. ${addPartialRepair}`,
+      message: `Wrote ${fault.patch} without updating ${recordsPath}${failureDetail(writeError)}. ${addPartialRepair}`,
       unchanged: false as const,
       proof: outcome.proof,
     };
   if (outcome.proof.transactionState !== "completed")
     return {
       causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED" as const,
-      message: `Could not confirm ${fault.patch} and ${recordsPath}. ${addUnconfirmedRepair}`,
+      message: `Could not confirm ${fault.patch} and ${recordsPath}${failureDetail(writeError)}. ${addUnconfirmedRepair}`,
       unchanged: false as const,
       proof: outcome.proof,
     };
@@ -353,6 +365,7 @@ export function plantedFaultAddCommand(
       const scopeKey = resolvedPathOf(recordsFile);
       let lockedDuplicate = false;
       let lockedInvalid: unknown;
+      let writeError: unknown;
       const outcome = await state.transaction(
         context.state,
         {
@@ -377,8 +390,13 @@ export function plantedFaultAddCommand(
           await transaction.record(
             "planted-fault.patch",
             () => {
-              mkdirSync(dirname(patchFile), { recursive: true });
-              writeFileSync(patchFile, prepared.reverse);
+              try {
+                mkdirSync(dirname(patchFile), { recursive: true });
+                writeFileSync(patchFile, prepared.reverse);
+              } catch (error) {
+                writeError = error;
+                throw error;
+              }
               return Promise.resolve();
             },
             () => {
@@ -391,7 +409,12 @@ export function plantedFaultAddCommand(
           await transaction.record(
             "planted-fault.records",
             () => {
-              writeFileSync(recordsFile, nextRecords);
+              try {
+                writeFileSync(recordsFile, nextRecords);
+              } catch (error) {
+                writeError = error;
+                throw error;
+              }
               return Promise.resolve();
             },
             () =>
@@ -428,7 +451,12 @@ export function plantedFaultAddCommand(
             effects: noChange,
           },
         );
-      const classified = addOutcomeCause(outcome, prepared.fault, root);
+      const classified = addOutcomeCause(
+        outcome,
+        prepared.fault,
+        root,
+        writeError,
+      );
       if (classified.unchanged)
         return context.result(
           { commandIdentity: addIdentity, causeCode: classified.causeCode },

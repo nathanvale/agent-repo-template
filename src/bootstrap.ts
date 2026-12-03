@@ -72,6 +72,16 @@ export interface BootstrapPlan extends BootstrapOptions {
   readonly kernelPin: string;
   readonly kernelCommit: string;
   readonly lockfile: Uint8Array | undefined;
+  readonly templateRevision?: string;
+  readonly templateDirty?: boolean;
+}
+
+export interface StagedBootstrap {
+  readonly destination: string;
+  readonly destinationState: "absent" | "empty";
+  readonly generatedFiles: number;
+  readonly sourcePacket: string;
+  readonly staging: string;
 }
 
 async function lstatIfPresent(path: string) {
@@ -344,14 +354,13 @@ async function writeRepositoryContext(
   staging: string,
   options: BootstrapOptions,
   recipe: Recipe,
+  templateState: { readonly revision: string; readonly dirty: boolean },
 ): Promise<void> {
   const codingStandardsBlockSha256 = await writeStandardsBlock(staging);
-  const revision = templateIdentity(["rev-parse", "HEAD"]);
-  const dirty = templateIdentity(["status", "--porcelain"]);
   const metadata = {
     name: options.name,
-    templateRevision: revision,
-    templateDirty: dirty.length > 0,
+    templateRevision: templateState.revision,
+    templateDirty: templateState.dirty,
     sourcePacket: options.sourcePacket,
     codingStandardsBlockSha256,
     checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),
@@ -410,10 +419,17 @@ function readEnvPackageName(
   return typeof raw === "string" && raw.trim() !== "" ? raw : undefined;
 }
 
-async function bootstrap(options: BootstrapPlan): Promise<BootstrapResult> {
+export async function stageBootstrapPlan(
+  options: BootstrapPlan,
+): Promise<StagedBootstrap> {
   const destinationState = await validateDestination(options.destination);
   const recipe = KERNEL_RECIPE;
   await requireRecipeSources(recipe);
+  const revision =
+    options.templateRevision ?? templateIdentity(["rev-parse", "HEAD"]);
+  const dirty =
+    options.templateDirty ??
+    templateIdentity(["status", "--porcelain"]).length > 0;
 
   await mkdir(dirname(options.destination), { recursive: true });
   const staging = await mkdtemp(
@@ -421,7 +437,10 @@ async function bootstrap(options: BootstrapPlan): Promise<BootstrapResult> {
   );
   try {
     await copyRecipe(recipe, staging);
-    await writeRepositoryContext(staging, options, recipe);
+    await writeRepositoryContext(staging, options, recipe, {
+      revision,
+      dirty,
+    });
     await substituteTokens(staging, {
       name: options.name,
       sourcePacket: options.sourcePacket,
@@ -462,18 +481,43 @@ async function bootstrap(options: BootstrapPlan): Promise<BootstrapResult> {
       join(staging, publicSurfaceFile),
       `${surface.trimEnd().slice(0, -1).trimEnd()},${templatePaths}}\n`,
     );
-    await installStaging(staging, options.destination, destinationState);
     return {
       destination: options.destination,
+      destinationState,
       generatedFiles,
+      sourcePacket: options.sourcePacket,
+      staging,
+    };
+  } catch (error) {
+    await rm(staging, { force: true, recursive: true });
+    throw error;
+  }
+}
+
+export async function installStagedBootstrap(
+  staged: StagedBootstrap,
+): Promise<BootstrapResult> {
+  try {
+    await installStaging(
+      staged.staging,
+      staged.destination,
+      staged.destinationState,
+    );
+    return {
+      destination: staged.destination,
+      generatedFiles: staged.generatedFiles,
       runId: randomUUID(),
       schemaVersion: SCHEMA_VERSION,
-      sourcePacket: options.sourcePacket,
+      sourcePacket: staged.sourcePacket,
       status: "created",
     };
   } finally {
-    await rm(staging, { force: true, recursive: true });
+    await rm(staged.staging, { force: true, recursive: true });
   }
+}
+
+async function bootstrap(options: BootstrapPlan): Promise<BootstrapResult> {
+  return installStagedBootstrap(await stageBootstrapPlan(options));
 }
 
 export type KernelBootstrap = {
@@ -542,6 +586,8 @@ export async function planBootstrapOnKernel(
   const packageName = readEnvPackageName(process.env);
   await validateDestination(destination);
   await requireRecipeSources(KERNEL_RECIPE);
+  const templateRevision = templateIdentity(["rev-parse", "HEAD"]);
+  const templateDirty = templateIdentity(["status", "--porcelain"]).length > 0;
   return {
     destination,
     json: false,
@@ -551,10 +597,10 @@ export async function planBootstrapOnKernel(
     kernelPin: generatedPin(pin, commit),
     kernelCommit: commit,
     lockfile,
+    templateRevision,
+    templateDirty,
   };
 }
-
-export { bootstrap as runBootstrapPlan };
 
 async function main(argv: string[]): Promise<number> {
   const json = argv.includes("--json");

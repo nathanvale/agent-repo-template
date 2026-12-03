@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
@@ -220,6 +227,110 @@ test("planted-fault add preserves a corrupt state store reason, detail and match
       expect(detailed.envelope.message).not.toContain("writable folder");
     }
   } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("planted-fault add carries the write error message when writing the patch or fault records fails", () => {
+  const scratch = testFolder("front-door-planted-fault-write-error-");
+  const patchDir = join(
+    scratch,
+    "repo-patch",
+    "tests",
+    "planted-faults",
+    "patches",
+  );
+  const recordsFile = join(
+    scratch,
+    "repo-records",
+    "tests",
+    "planted-faults",
+    "fault-records.json",
+  );
+  try {
+    const repoPatch = join(scratch, "repo-patch");
+    const statePatch = join(scratch, "state-patch");
+    initRepository(repoPatch);
+    commit(repoPatch, "base", {
+      "package.json": JSON.stringify({ name: "fixture", private: true }),
+      "src/alpha.ts": "export const alpha = 0;\n",
+    });
+    const fixPatch = commit(repoPatch, "fix: guard alpha", {
+      "src/alpha.ts": "export const alpha = 1;\n",
+      "tests/alpha.test.ts":
+        'import { expect, test } from "bun:test";\ntest("alpha", () => expect(1).toBe(1));\n',
+    });
+    mkdirSync(patchDir, { recursive: true });
+    chmodSync(patchDir, 0o555);
+    const patchFailed = runFrontDoor(
+      [
+        "planted-fault",
+        "add",
+        fixPatch,
+        "src/alpha.ts",
+        "tests/alpha.test.ts",
+        "alpha",
+        "--root",
+        repoPatch,
+        "--json",
+      ],
+      { TEMPLATE_STATE_HOME: statePatch },
+    );
+    expect(patchFailed.exitCode).toBe(3);
+    const patchBody: unknown = JSON.parse(patchFailed.stdout);
+    expect(Reflect.get(Object(patchBody), "result")).toMatchObject({
+      causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
+      outcome: "failed",
+      transactionState: "unknown",
+    });
+    const patchMessage = String(Reflect.get(Object(patchBody), "message"));
+    expect(patchMessage).toMatch(/EACCES|permission denied/i);
+    expect(patchMessage).toContain("Repair:");
+
+    const repoRecords = join(scratch, "repo-records");
+    const stateRecords = join(scratch, "state-records");
+    initRepository(repoRecords);
+    commit(repoRecords, "base", {
+      "package.json": JSON.stringify({ name: "fixture", private: true }),
+      "src/beta.ts": "export const beta = 0;\n",
+    });
+    const fixRecords = commit(repoRecords, "fix: guard beta", {
+      "src/beta.ts": "export const beta = 1;\n",
+      "tests/beta.test.ts":
+        'import { expect, test } from "bun:test";\ntest("beta", () => expect(1).toBe(1));\n',
+    });
+    mkdirSync(join(repoRecords, "tests", "planted-faults"), {
+      recursive: true,
+    });
+    writeFileSync(recordsFile, "[]\n");
+    chmodSync(recordsFile, 0o444);
+    const recordsFailed = runFrontDoor(
+      [
+        "planted-fault",
+        "add",
+        fixRecords,
+        "src/beta.ts",
+        "tests/beta.test.ts",
+        "beta",
+        "--root",
+        repoRecords,
+        "--json",
+      ],
+      { TEMPLATE_STATE_HOME: stateRecords },
+    );
+    expect(recordsFailed.exitCode).toBe(3);
+    const recordsBody: unknown = JSON.parse(recordsFailed.stdout);
+    expect(Reflect.get(Object(recordsBody), "result")).toMatchObject({
+      causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
+      outcome: "failed",
+      transactionState: "unknown",
+    });
+    const recordsMessage = String(Reflect.get(Object(recordsBody), "message"));
+    expect(recordsMessage).toMatch(/EACCES|permission denied/i);
+    expect(recordsMessage).toContain("Repair:");
+  } finally {
+    if (existsSync(patchDir)) chmodSync(patchDir, 0o755);
+    if (existsSync(recordsFile)) chmodSync(recordsFile, 0o644);
     rmSync(scratch, { recursive: true, force: true });
   }
 });

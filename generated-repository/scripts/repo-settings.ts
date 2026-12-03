@@ -14,8 +14,24 @@ import { formatDriftLine } from "./repository-settings/settings-drift.ts";
 const usage =
   "Usage: bun run repo-settings [--plan | --apply | --explain] [--repo owner/name] [--root path] [--fixtures path] [--json]";
 
+function requireOptionValue(
+  args: readonly string[],
+  index: number,
+  flag: string,
+): string | undefined {
+  const next = args[index];
+  if (next === undefined || next.trim() === "" || next.startsWith("-")) {
+    process.stderr.write(
+      `Missing value for ${flag}. Repair: pass a value after ${flag}. ${usage}\n`,
+    );
+    return undefined;
+  }
+  return next;
+}
+
 function parseArguments(args: readonly string[]) {
-  let mode: "plan" | "apply" | "explain" = "plan";
+  let explicitMode: "plan" | "apply" | "explain" | undefined;
+  let explicitModeFlag: string | undefined;
   let repo: string | undefined;
   let root = resolve(import.meta.dir, "..");
   let fixtures: string | undefined;
@@ -25,27 +41,38 @@ function parseArguments(args: readonly string[]) {
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--help" || arg === "-h") help = true;
-    else if (arg === "--plan") mode = "plan";
-    else if (arg === "--apply") mode = "apply";
-    else if (arg === "--explain") mode = "explain";
-    else if (arg === "--json") json = true;
+    else if (arg === "--plan" || arg === "--apply" || arg === "--explain") {
+      if (explicitMode !== undefined) {
+        process.stderr.write(
+          `Conflicting mode flags: ${String(explicitModeFlag)} and ${arg} cannot be combined. Repair: pass at most one of --plan, --apply, or --explain. ${usage}\n`,
+        );
+        return undefined;
+      }
+      explicitMode =
+        arg === "--apply" ? "apply" : arg === "--explain" ? "explain" : "plan";
+      explicitModeFlag = arg;
+    } else if (arg === "--json") json = true;
     else if (arg === "--repo") {
       index += 1;
-      repo = args[index];
+      const next = requireOptionValue(args, index, "--repo");
+      if (next === undefined) return undefined;
+      repo = next;
     } else if (arg === "--root") {
       index += 1;
-      const next = args[index];
-      if (next !== undefined) root = resolve(next);
+      const next = requireOptionValue(args, index, "--root");
+      if (next === undefined) return undefined;
+      root = resolve(next);
     } else if (arg === "--fixtures") {
       index += 1;
-      const next = args[index];
-      if (next !== undefined) fixtures = resolve(next);
+      const next = requireOptionValue(args, index, "--fixtures");
+      if (next === undefined) return undefined;
+      fixtures = resolve(next);
     } else {
       process.stderr.write(`Unknown option ${String(arg)}. ${usage}\n`);
       return undefined;
     }
   }
-  return { mode, repo, root, fixtures, json, help };
+  return { mode: explicitMode ?? "plan", repo, root, fixtures, json, help };
 }
 
 async function main(): Promise<number> {

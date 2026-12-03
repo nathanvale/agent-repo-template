@@ -1,0 +1,17 @@
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -220,12 +220,7 @@
+       "GET",
+       `${base}/rulesets/${String(id)}?includes_parents=false`,
+     );
+-    if (detail.status !== 200)
+-      return apiFailedRefusal(
+-        `GET ${base}/rulesets/${String(id)}`,
+-        detail,
+-        `check ruleset read permissions on ${repoLabel(slug)} and rerun bun run repo-settings.`,
+-      );
+-    if (!isRecordBody(detail.body))
+-      return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}`]);
++    if (detail.status !== 200 || !isRecordBody(detail.body)) continue;
+     if (
+       sameTargetAndConditions(

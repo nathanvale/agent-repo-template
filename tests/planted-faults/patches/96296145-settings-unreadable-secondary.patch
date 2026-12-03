@@ -1,10 +1,10 @@
 --- a/src/repository-settings/settings-read.ts
 +++ b/src/repository-settings/settings-read.ts
-@@ -324,7 +324,6 @@ function readEndpointField<T>(
-   if (response.status === 200) {
-     const value = ownField(response.body, key);
-     if (check(value)) return value;
-   }
--  unreadable.push(fieldName);
-   return fallback;
- }
+@@ -450,7 +450,6 @@
+     if (response.status === 200) {
+       const value = ownField(response.body, key);
+       if (check(value)) return value;
+     }
+-    unreadable.push(fieldName);
+     return fallback;
+   };

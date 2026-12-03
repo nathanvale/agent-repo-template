@@ -1,16 +1,14 @@
 --- a/src/repository-settings/settings-read.ts
 +++ b/src/repository-settings/settings-read.ts
-@@ -577,15 +577,11 @@ export async function readRuleSuites(
-         message: `Cannot read rule suite ${String(id)} on ${slug.repositoryOwner}/${slug.name} (HTTP 403): ${detailResponse.message ?? "forbidden"}.`,
-         repair: `ask a repository admin on ${slug.repositoryOwner}/${slug.name} to inspect rule suites or grant read access.`,
-       };
+@@ -632,16 +632,11 @@
+     if (detailResponse.status === 403)
+       return forbidden(`rule suite ${String(id)}`, detailResponse);
 -    if (detailResponse.status !== 200)
--      return {
--        ok: false,
--        kind: "api-failed",
--        message: `GET ${base}/rulesets/rule-suites/${String(id)} failed (HTTP ${String(detailResponse.status)}): ${detailResponse.message ?? "unknown error"}.`,
--        repair: `check repository access on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings --explain.`,
--      };
+-      return apiFailedRefusal(
+-        `GET ${base}/rulesets/rule-suites/${String(id)}`,
+-        detailResponse,
+-        explainRepair,
+-      );
 -    const rawEvaluations = ownField(detailResponse.body, "rule_evaluations");
 -    if (!Array.isArray(rawEvaluations))
 -      return unreadableFieldsRefusal(slug, [

@@ -5127,5 +5127,47 @@
     "testFile": "tests/template/repository-settings/settings-apply.test.ts",
     "title": "apply uses the planned definition and check contexts across intervening disk edits and always runs read-back",
     "source": "PR 293 review fix: read back settings even on zero-write apply"
+  },
+  {
+    "id": "repo-settings-unreadable-admin-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-unreadable-admin-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse missing or non-boolean permissions.admin"
+  },
+  {
+    "id": "repo-settings-candidate-ruleset-detail-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-candidate-ruleset-detail-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: fail closed when candidate ruleset detail read fails"
+  },
+  {
+    "id": "repo-settings-malformed-rule-suites-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-malformed-rule-suites-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse non-array rule-suites response"
+  },
+  {
+    "id": "repo-settings-malformed-gh-json-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-malformed-gh-json-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse malformed JSON from gh api on exit 0"
+  },
+  {
+    "id": "repo-settings-write-failure-readback",
+    "patch": "tests/planted-faults/patches/repo-settings-write-failure-readback.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: still run read-back when a planned write fails"
+  },
+  {
+    "id": "repo-settings-bad-fixtures-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-bad-fixtures-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+    "source": "PR 293 review fix: refuse missing or invalid --fixtures file"
   }
 ]

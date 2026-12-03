@@ -131,11 +131,7 @@ function normalizeWorktreePath(worktree: string, rawPath: string): string {
 function isEslintPathHeader(rawLine: string): boolean {
   const trimmed = rawLine.trim();
   return (
-    trimmed !== "" &&
-    !rawLine.startsWith(" ") &&
-    !trimmed.startsWith("$") &&
-    !trimmed.startsWith("✖") &&
-    !trimmed.startsWith("error:")
+    trimmed !== "" && !rawLine.startsWith(" ") && !/^[$✖]|^error:/.test(trimmed)
   );
 }
 
@@ -160,23 +156,22 @@ function parseEslintProblems(
 ): readonly TemplateUpgradeGateProblem[] | undefined {
   const summaryMatch = ESLINT_SUMMARY_PATTERN.exec(checkOutput);
   if (summaryMatch === null)
-    return parseAgentEslintProblems(checkOutput, (file) =>
-      normalizeWorktreePath(worktree, file),
+    return parseAgentEslintProblems(checkOutput, (f) =>
+      normalizeWorktreePath(worktree, f),
     );
-  const expectedErrors = Number.parseInt(summaryMatch[1] ?? "0", 10);
+  const expected = Number.parseInt(summaryMatch[1] ?? "0", 10);
   const problems: TemplateUpgradeGateProblem[] = [];
   let currentPath: string | undefined;
-  for (const rawLine of checkOutput.split(/\r?\n/)) {
-    const problem = parseEslintProblemLine(rawLine, currentPath);
+  for (const line of checkOutput.split(/\r?\n/)) {
+    const problem = parseEslintProblemLine(line, currentPath);
     if (problem !== undefined) problems.push(problem);
-    else if (isEslintPathHeader(rawLine))
-      currentPath = normalizeWorktreePath(worktree, rawLine.trim());
+    else if (isEslintPathHeader(line))
+      currentPath = normalizeWorktreePath(worktree, line.trim());
   }
-  return problems.length > 0 && problems.length === expectedErrors
+  return problems.length > 0 && problems.length === expected
     ? Object.freeze(problems)
     : undefined;
 }
-
 function parseTypecheckProblems(
   checkOutput: string,
   worktree: string,

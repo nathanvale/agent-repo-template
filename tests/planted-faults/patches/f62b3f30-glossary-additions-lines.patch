@@ -1,0 +1,12 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+index 3d758b71..1e66d98f 100644
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -155,7 +155,6 @@ const healthFields = [
+   "runtime_coverage_findings",
+   "target_keys",
+   "approved",
+-  "file_lines_categories",
+ ];
+ const healthShape = `{ ${healthFields.join(", ")}? } as fallow health --save-baseline writes it`;
+ 

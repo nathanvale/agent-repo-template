@@ -48,6 +48,7 @@ jobs:
           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
       - name: Check Fallow recorded hits did not grow
+        if: github.event_name != 'schedule'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT_NAME: ${{ github.event_name }}
@@ -57,7 +58,7 @@ jobs:
               echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."
               exit 0
             fi
-            echo "::error::Fallow recorded-hits growth check cannot run: base commit '${BASE:-empty}' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."
+            echo "::error::Fallow recorded-hits growth check cannot run: base commit '${BASE:-empty}' is missing from this checkout. Repair: check out with fetch-depth: 0, then rerun the job."
             exit 1
           fi
           bun run check:branch

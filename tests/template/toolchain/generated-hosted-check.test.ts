@@ -86,6 +86,7 @@ jobs:
           TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
       - name: Check Fallow recorded hits did not grow
+        if: github.event_name != 'schedule'
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT_NAME: \${{ github.event_name }}

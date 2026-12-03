@@ -402,6 +402,7 @@ function jobProblems(
     { ...noFields, run: TURBO_TASKS },
     {
       ...noFields,
+      if: "github.event_name != 'schedule'",
       run: GROWTH_CHECK,
       base: GROWTH_BASE,
       eventName: GROWTH_EVENT_NAME,

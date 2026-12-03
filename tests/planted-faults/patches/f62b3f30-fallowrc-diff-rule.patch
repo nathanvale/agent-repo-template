@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/.fallowrc.json b/generated-repository/settings/.fallowrc.json
+index 118de70a..fa403f9c 100644
+--- a/generated-repository/settings/.fallowrc.json
++++ b/generated-repository/settings/.fallowrc.json
+@@ -103,7 +103,7 @@
+     "complexity-cognitive": "error",
+     "complexity-crap": "off",
+     "complexity-file-lines": "error",
+-    "weakened-tests": "error",
++    "weakened-tests": "off",
+     "added-suppression": "error",
+     "test-only-branch": "off",
+     "diverged-clone-sibling": "off",

@@ -6,7 +6,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { type TrialActive, TrialRefusal, trialStep } from "./kernel-trial.ts";
+import {
+  exactPinnedInstallArgs,
+  type TrialActive,
+  TrialRefusal,
+  trialStep,
+} from "./kernel-trial.ts";
 import {
   type PinMoveReport,
   pinMoveReport,
@@ -338,14 +343,29 @@ function declaresRegenerate(packageText: string): boolean {
 
 type CheckStep = readonly [string, readonly string[], number];
 
-const installSteps: readonly CheckStep[] = [
-  ["install", ["install"], repositoryInstallMilliseconds],
-  [
-    "frozen install",
-    ["install", "--frozen-lockfile"],
-    repositoryInstallMilliseconds,
-  ],
+const fallbackLockfileDirs = [
+  join(import.meta.dir, "../generated-repository"),
+  join(import.meta.dir, ".."),
 ];
+
+function repositoryInstallSteps(repository: string): readonly CheckStep[] {
+  return [
+    [
+      "install",
+      exactPinnedInstallArgs(repository, [], fallbackLockfileDirs),
+      repositoryInstallMilliseconds,
+    ],
+    [
+      "frozen install",
+      exactPinnedInstallArgs(
+        repository,
+        ["--frozen-lockfile"],
+        fallbackLockfileDirs,
+      ),
+      repositoryInstallMilliseconds,
+    ],
+  ];
+}
 
 async function runRepositoryCheckSteps(
   repository: string,
@@ -354,7 +374,7 @@ async function runRepositoryCheckSteps(
   regenerate: boolean,
 ): Promise<readonly string[]> {
   await runCheckSteps(repository, branch, active, [
-    ...installSteps,
+    ...repositoryInstallSteps(repository),
     ...(regenerate
       ? [
           [

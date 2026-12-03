@@ -6,7 +6,7 @@ index 2ec757b..46fb0de 100644
        ),
    },
    {
--    file: "fallow-health-recorded-hits.json",
+-    file: "recorded-hits/fallow-health.json",
 +    file: "unread-health.json",
      gate: "the Fallow health audit",
      repair:

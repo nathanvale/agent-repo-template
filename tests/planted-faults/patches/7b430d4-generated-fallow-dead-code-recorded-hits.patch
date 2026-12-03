@@ -1,6 +1,6 @@
-diff --git a/generated-repository/settings/fallow-dead-code-recorded-hits.json b/generated-repository/settings/fallow-dead-code-recorded-hits.json
---- a/generated-repository/settings/fallow-dead-code-recorded-hits.json
-+++ b/generated-repository/settings/fallow-dead-code-recorded-hits.json
+diff --git a/generated-repository/settings/recorded-hits/fallow-dead-code.json b/generated-repository/settings/recorded-hits/fallow-dead-code.json
+--- a/generated-repository/settings/recorded-hits/fallow-dead-code.json
++++ b/generated-repository/settings/recorded-hits/fallow-dead-code.json
 @@ -4,7 +4,6 @@
      "mode": "type-aware",
      "semantic_schema_version": 3,

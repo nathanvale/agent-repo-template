@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  exactPinnedInstallArgs,
   type TrialActive,
   trialStep,
   withStopSignals,
@@ -291,7 +292,14 @@ async function restoreInstalledKernel(
       trialStep(
         repository,
         "frozen install",
-        ["install", "--frozen-lockfile"],
+        exactPinnedInstallArgs(
+          repository,
+          ["--frozen-lockfile"],
+          [
+            join(import.meta.dir, "../generated-repository"),
+            join(import.meta.dir, ".."),
+          ],
+        ),
         restoreInstallMilliseconds,
         restoreActive,
       ),

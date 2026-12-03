@@ -292,10 +292,10 @@ test(
     const { sha: partialHead } = commitIn(partialRepo, "committed hits", {
       "package.json":
         '{"name":"partial-app","scripts":{"quality:fallow:record-hits":"true"}}\n',
-      "fallow-dead-code-recorded-hits.json": originalDeadCode,
-      "fallow-duplicates-recorded-hits.json":
+      "recorded-hits/fallow-dead-code.json": originalDeadCode,
+      "recorded-hits/fallow-duplicates.json":
         '{"kind":"dupes","clone_groups":[]}\n',
-      "fallow-health-recorded-hits.json":
+      "recorded-hits/fallow-health.json":
         '{"kind":"health","target_keys":[]}\n',
     });
     const partialWorktree = folder("partial-record-wt-");
@@ -314,7 +314,7 @@ test(
       `#!/bin/sh
 echo "$*" >> __LEDGER__
 if [ "$1" = "run" ] && [ "$2" = "quality:fallow:record-hits" ]; then
-  printf '{"kind":"dead-code","analysis_identity":{"project_config_hash":"new"},"boundary_violations":["b1"]}\\n' > fallow-dead-code-recorded-hits.json
+  printf '{"kind":"dead-code","analysis_identity":{"project_config_hash":"new"},"boundary_violations":["b1"]}\\n' > recorded-hits/fallow-dead-code.json
   echo "second command failed" >&2
   exit 1
 fi
@@ -347,7 +347,7 @@ exit 0
     expect(partialResult.ok).toBe(false);
     expect(
       readFileSync(
-        join(partialWorktree, "fallow-dead-code-recorded-hits.json"),
+        join(partialWorktree, "recorded-hits/fallow-dead-code.json"),
         "utf8",
       ),
     ).toBe(originalDeadCode);

@@ -7,8 +7,14 @@
     "require": "best-effort"
   },
   "audit": {
-    "gate": "new-only",
-    "healthBaseline": "fallow-health-recorded-hits.json"
+    "gate": "all",
+    "deadCodeBaseline": "recorded-hits/fallow-dead-code.json",
+    "dupesBaseline": "recorded-hits/fallow-duplicates.json",
+    "healthBaseline": "recorded-hits/fallow-health.json",
+    "cacheMaxAgeDays": 7
+  },
+  "health": {
+    "maxFileLines": 500
   },
   "boundaries": {
     "zones": [
@@ -61,7 +67,14 @@
     "unused-dev-dependencies": "error",
     "unused-optional-dependencies": "error",
     "boundary-violation": "error",
-    "require-suppression-reason": "error"
+    "require-suppression-reason": "error",
+    "complexity-cyclomatic": "error",
+    "complexity-cognitive": "error",
+    "complexity-file-lines": "error",
+    "unlisted-dependencies": "error",
+    "unresolved-imports": "error",
+    "weakened-tests": "error",
+    "added-suppression": "error"
   },
   "supportEntry": ["scripts/check-file-size.ts"],
   "entry": ["src/cli.ts", "scripts/check-names.ts"]

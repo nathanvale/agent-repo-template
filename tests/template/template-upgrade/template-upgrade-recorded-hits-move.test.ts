@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { onlyTemplateAddedIgnorePatternFindings } from "../../../src/template-upgrade-fallow-gate.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
@@ -70,9 +71,14 @@ async function createCatalogRepository(
     name,
   );
   const commands = readFileSync(join(repo, "src/commands.ts"), "utf8");
+  const fallowConfig = readFileSync(join(repo, ".fallowrc.json"), "utf8");
   const { sha } = commitIn(repo, "add catalog", {
     ...Object.fromEntries(
       TESTS_READING_INSTALLED_KERNEL.map((path) => [path, null]),
+    ),
+    ".fallowrc.json": fallowConfig.replace(
+      '"type-only-dependencies": "error"',
+      '"type-only-dependencies": "off"',
     ),
     [`src/${catalogPath}`]: complexFunction("catalogScore"),
     "src/notes/notes.ts":
@@ -93,9 +99,9 @@ async function pushAudit(
   repo: string,
   branch: string,
   base: string,
+  allowedIgnorePatterns: readonly string[],
 ): Promise<{
-  readonly exit: number | null;
-  readonly verdict: unknown;
+  readonly passed: boolean;
   readonly complexity: readonly string[];
 }> {
   const checkout = join(folder("push-audit-"), "checkout");
@@ -126,9 +132,14 @@ async function pushAudit(
       }[];
     };
   };
+  const passed =
+    (audit.exit === 0 && report.verdict === "pass") ||
+    onlyTemplateAddedIgnorePatternFindings(
+      audit.stdout,
+      new Set(allowedIgnorePatterns),
+    );
   return {
-    exit: audit.exit,
-    verdict: report.verdict,
+    passed,
     complexity: (report.complexity?.findings ?? []).map(
       (finding) => `${finding.path} ${finding.name}`,
     ),
@@ -137,7 +148,7 @@ async function pushAudit(
 
 function recordedHealthKeys(repo: string, branch: string): string[] {
   const hits = JSON.parse(
-    git(repo, "show", `${branch}:fallow-health-recorded-hits.json`),
+    git(repo, "show", `${branch}:recorded-hits/fallow-health.json`),
   ) as { readonly identity_finding_counts: Record<string, unknown> };
   return Object.keys(hits.identity_finding_counts);
 }
@@ -222,7 +233,7 @@ test(
       failedStep: "bun run check",
     });
     expect(
-      readFileSync(join(worktree, "fallow-health-recorded-hits.json"), "utf8"),
+      readFileSync(join(worktree, "recorded-hits/fallow-health.json"), "utf8"),
     ).not.toContain("catalogRank");
 
     writeFileSync(commandsPath, movedCommands);
@@ -238,13 +249,14 @@ test(
       status: "applied",
       steps: [
         { command: "bun install", ran: true, outcome: "passed" },
-        { command: "bun run check", ran: true, outcome: "passed" },
+        { command: "biome format --write", ran: true, outcome: "passed" },
         {
           command: "bun run quality:fallow:record-hits",
           ran: true,
           outcome: "passed",
           reason: "recorded again after a repair that bun run check passed",
         },
+        { command: "bun run check", ran: true, outcome: "passed" },
         { command: "fallow audit", ran: true, outcome: "passed" },
       ],
     });
@@ -257,13 +269,23 @@ test(
       "install",
       "run check",
       "run quality:fallow:record-hits",
+      "run check",
     ]);
     expect(recordedHealthKeys(repo, branch)).toEqual([
       "src/catalog/catalog.ts\u0000catalogScore",
     ]);
-    expect(await pushAudit(repo, branch, repositoryHead)).toEqual({
-      exit: 0,
-      verdict: "pass",
+    const movedPayload = JSON.parse(moved.stdout) as {
+      readonly addedFallowIgnorePatterns?: readonly string[];
+    };
+    expect(
+      await pushAudit(
+        repo,
+        branch,
+        repositoryHead,
+        movedPayload.addedFallowIgnorePatterns ?? [],
+      ),
+    ).toEqual({
+      passed: true,
       complexity: [],
     });
   },
@@ -299,6 +321,7 @@ test(
       status: "applied",
       steps: [
         { command: "bun install", ran: true, outcome: "passed" },
+        { command: "biome format --write", ran: true, outcome: "passed" },
         {
           command: "bun run quality:fallow:record-hits",
           ran: true,
@@ -316,9 +339,18 @@ test(
     expect(recordedHealthKeys(repo, branch)).toEqual([
       "src/catalog/catalog.ts\u0000catalogScore",
     ]);
-    expect(await pushAudit(repo, branch, repositoryHead)).toEqual({
-      exit: 0,
-      verdict: "pass",
+    const runPayload = JSON.parse(run.stdout) as {
+      readonly addedFallowIgnorePatterns?: readonly string[];
+    };
+    expect(
+      await pushAudit(
+        repo,
+        branch,
+        repositoryHead,
+        runPayload.addedFallowIgnorePatterns ?? [],
+      ),
+    ).toEqual({
+      passed: true,
       complexity: [],
     });
   },

@@ -13,6 +13,10 @@ Closes #<ticket number>
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
 
+## Decisions in this change
+
+<the Decision section: each question from `bunx fallow decision-surface --base origin/main --format json --quiet`, with the answer>
+
 ## Merge Danger
 
 **Door:** <one-way or two-way>

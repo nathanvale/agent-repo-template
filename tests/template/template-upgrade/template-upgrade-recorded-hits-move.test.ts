@@ -250,13 +250,13 @@ test(
       steps: [
         { command: "bun install", ran: true, outcome: "passed" },
         { command: "biome format --write", ran: true, outcome: "passed" },
-        { command: "bun run check", ran: true, outcome: "passed" },
         {
           command: "bun run quality:fallow:record-hits",
           ran: true,
           outcome: "passed",
           reason: "recorded again after a repair that bun run check passed",
         },
+        { command: "bun run check", ran: true, outcome: "passed" },
         { command: "fallow audit", ran: true, outcome: "passed" },
       ],
     });
@@ -269,6 +269,7 @@ test(
       "install",
       "run check",
       "run quality:fallow:record-hits",
+      "run check",
     ]);
     expect(recordedHealthKeys(repo, branch)).toEqual([
       "src/catalog/catalog.ts\u0000catalogScore",

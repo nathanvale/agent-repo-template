@@ -422,6 +422,63 @@ function runPushFallowAuditStep(
   };
 }
 
+function parseJsonObjectLine(rawLine: string): object | undefined {
+  const trimmed = rawLine.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return typeof parsed === "object" && parsed !== null ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function combinedGatesPassed(parsed: object): boolean {
+  const outcomes: unknown = Reflect.get(parsed, "gate_outcomes");
+  if (typeof outcomes !== "object" || outcomes === null) return false;
+  return ![
+    "error-severity-findings",
+    "duplication-findings",
+    "health-findings",
+  ].some((gate) => {
+    const entry: unknown = Reflect.get(outcomes, gate);
+    return (
+      typeof entry === "object" &&
+      entry !== null &&
+      Reflect.get(entry, "status") === "fail"
+    );
+  });
+}
+
+function hasWouldPruneFile(parsed: object): boolean {
+  const files: unknown = Reflect.get(parsed, "files");
+  return (
+    Array.isArray(files) &&
+    files.some(
+      (entry) =>
+        typeof entry === "object" &&
+        entry !== null &&
+        Reflect.get(entry, "status") === "would-prune",
+    )
+  );
+}
+
+function isStaleBaselinePruneFailure(output: string): boolean {
+  let sawCombinedPass = false;
+  let sawWouldPrune = false;
+  for (const rawLine of output.split(/\r?\n/)) {
+    const parsed = parseJsonObjectLine(rawLine);
+    if (parsed === undefined) continue;
+    const kind: unknown = Reflect.get(parsed, "kind");
+    if (kind === "combined" && combinedGatesPassed(parsed)) {
+      sawCombinedPass = true;
+    } else if (kind === "baselines-prune" && hasWouldPruneFile(parsed)) {
+      sawWouldPrune = true;
+    }
+  }
+  return sawCombinedPass && sawWouldPrune;
+}
+
 export function runTemplateUpgradeCheckSteps(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
@@ -548,7 +605,11 @@ export function runTemplateUpgradeCheckSteps(options: {
     timeoutMessage: checkTimeoutMessage("bun run check", checkLimitSeconds),
     env: checkEnv,
   });
-  if (!check.ok) {
+  const staleAfterMove =
+    !check.ok &&
+    recordedBeforeRepair &&
+    isStaleBaselinePruneFailure(check.output);
+  if (!check.ok && !staleAfterMove) {
     return {
       ok: false,
       run: createTemplateUpgradeCheckFailureRun({

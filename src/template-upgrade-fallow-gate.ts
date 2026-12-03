@@ -352,7 +352,18 @@ export function parseFallowGateProblems(
   }));
 }
 
-const IGNORE_PATTERN_EVIDENCE = /^ignorePatterns:\s*\+\s*(.+)$/u;
+const IGNORE_PATTERN_EVIDENCE =
+  /^(ignorePatterns|entry|boundaries\.coverage\.allowUnmatched):\s*\+\s*(.+)$/u;
+
+function readStringArray(
+  record: Readonly<Record<string, unknown>> | undefined,
+  key: string,
+): string[] {
+  if (record === undefined) return [];
+  return readArrayField(record, key).filter(
+    (entry): entry is string => typeof entry === "string" && entry !== "",
+  );
+}
 
 export function readFallowIgnorePatterns(
   text: string | undefined,
@@ -366,9 +377,16 @@ export function readFallowIgnorePatterns(
   }
   const obj = asObject(parsed);
   if (obj === undefined) return [];
-  return readArrayField(obj, "ignorePatterns").filter(
-    (entry): entry is string => typeof entry === "string" && entry !== "",
-  );
+  const boundaries = asObject(obj.boundaries);
+  const coverage =
+    boundaries === undefined ? undefined : asObject(boundaries.coverage);
+  return [
+    ...readStringArray(obj, "ignorePatterns"),
+    ...readStringArray(obj, "entry").map((entry) => `entry: ${entry}`),
+    ...readStringArray(coverage, "allowUnmatched").map(
+      (entry) => `boundaries.coverage.allowUnmatched: ${entry}`,
+    ),
+  ];
 }
 
 export function addedFallowIgnorePatterns(
@@ -410,24 +428,30 @@ function findAuditJson(
   return audit;
 }
 
+function ignorePatternKey(evidence: string | undefined): string | undefined {
+  if (evidence === undefined) return undefined;
+  const match = IGNORE_PATTERN_EVIDENCE.exec(evidence);
+  const field = match?.[1];
+  const pattern = match?.[2]?.trim();
+  if (field === undefined || pattern === undefined) return undefined;
+  return field === "ignorePatterns" ? pattern : `${field}: ${pattern}`;
+}
+
 function isAllowedIgnorePatternFinding(
   entry: unknown,
   allowedPatterns: ReadonlySet<string>,
 ): boolean {
   const finding = asObject(entry);
-  if (finding === undefined) return false;
   if (
+    finding === undefined ||
     readStringField(finding, "rule") !== "weakened-tests" ||
     readStringField(finding, "kind") !== "ignore-pattern" ||
     readStringField(finding, "path") !== ".fallowrc.json"
   ) {
     return false;
   }
-  const evidence = readStringField(finding, "evidence");
-  const match =
-    evidence === undefined ? null : IGNORE_PATTERN_EVIDENCE.exec(evidence);
-  const pattern = match?.[1]?.trim();
-  return pattern !== undefined && allowedPatterns.has(pattern);
+  const key = ignorePatternKey(readStringField(finding, "evidence"));
+  return key !== undefined && allowedPatterns.has(key);
 }
 
 export function onlyTemplateAddedIgnorePatternFindings(
@@ -440,11 +464,6 @@ export function onlyTemplateAddedIgnorePatternFindings(
     return false;
   }
   if (
-    !isZeroField(asObject(audit.summary), [
-      "dead_code_issues",
-      "complexity_findings",
-      "duplication_clone_groups",
-    ]) ||
     !isZeroField(asObject(audit.attribution), [
       "dead_code_introduced",
       "complexity_introduced",

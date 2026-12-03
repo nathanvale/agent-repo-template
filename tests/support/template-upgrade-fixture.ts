@@ -359,6 +359,7 @@ export function templateUpgradeCalls(ledger: string): string[] {
   return readFileSync(ledger, "utf8")
     .trim()
     .split("\n")
+    .map((line) => (line.startsWith("install ") ? "install" : line))
     .filter((line) => TEMPLATE_UPGRADE_CALLS.has(line));
 }
 

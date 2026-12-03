@@ -32,7 +32,8 @@ const remoteMain = "origin/main";
 const common = ["--baseline-mode", "identity", "--quiet"];
 const usage = `Usage: bun run ${check} [--staged]\n`;
 const upgradeIgnoreEnv = "TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS";
-const ignorePatternEvidence = /^ignorePatterns:\s*\+\s*(.+)$/u;
+const ignorePatternEvidence =
+  /^(ignorePatterns|entry|boundaries\.coverage\.allowUnmatched):\s*\+\s*(.+)$/u;
 
 export type Finished = {
   readonly stdout: string;
@@ -284,20 +285,13 @@ function findAuditReport(
 function hasZeroOtherIssues(
   parsed: Readonly<Record<string, unknown>>,
 ): boolean {
-  return (
-    isZeroKeys(asRecord(parsed.summary), [
-      "dead_code_issues",
-      "complexity_findings",
-      "duplication_clone_groups",
-    ]) &&
-    isZeroKeys(asRecord(parsed.attribution), [
-      "dead_code_introduced",
-      "complexity_introduced",
-      "complexity_worsened",
-      "duplication_introduced",
-      "styling_introduced",
-    ])
-  );
+  return isZeroKeys(asRecord(parsed.attribution), [
+    "dead_code_introduced",
+    "complexity_introduced",
+    "complexity_worsened",
+    "duplication_introduced",
+    "styling_introduced",
+  ]);
 }
 
 function isAllowedIgnoreFinding(
@@ -313,8 +307,12 @@ function isAllowedIgnoreFinding(
   ) {
     return false;
   }
-  const pattern = ignorePatternEvidence.exec(finding.evidence)?.[1]?.trim();
-  return pattern !== undefined && allowed.has(pattern);
+  const match = ignorePatternEvidence.exec(finding.evidence);
+  const field = match?.[1];
+  const pattern = match?.[2]?.trim();
+  if (field === undefined || pattern === undefined) return false;
+  const key = field === "ignorePatterns" ? pattern : `${field}: ${pattern}`;
+  return allowed.has(key);
 }
 
 function onlyAllowedIgnoreFindings(

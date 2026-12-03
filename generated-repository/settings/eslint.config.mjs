@@ -1,3 +1,4 @@
+import "agent-gates/package.json" with { type: "json" };
 import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import js from "@eslint/js";

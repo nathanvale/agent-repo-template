@@ -22,6 +22,7 @@ export function checkRoutesBlock(freshWorktree = false): string {
     "## Check routes",
     "",
     "- The whole gate: `bun run check`. Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).",
+    "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.",
     "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
     "- Run only what my change affects: `bunx turbo run build test --affected`.",

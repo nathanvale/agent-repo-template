@@ -204,3 +204,121 @@ export async function runWithOwnTools(
     delete tracker.stop;
   }
 }
+
+export type ChildSession = {
+  readonly pid: number;
+  readonly stdout: ReadableStream<Uint8Array>;
+  readonly write: (chunk: string | Uint8Array) => void;
+  readonly endInput: () => void;
+  readonly stop: () => void;
+  readonly finished: Promise<Finished>;
+};
+
+function signalTarget(
+  pid: number,
+  ownGroup: boolean,
+  signal: "SIGTERM" | "SIGKILL",
+  fallback: (signal: "SIGTERM" | "SIGKILL") => void,
+): void {
+  if (!ownGroup) {
+    fallback(signal);
+    return;
+  }
+  try {
+    process.kill(-pid, signal);
+  } catch (error) {
+    if (!groupGone.has(Reflect.get(Object(error), "code"))) throw error;
+  }
+}
+
+export type ChildSessionOptions = {
+  readonly cwd?: string | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly ownGroup?: boolean;
+  readonly limitMilliseconds?: number | undefined;
+  readonly graceMilliseconds?: number;
+};
+
+export function startChildSession(
+  argv: readonly string[],
+  options: ChildSessionOptions = {},
+): ChildSession {
+  const cwd = options.cwd;
+  const env = options.env ?? ownTools(process.env);
+  const ownGroup = options.ownGroup ?? true;
+  const limitMilliseconds = options.limitMilliseconds;
+  const graceMilliseconds =
+    options.graceMilliseconds ?? defaultGraceMilliseconds;
+  const child = Bun.spawn([...argv], {
+    ...(cwd === undefined ? {} : { cwd }),
+    env: { ...env },
+    stdin: "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+    detached: ownGroup,
+  });
+  const kill = (signal: "SIGTERM" | "SIGKILL") =>
+    signalTarget(child.pid, ownGroup, signal, (sig) => child.kill(sig));
+  const state = {
+    stopped: false,
+    timedOut: false,
+    escalation: undefined as ReturnType<typeof setTimeout> | undefined,
+  };
+  let release = () => {};
+  const stoppedSignal = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const stop = () => {
+    if (state.stopped) return;
+    state.stopped = true;
+    release();
+    if (graceMilliseconds <= 0) {
+      kill("SIGKILL");
+      return;
+    }
+    kill("SIGTERM");
+    state.escalation = setTimeout(() => kill("SIGKILL"), graceMilliseconds);
+  };
+  const timer =
+    limitMilliseconds === undefined
+      ? undefined
+      : setTimeout(() => {
+          state.timedOut = true;
+          stop();
+        }, limitMilliseconds);
+  const stderrText = new Response(child.stderr).text();
+  const finished = (async (): Promise<Finished> => {
+    try {
+      const code = await Promise.race([
+        Promise.all([stderrText, child.exited]).then(
+          ([, exitCode]) => exitCode,
+        ),
+        stoppedSignal.then(() => child.exited),
+      ]);
+      if (state.stopped && ownGroup) kill("SIGKILL");
+      return {
+        stdout: "",
+        stderr: await stderrText.catch(() => ""),
+        exitCode: code,
+        signalCode: child.signalCode,
+        timedOut: state.timedOut,
+      };
+    } finally {
+      clearTimeout(timer);
+      clearTimeout(state.escalation);
+    }
+  })();
+  return {
+    pid: child.pid,
+    stdout: child.stdout,
+    write: (chunk) => {
+      void child.stdin.write(chunk);
+      void child.stdin.flush();
+    },
+    endInput: () => {
+      void child.stdin.end();
+    },
+    stop,
+    finished,
+  };
+}

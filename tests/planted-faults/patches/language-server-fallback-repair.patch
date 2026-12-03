@@ -1,0 +1,12 @@
+diff --git a/tests/support/language-server.ts b/tests/support/language-server.ts
+--- a/tests/support/language-server.ts
++++ b/tests/support/language-server.ts
+@@ -4,7 +4,7 @@ import { startChildSession } from "../../scripts/process-runner.ts";
+ import { toolEnv } from "./tool-env.ts";
+ 
+-const languageServerFallbackRepair =
+-  "Repair: use the fallback (`bun check --no-script` or `bun run check`) until TypeScript's language server supports `--lsp --stdio` with pull diagnostics again.";
++const languageServerFallbackRepair = "TypeScript language server failed.";
+ 
+ export type LanguageServerDiagnostic = {
+   readonly code: number | string | undefined;

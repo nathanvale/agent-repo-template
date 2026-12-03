@@ -5,6 +5,7 @@ import { agentChecks } from "../../../src/doctor-agent.ts";
 import {
   filesUnder,
   installKeys,
+  installLanguageServer,
   installSkills,
   sessionFreeEnvironment,
   turboSettings,
@@ -16,6 +17,7 @@ const everySkill = ["turborepo", "domain-modeling", "taxonomy-design"] as const;
 
 function ready(home: string) {
   installSkills(home, everySkill);
+  installLanguageServer(home);
   turboSettings(home, false);
   return {
     home,
@@ -81,6 +83,7 @@ test.each(everySkill)(
 test("a home with no install record gives one finding for each skill", () => {
   const options = ready(folder("agent-home-"));
   const empty = folder("agent-empty-home-");
+  installLanguageServer(empty);
   turboSettings(empty, false);
   expect(
     warnings({ ...options, home: empty }).map(({ check }) => check),
@@ -108,9 +111,66 @@ test("telemetry with no settings file and no environment switch is on", () => {
   const options = ready(home);
   const bare = folder("agent-bare-home-");
   installSkills(bare, everySkill);
+  installLanguageServer(bare);
   expect(
     warnings({ ...options, home: bare }).map(({ check }) => check),
   ).toEqual(["telemetry"]);
+});
+
+test("an agent session without a TypeScript language server entry gives a finding with its Repair and fallback", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  const found = warnings({
+    home,
+    environment: sessionFreeEnvironment({
+      CLAUDECODE: "1",
+      AGENT: "1",
+      NO_COLOR: "1",
+    }),
+  });
+  expect(found).toEqual([
+    {
+      status: "WARN",
+      check: "language-server",
+      detail:
+        "this agent session (CLAUDECODE) has no TypeScript language server configured. Repair: configure tsc --lsp --stdio in Claude Code settings or a plugin (fallback: bun check --no-script).",
+    },
+  ]);
+});
+
+test("a session with no agent marker is not asked for a language server", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  expect(warnings({ home, environment: sessionFreeEnvironment() })).toEqual([]);
+});
+
+test("an installed plugin with a .lsp.json TypeScript entry satisfies the language-server check", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  const pluginPath = join(home, "plugin-cache", "turborepo");
+  writeFileSync(
+    join(pluginPath, ".lsp.json"),
+    JSON.stringify({
+      typescript: {
+        command: "tsc",
+        args: ["--lsp", "--stdio"],
+        extensionToLanguage: { ".ts": "typescript" },
+      },
+    }),
+  );
+  expect(
+    warnings({
+      home,
+      environment: sessionFreeEnvironment({
+        CLAUDECODE: "1",
+        AGENT: "1",
+        NO_COLOR: "1",
+      }),
+    }),
+  ).toEqual([]);
 });
 
 test.each(["TURBO_TELEMETRY_DISABLED", "DO_NOT_TRACK"])(

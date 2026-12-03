@@ -56,6 +56,25 @@ export function installSkills(
   );
 }
 
+export function installLanguageServer(home: string): string {
+  const folder = join(home, ".claude");
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, "settings.json");
+  writeFileSync(
+    file,
+    JSON.stringify({
+      lspServers: {
+        typescript: {
+          command: "tsc",
+          args: ["--lsp", "--stdio"],
+          extensionToLanguage: { ".ts": "typescript" },
+        },
+      },
+    }),
+  );
+  return file;
+}
+
 export function turboSettings(home: string, enabled: boolean): string {
   const folder = join(home, "Library", "Application Support", "turborepo");
   mkdirSync(folder, { recursive: true });

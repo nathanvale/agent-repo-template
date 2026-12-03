@@ -97,7 +97,8 @@ test("only the template's check routes name the fresh worktree route, because a 
   const route =
     "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
   expect(checkRoutesBlock(true)).toContain(route);
-  expect(checkRoutesBlock()).not.toContain("setup");
+  expect(checkRoutesBlock()).not.toContain("bun run setup");
+  expect(checkRoutesBlock()).not.toContain(route);
   expect(scriptsOf("package.json")).toContain("setup");
   expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
     "setup",
@@ -105,6 +106,39 @@ test("only the template's check routes name the fresh worktree route, because a 
   expect(routeCommandProblems(checkRoutesBlock(true), ["check"])).toContain(
     "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
   );
+});
+
+test("both variants name the edit-time language server route and its fallback when both pin the same native compiler", () => {
+  const templateManifest: unknown = JSON.parse(
+    readFileSync(join(ROOT, "package.json"), "utf8"),
+  );
+  const generatedManifest: unknown = JSON.parse(
+    readFileSync(
+      join(ROOT, "generated-repository/settings/package.json"),
+      "utf8",
+    ),
+  );
+  const compilerOf = (manifest: unknown): unknown => {
+    const devDependencies: unknown =
+      typeof manifest === "object" && manifest !== null
+        ? Reflect.get(manifest, "devDependencies")
+        : undefined;
+    return typeof devDependencies === "object" && devDependencies !== null
+      ? Reflect.get(devDependencies, "@typescript/native")
+      : undefined;
+  };
+  expect(compilerOf(generatedManifest)).toBe(compilerOf(templateManifest));
+  for (const block of [checkRoutesBlock(), checkRoutesBlock(true)]) {
+    expect(block).toContain(
+      "Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`)",
+    );
+    expect(block).toContain(
+      "your harness's setup starts it; the template does not",
+    );
+    expect(block).toContain(
+      "Fallback: `bun check --no-script` or `bun run check`.",
+    );
+  }
 });
 
 test("a route naming a command the repository lacks is refused", () => {

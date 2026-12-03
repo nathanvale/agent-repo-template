@@ -219,10 +219,97 @@ function telemetryCheck(
   };
 }
 
+function isTypeScriptLanguageServer(name: string, config: unknown): boolean {
+  if (typeof config !== "object" || config === null || Array.isArray(config))
+    return false;
+  if (name.toLowerCase().includes("typescript")) return true;
+  const command = own(config, "command");
+  if (
+    typeof command === "string" &&
+    (command === "tsc" ||
+      command.endsWith("/tsc") ||
+      command.toLowerCase().includes("typescript"))
+  )
+    return true;
+  const extensions = own(config, "extensionToLanguage");
+  return (
+    own(extensions, ".ts") !== undefined ||
+    own(extensions, ".tsx") !== undefined
+  );
+}
+
+function hasTypeScriptServerIn(servers: unknown): boolean {
+  if (typeof servers !== "object" || servers === null || Array.isArray(servers))
+    return false;
+  return Object.entries(servers).some(([name, config]) =>
+    isTypeScriptLanguageServer(name, config),
+  );
+}
+
+function installedPluginPaths(home: string): string[] {
+  const record = join(home, ".claude", "plugins", "installed_plugins.json");
+  const plugins = own(readJson(record), "plugins");
+  if (typeof plugins !== "object" || plugins === null || Array.isArray(plugins))
+    return [];
+  const paths: string[] = [];
+  for (const installs of Object.values(plugins)) {
+    if (!Array.isArray(installs)) continue;
+    for (const entry of installs) {
+      const installPath = own(entry, "installPath");
+      if (typeof installPath === "string") paths.push(installPath);
+    }
+  }
+  return paths;
+}
+
+function configuredLanguageServer(home: string): string | undefined {
+  for (const file of [
+    join(home, ".claude", "settings.json"),
+    join(home, ".claude", "settings.local.json"),
+  ])
+    if (hasTypeScriptServerIn(own(readJson(file), "lspServers"))) return file;
+  for (const installPath of installedPluginPaths(home)) {
+    const manifest = join(installPath, ".lsp.json");
+    if (hasTypeScriptServerIn(readJson(manifest))) return manifest;
+    const plugin = join(installPath, ".claude-plugin", "plugin.json");
+    if (hasTypeScriptServerIn(own(readJson(plugin), "lspServers")))
+      return plugin;
+  }
+  return undefined;
+}
+
+function languageServerCheck(
+  home: string,
+  environment: AgentEnvironment,
+): AgentCheck {
+  const active = agentSessionMarkers.filter((name) =>
+    Boolean(environment[name]),
+  );
+  if (active.length === 0)
+    return {
+      status: "ok",
+      check: "language-server",
+      detail: "no agent session detected.",
+    };
+  const configured = configuredLanguageServer(home);
+  if (configured !== undefined)
+    return {
+      status: "ok",
+      check: "language-server",
+      detail: `TypeScript language server configured (${configured}).`,
+    };
+  return {
+    status: "WARN",
+    check: "language-server",
+    detail: `this agent session (${active.join(", ")}) has no TypeScript language server configured. Repair: configure tsc --lsp --stdio in Claude Code settings or a plugin (fallback: bun check --no-script).`,
+  };
+}
+
 export function agentChecks(options: AgentCheckOptions): readonly AgentCheck[] {
   const home = options.home ?? homedir();
   return [
     agentEnvCheck(options.environment),
+    languageServerCheck(home, options.environment),
     ...skillChecks(home),
     telemetryCheck(home, options.environment, options.home !== undefined),
   ];

@@ -4924,5 +4924,33 @@
     "testFile": "tests/template/bootstrap/recipe.test.ts",
     "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
     "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "language-server-empty-diagnostics",
+    "patch": "tests/planted-faults/patches/language-server-empty-diagnostics.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "pinned TypeScript language server reports a planted type error for an unsaved buffer within the bound",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "language-server-fallback-repair",
+    "patch": "tests/planted-faults/patches/language-server-fallback-repair.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "a failing language server flag reports the fallback Repair",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "agents-routes-language-server-route",
+    "patch": "tests/planted-faults/patches/agents-routes-language-server-route.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "both variants name the edit-time language server route and its fallback when both pin the same native compiler",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "doctor-language-server-missing",
+    "patch": "tests/planted-faults/patches/doctor-language-server-missing.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "an agent session without a TypeScript language server entry gives a finding with its Repair and fallback",
+    "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
   }
 ]

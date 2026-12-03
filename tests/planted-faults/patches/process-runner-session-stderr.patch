@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -308,7 +308,7 @@ export function startChildSession(
+       if (state.stopped && ownGroup) kill("SIGKILL");
+       return {
+         stdout: "",
+-        stderr: err.text(),
++        stderr: await err.closed.then(() => err.text()),
+         exitCode: code,
+         signalCode: child.signalCode,
+         timedOut: state.timedOut,

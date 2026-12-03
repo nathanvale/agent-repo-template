@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index 79375e40..b4649451 100644
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -86,7 +86,7 @@ function runFallow(
+   ),
+ ): Finished {
+   const fallow = join(root, "node_modules/.bin/fallow");
+-  if (!existsSync(fallow))
++  if (existsSync(join(tree, "unreadable")))
+     throw failure(
+       `${fallow} is missing.`,
+       "run bun install --frozen-lockfile, then run the check again.",

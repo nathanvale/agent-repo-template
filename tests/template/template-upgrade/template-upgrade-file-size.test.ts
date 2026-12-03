@@ -20,7 +20,7 @@ import {
 const folder = ownedFolders();
 const captureStream = streamWrites();
 const token = " x";
-const fileSizeList = "scripts/file-size-recorded-hits.json";
+const fileSizeList = "recorded-hits/file-size.json";
 
 async function applyUpgrade(
   templateClone: string,
@@ -214,7 +214,10 @@ test(
       gitOutput(repository, "show", `${result.branch}:${fileSizeList}`),
     ).toBe(
       readFileSync(
-        join(ROOT, "generated-repository/scripts/file-size-recorded-hits.json"),
+        join(
+          ROOT,
+          "generated-repository/settings/recorded-hits/file-size.json",
+        ),
         "utf8",
       ),
     );

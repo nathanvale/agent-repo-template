@@ -5,6 +5,7 @@ import {
   formatChangesetLines,
   type TemplateChangesetEntry,
 } from "./template-upgrade-changesets.ts";
+import { formatAddedFallowIgnorePatternLine } from "./template-upgrade-fallow-gate.ts";
 import { writeCliError } from "./cli-error.ts";
 import {
   templateUpgradeApply,
@@ -64,6 +65,21 @@ function formatTargetCommitLines(
   return [
     `Target commit: ${targetCommit}`,
     ...(templateHeadNotice === undefined ? [] : [templateHeadNotice]),
+  ];
+}
+
+function formatAddedFallowIgnorePatternsSection(
+  patterns: readonly string[] | undefined,
+): string[] {
+  if (patterns === undefined || patterns.length === 0) {
+    return [];
+  }
+  return [
+    "",
+    "Fallow skip list changes:",
+    ...patterns.map(
+      (pattern) => `  ${formatAddedFallowIgnorePatternLine(pattern)}`,
+    ),
   ];
 }
 
@@ -202,6 +218,7 @@ function formatPlan(result: TemplateUpgradePlanResult): string {
     ...targetLines,
     ...formatUpgradeChangesetLine(result.upgradeChangeset),
     ...formatChangesetsSection(result.changesets),
+    ...formatAddedFallowIgnorePatternsSection(result.addedFallowIgnorePatterns),
     ...(result.changesets.length > 0 ? [""] : []),
     ...formatRows(result.rows),
     ...formatSharedMerges(result.sharedMerges),
@@ -360,8 +377,16 @@ function formatApply(
   );
   const stepLines = formatApplySteps(result.steps);
   const changesetLines = formatChangesetsSection(result.changesets);
+  const ignorePatternLines = formatAddedFallowIgnorePatternsSection(
+    result.addedFallowIgnorePatterns,
+  );
   const pinNotice = formatPinMoveNoticeLines(result.pinMoveNotice);
-  const headerDetails = [...targetLines, ...stepLines, ...changesetLines];
+  const headerDetails = [
+    ...targetLines,
+    ...stepLines,
+    ...changesetLines,
+    ...ignorePatternLines,
+  ];
   if (result.status === "up-to-date") {
     return `${[`Template upgrade: up-to-date at ${target7}`, ...targetLines, ...stepLines, ...pinNotice].join("\n")}\n`;
   }

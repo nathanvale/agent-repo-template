@@ -1,0 +1,22 @@
+diff --git a/src/stop-hook/attempts.ts b/src/stop-hook/attempts.ts
+--- a/src/stop-hook/attempts.ts
++++ b/src/stop-hook/attempts.ts
+@@ -39,17 +39,7 @@
+ ): Promise<void> {
+   const folder = dirname(file);
+   await mkdir(folder, { recursive: true });
+-  const temp = join(
+-    folder,
+-    `.${basename(file)}.${String(process.pid)}.${randomUUID()}.tmp`,
+-  );
+-  try {
+-    await writeFile(temp, attemptsText(realRoot, blockedAttempts));
+-    await rename(temp, file);
+-  } catch (error) {
+-    await unlink(temp).catch(() => undefined);
+-    throw error;
+-  }
++  await writeFile(file, attemptsText(realRoot, blockedAttempts));
+ }
+ 
+ export async function blockedAttemptsConfirmed(

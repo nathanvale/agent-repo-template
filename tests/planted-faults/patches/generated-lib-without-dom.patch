@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/tsconfig.base.json b/generated-repository/settings/tsconfig.base.json
+--- a/generated-repository/settings/tsconfig.base.json
++++ b/generated-repository/settings/tsconfig.base.json
+@@ -1,7 +1,7 @@
+ {
+   "compilerOptions": {
+     "target": "ESNext",
+-    "lib": ["ESNext"],
++    "lib": ["ESNext", "DOM"],
+     "module": "Preserve",
+     "moduleDetection": "force",
+     "moduleResolution": "bundler",

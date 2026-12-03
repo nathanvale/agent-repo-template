@@ -1,9 +1,7 @@
 import {
   existsSync,
   lstatSync,
-  mkdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -12,6 +10,7 @@ import { CliError } from "./cli-error.ts";
 import {
   PIN_SETTINGS,
   RECORDED_HITS_FILES,
+  recordedHitsPaths,
   RECORDED_HITS_SCRIPT,
 } from "./recipe.ts";
 import {
@@ -28,6 +27,13 @@ import {
 import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
 import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
 import { recordBaseUpgradeHits } from "./template-upgrade-recorded-hits-names.ts";
+import {
+  readWorktreeSnapshots,
+  type PendingAction,
+  type PendingSnapshotState,
+  writePendingSnapshots,
+  readPendingSnapshots,
+} from "./template-upgrade-recorded-hits-pending.ts";
 import { keepBaseHealthKeys } from "./template-upgrade-recorded-hits-health.ts";
 import {
   asRecord,
@@ -54,8 +60,6 @@ const FILE_SIZE_RECORDING_DONE_MARK =
   "template-upgrade-file-size-recorded-hits-done";
 const NAMES_RECORDING_DONE_MARK = "template-upgrade-names-recorded-hits-done";
 const RECORDING_PENDING_DIR = "template-upgrade-recorded-hits-pending";
-const PENDING_STATE_FILE = "state.json";
-const PENDING_FILES_DIR = "files";
 const REFRESHED_IDENTITY_REASON =
   "refreshed analysis identity; kept existing recorded hits";
 const RECORDED_AFTER_REPAIR_REASON =
@@ -64,7 +68,7 @@ const RECORDED_HITS_WOULD_GROW_REPAIR =
   "record each hit by hand in a later commit, or change the code so it is not reported, then rerun the upgrade";
 const FALLOW_SCRIPT_KEYS = ["quality:fallow", RECORDED_HITS_SCRIPT] as const;
 
-type RecordedHitsAction = "none" | "record-new" | "refresh-changed";
+type RecordedHitsAction = "none" | PendingAction;
 
 function readPackageScripts(
   text: string | undefined,
@@ -157,84 +161,6 @@ function recordingPendingDirPath(options: RecordedHitsRequest): string {
   return gitWorktreePath(options, RECORDING_PENDING_DIR);
 }
 
-interface PendingSnapshotState {
-  readonly action: Exclude<RecordedHitsAction, "none">;
-  readonly snapshots: ReadonlyMap<string, Uint8Array | undefined>;
-}
-
-function parsePendingAction(
-  value: unknown,
-): Exclude<RecordedHitsAction, "none"> | undefined {
-  return value === "record-new" || value === "refresh-changed"
-    ? value
-    : undefined;
-}
-
-function persistPendingSnapshots(
-  pendingDir: string,
-  targetCommit: string,
-  action: Exclude<RecordedHitsAction, "none">,
-  snapshots: ReadonlyMap<string, Uint8Array | undefined>,
-): void {
-  const filesDir = join(pendingDir, PENDING_FILES_DIR);
-  rmSync(pendingDir, { force: true, recursive: true });
-  mkdirSync(filesDir, { recursive: true });
-  const filePresence: Record<string, boolean> = {};
-  for (const [file, bytes] of snapshots) {
-    filePresence[file] = bytes !== undefined;
-    if (bytes !== undefined) {
-      writeFileSync(join(filesDir, file), bytes);
-    }
-  }
-  const statePath = join(pendingDir, PENDING_STATE_FILE);
-  const tempStatePath = `${statePath}.tmp`;
-  writeFileSync(
-    tempStatePath,
-    `${JSON.stringify({ targetCommit, action, files: filePresence }, null, 2)}\n`,
-  );
-  renameSync(tempStatePath, statePath);
-}
-
-function readPendingSnapshots(
-  pendingDir: string,
-): PendingSnapshotState | undefined {
-  const statePath = join(pendingDir, PENDING_STATE_FILE);
-  if (!existsSync(statePath)) {
-    if (existsSync(pendingDir)) {
-      rmSync(pendingDir, { force: true, recursive: true });
-    }
-    return undefined;
-  }
-  const parsed = parseJsonObjectText(readFileSync(statePath, "utf8"));
-  const action =
-    parsed === undefined ? undefined : parsePendingAction(parsed.action);
-  const filesMap = parsed === undefined ? undefined : asRecord(parsed.files);
-  if (action === undefined || filesMap === undefined) {
-    return undefined;
-  }
-  const snapshots = new Map<string, Uint8Array | undefined>();
-  for (const file of RECORDED_HITS_FILES) {
-    const present = Object.hasOwn(filesMap, file) && filesMap[file] === true;
-    snapshots.set(
-      file,
-      present
-        ? readFileSync(join(pendingDir, PENDING_FILES_DIR, file))
-        : undefined,
-    );
-  }
-  return { action, snapshots };
-}
-
-function captureWorktreeSnapshots(
-  worktree: string,
-): Map<string, Uint8Array | undefined> {
-  const snapshots = new Map<string, Uint8Array | undefined>();
-  for (const file of RECORDED_HITS_FILES) {
-    snapshots.set(file, readWorktreeFileBytes(join(worktree, file)));
-  }
-  return snapshots;
-}
-
 function recordingDone(options: RecordedHitsRequest): boolean {
   const markPath = recordingDoneMarkPath(options);
   try {
@@ -300,10 +226,11 @@ function recordedHitsAction(options: RecordedHitsRequest): RecordedHitsAction {
   const { worktree, repository, repositoryHead, env } = options;
   if (!definesRecordedHitsScript(worktree)) return "none";
   if (recordingDone(options)) return "none";
+  const inHead = (path: string) =>
+    resolveRefIfPresent(repository, `${repositoryHead}:${path}`, env) !==
+    undefined;
   const missingInRepositoryHead = RECORDED_HITS_FILES.some(
-    (file) =>
-      resolveRefIfPresent(repository, `${repositoryHead}:${file}`, env) ===
-      undefined,
+    (file) => !recordedHitsPaths(file).some(inHead),
   );
   if (missingInRepositoryHead) {
     const matchesEmpty = RECORDED_HITS_FILES.every((file) =>
@@ -507,8 +434,8 @@ function preparePendingRecording(
   }
   const action = recordedHitsAction(request);
   if (action === "none") return undefined;
-  const snapshots = captureWorktreeSnapshots(request.worktree);
-  persistPendingSnapshots(pendingDir, request.targetCommit, action, snapshots);
+  const snapshots = readWorktreeSnapshots(request.worktree);
+  writePendingSnapshots(pendingDir, request.targetCommit, action, snapshots);
   return { action, snapshots };
 }
 
@@ -525,7 +452,7 @@ export function runRecordedHitsRepairStep(
       readonly steps: readonly TemplateUpgradeApplyStep[];
       readonly output: string;
     } {
-  const snapshots = captureWorktreeSnapshots(request.worktree);
+  const snapshots = readWorktreeSnapshots(request.worktree);
   const record = runBunStep({
     worktree: request.worktree,
     args: ["run", RECORDED_HITS_SCRIPT],

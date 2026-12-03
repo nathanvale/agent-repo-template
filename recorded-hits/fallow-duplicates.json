@@ -1,0 +1,21 @@
+{
+  "kind": "dupes",
+  "clone_groups": [
+    "src/pin-move-repository.ts:592-604|src/pin-move-repository.ts:620-632",
+    "src/pin-move-command.ts:444-455|src/pin-move-command.ts:459-470",
+    "src/template-upgrade-changeset-write.ts:192-198|src/template-upgrade-changesets.ts:67-73",
+    "src/template-upgrade-recorded-hits-growth.ts:62-67|src/template-upgrade-recorded-hits-move.ts:276-281"
+  ],
+  "clone_fingerprints": [
+    "dup:0d0a0068:2",
+    "dup:0680accf:2",
+    "dup:74284a87:2",
+    "dup:2ffbdda1:2"
+  ],
+  "normalized_clone_fingerprints": [
+    "dup:2916943a:2",
+    "dup:4e44b6cd:2",
+    "dup:5e21a13d:2",
+    "dup:af6a1abc:2"
+  ]
+}

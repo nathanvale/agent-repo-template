@@ -15,6 +15,10 @@ import { dirname, join } from "node:path";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
 import { RECORDED_HITS_FILES } from "./recipe.ts";
 import {
+  isStaleRecordedHitWeedFailure,
+  onlyTemplateAddedIgnorePatternFindings,
+} from "./template-upgrade-fallow-ignore.ts";
+import {
   classifyTemplateUpgradeGateFailure,
   matchTemplateUpgradeGateFailure,
   parseTemplateUpgradeGateRun,
@@ -26,6 +30,7 @@ import {
 import { type ProcessEnvMap, runGitCommand } from "./template-upgrade-git.ts";
 import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
 import {
+  bunInstallArgs,
   JSON_FORMAT_STEP,
   runJsonFormatStep,
   skipJsonFormatSteps,
@@ -280,6 +285,7 @@ function createTemplateUpgradeCheckFailureRun(options: {
   readonly rows: readonly TemplateUpgradeRow[];
   readonly dependencyChanges: readonly PackageDependencyChange[];
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly failedStep: TemplateUpgradeStepCommand;
   readonly steps: readonly TemplateUpgradeApplyStep[];
   readonly stepResult: Pick<
@@ -367,6 +373,7 @@ function runPushFallowAuditStep(
   base: string,
   checkLimitSeconds: number,
   env: ProcessEnvMap,
+  addedFallowIgnorePatterns: readonly string[] = [],
 ):
   | { readonly ok: true; readonly step: TemplateUpgradeApplyStep }
   | { readonly ok: false; readonly result: TemplateUpgradeBunResult } {
@@ -382,18 +389,148 @@ function runPushFallowAuditStep(
       ),
     };
   }
+  const hasAddedIgnorePatterns = addedFallowIgnorePatterns.length > 0;
   const result = runWorktreeStep({
     worktree,
-    command: [fallow, "audit", "--base", base, "--quiet"],
+    command: [
+      fallow,
+      "audit",
+      "--base",
+      base,
+      "--quiet",
+      ...(hasAddedIgnorePatterns ? ["--format", "json"] : []),
+    ],
     label: FALLOW_AUDIT_STEP,
     timeoutMilliseconds: checkLimitSeconds * 1000,
     timeoutMessage: checkTimeoutMessage(FALLOW_AUDIT_STEP, checkLimitSeconds),
     env,
   });
+  if (
+    !result.ok &&
+    hasAddedIgnorePatterns &&
+    onlyTemplateAddedIgnorePatternFindings(
+      result.output,
+      new Set(addedFallowIgnorePatterns),
+    )
+  ) {
+    return {
+      ok: true,
+      step: createTemplateUpgradeApplyStep(FALLOW_AUDIT_STEP, true, "passed"),
+    };
+  }
   if (!result.ok) return { ok: false, result };
   return {
     ok: true,
     step: createTemplateUpgradeApplyStep(FALLOW_AUDIT_STEP, true, "passed"),
+  };
+}
+
+function runStaleRecheck(
+  runCheck: () => TemplateUpgradeBunResult,
+  stepsBeforeCheck: readonly TemplateUpgradeApplyStep[],
+  passedCheck: TemplateUpgradeApplyStep,
+) {
+  const recheck = runCheck();
+  if (!recheck.ok) {
+    return {
+      ok: false as const,
+      failedStep: "bun run check" as const,
+      steps: [
+        ...stepsBeforeCheck,
+        createTemplateUpgradeApplyStep("bun run check", true, "failed"),
+      ],
+      stepResult: recheck,
+    };
+  }
+  return {
+    ok: true as const,
+    steps: [...stepsBeforeCheck, passedCheck],
+  };
+}
+
+function runCheckAndRepairSteps(options: {
+  readonly worktree: string;
+  readonly checkEnv: ProcessEnvMap;
+  readonly checkLimitSeconds: number;
+  readonly checkTimeoutMilliseconds: number;
+  readonly recordedBeforeRepair: boolean;
+  readonly recordedHitsRequest: ReturnType<typeof recordedHitsRequestFor>;
+  readonly priorSteps: readonly TemplateUpgradeApplyStep[];
+}):
+  | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
+  | {
+      readonly ok: false;
+      readonly failedStep: TemplateUpgradeApplyStep["command"];
+      readonly steps: readonly TemplateUpgradeApplyStep[];
+      readonly stepResult: TemplateUpgradeBunResult;
+    } {
+  const runCheck = () =>
+    runBunStep({
+      worktree: options.worktree,
+      args: ["run", "check"],
+      timeoutMilliseconds: options.checkTimeoutMilliseconds,
+      timeoutMessage: checkTimeoutMessage(
+        "bun run check",
+        options.checkLimitSeconds,
+      ),
+      env: options.checkEnv,
+    });
+  const check = runCheck();
+  const staleAfterMove =
+    !check.ok &&
+    options.recordedBeforeRepair &&
+    isStaleRecordedHitWeedFailure(check.output);
+  if (!check.ok && !staleAfterMove) {
+    return {
+      ok: false,
+      failedStep: "bun run check",
+      steps: [
+        ...options.priorSteps,
+        createTemplateUpgradeApplyStep("bun run check", true, "failed"),
+      ],
+      stepResult: check,
+    };
+  }
+  const recordedAfterRepair = options.recordedBeforeRepair
+    ? runRecordedHitsRepairStep(
+        options.recordedHitsRequest,
+        options.checkTimeoutMilliseconds,
+        checkTimeoutMessage(RECORDED_HITS_STEP, options.checkLimitSeconds),
+      )
+    : { ok: true as const, steps: [] };
+  const passedCheck = createTemplateUpgradeApplyStep(
+    "bun run check",
+    true,
+    "passed",
+  );
+  if (!recordedAfterRepair.ok) {
+    return {
+      ok: false,
+      failedStep: RECORDED_HITS_STEP,
+      steps: [
+        ...options.priorSteps,
+        ...(staleAfterMove ? [] : [passedCheck]),
+        ...recordedAfterRepair.steps,
+      ],
+      stepResult: {
+        ok: false,
+        output: recordedAfterRepair.output,
+        exitCode: 1,
+        timedOut: false,
+        signalCode: null,
+      },
+    };
+  }
+  if (staleAfterMove) {
+    return runStaleRecheck(
+      runCheck,
+      [...options.priorSteps, ...recordedAfterRepair.steps],
+      passedCheck,
+    );
+  }
+  return {
+    ok: true,
+    steps: [...options.priorSteps, passedCheck, ...recordedAfterRepair.steps],
   };
 }
 
@@ -405,8 +542,10 @@ export function runTemplateUpgradeCheckSteps(options: {
   readonly rows: readonly TemplateUpgradeRow[];
   readonly dependencyChanges: readonly PackageDependencyChange[];
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
+  readonly addedFallowIgnorePatterns?: readonly string[];
   readonly beforePackage: string | undefined;
   readonly afterPackage: string | undefined;
+  readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
 }):
@@ -414,32 +553,45 @@ export function runTemplateUpgradeCheckSteps(options: {
   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun } {
   const checkLimitSeconds = options.inputs.checkLimitSeconds;
   const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
+  const failWith = (
+    failedStep: TemplateUpgradeApplyStep["command"],
+    steps: readonly TemplateUpgradeApplyStep[],
+    stepResult: TemplateUpgradeBunResult,
+  ) => ({
+    ok: false as const,
+    run: createTemplateUpgradeCheckFailureRun({
+      ...options,
+      failedStep,
+      steps: Object.freeze(steps),
+      stepResult,
+      timeoutMilliseconds: checkTimeoutMilliseconds,
+    }),
+  });
   const install = runBunStep({
     worktree: options.worktree,
-    args: ["install"],
+    args: bunInstallArgs(
+      options.worktree,
+      options.dependencyChanges,
+      options.newLockfileText,
+    ),
     timeoutMilliseconds: INSTALL_TIMEOUT_MS,
     env: options.env,
   });
   if (!install.ok) {
-    return {
-      ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
-        ...options,
-        failedStep: "bun install",
-        steps: Object.freeze([
-          createTemplateUpgradeApplyStep("bun install", true, "failed"),
-          ...skipJsonFormatSteps(options.keyMergedPaths, "bun install failed"),
-          createTemplateUpgradeApplyStep(
-            "bun run check",
-            false,
-            "skipped",
-            "bun install failed",
-          ),
-        ]),
-        stepResult: install,
-        timeoutMilliseconds: checkTimeoutMilliseconds,
-      }),
-    };
+    return failWith(
+      "bun install",
+      [
+        createTemplateUpgradeApplyStep("bun install", true, "failed"),
+        ...skipJsonFormatSteps(options.keyMergedPaths, "bun install failed"),
+        createTemplateUpgradeApplyStep(
+          "bun run check",
+          false,
+          "skipped",
+          "bun install failed",
+        ),
+      ],
+      install,
+    );
   }
   const formatted = runJsonFormatStep(
     options.worktree,
@@ -447,25 +599,20 @@ export function runTemplateUpgradeCheckSteps(options: {
     options.env,
   );
   if (!formatted.ok) {
-    return {
-      ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
-        ...options,
-        failedStep: JSON_FORMAT_STEP,
-        steps: Object.freeze([
-          createTemplateUpgradeApplyStep("bun install", true, "passed"),
-          createTemplateUpgradeApplyStep(JSON_FORMAT_STEP, true, "failed"),
-          createTemplateUpgradeApplyStep(
-            "bun run check",
-            false,
-            "skipped",
-            `${JSON_FORMAT_STEP} failed`,
-          ),
-        ]),
-        stepResult: formatted.result,
-        timeoutMilliseconds: checkTimeoutMilliseconds,
-      }),
-    };
+    return failWith(
+      JSON_FORMAT_STEP,
+      [
+        createTemplateUpgradeApplyStep("bun install", true, "passed"),
+        createTemplateUpgradeApplyStep(JSON_FORMAT_STEP, true, "failed"),
+        createTemplateUpgradeApplyStep(
+          "bun run check",
+          false,
+          "skipped",
+          `${JSON_FORMAT_STEP} failed`,
+        ),
+      ],
+      formatted.result,
+    );
   }
   const installed = [
     createTemplateUpgradeApplyStep("bun install", true, "passed"),
@@ -479,101 +626,67 @@ export function runTemplateUpgradeCheckSteps(options: {
   );
   const recordedBeforeRepair =
     recordedHitsRecordedBeforeRepair(recordedHitsRequest);
+  const recordedFailure = (output: string): TemplateUpgradeBunResult => ({
+    ok: false,
+    output,
+    exitCode: 1,
+    timedOut: false,
+    signalCode: null,
+  });
   const recorded = runRecordedHitsStep(
     recordedHitsRequest,
     checkTimeoutMilliseconds,
     checkTimeoutMessage(RECORDED_HITS_STEP, checkLimitSeconds),
   );
   if (!recorded.ok) {
-    return {
-      ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
-        ...options,
-        failedStep: RECORDED_HITS_STEP,
-        steps: Object.freeze([...installed, ...recorded.steps]),
-        stepResult: {
-          output: recorded.output,
-          exitCode: 1,
-          timedOut: false,
-          signalCode: null,
-        },
-        timeoutMilliseconds: checkTimeoutMilliseconds,
-      }),
-    };
+    return failWith(
+      RECORDED_HITS_STEP,
+      [...installed, ...recorded.steps],
+      recordedFailure(recorded.output),
+    );
   }
-  const check = runBunStep({
+  const addedIgnorePatterns = options.addedFallowIgnorePatterns ?? [];
+  const checkEnv: ProcessEnvMap =
+    addedIgnorePatterns.length > 0
+      ? {
+          ...options.env,
+          TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS:
+            JSON.stringify(addedIgnorePatterns),
+        }
+      : options.env;
+  const checkAndRepair = runCheckAndRepairSteps({
     worktree: options.worktree,
-    args: ["run", "check"],
-    timeoutMilliseconds: checkTimeoutMilliseconds,
-    timeoutMessage: checkTimeoutMessage("bun run check", checkLimitSeconds),
-    env: options.env,
+    checkEnv,
+    checkLimitSeconds,
+    checkTimeoutMilliseconds,
+    recordedBeforeRepair,
+    recordedHitsRequest,
+    priorSteps: [...installed, ...recorded.steps],
   });
-  if (!check.ok) {
-    return {
-      ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
-        ...options,
-        failedStep: "bun run check",
-        steps: Object.freeze([
-          ...installed,
-          ...recorded.steps,
-          createTemplateUpgradeApplyStep("bun run check", true, "failed"),
-        ]),
-        stepResult: check,
-        timeoutMilliseconds: checkTimeoutMilliseconds,
-      }),
-    };
+  if (!checkAndRepair.ok) {
+    return failWith(
+      checkAndRepair.failedStep,
+      checkAndRepair.steps,
+      checkAndRepair.stepResult,
+    );
   }
-  const checked = [
-    ...installed,
-    ...recorded.steps,
-    createTemplateUpgradeApplyStep("bun run check", true, "passed"),
-  ];
-  const recordedAfterRepair = recordedBeforeRepair
-    ? runRecordedHitsRepairStep(
-        recordedHitsRequest,
-        checkTimeoutMilliseconds,
-        checkTimeoutMessage(RECORDED_HITS_STEP, checkLimitSeconds),
-      )
-    : { ok: true as const, steps: [] };
-  if (!recordedAfterRepair.ok) {
-    return {
-      ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
-        ...options,
-        failedStep: RECORDED_HITS_STEP,
-        steps: Object.freeze([...checked, ...recordedAfterRepair.steps]),
-        stepResult: {
-          output: recordedAfterRepair.output,
-          exitCode: 1,
-          timedOut: false,
-          signalCode: null,
-        },
-        timeoutMilliseconds: checkTimeoutMilliseconds,
-      }),
-    };
-  }
-  const recordedSteps = [...checked, ...recordedAfterRepair.steps];
+  const recordedSteps = checkAndRepair.steps;
   const audit = runPushFallowAuditStep(
     options.worktree,
     options.inputs.repositoryHead,
     checkLimitSeconds,
     options.env,
+    addedIgnorePatterns,
   );
   if (!audit.ok) {
-    return {
-      ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
-        ...options,
-        failedStep: FALLOW_AUDIT_STEP,
-        steps: Object.freeze([
-          ...recordedSteps,
-          createTemplateUpgradeApplyStep(FALLOW_AUDIT_STEP, true, "failed"),
-        ]),
-        stepResult: audit.result,
-        timeoutMilliseconds: checkTimeoutMilliseconds,
-      }),
-    };
+    return failWith(
+      FALLOW_AUDIT_STEP,
+      [
+        ...recordedSteps,
+        createTemplateUpgradeApplyStep(FALLOW_AUDIT_STEP, true, "failed"),
+      ],
+      audit.result,
+    );
   }
   return { ok: true, steps: Object.freeze([...recordedSteps, audit.step]) };
 }

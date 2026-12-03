@@ -57,6 +57,10 @@ const EXPECTED_PULL_REQUEST_TEMPLATE = [
   "- **Before:** <screenshot/output/failing test run>",
   "  **After:** <screenshot/output/passing test run>",
   "",
+  "## Decisions in this change",
+  "",
+  "<the Decision section: each question from `bunx fallow decision-surface --base origin/main --format json --quiet`, with the answer>",
+  "",
   "## Merge Danger",
   "",
   "**Door:** <one-way or two-way>",
@@ -172,6 +176,7 @@ describe("the recipe", () => {
     ).toEqual([
       `${HOSTED_CHECK_FOLDER}/ci.yml`,
       `${HOSTED_CHECK_FOLDER}/copilot-setup-steps.yml`,
+      `${HOSTED_CHECK_FOLDER}/mutation.yml`,
     ]);
   });
 
@@ -337,6 +342,7 @@ describe("the recipe", () => {
         "scripts/test-run.ts",
         "scripts/check-names.ts",
         "scripts/check-file-size.ts",
+        "scripts/check-fallow-gate.ts",
         "scripts/check-standards-block.ts",
         "scripts/marked-block.ts",
         "scripts/glossary.ts",
@@ -353,9 +359,16 @@ describe("the recipe", () => {
         "scripts/staged-texts.ts",
         "scripts/repository.ts",
         "scripts/process-runner.ts",
-        "scripts/file-size-recorded-hits.json",
       ].toSorted(),
     );
+    expect(
+      files.filter((file) => file.startsWith("recorded-hits/")).toSorted(),
+    ).toEqual([
+      "recorded-hits/fallow-dead-code.json",
+      "recorded-hits/fallow-duplicates.json",
+      "recorded-hits/fallow-health.json",
+      "recorded-hits/file-size.json",
+    ]);
   });
 
   test("it copies tests/support/loopback-connect-probe.ts and Bootstrap writes it byte-identical to the starter kit", async () => {

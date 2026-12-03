@@ -81,6 +81,17 @@ function plantUnreachableReturn(source: string): string {
   return replaced;
 }
 
+function plantBrowserGlobal(source: string): string {
+  const replaced = source.replace(
+    "export const commands = [status] as const;",
+    "void window;\n\nexport const commands = [status] as const;",
+  );
+  if (replaced === source) {
+    throw new Error("Expected export const commands in src/commands.ts");
+  }
+  return replaced;
+}
+
 async function assertLintParamMatrix(
   lintText: (code: string) => Promise<readonly (string | null)[]>,
 ): Promise<void> {
@@ -200,7 +211,56 @@ test(
 );
 
 test(
-  "a fresh Bootstrap passes bun run check with strict checks on and refuses planted unused parameters and unreachable code",
+  "template tsconfig.base.json drops DOM so browser globals are type errors",
+  () => {
+    expect(
+      diagnosticCodesFor(
+        ROOT,
+        templateSourceFile,
+        "export const currentWindow = window;\nexport const currentDocument = document;\n",
+      ),
+    ).toEqual([2304, 2584]);
+    expect(
+      diagnosticCodesFor(
+        ROOT,
+        templateSourceFile,
+        'export const probeUrl = new URL("https://example.test");\nexport const probeFetch = fetch;\n',
+      ),
+    ).toEqual([]);
+  },
+  processWatchdog(5),
+);
+
+test(
+  "bootstrapped tsconfig.base.json drops DOM so browser globals are type errors",
+  async () => {
+    const destination = join(temporaryRoot(), "fast-lib-without-dom");
+    requireSuccess(
+      await bootstrapIsolated(destination),
+      "bootstrap fast lib without DOM specimen",
+    );
+    linkTemplatePackagesAndKernel(destination);
+
+    expect(
+      diagnosticCodesFor(
+        destination,
+        "src/commands.ts",
+        "export const currentWindow = window;\nexport const currentDocument = document;\n",
+      ),
+    ).toEqual([2304, 2584]);
+    expect(
+      diagnosticCodesFor(
+        destination,
+        "src/commands.ts",
+        'export const probeUrl = new URL("https://example.test");\nexport const probeFetch = fetch;\n',
+      ),
+    ).toEqual([]);
+  },
+  processWatchdog(5),
+);
+
+test(
+  "a fresh Bootstrap passes bun run check with strict checks on and refuses planted unused parameters, unreachable code and browser globals",
   async () => {
     const destination = join(temporaryRoot(), "strict-checks-bootstrap");
     requireSuccess(
@@ -234,6 +294,13 @@ test(
       expect(
         `${unreachableCheck.stdout}\n${unreachableCheck.stderr}`,
       ).toContain("TS7027");
+
+      await writeFile(commandsPath, plantBrowserGlobal(original));
+      const browserGlobalCheck = await runIn(destination, ["run", "check"], {});
+      expect(browserGlobalCheck.exitCode).not.toBe(0);
+      expect(
+        `${browserGlobalCheck.stdout}\n${browserGlobalCheck.stderr}`,
+      ).toContain("TS2304");
     } finally {
       await writeFile(commandsPath, original);
     }

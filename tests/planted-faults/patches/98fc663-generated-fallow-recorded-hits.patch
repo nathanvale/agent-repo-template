@@ -1,6 +1,6 @@
-diff --git a/generated-repository/settings/fallow-health-recorded-hits.json b/generated-repository/settings/fallow-health-recorded-hits.json
---- a/generated-repository/settings/fallow-health-recorded-hits.json
-+++ b/generated-repository/settings/fallow-health-recorded-hits.json
+diff --git a/generated-repository/settings/recorded-hits/fallow-health.json b/generated-repository/settings/recorded-hits/fallow-health.json
+--- a/generated-repository/settings/recorded-hits/fallow-health.json
++++ b/generated-repository/settings/recorded-hits/fallow-health.json
 @@ -1,7 +1,6 @@
  {
    "kind": "health",

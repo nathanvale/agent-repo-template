@@ -110,6 +110,24 @@ export function formatRefusalMessage(refusal: SettingsRefusal): string {
   return `${refusal.message} Repair: ${refusal.repair}`;
 }
 
+export type ResolvedCommandInput =
+  | {
+      readonly ok: true;
+      readonly root: string;
+      readonly slug: {
+        readonly repositoryOwner: string;
+        readonly name: string;
+      };
+      readonly seam: SettingsSeam;
+    }
+  | {
+      readonly ok: false;
+      readonly causeCode:
+        | "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN"
+        | "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION";
+      readonly message: string;
+    };
+
 export function resolveCommandInput(
   input: {
     readonly "--root"?: string | undefined;
@@ -117,16 +135,32 @@ export function resolveCommandInput(
     readonly "--fixtures"?: string | undefined;
   },
   seamOverride?: SettingsSeam,
-) {
+): ResolvedCommandInput {
   const root = resolve(input["--root"] ?? checkoutRoot);
   const slug = resolveRepositoryTarget(root, input["--repo"]);
-  if (slug === undefined) return undefined;
-  const seam =
-    seamOverride ??
-    (input["--fixtures"] !== undefined
-      ? fileFixtureSeam(resolve(input["--fixtures"]))
-      : commandSeam(root));
-  return { root, slug, seam };
+  if (slug === undefined)
+    return {
+      ok: false,
+      causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
+      message:
+        "Cannot determine GitHub repository owner/name. Repair: pass --repo owner/name or set a GitHub origin remote.",
+    };
+  if (seamOverride !== undefined)
+    return { ok: true, root, slug, seam: seamOverride };
+  if (input["--fixtures"] !== undefined) {
+    const fixturePath = resolve(input["--fixtures"]);
+    try {
+      return { ok: true, root, slug, seam: fileFixtureSeam(fixturePath) };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      return {
+        ok: false,
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+        message: `Cannot load fixtures from ${fixturePath}: ${detail}. Repair: pass a readable JSON file to --fixtures.`,
+      };
+    }
+  }
+  return { ok: true, root, slug, seam: commandSeam(root) };
 }
 
 function buildExplainOutcome(
@@ -328,15 +362,14 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
     ],
     run: async (input, context) => {
       const target = resolveCommandInput(input, seamOverride);
-      if (target === undefined) {
+      if (!target.ok) {
         return context.result(
           {
             commandIdentity: identity,
-            causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
+            causeCode: target.causeCode,
           },
           {
-            message:
-              "Cannot determine GitHub repository owner/name. Repair: pass --repo owner/name or set a GitHub origin remote.",
+            message: target.message,
             data: null,
             effects: noChange,
           },

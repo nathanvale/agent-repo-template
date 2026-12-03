@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
@@ -9,6 +15,7 @@ import { repoSettingsApplyCommand } from "../../../src/repository-settings/apply
 import { repoSettingsCommand } from "../../../src/repository-settings/command.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
 import {
+  commandSeam,
   commandSeamArguments,
   createFixtureSeam,
   type FixtureState,
@@ -19,6 +26,7 @@ import {
 import {
   applyRepositorySettings,
   planRepositorySettings,
+  readRuleSuites,
 } from "../../../src/repository-settings/settings-apply.ts";
 import {
   SETTINGS_DEFINITION_FILE,
@@ -140,7 +148,7 @@ function initGitRemote(
   return dir;
 }
 
-function buildApplyRunner(seam: SettingsSeam) {
+function buildApplyRunner(seam?: SettingsSeam) {
   const stateRoot = join(folder("repo-settings-state-"), "state");
   const state = stateAddon({ root: stateRoot, report: pendingIdentity });
   const contract = contractFor({
@@ -474,4 +482,157 @@ test("apply handoff binds target repo and root, reports unresolved cases via pen
       : "";
   expect(blockedMessage).toContain("bun run pending");
   expect(blockedMessage).not.toContain("pin:verify");
+});
+
+test("review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures", async () => {
+  const missingAdmin = loadFixture("template-settings.json");
+  delete missingAdmin.repository["permissions"];
+  const adminOutcome = await planRepositorySettings(
+    ROOT,
+    createFixtureSeam(missingAdmin),
+    templateSlug,
+  );
+  expect(adminOutcome).toMatchObject({
+    ok: false,
+    kind: "unreadable-field",
+  });
+
+  const nonArraySuites: SettingsSeam = {
+    request: async () => {
+      await Promise.resolve();
+      return { status: 200, body: { unexpected: true } };
+    },
+  };
+  expect(await readRuleSuites(nonArraySuites, templateSlug)).toMatchObject({
+    ok: false,
+    kind: "unreadable-field",
+  });
+
+  const failedCandidateState = loadFixture("template-settings.json");
+  failedCandidateState.rulesets = [
+    { id: 99, name: "Other ruleset", source_type: "Repository" },
+  ];
+  failedCandidateState.endpoint_errors = {
+    "/repos/nathanvale/agent-repo-template/rulesets/99": {
+      status: 500,
+      message: "internal error",
+    },
+  };
+  expect(
+    await planRepositorySettings(
+      ROOT,
+      createFixtureSeam(failedCandidateState),
+      templateSlug,
+    ),
+  ).toMatchObject({ ok: false, kind: "api-failed" });
+
+  const driftState = loadFixture("settings-drift.json");
+  const driftInner = createFixtureSeam(driftState);
+  let repoGets = 0;
+  const writeFailSeam: SettingsSeam = {
+    request: async (method, endpoint, payload) => {
+      if (method === "GET" && endpoint === "/repos/nathanvale/throwaway-repo")
+        repoGets += 1;
+      if (method === "POST" && endpoint.endsWith("/rulesets"))
+        return { status: 500, body: null, message: "ruleset write failed" };
+      return await driftInner.request(method, endpoint, payload);
+    },
+  };
+  const writeFailOutcome = await applyRepositorySettings(
+    ROOT,
+    writeFailSeam,
+    throwawaySlug,
+  );
+  expect(writeFailOutcome.ok).toBe(false);
+  expect(repoGets).toBe(2);
+  if (!writeFailOutcome.ok) {
+    expect(writeFailOutcome.kind).toBe("api-failed");
+    expect(writeFailOutcome.remaining?.length ?? 0).toBeGreaterThan(0);
+  }
+
+  const fakeBin = folder("fake-gh-bin-");
+  const fakeGh = join(fakeBin, "gh");
+  writeFileSync(fakeGh, "#!/bin/sh\nprintf '{truncated'\n");
+  chmodSync(fakeGh, 0o755);
+  const seamResult = await commandSeam(ROOT, {
+    PATH: `${fakeBin}:/bin:/usr/bin`,
+  }).request("GET", "/repos/nathanvale/agent-repo-template");
+  expect(seamResult.status).toBe(0);
+  expect(seamResult.message).toContain("invalid JSON");
+
+  const badFixture = join(folder("bad-fixtures"), "missing.json");
+  const run = buildApplyRunner(undefined);
+  const cliPlanBad = await run([
+    "repo-settings",
+    "--plan",
+    "--root",
+    ROOT,
+    "--repo",
+    "nathanvale/agent-repo-template",
+    "--fixtures",
+    badFixture,
+  ]);
+  expect(cliPlanBad).toMatchObject({
+    exitCode: 3,
+    envelope: {
+      result: {
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+      },
+    },
+  });
+  const cliApplyBad = await run([
+    "repo-settings",
+    "apply",
+    "--root",
+    ROOT,
+    "--repo",
+    "nathanvale/agent-repo-template",
+    "--fixtures",
+    badFixture,
+  ]);
+  expect(cliApplyBad).toMatchObject({
+    exitCode: 3,
+    envelope: {
+      result: {
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+      },
+    },
+  });
+
+  const genTemp = folder("gen-bad-fixtures");
+  mkdirSync(join(genTemp, "scripts", "repository-settings"), {
+    recursive: true,
+  });
+  cpSync(
+    join(ROOT, "generated-repository", "scripts", "repo-settings.ts"),
+    join(genTemp, "scripts", "repo-settings.ts"),
+  );
+  for (const name of [
+    "github-seam.ts",
+    "settings-apply.ts",
+    "settings-definition.ts",
+    "settings-drift.ts",
+    "settings-read.ts",
+  ]) {
+    cpSync(
+      join(ROOT, "src", "repository-settings", name),
+      join(genTemp, "scripts", "repository-settings", name),
+    );
+  }
+  const genRun = Bun.spawnSync(
+    [
+      process.execPath,
+      join(genTemp, "scripts", "repo-settings.ts"),
+      "--plan",
+      "--repo",
+      "nathanvale/agent-repo-template",
+      "--root",
+      ROOT,
+      "--fixtures",
+      badFixture,
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  expect(genRun.exitCode).toBe(3);
+  expect(genRun.stderr.toString()).toContain("Repair:");
 });

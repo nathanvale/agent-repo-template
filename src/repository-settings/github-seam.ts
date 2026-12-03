@@ -122,13 +122,17 @@ export function resolveRepositoryTarget(
   }
 }
 
-function parseJsonBody(text: string): unknown {
+function parseJsonBody(
+  text: string,
+):
+  | { readonly ok: true; readonly body: unknown }
+  | { readonly ok: false; readonly raw: string } {
   const trimmed = text.trim();
-  if (trimmed === "") return null;
+  if (trimmed === "") return { ok: true, body: null };
   try {
-    return JSON.parse(trimmed);
+    return { ok: true, body: JSON.parse(trimmed) };
   } catch {
-    return trimmed;
+    return { ok: false, raw: trimmed };
   }
 }
 
@@ -176,7 +180,10 @@ export function commandSeamArguments(
   return args;
 }
 
-export function commandSeam(cwd: string): SettingsSeam {
+export function commandSeam(
+  cwd: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): SettingsSeam {
   return {
     request: async (method, endpoint, payload) => {
       const args = [
@@ -184,6 +191,7 @@ export function commandSeam(cwd: string): SettingsSeam {
       ];
       const result = Bun.spawnSync(args, {
         cwd,
+        env,
         stdin:
           payload === undefined
             ? "ignore"
@@ -201,8 +209,17 @@ export function commandSeam(cwd: string): SettingsSeam {
         };
       const stdout = result.stdout.toString();
       const stderr = result.stderr.toString();
-      const body = parseJsonBody(stdout);
-      if (result.exitCode === 0) return { status: 200, body };
+      const parsed = parseJsonBody(stdout);
+      if (result.exitCode === 0) {
+        if (!parsed.ok)
+          return {
+            status: 0,
+            body: null,
+            message: `gh api ${method} ${endpoint} returned invalid JSON`,
+          };
+        return { status: 200, body: parsed.body };
+      }
+      const body = parsed.ok ? parsed.body : parsed.raw;
       return {
         status: extractHttpStatus(stderr, body),
         body,

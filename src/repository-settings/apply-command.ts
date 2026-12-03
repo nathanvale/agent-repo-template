@@ -218,12 +218,11 @@ async function prepareApply(
   seamOverride: SettingsSeam | undefined,
 ) {
   const target = resolveCommandInput(input, seamOverride);
-  if (target === undefined) {
+  if (!target.ok) {
     return {
       ok: false as const,
-      causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN" as const,
-      message:
-        "Cannot determine GitHub repository owner/name. Repair: pass --repo owner/name or set a GitHub origin remote.",
+      causeCode: target.causeCode,
+      message: target.message,
     };
   }
   const { root, slug, seam } = target;

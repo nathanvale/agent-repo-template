@@ -92,10 +92,20 @@ async function main(): Promise<number> {
     return 3;
   }
 
-  const seam =
-    parsed.fixtures !== undefined
-      ? fileFixtureSeam(parsed.fixtures)
-      : commandSeam(parsed.root);
+  let seam: ReturnType<typeof commandSeam>;
+  if (parsed.fixtures !== undefined) {
+    try {
+      seam = fileFixtureSeam(parsed.fixtures);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      process.stderr.write(
+        `Cannot load fixtures from ${parsed.fixtures}: ${detail}. Repair: pass a readable JSON file to --fixtures.\n`,
+      );
+      return 3;
+    }
+  } else {
+    seam = commandSeam(parsed.root);
+  }
 
   if (parsed.mode === "explain") {
     const explained = await readRuleSuites(seam, slug);

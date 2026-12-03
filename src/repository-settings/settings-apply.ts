@@ -246,15 +246,15 @@ export async function applyRepositorySettings(
     };
   }
 
+  let writeError: SettingsRefusal | undefined;
   if (plan.differences.length > 0) {
-    const writeError = await applySettingsPlan(
+    writeError = await applySettingsPlan(
       seam,
       slug,
       planned.definition,
       plan,
       applyCommand,
     );
-    if (writeError !== undefined) return writeError;
   }
 
   const readBack = await verifySettingsReadBack(
@@ -263,6 +263,25 @@ export async function applyRepositorySettings(
     planned.definition,
     planned.checkContexts,
   );
+  if (writeError !== undefined) {
+    if (!readBack.ok) {
+      return {
+        ...writeError,
+        message: `${writeError.message} Read-back also failed: ${readBack.message}`,
+      };
+    }
+    if (readBack.plan.differences.length > 0) {
+      const remainingText = readBack.plan.differences
+        .map(formatDriftLine)
+        .join("; ");
+      return {
+        ...writeError,
+        message: `${writeError.message} Read-back found ${String(readBack.plan.differences.length)} remaining difference(s): ${remainingText}.`,
+        remaining: readBack.plan.differences,
+      };
+    }
+    return writeError;
+  }
   if (!readBack.ok) return readBack;
   if (readBack.plan.differences.length > 0) {
     const remainingText = readBack.plan.differences

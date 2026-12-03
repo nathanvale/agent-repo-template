@@ -60,7 +60,7 @@ export type RuleSuiteOutcome =
   | SettingsRefusal;
 
 export function repoBase(slug: RepositoryTarget): string {
-  return `/repos/${slug.repositoryOwner}/${slug.name}`;
+  return `/repos/${repoLabel(slug)}`;
 }
 
 function isAuthError(response: SeamResult): boolean {
@@ -104,15 +104,33 @@ function sameTargetAndConditions(
   );
 }
 
+function apiFailedRefusal(
+  action: string,
+  response: SeamResult,
+  repair: string,
+): SettingsRefusal {
+  return {
+    ok: false,
+    kind: "api-failed",
+    message: `${action} failed (HTTP ${String(response.status)}): ${response.message ?? "unknown error"}.`,
+    repair,
+  };
+}
+
+function repoLabel(slug: RepositoryTarget): string {
+  return `${repoLabel(slug)}`;
+}
+
 function unreadableFieldsRefusal(
   slug: RepositoryTarget,
   fields: readonly string[],
 ): SettingsRefusal {
+  const repo = repoLabel(slug);
   return {
     ok: false,
     kind: "unreadable-field",
-    message: `Cannot read repository settings fields (${fields.join(", ")}) on ${slug.repositoryOwner}/${slug.name}: token needs admin or Contents read.`,
-    repair: `sign in as an account with admin or Contents read on ${slug.repositoryOwner}/${slug.name}, then rerun bun run repo-settings.`,
+    message: `Cannot read repository settings fields (${fields.join(", ")}) on ${repo}: token needs admin or Contents read.`,
+    repair: `sign in as an account with admin or Contents read on ${repo}, then rerun bun run repo-settings.`,
   };
 }
 
@@ -128,6 +146,10 @@ type RulesetLookup =
     }
   | SettingsRefusal;
 
+function isRecordBody(body: unknown): body is Record<string, unknown> {
+  return typeof body === "object" && body !== null && !Array.isArray(body);
+}
+
 async function readSingleRulesetDetail(
   seam: SettingsSeam,
   slug: RepositoryTarget,
@@ -138,18 +160,12 @@ async function readSingleRulesetDetail(
     "GET",
     `${base}/rulesets/${String(id)}?includes_parents=false`,
   );
-  if (
-    detail.status !== 200 ||
-    typeof detail.body !== "object" ||
-    detail.body === null ||
-    Array.isArray(detail.body)
-  )
-    return {
-      ok: false,
-      kind: "api-failed",
-      message: `GET ${base}/rulesets/${String(id)} failed (HTTP ${String(detail.status)}): ${detail.message ?? "unknown error"}.`,
-      repair: `check ruleset read permissions on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings.`,
-    };
+  if (detail.status !== 200 || !isRecordBody(detail.body))
+    return apiFailedRefusal(
+      `GET ${base}/rulesets/${String(id)}`,
+      detail,
+      `check ruleset read permissions on ${repoLabel(slug)} and rerun bun run repo-settings.`,
+    );
   const unreadable = checkLiveRuleset(detail.body);
   if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
   return {
@@ -169,24 +185,33 @@ function rulesetsListError(
     return {
       ok: false,
       kind: "plan-limit",
-      message: `Rulesets are unavailable on private repository ${slug.repositoryOwner}/${slug.name}: GitHub Free private repositories do not support repository rulesets (${response.message ?? "plan limit"}).`,
+      message: `Rulesets are unavailable on private repository ${repoLabel(slug)}: GitHub Free private repositories do not support repository rulesets (${response.message ?? "plan limit"}).`,
       repair:
         "upgrade to GitHub Pro, Team or Enterprise, or make the repository public before running repo-settings.",
     };
-  return {
-    ok: false,
-    kind: "api-failed",
-    message: `GET ${repoBase(slug)}/rulesets failed (HTTP ${String(response.status)}): ${response.message ?? "unknown error"}.`,
-    repair: `check repository permissions on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings.`,
-  };
+  return apiFailedRefusal(
+    `GET ${repoBase(slug)}/rulesets`,
+    response,
+    `check repository permissions on ${repoLabel(slug)} and rerun bun run repo-settings.`,
+  );
 }
 
 async function findCandidateRulesets(
   seam: SettingsSeam,
+  slug: RepositoryTarget,
   base: string,
   repoRulesets: readonly unknown[],
   definition: SettingsDefinition,
-): Promise<readonly { readonly id: number; readonly name: string }[]> {
+): Promise<
+  | {
+      readonly ok: true;
+      readonly candidates: readonly {
+        readonly id: number;
+        readonly name: string;
+      }[];
+    }
+  | SettingsRefusal
+> {
   const candidates: { id: number; name: string }[] = [];
   for (const summary of repoRulesets) {
     const id = Number(ownField(summary, "id"));
@@ -195,11 +220,15 @@ async function findCandidateRulesets(
       "GET",
       `${base}/rulesets/${String(id)}?includes_parents=false`,
     );
+    if (detail.status !== 200)
+      return apiFailedRefusal(
+        `GET ${base}/rulesets/${String(id)}`,
+        detail,
+        `check ruleset read permissions on ${repoLabel(slug)} and rerun bun run repo-settings.`,
+      );
+    if (!isRecordBody(detail.body))
+      return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}`]);
     if (
-      detail.status === 200 &&
-      typeof detail.body === "object" &&
-      detail.body !== null &&
-      !Array.isArray(detail.body) &&
       sameTargetAndConditions(
         Object.fromEntries(Object.entries(detail.body)),
         definition,
@@ -207,15 +236,14 @@ async function findCandidateRulesets(
     )
       candidates.push({ id, name });
   }
-  return candidates;
+  return { ok: true, candidates };
 }
 
 const rulesetsPerPage = 100;
 const maxRulesetPages = 50;
 
 function isValidRulesetSummary(entry: unknown): boolean {
-  if (typeof entry !== "object" || entry === null || Array.isArray(entry))
-    return false;
+  if (!isRecordBody(entry)) return false;
   const id = ownField(entry, "id");
   const name = ownField(entry, "name");
   const sourceType = ownField(entry, "source_type");
@@ -280,8 +308,8 @@ async function readRulesetByName(
     return {
       ok: false,
       kind: "duplicate-ruleset",
-      message: `Found ${String(matched.length)} rulesets named ${JSON.stringify(definition.ruleset.name)} on ${slug.repositoryOwner}/${slug.name} (ids: ${ids}).`,
-      repair: `remove or rename the duplicate rulesets (${ids}) on ${slug.repositoryOwner}/${slug.name}, then rerun bun run repo-settings.`,
+      message: `Found ${String(matched.length)} rulesets named ${JSON.stringify(definition.ruleset.name)} on ${repoLabel(slug)} (ids: ${ids}).`,
+      repair: `remove or rename the duplicate rulesets (${ids}) on ${repoLabel(slug)}, then rerun bun run repo-settings.`,
     };
   }
   if (matched.length === 1)
@@ -290,17 +318,19 @@ async function readRulesetByName(
       slug,
       Number(ownField(matched[0], "id")),
     );
-  const candidateRulesets = await findCandidateRulesets(
+  const candidateResult = await findCandidateRulesets(
     seam,
+    slug,
     base,
     repoRulesets,
     definition,
   );
+  if (!candidateResult.ok) return candidateResult;
   return {
     ok: true,
     matchedRulesetId: undefined,
     liveRuleset: undefined,
-    candidateRulesets,
+    candidateRulesets: candidateResult.candidates,
   };
 }
 
@@ -312,22 +342,6 @@ type SecondarySettingsOutcome =
       readonly recentChecks: readonly string[];
     }
   | SettingsRefusal;
-
-function readEndpointField<T>(
-  response: SeamResult,
-  key: string,
-  fieldName: string,
-  unreadable: string[],
-  fallback: T,
-  check: (value: unknown) => value is T,
-): T {
-  if (response.status === 200) {
-    const value = ownField(response.body, key);
-    if (check(value)) return value;
-  }
-  unreadable.push(fieldName);
-  return fallback;
-}
 
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === "boolean";
@@ -426,51 +440,59 @@ async function readSecondarySettings(
     ]);
 
   const unreadable: string[] = [];
-  const automatedSecurityFixes = readEndpointField(
+  const read = <T>(
+    response: SeamResult,
+    key: string,
+    fieldName: string,
+    fallback: T,
+    check: (value: unknown) => value is T,
+  ): T => {
+    if (response.status === 200) {
+      const value = ownField(response.body, key);
+      if (check(value)) return value;
+    }
+    unreadable.push(fieldName);
+    return fallback;
+  };
+  const automatedSecurityFixes = read(
     autoFixes,
     "enabled",
     "security.automated_security_fixes",
-    unreadable,
     false,
     isBoolean,
   );
-  const privateVulnerabilityReporting = readEndpointField(
+  const privateVulnerabilityReporting = read(
     pvr,
     "enabled",
     "security.private_vulnerability_reporting",
-    unreadable,
     false,
     isBoolean,
   );
-  const defaultWorkflowPermissions = readEndpointField(
+  const defaultWorkflowPermissions = read(
     workflowPerms,
     "default_workflow_permissions",
     "actions.default_workflow_permissions",
-    unreadable,
     "read",
     isWorkflowPermission,
   );
-  const canApprovePullRequestReviews = readEndpointField(
+  const canApprovePullRequestReviews = read(
     workflowPerms,
     "can_approve_pull_request_reviews",
     "actions.can_approve_pull_request_reviews",
-    unreadable,
     false,
     isBoolean,
   );
-  const forkPrContributorApproval = readEndpointField(
+  const forkPrContributorApproval = read(
     forkApproval,
     "approval_policy",
     "actions.fork_pr_contributor_approval",
-    unreadable,
     "",
     isNonEmptyString,
   );
-  const artifactAndLogRetentionDays = readEndpointField(
+  const artifactAndLogRetentionDays = read(
     retention,
     "days",
     "actions.artifact_and_log_retention_days",
-    unreadable,
     0,
     isNonNegativeInteger,
   );
@@ -513,15 +535,14 @@ export async function readLiveSettings(
       return {
         ok: false,
         kind: "not-authenticated",
-        message: `GitHub authentication failed reading ${slug.repositoryOwner}/${slug.name}: ${repoResponse.message ?? "not signed in"}.`,
+        message: `GitHub authentication failed reading ${repoLabel(slug)}: ${repoResponse.message ?? "not signed in"}.`,
         repair: "run gh auth login, then rerun bun run repo-settings.",
       };
-    return {
-      ok: false,
-      kind: "api-failed",
-      message: `GET ${base} failed (HTTP ${String(repoResponse.status)}): ${repoResponse.message ?? "unknown error"}.`,
-      repair: `check repository access for ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings.`,
-    };
+    return apiFailedRefusal(
+      `GET ${base}`,
+      repoResponse,
+      `check repository access for ${repoLabel(slug)} and rerun bun run repo-settings.`,
+    );
   }
 
   const extracted = readRepositoryFields(repoResponse.body);
@@ -532,8 +553,13 @@ export async function readLiveSettings(
   if (typeof defaultBranchRaw !== "string" || defaultBranchRaw.trim() === "")
     return unreadableFieldsRefusal(slug, ["default_branch"]);
 
-  const admin =
-    ownField(ownField(repoResponse.body, "permissions"), "admin") === true;
+  const adminRaw = ownField(
+    ownField(repoResponse.body, "permissions"),
+    "admin",
+  );
+  if (typeof adminRaw !== "boolean")
+    return unreadableFieldsRefusal(slug, ["permissions.admin"]);
+  const admin = adminRaw;
   const isPrivate = ownField(repoResponse.body, "private") === true;
   const defaultBranch = defaultBranchRaw;
 
@@ -573,22 +599,26 @@ export async function readRuleSuites(
     "GET",
     `${base}/rulesets/rule-suites?rule_suite_result=fail`,
   );
+  const repo = repoLabel(slug);
+  const forbidden = (label: string, res: SeamResult): SettingsRefusal => ({
+    ok: false,
+    kind: "rule-suites-forbidden",
+    message: `Cannot read ${label} on ${repo} (HTTP 403): ${res.message ?? "forbidden"}.`,
+    repair: `ask a repository admin on ${repo} to inspect rule suites or grant read access.`,
+  });
+  const explainRepair = `check repository access on ${repo} and rerun bun run repo-settings --explain.`;
   if (listResponse.status === 403)
-    return {
-      ok: false,
-      kind: "rule-suites-forbidden",
-      message: `Cannot read rule suites on ${slug.repositoryOwner}/${slug.name} (HTTP 403): ${listResponse.message ?? "forbidden"}.`,
-      repair: `ask a repository admin on ${slug.repositoryOwner}/${slug.name} to inspect rule suites or grant read access.`,
-    };
+    return forbidden("rule suites", listResponse);
   if (listResponse.status !== 200)
-    return {
-      ok: false,
-      kind: "api-failed",
-      message: `GET ${base}/rulesets/rule-suites failed (HTTP ${String(listResponse.status)}): ${listResponse.message ?? "unknown error"}.`,
-      repair: `check repository access on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings --explain.`,
-    };
+    return apiFailedRefusal(
+      `GET ${base}/rulesets/rule-suites`,
+      listResponse,
+      explainRepair,
+    );
 
-  const failedSuites = unknownList(listResponse.body).filter(
+  if (!Array.isArray(listResponse.body))
+    return unreadableFieldsRefusal(slug, ["rule_suites"]);
+  const failedSuites = Array.from<unknown>(listResponse.body).filter(
     (entry) => ownField(entry, "result") === "fail",
   );
   const explanations: RuleSuiteReport[] = [];
@@ -600,19 +630,13 @@ export async function readRuleSuites(
       `${base}/rulesets/rule-suites/${String(id)}`,
     );
     if (detailResponse.status === 403)
-      return {
-        ok: false,
-        kind: "rule-suites-forbidden",
-        message: `Cannot read rule suite ${String(id)} on ${slug.repositoryOwner}/${slug.name} (HTTP 403): ${detailResponse.message ?? "forbidden"}.`,
-        repair: `ask a repository admin on ${slug.repositoryOwner}/${slug.name} to inspect rule suites or grant read access.`,
-      };
+      return forbidden(`rule suite ${String(id)}`, detailResponse);
     if (detailResponse.status !== 200)
-      return {
-        ok: false,
-        kind: "api-failed",
-        message: `GET ${base}/rulesets/rule-suites/${String(id)} failed (HTTP ${String(detailResponse.status)}): ${detailResponse.message ?? "unknown error"}.`,
-        repair: `check repository access on ${slug.repositoryOwner}/${slug.name} and rerun bun run repo-settings --explain.`,
-      };
+      return apiFailedRefusal(
+        `GET ${base}/rulesets/rule-suites/${String(id)}`,
+        detailResponse,
+        explainRepair,
+      );
     const rawEvaluations = ownField(detailResponse.body, "rule_evaluations");
     if (!Array.isArray(rawEvaluations))
       return unreadableFieldsRefusal(slug, [

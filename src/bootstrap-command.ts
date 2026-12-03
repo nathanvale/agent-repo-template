@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { changing, station } from "agent-cli-kernel";
+import type { Refusal } from "agent-cli-kernel/addons/state";
 import { planBootstrapOnKernel, runBootstrapPlan } from "./bootstrap.ts";
 import { cliCauses } from "./causes.ts";
 import { CliError } from "./cli-error.ts";
@@ -25,6 +26,7 @@ const pendingRepair =
 const heldRepair = `Repair: ${pendingRepair}, wait for the other bootstrap to end, then run bun run bootstrap again.`;
 const unresolvedRepair = `Repair: ${pendingRepair}, and check that destination folder by hand. That destination stays blocked until a qualified close exists.`;
 const unavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then run bun run bootstrap again.`;
+const corruptRepair = `Repair: inspect the state folder (${stateHomeVariable}) with bun run pending and repair or remove the corrupt entry before running bun run bootstrap again.`;
 const unconfirmedRepair = `Repair: ${pendingRepair}, and check the destination folder by hand. That destination stays blocked until a qualified close exists.`;
 
 const pathValue = {
@@ -47,9 +49,18 @@ function refusalCause(kind: string) {
   return "DOMAIN_BOOTSTRAP_UNAVAILABLE" as const;
 }
 
-function refusalRepairText(kind: string): string {
-  if (kind === "held-lock") return heldRepair;
-  if (kind === "unresolved-case") return unresolvedRepair;
+function refusalCauseText(outcome: Refusal): string {
+  if (outcome.kind !== "unavailable") return outcome.kind;
+  return outcome.detail === undefined
+    ? `${outcome.kind} (${outcome.reason})`
+    : `${outcome.kind} (${outcome.reason}: ${outcome.detail})`;
+}
+
+function refusalRepairText(outcome: Refusal): string {
+  if (outcome.kind === "held-lock") return heldRepair;
+  if (outcome.kind === "unresolved-case") return unresolvedRepair;
+  if (outcome.kind === "unavailable" && outcome.reason === "store-corrupt")
+    return corruptRepair;
   return unavailableRepair;
 }
 
@@ -234,7 +245,7 @@ export function bootstrapCommand(
         return context.result(
           { commandIdentity: identity, causeCode: refusalCause(outcome.kind) },
           {
-            message: `Bootstrap did not start for ${plan.destination}: ${outcome.kind}. ${refusalRepairText(outcome.kind)}`,
+            message: `Bootstrap did not start for ${plan.destination}: ${refusalCauseText(outcome)}. ${refusalRepairText(outcome)}`,
             data: null,
             effects: noChange,
           },

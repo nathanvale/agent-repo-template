@@ -14,7 +14,7 @@ import {
   stateHomeVariable,
 } from "../state-home.ts";
 import { quoted } from "./patch.ts";
-import { preparePlantedFault } from "./replay.ts";
+import { preparePlantedFault, readRecords } from "./replay.ts";
 
 const recordsPath = "tests/planted-faults/fault-records.json";
 const completed =
@@ -343,21 +343,11 @@ export function plantedFaultAddCommand(
             effects: noChange,
           },
         );
-      if (prepared.kind === "duplicate")
-        return context.result(
-          {
-            commandIdentity: addIdentity,
-            causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
-          },
-          {
-            message: `${recordsPath} already lists ${prepared.id}. Repair: plant it again by hand, run git diff -- ${quoted(prepared.sourcePath)} > ${quoted(prepared.patch)}, then undo the planted edit; or add the new record by hand under another id.`,
-            data: null,
-            effects: noChange,
-          },
-        );
       const patchFile = join(root, prepared.fault.patch);
       const recordsFile = join(root, recordsPath);
       const scopeKey = resolvedPathOf(recordsFile);
+      let lockedDuplicate = false;
+      let lockedInvalid: unknown;
       const outcome = await state.transaction(
         context.state,
         {
@@ -366,6 +356,18 @@ export function plantedFaultAddCommand(
           facts: { root, id: prepared.fault.id },
         },
         async (transaction) => {
+          let faults: ReturnType<typeof readRecords>;
+          try {
+            faults = readRecords(root);
+          } catch (error) {
+            lockedInvalid = error;
+            return;
+          }
+          if (faults.some((each) => each.id === prepared.fault.id)) {
+            lockedDuplicate = true;
+            return;
+          }
+          const nextRecords = `${JSON.stringify([...faults, prepared.fault], null, 2)}\n`;
           let patchConfirmed = false;
           await transaction.record(
             "planted-fault.patch",
@@ -384,16 +386,43 @@ export function plantedFaultAddCommand(
           await transaction.record(
             "planted-fault.records",
             () => {
-              writeFileSync(recordsFile, prepared.nextRecords);
+              writeFileSync(recordsFile, nextRecords);
               return Promise.resolve();
             },
             () =>
               Promise.resolve(
-                readFileSync(recordsFile, "utf8") === prepared.nextRecords,
+                readFileSync(recordsFile, "utf8") === nextRecords,
               ),
           );
         },
       );
+      if (lockedInvalid !== undefined)
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_PLANTED_FAULT_INVALID",
+          },
+          {
+            message: errorMessage(
+              lockedInvalid,
+              addRepairs.DOMAIN_PLANTED_FAULT_INVALID,
+            ),
+            data: null,
+            effects: noChange,
+          },
+        );
+      if (lockedDuplicate)
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
+          },
+          {
+            message: `${recordsPath} already lists ${prepared.fault.id}. Repair: plant it again by hand, run git diff -- ${quoted(prepared.sourcePath)} > ${quoted(prepared.fault.patch)}, then undo the planted edit; or add the new record by hand under another id.`,
+            data: null,
+            effects: noChange,
+          },
+        );
       const classified = addOutcomeCause(outcome, prepared.fault, root);
       if (classified.unchanged)
         return context.result(

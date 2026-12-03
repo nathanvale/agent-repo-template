@@ -1,0 +1,16 @@
+diff --git a/src/test-area/command.ts b/src/test-area/command.ts
+--- a/src/test-area/command.ts
++++ b/src/test-area/command.ts
+@@ -12,10 +12,8 @@
+ const outputLimit = 65_536;
+ 
+ const repairFor = {
+-  DOMAIN_TEST_AREA_EMPTY:
+-    "restore their tests, or remove them from testAreas, then run bun run test:area <area> again.",
+-  DOMAIN_TEST_AREA_SHARED:
+-    "rename an area in testAreas, or a subfolder, then run bun run test:area <area> again.",
++  DOMAIN_TEST_AREA_EMPTY: "restore their tests, or remove them from testAreas.",
++  DOMAIN_TEST_AREA_SHARED: "rename an area in testAreas, or a subfolder.",
+   DOMAIN_TEST_AREA_UNKNOWN:
+     "pass one of the valid areas listed above, then run bun run test:area again.",
+   DOMAIN_TEST_AREA_NOT_READY:

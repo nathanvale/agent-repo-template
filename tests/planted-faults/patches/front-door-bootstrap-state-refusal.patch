@@ -1,0 +1,12 @@
+diff --git a/src/bootstrap-command.ts b/src/bootstrap-command.ts
+--- a/src/bootstrap-command.ts
++++ b/src/bootstrap-command.ts
+@@ -245,7 +245,7 @@
+         return context.result(
+           { commandIdentity: identity, causeCode: refusalCause(outcome.kind) },
+           {
+-            message: `Bootstrap did not start for ${plan.destination}: ${refusalCauseText(outcome)}. ${refusalRepairText(outcome)}`,
++            message: `Bootstrap did not start for ${plan.destination}: ${outcome.kind}. ${unavailableRepair}`,
+             data: null,
+             effects: noChange,
+           },

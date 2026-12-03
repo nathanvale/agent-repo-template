@@ -5141,5 +5141,33 @@
     "testFile": "tests/template/front-door/kernel-trial-signal.test.ts",
     "title": "SIGTERM kills a trial child that traps SIGTERM and removes the temporary folder",
     "source": "a hand-planted fault for ticket 262, One front door part 2"
+  },
+  {
+    "id": "front-door-planted-fault-add-lock",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-lock.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "planted-fault add reads fault-records\\.json inside the transaction so concurrent adds keep both records",
+    "source": "fix(planted-faults): read fault-records.json inside the state transaction"
+  },
+  {
+    "id": "front-door-bootstrap-state-refusal",
+    "patch": "tests/planted-faults/patches/front-door-bootstrap-state-refusal.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "bootstrap preserves a corrupt state store reason, detail and matching Repair",
+    "source": "fix(bootstrap): preserve unavailable state refusal cause and matching Repair"
+  },
+  {
+    "id": "front-door-fault-replay-abort",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-abort.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "fault-replay preserves earlier fault reports and Repair lines when a later fault throws",
+    "source": "fix(fault-replay): preserve completed fault reports when a later fault throws"
+  },
+  {
+    "id": "front-door-test-area-repair",
+    "patch": "tests/planted-faults/patches/front-door-test-area-repair.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "test area empty and shared refusals name the bun run test:area rerun command",
+    "source": "fix(test-area): include bun run test:area rerun command in empty and shared repairs"
   }
 ]

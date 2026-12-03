@@ -400,6 +400,17 @@ export type ReplayOutcome =
         readonly kind: Verdict["kind"];
       }[];
       readonly output: string;
+    }
+  | {
+      readonly kind: "aborted";
+      readonly error: unknown;
+      readonly killed: number;
+      readonly total: number;
+      readonly verdicts: readonly {
+        readonly id: string;
+        readonly kind: Verdict["kind"];
+      }[];
+      readonly output: string;
     };
 
 export async function runReplay(
@@ -449,6 +460,16 @@ export async function runReplay(
       verdicts.push({ id: fault.id, kind: verdict.kind });
       if (verdict.kind === "KILLED") killed += 1;
     }
+  } catch (error) {
+    if (error instanceof StoppedBySignal) throw error;
+    return {
+      kind: "aborted",
+      error,
+      killed,
+      total: chosen.length,
+      verdicts,
+      output: chunks.join(""),
+    };
   } finally {
     for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
     for (const [signal, saved] of prior)
@@ -487,40 +508,24 @@ export async function replayAll(
     );
     return 1;
   }
+  if (outcome.kind === "aborted") {
+    if (outcome.output !== "") process.stdout.write(outcome.output);
+    throw outcome.error;
+  }
   process.stdout.write(outcome.output);
   return outcome.passed ? 0 : 1;
 }
-
-type AddFaultOutcome =
-  | { readonly kind: "added"; readonly fault: Fault }
-  | {
-      readonly kind: "unchanged";
-      readonly short: string;
-      readonly sourcePath: string;
-    }
-  | {
-      readonly kind: "duplicate";
-      readonly id: string;
-      readonly patch: string;
-      readonly sourcePath: string;
-    };
 
 export type PreparedPlantedFault =
   | {
       readonly kind: "ready";
       readonly fault: Fault;
       readonly reverse: string;
-      readonly nextRecords: string;
+      readonly sourcePath: string;
     }
   | {
       readonly kind: "unchanged";
       readonly short: string;
-      readonly sourcePath: string;
-    }
-  | {
-      readonly kind: "duplicate";
-      readonly id: string;
-      readonly patch: string;
       readonly sourcePath: string;
     };
 
@@ -558,14 +563,11 @@ export function preparePlantedFault(
     "planted-fault:add",
     root,
   );
-  const faults = readRecords(root);
-  if (faults.some((each) => each.id === id))
-    return { kind: "duplicate", id, patch: fault.patch, sourcePath };
   return {
     kind: "ready",
     fault,
     reverse,
-    nextRecords: `${JSON.stringify([...faults, fault], null, 2)}\n`,
+    sourcePath,
   };
 }
 
@@ -575,13 +577,25 @@ function addPlantedFault(
   sourcePath: string,
   testFile: string,
   title: string,
-): AddFaultOutcome {
+) {
   const prepared = preparePlantedFault(root, sha, sourcePath, testFile, title);
   if (prepared.kind !== "ready") return prepared;
+  const faults = readRecords(root);
+  const { fault, reverse } = prepared;
+  if (faults.some(({ id }) => id === fault.id))
+    return {
+      kind: "duplicate" as const,
+      id: fault.id,
+      patch: fault.patch,
+      sourcePath,
+    };
   mkdirSync(join(root, patchFolder), { recursive: true });
-  writeFileSync(join(root, prepared.fault.patch), prepared.reverse);
-  writeFileSync(join(root, recordsPath), prepared.nextRecords);
-  return { kind: "added", fault: prepared.fault };
+  writeFileSync(join(root, fault.patch), reverse);
+  writeFileSync(
+    join(root, recordsPath),
+    `${JSON.stringify([...faults, fault], null, 2)}\n`,
+  );
+  return { kind: "added" as const, fault };
 }
 
 export function add(root: string, argv: readonly string[]): number {

@@ -9,12 +9,14 @@ import {
   faultsTouchedSince,
   gitOrThrow,
   readRecords,
+  type ReplayOutcome,
   runReplay,
   StoppedBySignal,
 } from "./replay.ts";
 
 const recordsPath = "tests/planted-faults/fault-records.json";
-const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
+const succeeded =
+  "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
 const replayIdentity = "bun-typescript-template.fault-replay.run";
 
 const idValue = {
@@ -81,6 +83,44 @@ function selectFaultIds(
   return {
     kind: "none",
     short: gitOrThrow(root, ["rev-parse", "--short", changedSince]).trim(),
+  };
+}
+
+function replayOutcomeFacts(outcome: ReplayOutcome) {
+  if (outcome.kind === "unknown")
+    return {
+      causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID" as const,
+      message: `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.`,
+      data: null,
+    };
+  if (outcome.kind === "empty")
+    return {
+      causeCode: "DOMAIN_FAULT_REPLAY_EMPTY" as const,
+      message: `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
+      data: null,
+    };
+  if (outcome.kind === "aborted") {
+    const failure = errorMessage(
+      outcome.error,
+      replayRepairs.DOMAIN_FAULT_REPLAY_INVALID,
+    );
+    const prior = outcome.output.trimEnd();
+    return {
+      causeCode: "DOMAIN_FAULT_REPLAY_INVALID" as const,
+      message: prior === "" ? failure : `${prior}\n${failure}`,
+      data: null,
+    };
+  }
+  return {
+    causeCode: outcome.passed
+      ? succeeded
+      : ("DOMAIN_FAULT_REPLAY_FAILED" as const),
+    message: outcome.output.trimEnd(),
+    data: {
+      killed: outcome.killed,
+      total: outcome.total,
+      verdicts: outcome.verdicts.map((entry) => ({ ...entry })),
+    },
   };
 }
 
@@ -178,43 +218,10 @@ export function faultReplayRunCommand() {
             },
           );
         const outcome = await runReplay(root, selection.ids, process.env);
-        if (outcome.kind === "unknown")
-          return context.result(
-            {
-              commandIdentity: replayIdentity,
-              causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID",
-            },
-            {
-              message: `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.`,
-              data: null,
-              effects: noChange,
-            },
-          );
-        if (outcome.kind === "empty")
-          return context.result(
-            {
-              commandIdentity: replayIdentity,
-              causeCode: "DOMAIN_FAULT_REPLAY_EMPTY",
-            },
-            {
-              message: `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
-              data: null,
-              effects: noChange,
-            },
-          );
-        const data = {
-          killed: outcome.killed,
-          total: outcome.total,
-          verdicts: outcome.verdicts.map((entry) => ({ ...entry })),
-        };
+        const { causeCode, message, data } = replayOutcomeFacts(outcome);
         return context.result(
-          {
-            commandIdentity: replayIdentity,
-            causeCode: outcome.passed
-              ? succeeded
-              : "DOMAIN_FAULT_REPLAY_FAILED",
-          },
-          { message: outcome.output.trimEnd(), data, effects: noChange },
+          { commandIdentity: replayIdentity, causeCode },
+          { message, data, effects: noChange },
         );
       } catch (error) {
         if (error instanceof StoppedBySignal) {

@@ -1,7 +1,8 @@
 diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
 --- a/src/planted-faults/add-command.ts
 +++ b/src/planted-faults/add-command.ts
-@@ -319,7 +319,7 @@ export function plantedFaultAddCommand(
+@@ -318,12 +318,12 @@ export function plantedFaultAddCommand(
+       } catch (error) {
          return context.result(
            {
              commandIdentity: addIdentity,
@@ -10,3 +11,6 @@ diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.
            },
            {
              message: errorMessage(
+               error,
+               addRepairs.DOMAIN_PLANTED_FAULT_INVALID,
+             ),

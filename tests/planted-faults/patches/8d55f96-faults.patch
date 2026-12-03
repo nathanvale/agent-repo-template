@@ -1,17 +1,11 @@
 diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
 --- a/src/planted-faults/command.ts
 +++ b/src/planted-faults/command.ts
-@@ -194,10 +194,10 @@ export function faultReplayRunCommand() {
-         if (outcome.kind === "empty")
-           return context.result(
-             {
-               commandIdentity: replayIdentity,
--              causeCode: "DOMAIN_FAULT_REPLAY_EMPTY",
-+              causeCode: succeeded,
-             },
-             {
-               message: `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
-               data: null,
-               effects: noChange,
-             },
-           );
+@@ -94,8 +94,8 @@ function replayOutcomeFacts(outcome: ReplayOutcome) {
+   if (outcome.kind === "empty")
+     return {
+-      causeCode: "DOMAIN_FAULT_REPLAY_EMPTY" as const,
++      causeCode: succeeded,
+       message: `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
+       data: null,
+     };

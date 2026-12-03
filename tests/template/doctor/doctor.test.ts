@@ -509,7 +509,7 @@ describe("test:area", () => {
 
     expect(result.exitCode).toBe(3);
     expect(result.stderr).toContain(
-      "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas.",
+      "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas, then run bun run test:area <area> again.",
     );
   });
 
@@ -528,7 +528,7 @@ describe("test:area", () => {
 
     expect(result.exitCode).toBe(3);
     expect(result.stderr).toContain(
-      "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder.",
+      "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder, then run bun run test:area <area> again.",
     );
   });
 
@@ -543,7 +543,7 @@ describe("test:area", () => {
 
     expect(result.exitCode).toBe(3);
     expect(result.stderr).toContain(
-      "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder.",
+      "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder, then run bun run test:area <area> again.",
     );
   });
 

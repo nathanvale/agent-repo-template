@@ -2,6 +2,7 @@
   "name": "bun-typescript-template",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "devEngines": {
     "packageManager": {
       "name": "bun",
@@ -19,6 +20,7 @@
     "quality:fallow": "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
     "doctor": "bun src/cli.ts doctor",
     "pending": "bun src/cli.ts pending",
+    "setup": "bun src/cli.ts setup",
     "stop-hook": "bun src/cli.ts stop-hook",
     "check:changesets": "bun run --bun changeset status --since origin/main && bun src/cli.ts changesets gate",
     "check:commits": "bun src/cli.ts commits check",

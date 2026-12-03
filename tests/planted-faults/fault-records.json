@@ -3416,7 +3416,7 @@
     "id": "github-templates-recipe-copy",
     "patch": "tests/planted-faults/patches/github-templates-recipe-copy.patch",
     "testFile": "tests/template/bootstrap/recipe.test.ts",
-    "title": "^the recipe Bootstrap writes the pull request template byte-identical to the pr skill block and the issue template$",
+    "title": "^the recipe Bootstrap writes the pull request template byte-identical to the pr skill block plus the Closes line and the issue template$",
     "source": "b51d414 feat(bootstrap): the starter kit and every generated repository carry the pr skill's pull request template and an issue template"
   },
   {
@@ -4903,5 +4903,82 @@
     "testFile": "tests/template/stop-hook/attempts.test.ts",
     "title": "^replacing an existing count writes a new file atomically and leaves no temp file behind$",
     "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+  },
+  {
+    "id": "262337c3-setup-doctor-step",
+    "patch": "tests/planted-faults/patches/262337c3-setup-doctor-step.patch",
+    "testFile": "tests/template/setup/setup.test.ts",
+    "title": "setup stops at the doctor step, naming the failed check with its Repair, before it runs any task",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-setup-tasks-step",
+    "patch": "tests/planted-faults/patches/262337c3-setup-tasks-step.patch",
+    "testFile": "tests/template/setup/setup.test.ts",
+    "title": "setup names the failing test step, its log and its Repair",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-doctor-agent-env",
+    "patch": "tests/planted-faults/patches/262337c3-doctor-agent-env.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "an agent session without AGENT=1 or NO_COLOR=1 gives a finding that repairs both",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-doctor-skill-missing",
+    "patch": "tests/planted-faults/patches/262337c3-doctor-skill-missing.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "a home with no install record gives one finding for each skill",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-doctor-naming-skill-key",
+    "patch": "tests/planted-faults/patches/262337c3-doctor-naming-skill-key.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "a ready home and environment give no warning",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-doctor-telemetry-on",
+    "patch": "tests/planted-faults/patches/262337c3-doctor-telemetry-on.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "telemetry left on gives a finding that repairs with turbo telemetry disable",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-doctor-telemetry-switch",
+    "patch": "tests/planted-faults/patches/262337c3-doctor-telemetry-switch.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "TURBO_TELEMETRY_DISABLED=1 turns the telemetry finding off even when the settings file says on",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-doctor-runs-turbo-telemetry",
+    "patch": "tests/planted-faults/patches/262337c3-doctor-runs-turbo-telemetry.patch",
+    "testFile": "tests/template/setup/setup.test.ts",
+    "title": "the doctor only reads: git status stays clean, a fixture home gains no file, and no turbo command runs",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-routes-fresh-worktree-generated",
+    "patch": "tests/planted-faults/patches/262337c3-routes-fresh-worktree-generated.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "only the template's check routes name the fresh worktree route, because a generated repository has no setup",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "262337c3-routes-and-chain-command",
+    "patch": "tests/planted-faults/patches/262337c3-routes-and-chain-command.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "only the template's check routes name the fresh worktree route, because a generated repository has no setup",
+    "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+  },
+  {
+    "id": "0355753c-doctor-telemetry-config-dir",
+    "patch": "tests/planted-faults/patches/0355753c-doctor-telemetry-config-dir.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "TURBO_CONFIG_DIR_PATH turns the telemetry finding off even when the home settings file says on",
+    "source": "0355753c fix(doctor): honour TURBO_CONFIG_DIR_PATH when reading Turborepo telemetry settings"
   }
 ]

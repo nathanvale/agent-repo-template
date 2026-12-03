@@ -85,27 +85,41 @@ test("the template's check routes name the Stop hook and pending, and a generate
 });
 
 test.each([
-  ["the template", "package.json", templateNamesCommand],
+  ["the template", "package.json", templateNamesCommand, "template"],
   [
     "a generated repository",
     "generated-repository/settings/package.json",
     generatedNamesCommand,
+    "generated",
   ],
 ] as const)(
   "%s names only commands its package.json has",
-  (home, manifest, namesCommand) => {
+  (_home, manifest, namesCommand, variant) => {
     const scripts = scriptsOf(manifest);
-    expect(
-      routeCommandProblems(
-        checkRoutesBlock(home === "the template" ? "template" : "generated"),
-        scripts,
-      ),
-    ).toEqual([]);
+    expect(routeCommandProblems(checkRoutesBlock(variant), scripts)).toEqual(
+      [],
+    );
     expect(
       routeCommandProblems(namingRoutesBlock(namesCommand), scripts),
     ).toEqual([]);
   },
 );
+
+test("only the template's check routes name the fresh worktree route, because a generated repository has no setup", () => {
+  const route =
+    "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
+  expect(checkRoutesBlock("template")).toContain(route);
+  expect(checkRoutesBlock()).not.toContain("setup");
+  expect(scriptsOf("package.json")).toContain("setup");
+  expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
+    "setup",
+  );
+  expect(
+    routeCommandProblems(checkRoutesBlock("template"), ["check"]),
+  ).toContain(
+    "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
+  );
+});
 
 test("a route naming a command the repository lacks is refused", () => {
   expect(

@@ -16,6 +16,7 @@ function blockOf(name: string, lines: readonly string[]): string {
 const templateOnlyRoutes: readonly string[] = [
   "- Claude Code's Stop hook runs `bun run stop-hook`: it blocks a stop while the affected `build` and `test` tasks fail, and steps aside after three blocked stops in a row. The commit hook and the Hosted check stay the gates for everyone.",
   "- Changes that started and never finished: `bun run pending`.",
+  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.",
 ];
 
 export function checkRoutesBlock(

@@ -1,0 +1,13 @@
+diff --git a/src/setup/setup.ts b/src/setup/setup.ts
+index ca7a3e47..669daeb8 100644
+--- a/src/setup/setup.ts
++++ b/src/setup/setup.ts
+@@ -104,7 +104,7 @@ export function setupCommand(
+         "build",
+         "test",
+       ]);
+-      if (ran.kind !== "passed")
++      if (ran.kind === "missing")
+         return context.result(
+           {
+             commandIdentity: identity,

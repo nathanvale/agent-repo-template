@@ -57,7 +57,7 @@ The module that holds the recipe Bootstrap follows. It holds one row.
 One source and destination in a recipe, with an optional list of files to copy.
 
 **Generated repository**:
-A repository created by Bootstrap, or brought onto the Toolkit by Adoption.
+A repository made by Bootstrap, or brought onto the Toolkit by Adoption.
 _Avoid_: project, host (unqualified), app, consumer (for a generated repository)
 
 **Pull request template**:
@@ -66,7 +66,7 @@ repository, matching the `pr` skill's template.
 
 **Issue template**:
 The issue body template Bootstrap writes into every generated repository,
-written for people with a folded section of notes for builders.
+written for people, with a folded section for builders.
 
 **CLI inventory**:
 The check that a repository has exactly one application CLI, found across its
@@ -84,11 +84,11 @@ groups a suite's tools, such as the Kernel cache and the Front door's state
 folder. See also Kernel cache.
 
 **Pointer skill**:
-A short skill Bootstrap writes into a generated repository for one skill the
-installed kernel ships. It carries that skill's trigger, sends the reader to
+A short skill Bootstrap writes into a generated repository for one skill that
+its installed kernel ships. It carries that skill's trigger, sends readers to
 the full skill inside the installed kernel, and names the pinned commit it was
-written for. The repository's tests fail when that commit differs from its pin,
-or when the installed kernel lacks the full skill.
+written for. Tests fail when that commit differs from the pin or the installed
+kernel lacks the full skill.
 _Avoid_: stub, copy (for a pointer skill)
 
 **Template version**:
@@ -207,8 +207,8 @@ _Avoid_: naming guide (for naming routes)
 ### Agent features
 
 **Agent environment**:
-The settings that mark a session as an agent's, so tools print agent output with
-no colour. The Doctor warns when an agent session lacks them.
+The settings that mark a session as an agent's, so tools print agent output without
+colour. The Doctor warns when an agent session lacks them.
 _Avoid_: agent mode (Bun's name for its own behaviour change), agent flags (for an agent environment)
 
 **Agent evaluation**:
@@ -240,6 +240,9 @@ _Avoid_: vulnerability warning, audit failure (for a dependency advisory)
 The time a new version of a package must have been published before a
 repository installs it: three days, except for the repository's own packages.
 _Avoid_: cooldown, quarantine (for a release-age wait)
+
+**Turborepo telemetry**:
+The anonymous usage data Turborepo sends unless switched off.
 
 **Orphan report**:
 A Doctor finding that lists processes still running from the repository's
@@ -282,8 +285,8 @@ _Avoid_: glossary rules (for the glossary contract)
 
 **Kernel split**:
 The whole change that moves the kernel and add-on source and their tests out
-of the template into the kernel repository, so that each generated repository
-gets the kernel through its pin. See also Kernel migration.
+of the template into the kernel repository, so each generated repository gets
+the kernel through its pin. See also Kernel migration.
 _Avoid_: extraction, migration (when the kernel split is meant)
 
 **Sibling repository**:
@@ -302,7 +305,7 @@ _Avoid_: upgrade, migration (unqualified)
 ### Pins
 
 **Pin verification**:
-Checking, from git history alone, that a pinned commit is reachable from where
+Checking from git history alone that a pinned commit is reachable from where
 the pin's kernel branch points on the pin's own remote, and that the carry-out
 commit is that commit or an ancestor of it. The kernel's glossary defines
 [Carry-out identity](https://github.com/nathanvale/agent-cli-kernel/blob/main/GLOSSARY.md). A pin move runs it on the new
@@ -319,8 +322,8 @@ template's changes.
 _Avoid_: bump, update, upgrade, template upgrade (for a pin move)
 
 **Pin move report**:
-The account a pin move produces of what changed in the kernel between the old
-and new pinned commits. It is what a reviewer of a pin move reads.
+What changed in the kernel between a pin move's old and new pinned commits,
+written for the move's reviewer.
 _Avoid_: diff, changelog (for a pin move report)
 
 **Index flag**:
@@ -342,7 +345,7 @@ build.
 
 **Kernel trial**:
 Making one repository from a candidate kernel commit, with every add-on
-selected, and running that repository's check command.
+selected, and running its check command.
 _Avoid_: canary, dry run (for a kernel trial)
 
 ### Reading and installing a kernel

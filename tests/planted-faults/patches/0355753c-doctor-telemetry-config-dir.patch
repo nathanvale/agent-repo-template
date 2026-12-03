@@ -1,0 +1,13 @@
+diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
+--- a/src/doctor-agent.ts
++++ b/src/doctor-agent.ts
+@@ -168,9 +168,6 @@ function telemetryFiles(
+   environment: AgentEnvironment,
+   homeGiven: boolean,
+ ): readonly string[] {
+-  const turboConfig = environment["TURBO_CONFIG_DIR_PATH"];
+-  if (turboConfig !== undefined && turboConfig !== "")
+-    return [join(turboConfig, "turborepo", "telemetry.json")];
+   const xdg = environment["XDG_CONFIG_HOME"];
+   return [
+     join(home, "Library", "Application Support", "turborepo", "telemetry.json"),

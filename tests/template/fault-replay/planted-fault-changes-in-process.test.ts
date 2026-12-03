@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  type Fault,
-  faultsTouchedSince,
-} from "../../../src/planted-faults/replay.ts";
+import { faultsTouchedSince } from "../../../src/planted-faults/changes.ts";
+import type { Fault } from "../../../src/planted-faults/records.ts";
 import {
   createPlantedFaultFixture,
   guarded,

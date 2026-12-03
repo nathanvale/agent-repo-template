@@ -15,8 +15,9 @@ import {
   stateHomeVariable,
   stateRefusalRepair,
 } from "../state-home.ts";
+import { preparePlantedFault } from "./add.ts";
 import { quoted } from "./patch.ts";
-import { preparePlantedFault, readRecords } from "./replay.ts";
+import { readRecords } from "./records.ts";
 
 const recordsPath = "tests/planted-faults/fault-records.json";
 const completed =

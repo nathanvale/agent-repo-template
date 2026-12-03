@@ -5,14 +5,10 @@ import { command, station } from "agent-cli-kernel";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
-import {
-  faultsTouchedSince,
-  gitOrThrow,
-  readRecords,
-  type ReplayOutcome,
-  runReplay,
-  StoppedBySignal,
-} from "./replay.ts";
+import { faultsTouchedSince } from "./changes.ts";
+import { gitOrThrow } from "./git.ts";
+import { readRecords } from "./records.ts";
+import { type ReplayOutcome, runReplay, StoppedBySignal } from "./replay.ts";
 
 const recordsPath = "tests/planted-faults/fault-records.json";
 const succeeded =

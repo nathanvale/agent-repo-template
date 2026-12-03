@@ -219,22 +219,33 @@ function telemetryCheck(
   };
 }
 
-function isTypeScriptLanguageServer(name: string, config: unknown): boolean {
-  if (typeof config !== "object" || config === null || Array.isArray(config))
-    return false;
-  if (name.toLowerCase().includes("typescript")) return true;
-  const command = own(config, "command");
-  if (
-    typeof command === "string" &&
-    (command === "tsc" ||
-      command.endsWith("/tsc") ||
-      command.toLowerCase().includes("typescript"))
-  )
-    return true;
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
+}
+
+function isTypeScriptCommand(command: string): boolean {
+  return (
+    command === "tsc" ||
+    command.endsWith("/tsc") ||
+    command.toLowerCase().includes("typescript")
+  );
+}
+
+function handlesTypeScriptExtension(config: unknown): boolean {
   const extensions = own(config, "extensionToLanguage");
   return (
     own(extensions, ".ts") !== undefined ||
     own(extensions, ".tsx") !== undefined
+  );
+}
+
+function isTypeScriptLanguageServer(name: string, config: unknown): boolean {
+  const command = nonEmptyString(own(config, "command"));
+  if (command === undefined) return false;
+  return (
+    name.toLowerCase().includes("typescript") ||
+    isTypeScriptCommand(command) ||
+    handlesTypeScriptExtension(config)
   );
 }
 

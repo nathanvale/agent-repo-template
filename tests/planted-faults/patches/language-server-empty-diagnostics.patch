@@ -1,11 +1,11 @@
 diff --git a/tests/support/language-server.ts b/tests/support/language-server.ts
 --- a/tests/support/language-server.ts
 +++ b/tests/support/language-server.ts
-@@ -59,7 +59,7 @@ function extractDiagnostics(result: unknown): LanguageServerDiagnostic[] {
-   const parsed: LanguageServerDiagnostic[] = [];
-   for (const item of items) {
-     const diagnostic = parseDiagnostic(item);
-     if (diagnostic !== undefined) parsed.push(diagnostic);
+@@ -68,7 +68,7 @@ export function extractDiagnostics(
+       throw new Error(
+         `TypeScript language server returned an invalid pull-diagnostics item. ${languageServerFallbackRepair}`,
+       );
+     parsed.push(diagnostic);
    }
 -  return parsed;
 +  return [];

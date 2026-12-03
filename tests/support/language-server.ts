@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { startChildSession } from "../../scripts/process-runner.ts";
+import {
+  type ChildSession,
+  startChildSession,
+} from "../../scripts/process-runner.ts";
 import { toolEnv } from "./tool-env.ts";
 
 const languageServerFallbackRepair =
@@ -50,7 +53,9 @@ function parseDiagnostic(entry: unknown): LanguageServerDiagnostic | undefined {
   };
 }
 
-function extractDiagnostics(result: unknown): LanguageServerDiagnostic[] {
+export function extractDiagnostics(
+  result: unknown,
+): LanguageServerDiagnostic[] {
   const items = fieldOf(result, "items");
   if (!Array.isArray(items))
     throw new Error(
@@ -59,7 +64,11 @@ function extractDiagnostics(result: unknown): LanguageServerDiagnostic[] {
   const parsed: LanguageServerDiagnostic[] = [];
   for (const item of items) {
     const diagnostic = parseDiagnostic(item);
-    if (diagnostic !== undefined) parsed.push(diagnostic);
+    if (diagnostic === undefined)
+      throw new Error(
+        `TypeScript language server returned an invalid pull-diagnostics item. ${languageServerFallbackRepair}`,
+      );
+    parsed.push(diagnostic);
   }
   return parsed;
 }
@@ -138,18 +147,22 @@ export async function pullDiagnostics({
   boundMilliseconds = defaultBoundMilliseconds,
 }: PullDiagnosticsOptions): Promise<readonly LanguageServerDiagnostic[]> {
   const tsc = join(root, "node_modules/.bin/tsc");
-  const session = startChildSession([tsc, ...args], {
-    cwd: root,
-    env: toolEnv(),
-    limitMilliseconds: boundMilliseconds,
-    graceMilliseconds: 500,
-  });
-  const send = (message: unknown) => session.write(frameMessage(message));
-  const reader = new MessageReader(session.stdout);
+  let session: ChildSession | undefined;
+  let reader: MessageReader | undefined;
   const rootUri = pathToFileURL(root).href;
   const documentUri = pathToFileURL(join(root, relativePath)).href;
 
   try {
+    session = startChildSession([tsc, ...args], {
+      cwd: root,
+      env: toolEnv(),
+      limitMilliseconds: boundMilliseconds,
+      graceMilliseconds: 500,
+    });
+    const activeSession = session;
+    const send = (message: unknown) =>
+      activeSession.write(frameMessage(message));
+    reader = new MessageReader(activeSession.stdout);
     send({
       jsonrpc: "2.0",
       id: 1,
@@ -187,15 +200,21 @@ export async function pullDiagnostics({
     send({ jsonrpc: "2.0", id: 3, method: "shutdown" });
     await readResponse(reader, send, 3);
     send({ jsonrpc: "2.0", method: "exit" });
-    session.endInput();
-    await session.finished;
+    activeSession.endInput();
+    await activeSession.finished;
 
     return diagnostics;
   } catch (error) {
-    session.stop();
-    const finished = await session.finished;
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes(languageServerFallbackRepair)) throw error;
+    if (session === undefined) {
+      throw new Error(
+        `TypeScript language server failed to start (${message}). ${languageServerFallbackRepair}`,
+        { cause: error },
+      );
+    }
+    session.stop();
+    const finished = await session.finished;
     const detail = finished.timedOut
       ? `TypeScript language server timed out after ${boundMilliseconds} ms.`
       : `TypeScript language server failed (${message}${finished.stderr.trim() === "" ? "" : `; stderr: ${finished.stderr.trim().split("\n")[0]}`}).`;
@@ -203,7 +222,7 @@ export async function pullDiagnostics({
       cause: error,
     });
   } finally {
-    await reader.close();
-    session.stop();
+    await reader?.close();
+    session?.stop();
   }
 }

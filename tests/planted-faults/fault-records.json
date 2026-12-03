@@ -4952,5 +4952,33 @@
     "testFile": "tests/template/doctor/doctor-agent.test.ts",
     "title": "an agent session without a TypeScript language server entry gives a finding with its Repair and fallback",
     "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+  },
+  {
+    "id": "agents-routes-language-server-unequal-pin",
+    "patch": "tests/planted-faults/patches/agents-routes-language-server-unequal-pin.patch",
+    "testFile": "tests/template/turbo/agents-routes.test.ts",
+    "title": "the generated check routes omit the language server route when the generated repository pins a different native compiler",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "doctor-language-server-empty-command",
+    "patch": "tests/planted-faults/patches/doctor-language-server-empty-command.patch",
+    "testFile": "tests/template/doctor/doctor-agent.test.ts",
+    "title": "an agent session with a typescript server entry lacking a command gives a finding with its Repair and fallback",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "language-server-invalid-diagnostic-item",
+    "patch": "tests/planted-faults/patches/language-server-invalid-diagnostic-item.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "an invalid pull-diagnostics item fails with the fallback Repair",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+  },
+  {
+    "id": "language-server-missing-tsc",
+    "patch": "tests/planted-faults/patches/language-server-missing-tsc.patch",
+    "testFile": "tests/template/toolchain/language-server.test.ts",
+    "title": "a missing tsc binary fails with the fallback Repair",
+    "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
   }
 ]

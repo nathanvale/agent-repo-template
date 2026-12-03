@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
@@ -13,16 +15,45 @@ function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
 
+const languageServerRoute =
+  "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.";
+
 const freshWorktreeRoute =
   "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
 
-export function checkRoutesBlock(freshWorktree = false): string {
+function nativeCompilerPin(manifestPath: string): string | undefined {
+  const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const devDependencies: unknown =
+    typeof parsed === "object" && parsed !== null
+      ? Reflect.get(parsed, "devDependencies")
+      : undefined;
+  const pin: unknown =
+    typeof devDependencies === "object" && devDependencies !== null
+      ? Reflect.get(devDependencies, "@typescript/native")
+      : undefined;
+  return typeof pin === "string" && pin !== "" ? pin : undefined;
+}
+
+export function languageServerPinMatches(
+  root: string = resolve(import.meta.dir, ".."),
+): boolean {
+  const templatePin = nativeCompilerPin(join(root, "package.json"));
+  const generatedPin = nativeCompilerPin(
+    join(root, "generated-repository/settings/package.json"),
+  );
+  return templatePin !== undefined && templatePin === generatedPin;
+}
+
+export function checkRoutesBlock(
+  freshWorktree = false,
+  languageServer = freshWorktree || languageServerPinMatches(),
+): string {
   return blockOf(checkRoutesBlockName, [
     "",
     "## Check routes",
     "",
     "- The whole gate: `bun run check`. Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).",
-    "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.",
+    ...(languageServer ? [languageServerRoute] : []),
     "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
     "- Run only what my change affects: `bunx turbo run build test --affected`.",

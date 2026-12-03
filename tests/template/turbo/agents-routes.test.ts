@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
   generatedNamesCommand,
+  languageServerPinMatches,
   namingRoutesBlock,
   templateNamesCommand,
   turborepoBlock,
@@ -21,7 +22,10 @@ import {
   replaceMarkedBlock,
 } from "../../../scripts/marked-block.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
 import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
+
+const folder = ownedFolders();
 
 const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
 const repair = "Repair: restore the block; put repository rules outside it.";
@@ -109,25 +113,7 @@ test("only the template's check routes name the fresh worktree route, because a 
 });
 
 test("both variants name the edit-time language server route and its fallback when both pin the same native compiler", () => {
-  const templateManifest: unknown = JSON.parse(
-    readFileSync(join(ROOT, "package.json"), "utf8"),
-  );
-  const generatedManifest: unknown = JSON.parse(
-    readFileSync(
-      join(ROOT, "generated-repository/settings/package.json"),
-      "utf8",
-    ),
-  );
-  const compilerOf = (manifest: unknown): unknown => {
-    const devDependencies: unknown =
-      typeof manifest === "object" && manifest !== null
-        ? Reflect.get(manifest, "devDependencies")
-        : undefined;
-    return typeof devDependencies === "object" && devDependencies !== null
-      ? Reflect.get(devDependencies, "@typescript/native")
-      : undefined;
-  };
-  expect(compilerOf(generatedManifest)).toBe(compilerOf(templateManifest));
+  expect(languageServerPinMatches(ROOT)).toBe(true);
   for (const block of [checkRoutesBlock(), checkRoutesBlock(true)]) {
     expect(block).toContain(
       "Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`)",
@@ -139,6 +125,30 @@ test("both variants name the edit-time language server route and its fallback wh
       "Fallback: `bun check --no-script` or `bun run check`.",
     );
   }
+});
+
+test("the generated check routes omit the language server route when the generated repository pins a different native compiler", () => {
+  const root = folder("agents-routes-pins-");
+  mkdirSync(join(root, "generated-repository", "settings"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({
+      devDependencies: { "@typescript/native": "npm:typescript@7.1.0-beta" },
+    }),
+  );
+  writeFileSync(
+    join(root, "generated-repository", "settings", "package.json"),
+    JSON.stringify({
+      devDependencies: { "@typescript/native": "npm:typescript@7.0.0" },
+    }),
+  );
+
+  expect(languageServerPinMatches(root)).toBe(false);
+  const generated = checkRoutesBlock(false, languageServerPinMatches(root));
+  expect(generated).not.toContain("tsc --lsp --stdio");
+  expect(generated).not.toContain("textDocument/diagnostic");
 });
 
 test("a route naming a command the repository lacks is refused", () => {

@@ -1,7 +1,8 @@
 diff --git a/tests/support/language-server.ts b/tests/support/language-server.ts
 --- a/tests/support/language-server.ts
 +++ b/tests/support/language-server.ts
-@@ -4,7 +4,7 @@ import { startChildSession } from "../../scripts/process-runner.ts";
+@@ -6,8 +6,7 @@ import {
+ } from "../../scripts/process-runner.ts";
  import { toolEnv } from "./tool-env.ts";
  
 -const languageServerFallbackRepair =

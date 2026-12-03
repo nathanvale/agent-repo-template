@@ -139,6 +139,33 @@ test("an agent session without a TypeScript language server entry gives a findin
   ]);
 });
 
+test("an agent session with a typescript server entry lacking a command gives a finding with its Repair and fallback", () => {
+  const home = folder("agent-home-");
+  installSkills(home, everySkill);
+  turboSettings(home, false);
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  writeFileSync(
+    join(home, ".claude", "settings.json"),
+    JSON.stringify({ lspServers: { typescript: {} } }),
+  );
+  const found = warnings({
+    home,
+    environment: sessionFreeEnvironment({
+      CLAUDECODE: "1",
+      AGENT: "1",
+      NO_COLOR: "1",
+    }),
+  });
+  expect(found).toEqual([
+    {
+      status: "WARN",
+      check: "language-server",
+      detail:
+        "this agent session (CLAUDECODE) has no TypeScript language server configured. Repair: configure tsc --lsp --stdio in Claude Code settings or a plugin (fallback: bun check --no-script).",
+    },
+  ]);
+});
+
 test("a session with no agent marker is not asked for a language server", () => {
   const home = folder("agent-home-");
   installSkills(home, everySkill);

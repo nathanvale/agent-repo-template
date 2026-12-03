@@ -1,0 +1,54 @@
+diff --git a/src/bootstrap-command.ts b/src/bootstrap-command.ts
+--- a/src/bootstrap-command.ts
++++ b/src/bootstrap-command.ts
+@@ -285,33 +285,20 @@ export function bootstrapCommand(
+           facts: { destination: plan.destination, name: plan.name },
+         },
+         async (transaction) => {
+-          let staged: Awaited<ReturnType<typeof stageBootstrapPlan>>;
+-          try {
+-            staged = await stageBootstrapPlan(plan);
+-          } catch (error) {
+-            stagingError = error;
+-            return;
+-          }
+-          try {
+-            await transaction.record(
+-              "bootstrap.create",
+-              async () => {
+-                try {
+-                  result = await installStagedBootstrap(staged);
+-                } catch (error) {
+-                  installError = error;
+-                  throw error;
+-                }
+-              },
+-              () => {
+-                const created = result;
+-                return Promise.resolve(
+-                  created !== undefined &&
+-                    existsSync(join(created.destination, "package.json")) &&
+-                    existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
+-                );
+-              },
+-            );
+-          } finally {
+-            await rm(staged.staging, { force: true, recursive: true });
+-          }
++          await transaction.record(
++            "bootstrap.create",
++            async () => {
++              const staged = await stageBootstrapPlan(plan);
++              result = await installStagedBootstrap(staged);
++            },
++            () => {
++              const created = result;
++              return Promise.resolve(
++                created !== undefined &&
++                  existsSync(join(created.destination, "package.json")) &&
++                  existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
++              );
++            },
++          );
+         },
+       );

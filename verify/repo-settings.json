@@ -1,0 +1,131 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "repo-settings",
+  "steps": [
+    {
+      "name": "plan-matches-definition",
+      "argv": [
+        "repo-settings",
+        "--plan",
+        "--repo",
+        "nathanvale/agent-repo-template",
+        "--fixtures",
+        "tests/template/repository-settings/fixtures/template-settings.json",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 0,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.repo-settings",
+          "causeCode": "SUCCESS_UNCHANGED",
+          "outcome": "success",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "plan-reports-drift",
+      "argv": [
+        "repo-settings",
+        "--plan",
+        "--repo",
+        "nathanvale/throwaway-repo",
+        "--fixtures",
+        "tests/template/repository-settings/fixtures/settings-drift.json",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.repo-settings",
+          "causeCode": "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Repair: run bun run repo-settings --apply with the owner's approval."
+        }
+      }
+    },
+    {
+      "name": "apply-refuses-without-admin",
+      "argv": [
+        "repo-settings",
+        "--apply",
+        "--repo",
+        "nathanvale/throwaway-repo",
+        "--fixtures",
+        "tests/template/repository-settings/fixtures/apply-refusal.json",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.repo-settings",
+          "causeCode": "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Repair: sign in as an account with admin on the repository, then rerun bun run repo-settings --apply."
+        }
+      }
+    },
+    {
+      "name": "plan-refuses-free-private-plan-limit",
+      "argv": [
+        "repo-settings",
+        "--plan",
+        "--repo",
+        "nathanvale/private-free-repo",
+        "--fixtures",
+        "tests/template/repository-settings/fixtures/plan-limit.json",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.repo-settings",
+          "causeCode": "DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Repair: upgrade to GitHub Pro, Team or Enterprise, or make the repository public."
+        }
+      }
+    },
+    {
+      "name": "explain-failed-rule-suite",
+      "argv": [
+        "repo-settings",
+        "--explain",
+        "--repo",
+        "nathanvale/agent-repo-template",
+        "--fixtures",
+        "tests/template/repository-settings/fixtures/failed-rule-suite.json",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 0,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.repo-settings",
+          "causeCode": "SUCCESS_UNCHANGED",
+          "outcome": "success",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "unknown-option",
+      "argv": ["repo-settings", "--no-such-option", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

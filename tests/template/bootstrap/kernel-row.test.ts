@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { readKernelPin } from "../../../src/kernel-pin.ts";
 import {
   REPOSITORY_CHECK_FILES,
+  REPOSITORY_SETTINGS_FILES,
   copiesOf,
   KERNEL_RECIPE,
   TEMPLATE_JSON_FILE,
@@ -72,10 +73,15 @@ const ownFiles = [
   "fallow-duplicates-recorded-hits.json",
   "fallow-health-recorded-hits.json",
   "package.json",
+  "repository-settings.json",
   "scripts/build-bundles.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
+  "scripts/repo-settings.ts",
+  ...REPOSITORY_SETTINGS_FILES.map(
+    (file) => `scripts/repository-settings/${file}`,
+  ),
   "scripts/test-run.ts",
   "src/cli.ts",
   "src/commands.ts",

@@ -11,6 +11,7 @@ export interface RecipeCopy {
     | "."
     | "src"
     | "scripts"
+    | "scripts/repository-settings"
     | "tests"
     | "tests/support"
     | "config"
@@ -62,14 +63,27 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "process-runner.ts",
 ];
 
+export const REPOSITORY_SETTINGS_FILES: readonly string[] = [
+  "github-seam.ts",
+  "settings-apply.ts",
+  "settings-definition.ts",
+  "settings-drift.ts",
+];
+
 export const KERNEL_RECIPE: Recipe = {
   pin: PIN_SETTINGS,
   copies: [
+    { from: ".", into: ".", only: ["repository-settings.json"] },
     { from: "generated-repository/application", into: "." },
     { from: "generated-repository/changeset", into: CHANGESET_FOLDER },
     { from: "generated-repository/github-templates", into: GITHUB_FOLDER },
     { from: "generated-repository/hosted-check", into: HOSTED_CHECK_FOLDER },
     { from: "generated-repository/scripts", into: "scripts" },
+    {
+      from: "src/repository-settings",
+      into: "scripts/repository-settings",
+      only: REPOSITORY_SETTINGS_FILES,
+    },
     {
       from: "scripts",
       into: "scripts",

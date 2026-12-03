@@ -1,0 +1,50 @@
+{
+  "repository": {
+    "id": 2002,
+    "name": "throwaway-repo",
+    "full_name": "nathanvale/throwaway-repo",
+    "private": false,
+    "default_branch": "main",
+    "allow_merge_commit": true,
+    "allow_squash_merge": true,
+    "allow_rebase_merge": true,
+    "allow_auto_merge": true,
+    "delete_branch_on_merge": false,
+    "allow_update_branch": true,
+    "merge_commit_title": "MERGE_MESSAGE",
+    "merge_commit_message": "PR_TITLE",
+    "has_wiki": true,
+    "has_projects": true,
+    "security_and_analysis": {
+      "secret_scanning": { "status": "disabled" },
+      "secret_scanning_push_protection": { "status": "disabled" }
+    },
+    "permissions": {
+      "admin": true,
+      "push": true,
+      "pull": true
+    }
+  },
+  "automated_security_fixes": { "enabled": false },
+  "private_vulnerability_reporting": { "enabled": false },
+  "workflow_permissions": {
+    "default_workflow_permissions": "write",
+    "can_approve_pull_request_reviews": true
+  },
+  "fork_pr_contributor_approval": {
+    "approval_policy": "first_time_contributors"
+  },
+  "artifact_and_log_retention": { "days": 90 },
+  "check_runs": {
+    "check_runs": [
+      { "name": "check" },
+      { "name": "commits" },
+      { "name": "fault-replay" },
+      { "name": "test (1)" },
+      { "name": "test (2)" },
+      { "name": "test (3)" },
+      { "name": "upgrade-gate" }
+    ]
+  },
+  "rulesets": []
+}

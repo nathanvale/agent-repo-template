@@ -1,0 +1,318 @@
+import { expect, test } from "bun:test";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
+import {
+  createFixtureSeam,
+  type FixtureState,
+  type SettingsSeam,
+} from "../../../src/repository-settings/github-seam.ts";
+import {
+  applyRepositorySettings,
+  readRuleSuites,
+  planRepositorySettings,
+} from "../../../src/repository-settings/settings-apply.ts";
+import {
+  workflowChecks,
+  SETTINGS_DEFINITION_FILE,
+} from "../../../src/repository-settings/settings-definition.ts";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+
+const folder = ownedFolders();
+const fixturesDir = join(
+  ROOT,
+  "tests",
+  "template",
+  "repository-settings",
+  "fixtures",
+);
+const templateSlug = {
+  repositoryOwner: "nathanvale",
+  name: "agent-repo-template",
+};
+const throwawaySlug = { repositoryOwner: "nathanvale", name: "throwaway-repo" };
+
+function loadFixture(name: string): FixtureState {
+  // SAFETY: recorded test fixture JSON conforms to FixtureState.
+  return JSON.parse(
+    readFileSync(join(fixturesDir, name), "utf8"),
+  ) as FixtureState;
+}
+
+function trackingSeam(state: FixtureState): {
+  readonly seam: SettingsSeam;
+  readonly writes: { method: string; endpoint: string }[];
+} {
+  const inner = createFixtureSeam(state);
+  const writes: { method: string; endpoint: string }[] = [];
+  return {
+    writes,
+    seam: {
+      request: async (method, endpoint, payload) => {
+        if (method !== "GET") writes.push({ method, endpoint });
+        return await inner.request(method, endpoint, payload);
+      },
+    },
+  };
+}
+
+test("plan reports no differences on the matching template fixture despite server fields and rule order", async () => {
+  const { seam, writes } = trackingSeam(loadFixture("template-settings.json"));
+  const planned = await planRepositorySettings(ROOT, seam, templateSlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.differences).toEqual([]);
+  expect(planned.plan.warnings).toEqual([]);
+  expect(planned.plan.rulesetAction).toBe("none");
+  expect(planned.plan.manualChecklist.length).toBeGreaterThanOrEqual(2);
+  expect(writes).toEqual([]);
+});
+
+test("plan lists every difference on a drifted throwaway repository, apply fixes them, and a second plan and apply report none", async () => {
+  const state = loadFixture("settings-drift.json");
+  const { seam, writes } = trackingSeam(state);
+
+  const firstPlan = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(firstPlan.ok).toBe(true);
+  if (!firstPlan.ok) return;
+  expect(firstPlan.plan.rulesetAction).toBe("create");
+  expect(firstPlan.plan.differences.map((diff) => diff.field)).toContain(
+    "repository.allow_squash_merge",
+  );
+  expect(firstPlan.plan.differences.map((diff) => diff.field)).toContain(
+    "ruleset.main",
+  );
+  expect(writes).toEqual([]);
+
+  const firstApply = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(firstApply.ok).toBe(true);
+  if (!firstApply.ok) return;
+  expect(firstApply.applied).toBeGreaterThan(0);
+  expect(writes.length).toBeGreaterThan(0);
+
+  const writesAfterFirstApply = writes.length;
+  const secondPlan = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(secondPlan.ok).toBe(true);
+  if (!secondPlan.ok) return;
+  expect(secondPlan.plan.differences).toEqual([]);
+  expect(writes.length).toBe(writesAfterFirstApply);
+
+  const secondApply = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(secondApply.ok).toBe(true);
+  if (!secondApply.ok) return;
+  expect(secondApply.applied).toBe(0);
+  expect(writes.length).toBe(writesAfterFirstApply);
+});
+
+test("required status checks are derived from ci.yml so a generated repository requires only its own job names", async () => {
+  const generatedRoot = folder("generated-ci-");
+  cpSync(
+    join(ROOT, SETTINGS_DEFINITION_FILE),
+    join(generatedRoot, SETTINGS_DEFINITION_FILE),
+  );
+  mkdirSync(join(generatedRoot, ".github", "workflows"), { recursive: true });
+  cpSync(
+    join(ROOT, "generated-repository", "hosted-check", "ci.yml"),
+    join(generatedRoot, ".github", "workflows", "ci.yml"),
+  );
+
+  const templateWorkflow = readFileSync(
+    join(ROOT, ".github", "workflows", "ci.yml"),
+    "utf8",
+  );
+  expect(workflowChecks(templateWorkflow)).toEqual([
+    "check",
+    "commits",
+    "fault-replay",
+    "test (1)",
+    "test (2)",
+    "test (3)",
+    "upgrade-gate",
+  ]);
+
+  const { seam } = trackingSeam(loadFixture("settings-drift.json"));
+  const planned = await planRepositorySettings(
+    generatedRoot,
+    seam,
+    throwawaySlug,
+  );
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  const checksRule = planned.plan.wantedRuleset.rules.find(
+    (rule) => rule.type === "required_status_checks",
+  );
+  expect(checksRule).toEqual({
+    type: "required_status_checks",
+    parameters: {
+      do_not_enforce_on_create: false,
+      strict_required_status_checks_policy: false,
+      required_status_checks: [{ context: "check", integration_id: 15368 }],
+    },
+  });
+});
+
+test("doctor drift check warns on planted squash merge drift with Repair, is silent when matching, and never writes", async () => {
+  const matching = trackingSeam(loadFixture("template-settings.json"));
+  const cleanResults = await repositorySettingsDriftChecks(ROOT, {
+    seam: matching.seam,
+    slug: templateSlug,
+  });
+  expect(cleanResults).toEqual([]);
+  expect(matching.writes).toEqual([]);
+
+  const driftedState = loadFixture("template-settings.json");
+  driftedState.repository["allow_squash_merge"] = true;
+  const drifted = trackingSeam(driftedState);
+  const warnings = await repositorySettingsDriftChecks(ROOT, {
+    seam: drifted.seam,
+    slug: templateSlug,
+  });
+  expect(warnings).toEqual([
+    {
+      status: "WARN",
+      check: "repo-settings:repository.allow_squash_merge",
+      detail:
+        "GitHub setting drifted: repository.allow_squash_merge: true -> false. Repair: run bun run repo-settings --apply.",
+    },
+  ]);
+  expect(drifted.writes).toEqual([]);
+});
+
+test("apply without admin rights refuses with a Repair and changes nothing", async () => {
+  const { seam, writes } = trackingSeam(loadFixture("apply-refusal.json"));
+  const applied = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(applied.ok).toBe(false);
+  if (applied.ok) return;
+  expect(applied.kind).toBe("not-admin");
+  expect(applied.repair).toContain("admin");
+  expect(writes).toEqual([]);
+});
+
+test("apply fails on read-back mismatch when GitHub ignores a write", async () => {
+  const state = loadFixture("settings-drift.json");
+  state.ignore_writes = true;
+  const { seam } = trackingSeam(state);
+  const applied = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(applied.ok).toBe(false);
+  if (applied.ok) return;
+  expect(applied.kind).toBe("readback-mismatch");
+  expect(applied.remaining?.length).toBeGreaterThan(0);
+  expect(applied.repair).toContain("repo-settings --plan");
+});
+
+test("plan refuses clearly on a Free private repository naming the plan limit", async () => {
+  const { seam } = trackingSeam(loadFixture("plan-limit.json"));
+  const planned = await planRepositorySettings(ROOT, seam, {
+    repositoryOwner: "nathanvale",
+    name: "private-free-repo",
+  });
+  expect(planned.ok).toBe(false);
+  if (planned.ok) return;
+  expect(planned.kind).toBe("plan-limit");
+  expect(planned.message).toContain("GitHub Free");
+  expect(planned.repair).toContain("GitHub Pro");
+});
+
+test("plan refuses duplicate rulesets by name and prints their ids", async () => {
+  const state = loadFixture("template-settings.json");
+  const first = state.rulesets?.[0];
+  if (first !== undefined) {
+    state.rulesets = [first, { ...first, id: 27489699 }];
+  }
+  const { seam } = trackingSeam(state);
+  const planned = await planRepositorySettings(ROOT, seam, templateSlug);
+  expect(planned.ok).toBe(false);
+  if (planned.ok) return;
+  expect(planned.kind).toBe("duplicate-ruleset");
+  expect(planned.message).toContain("27489633");
+  expect(planned.message).toContain("27489699");
+});
+
+test("plan warns on renamed ruleset with same target and conditions and on unknown required checks", async () => {
+  const state = loadFixture("template-settings.json");
+  if (state.rulesets?.[0] !== undefined) {
+    state.rulesets[0]["name"] = "default-branch-renamed";
+  }
+  state.check_runs = { check_runs: [{ name: "check" }] };
+  const { seam } = trackingSeam(state);
+  const planned = await planRepositorySettings(ROOT, seam, templateSlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.rulesetAction).toBe("create");
+  expect(
+    planned.plan.warnings.some((line) =>
+      line.includes("default-branch-renamed"),
+    ),
+  ).toBe(true);
+  expect(
+    planned.plan.warnings.some((line) => line.includes('"upgrade-gate"')),
+  ).toBe(true);
+});
+
+test("plan refuses when repository merge fields are unreadable rather than reporting a diff", async () => {
+  const state = loadFixture("template-settings.json");
+  delete state.repository["allow_squash_merge"];
+  const { seam } = trackingSeam(state);
+  const planned = await planRepositorySettings(ROOT, seam, templateSlug);
+  expect(planned.ok).toBe(false);
+  if (planned.ok) return;
+  expect(planned.kind).toBe("unreadable-field");
+  expect(planned.message).toContain("allow_squash_merge");
+});
+
+test("plan refuses when repository merge methods disagree with ruleset allowed_merge_methods", async () => {
+  const tempRoot = folder("merge-conflict-");
+  const definition: Record<string, unknown> = JSON.parse(
+    readFileSync(join(ROOT, SETTINGS_DEFINITION_FILE), "utf8"),
+  ) as Record<string, unknown>;
+  const repo = definition["repository"] as Record<string, unknown>;
+  repo["allow_squash_merge"] = true;
+  writeFileSync(
+    join(tempRoot, SETTINGS_DEFINITION_FILE),
+    JSON.stringify(definition, null, 2),
+  );
+  mkdirSync(join(tempRoot, ".github", "workflows"), { recursive: true });
+  cpSync(
+    join(ROOT, ".github", "workflows", "ci.yml"),
+    join(tempRoot, ".github", "workflows", "ci.yml"),
+  );
+  const { seam } = trackingSeam(loadFixture("template-settings.json"));
+  const planned = await planRepositorySettings(tempRoot, seam, templateSlug);
+  expect(planned.ok).toBe(false);
+  if (planned.ok) return;
+  expect(planned.kind).toBe("merge-method-conflict");
+});
+
+test("explain prints the matching failed rule suite reason and refuses cleanly on 403", async () => {
+  const { seam } = trackingSeam(loadFixture("failed-rule-suite.json"));
+  const explained = await readRuleSuites(seam, templateSlug);
+  expect(explained.ok).toBe(true);
+  if (!explained.ok) return;
+  expect(explained.suites).toEqual([
+    {
+      id: 7701,
+      ref: "refs/heads/main",
+      actor: "agent-worker",
+      result: "fail",
+      evaluations: [
+        {
+          ruleType: "non_fast_forward",
+          rulesetName: "main",
+          result: "fail",
+          enforcement: "active",
+        },
+      ],
+    },
+  ]);
+
+  const forbiddenState = loadFixture("failed-rule-suite.json");
+  forbiddenState.rule_suites_status = 403;
+  const forbidden = await readRuleSuites(
+    createFixtureSeam(forbiddenState),
+    templateSlug,
+  );
+  expect(forbidden.ok).toBe(false);
+  if (forbidden.ok) return;
+  expect(forbidden.kind).toBe("rule-suites-forbidden");
+});

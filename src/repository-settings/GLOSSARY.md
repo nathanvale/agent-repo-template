@@ -1,0 +1,37 @@
+# Repository settings glossary
+
+This glossary owns the words of the repository settings command and drift check.
+
+**Repository settings**:
+The single definition (`repository-settings.json`) of a repository's GitHub
+settings, default-branch ruleset, Actions permissions and retention, together
+with the front-door command (`repo-settings`) that plans, applies and explains
+them. Visibility, description, topics, secrets and third-party apps are outside
+its scope.
+
+**Settings definition**:
+The JSON file (`repository-settings.json`) kept in the template and copied into
+generated repositories that records the wanted GitHub repository settings,
+default-branch ruleset, Actions policy and manual checklist.
+
+**Settings drift**:
+A difference between a repository's live GitHub settings and its normalised
+settings definition, reported by `--plan` and warned on by the Doctor without
+writing.
+
+**Ruleset**:
+A GitHub repository branch ruleset matched by name (excluding organisation
+rulesets) and normalised before comparison.
+
+**Rule suite**:
+A GitHub rule-suite evaluation record returned by the rule-suites API, read by
+`--explain` to show which rule, ruleset and ref refused a push or merge.
+
+**Settings read-back**:
+The mandatory re-read and re-comparison after `--apply` writes to GitHub; any
+remaining difference fails the apply rather than assuming writes are
+idempotent.
+
+**Manual checklist**:
+The list of web-only GitHub settings (such as the Copilot coding agent firewall
+and MCP servers) that `--plan` prints because no REST endpoint manages them.

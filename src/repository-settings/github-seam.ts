@@ -1,0 +1,527 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { readText } from "./settings-definition.ts";
+
+export type SeamAction = "GET" | "PATCH" | "POST" | "PUT" | "DELETE";
+
+export type SeamResult = {
+  readonly status: number;
+  readonly body: unknown;
+  readonly message?: string;
+};
+
+export type SettingsSeam = {
+  readonly request: (
+    method: SeamAction,
+    endpoint: string,
+    payload?: unknown,
+  ) => Promise<SeamResult>;
+};
+
+export type RepositoryTarget = {
+  readonly repositoryOwner: string;
+  readonly name: string;
+};
+
+const ghTimeoutMilliseconds = 15_000;
+
+export function parseRemoteTarget(url: string): RepositoryTarget | undefined {
+  const trimmed = url.trim().replace(/\.git$/, "");
+  const httpsMatch = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)$/i.exec(
+    trimmed,
+  );
+  if (httpsMatch?.[1] !== undefined && httpsMatch[2] !== undefined)
+    return { repositoryOwner: httpsMatch[1], name: httpsMatch[2] };
+  const sshMatch =
+    /^(?:ssh:\/\/)?git@github\.com[:/]([^/\s]+)\/([^/\s]+)$/i.exec(trimmed);
+  if (sshMatch?.[1] !== undefined && sshMatch[2] !== undefined)
+    return { repositoryOwner: sshMatch[1], name: sshMatch[2] };
+  return undefined;
+}
+
+function parseRepositorySlug(value: string): RepositoryTarget | undefined {
+  const match = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(value.trim());
+  if (match?.[1] === undefined || match[2] === undefined) return undefined;
+  return { repositoryOwner: match[1], name: match[2] };
+}
+
+export function resolveRepositoryTarget(
+  root: string,
+  explicitRepo?: string,
+): RepositoryTarget | undefined {
+  if (explicitRepo !== undefined) return parseRepositorySlug(explicitRepo);
+  const remote = Bun.spawnSync(["git", "remote", "get-url", "origin"], {
+    cwd: root,
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: 4_000,
+  });
+  if (remote.exitCode === 0) {
+    const parsed = parseRemoteTarget(remote.stdout.toString());
+    if (parsed !== undefined) return parsed;
+  }
+  const repositoryJson = join(root, "repository.json");
+  if (!existsSync(repositoryJson)) return undefined;
+  try {
+    const data: unknown = JSON.parse(readFileSync(repositoryJson, "utf8"));
+    const web: unknown =
+      typeof data === "object" && data !== null
+        ? Reflect.get(data, "web")
+        : undefined;
+    return typeof web === "string" ? parseRemoteTarget(web) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function parseJsonBody(text: string): unknown {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return trimmed;
+  }
+}
+
+function extractHttpStatus(stderr: string, body: unknown): number {
+  const bodyStatus: unknown =
+    typeof body === "object" && body !== null
+      ? Reflect.get(body, "status")
+      : undefined;
+  if (typeof bodyStatus === "string" && /^\d{3}$/.test(bodyStatus))
+    return Number(bodyStatus);
+  if (typeof bodyStatus === "number") return bodyStatus;
+  const match = /HTTP (\d{3})/.exec(stderr);
+  return match?.[1] !== undefined ? Number(match[1]) : 0;
+}
+
+function extractMessage(stderr: string, body: unknown): string {
+  const bodyMessage: unknown =
+    typeof body === "object" && body !== null
+      ? Reflect.get(body, "message")
+      : undefined;
+  if (typeof bodyMessage === "string" && bodyMessage.trim() !== "")
+    return bodyMessage.trim();
+  return stderr.trim();
+}
+
+export function commandSeam(cwd: string): SettingsSeam {
+  return {
+    request: async (method, endpoint, payload) => {
+      const args = [
+        "gh",
+        "api",
+        "--method",
+        method,
+        "-H",
+        "Accept: application/vnd.github+json",
+        "-H",
+        "X-GitHub-Api-Version: 2022-11-28",
+        endpoint,
+      ];
+      if (payload !== undefined) args.push("--input", "-");
+      const result = Bun.spawnSync(args, {
+        cwd,
+        stdin:
+          payload === undefined
+            ? "ignore"
+            : new TextEncoder().encode(JSON.stringify(payload)),
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: ghTimeoutMilliseconds,
+      });
+      await Promise.resolve();
+      if (result.exitedDueToTimeout)
+        return {
+          status: 0,
+          body: null,
+          message: `gh api ${method} ${endpoint} timed out after ${String(ghTimeoutMilliseconds)} ms`,
+        };
+      const stdout = result.stdout.toString();
+      const stderr = result.stderr.toString();
+      const body = parseJsonBody(stdout);
+      if (result.exitCode === 0) return { status: 200, body };
+      return {
+        status: extractHttpStatus(stderr, body),
+        body,
+        message: extractMessage(stderr, body),
+      };
+    },
+  };
+}
+
+export type FixtureState = {
+  repository: Record<string, unknown>;
+  rulesets?: Record<string, unknown>[];
+  rulesets_status?: number;
+  rulesets_message?: string;
+  automated_security_fixes?: { enabled: boolean };
+  private_vulnerability_reporting?: { enabled: boolean };
+  workflow_permissions?: {
+    default_workflow_permissions: string;
+    can_approve_pull_request_reviews: boolean;
+  };
+  fork_pr_contributor_approval?: { approval_policy: string };
+  artifact_and_log_retention?: { days: number };
+  check_runs?: { check_runs: { name: string }[] };
+  rule_suites?: Record<string, unknown>[];
+  rule_suite_details?: Record<string, Record<string, unknown>>;
+  rule_suites_status?: number;
+  rule_suites_message?: string;
+  ignore_writes?: boolean;
+};
+
+function mergeSecurityAnalysis(
+  existing: unknown,
+  incoming: unknown,
+): Record<string, unknown> {
+  const current =
+    typeof existing === "object" &&
+    existing !== null &&
+    !Array.isArray(existing)
+      ? Object.fromEntries(Object.entries(existing))
+      : {};
+  const next =
+    typeof incoming === "object" &&
+    incoming !== null &&
+    !Array.isArray(incoming)
+      ? Object.fromEntries(Object.entries(incoming))
+      : {};
+  return { ...current, ...next };
+}
+
+function handleRepositoryEndpoint(
+  state: FixtureState,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (method === "GET")
+    return { status: 200, body: structuredClone(state.repository) };
+  if (method !== "PATCH") return undefined;
+  if (state.ignore_writes !== true) {
+    for (const [key, value] of Object.entries(bodyObj)) {
+      state.repository[key] =
+        key === "security_and_analysis"
+          ? mergeSecurityAnalysis(state.repository[key], value)
+          : value;
+    }
+    onMutate?.();
+  }
+  return { status: 200, body: structuredClone(state.repository) };
+}
+
+function handleToggleEndpoint(
+  state: FixtureState,
+  key: "automated_security_fixes" | "private_vulnerability_reporting",
+  method: SeamAction,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (method === "GET")
+    return {
+      status: 200,
+      body: structuredClone(state[key] ?? { enabled: false }),
+    };
+  if (method !== "PUT" && method !== "DELETE") return undefined;
+  if (state.ignore_writes !== true) {
+    state[key] = { enabled: method === "PUT" };
+    onMutate?.();
+  }
+  return { status: 204, body: null };
+}
+
+function handleWorkflowPermissions(
+  state: FixtureState,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (method === "GET")
+    return {
+      status: 200,
+      body: structuredClone(
+        state.workflow_permissions ?? {
+          default_workflow_permissions: "read",
+          can_approve_pull_request_reviews: false,
+        },
+      ),
+    };
+  if (method !== "PUT") return undefined;
+  if (state.ignore_writes !== true) {
+    state.workflow_permissions = {
+      default_workflow_permissions: readText(
+        bodyObj["default_workflow_permissions"],
+        "read",
+      ),
+      can_approve_pull_request_reviews: Boolean(
+        bodyObj["can_approve_pull_request_reviews"],
+      ),
+    };
+    onMutate?.();
+  }
+  return { status: 204, body: null };
+}
+
+function handleForkApproval(
+  state: FixtureState,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (method === "GET")
+    return {
+      status: 200,
+      body: structuredClone(
+        state.fork_pr_contributor_approval ?? {
+          approval_policy: "first_time_contributors",
+        },
+      ),
+    };
+  if (method !== "PUT") return undefined;
+  if (state.ignore_writes !== true) {
+    state.fork_pr_contributor_approval = {
+      approval_policy: readText(
+        bodyObj["approval_policy"],
+        "all_external_contributors",
+      ),
+    };
+    onMutate?.();
+  }
+  return { status: 204, body: null };
+}
+
+function handleRetention(
+  state: FixtureState,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (method === "GET")
+    return {
+      status: 200,
+      body: structuredClone(state.artifact_and_log_retention ?? { days: 90 }),
+    };
+  if (method !== "PUT") return undefined;
+  if (state.ignore_writes !== true) {
+    state.artifact_and_log_retention = { days: Number(bodyObj["days"] ?? 30) };
+    onMutate?.();
+  }
+  return { status: 204, body: null };
+}
+
+function handleActionsEndpoint(
+  state: FixtureState,
+  clean: string,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  if (clean.endsWith("/actions/permissions/workflow"))
+    return handleWorkflowPermissions(state, method, bodyObj, onMutate);
+  if (clean.endsWith("/actions/permissions/fork-pr-contributor-approval"))
+    return handleForkApproval(state, method, bodyObj, onMutate);
+  if (clean.endsWith("/actions/permissions/artifact-and-log-retention"))
+    return handleRetention(state, method, bodyObj, onMutate);
+  return undefined;
+}
+
+function fixtureError(status: number, message: string): SeamResult {
+  return { status, body: { message }, message };
+}
+
+function handleRuleSuitesList(state: FixtureState): SeamResult {
+  const failedStatus = state.rule_suites_status;
+  if (failedStatus !== undefined && failedStatus >= 400)
+    return fixtureError(failedStatus, state.rule_suites_message ?? "Forbidden");
+  return { status: 200, body: structuredClone(state.rule_suites ?? []) };
+}
+
+function handleRuleSuitesEndpoint(
+  state: FixtureState,
+  clean: string,
+  method: SeamAction,
+): SeamResult | undefined {
+  if (clean.endsWith("/rulesets/rule-suites"))
+    return handleRuleSuitesList(state);
+  const suiteId = /\/rulesets\/rule-suites\/(\d+)$/.exec(clean)?.[1];
+  if (suiteId === undefined || method !== "GET") return undefined;
+  const detail = state.rule_suite_details?.[suiteId];
+  return detail === undefined
+    ? fixtureError(404, "Not Found")
+    : { status: 200, body: structuredClone(detail) };
+}
+
+function listRulesetSummaries(state: FixtureState): SeamResult {
+  const summaries = (state.rulesets ?? []).map((ruleset) => ({
+    id: ruleset["id"],
+    name: ruleset["name"],
+    target: ruleset["target"],
+    source_type: ruleset["source_type"] ?? "Repository",
+    enforcement: ruleset["enforcement"],
+  }));
+  return { status: 200, body: summaries };
+}
+
+function handleRulesetsCollection(
+  state: FixtureState,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  allocateId: () => number,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  const failedStatus = state.rulesets_status;
+  if (failedStatus !== undefined && failedStatus >= 400)
+    return fixtureError(failedStatus, state.rulesets_message ?? "Forbidden");
+  if (method === "GET") return listRulesetSummaries(state);
+  if (method !== "POST") return undefined;
+  const created = { id: allocateId(), source_type: "Repository", ...bodyObj };
+  if (state.ignore_writes !== true) {
+    state.rulesets = [...(state.rulesets ?? []), created];
+    onMutate?.();
+  }
+  return { status: 201, body: structuredClone(created) };
+}
+
+function handleRulesetItem(
+  state: FixtureState,
+  targetId: number,
+  method: SeamAction,
+  bodyObj: Record<string, unknown>,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  const list = state.rulesets ?? [];
+  const index = list.findIndex((item) => Number(item["id"]) === targetId);
+  if (index < 0)
+    return {
+      status: 404,
+      body: { message: "Not Found" },
+      message: "Not Found",
+    };
+  if (method === "GET")
+    return { status: 200, body: structuredClone(list[index]) };
+  if (method !== "PUT") return undefined;
+  const updated = { id: targetId, source_type: "Repository", ...bodyObj };
+  if (state.ignore_writes !== true) {
+    list[index] = updated;
+    onMutate?.();
+  }
+  return { status: 200, body: structuredClone(updated) };
+}
+
+function dispatchFixtureRequest(
+  state: FixtureState,
+  method: SeamAction,
+  clean: string,
+  bodyObj: Record<string, unknown>,
+  allocateId: () => number,
+  onMutate?: () => void,
+): SeamResult | undefined {
+  const routes: readonly (readonly [boolean, () => SeamResult | undefined])[] =
+    [
+      [
+        /^\/repos\/[^/]+\/[^/]+$/.test(clean),
+        () => handleRepositoryEndpoint(state, method, bodyObj, onMutate),
+      ],
+      [
+        clean.endsWith("/automated-security-fixes"),
+        () =>
+          handleToggleEndpoint(
+            state,
+            "automated_security_fixes",
+            method,
+            onMutate,
+          ),
+      ],
+      [
+        clean.endsWith("/private-vulnerability-reporting"),
+        () =>
+          handleToggleEndpoint(
+            state,
+            "private_vulnerability_reporting",
+            method,
+            onMutate,
+          ),
+      ],
+      [
+        clean.includes("/actions/permissions/"),
+        () => handleActionsEndpoint(state, clean, method, bodyObj, onMutate),
+      ],
+      [
+        /\/commits\/[^/]+\/check-runs$/.test(clean) && method === "GET",
+        () => ({
+          status: 200,
+          body: structuredClone(state.check_runs ?? { check_runs: [] }),
+        }),
+      ],
+      [
+        clean.includes("/rulesets/rule-suites"),
+        () => handleRuleSuitesEndpoint(state, clean, method),
+      ],
+      [
+        clean.endsWith("/rulesets"),
+        () =>
+          handleRulesetsCollection(
+            state,
+            method,
+            bodyObj,
+            allocateId,
+            onMutate,
+          ),
+      ],
+    ];
+  for (const [matched, run] of routes) {
+    if (matched) return run();
+  }
+  const rulesetId = /\/rulesets\/(\d+)$/.exec(clean)?.[1];
+  return rulesetId === undefined
+    ? undefined
+    : handleRulesetItem(state, Number(rulesetId), method, bodyObj, onMutate);
+}
+
+export function createFixtureSeam(
+  state: FixtureState,
+  onMutate?: () => void,
+): SettingsSeam {
+  let nextRulesetId = 90_000;
+  const allocateId = () => {
+    nextRulesetId += 1;
+    return nextRulesetId;
+  };
+  return {
+    request: async (method, endpoint, payload) => {
+      await Promise.resolve();
+      const clean = endpoint.split("?")[0] ?? endpoint;
+      const bodyObj: Record<string, unknown> =
+        typeof payload === "object" &&
+        payload !== null &&
+        !Array.isArray(payload)
+          ? Object.fromEntries(Object.entries(payload))
+          : {};
+      return (
+        dispatchFixtureRequest(
+          state,
+          method,
+          clean,
+          bodyObj,
+          allocateId,
+          onMutate,
+        ) ?? {
+          status: 404,
+          body: {
+            message: `Unhandled fixture endpoint: ${method} ${endpoint}`,
+          },
+          message: `Unhandled fixture endpoint: ${method} ${endpoint}`,
+        }
+      );
+    },
+  };
+}
+
+export function fileFixtureSeam(filePath: string): SettingsSeam {
+  // SAFETY: JSON fixture file follows the FixtureState schema verified by tests.
+  const state = JSON.parse(readFileSync(filePath, "utf8")) as FixtureState;
+  return createFixtureSeam(state, () => {
+    writeFileSync(filePath, `${JSON.stringify(state, null, 2)}\n`);
+  });
+}

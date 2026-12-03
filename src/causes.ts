@@ -108,6 +108,21 @@ const frontDoorCauses = {
   DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_REVISION_MISSING: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_STOPPED: { ...refusedNext, carriesData: true },
+  DOMAIN_REPOSITORY_SETTINGS_DRIFT: { ...refusedNext, carriesData: true },
+  DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH: {
+    ...refusedNext,
+    carriesData: true,
+  },
+  DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN: refusedNext,
+  DOMAIN_REPOSITORY_SETTINGS_API_FAILED: refusedNext,
 } as const satisfies CauseTable;
 
 export type PinCauseCode = keyof typeof pinCauses;

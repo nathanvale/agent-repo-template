@@ -20,7 +20,7 @@ index ac9d6a1..aeb5f2b 100644
    readonly afterPackage: string | undefined;
 -  readonly keyMergedPaths: readonly string[];
    readonly env: ProcessEnvMap;
- }):
+ }): Promise<
    | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
 @@ -338,7 +332,6 @@ export function runTemplateUpgradeCheckSteps(options: {
          failedStep: "bun install",
@@ -42,7 +42,7 @@ index ac9d6a1..aeb5f2b 100644
 -  if (!formatted.ok) {
 -    return {
 -      ok: false,
--      run: createTemplateUpgradeCheckFailureRun({
+-      run: await createTemplateUpgradeCheckFailureRun({
 -        ...options,
 -        failedStep: JSON_FORMAT_STEP,
 -        steps: Object.freeze([
@@ -68,7 +68,7 @@ index ac9d6a1..aeb5f2b 100644
      options.worktree,
      options.inputs,
 @@ -396,7 +359,7 @@ export function runTemplateUpgradeCheckSteps(options: {
-       run: createTemplateUpgradeCheckFailureRun({
+       run: await createTemplateUpgradeCheckFailureRun({
          ...options,
          failedStep: RECORDED_HITS_STEP,
 -        steps: Object.freeze([...installed, ...recorded.steps]),

@@ -21,7 +21,7 @@ index ac9d6a1..f084444 100644
    const recorded = runRecordedHitsStep(
      recordedHitsRequest,
      checkTimeoutMilliseconds,
-@@ -434,27 +430,6 @@ export function runTemplateUpgradeCheckSteps(options: {
+@@ -434,31 +430,6 @@ export async function runTemplateUpgradeCheckSteps(options: {
      ...recorded.steps,
      createTemplateUpgradeApplyStep("bun run check", true, "passed"),
    ];
@@ -35,7 +35,7 @@ index ac9d6a1..f084444 100644
 -  if (!recordedAfterRepair.ok) {
 -    return {
 -      ok: false,
--      run: createTemplateUpgradeCheckFailureRun({
+-      run: await createTemplateUpgradeCheckFailureRun({
 -        ...options,
 -        failedStep: RECORDED_HITS_STEP,
 -        steps: Object.freeze([...checked, ...recordedAfterRepair.steps]),

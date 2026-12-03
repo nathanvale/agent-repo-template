@@ -1,13 +1,13 @@
 diff --git a/src/template-upgrade-gates.ts b/src/template-upgrade-gates.ts
 --- a/src/template-upgrade-gates.ts
 +++ b/src/template-upgrade-gates.ts
-@@ -528,9 +528,6 @@ export function classifyTemplateUpgradeGateFailure(options: {
- }): TemplateUpgradeGateResult | undefined {
-   const matched = matchTemplateUpgradeGateFailure(options);
-   if (matched === undefined) return undefined;
--  if (!allProblemsPredate(matched.problems, options.predatedProblems)) {
+@@ -633,9 +633,6 @@ export function classifyTemplateUpgradeGateMatch(
+   worktree: string,
+   predatedProblems?: readonly TemplateUpgradeGateProblem[],
+ ): TemplateUpgradeGateResult | undefined {
+-  if (!allProblemsPredate(match.problems, predatedProblems)) {
 -    return undefined;
 -  }
    return Object.freeze({
-     gate: matched.gate,
-     gateFiles: matched.gateFiles,
+     gate: match.gate,
+     gateFiles: match.gateFiles,

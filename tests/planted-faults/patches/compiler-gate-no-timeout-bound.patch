@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-compiler-gate.ts b/src/template-upgrade-compiler-gate.ts
+--- a/src/template-upgrade-compiler-gate.ts
++++ b/src/template-upgrade-compiler-gate.ts
+@@ -283,7 +283,7 @@ export async function readCompilerDiagnostics(
+   });
+ 
+   try {
+-    const result = await Promise.race([work, timeout]);
++    const result = await work;
+     settled = true;
+     return result;
+   } finally {

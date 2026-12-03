@@ -4924,5 +4924,27 @@
     "testFile": "tests/template/bootstrap/recipe.test.ts",
     "title": "^the recipe Copilot setup workflow defines copilot-setup-steps with kernel sibling in the template only$",
     "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+  },
+  {
+    "id": "compiler-gate-drop-message-chain",
+    "patch": "tests/planted-faults/patches/compiler-gate-drop-message-chain.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^structured path reads real two-line TS2339 diagnostics with file, line, code, message chain, and related information in Repair$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+  },
+  {
+    "id": "compiler-gate-no-fallback-on-throw",
+    "patch": "tests/planted-faults/patches/compiler-gate-no-fallback-on-throw.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^fallback when API throws disposes resources and gives the same result as when unavailable$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+  },
+  {
+    "id": "compiler-gate-no-timeout-bound",
+    "patch": "tests/planted-faults/patches/compiler-gate-no-timeout-bound.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+    "title": "^stalled API call falls back to the text path within the timeout bound$",
+    "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)",
+    "removesBound": true
   }
 ]

@@ -1,11 +1,25 @@
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import {
+  formatCompilerGateRepair,
+  parseCompilerGateProblemsAsync,
+  parseCompilerTextProblems,
+  type CompilerDiagnostic,
+  type CompilerDiagnosticPath,
+  type CompilerDiagnosticReaderOptions,
+} from "./template-upgrade-compiler-gate.ts";
+import {
   parseFallowGateProblems,
   type TemplateUpgradeGateProblemEntry,
 } from "./template-upgrade-fallow-gate.ts";
 import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
 import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+
+export type {
+  CompilerDiagnostic,
+  CompilerDiagnosticPath,
+  CompilerDiagnosticReaderOptions,
+};
 
 export type TemplateUpgradeGateName =
   | "fallow"
@@ -25,6 +39,15 @@ export interface TemplateUpgradeGateResult {
   readonly gateFiles: readonly string[];
   readonly problems: readonly TemplateUpgradeGateProblem[];
   readonly repair: string;
+  readonly diagnosticPath?: CompilerDiagnosticPath;
+}
+
+export interface TemplateUpgradeGateMatch {
+  readonly gate: TemplateUpgradeGateName;
+  readonly gateFiles: readonly string[];
+  readonly problems: readonly TemplateUpgradeGateProblem[];
+  readonly diagnosticPath?: CompilerDiagnosticPath;
+  readonly structuredDiagnostics?: readonly CompilerDiagnostic[];
 }
 
 const FALLOW_CONFIG_FILES = new Set([
@@ -48,9 +71,6 @@ const ESLINT_PROBLEM_PATTERN =
   /^\s+(\d+):(\d+)\s+error\s+(.+?)\s{2,}([\w@/-]+)\s*$/;
 const ESLINT_SUMMARY_PATTERN =
   /^✖\s+\d+\s+problems?\s+\((\d+)\s+errors?,\s+\d+\s+warnings?\)/m;
-const TSC_ERROR_PATTERN =
-  /^([^\s(][^(\n]*)\((\d+),(\d+)\):\s+error\s+(TS\d+):\s+(.+)$/gm;
-const TSC_ANY_ERROR_PATTERN = /:\s+error\s+TS\d+:/g;
 const BIOME_FORMAT_PATTERN = /^([^\s]+)\s+format\s+━+/gm;
 const BIOME_ERROR_SUMMARY_PATTERN = /^Found\s+(\d+)\s+errors?\./m;
 const CRASH_OR_NON_GATE_PATTERNS: readonly RegExp[] = [
@@ -179,28 +199,9 @@ function parseTypecheckProblems(
   checkOutput: string,
   worktree: string,
 ): readonly TemplateUpgradeGateProblem[] | undefined {
-  const allErrors = checkOutput.match(TSC_ANY_ERROR_PATTERN) ?? [];
-  const problems: TemplateUpgradeGateProblem[] = [];
-  TSC_ERROR_PATTERN.lastIndex = 0;
-  let match = TSC_ERROR_PATTERN.exec(checkOutput);
-  while (match !== null) {
-    const filePath = normalizeWorktreePath(worktree, match[1] ?? "");
-    const lineNumber = match[2] ?? "";
-    const code = match[4] ?? "TS";
-    const message = (match[5] ?? "").trim();
-    problems.push(
-      Object.freeze({
-        gate: "typecheck",
-        code,
-        path: filePath,
-        message: `line ${lineNumber}: ${message}`,
-      }),
-    );
-    match = TSC_ERROR_PATTERN.exec(checkOutput);
-  }
-  return problems.length > 0 && problems.length === allErrors.length
-    ? Object.freeze(problems)
-    : undefined;
+  return parseCompilerTextProblems(checkOutput, (rawPath) =>
+    normalizeWorktreePath(worktree, rawPath),
+  );
 }
 
 function parseFormatProblems(
@@ -236,6 +237,7 @@ function repairForGate(
   gate: TemplateUpgradeGateName,
   worktree: string,
   problems: readonly TemplateUpgradeGateProblem[],
+  structuredDiagnostics?: readonly CompilerDiagnostic[],
 ): string {
   if (gate === "fallow") {
     return `Fix the listed problems in ${worktree} so existing code satisfies the gate, then rerun the same upgrade apply command. Only if you intentionally choose to defer paying down pre-existing Fallow findings (never to hide new mistakes), run bun run quality:fallow:record-hits in ${worktree} to record every current Fallow finding into fallow-*-recorded-hits.json so only newer findings fail; the hosted baseline-growth check will still require those recorded hits to be explicitly accepted or paid down on the upgrade pull request.`;
@@ -249,7 +251,7 @@ function repairForGate(
     return `Fix the listed lint problems in ${worktree} (recording Fallow hits does not silence ESLint), then rerun the same upgrade apply command.${looseSource}`;
   }
   if (gate === "typecheck") {
-    return `Fix the listed TypeScript errors in ${worktree}, then rerun the same upgrade apply command.`;
+    return formatCompilerGateRepair(worktree, structuredDiagnostics);
   }
   return `Run bun run format in ${worktree} to update formatting, then rerun the same upgrade apply command.`;
 }
@@ -461,7 +463,7 @@ export function parseTemplateUpgradeGateRun(options: {
   );
 }
 
-export function matchTemplateUpgradeGateFailure(options: {
+export type TemplateUpgradeGateFailureInput = {
   readonly rows: readonly TemplateUpgradeRow[];
   readonly dependencyChanges: readonly PackageDependencyChange[];
   readonly checkCommandOutput: string;
@@ -471,78 +473,204 @@ export function matchTemplateUpgradeGateFailure(options: {
   readonly signalCode: string | null;
   readonly beforePackage?: string | undefined;
   readonly afterPackage?: string | undefined;
-}):
-  | {
-      readonly gate: TemplateUpgradeGateName;
-      readonly gateFiles: readonly string[];
-      readonly problems: readonly TemplateUpgradeGateProblem[];
-    }
-  | undefined {
-  if (hasCrashOrNonGateFailure(options.checkCommandOutput)) return undefined;
-  const excludedPaths = excludedNonRepositoryPaths(options.rows);
+};
+
+function changedGateOrder(
+  options: TemplateUpgradeGateFailureInput,
+): readonly (readonly [TemplateUpgradeGateName, readonly string[]])[] {
   const gates = changedGateFilesByKind(
     options.rows,
     options.dependencyChanges,
     options.beforePackage,
     options.afterPackage,
   );
-  const order: readonly (readonly [
-    TemplateUpgradeGateName,
-    readonly string[],
-  ])[] = [
+  return [
     ["lint", gates.lint],
     ["format", gates.format],
     ["typecheck", gates.typecheck],
     ["fallow", gates.fallow],
   ];
-  for (const [gate, changedFiles] of order) {
+}
+
+function buildGateMatch(
+  gate: TemplateUpgradeGateName,
+  changedFiles: readonly string[],
+  entries: readonly TemplateUpgradeGateProblemEntry[],
+  excludedPaths: ReadonlySet<string>,
+  extra?: {
+    readonly diagnosticPath?: CompilerDiagnosticPath;
+    readonly structuredDiagnostics?: readonly CompilerDiagnostic[];
+  },
+): TemplateUpgradeGateMatch | undefined {
+  if (
+    entries.some((entry) => entry.paths.some((path) => excludedPaths.has(path)))
+  ) {
+    return undefined;
+  }
+  return {
+    gate,
+    gateFiles: Object.freeze([...changedFiles]),
+    problems: Object.freeze(entries.map((entry) => entry.problem)),
+    ...(extra?.diagnosticPath === undefined
+      ? {}
+      : { diagnosticPath: extra.diagnosticPath }),
+    ...(extra?.structuredDiagnostics === undefined
+      ? {}
+      : { structuredDiagnostics: extra.structuredDiagnostics }),
+  };
+}
+
+function parseNonTypecheckGateRun(
+  gate: TemplateUpgradeGateName,
+  options: TemplateUpgradeGateFailureInput,
+): readonly TemplateUpgradeGateProblemEntry[] | undefined {
+  return parseTemplateUpgradeGateRun({
+    gate,
+    output: options.checkCommandOutput,
+    worktree: options.worktree,
+    exitCode: options.exitCode,
+    timedOut: options.timedOut,
+    signalCode: options.signalCode,
+  });
+}
+
+function matchTemplateUpgradeGateFailure(
+  options: TemplateUpgradeGateFailureInput,
+): TemplateUpgradeGateMatch | undefined {
+  if (hasCrashOrNonGateFailure(options.checkCommandOutput)) return undefined;
+  const excludedPaths = excludedNonRepositoryPaths(options.rows);
+  for (const [gate, changedFiles] of changedGateOrder(options)) {
     if (changedFiles.length === 0) continue;
-    const parsed = parseTemplateUpgradeGateRun({
-      gate,
-      output: options.checkCommandOutput,
-      worktree: options.worktree,
-      exitCode: options.exitCode,
-      timedOut: options.timedOut,
-      signalCode: options.signalCode,
-    });
+    const parsed = parseNonTypecheckGateRun(gate, options);
     if (parsed === undefined) continue;
-    if (
-      parsed.some((entry) =>
-        entry.paths.some((path) => excludedPaths.has(path)),
-      )
-    ) {
-      return undefined;
-    }
-    return {
-      gate,
-      gateFiles: Object.freeze([...changedFiles]),
-      problems: Object.freeze(parsed.map((entry) => entry.problem)),
-    };
+    return buildGateMatch(gate, changedFiles, parsed, excludedPaths);
   }
   return undefined;
 }
 
-export function classifyTemplateUpgradeGateFailure(options: {
-  readonly rows: readonly TemplateUpgradeRow[];
-  readonly dependencyChanges: readonly PackageDependencyChange[];
-  readonly checkCommandOutput: string;
-  readonly worktree: string;
-  readonly exitCode: number | null;
-  readonly timedOut: boolean;
-  readonly signalCode: string | null;
-  readonly beforePackage?: string | undefined;
-  readonly afterPackage?: string | undefined;
-  readonly predatedProblems?: readonly TemplateUpgradeGateProblem[] | undefined;
-}): TemplateUpgradeGateResult | undefined {
+export function classifyTemplateUpgradeGateFailure(
+  options: TemplateUpgradeGateFailureInput & {
+    readonly predatedProblems?:
+      | readonly TemplateUpgradeGateProblem[]
+      | undefined;
+  },
+): TemplateUpgradeGateResult | undefined {
   const matched = matchTemplateUpgradeGateFailure(options);
   if (matched === undefined) return undefined;
-  if (!allProblemsPredate(matched.problems, options.predatedProblems)) {
+  return classifyTemplateUpgradeGateMatch(
+    matched.gate === "typecheck"
+      ? { ...matched, diagnosticPath: "text" }
+      : matched,
+    options.worktree,
+    options.predatedProblems,
+  );
+}
+
+async function matchTypecheckGateAsync(
+  changedFiles: readonly string[],
+  excludedPaths: ReadonlySet<string>,
+  options: TemplateUpgradeGateFailureInput & {
+    readonly compilerReader?: CompilerDiagnosticReaderOptions | undefined;
+  },
+): Promise<{
+  readonly done: boolean;
+  readonly match?: TemplateUpgradeGateMatch;
+}> {
+  if (
+    !validGateExit(
+      "typecheck",
+      options.exitCode,
+      options.timedOut,
+      options.signalCode,
+    )
+  ) {
+    return { done: false };
+  }
+  const parsed = await parseCompilerGateProblemsAsync({
+    output: options.checkCommandOutput,
+    worktree: options.worktree,
+    normalizePath: (rawPath) =>
+      normalizeWorktreePath(options.worktree, rawPath),
+    compilerReader: options.compilerReader,
+  });
+  if (parsed === undefined) return { done: false };
+  const match = buildGateMatch(
+    "typecheck",
+    changedFiles,
+    parsed.entries,
+    excludedPaths,
+    {
+      diagnosticPath: parsed.diagnosticPath,
+      ...(parsed.structuredDiagnostics === undefined
+        ? {}
+        : { structuredDiagnostics: parsed.structuredDiagnostics }),
+    },
+  );
+  return match === undefined ? { done: true } : { done: true, match };
+}
+
+export async function matchTemplateUpgradeGateFailureAsync(
+  options: TemplateUpgradeGateFailureInput & {
+    readonly compilerReader?: CompilerDiagnosticReaderOptions | undefined;
+  },
+): Promise<TemplateUpgradeGateMatch | undefined> {
+  if (hasCrashOrNonGateFailure(options.checkCommandOutput)) return undefined;
+  const excludedPaths = excludedNonRepositoryPaths(options.rows);
+  for (const [gate, changedFiles] of changedGateOrder(options)) {
+    if (changedFiles.length === 0) continue;
+    if (gate === "typecheck") {
+      const outcome = await matchTypecheckGateAsync(
+        changedFiles,
+        excludedPaths,
+        options,
+      );
+      if (outcome.done) return outcome.match;
+      continue;
+    }
+    const parsed = parseNonTypecheckGateRun(gate, options);
+    if (parsed === undefined) continue;
+    return buildGateMatch(gate, changedFiles, parsed, excludedPaths);
+  }
+  return undefined;
+}
+
+export function classifyTemplateUpgradeGateMatch(
+  match: TemplateUpgradeGateMatch,
+  worktree: string,
+  predatedProblems?: readonly TemplateUpgradeGateProblem[],
+): TemplateUpgradeGateResult | undefined {
+  if (!allProblemsPredate(match.problems, predatedProblems)) {
     return undefined;
   }
   return Object.freeze({
-    gate: matched.gate,
-    gateFiles: matched.gateFiles,
-    problems: matched.problems,
-    repair: repairForGate(matched.gate, options.worktree, matched.problems),
+    gate: match.gate,
+    gateFiles: match.gateFiles,
+    problems: match.problems,
+    repair: repairForGate(
+      match.gate,
+      worktree,
+      match.problems,
+      match.structuredDiagnostics,
+    ),
+    ...(match.diagnosticPath === undefined
+      ? {}
+      : { diagnosticPath: match.diagnosticPath }),
   });
+}
+
+export async function classifyTemplateUpgradeGateFailureAsync(
+  options: TemplateUpgradeGateFailureInput & {
+    readonly predatedProblems?:
+      | readonly TemplateUpgradeGateProblem[]
+      | undefined;
+    readonly compilerReader?: CompilerDiagnosticReaderOptions | undefined;
+  },
+): Promise<TemplateUpgradeGateResult | undefined> {
+  const matched = await matchTemplateUpgradeGateFailureAsync(options);
+  if (matched === undefined) return undefined;
+  return classifyTemplateUpgradeGateMatch(
+    matched,
+    options.worktree,
+    options.predatedProblems,
+  );
 }

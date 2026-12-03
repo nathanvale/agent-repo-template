@@ -15,8 +15,8 @@ import { dirname, join } from "node:path";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
 import { RECORDED_HITS_FILES } from "./recipe.ts";
 import {
-  classifyTemplateUpgradeGateFailure,
-  matchTemplateUpgradeGateFailure,
+  classifyTemplateUpgradeGateMatch,
+  matchTemplateUpgradeGateFailureAsync,
   parseTemplateUpgradeGateRun,
   readPackageScriptMap,
   type TemplateUpgradeGateName,
@@ -272,7 +272,7 @@ function probePredatedGateProblems(
   }
 }
 
-function createTemplateUpgradeCheckFailureRun(options: {
+async function createTemplateUpgradeCheckFailureRun(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
   readonly worktree: string;
@@ -290,7 +290,7 @@ function createTemplateUpgradeCheckFailureRun(options: {
   readonly timeoutMilliseconds: number;
   readonly beforePackage?: string | undefined;
   readonly afterPackage?: string | undefined;
-}): TemplateUpgradeApplyRun {
+}): Promise<TemplateUpgradeApplyRun> {
   const {
     stepResult,
     env,
@@ -302,7 +302,7 @@ function createTemplateUpgradeCheckFailureRun(options: {
   let gateResult: TemplateUpgradeGateResult | undefined;
   let refusal: string | undefined;
   if (shared.failedStep === "bun run check") {
-    const matched = matchTemplateUpgradeGateFailure({
+    const matched = await matchTemplateUpgradeGateFailureAsync({
       rows: shared.rows,
       dependencyChanges: shared.dependencyChanges,
       checkCommandOutput: stepResult.output,
@@ -325,18 +325,11 @@ function createTemplateUpgradeCheckFailureRun(options: {
       });
       if ("refused" in probe) refusal = probe.refused;
       else
-        gateResult = classifyTemplateUpgradeGateFailure({
-          rows: shared.rows,
-          dependencyChanges: shared.dependencyChanges,
-          checkCommandOutput: stepResult.output,
-          worktree: shared.worktree,
-          exitCode: stepResult.exitCode,
-          timedOut: stepResult.timedOut,
-          signalCode: stepResult.signalCode,
-          beforePackage,
-          afterPackage,
-          predatedProblems: probe.problems,
-        });
+        gateResult = classifyTemplateUpgradeGateMatch(
+          matched,
+          shared.worktree,
+          probe.problems,
+        );
     }
   }
   if (gateResult !== undefined) {
@@ -349,6 +342,9 @@ function createTemplateUpgradeCheckFailureRun(options: {
       gateFiles: gateResult.gateFiles,
       gateProblems: gateResult.problems,
       gateRepair: gateResult.repair,
+      ...(gateResult.diagnosticPath === undefined
+        ? {}
+        : { gateDiagnosticPath: gateResult.diagnosticPath }),
     });
   }
   return createTemplateUpgradeApplyRun({
@@ -397,7 +393,7 @@ function runPushFallowAuditStep(
   };
 }
 
-export function runTemplateUpgradeCheckSteps(options: {
+export async function runTemplateUpgradeCheckSteps(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
   readonly worktree: string;
@@ -409,9 +405,10 @@ export function runTemplateUpgradeCheckSteps(options: {
   readonly afterPackage: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
-}):
+}): Promise<
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
-  | { readonly ok: false; readonly run: TemplateUpgradeApplyRun } {
+  | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
+> {
   const checkLimitSeconds = options.inputs.checkLimitSeconds;
   const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
   const install = runBunStep({
@@ -423,7 +420,7 @@ export function runTemplateUpgradeCheckSteps(options: {
   if (!install.ok) {
     return {
       ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
+      run: await createTemplateUpgradeCheckFailureRun({
         ...options,
         failedStep: "bun install",
         steps: Object.freeze([
@@ -449,7 +446,7 @@ export function runTemplateUpgradeCheckSteps(options: {
   if (!formatted.ok) {
     return {
       ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
+      run: await createTemplateUpgradeCheckFailureRun({
         ...options,
         failedStep: JSON_FORMAT_STEP,
         steps: Object.freeze([
@@ -487,7 +484,7 @@ export function runTemplateUpgradeCheckSteps(options: {
   if (!recorded.ok) {
     return {
       ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
+      run: await createTemplateUpgradeCheckFailureRun({
         ...options,
         failedStep: RECORDED_HITS_STEP,
         steps: Object.freeze([...installed, ...recorded.steps]),
@@ -511,7 +508,7 @@ export function runTemplateUpgradeCheckSteps(options: {
   if (!check.ok) {
     return {
       ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
+      run: await createTemplateUpgradeCheckFailureRun({
         ...options,
         failedStep: "bun run check",
         steps: Object.freeze([
@@ -539,7 +536,7 @@ export function runTemplateUpgradeCheckSteps(options: {
   if (!recordedAfterRepair.ok) {
     return {
       ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
+      run: await createTemplateUpgradeCheckFailureRun({
         ...options,
         failedStep: RECORDED_HITS_STEP,
         steps: Object.freeze([...checked, ...recordedAfterRepair.steps]),
@@ -563,7 +560,7 @@ export function runTemplateUpgradeCheckSteps(options: {
   if (!audit.ok) {
     return {
       ok: false,
-      run: createTemplateUpgradeCheckFailureRun({
+      run: await createTemplateUpgradeCheckFailureRun({
         ...options,
         failedStep: FALLOW_AUDIT_STEP,
         steps: Object.freeze([

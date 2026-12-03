@@ -33,10 +33,11 @@ index df55c6b6..ff0f8f47 100644
      env,
    });
    if (!result.ok) return { ok: false, result };
-@@ -412,8 +406,6 @@ export function runTemplateUpgradeCheckSteps(options: {
- }):
+@@ -412,9 +406,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
+ }): Promise<
    | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
-   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun } {
+   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
+ > {
 -  const checkLimitSeconds = options.inputs.checkLimitSeconds;
 -  const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
    const install = runBunStep({

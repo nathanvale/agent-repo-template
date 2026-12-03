@@ -529,7 +529,7 @@ async function finalizeTemplateUpgradeWorktree(
       skipJsonFormatSteps(mergeData.keyMergedPaths, "--no-check"),
     );
   } else {
-    const checked = runTemplateUpgradeCheckSteps({
+    const checked = await runTemplateUpgradeCheckSteps({
       inputs,
       branch,
       worktree: targetWorktree,

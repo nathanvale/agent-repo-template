@@ -180,6 +180,21 @@ export function commandSeamArguments(
   return args;
 }
 
+function startErrorMessage(
+  method: SeamAction,
+  endpoint: string,
+  error: unknown,
+): string {
+  const detail = error instanceof Error ? error.message : String(error);
+  const code: unknown =
+    typeof error === "object" && error !== null
+      ? Reflect.get(error, "code")
+      : undefined;
+  return code === "ENOENT"
+    ? `gh executable not found on PATH (${detail})`
+    : `gh api ${method} ${endpoint} failed to start: ${detail}`;
+}
+
 export function commandSeam(
   cwd: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -189,17 +204,27 @@ export function commandSeam(
       const args = [
         ...commandSeamArguments(method, endpoint, payload !== undefined),
       ];
-      const result = Bun.spawnSync(args, {
-        cwd,
-        env,
-        stdin:
-          payload === undefined
-            ? "ignore"
-            : new TextEncoder().encode(JSON.stringify(payload)),
-        stdout: "pipe",
-        stderr: "pipe",
-        timeout: ghTimeoutMilliseconds,
-      });
+      let result: Bun.SyncSubprocess<"pipe", "pipe">;
+      try {
+        result = Bun.spawnSync(args, {
+          cwd,
+          env,
+          stdin:
+            payload === undefined
+              ? "ignore"
+              : new TextEncoder().encode(JSON.stringify(payload)),
+          stdout: "pipe",
+          stderr: "pipe",
+          timeout: ghTimeoutMilliseconds,
+        });
+      } catch (error) {
+        await Promise.resolve();
+        return {
+          status: 0,
+          body: null,
+          message: startErrorMessage(method, endpoint, error),
+        };
+      }
       await Promise.resolve();
       if (result.exitedDueToTimeout)
         return {
@@ -374,10 +399,10 @@ function handleActionsEndpoint(
   bodyObj: Record<string, unknown>,
   onMutate?: () => void,
 ): SeamResult | undefined {
+  const getPut = (current: unknown, write: () => void) =>
+    handleGetPutEndpoint(state, method, current, write, onMutate);
   if (clean.endsWith("/actions/permissions/workflow"))
-    return handleGetPutEndpoint(
-      state,
-      method,
+    return getPut(
       state.workflow_permissions ?? {
         default_workflow_permissions: "read",
         can_approve_pull_request_reviews: false,
@@ -393,12 +418,9 @@ function handleActionsEndpoint(
           ),
         };
       },
-      onMutate,
     );
   if (clean.endsWith("/actions/permissions/fork-pr-contributor-approval"))
-    return handleGetPutEndpoint(
-      state,
-      method,
+    return getPut(
       state.fork_pr_contributor_approval ?? {
         approval_policy: "first_time_contributors",
       },
@@ -410,20 +432,13 @@ function handleActionsEndpoint(
           ),
         };
       },
-      onMutate,
     );
   if (clean.endsWith("/actions/permissions/artifact-and-log-retention"))
-    return handleGetPutEndpoint(
-      state,
-      method,
-      state.artifact_and_log_retention ?? { days: 90 },
-      () => {
-        state.artifact_and_log_retention = {
-          days: Number(bodyObj["days"] ?? 30),
-        };
-      },
-      onMutate,
-    );
+    return getPut(state.artifact_and_log_retention ?? { days: 90 }, () => {
+      state.artifact_and_log_retention = {
+        days: Number(bodyObj["days"] ?? 30),
+      };
+    });
   return undefined;
 }
 
@@ -431,26 +446,23 @@ function fixtureError(status: number, message: string): SeamResult {
   return { status, body: { message }, message };
 }
 
-function handleRuleSuitesList(state: FixtureState): SeamResult {
-  const failedStatus = state.rule_suites_status;
-  if (failedStatus !== undefined && failedStatus >= 400)
-    return fixtureError(failedStatus, state.rule_suites_message ?? "Forbidden");
-  return { status: 200, body: structuredClone(state.rule_suites ?? []) };
-}
-
 function handleRuleSuitesEndpoint(
   state: FixtureState,
   clean: string,
   method: SeamAction,
 ): SeamResult | undefined {
-  if (clean.endsWith("/rulesets/rule-suites"))
-    return handleRuleSuitesList(state);
+  if (clean.endsWith("/rulesets/rule-suites")) {
+    const failed = state.rule_suites_status;
+    return failed !== undefined && failed >= 400
+      ? fixtureError(failed, state.rule_suites_message ?? "Forbidden")
+      : cloneResult(state.rule_suites ?? []);
+  }
   const suiteId = /\/rulesets\/rule-suites\/(\d+)$/.exec(clean)?.[1];
   if (suiteId === undefined || method !== "GET") return undefined;
   const detail = state.rule_suite_details?.[suiteId];
   return detail === undefined
     ? fixtureError(404, "Not Found")
-    : { status: 200, body: structuredClone(detail) };
+    : cloneResult(detail);
 }
 
 function listRulesetSummaries(state: FixtureState, query: string): SeamResult {
@@ -462,16 +474,16 @@ function listRulesetSummaries(state: FixtureState, query: string): SeamResult {
     enforcement: ruleset["enforcement"],
   }));
   const params = new URLSearchParams(query);
-  const perPageRaw = Number(params.get("per_page"));
-  const pageRaw = Number(params.get("page"));
+  const perPage = Number(params.get("per_page"));
+  const page = Number(params.get("page"));
   if (
-    Number.isSafeInteger(perPageRaw) &&
-    perPageRaw > 0 &&
-    Number.isSafeInteger(pageRaw) &&
-    pageRaw > 0
+    Number.isSafeInteger(perPage) &&
+    perPage > 0 &&
+    Number.isSafeInteger(page) &&
+    page > 0
   ) {
-    const start = (pageRaw - 1) * perPageRaw;
-    return { status: 200, body: summaries.slice(start, start + perPageRaw) };
+    const start = (page - 1) * perPage;
+    return { status: 200, body: summaries.slice(start, start + perPage) };
   }
   return { status: 200, body: summaries };
 }
@@ -561,71 +573,41 @@ function dispatchFixtureRequest(
 ): SeamResult | undefined {
   const forcedError = matchEndpointError(state, clean);
   if (forcedError !== undefined) return forcedError;
-  const routes: readonly (readonly [boolean, () => SeamResult | undefined])[] =
-    [
-      [
-        /^\/repos\/[^/]+\/[^/]+$/.test(clean),
-        () => handleRepositoryEndpoint(state, method, bodyObj, onMutate),
-      ],
-      [
-        clean.endsWith("/vulnerability-alerts"),
-        () => handleVulnerabilityAlertsEndpoint(state, method, onMutate),
-      ],
-      [
-        clean.endsWith("/automated-security-fixes"),
-        () =>
-          handleToggleEndpoint(
-            state,
-            "automated_security_fixes",
-            method,
-            onMutate,
-          ),
-      ],
-      [
-        clean.endsWith("/private-vulnerability-reporting"),
-        () =>
-          handleToggleEndpoint(
-            state,
-            "private_vulnerability_reporting",
-            method,
-            onMutate,
-          ),
-      ],
-      [
-        clean.includes("/actions/permissions/"),
-        () => handleActionsEndpoint(state, clean, method, bodyObj, onMutate),
-      ],
-      [
-        clean.endsWith("/pulls") && method === "GET",
-        () => ({
-          status: 200,
-          body: structuredClone(state.pulls ?? []),
-        }),
-      ],
-      [
-        /\/commits\/[^/]+\/check-runs$/.test(clean) && method === "GET",
-        () => handleCheckRunsEndpoint(state, clean),
-      ],
-      [
-        clean.includes("/rulesets/rule-suites"),
-        () => handleRuleSuitesEndpoint(state, clean, method),
-      ],
-      [
-        clean.endsWith("/rulesets"),
-        () =>
-          handleRulesetsCollection(
-            state,
-            method,
-            query,
-            bodyObj,
-            allocateId,
-            onMutate,
-          ),
-      ],
-    ];
-  for (const [matched, run] of routes) {
-    if (matched) return run();
-  }
+  if (/^\/repos\/[^/]+\/[^/]+$/.test(clean))
+    return handleRepositoryEndpoint(state, method, bodyObj, onMutate);
+  if (clean.endsWith("/vulnerability-alerts"))
+    return handleVulnerabilityAlertsEndpoint(state, method, onMutate);
+  if (clean.endsWith("/automated-security-fixes"))
+    return handleToggleEndpoint(
+      state,
+      "automated_security_fixes",
+      method,
+      onMutate,
+    );
+  if (clean.endsWith("/private-vulnerability-reporting"))
+    return handleToggleEndpoint(
+      state,
+      "private_vulnerability_reporting",
+      method,
+      onMutate,
+    );
+  if (clean.includes("/actions/permissions/"))
+    return handleActionsEndpoint(state, clean, method, bodyObj, onMutate);
+  if (clean.endsWith("/pulls") && method === "GET")
+    return { status: 200, body: structuredClone(state.pulls ?? []) };
+  if (/\/commits\/[^/]+\/check-runs$/.test(clean) && method === "GET")
+    return handleCheckRunsEndpoint(state, clean);
+  if (clean.includes("/rulesets/rule-suites"))
+    return handleRuleSuitesEndpoint(state, clean, method);
+  if (clean.endsWith("/rulesets"))
+    return handleRulesetsCollection(
+      state,
+      method,
+      query,
+      bodyObj,
+      allocateId,
+      onMutate,
+    );
   const rulesetId = /\/rulesets\/(\d+)$/.exec(clean)?.[1];
   return rulesetId === undefined
     ? undefined
@@ -660,13 +642,8 @@ export function createFixtureSeam(
           bodyObj,
           allocateId,
           onMutate,
-        ) ?? {
-          status: 404,
-          body: {
-            message: `Unhandled fixture endpoint: ${method} ${endpoint}`,
-          },
-          message: `Unhandled fixture endpoint: ${method} ${endpoint}`,
-        }
+        ) ??
+        fixtureError(404, `Unhandled fixture endpoint: ${method} ${endpoint}`)
       );
     },
   };

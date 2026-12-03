@@ -59,9 +59,14 @@ export type RuleSuiteOutcome =
     }
   | SettingsRefusal;
 
-export function repoBase(slug: RepositoryTarget): string {
-  return `/repos/${repoLabel(slug)}`;
-}
+export const repoBase = (slug: RepositoryTarget): string =>
+  `/repos/${slug.repositoryOwner}/${slug.name}`;
+
+const isMissingGhError = (response: SeamResult): boolean =>
+  response.status === 0 &&
+  /gh executable not found|executable not found in \$path: "gh"/i.test(
+    response.message ?? "",
+  );
 
 function isAuthError(response: SeamResult): boolean {
   if (response.status === 401) return true;
@@ -69,38 +74,62 @@ function isAuthError(response: SeamResult): boolean {
   return (
     text.includes("not logged into") ||
     text.includes("gh auth login") ||
+    text.includes("gh_token") ||
+    text.includes("github_token") ||
     text.includes("bad credentials") ||
     text.includes("authentication")
   );
 }
 
-function isPlanLimitError(response: SeamResult, isPrivate: boolean): boolean {
-  const text = (response.message ?? "").toLowerCase();
-  if (
-    text.includes("upgrade to github pro") ||
-    text.includes("make this repository public") ||
-    text.includes("plan")
-  )
-    return true;
-  return isPrivate && response.status === 403 && text.includes("ruleset");
+const cleanDetail = (value: string | undefined, fallback: string) =>
+  (value ?? fallback).replace(/\s+/g, " ").trim();
+
+const refusal = (
+  kind: SettingsRefusalKind,
+  message: string,
+  repair: string,
+): SettingsRefusal => ({ ok: false, kind, message, repair });
+
+function ghAccessRefusal(
+  slug: RepositoryTarget,
+  response: SeamResult,
+): SettingsRefusal | undefined {
+  if (isMissingGhError(response))
+    return refusal(
+      "api-failed",
+      `GitHub CLI (gh) is not installed or not on PATH: ${cleanDetail(response.message, "gh not found")}.`,
+      "install GitHub CLI (gh) and run gh auth login, then rerun bun run repo-settings.",
+    );
+  if (isAuthError(response))
+    return refusal(
+      "not-authenticated",
+      `GitHub authentication failed reading ${repoLabel(slug)}: ${cleanDetail(response.message, "not signed in")}.`,
+      "run gh auth login or set GH_TOKEN, then rerun bun run repo-settings.",
+    );
+  return undefined;
 }
+
+const isPlanLimitError = (
+  response: SeamResult,
+  isPrivate: boolean,
+): boolean => {
+  const text = (response.message ?? "").toLowerCase();
+  return (
+    /upgrade to github pro|make this repository public|plan/.test(text) ||
+    (isPrivate && response.status === 403 && text.includes("ruleset"))
+  );
+};
 
 function sameTargetAndConditions(
   candidate: Record<string, unknown>,
   definition: SettingsDefinition,
 ): boolean {
-  const normalised = rulesetRecord(candidate);
-  const include = ownField(
-    ownField(normalised["conditions"], "ref_name"),
-    "include",
-  );
-  if (
-    normalised["target"] !== definition.ruleset.target ||
-    !Array.isArray(include)
-  )
-    return false;
-  return definition.ruleset.conditions.ref_name.include.every((item) =>
-    include.includes(item),
+  const norm = rulesetRecord(candidate);
+  const inc = ownField(ownField(norm["conditions"], "ref_name"), "include");
+  return (
+    norm["target"] === definition.ruleset.target &&
+    Array.isArray(inc) &&
+    definition.ruleset.conditions.ref_name.include.every((x) => inc.includes(x))
   );
 }
 
@@ -109,46 +138,41 @@ function apiFailedRefusal(
   response: SeamResult,
   repair: string,
 ): SettingsRefusal {
-  return {
-    ok: false,
-    kind: "api-failed",
-    message: `${action} failed (HTTP ${String(response.status)}): ${response.message ?? "unknown error"}.`,
+  return refusal(
+    "api-failed",
+    `${action} failed (HTTP ${String(response.status)}): ${response.message ?? "unknown error"}.`,
     repair,
-  };
+  );
 }
 
-function repoLabel(slug: RepositoryTarget): string {
-  return `${slug.repositoryOwner}/${slug.name}`;
-}
+const repoLabel = (slug: RepositoryTarget): string =>
+  `${slug.repositoryOwner}/${slug.name}`;
 
 function unreadableFieldsRefusal(
   slug: RepositoryTarget,
   fields: readonly string[],
 ): SettingsRefusal {
   const repo = repoLabel(slug);
-  return {
-    ok: false,
-    kind: "unreadable-field",
-    message: `Cannot read repository settings fields (${fields.join(", ")}) on ${repo}: token needs admin or Contents read.`,
-    repair: `sign in as an account with admin or Contents read on ${repo}, then rerun bun run repo-settings.`,
-  };
+  return refusal(
+    "unreadable-field",
+    `Cannot read repository settings fields (${fields.join(", ")}) on ${repo}: token needs admin or Contents read.`,
+    `sign in as an account with admin or Contents read on ${repo}, then rerun bun run repo-settings.`,
+  );
 }
+
+type RulesetCandidate = { readonly id: number; readonly name: string };
 
 type RulesetLookup =
   | {
       readonly ok: true;
       readonly matchedRulesetId: number | undefined;
       readonly liveRuleset: Record<string, unknown> | undefined;
-      readonly candidateRulesets: readonly {
-        readonly id: number;
-        readonly name: string;
-      }[];
+      readonly candidateRulesets: readonly RulesetCandidate[];
     }
   | SettingsRefusal;
 
-function isRecordBody(body: unknown): body is Record<string, unknown> {
-  return typeof body === "object" && body !== null && !Array.isArray(body);
-}
+const isRecordBody = (body: unknown): body is Record<string, unknown> =>
+  typeof body === "object" && body !== null && !Array.isArray(body);
 
 async function readSingleRulesetDetail(
   seam: SettingsSeam,
@@ -171,7 +195,7 @@ async function readSingleRulesetDetail(
   return {
     ok: true,
     matchedRulesetId: id,
-    liveRuleset: Object.fromEntries(Object.entries(detail.body)),
+    liveRuleset: { ...detail.body },
     candidateRulesets: [],
   };
 }
@@ -181,18 +205,17 @@ function rulesetsListError(
   response: SeamResult,
   isPrivate: boolean,
 ): SettingsRefusal {
+  const repo = repoLabel(slug);
   if (isPlanLimitError(response, isPrivate))
-    return {
-      ok: false,
-      kind: "plan-limit",
-      message: `Rulesets are unavailable on private repository ${repoLabel(slug)}: GitHub Free private repositories do not support repository rulesets (${response.message ?? "plan limit"}).`,
-      repair:
-        "upgrade to GitHub Pro, Team or Enterprise, or make the repository public before running repo-settings.",
-    };
+    return refusal(
+      "plan-limit",
+      `Rulesets are unavailable on private repository ${repo}: GitHub Free private repositories do not support repository rulesets (${response.message ?? "plan limit"}).`,
+      "upgrade to GitHub Pro, Team or Enterprise, or make the repository public before running repo-settings.",
+    );
   return apiFailedRefusal(
     `GET ${repoBase(slug)}/rulesets`,
     response,
-    `check repository permissions on ${repoLabel(slug)} and rerun bun run repo-settings.`,
+    `check repository permissions on ${repo} and rerun bun run repo-settings.`,
   );
 }
 
@@ -203,13 +226,7 @@ async function findCandidateRulesets(
   repoRulesets: readonly unknown[],
   definition: SettingsDefinition,
 ): Promise<
-  | {
-      readonly ok: true;
-      readonly candidates: readonly {
-        readonly id: number;
-        readonly name: string;
-      }[];
-    }
+  | { readonly ok: true; readonly candidates: readonly RulesetCandidate[] }
   | SettingsRefusal
 > {
   const candidates: { id: number; name: string }[] = [];
@@ -228,12 +245,7 @@ async function findCandidateRulesets(
       );
     if (!isRecordBody(detail.body))
       return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}`]);
-    if (
-      sameTargetAndConditions(
-        Object.fromEntries(Object.entries(detail.body)),
-        definition,
-      )
-    )
+    if (sameTargetAndConditions({ ...detail.body }, definition))
       candidates.push({ id, name });
   }
   return { ok: true, candidates };
@@ -242,18 +254,13 @@ async function findCandidateRulesets(
 const rulesetsPerPage = 100;
 const maxRulesetPages = 50;
 
-function isValidRulesetSummary(entry: unknown): boolean {
-  if (!isRecordBody(entry)) return false;
-  const id = ownField(entry, "id");
-  const name = ownField(entry, "name");
-  const sourceType = ownField(entry, "source_type");
-  return (
-    typeof id === "number" &&
-    Number.isSafeInteger(id) &&
-    typeof name === "string" &&
-    (sourceType === undefined || typeof sourceType === "string")
-  );
-}
+const isValidRulesetSummary = (entry: unknown): boolean =>
+  isRecordBody(entry) &&
+  typeof ownField(entry, "id") === "number" &&
+  Number.isSafeInteger(ownField(entry, "id")) &&
+  typeof ownField(entry, "name") === "string" &&
+  (ownField(entry, "source_type") === undefined ||
+    typeof ownField(entry, "source_type") === "string");
 
 async function readAllRulesetSummaries(
   seam: SettingsSeam,
@@ -302,15 +309,13 @@ async function readRulesetByName(
     (entry) => ownField(entry, "name") === definition.ruleset.name,
   );
   if (matched.length > 1) {
-    const ids = matched
-      .map((entry) => String(ownField(entry, "id")))
-      .join(", ");
-    return {
-      ok: false,
-      kind: "duplicate-ruleset",
-      message: `Found ${String(matched.length)} rulesets named ${JSON.stringify(definition.ruleset.name)} on ${repoLabel(slug)} (ids: ${ids}).`,
-      repair: `remove or rename the duplicate rulesets (${ids}) on ${repoLabel(slug)}, then rerun bun run repo-settings.`,
-    };
+    const repo = repoLabel(slug);
+    const ids = matched.map((e) => String(ownField(e, "id"))).join(", ");
+    return refusal(
+      "duplicate-ruleset",
+      `Found ${String(matched.length)} rulesets named ${JSON.stringify(definition.ruleset.name)} on ${repo} (ids: ${ids}).`,
+      `remove or rename the duplicate rulesets (${ids}) on ${repo}, then rerun bun run repo-settings.`,
+    );
   }
   if (matched.length === 1)
     return await readSingleRulesetDetail(
@@ -318,56 +323,36 @@ async function readRulesetByName(
       slug,
       Number(ownField(matched[0], "id")),
     );
-  const candidateResult = await findCandidateRulesets(
+  const candidates = await findCandidateRulesets(
     seam,
     slug,
     base,
     repoRulesets,
     definition,
   );
-  if (!candidateResult.ok) return candidateResult;
-  return {
-    ok: true,
-    matchedRulesetId: undefined,
-    liveRuleset: undefined,
-    candidateRulesets: candidateResult.candidates,
-  };
+  return candidates.ok
+    ? {
+        ok: true,
+        matchedRulesetId: undefined,
+        liveRuleset: undefined,
+        candidateRulesets: candidates.candidates,
+      }
+    : candidates;
 }
 
-type SecondarySettingsOutcome =
-  | {
-      readonly ok: true;
-      readonly security: LiveRepositoryState["security"];
-      readonly actions: LiveRepositoryState["actions"];
-      readonly recentChecks: readonly string[];
-    }
-  | SettingsRefusal;
-
-const isBoolean = (value: unknown): value is boolean =>
-  typeof value === "boolean";
-const isNonEmptyString = (value: unknown): value is string =>
-  typeof value === "string" && value.trim() !== "";
-const isNonNegativeInteger = (value: unknown): value is number =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const isWorkflowPermission = (value: unknown): value is WorkflowPermission =>
-  value === "read" || value === "write";
-
-function checkRunNames(response: SeamResult): readonly string[] | undefined {
-  if (response.status !== 200) return undefined;
-  const runs = ownField(response.body, "check_runs");
-  if (!Array.isArray(runs)) return undefined;
-  return runs
-    .map((run) => ownField(run, "name"))
-    .filter((name): name is string => typeof name === "string");
+function checkRunNames(res: SeamResult): readonly string[] | undefined {
+  const runs = res.status === 200 ? ownField(res.body, "check_runs") : null;
+  return Array.isArray(runs)
+    ? runs
+        .map((run) => ownField(run, "name"))
+        .filter((name): name is string => typeof name === "string")
+    : undefined;
 }
 
-function recentPullRequestShas(
-  response: SeamResult,
-): readonly string[] | undefined {
-  if (response.status !== 200 || !Array.isArray(response.body))
-    return undefined;
+function recentPullRequestShas(res: SeamResult): readonly string[] | undefined {
+  if (res.status !== 200 || !Array.isArray(res.body)) return undefined;
   const shas: string[] = [];
-  for (const pull of unknownList(response.body)) {
+  for (const pull of unknownList(res.body)) {
     const sha = ownField(ownField(pull, "head"), "sha");
     if (typeof sha === "string" && sha.trim() !== "" && !shas.includes(sha)) {
       shas.push(sha);
@@ -391,30 +376,24 @@ async function readRecentChecks(
     ),
   ]);
   const names = new Set<string>();
-  const defaultNames = checkRunNames(branchRuns);
-  if (defaultNames === undefined) {
-    unreadable.push("check_runs");
-  } else {
-    for (const name of defaultNames) names.add(name);
-  }
+  const addRuns = (res: SeamResult) => {
+    const found = checkRunNames(res);
+    if (found === undefined) {
+      if (!unreadable.includes("check_runs")) unreadable.push("check_runs");
+    } else for (const name of found) names.add(name);
+  };
+  addRuns(branchRuns);
   const pullShas = recentPullRequestShas(pullsResponse);
   if (pullShas === undefined) {
     unreadable.push("pulls");
     return [...names];
   }
-  const pullResponses = await Promise.all(
+  for (const response of await Promise.all(
     pullShas.map((sha) =>
       seam.request("GET", `${base}/commits/${sha}/check-runs`),
     ),
-  );
-  for (const response of pullResponses) {
-    const pullNames = checkRunNames(response);
-    if (pullNames === undefined) {
-      if (!unreadable.includes("check_runs")) unreadable.push("check_runs");
-    } else {
-      for (const name of pullNames) names.add(name);
-    }
-  }
+  ))
+    addRuns(response);
   return [...names];
 }
 
@@ -423,7 +402,7 @@ async function readSecondarySettings(
   slug: RepositoryTarget,
   base: string,
   defaultBranch: string,
-): Promise<SecondarySettingsOutcome> {
+) {
   const get = (path: string) => seam.request("GET", `${base}${path}`);
   const [vulnAlerts, autoFixes, pvr, workflowPerms, forkApproval, retention] =
     await Promise.all([
@@ -450,27 +429,30 @@ async function readSecondarySettings(
     unreadable.push(fieldName);
     return fallback;
   };
-  const vulnerabilityAlerts =
-    vulnAlerts.status === 204 || vulnAlerts.status === 200
-      ? true
-      : vulnAlerts.status === 404
-        ? false
-        : (unreadable.push("security.vulnerability_alerts"), false);
+  const readBool = (res: SeamResult, key: string, fieldName: string) =>
+    read(
+      res,
+      key,
+      fieldName,
+      false,
+      (v): v is boolean => typeof v === "boolean",
+    );
   const security: LiveRepositoryState["security"] = {
-    vulnerability_alerts: vulnerabilityAlerts,
-    automated_security_fixes: read(
+    vulnerability_alerts:
+      vulnAlerts.status === 204 || vulnAlerts.status === 200
+        ? true
+        : vulnAlerts.status === 404
+          ? false
+          : (unreadable.push("security.vulnerability_alerts"), false),
+    automated_security_fixes: readBool(
       autoFixes,
       "enabled",
       "security.automated_security_fixes",
-      false,
-      isBoolean,
     ),
-    private_vulnerability_reporting: read(
+    private_vulnerability_reporting: readBool(
       pvr,
       "enabled",
       "security.private_vulnerability_reporting",
-      false,
-      isBoolean,
     ),
   };
   const actions: LiveRepositoryState["actions"] = {
@@ -479,28 +461,27 @@ async function readSecondarySettings(
       "default_workflow_permissions",
       "actions.default_workflow_permissions",
       "read",
-      isWorkflowPermission,
+      (v): v is WorkflowPermission => v === "read" || v === "write",
     ),
-    can_approve_pull_request_reviews: read(
+    can_approve_pull_request_reviews: readBool(
       workflowPerms,
       "can_approve_pull_request_reviews",
       "actions.can_approve_pull_request_reviews",
-      false,
-      isBoolean,
     ),
     fork_pr_contributor_approval: read(
       forkApproval,
       "approval_policy",
       "actions.fork_pr_contributor_approval",
       "",
-      isNonEmptyString,
+      (v): v is string => typeof v === "string" && v.trim() !== "",
     ),
     artifact_and_log_retention_days: read(
       retention,
       "days",
       "actions.artifact_and_log_retention_days",
       0,
-      isNonNegativeInteger,
+      (v): v is number =>
+        typeof v === "number" && Number.isSafeInteger(v) && v >= 0,
     ),
   };
   const recentChecks = await readRecentChecks(
@@ -509,8 +490,9 @@ async function readSecondarySettings(
     defaultBranch,
     unreadable,
   );
-  if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
-  return { ok: true, security, actions, recentChecks };
+  return unreadable.length > 0
+    ? unreadableFieldsRefusal(slug, unreadable)
+    : { ok: true as const, security, actions, recentChecks };
 }
 
 export async function readLiveSettings(
@@ -522,20 +504,15 @@ export async function readLiveSettings(
 > {
   const base = repoBase(slug);
   const repoResponse = await seam.request("GET", base);
-  if (repoResponse.status !== 200) {
-    if (isAuthError(repoResponse))
-      return {
-        ok: false,
-        kind: "not-authenticated",
-        message: `GitHub authentication failed reading ${repoLabel(slug)}: ${repoResponse.message ?? "not signed in"}.`,
-        repair: "run gh auth login, then rerun bun run repo-settings.",
-      };
-    return apiFailedRefusal(
-      `GET ${base}`,
-      repoResponse,
-      `check repository access for ${repoLabel(slug)} and rerun bun run repo-settings.`,
+  if (repoResponse.status !== 200)
+    return (
+      ghAccessRefusal(slug, repoResponse) ??
+      apiFailedRefusal(
+        `GET ${base}`,
+        repoResponse,
+        `check repository access for ${repoLabel(slug)} and rerun bun run repo-settings.`,
+      )
     );
-  }
 
   const extracted = readRepositoryFields(repoResponse.body);
   if (!extracted.ok)
@@ -592,20 +569,23 @@ export async function readRuleSuites(
     `${base}/rulesets/rule-suites?rule_suite_result=fail`,
   );
   const repo = repoLabel(slug);
-  const forbidden = (label: string, res: SeamResult): SettingsRefusal => ({
-    ok: false,
-    kind: "rule-suites-forbidden",
-    message: `Cannot read ${label} on ${repo} (HTTP 403): ${res.message ?? "forbidden"}.`,
-    repair: `ask a repository admin on ${repo} to inspect rule suites or grant read access.`,
-  });
+  const forbidden = (label: string, res: SeamResult) =>
+    refusal(
+      "rule-suites-forbidden",
+      `Cannot read ${label} on ${repo} (HTTP 403): ${res.message ?? "forbidden"}.`,
+      `ask a repository admin on ${repo} to inspect rule suites or grant read access.`,
+    );
   const explainRepair = `check repository access on ${repo} and rerun bun run repo-settings --explain.`;
   if (listResponse.status === 403)
     return forbidden("rule suites", listResponse);
   if (listResponse.status !== 200)
-    return apiFailedRefusal(
-      `GET ${base}/rulesets/rule-suites`,
-      listResponse,
-      explainRepair,
+    return (
+      ghAccessRefusal(slug, listResponse) ??
+      apiFailedRefusal(
+        `GET ${base}/rulesets/rule-suites`,
+        listResponse,
+        explainRepair,
+      )
     );
 
   if (!Array.isArray(listResponse.body))
@@ -635,25 +615,25 @@ export async function readRuleSuites(
         `rule_suites.${String(id)}.rule_evaluations`,
       ]);
     const detail = detailResponse.body;
+    const textField = (obj: unknown, key: string, fallback = "") =>
+      readText(ownField(obj, key), fallback);
     const evaluations = unknownList(rawEvaluations)
       .filter((item) => ownField(item, "result") === "fail")
       .map((item) => ({
-        ruleType: readText(ownField(item, "rule_type"), "unknown"),
-        rulesetName: readText(
-          ownField(ownField(item, "rule_source"), "name"),
+        ruleType: textField(item, "rule_type", "unknown"),
+        rulesetName: textField(
+          ownField(item, "rule_source"),
+          "name",
           "unknown",
         ),
-        result: readText(ownField(item, "result"), "fail"),
-        enforcement: readText(ownField(item, "enforcement"), "active"),
+        result: textField(item, "result", "fail"),
+        enforcement: textField(item, "enforcement", "active"),
       }));
     explanations.push({
       id,
-      ref: readText(ownField(detail, "ref"), readText(ownField(suite, "ref"))),
-      actor: readText(
-        ownField(detail, "actor_name"),
-        readText(ownField(suite, "actor_name")),
-      ),
-      result: readText(ownField(detail, "result"), "fail"),
+      ref: textField(detail, "ref", textField(suite, "ref")),
+      actor: textField(detail, "actor_name", textField(suite, "actor_name")),
+      result: textField(detail, "result", "fail"),
       evaluations,
     });
   }

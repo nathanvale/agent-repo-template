@@ -107,12 +107,7 @@ export type RulesetRecord = {
   readonly target: string;
   readonly enforcement: string;
   readonly bypass_actors: readonly unknown[];
-  readonly conditions: {
-    readonly ref_name: {
-      readonly include: readonly string[];
-      readonly exclude: readonly string[];
-    };
-  };
+  readonly conditions: RulesetDefinition["conditions"];
   readonly rules: readonly RulesetRule[];
 };
 
@@ -233,23 +228,18 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
     rulesetObj["pull_request"],
     "ruleset.pull_request",
   );
-  const readSection = (
-    parent: Record<string, unknown>,
-    key: string,
-    label = key,
-  ) => sectionReader(recordObject(parent[key], label), label);
-  const [repo, security, actions, ruleset, pr, copilot] = [
-    readSection(root, "repository"),
-    readSection(root, "security"),
-    readSection(root, "actions"),
-    sectionReader(rulesetObj, "ruleset"),
-    sectionReader(prObj, "ruleset.pull_request"),
-    readSection(
-      rulesetObj,
-      "copilot_code_review",
-      "ruleset.copilot_code_review",
-    ),
-  ];
+  const sec = (parent: Record<string, unknown>, key: string, label = key) =>
+    sectionReader(recordObject(parent[key], label), label);
+  const repo = sec(root, "repository");
+  const security = sec(root, "security");
+  const actions = sec(root, "actions");
+  const ruleset = sectionReader(rulesetObj, "ruleset");
+  const pr = sectionReader(prObj, "ruleset.pull_request");
+  const copilot = sec(
+    rulesetObj,
+    "copilot_code_review",
+    "ruleset.copilot_code_review",
+  );
 
   return {
     repository: {
@@ -501,10 +491,18 @@ function formatMatrixJobName(
         .filter(([key]) => !axisNames.includes(key))
         .map(([, value]) => matrixValueText(value));
   const values =
-    baseValues.length > 0 || extraValues.length > 0
+    baseValues.length + extraValues.length > 0
       ? [...baseValues, ...extraValues]
-      : Object.values(combo).map((value) => matrixValueText(value));
+      : Object.values(combo).map(matrixValueText);
   return values.length === 0 ? baseName : `${baseName} (${values.join(", ")})`;
+}
+
+function requireStaticJobName(jobId: string, contextName: string): string {
+  if (!contextName.includes("${{")) return contextName;
+  throw workflowError(
+    `job ${JSON.stringify(jobId)} name ${JSON.stringify(contextName)} contains an unresolved GitHub Actions expression`,
+    `use a static job name or direct \${{ matrix.<key> }} references for job ${JSON.stringify(jobId)}`,
+  );
 }
 
 function expandJobContexts(jobId: string, job: unknown): readonly string[] {
@@ -514,14 +512,14 @@ function expandJobContexts(jobId: string, job: unknown): readonly string[] {
       ? customName.trim()
       : jobId;
   const strategy = ownField(job, "strategy");
-  if (strategy === undefined) return [baseName];
+  if (strategy === undefined) return [requireStaticJobName(jobId, baseName)];
   if (!isPlainRecord(strategy))
     throw workflowError(
       `job ${JSON.stringify(jobId)} strategy must be a YAML mapping`,
       "fix strategy",
     );
   const matrix = ownField(strategy, "matrix");
-  if (matrix === undefined) return [baseName];
+  if (matrix === undefined) return [requireStaticJobName(jobId, baseName)];
   if (!isPlainRecord(matrix))
     throw workflowError(
       `job ${JSON.stringify(jobId)} strategy.matrix cannot be resolved statically`,
@@ -550,7 +548,9 @@ function expandJobContexts(jobId: string, job: unknown): readonly string[] {
   );
   const axisNames = axes.map(([axis]) => axis);
   const finalRows = applyMatrixIncludes(filtered, includes, axisNames);
-  return finalRows.map((row) => formatMatrixJobName(baseName, row, axisNames));
+  return finalRows.map((row) =>
+    requireStaticJobName(jobId, formatMatrixJobName(baseName, row, axisNames)),
+  );
 }
 
 export function workflowChecks(workflowText: string): readonly string[] {
@@ -610,13 +610,7 @@ export function targetRulesetRecord(
     integration_id: ruleset.required_status_checks_integration_id,
   }));
   const rules: RulesetRule[] = [
-    {
-      type: "copilot_code_review",
-      parameters: {
-        review_draft_pull_requests: copilot.review_draft_pull_requests,
-        review_on_push: copilot.review_on_push,
-      },
-    },
+    { type: "copilot_code_review", parameters: { ...copilot } },
     { type: "deletion" },
     { type: "non_fast_forward" },
     {

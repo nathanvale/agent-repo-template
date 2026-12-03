@@ -5183,5 +5183,26 @@
     "testFile": "tests/template/repository-settings/settings-vulnerability-alerts.test.ts",
     "title": "mid-apply write failure reads back remaining differences and a second apply resumes and finishes the rest",
     "source": "PR 293 live trial fix: allow retry apply to supersede an earlier failed apply case"
+  },
+  {
+    "id": "repo-settings-unresolved-job-expression-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-unresolved-job-expression-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-definition.test.ts",
+    "title": "workflowChecks and plan refuse unresolved GitHub Actions expressions in job names",
+    "source": "PR 293 review fix: refuse unresolved GitHub Actions expressions in job names"
+  },
+  {
+    "id": "repo-settings-missing-gh-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-missing-gh-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+    "title": "missing gh on PATH returns a failed SeamResult, warns in Doctor with an install Repair, and refuses cleanly in generated repo-settings",
+    "source": "PR 293 review fix: catch missing gh start-up errors in commandSeam"
+  },
+  {
+    "id": "repo-settings-missing-gh-token-warning",
+    "patch": "tests/planted-faults/patches/repo-settings-missing-gh-token-warning.patch",
+    "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+    "title": "GitHub Actions without GH_TOKEN gives one plain warning with a Repair and no HTTP 0",
+    "source": "PR 293 review fix: warn cleanly without HTTP 0 when GH_TOKEN is unset in GitHub Actions"
   }
 ]

@@ -121,7 +121,28 @@ const frontDoorCauses = {
   DOMAIN_PLANTED_FAULT_UNCHANGED: refusedNext,
   DOMAIN_PLANTED_FAULT_DUPLICATE: refusedNext,
   DOMAIN_PLANTED_FAULT_INVALID: refusedNext,
+  DOMAIN_PLANTED_FAULT_HELD: refusedHandoff,
+  DOMAIN_PLANTED_FAULT_UNRESOLVED: refusedHandoff,
+  DOMAIN_PLANTED_FAULT_UNAVAILABLE: refusedHandoff,
+  DOMAIN_PLANTED_FAULT_PARTIAL: {
+    ...refusedHandoff,
+    outcome: "failed",
+    transactionState: "partially-completed",
+  },
+  DOMAIN_PLANTED_FAULT_UNCONFIRMED: {
+    ...refusedHandoff,
+    outcome: "failed",
+    transactionState: "unknown",
+  },
   DOMAIN_BOOTSTRAP_REFUSED: refusedNext,
+  DOMAIN_BOOTSTRAP_HELD: refusedHandoff,
+  DOMAIN_BOOTSTRAP_UNRESOLVED: refusedHandoff,
+  DOMAIN_BOOTSTRAP_UNAVAILABLE: refusedHandoff,
+  DOMAIN_BOOTSTRAP_UNCONFIRMED: {
+    ...refusedHandoff,
+    outcome: "failed",
+    transactionState: "unknown",
+  },
   DOMAIN_CLI_INVENTORY_REFUSED: { ...refusedNext, carriesData: true },
   DOMAIN_CLI_INVENTORY_UNREADABLE: { ...refusedNext, carriesData: true },
 } as const satisfies CauseTable;

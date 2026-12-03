@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+--- a/src/planted-faults/command.ts
++++ b/src/planted-faults/command.ts
+@@ -164,7 +164,6 @@ export function faultReplayRunCommand() {
+         input.id,
+         input["second-id"],
+         input["third-id"],
+-        ...(input["--id"] ?? []),
+       ].flatMap((value) => (value === undefined ? [] : [value]));
+       try {
+         const selection = selectFaultIds(root, ids, input["--changed-since"]);

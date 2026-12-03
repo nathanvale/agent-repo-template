@@ -67,7 +67,7 @@ export interface BootstrapResult {
   status: "created";
 }
 
-interface Generation extends BootstrapOptions {
+export interface BootstrapPlan extends BootstrapOptions {
   readonly packageName?: string;
   readonly kernelPin: string;
   readonly kernelCommit: string;
@@ -437,7 +437,7 @@ function readEnvPackageName(
   return typeof raw === "string" && raw.trim() !== "" ? raw : undefined;
 }
 
-async function bootstrap(options: Generation): Promise<BootstrapResult> {
+async function bootstrap(options: BootstrapPlan): Promise<BootstrapResult> {
   const destinationState = await validateDestination(options.destination);
   const recipe = KERNEL_RECIPE;
   await requireRecipeSources(recipe);
@@ -554,21 +554,45 @@ export async function bootstrapWithKernel(
   });
 }
 
-export function bootstrapOnKernel(
+export async function planBootstrapOnKernel(
+  options: Omit<BootstrapOptions, "name"> & {
+    readonly name?: string | undefined;
+  },
+): Promise<BootstrapPlan> {
+  const destination = resolve(options.destination);
+  const sourcePacket = normalizeSourcePacket(options.sourcePacket);
+  const name = resolveRepositoryName(destination, options.name);
+  const kernel = {
+    repository: findSiblingKernel(TEMPLATE_ROOT, process.env),
+    commit: readKernelPin(TEMPLATE_ROOT).commit,
+  };
+  const { commit } = readKernel(kernel);
+  const lockfile = await lockfileFor("committed");
+  const packageName = readEnvPackageName(process.env);
+  await validateDestination(destination);
+  await requireRecipeSources(KERNEL_RECIPE);
+  return {
+    destination,
+    json: false,
+    name,
+    ...(packageName === undefined ? {} : { packageName }),
+    sourcePacket,
+    kernelPin: generatedPin(readKernelPin(TEMPLATE_ROOT), commit),
+    kernelCommit: commit,
+    lockfile,
+  };
+}
+
+export function runBootstrapPlan(
+  plan: BootstrapPlan,
+): Promise<BootstrapResult> {
+  return bootstrap(plan);
+}
+
+async function bootstrapOnKernel(
   options: BootstrapOptions,
 ): Promise<BootstrapResult> {
-  const packageName = readEnvPackageName(process.env);
-  return bootstrapWithKernel({
-    destination: options.destination,
-    name: options.name,
-    ...(packageName === undefined ? {} : { packageName }),
-    sourcePacket: options.sourcePacket,
-    kernel: {
-      repository: findSiblingKernel(TEMPLATE_ROOT, process.env),
-      commit: readKernelPin(TEMPLATE_ROOT).commit,
-    },
-    lockfile: "committed",
-  });
+  return runBootstrapPlan(await planBootstrapOnKernel(options));
 }
 
 async function main(argv: string[]): Promise<number> {

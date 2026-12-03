@@ -5,9 +5,7 @@ import { command, station } from "agent-cli-kernel";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
-import { quoted } from "./patch.ts";
 import {
-  addPlantedFault,
   faultsTouchedSince,
   gitOrThrow,
   readRecords,
@@ -16,10 +14,8 @@ import {
 } from "./replay.ts";
 
 const recordsPath = "tests/planted-faults/fault-records.json";
-
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const replayIdentity = "bun-typescript-template.fault-replay.run";
-const addIdentity = "bun-typescript-template.planted-fault.add";
 
 const idValue = {
   kind: "string",
@@ -49,15 +45,6 @@ const replayRepairs = {
     "fix the fault record, patch file, base commit or environment setting the message names, then run bun run fault-replay again.",
 } as const;
 
-const addRepairs = {
-  DOMAIN_PLANTED_FAULT_UNCHANGED:
-    "pass a source path that the fix commit actually changes.",
-  DOMAIN_PLANTED_FAULT_DUPLICATE:
-    "plant the fault again by hand to update its patch, or add a new record under another id.",
-  DOMAIN_PLANTED_FAULT_INVALID:
-    "pass a valid commit sha, source path, existing test file and title, then run planted-fault add again.",
-} as const;
-
 function replayStation(
   causeCode: keyof typeof replayRepairs,
   trigger: string,
@@ -67,23 +54,6 @@ function replayStation(
   return station(cliCauses, {
     ...readOnlyDefaults,
     commandIdentity: replayIdentity,
-    causeCode,
-    trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
-    independentObservable: observable,
-  });
-}
-
-function addStation(
-  causeCode: keyof typeof addRepairs,
-  trigger: string,
-  observable: string,
-) {
-  const repair: string = addRepairs[causeCode];
-  return station(cliCauses, {
-    ...readOnlyDefaults,
-    commandIdentity: addIdentity,
     causeCode,
     trigger,
     guidance: { next: { kind: "instruction", text: repair } },
@@ -128,6 +98,15 @@ export function faultReplayRunCommand() {
       ],
       options: [
         {
+          name: "--id",
+          aliases: [],
+          summary:
+            "Planted fault id from tests/planted-faults/fault-records.json (repeatable for any number of ids).",
+          required: false,
+          repeatable: true,
+          value: idValue,
+        },
+        {
           name: "--changed-since",
           aliases: [],
           summary:
@@ -138,7 +117,10 @@ export function faultReplayRunCommand() {
         },
         rootOption,
       ],
-      constraints: [{ kind: "exclusive", members: ["id", "--changed-since"] }],
+      constraints: [
+        { kind: "exclusive", members: ["id", "--changed-since"] },
+        { kind: "exclusive", members: ["--id", "--changed-since"] },
+      ],
       deadlineSupported: false,
       additionalArguments: false,
       additionalOptions: false,
@@ -178,9 +160,12 @@ export function faultReplayRunCommand() {
     ],
     run: async (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
-      const ids = [input.id, input["second-id"], input["third-id"]].flatMap(
-        (value) => (value === undefined ? [] : [value]),
-      );
+      const ids = [
+        input.id,
+        input["second-id"],
+        input["third-id"],
+        ...(input["--id"] ?? []),
+      ].flatMap((value) => (value === undefined ? [] : [value]));
       try {
         const selection = selectFaultIds(root, ids, input["--changed-since"]);
         if (selection.kind === "none")
@@ -245,157 +230,6 @@ export function faultReplayRunCommand() {
             message: errorMessage(
               error,
               replayRepairs.DOMAIN_FAULT_REPLAY_INVALID,
-            ),
-            data: null,
-            effects: noChange,
-          },
-        );
-      }
-    },
-  });
-}
-
-export function plantedFaultAddCommand() {
-  return command({
-    identity: addIdentity,
-    route: ["planted-fault", "add"],
-    summary:
-      "Record a new planted fault patch and entry in tests/planted-faults/fault-records.json from a fix commit.",
-    input: {
-      arguments: [
-        {
-          name: "sha",
-          summary: "Git commit sha of the fix.",
-          required: true,
-          value: idValue,
-        },
-        {
-          name: "source-path",
-          summary:
-            "Repository-relative path of the source file changed by the fix.",
-          required: true,
-          value: {
-            kind: "string",
-            minLength: 1,
-            maxLength: 4096,
-            choices: null,
-            pattern: null,
-          },
-        },
-        {
-          name: "test-file",
-          summary:
-            "Repository-relative path of the test file that kills the fault.",
-          required: true,
-          value: {
-            kind: "string",
-            minLength: 1,
-            maxLength: 4096,
-            choices: null,
-            pattern: null,
-          },
-        },
-        {
-          name: "title",
-          summary:
-            "bun test -t pattern selecting the test that kills the fault.",
-          required: true,
-          value: {
-            kind: "string",
-            minLength: 1,
-            maxLength: 1024,
-            choices: null,
-            pattern: null,
-          },
-        },
-      ],
-      options: [rootOption],
-      constraints: [],
-      deadlineSupported: false,
-      additionalArguments: false,
-      additionalOptions: false,
-    },
-    capabilities: {},
-    stations: [
-      station(cliCauses, {
-        ...readOnlyDefaults,
-        commandIdentity: addIdentity,
-        causeCode: succeeded,
-        trigger:
-          "The reverse patch was written and recorded in fault-records.json.",
-        guidance: { next: { kind: "done" } },
-        repairAction: null,
-        independentObservable:
-          "The patch file exists and fault-records.json holds the new entry.",
-      }),
-      addStation(
-        "DOMAIN_PLANTED_FAULT_UNCHANGED",
-        "The fix commit does not change the named source path.",
-        "git diff <sha> <sha>^ -- <source-path> is empty.",
-      ),
-      addStation(
-        "DOMAIN_PLANTED_FAULT_DUPLICATE",
-        "fault-records.json already lists a fault with the same id.",
-        "An entry with <short-sha>-<basename> already exists in fault-records.json.",
-      ),
-      addStation(
-        "DOMAIN_PLANTED_FAULT_INVALID",
-        "The commit, test file, or existing fault-records.json is invalid.",
-        "git rev-parse failed, test-file does not exist, or fault-records.json could not be parsed.",
-      ),
-    ],
-    run: (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
-      try {
-        const outcome = addPlantedFault(
-          root,
-          input.sha,
-          input["source-path"],
-          input["test-file"],
-          input.title,
-        );
-        if (outcome.kind === "unchanged")
-          return context.result(
-            {
-              commandIdentity: addIdentity,
-              causeCode: "DOMAIN_PLANTED_FAULT_UNCHANGED",
-            },
-            {
-              message: `${outcome.short} does not change ${outcome.sourcePath}. Repair: pass a path that git diff --name-only ${outcome.short}^ ${outcome.short} lists.`,
-              data: null,
-              effects: noChange,
-            },
-          );
-        if (outcome.kind === "duplicate")
-          return context.result(
-            {
-              commandIdentity: addIdentity,
-              causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
-            },
-            {
-              message: `${recordsPath} already lists ${outcome.id}. Repair: plant it again by hand, run git diff -- ${quoted(outcome.sourcePath)} > ${quoted(outcome.patch)}, then undo the planted edit; or add the new record by hand under another id.`,
-              data: null,
-              effects: noChange,
-            },
-          );
-        return context.result(
-          { commandIdentity: addIdentity, causeCode: succeeded },
-          {
-            message: `Added ${outcome.fault.id}. Replay it: bun run fault-replay ${outcome.fault.id}`,
-            data: { ...outcome.fault },
-            effects: noChange,
-          },
-        );
-      } catch (error) {
-        return context.result(
-          {
-            commandIdentity: addIdentity,
-            causeCode: "DOMAIN_PLANTED_FAULT_INVALID",
-          },
-          {
-            message: errorMessage(
-              error,
-              addRepairs.DOMAIN_PLANTED_FAULT_INVALID,
             ),
             data: null,
             effects: noChange,

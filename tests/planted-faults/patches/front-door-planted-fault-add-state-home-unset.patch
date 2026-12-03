@@ -1,0 +1,16 @@
+diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
+--- a/src/planted-faults/add-command.ts
++++ b/src/planted-faults/add-command.ts
+@@ -299,13 +299,6 @@ export function plantedFaultAddCommand(
+     run: async (input, context) => {
+-      if (home === undefined)
+-        return context.result(
+-          {
+-            commandIdentity: addIdentity,
+-            causeCode: "DOMAIN_STATE_HOME_UNSET",
+-          },
+-          { message: missingStateHomeMessage, data: null, effects: noChange },
+-        );
+       const root = resolve(input["--root"] ?? checkoutRoot);
+       let prepared: ReturnType<typeof preparePlantedFault>;
+       try {

@@ -491,7 +491,7 @@ export async function replayAll(
   return outcome.passed ? 0 : 1;
 }
 
-export type AddFaultOutcome =
+type AddFaultOutcome =
   | { readonly kind: "added"; readonly fault: Fault }
   | {
       readonly kind: "unchanged";
@@ -505,13 +505,32 @@ export type AddFaultOutcome =
       readonly sourcePath: string;
     };
 
-export function addPlantedFault(
+export type PreparedPlantedFault =
+  | {
+      readonly kind: "ready";
+      readonly fault: Fault;
+      readonly reverse: string;
+      readonly nextRecords: string;
+    }
+  | {
+      readonly kind: "unchanged";
+      readonly short: string;
+      readonly sourcePath: string;
+    }
+  | {
+      readonly kind: "duplicate";
+      readonly id: string;
+      readonly patch: string;
+      readonly sourcePath: string;
+    };
+
+export function preparePlantedFault(
   root: string,
   sha: string,
   sourcePath: string,
   testFile: string,
   title: string,
-): AddFaultOutcome {
+): PreparedPlantedFault {
   const full = gitOrThrow(root, [
     "rev-parse",
     "--verify",
@@ -542,14 +561,27 @@ export function addPlantedFault(
   const faults = readRecords(root);
   if (faults.some((each) => each.id === id))
     return { kind: "duplicate", id, patch: fault.patch, sourcePath };
+  return {
+    kind: "ready",
+    fault,
+    reverse,
+    nextRecords: `${JSON.stringify([...faults, fault], null, 2)}\n`,
+  };
+}
+
+function addPlantedFault(
+  root: string,
+  sha: string,
+  sourcePath: string,
+  testFile: string,
+  title: string,
+): AddFaultOutcome {
+  const prepared = preparePlantedFault(root, sha, sourcePath, testFile, title);
+  if (prepared.kind !== "ready") return prepared;
   mkdirSync(join(root, patchFolder), { recursive: true });
-  writeFileSync(join(root, fault.patch), reverse);
-  faults.push(fault);
-  writeFileSync(
-    join(root, recordsPath),
-    `${JSON.stringify(faults, null, 2)}\n`,
-  );
-  return { kind: "added", fault };
+  writeFileSync(join(root, prepared.fault.patch), prepared.reverse);
+  writeFileSync(join(root, recordsPath), prepared.nextRecords);
+  return { kind: "added", fault: prepared.fault };
 }
 
 export function add(root: string, argv: readonly string[]): number {

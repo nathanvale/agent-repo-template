@@ -42,6 +42,7 @@ function bunTestOptions(input: {
   readonly "--test-name-pattern"?: string | undefined;
   readonly "--bail"?: boolean | undefined;
   readonly "--timeout"?: number | undefined;
+  readonly "--bun-test-option"?: readonly string[] | undefined;
 }): string[] {
   return [
     ...(input["--test-name-pattern"] === undefined
@@ -51,6 +52,7 @@ function bunTestOptions(input: {
     ...(input["--timeout"] === undefined
       ? []
       : ["--timeout", String(input["--timeout"])]),
+    ...(input["--bun-test-option"] ?? []),
   ];
 }
 
@@ -160,6 +162,21 @@ export function testAreaCommand() {
           required: false,
           repeatable: false,
           value: { kind: "integer", minimum: 1, maximum: 600_000 },
+        },
+        {
+          name: "--bun-test-option",
+          aliases: [],
+          summary:
+            "Additional option token forwarded to bun test (repeatable; pass leading-dash values with =).",
+          required: false,
+          repeatable: true,
+          value: {
+            kind: "string",
+            minLength: 1,
+            maxLength: 512,
+            choices: null,
+            pattern: null,
+          },
         },
       ],
       constraints: [],

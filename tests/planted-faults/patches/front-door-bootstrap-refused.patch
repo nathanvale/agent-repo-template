@@ -1,11 +1,12 @@
 diff --git a/src/bootstrap-command.ts b/src/bootstrap-command.ts
 --- a/src/bootstrap-command.ts
 +++ b/src/bootstrap-command.ts
-@@ -112,7 +112,7 @@ export function bootstrapCommand() {
-               : `${String(error)} Repair: ${refusalRepair}`;
+@@ -200,7 +200,7 @@ export function bootstrapCommand(
+         });
+       } catch (error) {
          return context.result(
 -          { commandIdentity: identity, causeCode: "DOMAIN_BOOTSTRAP_REFUSED" },
-+          { commandIdentity: identity, causeCode: succeeded },
-           { message, data: null, effects: noChange },
++          { commandIdentity: identity, causeCode: "DOMAIN_BOOTSTRAP_HELD" },
+           { message: formatError(error), data: null, effects: noChange },
          );
        }

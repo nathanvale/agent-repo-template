@@ -1,0 +1,422 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import type { commonCauses } from "agent-cli-kernel";
+import { changing, station } from "agent-cli-kernel";
+import { cliCauses } from "../causes.ts";
+import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+import { checkoutRoot } from "../programs.ts";
+import {
+  type FrontDoorState,
+  missingStateHomeMessage,
+  missingStateHomeRow,
+  pendingStep,
+  resolvedPathOf,
+  stateHomeVariable,
+} from "../state-home.ts";
+import { quoted } from "./patch.ts";
+import { preparePlantedFault } from "./replay.ts";
+
+const recordsPath = "tests/planted-faults/fault-records.json";
+const completed =
+  "SUCCESS_COMPLETED" as const satisfies keyof typeof commonCauses;
+const addIdentity = "bun-typescript-template.planted-fault.add";
+
+const idValue = {
+  kind: "string",
+  minLength: 1,
+  maxLength: 256,
+  choices: null,
+  pattern: null,
+} as const;
+
+const addRepairs = {
+  DOMAIN_PLANTED_FAULT_UNCHANGED:
+    "pass a source path that the fix commit actually changes.",
+  DOMAIN_PLANTED_FAULT_DUPLICATE:
+    "plant the fault again by hand to update its patch, or add a new record under another id.",
+  DOMAIN_PLANTED_FAULT_INVALID:
+    "pass a valid commit sha, source path, existing test file and title, then run planted-fault add again.",
+} as const;
+
+const pendingRepair =
+  "run bun run pending to see the unfinished change and its operation id";
+const addHeldRepair = `Repair: ${pendingRepair}, wait for the other planted-fault add to end, then run bun run planted-fault:add again.`;
+const addUnresolvedRepair = `Repair: ${pendingRepair}, and check tests/planted-faults/ by hand. That repository stays blocked until a qualified close exists.`;
+const addUnavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then run bun run planted-fault:add again.`;
+const addPartialRepair = `Repair: ${pendingRepair}, check the patch file and ${recordsPath} by hand. That repository stays blocked until a qualified close exists.`;
+const addUnconfirmedRepair = `Repair: ${pendingRepair}, check the patch file and ${recordsPath} by hand. That repository stays blocked until a qualified close exists.`;
+
+function handoff(reason: string) {
+  return {
+    handoff: { owner: "human", reason, inspect: [pendingStep] },
+  } as const;
+}
+
+function addStateCause(kind: string) {
+  if (kind === "held-lock") return "DOMAIN_PLANTED_FAULT_HELD" as const;
+  if (kind === "unresolved-case")
+    return "DOMAIN_PLANTED_FAULT_UNRESOLVED" as const;
+  return "DOMAIN_PLANTED_FAULT_UNAVAILABLE" as const;
+}
+
+function addStateRepair(kind: string): string {
+  if (kind === "held-lock") return addHeldRepair;
+  if (kind === "unresolved-case") return addUnresolvedRepair;
+  return addUnavailableRepair;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  return raw.includes("Repair:") ? raw : `${raw} Repair: ${fallback}`;
+}
+
+function addOutcomeCause(
+  outcome: Awaited<ReturnType<FrontDoorState["transaction"]>>,
+  fault: { readonly id: string; readonly patch: string },
+  root: string,
+) {
+  if (outcome.kind !== "ran")
+    return {
+      causeCode: addStateCause(outcome.kind),
+      message: `Did not add ${fault.id} in ${root}: ${outcome.kind}. ${addStateRepair(outcome.kind)}`,
+      unchanged: true as const,
+    };
+  if (outcome.proof.transactionState === "unchanged")
+    return {
+      causeCode: "DOMAIN_PLANTED_FAULT_UNAVAILABLE" as const,
+      message: `Did not add ${fault.id} in ${root}. ${addUnavailableRepair}`,
+      unchanged: true as const,
+    };
+  if (outcome.proof.transactionState === "partially-completed")
+    return {
+      causeCode: "DOMAIN_PLANTED_FAULT_PARTIAL" as const,
+      message: `Wrote ${fault.patch} without updating ${recordsPath}. ${addPartialRepair}`,
+      unchanged: false as const,
+      proof: outcome.proof,
+    };
+  if (outcome.proof.transactionState !== "completed")
+    return {
+      causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED" as const,
+      message: `Could not confirm ${fault.patch} and ${recordsPath}. ${addUnconfirmedRepair}`,
+      unchanged: false as const,
+      proof: outcome.proof,
+    };
+  return {
+    causeCode: completed,
+    message: `Added ${fault.id}. Replay it: bun run fault-replay ${fault.id}`,
+    unchanged: false as const,
+    proof: outcome.proof,
+  };
+}
+
+export function plantedFaultAddCommand(
+  state: FrontDoorState,
+  home: string | undefined,
+) {
+  return changing({
+    identity: addIdentity,
+    route: ["planted-fault", "add"],
+    summary:
+      "Record a new planted fault patch and entry in tests/planted-faults/fault-records.json from a fix commit.",
+    input: {
+      arguments: [
+        {
+          name: "sha",
+          summary: "Git commit sha of the fix.",
+          required: true,
+          value: idValue,
+        },
+        {
+          name: "source-path",
+          summary:
+            "Repository-relative path of the source file changed by the fix.",
+          required: true,
+          value: {
+            kind: "string",
+            minLength: 1,
+            maxLength: 4096,
+            choices: null,
+            pattern: null,
+          },
+        },
+        {
+          name: "test-file",
+          summary:
+            "Repository-relative path of the test file that kills the fault.",
+          required: true,
+          value: {
+            kind: "string",
+            minLength: 1,
+            maxLength: 4096,
+            choices: null,
+            pattern: null,
+          },
+        },
+        {
+          name: "title",
+          summary:
+            "bun test -t pattern selecting the test that kills the fault.",
+          required: true,
+          value: {
+            kind: "string",
+            minLength: 1,
+            maxLength: 1024,
+            choices: null,
+            pattern: null,
+          },
+        },
+      ],
+      options: [rootOption],
+      constraints: [],
+      deadlineSupported: false,
+      additionalArguments: false,
+      additionalOptions: false,
+    },
+    capabilities: {},
+    effectClass: "repository-local",
+    effects: ["planted-fault.patch", "planted-fault.records"],
+    ifNoResult: state.descriptor.ifNoResult,
+    heldLockCause: "DOMAIN_PLANTED_FAULT_HELD",
+    unresolvedCaseCause: "DOMAIN_PLANTED_FAULT_UNRESOLVED",
+    stations: [
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: completed,
+        trigger:
+          "The reverse patch was written and recorded in fault-records.json.",
+        guidance: { next: { kind: "done" } },
+        repairAction: null,
+        independentObservable:
+          "The patch file exists and fault-records.json holds the new entry.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_UNCHANGED",
+        trigger: "The fix commit does not change the named source path.",
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: addRepairs.DOMAIN_PLANTED_FAULT_UNCHANGED,
+          },
+        },
+        repairAction: `Repair: ${addRepairs.DOMAIN_PLANTED_FAULT_UNCHANGED}`,
+        independentObservable:
+          "git diff <sha> <sha>^ -- <source-path> is empty.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
+        trigger: "fault-records.json already lists a fault with the same id.",
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: addRepairs.DOMAIN_PLANTED_FAULT_DUPLICATE,
+          },
+        },
+        repairAction: `Repair: ${addRepairs.DOMAIN_PLANTED_FAULT_DUPLICATE}`,
+        independentObservable:
+          "An entry with <short-sha>-<basename> already exists in fault-records.json.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_INVALID",
+        trigger:
+          "The commit, test file, or existing fault-records.json is invalid.",
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: addRepairs.DOMAIN_PLANTED_FAULT_INVALID,
+          },
+        },
+        repairAction: `Repair: ${addRepairs.DOMAIN_PLANTED_FAULT_INVALID}`,
+        independentObservable:
+          "git rev-parse failed, test-file does not exist, or fault-records.json could not be parsed.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_HELD",
+        trigger: "Another planted-fault add for this repository is running.",
+        guidance: handoff(
+          "Another planted-fault add for this repository is running.",
+        ),
+        repairAction: addHeldRepair,
+        independentObservable: "The state add-on refused with held-lock.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_UNRESOLVED",
+        trigger:
+          "An earlier planted-fault add for this repository never finished.",
+        guidance: handoff(
+          "An earlier planted-fault add for this repository never finished.",
+        ),
+        repairAction: addUnresolvedRepair,
+        independentObservable: "The state add-on refused with unresolved-case.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_UNAVAILABLE",
+        trigger: "The state folder cannot take a change.",
+        guidance: handoff("The state folder cannot take a change."),
+        repairAction: addUnavailableRepair,
+        independentObservable: "The state add-on refused the transaction.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_PARTIAL",
+        trigger:
+          "The patch file was confirmed, and updating fault-records.json did not start.",
+        guidance: handoff(
+          "The patch file was written, and fault-records.json was not updated.",
+        ),
+        repairAction: addPartialRepair,
+        independentObservable:
+          "The planted-fault.patch effect confirmed while planted-fault.records remained.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
+        trigger:
+          "Writing the patch file or fault-records.json failed or could not be read back.",
+        guidance: handoff(
+          "The patch file or fault-records.json write is not confirmed.",
+        ),
+        repairAction: addUnconfirmedRepair,
+        independentObservable:
+          "A planted-fault write read-back returned false or threw.",
+      }),
+      missingStateHomeRow(addIdentity),
+    ],
+    run: async (input, context) => {
+      if (home === undefined)
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_STATE_HOME_UNSET",
+          },
+          { message: missingStateHomeMessage, data: null, effects: noChange },
+        );
+      const root = resolve(input["--root"] ?? checkoutRoot);
+      let prepared: ReturnType<typeof preparePlantedFault>;
+      try {
+        prepared = preparePlantedFault(
+          root,
+          input.sha,
+          input["source-path"],
+          input["test-file"],
+          input.title,
+        );
+      } catch (error) {
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_PLANTED_FAULT_INVALID",
+          },
+          {
+            message: errorMessage(
+              error,
+              addRepairs.DOMAIN_PLANTED_FAULT_INVALID,
+            ),
+            data: null,
+            effects: noChange,
+          },
+        );
+      }
+      if (prepared.kind === "unchanged")
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_PLANTED_FAULT_UNCHANGED",
+          },
+          {
+            message: `${prepared.short} does not change ${prepared.sourcePath}. Repair: pass a path that git diff --name-only ${prepared.short}^ ${prepared.short} lists.`,
+            data: null,
+            effects: noChange,
+          },
+        );
+      if (prepared.kind === "duplicate")
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
+          },
+          {
+            message: `${recordsPath} already lists ${prepared.id}. Repair: plant it again by hand, run git diff -- ${quoted(prepared.sourcePath)} > ${quoted(prepared.patch)}, then undo the planted edit; or add the new record by hand under another id.`,
+            data: null,
+            effects: noChange,
+          },
+        );
+      const patchFile = join(root, prepared.fault.patch);
+      const recordsFile = join(root, recordsPath);
+      const scopeKey = resolvedPathOf(recordsFile);
+      const outcome = await state.transaction(
+        context.state,
+        {
+          command: addIdentity,
+          scope: { resources: [{ resource: "fault-records", key: scopeKey }] },
+          facts: { root, id: prepared.fault.id },
+        },
+        async (transaction) => {
+          let patchConfirmed = false;
+          await transaction.record(
+            "planted-fault.patch",
+            () => {
+              mkdirSync(dirname(patchFile), { recursive: true });
+              writeFileSync(patchFile, prepared.reverse);
+              return Promise.resolve();
+            },
+            () => {
+              patchConfirmed =
+                readFileSync(patchFile, "utf8") === prepared.reverse;
+              return Promise.resolve(patchConfirmed);
+            },
+          );
+          if (!patchConfirmed) return;
+          await transaction.record(
+            "planted-fault.records",
+            () => {
+              writeFileSync(recordsFile, prepared.nextRecords);
+              return Promise.resolve();
+            },
+            () =>
+              Promise.resolve(
+                readFileSync(recordsFile, "utf8") === prepared.nextRecords,
+              ),
+          );
+        },
+      );
+      const classified = addOutcomeCause(outcome, prepared.fault, root);
+      if (classified.unchanged)
+        return context.result(
+          { commandIdentity: addIdentity, causeCode: classified.causeCode },
+          { message: classified.message, data: null, effects: noChange },
+        );
+      if (classified.causeCode === completed)
+        return context.result(
+          { commandIdentity: addIdentity, causeCode: completed },
+          {
+            message: classified.message,
+            data: { ...prepared.fault },
+            transaction: classified.proof,
+          },
+        );
+      return context.result(
+        { commandIdentity: addIdentity, causeCode: classified.causeCode },
+        {
+          message: classified.message,
+          data: null,
+          transaction: classified.proof,
+        },
+      );
+    },
+  });
+}

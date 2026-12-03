@@ -5050,5 +5050,26 @@
     "testFile": "tests/template/fault-replay/planted-fault-process.test.ts",
     "title": "FR\\.p a SIGINT to a replay whose test traps SIGTERM escalates to SIGKILL",
     "source": "a hand-planted fault for ticket 262, One front door part 2"
+  },
+  {
+    "id": "front-door-bootstrap-state-home-unset",
+    "patch": "tests/planted-faults/patches/front-door-bootstrap-state-home-unset.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "bootstrap and planted-fault add are changing commands that refuse a relative state home",
+    "source": "fix(front-door): make bootstrap a changing command with state transaction"
+  },
+  {
+    "id": "front-door-planted-fault-add-state-home-unset",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-state-home-unset.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "bootstrap and planted-fault add are changing commands that refuse a relative state home",
+    "source": "fix(front-door): make planted-fault add a changing command with state transaction"
+  },
+  {
+    "id": "front-door-fault-replay-repeatable-id",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-repeatable-id.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "fault-replay run accepts four or more ids via repeatable --id",
+    "source": "fix(front-door): support repeatable --id on fault-replay run"
   }
 ]

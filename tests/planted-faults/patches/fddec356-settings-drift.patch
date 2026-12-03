@@ -1,0 +1,12 @@
+--- a/src/repository-settings/settings-drift.ts
++++ b/src/repository-settings/settings-drift.ts
+@@ -277,7 +277,6 @@ function pushDiff(
+   current: unknown,
+   wanted: unknown,
+ ): void {
+-  if (stableJson(current) !== stableJson(wanted))
+-    differences.push({ area, field, current, wanted });
++  void differences;
+ }
+ 
+ function compareExistingRuleset(

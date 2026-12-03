@@ -4910,5 +4910,40 @@
     "testFile": "tests/template/doctor/doctor-agent.test.ts",
     "title": "TURBO_CONFIG_DIR_PATH turns the telemetry finding off even when the home settings file says on",
     "source": "0355753c fix(doctor): honour TURBO_CONFIG_DIR_PATH when reading Turborepo telemetry settings"
+  },
+  {
+    "id": "fddec356-settings-drift",
+    "patch": "tests/planted-faults/patches/fddec356-settings-drift.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan lists every difference on a drifted throwaway repository, apply fixes them, and a second plan and apply report none",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-read-back",
+    "patch": "tests/planted-faults/patches/fddec356-settings-read-back.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "apply fails on read-back mismatch when GitHub ignores a write",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-apply-refusal",
+    "patch": "tests/planted-faults/patches/fddec356-settings-apply-refusal.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "apply without admin rights refuses with a Repair and changes nothing",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-plan-limit",
+    "patch": "tests/planted-faults/patches/fddec356-settings-plan-limit.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan refuses clearly on a Free private repository naming the plan limit",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+  },
+  {
+    "id": "fddec356-settings-ruleset-duplicates",
+    "patch": "tests/planted-faults/patches/fddec356-settings-ruleset-duplicates.patch",
+    "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+    "title": "plan refuses duplicate rulesets by name and prints their ids",
+    "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
   }
 ]

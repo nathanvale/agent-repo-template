@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-apply.ts
++++ b/src/repository-settings/settings-apply.ts
+@@ -571,7 +571,7 @@ export async function applyRepositorySettings(
+ 
+   const readBack = await planRepositorySettings(root, seam, slug);
+   if (!readBack.ok) return readBack;
+-  if (readBack.plan.differences.length > 0) {
++  if (readBack.plan.differences.length < 0) {
+     const remainingText = readBack.plan.differences
+       .map(formatDriftLine)
+       .join("; ");

@@ -1,0 +1,62 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "flaky-tests",
+  "steps": [
+    {
+      "name": "tests-flaky-refuses-without-scope",
+      "argv": ["tests", "flaky", "--root", "{scratch}/no-repository", "--json"],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.tests.flaky",
+          "causeCode": "DOMAIN_FLAKY_TESTS_SCOPE_MISSING",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "tests-flaky-record-refuses-without-scope",
+      "argv": [
+        "tests",
+        "flaky",
+        "record",
+        "--root",
+        "{scratch}/no-repository",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.tests.flaky.record",
+          "causeCode": "DOMAIN_FLAKY_TESTS_SCOPE_MISSING",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "the-refused-record-left-nothing-unfinished",
+      "argv": ["pending", "--json"],
+      "expect": {
+        "exitCode": 0,
+        "stderr": "",
+        "result": { "data": { "unfinished": [] } }
+      }
+    },
+    {
+      "name": "unknown-option",
+      "argv": ["tests", "flaky", "--no-such-option", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

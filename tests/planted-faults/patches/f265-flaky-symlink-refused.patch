@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -182,7 +182,7 @@
+   root: string,
+   path: string,
+ ): string | null {
+-  if (existsSync(path) && !lstatSync(path).isFile())
++  if (false && existsSync(path) && !lstatSync(path).isFile())
+     return "is a symlink or not a regular file";
+   const inside = relative(resolvedPathOf(root), resolvedPathOf(path));
+   return inside.startsWith("..") || isAbsolute(inside)

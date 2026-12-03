@@ -5323,5 +5323,47 @@
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
     "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
     "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbOL and PRRT_kwDOUWQWSM6_BbOe: forbid relaxing weakened-tests or added-suppression even during a Template upgrade"
+  },
+  {
+    "id": "f265-flaky-reason-missing",
+    "patch": "tests/planted-faults/patches/f265-flaky-reason-missing.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "lists a flaky test, refuses record without --reason, records with --reason, and passes once recorded",
+    "source": "ticket 265 AC-07: tests flaky record refuses a new flaky test without --reason"
+  },
+  {
+    "id": "f265-flaky-state-home-unset",
+    "patch": "tests/planted-faults/patches/f265-flaky-state-home-unset.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses while another record holds the flaky-tests file or state home is unusable",
+    "source": "ticket 265 AC-07: tests flaky record refuses when TEMPLATE_STATE_HOME is unset or relative"
+  },
+  {
+    "id": "f265-flaky-scope-missing",
+    "patch": "tests/planted-faults/patches/f265-flaky-scope-missing.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "passes a stable repository with --all and --package, and refuses missing or unknown scope",
+    "source": "ticket 265 AC-07: both commands refuse without --package or --all"
+  },
+  {
+    "id": "f265-flaky-truncated-junit",
+    "patch": "tests/planted-faults/patches/f265-flaky-truncated-junit.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "treats a truncated JUnit report as a run failure, never as no flaky tests",
+    "source": "ticket 265 AC-07: an empty or truncated JUnit report is an error, never no flaky tests"
+  },
+  {
+    "id": "f265-flaky-symlink-refused",
+    "patch": "tests/planted-faults/patches/f265-flaky-symlink-refused.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a symlink flaky-tests file and never writes through it",
+    "source": "ticket 265 AC-07: refuse writing through a symlink at recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-recorded-growth",
+    "patch": "tests/planted-faults/patches/f265-flaky-recorded-growth.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "every recorded list in this repository and in a generated repository has a shrink-only guard",
+    "source": "ticket 265 AC-07: Hosted check refuses a pull request that adds an entry to recorded-hits/flaky-tests.json"
   }
 ]

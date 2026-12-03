@@ -1,0 +1,24 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -157,12 +157,6 @@
+ 
+ export function junitTestRuns(xml: string): TestCaseRun[] {
+   const trimmed = xml.trim();
+-  if (trimmed === "") throw new Error("JUnit report is empty.");
+-  if (
+-    !trimmed.endsWith(">") ||
+-    trimmed.lastIndexOf("<") > trimmed.lastIndexOf(">")
+-  )
+-    throw new Error("JUnit report is truncated mid-tag.");
+   const reader: ReportReader = {
+     sawRoot: false,
+     rootsOpen: 0,
+@@ -174,7 +168,6 @@
+     tagPattern,
+   ))
+     applyTag(reader, closing, name, raw, selfClosing);
+-  assertReportComplete(reader);
+   return reader.runs;
+ }
+ 

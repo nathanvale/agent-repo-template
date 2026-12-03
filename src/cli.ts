@@ -38,6 +38,7 @@ async function loadKernel() {
     front,
     pending,
     stopHook,
+    flakyRecord,
     stateHome,
   ] = await Promise.all([
     import("agent-cli-kernel"),
@@ -49,6 +50,7 @@ async function loadKernel() {
     import("./front-door-commands.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
+    import("./flaky-tests/record.ts"),
     import("./state-home.ts"),
   ]);
   return {
@@ -61,6 +63,7 @@ async function loadKernel() {
     front,
     pending,
     stopHook,
+    flakyRecord,
     stateHome,
   };
 }
@@ -84,6 +87,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     pinCommands: { pinMoveCommand, pinPlanCommand, pinVerifyCommand },
     pending: { pendingCommand },
     stopHook: { stopHookCommand },
+    flakyRecord: { flakyTestsRecordCommand },
     stateHome: { frontDoorStateRoot, pendingIdentity },
   } = loaded;
 
@@ -183,6 +187,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       pinMoveCommand(root, state, home),
       pendingCommand(state, home),
       stopHookCommand(state, home, frontDoorPaths.parse),
+      flakyTestsRecordCommand(state, home, frontDoorPaths.parse),
       ...frontDoorCommands,
     ] as const,
     causes: cliCauses,

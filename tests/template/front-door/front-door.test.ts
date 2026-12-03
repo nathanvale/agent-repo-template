@@ -25,6 +25,7 @@ test("the front door holds the commits, changesets and tasks commands", () => {
   expect(frontDoorCommands.map(({ route }) => route.join(" "))).toEqual([
     "changesets gate",
     "commits check",
+    "tests flaky",
     "setup",
     "tasks run",
   ]);
@@ -135,6 +136,7 @@ test(
       expect(scenarios).toEqual([
         "changesets-gate.json",
         "commits-check.json",
+        "flaky-tests.json",
         "pending.json",
         "setup.json",
         "stop-hook.json",
@@ -155,10 +157,17 @@ test(
   verifyTimeout,
 );
 
-const stateCommands = [["pending"], ["stop-hook"]] as const;
+const stateCommands = [
+  ["pending"],
+  ["stop-hook"],
+  ["tests", "flaky", "record"],
+] as const;
 
-test.each(stateCommands)("%s prints help that names its route", (route) => {
-  const help = run([route, "--help"]);
-  expect(help.exitCode).toBe(0);
-  expect(help.stdout).toContain(route);
-});
+test.each(stateCommands.map((route) => [route] as const))(
+  "%s prints help that names its route",
+  (route) => {
+    const help = run([...route, "--help"]);
+    expect(help.exitCode).toBe(0);
+    expect(help.stdout).toContain(route.join(" "));
+  },
+);

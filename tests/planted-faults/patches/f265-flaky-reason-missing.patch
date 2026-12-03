@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/record.ts b/src/flaky-tests/record.ts
+--- a/src/flaky-tests/record.ts
++++ b/src/flaky-tests/record.ts
+@@ -245,7 +245,7 @@
+       const fresh = detection.change.fresh.map(testWords);
+       const report = flakyTestsReport(detection);
+       const reason = input["--reason"];
+-      if (fresh.length > 0 && reason === undefined)
++      if (false && fresh.length > 0 && reason === undefined)
+         return context.result(
+           {
+             commandIdentity: identity,

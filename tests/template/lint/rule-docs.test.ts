@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { ESLint } from "eslint";
 import agentLintFormat from "../../../config/agent-lint-format.mjs";
 import { ruleDocsUrl } from "../../../config/rule-docs.mjs";
+import { parseAgentEslintProblems } from "../../../src/template-upgrade-lint-output.ts";
 
 setDefaultTimeout(60_000);
 
@@ -173,6 +174,19 @@ test("agentLintFormat prints one line per finding with its docs url and nothing 
       "src/example.ts:7 parse-error Parsing error: Unexpected token",
     ].join("\n"),
   );
+  expect(
+    parseAgentEslintProblems(
+      `src/example.ts:4 repository/no-comments Remove the comment. (${url})`,
+      (file) => file,
+    ),
+  ).toEqual([
+    {
+      gate: "lint",
+      code: "repository/no-comments",
+      path: "src/example.ts",
+      message: `line 4: Remove the comment. (${url})`,
+    },
+  ]);
   expect(
     agentLintFormat([{ filePath: join(root, "src/ok.ts"), messages: [] }], {
       cwd: root,

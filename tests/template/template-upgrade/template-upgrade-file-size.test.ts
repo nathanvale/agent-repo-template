@@ -52,7 +52,7 @@ test(
       "big-file-repo",
     );
     commitIn(repository, "add oversized doc before upgrade", {
-      "docs/big.md": `# Big\n\n${token.repeat(6_001).trimEnd()}\n`,
+      "docs/big.md": `# Big\n\n${token.repeat(5_997).trimEnd()}\n`,
     });
     const repositoryHead = git(repository, "rev-parse", "HEAD");
 

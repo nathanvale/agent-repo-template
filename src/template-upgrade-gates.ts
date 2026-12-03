@@ -5,6 +5,7 @@ import {
   type TemplateUpgradeGateProblemEntry,
 } from "./template-upgrade-fallow-gate.ts";
 import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
+import { parseAgentEslintProblems } from "./template-upgrade-lint-output.ts";
 import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
 
 export type TemplateUpgradeGateName =
@@ -158,17 +159,18 @@ function parseEslintProblems(
   worktree: string,
 ): readonly TemplateUpgradeGateProblem[] | undefined {
   const summaryMatch = ESLINT_SUMMARY_PATTERN.exec(checkOutput);
-  if (summaryMatch === null) return undefined;
+  if (summaryMatch === null)
+    return parseAgentEslintProblems(checkOutput, (file) =>
+      normalizeWorktreePath(worktree, file),
+    );
   const expectedErrors = Number.parseInt(summaryMatch[1] ?? "0", 10);
   const problems: TemplateUpgradeGateProblem[] = [];
   let currentPath: string | undefined;
   for (const rawLine of checkOutput.split(/\r?\n/)) {
     const problem = parseEslintProblemLine(rawLine, currentPath);
-    if (problem !== undefined) {
-      problems.push(problem);
-    } else if (isEslintPathHeader(rawLine)) {
+    if (problem !== undefined) problems.push(problem);
+    else if (isEslintPathHeader(rawLine))
       currentPath = normalizeWorktreePath(worktree, rawLine.trim());
-    }
   }
   return problems.length > 0 && problems.length === expectedErrors
     ? Object.freeze(problems)

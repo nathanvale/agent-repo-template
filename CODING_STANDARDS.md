@@ -34,6 +34,7 @@ with `T`, so they never clash with a repository's own rules.
 | T4 | Every failure names its cause and its Repair                                                                               | hard      | a front-door refusal stated its cause and no Repair                                    | the installed kernel's refusal contract | [T4](#t4) |
 | T5 | Prove a change against the real artifact (the real command, the planted fault, a generated repository), never a proxy      | judgement | a change passed against a mock and failed in the real command                          | none                                    | [T5](#t5) |
 | T6 | Output written for agents prints failures only, one line per finding, with a docs link                                     | judgement | a success table in agent output buried the one failing line                            | none                                    | [T6](#t6) |
+| T7 | Pull requests land by squash merge only; the pull request title is the commit subject and follows the commit rules         | hard      | a pull request landed with a merge commit or a non-conventional title                  | the repository settings and Hosted check | [T7](#t7) |
 
 Mark: **hard** means a gate enforces the mechanical part and a breach blocks
 the change; **judgement** means the reviewer weighs the change against the
@@ -97,6 +98,16 @@ line per finding and a link to the page that explains the rule. Long logs go to
 a file the line names. Success is silence and an exit code. Example: the Names
 check writes one line per problem to standard error and exits 1. See
 [scripts/check-names.ts](scripts/check-names.ts).
+
+### T7
+
+Squash is the only merge method. Merge with
+`gh pr merge <n> --squash --match-head-commit <sha>`. GitHub builds the squash
+commit from the pull request title and body (`PR_TITLE` and `PR_BODY`), so the
+pull request title is the commit subject and follows the commit rules: a
+conventional commit type prefix (`feat:`, `fix:`, `chore:`, `docs:`, and so on)
+and no em or en dashes outside backticks in the title or body. Merging `main`
+into a branch stays allowed; never rebase or force-push.
 
 ## Overrides of the smell baseline
 

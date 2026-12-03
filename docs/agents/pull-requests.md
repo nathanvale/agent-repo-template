@@ -71,7 +71,7 @@
   a clean tree for each finding about code, tests, check commands, or
   gates. Commit what Sow writes. Route instruction wording to the
   document's owner. Push the fixes as one batch.
-- Only the coordinator merges, with a merge commit, when all of these hold:
+- Only the coordinator merges, using squash merge only (`gh pr merge <n> --squash --match-head-commit <sha>`), when all of these hold:
   every required hosted check is green at the current head; no review
   thread is open; an agent that did not write the pull request, on a different model
   (a Monash Sol 6.1 worker), has checked it against its acceptance and passed
@@ -80,6 +80,7 @@
   layout, structure or length, no version, tag, release or publication, and
   needs no admin bypass. Any other pull request waits for the operator.
   GitHub protects `main` from direct pushes.
+- The pull request title is the squash commit subject (and its body is the squash commit body), so the title must follow the commit rules: start with a conventional commit type (such as `feat:`, `fix:`, `chore:` or `docs:`) and carry no em or en dashes outside backticks in the title or body. Merging `main` into a branch stays allowed.
 
 ## Greptile
 

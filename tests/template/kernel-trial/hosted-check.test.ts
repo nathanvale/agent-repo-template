@@ -63,11 +63,17 @@ type Workflow = {
 };
 
 const workflows = join(ROOT, ".github/workflows");
+const generatedWorkflows = [
+  "generated-repository/hosted-check/ci.yml",
+  "generated-repository/copilot-setup/copilot-setup-steps.yml",
+] as const;
+
+function workflowAt(path: string): Workflow {
+  return Bun.YAML.parse(readFileSync(path, "utf8")) as Workflow;
+}
 
 function workflowOf(workflow: string): Workflow {
-  return Bun.YAML.parse(
-    readFileSync(join(workflows, workflow), "utf8"),
-  ) as Workflow;
+  return workflowAt(join(workflows, workflow));
 }
 
 function jobOf(workflow: string, job: string): Job {
@@ -127,18 +133,24 @@ describe("the hosted check", () => {
   });
 
   test("every job in every hosted workflow sets a positive timeout-minutes bound", () => {
-    const missing = readdirSync(workflows)
-      .toSorted()
-      .flatMap((workflow) =>
-        Object.entries(workflowOf(workflow).jobs).flatMap(([name, job]) => {
+    const files = [
+      ...readdirSync(workflows)
+        .toSorted()
+        .map((workflow) => `.github/workflows/${workflow}`),
+      ...generatedWorkflows,
+    ];
+    const missing = files.flatMap((file) =>
+      Object.entries(workflowAt(join(ROOT, file)).jobs).flatMap(
+        ([name, job]) => {
           const bound = job["timeout-minutes"];
           return typeof bound === "number" &&
             Number.isInteger(bound) &&
             bound > 0
             ? []
-            : [`${workflow} ${name}`];
-        }),
-      );
+            : [`${file} ${name}`];
+        },
+      ),
+    );
     expect(missing).toEqual([]);
   });
 

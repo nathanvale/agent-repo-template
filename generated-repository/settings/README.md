@@ -25,13 +25,3 @@ change the kernel in the kernel repository.
 
 A command gets an add-on's capability only when `installedAddons` in
 `src/cli.ts` lists it. The add-ons ship under `agent-cli-kernel/addons/`.
-
-## Hosted checks
-
-`.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and manual
-dispatch. Scheduled nightly runs stay off by default so private repositories do
-not spend Actions minutes on unattended runs.
-
-To opt in to nightly runs, set the repository Actions variable `ENABLE_NIGHTLY`
-to `true` (one step: `gh variable set ENABLE_NIGHTLY --body true`, or under
-Settings, Secrets and variables, Actions, Variables).

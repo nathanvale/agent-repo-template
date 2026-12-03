@@ -150,9 +150,9 @@ test(
     expect(
       await generatedHostedCheckProblems(ROOT, destination, "generated"),
     ).toEqual([]);
-    expect(readFileSync(join(destination, "README.md"), "utf8")).toContain(
-      "ENABLE_NIGHTLY",
-    );
+    expect(
+      readFileSync(join(destination, ".github/workflows/ci.yml"), "utf8"),
+    ).toContain("gh variable set ENABLE_NIGHTLY --body true");
   },
   processWatchdog(1),
 );

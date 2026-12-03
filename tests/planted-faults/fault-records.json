@@ -5323,5 +5323,69 @@
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
     "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
     "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbOL and PRRT_kwDOUWQWSM6_BbOe: forbid relaxing weakened-tests or added-suppression even during a Template upgrade"
+  },
+  {
+    "id": "commits-check-dash-subject",
+    "patch": "tests/planted-faults/patches/commits-check-dash-subject.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-dash-body",
+    "patch": "tests/planted-faults/patches/commits-check-dash-body.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit body is refused with the dash repair",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-dash-backticks",
+    "patch": "tests/planted-faults/patches/commits-check-dash-backticks.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash inside backticks in subject or body passes",
+    "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+  },
+  {
+    "id": "commits-check-git-show-timeout",
+    "patch": "tests/planted-faults/patches/commits-check-git-show-timeout.patch",
+    "testFile": "tests/template/check-commits/check-commits-in-process.test.ts",
+    "title": "a stalled git show stops at its bound, names the limit, and leaves no worktree behind",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)",
+    "removesBound": true
+  },
+  {
+    "id": "commits-check-git-show-fail-closed",
+    "patch": "tests/planted-faults/patches/commits-check-git-show-fail-closed.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a commit message git show cannot read or that is killed by SIGKILL is refused as a git failure before any worktree runs",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-git-show-utf8",
+    "patch": "tests/planted-faults/patches/commits-check-git-show-utf8.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "a commit message with an em dash is still refused when i18n\\.logOutputEncoding is CP1252",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-dash-fenced-block",
+    "patch": "tests/planted-faults/patches/commits-check-dash-fenced-block.patch",
+    "testFile": "tests/template/check-commits/check-commits-in-process.test.ts",
+    "title": "a fenced code block containing backticks or closed by a longer fence with trailing whitespace passes",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-message-red-station",
+    "patch": "tests/planted-faults/patches/commits-check-message-red-station.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+  },
+  {
+    "id": "commits-check-single-repair",
+    "patch": "tests/planted-faults/patches/commits-check-single-repair.patch",
+    "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+    "title": "an em dash or en dash in a commit subject is refused with the dash repair",
+    "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
   }
 ]

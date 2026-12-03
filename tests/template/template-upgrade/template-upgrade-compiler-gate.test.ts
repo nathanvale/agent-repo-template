@@ -60,6 +60,15 @@ const TWO_LINE_TS2339_TEXT_OUTPUT = [
   "  Property 'alpha' does not exist on type '{ readonly beta: string; }'.",
 ].join("\n");
 
+const PREDATED_TS2339 = [
+  {
+    gate: "typecheck" as const,
+    code: "TS2339",
+    path: "src/probe.ts",
+    message: "line 3: Property 'alpha' does not exist on type 'Item'.",
+  },
+];
+
 test(
   "structured path reads real two-line TS2339 diagnostics with file, line, code, message chain, and related information in Repair",
   async () => {
@@ -75,22 +84,25 @@ test(
       raw.replace(`${worktree}/`, ""),
     );
     expect(diagnostics).toBeDefined();
-    const ts2339 = diagnostics?.find((item) => item.code === "TS2339");
+    if (diagnostics === undefined) throw new Error("expected diagnostics");
+    const ts2339 = diagnostics.find((item) => item.code === "TS2339");
     expect(ts2339).toBeDefined();
-    expect(ts2339?.file).toBe("src/probe.ts");
-    expect(ts2339?.line).toBe(3);
-    expect(ts2339?.column).toBe(15);
+    expect(ts2339).toMatchObject({
+      file: "src/probe.ts",
+      line: 3,
+      column: 15,
+      chain: [
+        {
+          depth: 1,
+          text: "Property 'alpha' does not exist on type '{ readonly beta: string; }'.",
+        },
+      ],
+    });
     expect(ts2339?.text).toContain(
       "Property 'alpha' does not exist on type 'Item'.",
     );
-    expect(ts2339?.chain).toEqual([
-      {
-        depth: 1,
-        text: "Property 'alpha' does not exist on type '{ readonly beta: string; }'.",
-      },
-    ]);
 
-    const ts2322 = diagnostics?.find((item) => item.code === "TS2322");
+    const ts2322 = diagnostics.find((item) => item.code === "TS2322");
     expect(ts2322?.related.length).toBeGreaterThan(0);
 
     const result = await classifyTemplateUpgradeGateFailureAsync({
@@ -121,19 +133,20 @@ test(
     });
 
     expect(result).toBeDefined();
-    expect(result?.gate).toBe("typecheck");
-    expect(result?.diagnosticPath).toBe("structured");
-    expect(result?.repair).toContain("src/probe.ts(3,15): error TS2339:");
-    expect(result?.repair).toContain(
+    if (result === undefined) throw new Error("expected result");
+    expect(result.gate).toBe("typecheck");
+    expect(result.diagnosticPath).toBe("structured");
+    expect(result.repair).toContain("src/probe.ts(3,15): error TS2339:");
+    expect(result.repair).toContain(
       "Property 'alpha' does not exist on type 'Item'.",
     );
-    expect(result?.repair).toContain(
+    expect(result.repair).toContain(
       "\n  Property 'alpha' does not exist on type '{ readonly beta: string; }'.",
     );
-    expect(result?.repair).toContain(
+    expect(result.repair).toContain(
       "The expected type comes from property 'inner'",
     );
-    const problem2339 = result?.problems.find(
+    const problem2339 = result.problems.find(
       (problem) => problem.code === "TS2339",
     );
     expect(problem2339?.message).toContain(
@@ -150,14 +163,6 @@ test(
       "compiler-missing-api-",
       TWO_LINE_TS2339_SOURCE,
     );
-    const predatedProblems = [
-      {
-        gate: "typecheck" as const,
-        code: "TS2339",
-        path: "src/probe.ts",
-        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
-      },
-    ];
     const baseline = classifyTemplateUpgradeGateFailure({
       rows: TSCONFIG_ROWS,
       dependencyChanges: [],
@@ -166,7 +171,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
     });
     const fallback = await classifyTemplateUpgradeGateFailureAsync({
       rows: TSCONFIG_ROWS,
@@ -176,7 +181,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
       compilerReader: {
         loadModule: () => Promise.resolve(undefined),
       },
@@ -203,14 +208,6 @@ test(
       "compiler-throwing-api-",
       TWO_LINE_TS2339_SOURCE,
     );
-    const predatedProblems = [
-      {
-        gate: "typecheck" as const,
-        code: "TS2339",
-        path: "src/probe.ts",
-        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
-      },
-    ];
     const missing = await classifyTemplateUpgradeGateFailureAsync({
       rows: TSCONFIG_ROWS,
       dependencyChanges: [],
@@ -219,7 +216,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
       compilerReader: {
         loadModule: () => Promise.resolve(undefined),
       },
@@ -265,7 +262,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
       compilerReader: {
         loadModule: () => Promise.resolve(throwingModule),
       },
@@ -286,14 +283,6 @@ test(
       "compiler-stalled-api-",
       TWO_LINE_TS2339_SOURCE,
     );
-    const predatedProblems = [
-      {
-        gate: "typecheck" as const,
-        code: "TS2339",
-        path: "src/probe.ts",
-        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
-      },
-    ];
     let clientClosed = false;
     const stalledModule: CompilerAsyncModule = {
       API: class {
@@ -316,7 +305,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
       compilerReader: {
         loadModule: () => Promise.resolve(stalledModule),
         timeoutMilliseconds: 50,
@@ -339,14 +328,6 @@ test(
       "compiler-structured-pretty-",
       TWO_LINE_TS2339_SOURCE,
     );
-    const predatedProblems = [
-      {
-        gate: "typecheck" as const,
-        code: "TS2339",
-        path: "src/probe.ts",
-        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
-      },
-    ];
     const prettyOutput = [
       "\u001b[96msrc/probe.ts\u001b[0m:\u001b[93m3\u001b[0m:\u001b[93m15\u001b[0m - \u001b[91merror\u001b[0m\u001b[90m TS2339: \u001b[0mProperty 'alpha' does not exist on type 'Item'.",
       'error: script "typecheck" exited with code 2',
@@ -360,7 +341,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
     });
 
     expect(result).toBeDefined();
@@ -385,7 +366,7 @@ test(
       exitCode: 2,
       timedOut: false,
       signalCode: null,
-      predatedProblems,
+      predatedProblems: PREDATED_TS2339,
     });
 
     expect(scriptOnlyResult).toBeDefined();

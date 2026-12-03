@@ -7,6 +7,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import {
+  ciReporterArgs,
+  ciTestResultsFolder,
+} from "../../../scripts/test-run.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { initRepository } from "../../support/git-fixture.ts";
@@ -270,6 +274,37 @@ test("a failing test's replay of generated values matches what the console print
   expect(direct).toContain("key0: ");
   expect(direct).not.toContain("changed-after-log");
   expect(loggedBlock(output, "replayed")).toBe(direct);
+});
+
+test("ciReporterArgs returns JUnit flags under CI, none outside CI, and none when --reporter-outfile is already set", () => {
+  const ciDir = folder("test-output-ci-args-");
+  const expectedFolder = join(ciDir, ciTestResultsFolder);
+  expect(ciReporterArgs({ CI: "true" }, ciDir)).toEqual([
+    "--reporter=junit",
+    `--reporter-outfile=${join(expectedFolder, "junit.xml")}`,
+  ]);
+  expect(existsSync(expectedFolder)).toBe(true);
+
+  const localDir = folder("test-output-local-args-");
+  expect(ciReporterArgs({}, localDir)).toEqual([]);
+  expect(existsSync(join(localDir, ciTestResultsFolder))).toBe(false);
+
+  const splitFlagDir = folder("test-output-split-flag-");
+  expect(
+    ciReporterArgs({ CI: "true" }, splitFlagDir, [
+      "--reporter-outfile",
+      "custom.xml",
+    ]),
+  ).toEqual([]);
+  expect(existsSync(join(splitFlagDir, ciTestResultsFolder))).toBe(false);
+
+  const joinedFlagDir = folder("test-output-joined-flag-");
+  expect(
+    ciReporterArgs({ CI: "true" }, joinedFlagDir, [
+      "--reporter-outfile=custom.xml",
+    ]),
+  ).toEqual([]);
+  expect(existsSync(join(joinedFlagDir, ciTestResultsFolder))).toBe(false);
 });
 
 test("test-run writes a JUnit report under CI, skips it outside CI, and keeps a caller's --reporter-outfile", () => {

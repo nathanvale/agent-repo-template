@@ -222,6 +222,32 @@ export async function trialStep(
   }
 }
 
+function kernelTrialInstallArgs(): string[] {
+  const generatedLockfile = join(
+    import.meta.dir,
+    "../generated-repository/bun.lock",
+  );
+  const lockfilePath = existsSync(generatedLockfile)
+    ? generatedLockfile
+    : join(import.meta.dir, "../bun.lock");
+  if (!existsSync(lockfilePath)) return ["install"];
+  try {
+    const parsed: unknown = Bun.JSONC.parse(readFileSync(lockfilePath, "utf8"));
+    const packages: unknown =
+      typeof parsed === "object" && parsed !== null
+        ? Reflect.get(parsed, "packages")
+        : undefined;
+    if (typeof packages !== "object" || packages === null) return ["install"];
+    const names = Object.keys(packages).filter(
+      (name) => name !== "" && name !== "agent-cli-kernel",
+    );
+    if (names.length === 0) return ["install"];
+    return ["install", `--minimum-release-age-excludes=${names.join(",")}`];
+  } catch {
+    return ["install"];
+  }
+}
+
 export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
   const { folder, declarationPath, kernelFrom, active = {} } = trial;
   const { repository, commit } = trial.kernel;
@@ -239,7 +265,13 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
     return destination;
   };
   const first = await render("first", "none");
-  await trialStep(first, "install", ["install"], installMilliseconds, active);
+  await trialStep(
+    first,
+    "install",
+    kernelTrialInstallArgs(),
+    installMilliseconds,
+    active,
+  );
   const made = join(first, "bun.lock");
   if (!existsSync(made))
     throw new TrialRefusal(

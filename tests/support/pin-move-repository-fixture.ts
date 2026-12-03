@@ -80,11 +80,14 @@ async function installStartingKernel(
   repository: string,
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<void> {
-  const installed = await spawnBounded([process.execPath, "install"], {
-    cwd: repository,
-    env,
-    boundMilliseconds: 120_000,
-  });
+  const installed = await spawnBounded(
+    [process.execPath, "install", "--minimum-release-age=0"],
+    {
+      cwd: repository,
+      env,
+      boundMilliseconds: 120_000,
+    },
+  );
   expect({ exit: installed.exit, stderr: installed.stderr }).toMatchObject({
     exit: 0,
   });

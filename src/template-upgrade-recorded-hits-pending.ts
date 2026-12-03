@@ -17,6 +17,33 @@ import {
 const PENDING_STATE_FILE = "state.json";
 const PENDING_FILES_DIR = "files";
 
+const LEGACY_PENDING_KEYS: Readonly<Record<string, string>> = {
+  "recorded-hits/fallow-dead-code.json": "fallow-dead-code-recorded-hits.json",
+  "recorded-hits/fallow-duplicates.json":
+    "fallow-duplicates-recorded-hits.json",
+  "recorded-hits/fallow-health.json": "fallow-health-recorded-hits.json",
+  "recorded-hits/file-size.json": "scripts/file-size-recorded-hits.json",
+};
+
+function readSnapshotEntry(
+  pendingDir: string,
+  filesMap: Readonly<Record<string, unknown>>,
+  file: string,
+): Uint8Array | undefined {
+  if (Object.hasOwn(filesMap, file)) {
+    return filesMap[file] === true
+      ? readFileSync(join(pendingDir, PENDING_FILES_DIR, basename(file)))
+      : undefined;
+  }
+  const legacyKey = LEGACY_PENDING_KEYS[file];
+  if (legacyKey !== undefined && filesMap[legacyKey] === true) {
+    return readFileSync(
+      join(pendingDir, PENDING_FILES_DIR, basename(legacyKey)),
+    );
+  }
+  return undefined;
+}
+
 export type PendingAction = "record-new" | "refresh-changed";
 
 export interface PendingSnapshotState {
@@ -74,13 +101,7 @@ export function readPendingSnapshots(
   }
   const snapshots = new Map<string, Uint8Array | undefined>();
   for (const file of RECORDED_HITS_FILES) {
-    const present = Object.hasOwn(filesMap, file) && filesMap[file] === true;
-    snapshots.set(
-      file,
-      present
-        ? readFileSync(join(pendingDir, PENDING_FILES_DIR, basename(file)))
-        : undefined,
-    );
+    snapshots.set(file, readSnapshotEntry(pendingDir, filesMap, file));
   }
   return { action, snapshots };
 }

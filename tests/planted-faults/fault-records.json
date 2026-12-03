@@ -5267,5 +5267,33 @@
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
     "title": "a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests$",
     "source": "ticket 259: outside a Template upgrade adding an ignorePatterns entry is still refused by weakened-tests"
+  },
+  {
+    "id": "f259-hosted-upgrade-requires-revision",
+    "patch": "tests/planted-faults/patches/f259-hosted-upgrade-requires-revision.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_DvB: hosted path only grants upgrade exception when .template.json templateRevision changes"
+  },
+  {
+    "id": "f259-gate-git-location-scrub",
+    "patch": "tests/planted-faults/patches/f259-gate-git-location-scrub.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "scrubs caller GIT_DIR so another repository cannot redirect the gate",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_Kqq: check-fallow-gate.ts scrubs repository location env vars on every git call"
+  },
+  {
+    "id": "f259-install-args-exact-pins",
+    "patch": "tests/planted-faults/patches/f259-install-args-exact-pins.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+    "title": "addedFallowIgnorePatterns and templateUpgradeCommitMessage name each added entry in plain words",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KrT: bunInstallArgs only exempts exact-pinned devDependencies from minimumReleaseAge"
+  },
+  {
+    "id": "f259-hook-config-only-audit",
+    "patch": "tests/planted-faults/patches/f259-hook-config-only-audit.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "pre-commit hooks run the staged Fallow gate for config-only commits",
+    "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KqF and PRRT_kwDOUWQWSM6-_KrA: pre-commit hook runs staged Fallow gate for config-only commits"
   }
 ]

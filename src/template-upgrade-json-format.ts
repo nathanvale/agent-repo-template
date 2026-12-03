@@ -121,13 +121,32 @@ function lockfilePackages(
   }
 }
 
-function lockfileDependencyNames(packages: object, name: string): string[] {
+const EXACT_VERSION_SPEC = /^(?:npm:(.+)@)?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u;
+
+function exactPackageName(name: string, spec: string): string | undefined {
+  if (name === "" || name === "agent-cli-kernel") return undefined;
+  const matched = EXACT_VERSION_SPEC.exec(spec);
+  if (matched === null) return undefined;
+  return matched[1] ?? name;
+}
+
+function lockfileExactDependencyNames(
+  packages: object,
+  name: string,
+): string[] {
   const entry: unknown = Reflect.get(packages, name);
   const meta: unknown = Array.isArray(entry) ? entry[2] : undefined;
-  return ["dependencies", "optionalDependencies"].flatMap((field) => {
+  const result: string[] = [];
+  for (const field of ["dependencies", "optionalDependencies"]) {
     const deps = objectField(meta, field);
-    return deps === undefined ? [] : Object.keys(deps);
-  });
+    if (deps === undefined) continue;
+    for (const [depName, spec] of Object.entries(deps)) {
+      if (typeof spec !== "string") continue;
+      const exact = exactPackageName(depName, spec);
+      if (exact !== undefined) result.push(exact);
+    }
+  }
+  return result;
 }
 
 function addLockfileDependencyClosure(
@@ -138,7 +157,7 @@ function addLockfileDependencyClosure(
   if (packages === undefined) return;
   const queue = [...excludes];
   for (const name of queue) {
-    for (const depName of lockfileDependencyNames(packages, name)) {
+    for (const depName of lockfileExactDependencyNames(packages, name)) {
       if (!excludes.has(depName)) {
         excludes.add(depName);
         queue.push(depName);
@@ -173,9 +192,12 @@ export function bunInstallArgs(
   dependencyChanges: readonly PackageDependencyChange[],
   newLockfileText?: string,
 ): readonly string[] {
-  const upgraded = dependencyChanges
-    .filter((change) => change.after !== undefined)
-    .map((change) => change.packageName);
+  const upgraded: string[] = [];
+  for (const change of dependencyChanges) {
+    if (change.section !== "devDependencies" || change.after === null) continue;
+    const exact = exactPackageName(change.packageName, change.after);
+    if (exact !== undefined) upgraded.push(exact);
+  }
   if (upgraded.length === 0) return ["install"];
   const excludes = new Set(upgraded);
   addLockfileDependencyClosure(newLockfileText, excludes);

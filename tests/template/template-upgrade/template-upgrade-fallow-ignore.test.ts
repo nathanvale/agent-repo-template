@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   addedFallowIgnorePatterns,
@@ -8,6 +8,7 @@ import {
   readFallowIgnorePatterns,
 } from "../../../src/template-upgrade-fallow-gate.ts";
 import { bunInstallArgs } from "../../../src/template-upgrade-json-format.ts";
+import { readPendingSnapshots } from "../../../src/template-upgrade-recorded-hits-pending.ts";
 import { templateUpgradeCommitMessage } from "../../../src/template-upgrade-worktree.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git } from "../../support/git-fixture.ts";
@@ -43,6 +44,68 @@ test("addedFallowIgnorePatterns and templateUpgradeCommitMessage name each added
   expect(commitBody).toContain("- adds `.turbo/**` to Fallow's skip list");
   expect(commitBody).toContain("- adds `.cache/**` to Fallow's skip list");
   expect(bunInstallArgs(folder("install-args-"), [])).toEqual(["install"]);
+  expect(
+    bunInstallArgs(folder("install-args-exact-"), [
+      {
+        section: "devDependencies",
+        packageName: "fallow",
+        before: "3.51.0",
+        after: "3.52.0",
+      },
+      {
+        section: "devDependencies",
+        packageName: "ranged-pkg",
+        before: "1.0.0",
+        after: "^1.2.0",
+      },
+      {
+        section: "devDependencies",
+        packageName: "tag-pkg",
+        before: "1.0.0",
+        after: "latest",
+      },
+      {
+        section: "devDependencies",
+        packageName: "removed-pkg",
+        before: "1.0.0",
+        after: null,
+      },
+      {
+        section: "dependencies",
+        packageName: "prod-pkg",
+        before: "1.0.0",
+        after: "2.0.0",
+      },
+      {
+        section: "overrides",
+        packageName: "override-pkg",
+        before: "1.0.0",
+        after: "2.0.0",
+      },
+    ]),
+  ).toEqual(["install", "--minimum-release-age-excludes=fallow"]);
+});
+
+test("readPendingSnapshots migrates legacy recorded-hit keys and basenames", () => {
+  const pendingDir = folder("pending-legacy-");
+  mkdirSync(join(pendingDir, "files"), { recursive: true });
+  writeFileSync(
+    join(pendingDir, "files", "fallow-health-recorded-hits.json"),
+    '{"kind":"health"}\n',
+  );
+  writeFileSync(
+    join(pendingDir, "state.json"),
+    `${JSON.stringify({
+      targetCommit: "1111111111111111111111111111111111111111",
+      action: "refresh-changed",
+      files: { "fallow-health-recorded-hits.json": true },
+    })}\n`,
+  );
+  const loaded = readPendingSnapshots(pendingDir);
+  expect(loaded?.action).toBe("refresh-changed");
+  expect(
+    loaded?.snapshots.get("recorded-hits/fallow-health.json")?.toString(),
+  ).toBe(Buffer.from('{"kind":"health"}\n').toString());
 });
 
 test("onlyTemplateAddedIgnorePatternFindings admits only listed ignore-pattern findings", () => {

@@ -6,10 +6,8 @@ import {
   type SettingsSeam,
   type RepositoryTarget,
 } from "./github-seam.ts";
-import {
-  HOSTED_CHECK_WORKFLOW_FILE,
-  SETTINGS_DEFINITION_FILE,
-} from "./settings-definition.ts";
+import { SETTINGS_DEFINITION_FILE } from "./settings-definition.ts";
+import { HOSTED_CHECK_WORKFLOW_FILE } from "./workflow-checks.ts";
 import { planRepositorySettings } from "./settings-apply.ts";
 import { formatDriftLine } from "./settings-drift.ts";
 

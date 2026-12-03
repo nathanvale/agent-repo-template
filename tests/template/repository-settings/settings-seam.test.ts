@@ -3,6 +3,7 @@ import { chmodSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { doctor } from "../../../src/doctor.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../../src/recipe.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
 import {
   commandSeam,
@@ -76,13 +77,7 @@ test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an in
     join(ROOT, "generated-repository", "scripts", "repo-settings.ts"),
     join(genTemp, "scripts", "repo-settings.ts"),
   );
-  for (const name of [
-    "github-seam.ts",
-    "settings-apply.ts",
-    "settings-definition.ts",
-    "settings-drift.ts",
-    "settings-read.ts",
-  ]) {
+  for (const name of REPOSITORY_SETTINGS_FILES) {
     cpSync(
       join(ROOT, "src", "repository-settings", name),
       join(genTemp, "scripts", "repository-settings", name),
@@ -110,6 +105,18 @@ test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an in
   expect(stderr).toContain("GitHub CLI (gh)");
   expect(stderr).toContain("Repair: install GitHub CLI (gh)");
 });
+
+function expectPlainGhTokenWarning(
+  warning: { readonly status: string; readonly detail: string } | undefined,
+): void {
+  expect(warning).toBeDefined();
+  if (warning === undefined) return;
+  expect(warning.status).toBe("WARN");
+  expect(warning.detail).not.toContain("HTTP 0");
+  expect(warning.detail).not.toContain("\n");
+  expect(warning.detail).toContain("Repair:");
+  expect(warning.detail).toContain("GH_TOKEN");
+}
 
 test("GitHub Actions without GH_TOKEN gives one plain warning with a Repair and no HTTP 0", async () => {
   const fakeBin = folder("fake-gh-actions-");
@@ -139,12 +146,8 @@ test("GitHub Actions without GH_TOKEN gives one plain warning with a Repair and 
     slug: templateSlug,
   });
   expect(warnings).toHaveLength(1);
-  expect(warnings[0]?.status).toBe("WARN");
   expect(warnings[0]?.check).toBe("repo-settings");
-  expect(warnings[0]?.detail).not.toContain("HTTP 0");
-  expect(warnings[0]?.detail).not.toContain("\n");
-  expect(warnings[0]?.detail).toContain("Repair:");
-  expect(warnings[0]?.detail).toContain("GH_TOKEN");
+  expectPlainGhTokenWarning(warnings[0]);
 
   const report = await doctor(
     ROOT,
@@ -156,9 +159,5 @@ test("GitHub Actions without GH_TOKEN gives one plain warning with a Repair and 
   const doctorWarning = report.results.find(
     (item) => item.check === "repo-settings",
   );
-  expect(doctorWarning?.status).toBe("WARN");
-  expect(doctorWarning?.detail).not.toContain("HTTP 0");
-  expect(doctorWarning?.detail).not.toContain("\n");
-  expect(doctorWarning?.detail).toContain("Repair:");
-  expect(doctorWarning?.detail).toContain("GH_TOKEN");
+  expectPlainGhTokenWarning(doctorWarning);
 });

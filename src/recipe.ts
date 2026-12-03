@@ -64,11 +64,16 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
 ];
 
 export const REPOSITORY_SETTINGS_FILES: readonly string[] = [
+  "github-fixture-seam.ts",
   "github-seam.ts",
+  "ruleset-read.ts",
+  "ruleset-record.ts",
   "settings-apply.ts",
   "settings-definition.ts",
   "settings-drift.ts",
   "settings-read.ts",
+  "settings-refusal.ts",
+  "workflow-checks.ts",
 ];
 
 export const KERNEL_RECIPE: Recipe = {

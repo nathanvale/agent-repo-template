@@ -6,9 +6,9 @@ import {
 import {
   mergeConflictError,
   readSettingsDefinition,
-  readWorkflowChecks,
   type SettingsDefinition,
 } from "./settings-definition.ts";
+import { readWorkflowChecks } from "./workflow-checks.ts";
 import {
   compareSettings,
   formatDriftLine,

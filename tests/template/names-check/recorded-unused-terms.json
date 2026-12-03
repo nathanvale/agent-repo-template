@@ -70,12 +70,6 @@
       "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
     },
     {
-      "term": "Agent environment",
-      "reason": "Ticket 06 makes the Doctor warn when an agent session lacks the Agent environment.",
-      "ticket": "Turborepo uplift spec #256, ticket 06",
-      "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
-    },
-    {
       "term": "Stop hook",
       "reason": "Ticket 07 adds the Stop hook.",
       "ticket": "Turborepo uplift spec #256, ticket 07",

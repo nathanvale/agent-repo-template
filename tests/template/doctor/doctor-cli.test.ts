@@ -210,7 +210,8 @@ describe("cli front door and doctor route", () => {
       expect(envelope.result.effectClass).toBe("inspect");
       expect(envelope.result.exitCode).toBe(0);
       expect(envelope.result.data.ready).toBe(true);
-      expect(envelope.result.data.results.map((f) => f.check)).toEqual([
+      const checks = envelope.result.data.results.map((f) => f.check);
+      expect(checks.slice(0, 6)).toEqual([
         "bun",
         "toolchain",
         "fallow",
@@ -218,6 +219,8 @@ describe("cli front door and doctor route", () => {
         "push",
         "audit",
       ]);
+      expect(checks).toContain("agent-env");
+      expect(checks).toContain("telemetry");
       expect(envelope.diagnostics?.status).toBe("available");
       expect(diagnosticsRecords(stateHome)).toHaveLength(1);
     },

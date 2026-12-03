@@ -19,6 +19,7 @@
     "check:static": "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
     "quality:fallow": "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
     "doctor": "bun src/cli.ts doctor",
+    "setup": "bun src/cli.ts setup",
     "check:changesets": "bun run --bun changeset status --since origin/main && bun src/cli.ts changesets gate",
     "check:commits": "bun src/cli.ts commits check",
     "check:file-size": "bun --no-install scripts/check-file-size.ts",

@@ -1,0 +1,40 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "setup",
+  "steps": [
+    {
+      "name": "doctor-step-fails-first",
+      "argv": [
+        "setup",
+        "--root",
+        "{scratch}/no-repository",
+        "--home",
+        "{scratch}/no-home",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.setup",
+          "causeCode": "DOMAIN_SETUP_DOCTOR_STEP_FAILED",
+          "outcome": "refused",
+          "transactionState": "unchanged",
+          "repairAction": "Repair: apply the repair the message names, then run bun run setup again."
+        }
+      }
+    },
+    {
+      "name": "unknown-option",
+      "argv": ["setup", "--no-such-option", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

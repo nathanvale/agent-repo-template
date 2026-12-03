@@ -24,6 +24,7 @@ test("the front door holds the commits, changesets and tasks commands", () => {
   expect(frontDoorCommands.map(({ route }) => route.join(" "))).toEqual([
     "changesets gate",
     "commits check",
+    "setup",
     "tasks run",
   ]);
 });
@@ -116,23 +117,30 @@ function verify(args: readonly string[]) {
   };
 }
 
-test("verify-cli drives a scenario for each front-door command and every step is met", () => {
-  const folder = testFolder("front-door-verify-");
-  try {
-    const runFolder = join(folder, "run");
-    expect(verify(["launch", runFolder, "src/cli.ts"]).exitCode).toBe(0);
-    const scenarios = readdirSync(join(ROOT, "verify")).sort();
-    expect(scenarios).toEqual([
-      "changesets-gate.json",
-      "commits-check.json",
-      "tasks-run.json",
-    ]);
-    for (const scenario of scenarios) {
-      const driven = verify(["drive", runFolder, join("verify", scenario)]);
-      expect([scenario, driven.exitCode]).toEqual([scenario, 0]);
-      expect(driven.output).toMatch(/^\d+ steps met\./);
+const scenarios = readdirSync(join(ROOT, "verify")).sort();
+const verifyTimeout = (scenarios.length + 1) * 10_000;
+
+test(
+  "verify-cli drives a scenario for each front-door command and every step is met",
+  () => {
+    const folder = testFolder("front-door-verify-");
+    try {
+      const runFolder = join(folder, "run");
+      expect(verify(["launch", runFolder, "src/cli.ts"]).exitCode).toBe(0);
+      expect(scenarios).toEqual([
+        "changesets-gate.json",
+        "commits-check.json",
+        "setup.json",
+        "tasks-run.json",
+      ]);
+      for (const scenario of scenarios) {
+        const driven = verify(["drive", runFolder, join("verify", scenario)]);
+        expect([scenario, driven.exitCode]).toEqual([scenario, 0]);
+        expect(driven.output).toMatch(/^\d+ steps met\./);
+      }
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
     }
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
+  },
+  verifyTimeout,
+);

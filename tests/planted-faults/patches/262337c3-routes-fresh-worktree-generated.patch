@@ -1,0 +1,13 @@
+diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+index b9906ab6..4d21377b 100644
+--- a/src/agents-routes.ts
++++ b/src/agents-routes.ts
+@@ -28,7 +28,7 @@ export function checkRoutesBlock(freshWorktree = false): string {
+     "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
+     "- Why a package is installed: `bun why <package>`.",
+     "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
+-    ...(freshWorktree ? [freshWorktreeRoute] : []),
++    ...([freshWorktreeRoute]),
+     "",
+   ]);
+ }

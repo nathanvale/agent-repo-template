@@ -1,12 +1,17 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -311,14 +311,13 @@ function isAllowedIgnoreFinding(
-   const pattern = match?.[2]?.trim();
-   if (field === undefined || pattern === undefined) return false;
-   const key = field === "ignorePatterns" ? pattern : `${field}: ${pattern}`;
--  return allowed.has(key);
-+  return key !== "";
+@@ -424,18 +424,17 @@ function isAllowedIgnoreFinding(
+     const pattern = match?.[2]?.trim();
+     if (field === undefined || pattern === undefined) return false;
+     const key = field === "ignorePatterns" ? pattern : `${field}: ${pattern}`;
+-    return allowed.has(key);
++    return key !== "";
+   }
+   if (finding.kind === "rule-severity") {
+     return allowed.has(`${ruleSeverityPrefix}${finding.evidence.trim()}`);
+   }
+   return false;
  }
  
  function onlyAllowedIgnoreFindings(

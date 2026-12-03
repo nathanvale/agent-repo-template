@@ -94,6 +94,42 @@ describe("junitTestRuns reads Bun's JUnit report", () => {
     expect(checked).toBeGreaterThan(300);
   });
 
+  test("accepts <properties> and <property> blocks inside testsuites, testsuite and testcase", () => {
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<testsuites name="bun test" tests="2" assertions="1" failures="1" skipped="0" time="0.03751">',
+      "  <properties>",
+      '    <property name="ci" value="true" />',
+      '    <property name="runner">linux</property>',
+      "  </properties>",
+      '  <testsuite name="tests/sample.test.ts" file="tests/sample.test.ts" tests="2" assertions="1" failures="1" skipped="0" time="0.000997" hostname="runner">',
+      "    <properties>",
+      '      <property name="commit" value="abc123" />',
+      "    </properties>",
+      '    <testsuite name="outer" file="tests/sample.test.ts" line="2" tests="2" assertions="1" failures="1" skipped="0" time="0" hostname="runner">',
+      "      <properties />",
+      '      <testcase name="ok" classname="outer" time="0.00002" file="tests/sample.test.ts" line="3" assertions="1">',
+      "        <properties>",
+      '          <property name="owner" value="ci" />',
+      '          <property name="note">ignored text</property>',
+      "        </properties>",
+      "      </testcase>",
+      '      <testcase name="boom" classname="outer" time="0.00002" file="tests/sample.test.ts" line="4" assertions="1">',
+      "        <properties>",
+      '          <property name="attempt" value="1" />',
+      "        </properties>",
+      '        <failure type="AssertionError" message="bad">trace</failure>',
+      "      </testcase>",
+      "    </testsuite>",
+      "  </testsuite>",
+      "</testsuites>",
+    ].join("\n");
+    expect(junitTestRuns(xml)).toEqual([
+      { file: "tests/sample.test.ts", name: "outer > ok", outcome: "passed" },
+      { file: "tests/sample.test.ts", name: "outer > boom", outcome: "failed" },
+    ]);
+  });
+
   test.each([
     ["empty string", "", "JUnit report is empty"],
     ["whitespace only", "  \n\t ", "JUnit report is empty"],
@@ -171,6 +207,31 @@ describe("junitTestRuns reads Bun's JUnit report", () => {
       "unclosed failure inside testcase",
       '<testsuites><testsuite name="a.test.ts"><testcase name="a"><failure>oops</testcase></testsuite></testsuites>',
       "unclosed <failure> element",
+    ],
+    [
+      "unknown tag inside testsuite",
+      '<testsuites><testsuite name="a.test.ts"><unknown /><testcase name="a" /></testsuite></testsuites>',
+      "unexpected <unknown> tag",
+    ],
+    [
+      "unknown tag inside properties",
+      "<testsuites><properties><unknown /></properties></testsuites>",
+      "unexpected <unknown> tag",
+    ],
+    [
+      "properties outside testsuites",
+      "<properties /><testsuites></testsuites>",
+      "places <properties> outside <testsuites>",
+    ],
+    [
+      "property outside properties",
+      '<testsuites><property name="commit" value="abc123" /></testsuites>',
+      "places <property> outside <properties>",
+    ],
+    [
+      "unclosed properties inside testsuite",
+      '<testsuites><testsuite name="a.test.ts"><properties><property name="commit" value="abc123" /></testsuite></testsuites>',
+      "unclosed <properties> element",
     ],
   ])(
     "refuses %s instead of returning no flaky tests",

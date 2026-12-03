@@ -5464,5 +5464,12 @@
     "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
     "title": "refuses a rerun whose output was truncated or whose termination was not confirmed",
     "source": "PR 302 review PRRT_kwDOUWQWSM6_LkqC: refuse truncated output or unconfirmed termination before reading JUnit report"
+  },
+  {
+    "id": "f265-flaky-junit-properties",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-properties.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "accepts <properties> and <property> blocks inside testsuites, testsuite and testcase",
+    "source": "PR 302 CI failure: accept Bun JUnit <properties> and <property> elements inside testsuites, testsuite and testcase"
   }
 ]

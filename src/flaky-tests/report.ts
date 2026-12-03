@@ -67,6 +67,7 @@ type ReportReader = {
   readonly suites: string[];
   readonly runs: TestCaseRun[];
   open: OpenTestCase | undefined;
+  propertiesOpen: boolean;
   detail: string | undefined;
 };
 
@@ -86,20 +87,30 @@ function checkBetween(reader: ReportReader, between: string): void {
     throw new Error("JUnit report contains unexpected content outside tags.");
 }
 
+function assertNoOpenDetail(reader: ReportReader): void {
+  if (reader.detail !== undefined)
+    throw new Error(
+      `JUnit report is truncated: unclosed <${reader.detail}> element.`,
+    );
+  if (reader.propertiesOpen)
+    throw new Error(
+      "JUnit report is truncated: unclosed <properties> element.",
+    );
+}
+
+function assertNoOpenTestCase(reader: ReportReader): void {
+  assertNoOpenDetail(reader);
+  if (reader.open !== undefined)
+    throw new Error("JUnit report is truncated: unclosed <testcase> element.");
+}
+
 function readRoot(reader: ReportReader, tag: Tag): void {
   if (tag.closing) {
     if (!reader.rootOpen)
       throw new Error(
         "JUnit report closes </testsuites> without an opening tag.",
       );
-    if (reader.detail !== undefined)
-      throw new Error(
-        `JUnit report is truncated: unclosed <${reader.detail}> element.`,
-      );
-    if (reader.open !== undefined)
-      throw new Error(
-        "JUnit report is truncated: unclosed <testcase> element.",
-      );
+    assertNoOpenTestCase(reader);
     if (reader.suites.length !== 0)
       throw new Error(
         "JUnit report is truncated: unclosed <testsuite> element.",
@@ -118,12 +129,7 @@ function readRoot(reader: ReportReader, tag: Tag): void {
 function readSuite(reader: ReportReader, tag: Tag): void {
   if (!reader.rootOpen)
     throw new Error("JUnit report places <testsuite> outside <testsuites>.");
-  if (reader.detail !== undefined)
-    throw new Error(
-      `JUnit report is truncated: unclosed <${reader.detail}> element.`,
-    );
-  if (reader.open !== undefined)
-    throw new Error("JUnit report is truncated: unclosed <testcase> element.");
+  assertNoOpenTestCase(reader);
   if (tag.closing) {
     if (reader.suites.length === 0)
       throw new Error(
@@ -154,10 +160,7 @@ function openTestCase(reader: ReportReader, tag: Tag): void {
 function readTestCase(reader: ReportReader, tag: Tag): void {
   if (!reader.rootOpen || reader.suites.length === 0)
     throw new Error("JUnit report places <testcase> outside <testsuite>.");
-  if (reader.detail !== undefined)
-    throw new Error(
-      `JUnit report is truncated: unclosed <${reader.detail}> element.`,
-    );
+  assertNoOpenDetail(reader);
   if (!tag.closing) {
     openTestCase(reader, tag);
     return;
@@ -168,9 +171,53 @@ function readTestCase(reader: ReportReader, tag: Tag): void {
   reader.open = undefined;
 }
 
+function readProperties(reader: ReportReader, tag: Tag): void {
+  if (tag.closing) {
+    if (reader.detail !== undefined)
+      throw new Error(
+        `JUnit report is truncated: unclosed <${reader.detail}> element.`,
+      );
+    if (!reader.propertiesOpen)
+      throw new Error(
+        "JUnit report closes </properties> without an opening tag.",
+      );
+    reader.propertiesOpen = false;
+    return;
+  }
+  if (!reader.rootOpen)
+    throw new Error("JUnit report places <properties> outside <testsuites>.");
+  if (reader.detail !== undefined)
+    throw new Error(
+      `JUnit report nests <properties> inside <${reader.detail}>.`,
+    );
+  if (reader.propertiesOpen)
+    throw new Error("JUnit report nests <properties> inside <properties>.");
+  if (!tag.selfClosing) reader.propertiesOpen = true;
+}
+
+function readProperty(reader: ReportReader, tag: Tag): void {
+  if (tag.closing) {
+    if (reader.detail !== "property")
+      throw new Error(
+        "JUnit report closes </property> without a matching opening tag.",
+      );
+    reader.detail = undefined;
+    return;
+  }
+  if (!reader.propertiesOpen)
+    throw new Error("JUnit report places <property> outside <properties>.");
+  if (reader.detail !== undefined)
+    throw new Error(`JUnit report nests <property> inside <${reader.detail}>.`);
+  if (!tag.selfClosing) reader.detail = "property";
+}
+
 function openDetail(reader: ReportReader, name: string, tag: Tag): void {
   if (reader.detail !== undefined)
     throw new Error(`JUnit report nests <${name}> inside <${reader.detail}>.`);
+  if (reader.propertiesOpen)
+    throw new Error(
+      "JUnit report is truncated: unclosed <properties> element.",
+    );
   if (outcomeTags.has(name)) {
     if (reader.open === undefined)
       throw new Error(`JUnit report places <${name}> outside <testcase>.`);
@@ -193,6 +240,14 @@ function readDetail(reader: ReportReader, name: string, tag: Tag): void {
   reader.detail = undefined;
 }
 
+const tagReaders = new Map<string, (reader: ReportReader, tag: Tag) => void>([
+  ["testsuites", readRoot],
+  ["testsuite", readSuite],
+  ["testcase", readTestCase],
+  ["properties", readProperties],
+  ["property", readProperty],
+]);
+
 function applyTag(
   reader: ReportReader,
   closing: string | undefined,
@@ -207,9 +262,8 @@ function applyTag(
   };
   if (tag.closing && (tag.selfClosing || raw.trim() !== ""))
     throw new Error(`JUnit report has malformed closing </${name}> tag.`);
-  if (name === "testsuites") readRoot(reader, tag);
-  else if (name === "testsuite") readSuite(reader, tag);
-  else if (name === "testcase") readTestCase(reader, tag);
+  const read = tagReaders.get(name);
+  if (read !== undefined) read(reader, tag);
   else if (outcomeTags.has(name) || outputTags.has(name))
     readDetail(reader, name, tag);
   else throw new Error(`JUnit report contains unexpected <${name}> tag.`);
@@ -226,6 +280,10 @@ function assertReportComplete(reader: ReportReader): void {
     throw new Error("JUnit report is truncated: unclosed <testsuite> element.");
   if (reader.open !== undefined)
     throw new Error("JUnit report is truncated: unclosed <testcase> element.");
+  if (reader.propertiesOpen)
+    throw new Error(
+      "JUnit report is truncated: unclosed <properties> element.",
+    );
   if (reader.detail !== undefined)
     throw new Error(
       `JUnit report is truncated: unclosed <${reader.detail}> element.`,
@@ -247,6 +305,7 @@ export function junitTestRuns(xml: string): TestCaseRun[] {
     suites: [],
     runs: [],
     open: undefined,
+    propertiesOpen: false,
     detail: undefined,
   };
   let cursor = 0;

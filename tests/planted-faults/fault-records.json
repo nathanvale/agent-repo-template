@@ -5169,5 +5169,12 @@
     "testFile": "tests/template/front-door/front-door.test.ts",
     "title": "test area empty and shared refusals name the bun run test:area rerun command",
     "source": "fix(test-area): include bun run test:area rerun command in empty and shared repairs"
+  },
+  {
+    "id": "front-door-planted-fault-add-state-refusal",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-state-refusal.patch",
+    "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+    "title": "planted-fault add preserves a corrupt state store reason, detail and matching Repair",
+    "source": "fix(planted-faults): preserve unavailable state refusal cause and matching Repair in planted-fault add"
   }
 ]

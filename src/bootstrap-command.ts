@@ -13,8 +13,10 @@ import {
   missingStateHomeMessage,
   missingStateHomeRow,
   pendingStep,
+  refusalCauseText,
   resolvedPathOf,
   stateHomeVariable,
+  stateRefusalRepair,
 } from "./state-home.ts";
 
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
@@ -49,19 +51,15 @@ function refusalCause(kind: string) {
   return "DOMAIN_BOOTSTRAP_UNAVAILABLE" as const;
 }
 
-function refusalCauseText(outcome: Refusal): string {
-  if (outcome.kind !== "unavailable") return outcome.kind;
-  return outcome.detail === undefined
-    ? `${outcome.kind} (${outcome.reason})`
-    : `${outcome.kind} (${outcome.reason}: ${outcome.detail})`;
-}
+const bootstrapStateRepairs = {
+  held: heldRepair,
+  unresolved: unresolvedRepair,
+  corrupt: corruptRepair,
+  unavailable: unavailableRepair,
+} as const;
 
 function refusalRepairText(outcome: Refusal): string {
-  if (outcome.kind === "held-lock") return heldRepair;
-  if (outcome.kind === "unresolved-case") return unresolvedRepair;
-  if (outcome.kind === "unavailable" && outcome.reason === "store-corrupt")
-    return corruptRepair;
-  return unavailableRepair;
+  return stateRefusalRepair(outcome, bootstrapStateRepairs);
 }
 
 function formatError(error: unknown): string {

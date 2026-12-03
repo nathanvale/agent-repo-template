@@ -10,8 +10,10 @@ import {
   missingStateHomeMessage,
   missingStateHomeRow,
   pendingStep,
+  refusalCauseText,
   resolvedPathOf,
   stateHomeVariable,
+  stateRefusalRepair,
 } from "../state-home.ts";
 import { quoted } from "./patch.ts";
 import { preparePlantedFault, readRecords } from "./replay.ts";
@@ -43,6 +45,7 @@ const pendingRepair =
 const addHeldRepair = `Repair: ${pendingRepair}, wait for the other planted-fault add to end, then run bun run planted-fault:add again.`;
 const addUnresolvedRepair = `Repair: ${pendingRepair}, and check tests/planted-faults/ by hand. That repository stays blocked until a qualified close exists.`;
 const addUnavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then run bun run planted-fault:add again.`;
+const addCorruptRepair = `Repair: inspect the state folder (${stateHomeVariable}) with bun run pending and repair or remove the corrupt entry before running bun run planted-fault:add again.`;
 const addPartialRepair = `Repair: ${pendingRepair}, check the patch file and ${recordsPath} by hand. That repository stays blocked until a qualified close exists.`;
 const addUnconfirmedRepair = `Repair: ${pendingRepair}, check the patch file and ${recordsPath} by hand. That repository stays blocked until a qualified close exists.`;
 
@@ -59,11 +62,12 @@ function addStateCause(kind: string) {
   return "DOMAIN_PLANTED_FAULT_UNAVAILABLE" as const;
 }
 
-function addStateRepair(kind: string): string {
-  if (kind === "held-lock") return addHeldRepair;
-  if (kind === "unresolved-case") return addUnresolvedRepair;
-  return addUnavailableRepair;
-}
+const addStateRepairs = {
+  held: addHeldRepair,
+  unresolved: addUnresolvedRepair,
+  corrupt: addCorruptRepair,
+  unavailable: addUnavailableRepair,
+} as const;
 
 function errorMessage(error: unknown, fallback: string): string {
   const raw = error instanceof Error ? error.message : String(error);
@@ -78,7 +82,7 @@ function addOutcomeCause(
   if (outcome.kind !== "ran")
     return {
       causeCode: addStateCause(outcome.kind),
-      message: `Did not add ${fault.id} in ${root}: ${outcome.kind}. ${addStateRepair(outcome.kind)}`,
+      message: `Did not add ${fault.id} in ${root}: ${refusalCauseText(outcome)}. ${stateRefusalRepair(outcome, addStateRepairs)}`,
       unchanged: true as const,
     };
   if (outcome.proof.transactionState === "unchanged")

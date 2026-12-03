@@ -19,8 +19,10 @@ const repositoryLocation: readonly string[] = [
   "GIT_COMMON_DIR",
 ];
 
+type Env = Readonly<Record<string, string | undefined>>;
+
 function withoutRepositoryLocation(
-  env: Readonly<Record<string, string | undefined>>,
+  env: Env,
 ): Record<string, string | undefined> {
   return Object.fromEntries(
     Object.entries(env).filter(([name]) => !repositoryLocation.includes(name)),
@@ -86,28 +88,12 @@ function git(
   };
 }
 
-function hasRemoteMain(
-  root: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  return (
-    git(
-      root,
-      [
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        `refs/remotes/${remoteMain}^{commit}`,
-      ],
-      env,
-    ).code === 0
-  );
+function hasRemoteMain(root: string, env: Env = process.env): boolean {
+  const ref = `refs/remotes/${remoteMain}^{commit}`;
+  return git(root, ["rev-parse", "--verify", "--quiet", ref], env).code === 0;
 }
 
-function hasHeadCommit(
-  root: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
+function hasHeadCommit(root: string, env: Env = process.env): boolean {
   return (
     git(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], env)
       .code === 0
@@ -121,7 +107,7 @@ function failure(reason: string, repair: string): Error {
 export function planGate(
   root: string,
   head: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Env = process.env,
 ): GatePlan {
   if (!hasRemoteMain(root, env))
     return {
@@ -336,19 +322,14 @@ function hasZeroOtherIssues(
 function readTemplateRevisionAt(
   root: string,
   rev: string,
-  env: Readonly<Record<string, string | undefined>>,
+  env: Env,
 ): string | undefined {
   for (const file of templateRecordFiles) {
     const shown = git(root, ["show", `${rev}:${file}`], env);
     if (shown.code !== 0 || shown.stdout === "") continue;
     try {
-      const parsed = asRecord(JSON.parse(shown.stdout));
-      if (
-        typeof parsed?.templateRevision === "string" &&
-        parsed.templateRevision !== ""
-      ) {
-        return parsed.templateRevision;
-      }
+      const revText = asRecord(JSON.parse(shown.stdout))?.templateRevision;
+      if (typeof revText === "string" && revText !== "") return revText;
     } catch {
       continue;
     }
@@ -359,15 +340,10 @@ function readTemplateRevisionAt(
 function parseUpgradeCommitPatterns(body: string): string[] {
   const entries: string[] = [];
   for (const line of body.split(/\r?\n/)) {
-    const skipMatch = upgradeSkipListLine.exec(line);
-    if (skipMatch?.[1] !== undefined) {
-      entries.push(skipMatch[1]);
-      continue;
-    }
-    const ruleMatch = upgradeRuleSeverityLine.exec(line);
-    if (ruleMatch?.[1] !== undefined) {
-      entries.push(`${ruleSeverityPrefix}${ruleMatch[1]}`);
-    }
+    const skip = upgradeSkipListLine.exec(line)?.[1];
+    if (skip !== undefined) entries.push(skip);
+    const rule = upgradeRuleSeverityLine.exec(line)?.[1];
+    if (rule !== undefined) entries.push(`${ruleSeverityPrefix}${rule}`);
   }
   return entries;
 }
@@ -376,7 +352,7 @@ function upgradeCommitAllowedPatterns(
   root: string,
   base: string,
   head: string,
-  env: Readonly<Record<string, string | undefined>>,
+  env: Env,
   checkWorkingTreeClean: boolean,
 ): ReadonlySet<string> {
   if (base === head) return new Set();
@@ -389,13 +365,11 @@ function upgradeCommitAllowedPatterns(
   ) {
     return new Set();
   }
-  if (checkWorkingTreeClean) {
-    const dirty = git(
-      root,
-      ["diff", "--quiet", head, "--", ".fallowrc.json"],
-      env,
-    );
-    if (dirty.code !== 0) return new Set();
+  if (
+    checkWorkingTreeClean &&
+    git(root, ["diff", "--quiet", head, "--", ".fallowrc.json"], env).code !== 0
+  ) {
+    return new Set();
   }
   const commits = git(
     root,
@@ -406,30 +380,12 @@ function upgradeCommitAllowedPatterns(
   const allowed = new Set<string>();
   for (const sha of commits.stdout.split(/\r?\n/).filter(Boolean)) {
     const body = git(root, ["log", "-1", "--format=%B", sha], env);
-    if (body.code !== 0) continue;
-    for (const entry of parseUpgradeCommitPatterns(body.stdout)) {
-      allowed.add(entry);
+    if (body.code === 0) {
+      for (const entry of parseUpgradeCommitPatterns(body.stdout))
+        allowed.add(entry);
     }
   }
   return allowed;
-}
-
-function combinedAllowedPatterns(
-  env: Readonly<Record<string, string | undefined>>,
-  root: string,
-  base: string,
-  head: string,
-  checkWorkingTreeClean: boolean,
-): ReadonlySet<string> {
-  const fromEnv = allowedUpgradeIgnorePatterns(env);
-  if (fromEnv.size > 0) return fromEnv;
-  return upgradeCommitAllowedPatterns(
-    root,
-    base,
-    head,
-    env,
-    checkWorkingTreeClean,
-  );
 }
 
 function isAllowedIgnoreFinding(
@@ -499,13 +455,11 @@ export function runFallowGate(
       ["--base", audit.base, ...common, "--format", "json"],
       withoutRepositoryLocation(env),
     );
-    const allowed = combinedAllowedPatterns(
-      env,
-      tree,
-      audit.base,
-      "HEAD",
-      true,
-    );
+    const fromEnv = allowedUpgradeIgnorePatterns(env);
+    const allowed =
+      fromEnv.size > 0
+        ? fromEnv
+        : upgradeCommitAllowedPatterns(tree, audit.base, "HEAD", env, true);
     if (
       result.code !== 0 &&
       onlyAllowedIgnoreFindings(result.stdout, allowed)

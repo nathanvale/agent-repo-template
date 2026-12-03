@@ -1,8 +1,7 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -382,13 +382,12 @@ function upgradeCommitAllowedPatterns(
-   if (base === head) return new Set();
+@@ -359,11 +359,10 @@ function upgradeCommitAllowedPatterns(
    const baseRevision = readTemplateRevisionAt(root, base, env);
    const headRevision = readTemplateRevisionAt(root, head, env);
    if (
@@ -13,6 +12,5 @@ diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repos
    ) {
      return new Set();
    }
-   if (checkWorkingTreeClean) {
-     const dirty = git(
-       root,
+   if (
+     checkWorkingTreeClean &&

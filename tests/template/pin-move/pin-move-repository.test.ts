@@ -293,7 +293,7 @@ describe("pin-move --repository", () => {
     commitIn(repo, "drop a dependency without updating bun.lock", {
       "bun.lock": readFileSync(join(repo, "bun.lock"), "utf8"),
       "package.json": staleManifest,
-      "tests/check-failure.test.ts": checkFailureTest,
+      "tests/cli.test.ts": `${readFileSync(join(repo, "tests/cli.test.ts"), "utf8")}\ntest("failing check", () => {\n  expect(false).toBe(true);\n});\n`,
     });
     const expectedBranch = `pin-move/${fixture.targetCommit.slice(0, 7)}`;
 

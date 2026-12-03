@@ -1,0 +1,21 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -421,15 +421,12 @@ export async function runReplay(
+   const verdicts: { readonly id: string; readonly kind: Verdict["kind"] }[] =
+     [];
+   const prior = signals.map(
+     (signal) => [signal, process.listeners(signal)] as const,
+   );
+   const listeners = signals.map((signal) => {
+-    process.removeAllListeners(signal);
+     const onSignal = () => {
+       active.stoppedBy ??= signal;
+       process.exitCode = 128 + constants.signals[active.stoppedBy];
+       active.stop?.();
+     };
+-    process.on(signal, onSignal);
++    process.prependListener(signal, onSignal);
+     return [signal, onSignal] as const;
+   });
+   try {

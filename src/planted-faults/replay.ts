@@ -420,13 +420,17 @@ export async function runReplay(
   const chunks: string[] = [];
   const verdicts: { readonly id: string; readonly kind: Verdict["kind"] }[] =
     [];
+  const prior = signals.map(
+    (signal) => [signal, process.listeners(signal)] as const,
+  );
   const listeners = signals.map((signal) => {
+    process.removeAllListeners(signal);
     const onSignal = () => {
       active.stoppedBy ??= signal;
       process.exitCode = 128 + constants.signals[active.stoppedBy];
       active.stop?.();
     };
-    process.prependListener(signal, onSignal);
+    process.on(signal, onSignal);
     return [signal, onSignal] as const;
   });
   try {
@@ -447,6 +451,8 @@ export async function runReplay(
     }
   } finally {
     for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
+    for (const [signal, saved] of prior)
+      for (const listener of saved) process.on(signal, listener);
     delete active.stoppedBy;
   }
   const seconds = (performance.now() - started) / 1000;

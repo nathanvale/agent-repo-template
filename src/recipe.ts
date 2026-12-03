@@ -69,6 +69,7 @@ export const KERNEL_RECIPE: Recipe = {
     { from: "generated-repository/changeset", into: CHANGESET_FOLDER },
     { from: "generated-repository/github-templates", into: GITHUB_FOLDER },
     { from: "generated-repository/hosted-check", into: HOSTED_CHECK_FOLDER },
+    { from: "generated-repository/copilot-setup", into: HOSTED_CHECK_FOLDER },
     { from: "generated-repository/scripts", into: "scripts" },
     {
       from: "scripts",

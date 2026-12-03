@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { doctor, formatDoctorReport } from "./doctor.ts";
 import { homeOption } from "./command-words.ts";
@@ -35,6 +36,9 @@ async function loadKernel() {
     causes,
     pinCommands,
     front,
+    pending,
+    stopHook,
+    stateHome,
   ] = await Promise.all([
     import("agent-cli-kernel"),
     import("agent-cli-kernel/addons/diagnostics"),
@@ -43,6 +47,9 @@ async function loadKernel() {
     import("./causes.ts"),
     import("./pin-commands.ts"),
     import("./front-door-commands.ts"),
+    import("./pending/command.ts"),
+    import("./stop-hook/command.ts"),
+    import("./state-home.ts"),
   ]);
   return {
     kernel,
@@ -52,6 +59,9 @@ async function loadKernel() {
     causes,
     pinCommands,
     front,
+    pending,
+    stopHook,
+    stateHome,
   };
 }
 
@@ -71,18 +81,16 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     programs: { programsAddon },
     front: { frontDoorCommands, frontDoorPaths },
     causes: { cliCauses },
-    pinCommands: {
-      frontDoorStateRoot,
-      pinMoveCommand,
-      pinPlanCommand,
-      pinVerifyCommand,
-      pinVerifyIdentity,
-    },
+    pinCommands: { pinMoveCommand, pinPlanCommand, pinVerifyCommand },
+    pending: { pendingCommand },
+    stopHook: { stopHookCommand },
+    stateHome: { frontDoorStateRoot, pendingIdentity },
   } = loaded;
 
+  const home = frontDoorStateRoot(process.env);
   const state = stateAddon({
-    root: frontDoorStateRoot(process.env),
-    report: pinVerifyIdentity,
+    root: home ?? join(tmpdir(), "bun-typescript-template-no-state-home"),
+    report: pendingIdentity,
   });
 
   const doctorCommand = command({
@@ -172,7 +180,9 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       doctorCommand,
       pinVerifyCommand(root),
       pinPlanCommand(root),
-      pinMoveCommand(root, state),
+      pinMoveCommand(root, state, home),
+      pendingCommand(state, home),
+      stopHookCommand(state, home, frontDoorPaths.parse),
       ...frontDoorCommands,
     ] as const,
     causes: cliCauses,

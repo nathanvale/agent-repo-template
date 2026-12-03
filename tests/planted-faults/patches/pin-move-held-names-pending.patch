@@ -1,0 +1,13 @@
+diff --git a/src/pin-refusal-rows.ts b/src/pin-refusal-rows.ts
+index c63b1a8a..ba86006d 100644
+--- a/src/pin-refusal-rows.ts
++++ b/src/pin-refusal-rows.ts
+@@ -415,7 +415,7 @@ export function moveStateRows() {
+       causeCode: "DOMAIN_PIN_MOVE_HELD",
+       trigger: "Another pin move process is changing this target now.",
+       repairAction:
+-        "Run bun run pending to see the other pin move, wait for it to finish, then try again.",
++        "Wait for it to finish, then try again.",
+       guidance: { handoff: inspectPinState },
+       independentObservable: `${pinMoveIdentity}:held`,
+     }),

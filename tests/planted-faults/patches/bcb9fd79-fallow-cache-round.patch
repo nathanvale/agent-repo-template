@@ -1,0 +1,13 @@
+diff --git a/src/fallow-cache.ts b/src/fallow-cache.ts
+index 876af15a..48267541 100644
+--- a/src/fallow-cache.ts
++++ b/src/fallow-cache.ts
+@@ -44,7 +44,7 @@ function folderBytes(path: string): number {
+ }
+ 
+ function megabytes(bytes: number): string {
+-  return `${String(Math.ceil(bytes / bytesPerMegabyte))} MB`;
++  return `${String(Math.round(bytes / bytesPerMegabyte))} MB`;
+ }
+ 
+ export function fallowCache(root: string): FallowCacheCheck {

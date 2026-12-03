@@ -93,8 +93,11 @@ export function checkCommitsFixture() {
     }
     symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
     initRepository(root);
-    const commit = (subject: string, changes: Record<string, string | null>) =>
-      commitIn(root, subject, changes);
+    const commit = (
+      subject: string,
+      changes: Record<string, string | null>,
+      body?: string,
+    ) => commitIn(root, subject, changes, body);
     const base = commit("base", {
       ".gitignore": "node_modules\n",
       "package.json": manifest(pin, scripts),

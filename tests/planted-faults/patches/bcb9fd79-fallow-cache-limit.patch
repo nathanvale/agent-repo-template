@@ -1,0 +1,13 @@
+diff --git a/src/fallow-cache.ts b/src/fallow-cache.ts
+index 876af15a..ac71c75a 100644
+--- a/src/fallow-cache.ts
++++ b/src/fallow-cache.ts
+@@ -66,7 +66,7 @@ export function fallowCache(root: string): FallowCacheCheck {
+       detail: `${folder} could not be read, so its size is unknown (${reason}). Repair: fix the permissions on ${folder}, or run bunx fallow audit-cache prune --root ${shellWord(root)}.`,
+     };
+   }
+-  if (bytes > fallowCacheLimitBytes)
++  if (bytes >= fallowCacheLimitBytes)
+     return {
+       status: "WARN",
+       check: "cache",

@@ -74,7 +74,7 @@ test(
     const { repo, recordedHits } = await createFixture();
     const baseHealth = addRecordedIdentity(
       addRecordedIdentity(
-        recordedHits["fallow-health-recorded-hits.json"] ?? "",
+        recordedHits["recorded-hits/fallow-health.json"] ?? "",
         "src/open.ts\u0000run",
       ),
       "src/medium.ts\u0000<file>",
@@ -89,7 +89,7 @@ test(
           'import { nest, route } from "./commands.ts";\nimport { total } from "./long.ts";\nimport { mediumTotal } from "./medium.ts";\nimport { run } from "./open.ts";\nexport function main(): number {\n  return route(1) + nest(1) + total + mediumTotal + run(1);\n}\nmain();\n',
         "tests/cli.test.ts":
           'import { expect, test } from "bun:test";\nimport { nest, route } from "../src/commands.ts";\nimport { total } from "../src/long.ts";\nimport { mediumTotal } from "../src/medium.ts";\nimport { run } from "../src/open.ts";\ntest("uses modules", () => {\n  expect(route(1) + nest(1) + total + mediumTotal + run(1)).toBeGreaterThanOrEqual(0);\n});\n',
-        "fallow-health-recorded-hits.json": baseHealth,
+        "recorded-hits/fallow-health.json": baseHealth,
       },
     );
 
@@ -128,7 +128,7 @@ test(
     const approved = await runCase("grow recorded function with new approval", {
       "src/open.ts": lowComplexityFunction("run", 190),
       ".fallowrc.json": withHealth({ maxCyclomatic: 5000 }),
-      "fallow-health-recorded-hits.json": addRecordedIdentity(
+      "recorded-hits/fallow-health.json": addRecordedIdentity(
         baseHealth,
         "src/open.ts\u0000run",
         "PR #42: temporary growth",
@@ -145,8 +145,8 @@ test(
         'import { nest, route } from "./commands.ts";\nimport { total } from "./long.ts";\nimport { mediumTotal } from "./medium.ts";\nimport { openReady } from "./open.ts";\nexport function main(): number {\n  return route(1) + nest(1) + total + mediumTotal + openReady;\n}\nmain();\n',
       "tests/cli.test.ts":
         'import { expect, test } from "bun:test";\nimport { nest, route } from "../src/commands.ts";\nimport { total } from "../src/long.ts";\nimport { mediumTotal } from "../src/medium.ts";\nimport { openReady } from "../src/open.ts";\ntest("uses modules", () => {\n  expect(route(1) + nest(1) + total + mediumTotal + openReady).toBeGreaterThanOrEqual(0);\n});\n',
-      "fallow-health-recorded-hits.json":
-        recordedHits["fallow-health-recorded-hits.json"] ?? "",
+      "recorded-hits/fallow-health.json":
+        recordedHits["recorded-hits/fallow-health.json"] ?? "",
     });
     expect(deleted.exit).toBe(0);
   },
@@ -188,8 +188,8 @@ test(
       {
         "src/commands.ts": null,
         "src/router.ts": `${routeSource(20, 4)}\n${nestSource(false)}`,
-        "fallow-health-recorded-hits.json": withHealthApproval(
-          recordedHits["fallow-health-recorded-hits.json"] ?? "",
+        "recorded-hits/fallow-health.json": withHealthApproval(
+          recordedHits["recorded-hits/fallow-health.json"] ?? "",
           { routeApproved: "PR #43: moved and grew" },
         ),
       },

@@ -1,0 +1,13 @@
+diff --git a/src/stop-hook/attempts.ts b/src/stop-hook/attempts.ts
+index f8d391e3..29237b47 100644
+--- a/src/stop-hook/attempts.ts
++++ b/src/stop-hook/attempts.ts
+@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
+ import { mkdir, readFile, writeFile } from "node:fs/promises";
+ import { join } from "node:path";
+ 
+-export const blockedAttemptLimit = 3;
++export const blockedAttemptLimit = 4;
+ 
+ export function attemptsFile(home: string, realRoot: string): string {
+   const digest = createHash("sha256").update(realRoot).digest("hex");

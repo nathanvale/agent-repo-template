@@ -9,7 +9,7 @@ const check = "check:file-size";
 const gitTimeout = 4_000;
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-export const fileSizeRecordedHitsFile = "scripts/file-size-recorded-hits.json";
+export const fileSizeRecordedHitsFile = "recorded-hits/file-size.json";
 const recordedHitsFile = fileSizeRecordedHitsFile;
 type RecordedHit =
   | { readonly lifetime: "standing"; readonly reason: string }

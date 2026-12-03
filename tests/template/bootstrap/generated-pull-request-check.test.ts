@@ -144,8 +144,8 @@ test(
     );
     commitIn(destination, "record complex function", {
       "src/commands.ts": await readFile(commandsPath, "utf8"),
-      "fallow-health-recorded-hits.json": await readFile(
-        join(destination, "fallow-health-recorded-hits.json"),
+      "recorded-hits/fallow-health.json": await readFile(
+        join(destination, "recorded-hits/fallow-health.json"),
         "utf8",
       ),
       ".changeset/recorded-hit.md": "---\n---\n\n",

@@ -286,14 +286,17 @@ describe("pin-move --repository", () => {
     const repo = await installedRepository("pin-move-reinstall-fail-");
     const manifest = readFileSync(join(repo, "package.json"), "utf8");
     const staleManifest = manifest.replace(
-      /^ {4}"@types\/bun": "[^"]*",\n/m,
+      /^ {4}"@changesets\/cli": "[^"]*",\n/m,
       "",
     );
     expect(staleManifest).not.toBe(manifest);
     commitIn(repo, "drop a dependency without updating bun.lock", {
       "bun.lock": readFileSync(join(repo, "bun.lock"), "utf8"),
       "package.json": staleManifest,
-      "tests/check-failure.test.ts": checkFailureTest,
+      "tests/check-failure.test.ts": checkFailureTest.replace(
+        "expect(",
+        `console.error(${JSON.stringify("x".repeat(1_800))});\n  expect(`,
+      ),
     });
     const expectedBranch = `pin-move/${fixture.targetCommit.slice(0, 7)}`;
 

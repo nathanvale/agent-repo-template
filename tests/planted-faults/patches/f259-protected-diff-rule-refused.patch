@@ -1,0 +1,14 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -423,9 +423,7 @@ function isAllowedIgnoreFinding(
+   if (f.kind === "rule-severity") {
+     const ev = f.evidence.trim();
+     const rule = ev.split(":")[0]?.trim() ?? "";
+-    return (
+-      !protectedRules.has(rule) && allowed.has(`${ruleSeverityPrefix}${ev}`)
+-    );
++    return rule !== "" && allowed.has(`${ruleSeverityPrefix}${ev}`);
+   }
+   return false;
+ }

@@ -11,7 +11,7 @@ import {
   writeScriptedBun,
 } from "./template-upgrade-fixture.ts";
 
-export const HEALTH_FILE = "fallow-health-recorded-hits.json";
+export const HEALTH_FILE = "recorded-hits/fallow-health.json";
 export const CALC_FN =
   "export function calculate(v: number): number {\n  return v;\n}\n";
 

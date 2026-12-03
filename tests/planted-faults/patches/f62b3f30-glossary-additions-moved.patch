@@ -1,0 +1,12 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+index 3d758b71..9b477cb4 100644
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -311,7 +311,6 @@ const recordedLists: readonly RecordedList[] = [
+   },
+   {
+     file: fileSizeRecordedHitsFile,
+-    movedFrom: "scripts/file-size-recorded-hits.json",
+     gate: "the file size check",
+     repair: "bring the file within the limit",
+     entries: (file, text) => {

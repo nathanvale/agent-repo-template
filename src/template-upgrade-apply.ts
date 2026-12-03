@@ -10,6 +10,7 @@ import {
 } from "./template-upgrade-changesets.ts";
 import { CliError } from "./cli-error.ts";
 import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
+import { addedFallowIgnorePatterns } from "./template-upgrade-fallow-gate.ts";
 import { runTemplateUpgradeCheckSteps } from "./template-upgrade-gate-check.ts";
 import { skipJsonFormatSteps } from "./template-upgrade-json-format.ts";
 import {
@@ -70,7 +71,6 @@ interface ApplySession {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
   readonly commitSubject: string;
-  readonly commitMessage: string;
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly worktreesRoot: string;
   readonly temporaryWorktree: string;
@@ -84,8 +84,10 @@ interface ApplyMergeData {
   readonly dependencyChanges: readonly PackageDependencyChange[];
   readonly dependencyChangesNotice?: string;
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
+  readonly addedFallowIgnorePatterns: readonly string[];
   readonly beforePackage: string | undefined;
   readonly afterPackage: string | undefined;
+  readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
 }
 
@@ -154,6 +156,16 @@ async function tryFinishCommittedWorktree(
   });
 }
 
+async function readAddedFallowIgnorePatterns(
+  oldFolder: string,
+  newFolder: string,
+): Promise<readonly string[]> {
+  return addedFallowIgnorePatterns(
+    await readTextIfFile(join(oldFolder, ".fallowrc.json")),
+    await readTextIfFile(join(newFolder, ".fallowrc.json")),
+  );
+}
+
 async function executePlanInWorktree(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly changesets: readonly TemplateChangesetEntry[];
@@ -186,6 +198,10 @@ async function executePlanInWorktree(options: {
     rows,
     env,
   );
+  const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
+    oldFolder,
+    newFolder,
+  );
   const conflicts = rows
     .filter((row) => isTemplateUpgradeConflict(row.outcome))
     .map((row) => row.path);
@@ -211,6 +227,7 @@ async function executePlanInWorktree(options: {
       : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
     templateCopyChanges,
     changesets,
+    addedFallowIgnorePatterns: addedIgnorePatterns,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });
 }
@@ -421,8 +438,13 @@ async function publishTemplateUpgradeBranch(
   mergeData: ApplyMergeData,
   steps: readonly TemplateUpgradeApplyStep[],
 ): Promise<TemplateUpgradeApplyRun> {
-  const { inputs, branch, commitMessage, changesets, targetWorktree, env } =
-    session;
+  const { inputs, branch, changesets, targetWorktree, env } = session;
+  const commitMessage = templateUpgradeCommitMessage(
+    inputs.baseCommit,
+    inputs.targetCommit,
+    changesets,
+    mergeData.addedFallowIgnorePatterns,
+  );
   await writeTemplateUpgradeChangeset({
     repository: inputs.repository,
     worktree: targetWorktree,
@@ -430,10 +452,19 @@ async function publishTemplateUpgradeBranch(
     targetCommit: inputs.targetCommit,
     env,
   });
+  const commitEnv: ProcessEnvMap =
+    mergeData.addedFallowIgnorePatterns.length > 0
+      ? {
+          ...env,
+          TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify(
+            mergeData.addedFallowIgnorePatterns,
+          ),
+        }
+      : env;
   const commitSha = await stageAndCommitWorktree({
     worktree: targetWorktree,
     message: commitMessage,
-    env,
+    env: commitEnv,
   });
   runGitText(
     inputs.repository,
@@ -477,6 +508,8 @@ async function finalizeTemplateUpgradeWorktree(
   usingResolved: boolean,
   rows: readonly TemplateUpgradeRow[],
   templateCopyChanges: readonly TemplateUpgradeCopyChange[],
+  addedIgnorePatterns: readonly string[],
+  newLockfileText: string | undefined,
   keyMergedPaths: ReadonlySet<string>,
   mergedJsonTexts: ReadonlyMap<string, string>,
 ): Promise<TemplateUpgradeApplyRun> {
@@ -494,8 +527,10 @@ async function finalizeTemplateUpgradeWorktree(
       ? {}
       : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
     templateCopyChanges,
+    addedFallowIgnorePatterns: addedIgnorePatterns,
     beforePackage,
     afterPackage,
+    newLockfileText,
     keyMergedPaths: [...keyMergedPaths].sort(compareCodeUnits),
   };
   if (!usingResolved) {
@@ -574,6 +609,11 @@ async function applyTemplateUpgradeInTrees(
       rows,
       env,
     );
+    const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
+      oldFolder,
+      newFolder,
+    );
+    const newLockfileText = await readTextIfFile(join(newFolder, "bun.lock"));
     const prepared = await prepareTemplateUpgradeWorktree(
       session,
       beforePackage,
@@ -590,6 +630,8 @@ async function applyTemplateUpgradeInTrees(
       prepared.usingResolved,
       rows,
       templateCopyChanges,
+      addedIgnorePatterns,
+      newLockfileText,
       keyMergedPaths,
       mergedJsonTexts,
     );
@@ -645,11 +687,6 @@ export async function templateUpgradeApply(
     commitSubject: templateUpgradeCommitMessage(
       inputs.baseCommit,
       inputs.targetCommit,
-    ),
-    commitMessage: templateUpgradeCommitMessage(
-      inputs.baseCommit,
-      inputs.targetCommit,
-      changesets,
     ),
     changesets,
     ...paths,

@@ -240,7 +240,7 @@ function repairForGate(
   structuredDiagnostics?: readonly CompilerDiagnostic[],
 ): string {
   if (gate === "fallow") {
-    return `Fix the listed problems in ${worktree} so existing code satisfies the gate, then rerun the same upgrade apply command. Only if you intentionally choose to defer paying down pre-existing Fallow findings (never to hide new mistakes), run bun run quality:fallow:record-hits in ${worktree} to record every current Fallow finding into fallow-*-recorded-hits.json so only newer findings fail; the hosted baseline-growth check will still require those recorded hits to be explicitly accepted or paid down on the upgrade pull request.`;
+    return `Fix the listed problems in ${worktree} so existing code satisfies the gate, then rerun the same upgrade apply command. Only if you intentionally choose to defer paying down pre-existing Fallow findings (never to hide new mistakes), run bun run quality:fallow:record-hits in ${worktree} to record every current Fallow finding into recorded-hits/fallow-*.json so only newer findings fail; the hosted baseline-growth check will still require those recorded hits to be explicitly accepted or paid down on the upgrade pull request.`;
   }
   if (gate === "lint") {
     const looseSource = problems.some(

@@ -1,0 +1,18 @@
+diff --git a/src/template-upgrade-recorded-hits-pending.ts b/src/template-upgrade-recorded-hits-pending.ts
+--- a/src/template-upgrade-recorded-hits-pending.ts
++++ b/src/template-upgrade-recorded-hits-pending.ts
+@@ -29,11 +29,8 @@ function readBooleanPresence(
+   statePath: string,
+   key: string,
+   value: unknown,
+ ): boolean {
+-  if (typeof value === "boolean") return value;
+-  throw new Error(
+-    `Pending recorded-hits manifest ${statePath} has a non-boolean entry for ${key}: ${JSON.stringify(value)}. Repair: delete ${statePath} after verifying recorded-hits files, then rerun template-upgrade.`,
+-  );
++  void statePath;
++  void key;
++  return value === true;
+ }
+ 
+ function readSnapshotEntry(

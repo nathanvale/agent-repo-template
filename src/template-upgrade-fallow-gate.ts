@@ -1,3 +1,8 @@
+import {
+  asObject,
+  readArrayField,
+  readTextField as readStringField,
+} from "./template-upgrade-fallow-ignore.ts";
 import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
 
 export interface TemplateUpgradeGateProblemEntry {
@@ -27,33 +32,6 @@ const DEAD_CODE_FIELDS: readonly string[] = [
   "misconfigured_dependency_overrides",
   "stale_suppressions",
 ];
-
-function asObject(
-  value: unknown,
-): Readonly<Record<string, unknown>> | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return undefined;
-  }
-  return Object.fromEntries(Object.entries(value));
-}
-
-function readStringField(
-  record: Readonly<Record<string, unknown>>,
-  key: string,
-): string | undefined {
-  if (!Object.hasOwn(record, key)) return undefined;
-  const value = record[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-function readArrayField(
-  record: Readonly<Record<string, unknown>>,
-  key: string,
-): readonly unknown[] {
-  if (!Object.hasOwn(record, key)) return [];
-  const value = record[key];
-  return Array.isArray(value) ? value : [];
-}
 
 function makeParsedProblem(
   problem: TemplateUpgradeGateProblem,
@@ -351,3 +329,10 @@ export function parseFallowGateProblems(
     paths: paths.map(normalizePath),
   }));
 }
+
+export {
+  addedFallowIgnorePatterns,
+  formatAddedFallowIgnorePatternLine,
+  onlyTemplateAddedIgnorePatternFindings,
+  readFallowIgnorePatterns,
+} from "./template-upgrade-fallow-ignore.ts";

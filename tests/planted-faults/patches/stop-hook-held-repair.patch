@@ -1,0 +1,13 @@
+diff --git a/src/stop-hook/command.ts b/src/stop-hook/command.ts
+index 68923cb1..59b60706 100644
+--- a/src/stop-hook/command.ts
++++ b/src/stop-hook/command.ts
+@@ -32,7 +32,7 @@ const pendingRepair =
+   "run bun run pending to see the unfinished change and its operation id";
+ const unconfirmedRepair = `Repair: ${pendingRepair}, check the Stop hook's blocked-stop count by hand, then stop again; the next Stop hook for that checkout clears the case.`;
+ const unresolvedRepair = `Repair: ${pendingRepair}, and check that change by hand. The Stop hook for that checkout stays blocked until that case is closed.`;
+-const heldRepair = `Repair: ${pendingRepair}, wait for the other Stop hook to end, then stop again.`;
++const heldRepair = `Repair: wait for the other Stop hook to end, then stop again.`;
+ const unavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then stop again.`;
+ 
+ type HookLook =

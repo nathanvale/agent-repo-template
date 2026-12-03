@@ -228,6 +228,28 @@ function gitRunner(
     );
 }
 
+function gateTargets(input: {
+  readonly "--root"?: string | undefined;
+  readonly "--base"?: string | undefined;
+}): { readonly root: string; readonly base: string } {
+  return {
+    root: resolve(input["--root"] ?? checkoutRoot),
+    base: input["--base"] ?? defaultBase,
+  };
+}
+
+function readFailureMessage(read: {
+  readonly cause:
+    | "DOMAIN_CHANGESETS_SCRATCH_FAILED"
+    | "DOMAIN_CHANGESET_UNREADABLE";
+  readonly path: string;
+  readonly detail: string;
+}): string {
+  return read.cause === "DOMAIN_CHANGESETS_SCRATCH_FAILED"
+    ? `Changesets gate could not make a scratch folder in ${read.path}: ${read.detail}. Repair: ${scratchRepair}`
+    : `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`;
+}
+
 export function changesetsGateCommand(parsePath: PathBoundary) {
   return command({
     identity,
@@ -354,8 +376,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
       }),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
-      const base = input["--base"] ?? defaultBase;
+      const { root, base } = gateTargets(input);
       const found = missingProgram();
       if (typeof found === "string")
         return context.result(
@@ -391,10 +412,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         return context.result(
           { commandIdentity: identity, causeCode: read.cause },
           {
-            message:
-              read.cause === "DOMAIN_CHANGESETS_SCRATCH_FAILED"
-                ? `Changesets gate could not make a scratch folder in ${read.path}: ${read.detail}. Repair: ${scratchRepair}`
-                : `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`,
+            message: readFailureMessage(read),
             data: null,
             effects: noChange,
           },

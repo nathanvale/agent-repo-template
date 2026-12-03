@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
+import {
+  type BunRun,
+  dependencyAdvisoryChecks,
+  runBun,
+} from "./advisory-runner.ts";
+import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
@@ -366,7 +372,31 @@ function pushTransport(root: string): CheckResult {
   };
 }
 
-export async function doctor(root: string): Promise<DoctorReport> {
+export async function dependencyAdvisoryCheck(
+  root: string,
+  bun: BunRun,
+): Promise<readonly CheckResult[]> {
+  const { findings } = await dependencyAdvisoryChecks(bun, root);
+  if (findings.length === 0)
+    return [
+      {
+        status: "ok",
+        check: "dependency-advisory",
+        detail: "bun audit reports no high or critical advisory.",
+      },
+    ];
+  return findings.map((finding) => ({
+    status: "WARN",
+    check: finding.kind === "advisory" ? "dependency-advisory" : "audit",
+    detail: finding.message,
+  }));
+}
+
+export async function doctor(
+  root: string,
+  bun: BunRun = runBun(root),
+  agent: AgentCheckOptions = { environment: process.env },
+): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
     await bunVersion(root),
@@ -375,6 +405,8 @@ export async function doctor(root: string): Promise<DoctorReport> {
     fallowCache(root),
     hostLoad(),
     pushTransport(root),
+    ...(await dependencyAdvisoryCheck(root, bun)),
+    ...agentChecks(agent),
   ];
   return {
     ready: results.every((result) => result.status !== "FAIL"),

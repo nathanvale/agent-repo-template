@@ -70,7 +70,7 @@ if ! git diff --cached --no-renames --quiet -- \
 fi
 
 if [ -n "$source_edits" ]; then
-  bun --no-install scripts/check-fallow-gate.ts --staged || {
+  bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
     echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
     exit 1
   }

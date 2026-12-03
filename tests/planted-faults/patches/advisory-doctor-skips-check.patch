@@ -1,0 +1,12 @@
+diff --git a/src/doctor.ts b/src/doctor.ts
+index 614660a6..2fa9331b 100644
+--- a/src/doctor.ts
++++ b/src/doctor.ts
+@@ -401,7 +401,6 @@ export async function doctor(
+     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),
+     hostLoad(),
+     pushTransport(root),
+-    ...(await dependencyAdvisoryCheck(root, bun)),
+   ];
+   return {
+     ready: results.every((result) => result.status !== "FAIL"),

@@ -22,6 +22,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
+      - name: Fail on high or critical advisories
+        run: bun audit --audit-level=high
       - name: File size
         run: bun run check:file-size
       - name: Recorded lists
@@ -29,7 +31,7 @@ jobs:
         run: bun run check:names --against "origin/${{ github.base_ref }}"
       - name: Changesets
         if: github.event_name == 'pull_request'
-        run: bun run --bun changeset status --since "origin/${{ github.base_ref }}" && bun scripts/check-gated-paths.ts --base "origin/${{ github.base_ref }}"
+        run: bun run --bun changeset status --since "origin/${{ github.base_ref }}" && bun src/cli.ts changesets gate --base "origin/${{ github.base_ref }}"
       - name: Lint
         run: bun run lint
       - name: Format

@@ -1,0 +1,12 @@
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -185,7 +185,7 @@
+   );
+   print(
+     run,
+-    `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha} --root ${shellQuoted(root)}`,
++    `Rerun locally: CHECK_COMMITS_SINCE='${fixedPoint}' bun run check:commits '${sha}^@' ${sha}`,
+   );
+   const log = result.output.replace(/\n?$/, "\n");
+   if (run.writeLog === undefined) emit(run, log);

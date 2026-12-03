@@ -6,7 +6,7 @@ import {
   type GatePlan,
   planGate,
   runFallowGate,
-} from "../../../scripts/check-fallow-gate.ts";
+} from "../../../generated-repository/scripts/check-fallow-gate.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {
   commitIn,

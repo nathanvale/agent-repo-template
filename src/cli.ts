@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { doctor, formatDoctorReport } from "./doctor.ts";
+import { homeOption } from "./command-words.ts";
 
 const cliName = "bun-typescript-template";
 const doctorIdentity = `${cliName}.doctor` as const;
@@ -26,15 +27,32 @@ const noEffects = {
 async function loadKernel() {
   if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
     return undefined;
-  const [kernel, diagnostics, stateModule, causes, pinCommands] =
-    await Promise.all([
-      import("agent-cli-kernel"),
-      import("agent-cli-kernel/addons/diagnostics"),
-      import("agent-cli-kernel/addons/state"),
-      import("./causes.ts"),
-      import("./pin-commands.ts"),
-    ]);
-  return { kernel, diagnostics, stateModule, causes, pinCommands };
+  const [
+    kernel,
+    diagnostics,
+    stateModule,
+    programs,
+    causes,
+    pinCommands,
+    front,
+  ] = await Promise.all([
+    import("agent-cli-kernel"),
+    import("agent-cli-kernel/addons/diagnostics"),
+    import("agent-cli-kernel/addons/state"),
+    import("agent-cli-kernel/addons/programs"),
+    import("./causes.ts"),
+    import("./pin-commands.ts"),
+    import("./front-door-commands.ts"),
+  ]);
+  return {
+    kernel,
+    diagnostics,
+    stateModule,
+    programs,
+    causes,
+    pinCommands,
+    front,
+  };
 }
 
 export async function runFrontDoor(argv: readonly string[]): Promise<void> {
@@ -50,6 +68,8 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     kernel: { command, contractFor, runProcess, station },
     diagnostics: { diagnosticsAddon },
     stateModule: { stateAddon },
+    programs: { programsAddon },
+    front: { frontDoorCommands, frontDoorPaths },
     causes: { cliCauses },
     pinCommands: {
       frontDoorStateRoot,
@@ -70,7 +90,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     route: ["doctor"],
     summary:
       "Check that this checkout can run the check command and gates, and name a repair for each failure.",
-    input: noInput,
+    input: { ...noInput, options: [homeOption] },
     capabilities: { diagnostics: true },
     stations: [
       station(cliCauses, {
@@ -102,8 +122,11 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
         independentObservable: `${doctorIdentity}:check-failed`,
       }),
     ],
-    run: async (_input, context) => {
-      const report = await doctor(root);
+    run: async (input, context) => {
+      const report = await doctor(root, undefined, {
+        home: input["--home"],
+        environment: process.env,
+      });
       const results = report.results.map((result) => ({ ...result }));
       if (report.ready) {
         context.diagnostics.record(
@@ -150,15 +173,19 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       pinVerifyCommand(root),
       pinPlanCommand(root),
       pinMoveCommand(root, state),
+      ...frontDoorCommands,
     ] as const,
     causes: cliCauses,
     state: state.descriptor,
-    installedAddons: ["diagnostics", "state"],
+    installedAddons: ["diagnostics", "programs", "state"],
   });
+
+  frontDoorPaths.bind(contract.boundary.path);
 
   await runProcess(contract, {
     emergencyRecord: state.emergencyRecord,
     addons: {
+      programs: programsAddon(),
       diagnostics: diagnosticsAddon({
         cli: cliName,
         environment: process.env,

@@ -1,7 +1,7 @@
-diff --git a/scripts/check-fallow-gate.ts b/scripts/check-fallow-gate.ts
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 index 79375e40..407292d2 100644
---- a/scripts/check-fallow-gate.ts
-+++ b/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
 @@ -142,7 +142,7 @@ function removeScratch(root: string, scratch: string, tree: string): void {
    if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
    const removed = git(

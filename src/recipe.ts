@@ -44,7 +44,6 @@ export const LINT_RULE_FILES: readonly string[] = [
 export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "check-names.ts",
   "check-file-size.ts",
-  "check-fallow-gate.ts",
   "check-standards-block.ts",
   "marked-block.ts",
   "glossary.ts",

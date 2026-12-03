@@ -1,0 +1,12 @@
+diff --git a/src/turbo/rules.ts b/src/turbo/rules.ts
+--- a/src/turbo/rules.ts
++++ b/src/turbo/rules.ts
+@@ -4,7 +4,7 @@
+   readonly logFile: string;
+ };
+ 
+-const summaryLine = /^Summary:\s+(.+\.json)\s*$/m;
++const summaryLine = /^Summary:\s+(\S+\.json)\s*$/m;
+ const colourCode = new RegExp(
+   `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
+   "g",

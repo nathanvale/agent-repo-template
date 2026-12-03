@@ -41,6 +41,8 @@ export function ownedFolders(): (prefix: string) => string {
 const templateRoot = join(import.meta.dir, "../..");
 
 export const doctorSources: readonly string[] = [
+  "src/advisory-runner.ts",
+  "src/dependency-advisory.ts",
   "src/cli-error.ts",
   "src/doctor.ts",
   "src/git-identities.ts",

@@ -1,0 +1,13 @@
+diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
+index 6912b0ae..8dfbe673 100644
+--- a/src/doctor-agent.ts
++++ b/src/doctor-agent.ts
+@@ -122,7 +122,7 @@ function agentEnvCheck(environment: AgentEnvironment): AgentCheck {
+       detail: "no agent session detected.",
+     };
+   const missing = (["AGENT", "NO_COLOR"] as const).filter(
+-    (name) => environment[name] !== "1",
++    (name) => environment[name] === "1",
+   );
+   if (missing.length === 0)
+     return {

@@ -1,7 +1,7 @@
-diff --git a/scripts/check-fallow-gate.ts b/scripts/check-fallow-gate.ts
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 index 79375e40..5a55ea25 100644
---- a/scripts/check-fallow-gate.ts
-+++ b/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
 @@ -65,7 +65,7 @@ function failure(reason: string, repair: string): Error {
  export function planGate(root: string, head: string): GatePlan {
    if (!hasRemoteMain(root))

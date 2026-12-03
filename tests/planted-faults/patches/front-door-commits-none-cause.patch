@@ -1,0 +1,12 @@
+diff --git a/src/commits/command.ts b/src/commits/command.ts
+--- a/src/commits/command.ts
++++ b/src/commits/command.ts
+@@ -15,7 +15,7 @@
+ const refusalFor = {
+   red: "DOMAIN_COMMITS_RED",
+   "not-ready": "DOMAIN_COMMITS_NOT_READY",
+-  none: "DOMAIN_COMMITS_NONE",
++  none: "DOMAIN_COMMITS_RED",
+   usage: "DOMAIN_COMMITS_NONE",
+   "git-failed": "DOMAIN_COMMITS_GIT_FAILED",
+   stopped: "DOMAIN_COMMITS_STOPPED",

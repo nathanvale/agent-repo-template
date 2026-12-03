@@ -6,8 +6,8 @@ index 4d758286..04859db5 100755
  bun run check:file-size --staged
  
  if git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.mts' '*.cts' '*.mjs' | tr -d '\0' | grep -q .; then
--  bun --no-install scripts/check-fallow-gate.ts --staged || {
-+  bun --no-install scripts/check-fallow-gate.ts || {
+-  bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
++  bun --no-install generated-repository/scripts/check-fallow-gate.ts || {
      echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
      exit 1
    }

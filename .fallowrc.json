@@ -79,8 +79,6 @@
   "supportEntry": ["scripts/check-file-size.ts"],
   "entry": [
     "src/cli.ts",
-    "scripts/check-gated-paths.ts",
-    "scripts/check-commits.ts",
     "scripts/check-names.ts",
     "scripts/kernel-trial-command.ts",
     "scripts/planted-faults.ts",

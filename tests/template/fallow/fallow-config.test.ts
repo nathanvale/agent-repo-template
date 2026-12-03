@@ -77,11 +77,14 @@ describe.each(variants)(
 
     test("the static check runs the full run, the stale entry check, and the gate against the merge base", () => {
       const steps = String(scripts["check:static"]);
+      const gateScript = manifest.startsWith("generated-repository/")
+        ? "scripts/check-fallow-gate.ts"
+        : "generated-repository/scripts/check-fallow-gate.ts";
       expect(steps).toContain("quality:fallow &&");
       expect(steps).toContain("quality:fallow:prune-check");
       expect(steps).toContain("quality:fallow:gate");
       expect(scripts["quality:fallow:gate"]).toBe(
-        "bun --no-install scripts/check-fallow-gate.ts",
+        `bun --no-install ${gateScript}`,
       );
       expect(scripts["quality:fallow:prune-check"]).toContain(
         "fallow baselines prune --check",
@@ -90,7 +93,10 @@ describe.each(variants)(
 
     test("the commit hook audits the staged tree through the gate against the merge base", () => {
       const hook = readFileSync(join(repository, hookOf(manifest)), "utf8");
-      expect(hook).toContain("scripts/check-fallow-gate.ts --staged");
+      const gateScript = manifest.startsWith("generated-repository/")
+        ? "scripts/check-fallow-gate.ts"
+        : "generated-repository/scripts/check-fallow-gate.ts";
+      expect(hook).toContain(`${gateScript} --staged`);
     });
 
     test("recording a baseline reads only complexity, so no refactoring target needs an approval", () => {

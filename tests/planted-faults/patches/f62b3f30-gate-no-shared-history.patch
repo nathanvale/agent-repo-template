@@ -1,7 +1,7 @@
-diff --git a/scripts/check-fallow-gate.ts b/scripts/check-fallow-gate.ts
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 index 79375e40..7c6077de 100644
---- a/scripts/check-fallow-gate.ts
-+++ b/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
 @@ -69,7 +69,7 @@ export function planGate(root: string, head: string): GatePlan {
        notice: `${check}: ${remoteMain} is missing, so the Fallow gate compares with HEAD only (this repository has no remote main to compare with). Repair: run git fetch origin main to compare with the merge base.`,
      };

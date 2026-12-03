@@ -9,7 +9,23 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { withoutRepositoryLocation } from "./process-runner.ts";
+
+const repositoryLocation: readonly string[] = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+];
+
+function withoutRepositoryLocation(
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(env).filter(([name]) => !repositoryLocation.includes(name)),
+  );
+}
 
 const check = "quality:fallow:gate";
 const remoteMain = "origin/main";
@@ -209,10 +225,7 @@ export function runFallowGate(
 }
 
 if (import.meta.main) {
-  const result = runFallowGate(
-    process.argv.slice(2),
-    join(import.meta.dir, ".."),
-  );
+  const result = runFallowGate(process.argv.slice(2), process.cwd());
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);
   process.exitCode = result.code;

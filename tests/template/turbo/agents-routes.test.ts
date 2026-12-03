@@ -38,7 +38,9 @@ function scriptsOf(file: string): string[] {
 }
 
 test("the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it", () => {
-  expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(checkRoutesBlock());
+  expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(
+    checkRoutesBlock(true),
+  );
   expect(markedBlockOf(agents, namingRoutesBlockName)).toBe(
     namingRoutesBlock(templateNamesCommand),
   );
@@ -85,22 +87,39 @@ test("the naming routes hold the three lines, with each variant's own names chec
 });
 
 test.each([
-  ["the template", "package.json", templateNamesCommand],
+  ["the template", "package.json", templateNamesCommand, "template"],
   [
     "a generated repository",
     "generated-repository/settings/package.json",
     generatedNamesCommand,
+    "generated",
   ],
 ] as const)(
   "%s names only commands its package.json has",
-  (_home, manifest, namesCommand) => {
+  (_home, manifest, namesCommand, variant) => {
     const scripts = scriptsOf(manifest);
-    expect(routeCommandProblems(checkRoutesBlock(), scripts)).toEqual([]);
+    expect(
+      routeCommandProblems(checkRoutesBlock(variant === "template"), scripts),
+    ).toEqual([]);
     expect(
       routeCommandProblems(namingRoutesBlock(namesCommand), scripts),
     ).toEqual([]);
   },
 );
+
+test("only the template's check routes name the fresh worktree route, because a generated repository has no setup", () => {
+  const route =
+    "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
+  expect(checkRoutesBlock(true)).toContain(route);
+  expect(checkRoutesBlock()).not.toContain("setup");
+  expect(scriptsOf("package.json")).toContain("setup");
+  expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
+    "setup",
+  );
+  expect(routeCommandProblems(checkRoutesBlock(true), ["check"])).toContain(
+    "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
+  );
+});
 
 test("a route naming a command the repository lacks is refused", () => {
   expect(

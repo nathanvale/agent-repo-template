@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -388,7 +388,7 @@
+             message:
+               read.cause === "DOMAIN_CHANGESETS_SCRATCH_FAILED"
+                 ? `Changesets gate could not make a scratch folder in ${read.path}: ${read.detail}. Repair: ${scratchRepair}`
+-                : `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair: ${unreadableRepair(read.path)}`,
++                : `The changeset ${read.path} cannot be read as a changeset: ${read.detail}. Repair.`,
+             data: null,
+             effects: noChange,
+           },

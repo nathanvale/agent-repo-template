@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { check, release } from "../../../scripts/check-commits.ts";
+import { check, release } from "../../../src/commits/check.ts";
 import {
   captured,
   createCommitCheckFixture,

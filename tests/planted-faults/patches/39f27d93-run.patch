@@ -1,0 +1,23 @@
+diff --git a/src/tasks/run.ts b/src/tasks/run.ts
+index 4b123ef0..5c0d9619 100644
+--- a/src/tasks/run.ts
++++ b/src/tasks/run.ts
+@@ -8,7 +8,6 @@ import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+ import {
+   boundedMessage,
+   failureWords,
+-  hasReadableLog,
+   missingMessage,
+   totalsOf,
+ } from "../turbo/rules.ts";
+@@ -171,7 +170,9 @@ export function tasksRunCommand(parsePath: PathBoundary) {
+             message: boundedMessage(
+               `${named} failed: ${failureWords(ran.failed, ran.note)}`,
+               ran.output,
+-              ran.failed.some(hasReadableLog) ? logRepair : diagnosticRepair,
++              ran.failed.some(({ logFile }) => logFile !== "")
++                ? logRepair
++                : diagnosticRepair,
+             ),
+             data: {
+               root,

@@ -1,33 +1,67 @@
 diff --git a/src/cli.ts b/src/cli.ts
-index 1111111..2222222 100644
+index 6190e993..d70ccab6 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -34,15 +34,19 @@ export function jsonOutput(argv: readonly string[]): boolean {
+@@ -26,32 +26,36 @@ const noEffects = {
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
--  const [kernel, diagnostics, stateModule, causes, pinCommands] =
--    await Promise.all([
--      import("agent-cli-kernel"),
--      import("agent-cli-kernel/addons/diagnostics"),
--      import("agent-cli-kernel/addons/state"),
--      import("./causes.ts"),
--      import("./pin-commands.ts"),
--    ]);
--  return { kernel, diagnostics, stateModule, causes, pinCommands };
+-  const [
+-    kernel,
+-    diagnostics,
+-    stateModule,
+-    programs,
+-    causes,
+-    pinCommands,
+-    front,
+-  ] = await Promise.all([
+-    import("agent-cli-kernel"),
+-    import("agent-cli-kernel/addons/diagnostics"),
+-    import("agent-cli-kernel/addons/state"),
+-    import("agent-cli-kernel/addons/programs"),
+-    import("./causes.ts"),
+-    import("./pin-commands.ts"),
+-    import("./front-door-commands.ts"),
+-  ]);
+-  return {
+-    kernel,
+-    diagnostics,
+-    stateModule,
+-    programs,
+-    causes,
+-    pinCommands,
+-    front,
+-  };
 +  try {
-+    const [kernel, diagnostics, stateModule, causes, pinCommands] =
-+      await Promise.all([
-+        import("agent-cli-kernel"),
-+        import("agent-cli-kernel/addons/diagnostics"),
-+        import("agent-cli-kernel/addons/state"),
-+        import("./causes.ts"),
-+        import("./pin-commands.ts"),
-+      ]);
-+    return { kernel, diagnostics, stateModule, causes, pinCommands };
++    const [
++      kernel,
++      diagnostics,
++      stateModule,
++      programs,
++      causes,
++      pinCommands,
++      front,
++    ] = await Promise.all([
++      import("agent-cli-kernel"),
++      import("agent-cli-kernel/addons/diagnostics"),
++      import("agent-cli-kernel/addons/state"),
++      import("agent-cli-kernel/addons/programs"),
++      import("./causes.ts"),
++      import("./pin-commands.ts"),
++      import("./front-door-commands.ts"),
++    ]);
++    return {
++      kernel,
++      diagnostics,
++      stateModule,
++      programs,
++      causes,
++      pinCommands,
++      front,
++    };
 +  } catch {
 +    return undefined;
 +  }
  }
  
- async function runFrontDoor(argv: readonly string[]): Promise<void> {
+ export async function runFrontDoor(argv: readonly string[]): Promise<void> {

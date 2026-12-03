@@ -1,0 +1,14 @@
+import { changesetsGateCommand } from "./changesets/gate.ts";
+import { commitsCheckCommand } from "./commits/command.ts";
+import { pathBoundary } from "./programs.ts";
+import { setupCommand } from "./setup/setup.ts";
+import { tasksRunCommand } from "./tasks/run.ts";
+
+export const frontDoorPaths = pathBoundary();
+
+export const frontDoorCommands = [
+  changesetsGateCommand(frontDoorPaths.parse),
+  commitsCheckCommand(),
+  setupCommand(frontDoorPaths.parse, process.env),
+  tasksRunCommand(frontDoorPaths.parse),
+] as const;

@@ -1,29 +1,17 @@
-diff --git a/scripts/check-commits.ts b/scripts/check-commits.ts
-index 8016c7a..cb31cef 100644
---- a/scripts/check-commits.ts
-+++ b/scripts/check-commits.ts
-@@ -198,12 +198,6 @@ export async function main(argv: readonly string[], run: Run): Promise<number> {
-     return 1;
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -225,13 +225,6 @@
+     return { code: 1, verdict: "not-ready" };
    }
    const commits = commitsToCheck(run, base, head);
 -  if (commits.length === 0) {
 -    print(
+-      run,
 -      `No commits in ${base}..${head} to check, so this gate checks nothing. Repair: name a base that ${head} is ahead of.`,
 -    );
--    return 1;
+-    return { code: 1, verdict: "none" };
 -  }
    const started = performance.now();
    let red = 0;
    for (const commit of commits) {
-@@ -213,7 +207,10 @@ export async function main(argv: readonly string[], run: Run): Promise<number> {
-     if (checked.result.status === "red") red += 1;
-   }
-   const seconds = (performance.now() - started) / 1000;
--  const pace = ` in ${seconds.toFixed(1)} s, ${(seconds / commits.length).toFixed(1)} s per commit`;
-+  const pace =
-+    commits.length === 0
-+      ? ""
-+      : ` in ${seconds.toFixed(1)} s, ${(seconds / commits.length).toFixed(1)} s per commit`;
-   if (red > 0) {
-     print(`${red} of ${commits.length} commits are red${pace}.`);
-     return 1;

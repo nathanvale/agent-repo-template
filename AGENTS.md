@@ -28,6 +28,15 @@
   hosted check, use the [test and hosted check guidance](docs/agents/README.md#checks).
 - Review a diff against the rule rows in [CODING_STANDARDS.md](CODING_STANDARDS.md) and the glossary.
 
+## Kernel skills
+
+`agent-cli-kernel` ships two full skills inside `node_modules/agent-cli-kernel/skills/`, pointed to from `.agents/skills/` (verified by `tests/template/pointer-skills/pointer-skills.test.ts`):
+
+- Before changing command source (`src/cli.ts` or a command folder under `src/`), read [the authoring skill](.agents/skills/agent-cli-kernel/SKILL.md), which sends you to `node_modules/agent-cli-kernel/skills/agent-cli-kernel/SKILL.md`.
+- Before claiming a command works, or when a run fails, read [verify-cli](.agents/skills/verify-cli/SKILL.md), which sends you to `node_modules/agent-cli-kernel/skills/verify-cli/SKILL.md`. Run the external verifier against the front door:
+  - `bun node_modules/agent-cli-kernel/skills/verify-cli/verify.ts ready src/cli.ts`
+  - `bun node_modules/agent-cli-kernel/skills/verify-cli/verify.ts sweep src/cli.ts`
+
 ## Pull requests
 
 - For opening, reviewing, or merging a pull request, follow the
@@ -46,6 +55,9 @@
 - Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.
 - Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".
 - Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.
+- Why a package is installed: `bun why <package>`.
+- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).
+- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.
 
 <!-- END:agent-repo-template-check-routes -->
 

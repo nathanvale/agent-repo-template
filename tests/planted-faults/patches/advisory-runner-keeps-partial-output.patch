@@ -1,0 +1,14 @@
+diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
+--- a/src/advisory-runner.ts
++++ b/src/advisory-runner.ts
+@@ -29,9 +29,7 @@ export function runBun(
+       [executable, ...args],
+       { cwd: root, limitMilliseconds },
+     ).finished;
+-    return timedOut
+-      ? { stdout: "", stderr: "", exitCode: null }
+-      : { stdout, stderr, exitCode };
++    return { stdout, stderr, exitCode: timedOut ? null : exitCode };
+   };
+ }
+ 

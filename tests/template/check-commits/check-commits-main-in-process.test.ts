@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, main } from "../../../scripts/check-commits.ts";
+import { check, main } from "../../../src/commits/check.ts";
 import {
   absentFixedPoint,
   captured,
@@ -139,7 +139,7 @@ describe("main", () => {
         `Repair: change ${red.short} itself so that bun run typecheck passes at that commit.`,
       );
       expect(shown.lines).toContain(
-        `Rerun locally: CHECK_COMMITS_SINCE='${absentFixedPoint}' bun run check:commits '${red.sha}^@' ${red.sha}`,
+        `Rerun locally: CHECK_COMMITS_SINCE='${absentFixedPoint}' bun run check:commits '${red.sha}^@' ${red.sha} --root '${root}'`,
       );
       expect(shown.lines).toContain(
         'error: script "typecheck" exited with code 1',
@@ -159,7 +159,7 @@ describe("main", () => {
   test(
     "a since commit in the clone is excluded with its ancestors, and the printed rerun names it",
     async () => {
-      const { base, commit, run } = repositoryAt();
+      const { root, base, commit, run } = repositoryAt();
       const since = commit("the since commit", { "a.txt": "a" });
       const red = commit("add a type error", { "type-error": "" });
       const fix = commit("remove the type error", { "type-error": null });
@@ -174,7 +174,7 @@ describe("main", () => {
         `GREEN ${fix.short} remove the type error`,
       ]);
       expect(shown.lines).toContain(
-        `Rerun locally: CHECK_COMMITS_SINCE='${since.sha}' bun run check:commits '${red.sha}^@' ${red.sha}`,
+        `Rerun locally: CHECK_COMMITS_SINCE='${since.sha}' bun run check:commits '${red.sha}^@' ${red.sha} --root '${root}'`,
       );
       expect(shown.lines.some((line) => line.startsWith("since "))).toBe(false);
       expect(shown.lines).toContain("$ test ! -e type-error");
@@ -187,7 +187,7 @@ describe("main", () => {
   );
 
   test(
-    "a head git does not know is refused with git's own message and nothing is checked",
+    "a head git does not know is refused naming the head, with git's own message, and nothing is checked",
     async () => {
       const { base, run } = repositoryAt();
 
@@ -195,8 +195,8 @@ describe("main", () => {
         refusal(main([base.sha, "no-such-head"], run)),
       );
 
-      expect(shown.value).toBe(
-        "fatal: ambiguous argument 'no-such-head': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'",
+      expect(shown.value).toStartWith(
+        "The head revision no-such-head does not resolve to a commit in this repository (fatal: ambiguous argument 'no-such-head': unknown revision or path not in the working tree.",
       );
       expect(shown.lines.filter((line) => /^(GREEN|RED) /.test(line))).toEqual(
         [],

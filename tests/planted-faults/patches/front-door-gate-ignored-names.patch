@@ -1,0 +1,12 @@
+diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+--- a/src/changesets/gate.ts
++++ b/src/changesets/gate.ts
+@@ -117,7 +117,7 @@
+     );
+     return {
+       ok: true,
+-      changesets: added.filter((path) => read.has(changesetId(path))),
++      changesets: added.filter(() => read.size >= 0),
+     };
+   } catch (error) {
+     return {

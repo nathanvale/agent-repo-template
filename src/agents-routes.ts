@@ -13,7 +13,10 @@ function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
 
-export function checkRoutesBlock(): string {
+const freshWorktreeRoute =
+  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
+
+export function checkRoutesBlock(freshWorktree = false): string {
   return blockOf(checkRoutesBlockName, [
     "",
     "## Check routes",
@@ -27,6 +30,9 @@ export function checkRoutesBlock(): string {
     "- Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.",
     '- Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".',
     "- Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.",
+    "- Why a package is installed: `bun why <package>`.",
+    "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
+    ...(freshWorktree ? [freshWorktreeRoute] : []),
     "",
   ]);
 }

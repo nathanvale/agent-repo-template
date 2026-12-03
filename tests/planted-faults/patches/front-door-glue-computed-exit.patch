@@ -1,0 +1,12 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -71,7 +71,7 @@
+         context.report({ node, messageId: "throw" });
+       },
+       MemberExpression(node) {
+-        const member = node.computed ? node.property.value : node.property.name;
++        const member = node.property.name;
+         if (node.object.name === "process" && /^exit(Code)?$/.test(member))
+           context.report({ node, messageId: "exit", data: { member } });
+       },

@@ -58,24 +58,6 @@
       "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
     },
     {
-      "term": "Decision section",
-      "reason": "Ticket 02 adds the Decision section to the pull request template.",
-      "ticket": "Turborepo uplift spec #256, ticket 02",
-      "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
-    },
-    {
-      "term": "Mutation run",
-      "reason": "Ticket 02 adds the nightly Mutation run.",
-      "ticket": "Turborepo uplift spec #256, ticket 02",
-      "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
-    },
-    {
-      "term": "Stop hook",
-      "reason": "Ticket 07 adds the Stop hook.",
-      "ticket": "Turborepo uplift spec #256, ticket 07",
-      "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
-    },
-    {
       "term": "Flaky test",
       "reason": "Ticket 08 adds the nightly hunt that records a Flaky test.",
       "ticket": "Turborepo uplift spec #256, ticket 08",

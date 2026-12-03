@@ -103,11 +103,27 @@ const frontDoorCauses = {
   DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,
   DOMAIN_CHANGESETS_SCRATCH_FAILED: refusedNext,
   DOMAIN_COMMITS_RED: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_MESSAGE_RED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NONE: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NOT_READY: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_REVISION_MISSING: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_STOPPED: { ...refusedNext, carriesData: true },
+} as const satisfies CauseTable;
+
+const stateCauses = {
+  DOMAIN_STATE_HOME_UNSET: refusedNext,
+  SUCCESS_STOP_HOOK_STEPPED_ASIDE: { ...commonCauses.SUCCESS_COMPLETED },
+  DOMAIN_STOP_HOOK_BLOCKED: failedCompleted,
+  DOMAIN_STOP_HOOK_PROGRAM_MISSING: failedCompleted,
+  DOMAIN_STOP_HOOK_HELD: refusedHandoff,
+  DOMAIN_STOP_HOOK_UNRESOLVED: refusedHandoff,
+  DOMAIN_STOP_HOOK_UNAVAILABLE: refusedHandoff,
+  DOMAIN_STOP_HOOK_UNCONFIRMED: {
+    ...refusedHandoff,
+    outcome: "failed",
+    transactionState: "unknown",
+  },
 } as const satisfies CauseTable;
 
 export type PinCauseCode = keyof typeof pinCauses;
@@ -117,6 +133,7 @@ export const cliCauses = {
   ...doctorCauses,
   ...pinCauses,
   ...frontDoorCauses,
+  ...stateCauses,
 } as const satisfies CauseTable;
 
 export function pinCauseCode(rawCode: string): PinCauseCode | undefined {

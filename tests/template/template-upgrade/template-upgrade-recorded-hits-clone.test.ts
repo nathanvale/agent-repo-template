@@ -3,7 +3,7 @@ import { findRecordedHitsGrowth } from "../../../src/template-upgrade-recorded-h
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();
-const CLONE_FILE = "fallow-duplicates-recorded-hits.json";
+const CLONE_FILE = "recorded-hits/fallow-duplicates.json";
 const OLD_LABEL =
   "src/shared/markdown-files.ts:399-403|src/shared/markdown-files.ts:473-478";
 const MOVED_LABEL =
@@ -131,14 +131,30 @@ test("a recorded file that is not a duplicates file still counts a new clone lab
 
 test("a health file whose finding count rises still grows", () => {
   const growth = growthOf(
-    "fallow-health-recorded-hits.json",
+    "recorded-hits/fallow-health.json",
     { kind: "health", finding_counts: { "src/a.ts": 1 } },
     { kind: "health", finding_counts: { "src/a.ts": 2 } },
   );
   expect(growth).toEqual([
     {
-      file: "fallow-health-recorded-hits.json",
+      file: "recorded-hits/fallow-health.json",
       entries: ["finding_counts.src/a.ts (1 -> 2)"],
     },
   ]);
+});
+
+test("a health file that gains the file_lines_categories key Fallow 3.52.0 saves does not grow", () => {
+  const health = {
+    kind: "health",
+    finding_counts: {},
+    identity_finding_counts: {},
+    runtime_coverage_findings: [],
+    target_keys: [],
+  };
+  expect(
+    growthOf("recorded-hits/fallow-health.json", health, {
+      ...health,
+      file_lines_categories: true,
+    }),
+  ).toEqual([]);
 });

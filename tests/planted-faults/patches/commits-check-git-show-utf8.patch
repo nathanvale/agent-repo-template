@@ -1,0 +1,11 @@
+diff --git a/src/commits/check.ts b/src/commits/check.ts
+--- a/src/commits/check.ts
++++ b/src/commits/check.ts
+@@ -274,7 +274,6 @@ async function commitMessage(
+   const shown = await runGit(run, [
+     "show",
+     "--no-patch",
+-    "--encoding=UTF-8",
+     "--format=%s%x00%b",
+     commit.sha,
+   ]);

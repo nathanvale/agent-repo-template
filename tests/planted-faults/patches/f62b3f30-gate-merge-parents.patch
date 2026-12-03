@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index 79375e40..70a020c5 100644
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -108,7 +108,7 @@ function mergeParents(root: string): string[] {
+   const path = git(root, ["rev-parse", "--git-path", "MERGE_HEAD"]).stdout;
+   const file = path.startsWith("/") ? path : join(root, path);
+   if (!existsSync(file)) return [];
+-  return readFileSync(file, "utf8").split("\n").filter(Boolean);
++  return [];
+ }
+ 
+ function stagedCommit(root: string): string {

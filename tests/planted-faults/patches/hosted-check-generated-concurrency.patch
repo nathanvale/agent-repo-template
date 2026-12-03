@@ -1,0 +1,14 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -14,10 +14,6 @@
+ env:
+   TURBO_TELEMETRY_DISABLED: "1"
+ 
+-concurrency:
+-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+-  cancel-in-progress: true
+-
+ jobs:
+   check:
+     # Opt in to nightly schedule runs in one step: gh variable set ENABLE_NIGHTLY --body true

@@ -1,0 +1,13 @@
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+index 1574eb3a..3b991e70 100644
+--- a/.github/pull_request_template.md
++++ b/.github/pull_request_template.md
+@@ -7,8 +7,6 @@
+ - **Before:** <screenshot/output/failing test run>
+   **After:** <screenshot/output/passing test run>
+ 
+-## Decisions in this change
+-
+ <the Decision section: each question from `bunx fallow decision-surface --base origin/main --format json --quiet`, with the answer>
+ 
+ ## Merge Danger

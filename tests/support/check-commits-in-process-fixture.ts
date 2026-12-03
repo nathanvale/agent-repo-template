@@ -84,8 +84,9 @@ export function createCommitCheckFixture() {
     const commit = (
       subject: string,
       changes: Record<string, string | null>,
+      body?: string,
     ) => ({
-      ...commitIn(root, subject, changes),
+      ...commitIn(root, subject, changes, body),
       subject,
     });
     const base = commit("base", {

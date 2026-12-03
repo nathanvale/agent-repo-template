@@ -1,0 +1,14 @@
+diff --git a/src/template-upgrade-json-format.ts b/src/template-upgrade-json-format.ts
+--- a/src/template-upgrade-json-format.ts
++++ b/src/template-upgrade-json-format.ts
+@@ -194,9 +194,8 @@ export function bunInstallArgs(
+ ): readonly string[] {
+   const upgraded: string[] = [];
+   for (const change of dependencyChanges) {
+-    if (change.section !== "devDependencies" || change.after === null) continue;
+-    const exact = exactPackageName(change.packageName, change.after);
+-    if (exact !== undefined) upgraded.push(exact);
++    if (change.after !== null) upgraded.push(change.packageName);
+   }
+   if (upgraded.length === 0) return ["install"];
+   const excludes = new Set(upgraded);

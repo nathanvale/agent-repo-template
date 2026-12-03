@@ -22,7 +22,7 @@ async function starterKitFixture(): Promise<string> {
   const root = plainWordsRepository();
   put(root, ".gitignore", readFileSync(join(ROOT, ".gitignore"), "utf8"));
   put(root, "biome.json", readFileSync(join(ROOT, "biome.json"), "utf8"));
-  put(root, "scripts/file-size-recorded-hits.json", "{}\n");
+  put(root, "recorded-hits/file-size.json", "{}\n");
   const formatted = await spawnBounded([biomeBin, "format", "--write", "."], {
     cwd: root,
     processGroup: true,
@@ -34,7 +34,7 @@ async function starterKitFixture(): Promise<string> {
     ".gitignore",
     "biome.json",
     "names-plain-words.json",
-    "scripts/file-size-recorded-hits.json",
+    "recorded-hits/file-size.json",
     "tests/template/names-check/public-surface.json",
     "tests/template/names-check/recorded-hits.json",
     "tests/template/names-check/recorded-unused-terms.json",

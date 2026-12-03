@@ -11,6 +11,7 @@ import {
   recordedUnusedTermsFile,
 } from "../../../scripts/glossary.ts";
 import { git } from "../../support/git-fixture.ts";
+import { fallowRuns, mutationRun } from "./fallow-runs.ts";
 import { namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { emptyRepository } = namesCheckFixture();
@@ -91,7 +92,7 @@ const plants = new Map<string, Plant>([
     },
   ],
   [
-    "scripts/file-size-recorded-hits.json",
+    "recorded-hits/file-size.json",
     {
       landed: {
         "a.json": { lifetime: "temporary", reason: "r", tokens: 5_001 },
@@ -133,7 +134,7 @@ const plants = new Map<string, Plant>([
     },
   ],
   [
-    "fallow-health-recorded-hits.json",
+    "recorded-hits/fallow-health.json",
     {
       landed: health({}),
       grown: [
@@ -233,10 +234,10 @@ test("a recorded list in a form its reader does not know is refused, not read as
     ["eslint-suppressions.json", {}, []],
     ["eslint-suppressions.json", {}, { "tests/a.test.ts": ["not-an-object"] }],
     ["eslint-suppressions.json", {}, { "tests/a.test.ts": suppression(-1) }],
-    ["scripts/file-size-recorded-hits.json", {}, []],
-    ["fallow-health-recorded-hits.json", health({}), []],
-    ["fallow-health-recorded-hits.json", health({}), health({}, { more: [] })],
-    ["fallow-health-recorded-hits.json", health({}), { kind: "health" }],
+    ["recorded-hits/file-size.json", {}, []],
+    ["recorded-hits/fallow-health.json", health({}), []],
+    ["recorded-hits/fallow-health.json", health({}), health({}, { more: [] })],
+    ["recorded-hits/fallow-health.json", health({}), { kind: "health" }],
     ["names-plain-words.json", { words: [] }, { words: [{ word: "a", x: 1 }] }],
   ];
   for (const [file, landed, current] of malformed)
@@ -244,7 +245,7 @@ test("a recorded list in a form its reader does not know is refused, not read as
 });
 
 const listName =
-  /(?:recorded-[a-z-]+|plain-words|suppressions|baseline)\.json$/;
+  /(?:(?:^|\/)recorded-hits\/[a-z-]+|(?:recorded-[a-z-]+|plain-words|suppressions|baseline))\.json$/;
 
 let overlay: ReadonlyMap<string, string> = new Map();
 
@@ -258,45 +259,6 @@ function readText(root: string, path: string): string {
 }
 
 const generatedSettings = "generated-repository/settings/";
-const ciBaseRef = '"origin/${{ github.base_ref }}"';
-const fallowRuns = new Map<string, readonly string[]>([
-  [
-    "package.json",
-    [
-      "bun run check:file-size && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-      "bun run check:static && bun run tasks build test",
-      "bun src/cli.ts commits check",
-      "node_modules/.bin/fallow audit --baseline-mode identity --format json --quiet",
-    ],
-  ],
-  [
-    `${generatedSettings}package.json`,
-    [
-      "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow",
-      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline fallow-dead-code-recorded-hits.json --dupes-baseline fallow-duplicates-recorded-hits.json --health-baseline fallow-health-recorded-hits.json",
-      "bun run check:static && turbo run build test --output-logs=errors-only",
-      "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline fallow-dead-code-recorded-hits.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline fallow-duplicates-recorded-hits.json && node_modules/.bin/fallow health --report-only --format json --quiet --baseline-mode identity --save-baseline fallow-health-recorded-hits.json && biome format --write fallow-dead-code-recorded-hits.json fallow-duplicates-recorded-hits.json fallow-health-recorded-hits.json",
-      "bun run check && bun run check:branch",
-      '( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base "${BASE:-origin/main}" && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}" && bun run check:names --against "${BASE:-origin/main}"',
-    ],
-  ],
-  [
-    ".github/workflows/ci.yml",
-    [
-      `bun run --silent quality:fallow --base ${ciBaseRef}`,
-      'bun run --silent quality:fallow --base "${{ github.event.before }}"',
-      'bun run check:commits "origin/${{ github.base_ref }}"',
-    ],
-  ],
-  [".github/workflows/macos-nightly.yml", ["bun run check"]],
-  [
-    "generated-repository/hosted-check/ci.yml",
-    [
-      "bun run check:static",
-      'if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then\n  if [ "${EVENT_NAME:-}" != "pull_request" ]; then\n    echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."\n    exit 0\n  fi\n  echo "::error::Fallow recorded-hits growth check cannot run: base commit \'${BASE:-empty}\' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."\n  exit 1\nfi\nbun run check:branch\n',
-    ],
-  ],
-]);
 function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
   yield [key, value];
   if (typeof value === "object" && value !== null)
@@ -304,11 +266,21 @@ function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
       if (key !== "rules") yield* walk(child, inner);
 }
 
+const templateGuarded = new Set(
+  (fallowRuns.get("package.json")?.[2] ?? "")
+    .split(" ")
+    .filter(
+      (word) =>
+        word.startsWith("recorded-hits/") &&
+        !word.endsWith("fallow-health.json"),
+    ),
+);
+
 const generatedGuarded = new Set([
   "generated-repository/settings/names-plain-words.json",
   "generated-repository/application/tests/template/names-check/recorded-hits.json",
   "generated-repository/application/tests/template/names-check/recorded-unused-terms.json",
-  "generated-repository/scripts/file-size-recorded-hits.json",
+  "generated-repository/settings/recorded-hits/file-size.json",
   ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
     .split(" ")
     .filter((word) => word.endsWith(".json"))
@@ -355,7 +327,8 @@ function fallowRunProblems(paths: readonly string[], root: string): string[] {
     ...runs.flatMap(([path, text]) =>
       reaches(text) ||
       /\bFALLOW_CONFIG\b|--suppressions-location/.test(String(text))
-        ? (fallowRuns.get(path) ?? []).includes(String(text))
+        ? (fallowRuns.get(path) ?? []).includes(String(text)) ||
+          mutationRun(path, String(text))
           ? []
           : [path]
         : [],
@@ -364,6 +337,7 @@ function fallowRunProblems(paths: readonly string[], root: string): string[] {
       (path) =>
         !/\.md$|^tests\/planted-faults\//.test(path) &&
         path !== "tests/template/names-check/recorded-lists.test.ts" &&
+        path !== "tests/template/names-check/fallow-runs.ts" &&
         /\bFALLOW_CONFIG\b/.test(readText(root, path)),
     ),
   ];
@@ -381,7 +355,8 @@ function configProblems(paths: readonly string[], root: string): string[] {
               typeof value === "string" &&
               paths.includes(`${folder}${value}`) &&
               (folder === ""
-                ? recordedListFiles.includes(value)
+                ? recordedListFiles.includes(value) ||
+                  templateGuarded.has(value)
                 : generatedGuarded.has(`${folder}${value}`))
             )),
       );
@@ -405,7 +380,7 @@ function unguardedLists(paths: readonly string[], root: string): string[] {
     paths.filter((path) => !path.startsWith("generated-repository/")),
     "",
   );
-  const guarded = new Set(recordedListFiles);
+  const guarded = new Set([...recordedListFiles, ...templateGuarded]);
   const fallowConfigs = new Set([
     ".fallowrc.json",
     `${generatedSettings}.fallowrc.json`,
@@ -459,16 +434,25 @@ test("every recorded list in this repository and in a generated repository has a
   ]);
 });
 
-const ciBase = 'quality:fallow --base "origin/${{ github.base_ref }}"';
+const ciBase = "bun run --silent quality:fallow\n";
 const growth = "--fail-on-baseline-growth";
-const auditScript = "--baseline-mode identity --format json --quiet";
+const auditScript = "--fail-on-issues --baseline-mode identity";
 const dodgedRuns: readonly (readonly [string, string, string])[] = [
   [
     ".github/workflows/ci.yml",
     ciBase,
-    `${ciBase} --health-baseline extra-exemptions.json`,
+    "bun run --silent quality:fallow --health-baseline extra-exemptions.json\n",
   ],
-  [".github/workflows/ci.yml", ciBase, `${ciBase} --config extra-fallow.json`],
+  [
+    ".github/workflows/ci.yml",
+    ciBase,
+    "bun run --silent quality:fallow --config extra-fallow.json\n",
+  ],
+  [
+    ".github/workflows/mutation.yml",
+    "fallow mutation --changed-since",
+    "fallow mutation --health-baseline extra-exemptions.json --changed-since",
+  ],
   [
     `${generatedSettings}package.json`,
     growth,
@@ -489,7 +473,7 @@ const dodgedRuns: readonly (readonly [string, string, string])[] = [
   [
     ".fallowrc.json",
     '"audit": {',
-    '"health": { "baseline": "extra.json" }, "audit": {',
+    '"coverage": { "baseline": "extra.json" }, "audit": {',
   ],
 ];
 
@@ -502,4 +486,11 @@ test("a Fallow run or config that names a list another way is refused", () => {
   });
   overlay = new Map();
   expect(refused).toEqual(dodgedRuns.map(([path]) => [path]));
+});
+
+test("mutationRun refuses the short config flag -c", () => {
+  const path = "generated-repository/hosted-check/mutation.yml";
+  const base = 'node_modules/.bin/fallow mutation --changed-since "$base"';
+  expect(mutationRun(path, `${base} --format json --quiet`)).toBe(true);
+  expect(mutationRun(path, `${base} -cextra-fallow.json`)).toBe(false);
 });

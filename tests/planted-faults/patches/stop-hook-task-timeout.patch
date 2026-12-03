@@ -1,0 +1,12 @@
+diff --git a/src/stop-hook/command.ts b/src/stop-hook/command.ts
+--- a/src/stop-hook/command.ts
++++ b/src/stop-hook/command.ts
+@@ -26,7 +26,7 @@
+ const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
+ const identity = "bun-typescript-template.stop-hook";
+ const hookTasks = ["build", "test", "--affected"] as const;
+-export const stopHookTaskMilliseconds = 29 * 60 * 1_000;
++export const stopHookTaskMilliseconds = 30 * 60 * 1_000;
+ const limit = String(blockedAttemptLimit);
+ const fixRepair = `fix each failed task (its log file is named above), run bun run tasks build test --affected until it passes, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`;
+ const missingProgramRepair = `run bun install --frozen-lockfile (or ensure env is on PATH), then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`;

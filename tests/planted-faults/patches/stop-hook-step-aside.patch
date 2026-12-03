@@ -1,0 +1,13 @@
+diff --git a/src/stop-hook/command.ts b/src/stop-hook/command.ts
+index 68923cb1..77775f40 100644
+--- a/src/stop-hook/command.ts
++++ b/src/stop-hook/command.ts
+@@ -223,7 +223,7 @@ export function stopHookCommand(
+         },
+         async (transaction) => {
+           const before = blockedAttemptsSoFar(file);
+-          steppingAside = !looked.passed && before >= blockedAttemptLimit;
++          steppingAside = !looked.passed && before > blockedAttemptLimit;
+           after = looked.passed || steppingAside ? 0 : before + 1;
+           await transaction.record(
+             "stop-hook.attempts",

@@ -18,8 +18,11 @@ function blockOf(name: string, lines: readonly string[]): string {
 const languageServerRoute =
   "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.";
 
-const freshWorktreeRoute =
-  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
+const templateOnlyRoutes: readonly string[] = [
+  "- Claude Code's Stop hook runs `bun run stop-hook`: it blocks a stop while the affected `build` and `test` tasks fail, and steps aside after three blocked stops in a row. The commit hook and the Hosted check stay the gates for everyone.",
+  "- Changes that started and never finished: `bun run pending`.",
+  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.",
+];
 
 function nativeCompilerPin(manifestPath: string): string | undefined {
   const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -45,8 +48,8 @@ export function languageServerPinMatches(
 }
 
 export function checkRoutesBlock(
-  freshWorktree = false,
-  languageServer = freshWorktree || languageServerPinMatches(),
+  variant: "template" | "generated" = "generated",
+  languageServer = variant === "template" || languageServerPinMatches(),
 ): string {
   return blockOf(checkRoutesBlockName, [
     "",
@@ -58,9 +61,13 @@ export function checkRoutesBlock(
     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
     "- Run only what my change affects: `bunx turbo run build test --affected`.",
     "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
+    "- Did my change add code problems, weaken a test or add a suppression? `bunx fallow audit --format json --quiet --explain` (changed files only; `bun run check` runs the same audit against the merge base with `origin/main`, and the commit hook runs it on the staged tree).",
+    "- Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.",
+    '- Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".',
+    "- Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.",
     "- Why a package is installed: `bun why <package>`.",
     "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
-    ...(freshWorktree ? [freshWorktreeRoute] : []),
+    ...(variant === "template" ? templateOnlyRoutes : []),
     "",
   ]);
 }

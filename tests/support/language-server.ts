@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { ReadableStreamDefaultReader } from "node:stream/web";
 import { pathToFileURL } from "node:url";
 import {
   type ChildSession,

@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-merge.ts b/src/template-upgrade-merge.ts
+index ce900a9d..421097c3 100644
+--- a/src/template-upgrade-merge.ts
++++ b/src/template-upgrade-merge.ts
+@@ -517,7 +517,6 @@ async function moveLegacyRecordedHits(
+     ]);
+     if (legacyEntry.kind !== "file" || currentEntry.kind !== "absent") continue;
+     await writeTreeEntry(targetFolder, current, legacyEntry);
+-    await deleteTreeEntry(targetFolder, legacy);
+     moved.set(current, legacy);
+   }
+   return moved;

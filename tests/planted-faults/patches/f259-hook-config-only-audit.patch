@@ -1,0 +1,15 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -69,10 +69,7 @@ if ! git diff --cached --no-renames --quiet -- \
+   check_staged_types
+ fi
+ 
+-if ! git diff --cached --no-renames --quiet -- \
+-  '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
+-  '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
+-  'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
++if [ -n "$source_edits" ]; then
+   bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
+     echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
+     exit 1

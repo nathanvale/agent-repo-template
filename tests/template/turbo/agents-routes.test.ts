@@ -43,7 +43,7 @@ function scriptsOf(file: string): string[] {
 
 test("the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it", () => {
   expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(
-    checkRoutesBlock(true),
+    checkRoutesBlock("template"),
   );
   expect(markedBlockOf(agents, namingRoutesBlockName)).toBe(
     namingRoutesBlock(templateNamesCommand),
@@ -63,6 +63,20 @@ test("the check routes name the rerun question and what its three exit codes mea
   expect(block).toContain("`bunx turbo run build test --affected`");
 });
 
+test("the check routes name the Fallow audit, guard, Decision section and recorded hits lines", () => {
+  const block = checkRoutesBlock();
+  expect(block).toContain(
+    "`bunx fallow audit --format json --quiet --explain`",
+  );
+  expect(block).toContain("`bunx fallow guard --format json --quiet <path>`");
+  expect(block).toContain(
+    "`bunx fallow decision-surface --base origin/main --format json --quiet`",
+  );
+  expect(block).toContain('headed "Decisions in this change"');
+  expect(block).toContain("`recorded-hits/`");
+  expect(block).toContain("`bunx fallow baselines prune`");
+});
+
 test("the naming routes hold the three lines, with each variant's own names check", () => {
   for (const command of [templateNamesCommand, generatedNamesCommand]) {
     const lines = namingRoutesBlock(command)
@@ -74,6 +88,18 @@ test("the naming routes hold the three lines, with each variant's own names chec
       `- Name files, folders and symbols with glossary terms; \`${command}\` enforces it.`,
     ]);
   }
+});
+
+test("the template's check routes name the Stop hook and pending, and a generated repository's do not", () => {
+  const stopHook = "`bun run stop-hook`";
+  const pending = "`bun run pending`";
+  expect(checkRoutesBlock("template")).toContain(stopHook);
+  expect(checkRoutesBlock("template")).toContain(
+    "steps aside after three blocked stops in a row",
+  );
+  expect(checkRoutesBlock("template")).toContain(pending);
+  expect(checkRoutesBlock()).not.toContain("stop-hook");
+  expect(checkRoutesBlock()).not.toContain("pending");
 });
 
 test.each([
@@ -88,9 +114,9 @@ test.each([
   "%s names only commands its package.json has",
   (_home, manifest, namesCommand, variant) => {
     const scripts = scriptsOf(manifest);
-    expect(
-      routeCommandProblems(checkRoutesBlock(variant === "template"), scripts),
-    ).toEqual([]);
+    expect(routeCommandProblems(checkRoutesBlock(variant), scripts)).toEqual(
+      [],
+    );
     expect(
       routeCommandProblems(namingRoutesBlock(namesCommand), scripts),
     ).toEqual([]);
@@ -100,21 +126,23 @@ test.each([
 test("only the template's check routes name the fresh worktree route, because a generated repository has no setup", () => {
   const route =
     "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
-  expect(checkRoutesBlock(true)).toContain(route);
+  expect(checkRoutesBlock("template")).toContain(route);
   expect(checkRoutesBlock()).not.toContain("bun run setup");
   expect(checkRoutesBlock()).not.toContain(route);
   expect(scriptsOf("package.json")).toContain("setup");
   expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
     "setup",
   );
-  expect(routeCommandProblems(checkRoutesBlock(true), ["check"])).toContain(
+  expect(
+    routeCommandProblems(checkRoutesBlock("template"), ["check"]),
+  ).toContain(
     "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
   );
 });
 
 test("both variants name the edit-time language server route and its fallback when both pin the same native compiler", () => {
   expect(languageServerPinMatches(ROOT)).toBe(true);
-  for (const block of [checkRoutesBlock(), checkRoutesBlock(true)]) {
+  for (const block of [checkRoutesBlock(), checkRoutesBlock("template")]) {
     expect(block).toContain(
       "Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`)",
     );
@@ -146,7 +174,10 @@ test("the generated check routes omit the language server route when the generat
   );
 
   expect(languageServerPinMatches(root)).toBe(false);
-  const generated = checkRoutesBlock(false, languageServerPinMatches(root));
+  const generated = checkRoutesBlock(
+    "generated",
+    languageServerPinMatches(root),
+  );
   expect(generated).not.toContain("tsc --lsp --stdio");
   expect(generated).not.toContain("textDocument/diagnostic");
 });
@@ -165,7 +196,7 @@ test("a route naming a command the repository lacks is refused", () => {
 });
 
 test("an END marker whose name differs from its BEGIN marker is refused", () => {
-  const sealed = markedBlockRecord(checkRoutesBlock());
+  const sealed = markedBlockRecord(checkRoutesBlock("template"));
   const broken = agents.replace(
     "<!-- END:agent-repo-template-check-routes -->",
     "<!-- END:agent-repo-template-check-route -->",
@@ -199,7 +230,7 @@ test("a block rewrite leaves the text outside the block as it was", () => {
   const rewritten = replaceMarkedBlock(
     agents,
     checkRoutesBlockName,
-    checkRoutesBlock().replace("Run everything", "Run all of it"),
+    checkRoutesBlock("template").replace("Run everything", "Run all of it"),
   );
   const outside = (text: string) =>
     text.replace(markedBlockOf(text, checkRoutesBlockName), "");

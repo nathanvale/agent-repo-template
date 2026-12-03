@@ -527,13 +527,13 @@ async function assertFallowGates(
 
   const deadCodeHitsPath = join(
     destination,
-    "fallow-dead-code-recorded-hits.json",
+    "recorded-hits/fallow-dead-code.json",
   );
   const duplicatesHitsPath = join(
     destination,
-    "fallow-duplicates-recorded-hits.json",
+    "recorded-hits/fallow-duplicates.json",
   );
-  const healthHitsPath = join(destination, "fallow-health-recorded-hits.json");
+  const healthHitsPath = join(destination, "recorded-hits/fallow-health.json");
   const originalDeadCodeHits = await readFile(deadCodeHitsPath, "utf8");
   const originalDuplicatesHits = await readFile(duplicatesHitsPath, "utf8");
   const originalHealthHits = await readFile(healthHitsPath, "utf8");

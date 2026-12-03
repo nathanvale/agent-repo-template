@@ -10,7 +10,7 @@ import { git } from "../../support/git-fixture.ts";
 import { namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { emptyRepository } = namesCheckFixture();
-const fileSizeList = "scripts/file-size-recorded-hits.json";
+const fileSizeList = "recorded-hits/file-size.json";
 const token = " x";
 
 function repositoryWithBase(files: Readonly<Record<string, string>>) {

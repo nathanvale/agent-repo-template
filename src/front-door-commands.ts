@@ -2,6 +2,7 @@ import { bootstrapCommand } from "./bootstrap-command.ts";
 import { changesetsGateCommand } from "./changesets/gate.ts";
 import { cliInventoryCheckCommand } from "./cli-inventory-command.ts";
 import { commitsCheckCommand } from "./commits/command.ts";
+import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
 import { kernelTrialCommand } from "./kernel-trial-command.ts";
 import { pinReportCommand } from "./pin-report-command.ts";
 import { plantedFaultAddCommand } from "./planted-faults/add-command.ts";
@@ -25,6 +26,7 @@ export function frontDoorCommands(
     cliInventoryCheckCommand(),
     commitsCheckCommand(),
     faultReplayRunCommand(),
+    flakyTestsCommand(frontDoorPaths.parse),
     kernelTrialCommand(),
     pinReportCommand(),
     plantedFaultAddCommand(state, home),

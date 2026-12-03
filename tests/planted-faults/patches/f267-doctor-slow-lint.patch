@@ -1,0 +1,13 @@
+diff --git a/src/doctor.ts b/src/doctor.ts
+--- a/src/doctor.ts
++++ b/src/doctor.ts
+@@ -411,9 +411,6 @@ export async function doctor(
+     pushTransport(root),
+     ...(await dependencyAdvisoryCheck(root, bun)),
+     ...agentChecks(agent),
+-    ...(options.slowLint === true
+-      ? [{ status: "ok" as const, check: "slow-lint", detail: lintTimingRoute }]
+-      : []),
+   ];
+   return {
+     ready: results.every((result) => result.status !== "FAIL"),

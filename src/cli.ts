@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { doctor, formatDoctorReport } from "./doctor.ts";
-import { homeOption } from "./command-words.ts";
+import { homeOption, lintTimingOption } from "./command-words.ts";
 
 const cliName = "bun-typescript-template";
 const doctorIdentity = `${cliName}.doctor` as const;
@@ -39,6 +39,7 @@ async function loadKernel() {
     repoSettingsApply,
     pending,
     stopHook,
+    flakyRecord,
     stateHome,
   ] = await Promise.all([
     import("agent-cli-kernel"),
@@ -51,6 +52,7 @@ async function loadKernel() {
     import("./repository-settings/apply-command.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
+    import("./flaky-tests/record.ts"),
     import("./state-home.ts"),
   ]);
   return {
@@ -64,6 +66,7 @@ async function loadKernel() {
     repoSettingsApply,
     pending,
     stopHook,
+    flakyRecord,
     stateHome,
   };
 }
@@ -88,6 +91,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     repoSettingsApply: { repoSettingsApplyCommand },
     pending: { pendingCommand },
     stopHook: { stopHookCommand },
+    flakyRecord: { flakyTestsRecordCommand },
     stateHome: { frontDoorStateRoot, pendingIdentity },
   } = loaded;
 
@@ -102,7 +106,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     route: ["doctor"],
     summary:
       "Check that this checkout can run the check command and gates, and name a repair for each failure.",
-    input: { ...noInput, options: [homeOption] },
+    input: { ...noInput, options: [homeOption, lintTimingOption] },
     capabilities: { diagnostics: true },
     stations: [
       station(cliCauses, {
@@ -135,10 +139,15 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       }),
     ],
     run: async (input, context) => {
-      const report = await doctor(root, undefined, {
-        home: input["--home"],
-        environment: process.env,
-      });
+      const report = await doctor(
+        root,
+        undefined,
+        {
+          home: input["--home"],
+          environment: process.env,
+        },
+        { slowLint: input["--slow-lint"] },
+      );
       const results = report.results.map((result) => ({ ...result }));
       if (report.ready) {
         context.diagnostics.record(
@@ -188,6 +197,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       repoSettingsApplyCommand(state),
       pendingCommand(state, home),
       stopHookCommand(state, home, frontDoorPaths.parse),
+      flakyTestsRecordCommand(state, home, frontDoorPaths.parse),
       ...frontDoorCommands(state, home),
     ] as const,
     causes: cliCauses,

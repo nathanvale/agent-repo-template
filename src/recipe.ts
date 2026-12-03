@@ -34,11 +34,13 @@ export interface Recipe {
 }
 
 export const LINT_RULE_FILES: readonly string[] = [
+  "agent-lint-format.mjs",
   "anti-slop-bindings.mjs",
   "anti-slop-rules.mjs",
   "anti-slop-type-rules.mjs",
   "payload-rules.mjs",
   "platform-rules.mjs",
+  "rule-docs.mjs",
   "template-rules.mjs",
 ];
 
@@ -131,6 +133,7 @@ export const OLD_RECORDED_HITS_FILES: ReadonlyMap<string, string> = new Map([
   ],
   ["recorded-hits/fallow-health.json", "fallow-health-recorded-hits.json"],
   ["recorded-hits/file-size.json", "scripts/file-size-recorded-hits.json"],
+  ["recorded-hits/eslint-suppressions.json", "eslint-suppressions.json"],
 ]);
 export function recordedHitsPaths(file: string): readonly string[] {
   return [file, OLD_RECORDED_HITS_FILES.get(file) ?? file];

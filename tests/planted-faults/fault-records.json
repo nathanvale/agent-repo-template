@@ -2660,7 +2660,7 @@
     "id": "ebc1803-recorded-lists-rise",
     "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-rise.patch",
     "testFile": "tests/template/names-check/recorded-lists.test.ts",
-    "title": "^eslint-suppressions.json refuses a planted addition or rise",
+    "title": "^recorded-hits/eslint-suppressions.json refuses a planted addition or rise",
     "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
   },
   {
@@ -5850,5 +5850,138 @@
     "testFile": "tests/template/front-door/planted-fault-add.test.ts",
     "title": "planted-fault add preserves a corrupt state store reason, detail and matching Repair",
     "source": "fix(planted-faults): preserve unavailable state refusal cause and matching Repair in planted-fault add"
+  },
+  {
+    "id": "f265-flaky-reason-missing",
+    "patch": "tests/planted-faults/patches/f265-flaky-reason-missing.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "lists a flaky test, refuses record without --reason, records with --reason, and passes once recorded",
+    "source": "ticket 265 AC-07: tests flaky record refuses a new flaky test without --reason"
+  },
+  {
+    "id": "f265-flaky-state-home-unset",
+    "patch": "tests/planted-faults/patches/f265-flaky-state-home-unset.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses while another record holds the flaky-tests file or state home is unusable",
+    "source": "ticket 265 AC-07: tests flaky record refuses when TEMPLATE_STATE_HOME is unset or relative"
+  },
+  {
+    "id": "f265-flaky-scope-missing",
+    "patch": "tests/planted-faults/patches/f265-flaky-scope-missing.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "passes a stable repository with --all and --package, and refuses missing or unknown scope",
+    "source": "ticket 265 AC-07: both commands refuse without --package or --all"
+  },
+  {
+    "id": "f265-flaky-truncated-junit",
+    "patch": "tests/planted-faults/patches/f265-flaky-truncated-junit.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "treats a truncated JUnit report as a run failure, never as no flaky tests",
+    "source": "ticket 265 AC-07: an empty or truncated JUnit report is an error, never no flaky tests"
+  },
+  {
+    "id": "f265-flaky-symlink-refused",
+    "patch": "tests/planted-faults/patches/f265-flaky-symlink-refused.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a symlink flaky-tests file and never writes through it",
+    "source": "ticket 265 AC-07: refuse writing through a symlink at recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-recorded-growth",
+    "patch": "tests/planted-faults/patches/f265-flaky-recorded-growth.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "every recorded list in this repository and in a generated repository has a shrink-only guard",
+    "source": "ticket 265 AC-07: Hosted check refuses a pull request that adds an entry to recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-junit-trailing-content",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-trailing-content.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "refuses trailing unrecognized tag instead of returning no flaky tests",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_Lkne: refuse unrecognized or trailing XML content in JUnit reports"
+  },
+  {
+    "id": "f265-flaky-junit-root-nesting",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-root-nesting.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "refuses multiple testsuites roots instead of returning no flaky tests",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_LkoE: enforce a single testsuites root and valid nesting in JUnit reports"
+  },
+  {
+    "id": "f265-flaky-blank-entry",
+    "patch": "tests/planted-faults/patches/f265-flaky-blank-entry.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "refuses malformed JSON, missing tests array, bad entries and symlinks with a Repair",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_Lkoo: refuse empty or whitespace-only fields in recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-dangling-symlink",
+    "patch": "tests/planted-faults/patches/f265-flaky-dangling-symlink.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a symlink flaky-tests file and never writes through it",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_LkpH: refuse a dangling symlink at recorded-hits/flaky-tests.json via lstatSync"
+  },
+  {
+    "id": "f265-flaky-incomplete-run",
+    "patch": "tests/planted-faults/patches/f265-flaky-incomplete-run.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a rerun whose output was truncated or whose termination was not confirmed",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_LkqC: refuse truncated output or unconfirmed termination before reading JUnit report"
+  },
+  {
+    "id": "f265-flaky-junit-properties",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-properties.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "accepts <properties> and <property> blocks inside testsuites, testsuite and testcase",
+    "source": "PR 302 CI failure: accept Bun JUnit <properties> and <property> elements inside testsuites, testsuite and testcase"
+  },
+  {
+    "id": "f267-agent-lint-format-url",
+    "patch": "tests/planted-faults/patches/f267-agent-lint-format-url.patch",
+    "testFile": "tests/template/lint/rule-docs.test.ts",
+    "title": "^agentLintFormat prints one line per finding with its docs url and nothing on a pass$",
+    "source": "ticket 267: ESLint agent formatter prints docs url on each finding"
+  },
+  {
+    "id": "f267-rule-docs-url",
+    "patch": "tests/planted-faults/patches/f267-rule-docs-url.patch",
+    "testFile": "tests/template/lint/rule-docs.test.ts",
+    "title": "^every custom ESLint rule has meta\\.docs\\.url pointing to its page with Why, Bad and Good sections$",
+    "source": "ticket 267: every custom ESLint rule carries meta.docs.url pointing to its docs page"
+  },
+  {
+    "id": "f267-bun-readers",
+    "patch": "tests/planted-faults/patches/f267-bun-readers.patch",
+    "testFile": "tests/template/lint/rule-docs.test.ts",
+    "title": "^lint refuses external YAML, TOML and JSONC readers and allows Bun's built-in readers$",
+    "source": "ticket 267: ESLint refuses external YAML, TOML and JSONC reader packages"
+  },
+  {
+    "id": "f267-doctor-slow-lint",
+    "patch": "tests/planted-faults/patches/f267-doctor-slow-lint.patch",
+    "testFile": "tests/template/doctor/doctor-lint-timing.test.ts",
+    "title": "^doctor omits the slow-lint route by default and prints it when asked$",
+    "source": "ticket 267: Doctor prints the slow-lint timing route when asked"
+  },
+  {
+    "id": "f267-routes-safe-autofix",
+    "patch": "tests/planted-faults/patches/f267-routes-safe-autofix.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^check-routes block carries the safe ESLint autofix line in both variants$",
+    "source": "ticket 267: check-routes block names safe ESLint autofix route"
+  },
+  {
+    "id": "f267-pre-commit-partial-staged",
+    "patch": "tests/planted-faults/patches/f267-pre-commit-partial-staged.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^pre-commit hook checks staged copies without rewriting partly staged files, skips binary files, and refuses missing tools$",
+    "source": "ticket 267: pre-commit checks staged copy and refuses partly staged unformatted files without rewriting"
+  },
+  {
+    "id": "f267-rumdl-dashes",
+    "patch": "tests/planted-faults/patches/f267-rumdl-dashes.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^rumdl reports one line per Markdown finding, fixes em/en dashes to hyphens, leaves bare code fences, and formats for GitHub Actions$",
+    "source": "ticket 267: rumdl MD088 normalizes em/en dashes to hyphens"
   }
 ]

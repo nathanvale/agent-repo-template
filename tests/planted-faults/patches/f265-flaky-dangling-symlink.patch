@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -295,7 +295,7 @@
+ 
+ export function readFlakyTests(root: string): FlakyTest[] {
+   const path = join(root, flakyTestsFile);
+-  if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return [];
++  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return [];
+   const misplaced = misplacedFlakyTestsFile(root, path);
+   if (misplaced !== null)
+     throw new Error(

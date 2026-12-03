@@ -24,6 +24,7 @@ test("the front door holds the template's own commands", () => {
     "cli-inventory check",
     "commits check",
     "fault-replay run",
+    "tests flaky",
     "kernel-trial",
     "pin report",
     "planted-fault add",
@@ -142,6 +143,7 @@ test(
         "cli-inventory-check.json",
         "commits-check.json",
         "fault-replay-run.json",
+        "flaky-tests.json",
         "kernel-trial.json",
         "pending.json",
         "pin-report.json",
@@ -167,13 +169,20 @@ test(
   verifyTimeout,
 );
 
-const stateCommands = [["pending"], ["stop-hook"]] as const;
+const stateCommands = [
+  ["pending"],
+  ["stop-hook"],
+  ["tests", "flaky", "record"],
+] as const;
 
-test.each(stateCommands)("%s prints help that names its route", (route) => {
-  const help = runFrontDoor([route, "--help"]);
-  expect(help.exitCode).toBe(0);
-  expect(help.stdout).toContain(route);
-});
+test.each(stateCommands.map((route) => [route] as const))(
+  "%s prints help that names its route",
+  (route) => {
+    const help = runFrontDoor([...route, "--help"]);
+    expect(help.exitCode).toBe(0);
+    expect(help.stdout).toContain(route.join(" "));
+  },
+);
 
 test("pre-push hook calls bun run fault-replay instead of deleted scripts/planted-faults.ts", () => {
   const hook = readFileSync(join(ROOT, ".githooks", "pre-push"), "utf8");

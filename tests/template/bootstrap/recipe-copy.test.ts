@@ -58,6 +58,7 @@ describe("the recipe", () => {
     expect(
       files.filter((file) => file.startsWith("recorded-hits/")).toSorted(),
     ).toEqual([
+      "recorded-hits/eslint-suppressions.json",
       "recorded-hits/fallow-dead-code.json",
       "recorded-hits/fallow-duplicates.json",
       "recorded-hits/fallow-health.json",

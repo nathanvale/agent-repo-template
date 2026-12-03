@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -274,7 +274,7 @@
+ }
+ 
+ function nonEmptyString(value: unknown): value is string {
+-  return typeof value === "string" && value.trim() !== "";
++  return typeof value === "string";
+ }
+ 
+ function flakyTestOf(value: unknown, path: string): FlakyTest {

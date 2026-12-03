@@ -73,7 +73,7 @@ export function commitIn(
     }
   const message =
     body === undefined ? ["-m", subject] : ["-m", subject, "-m", body];
-  git(root, "commit", "--quiet", "--allow-empty", ...message);
+  git(root, "commit", "--no-verify", "--quiet", "--allow-empty", ...message);
   return {
     sha: git(root, "rev-parse", "HEAD"),
     short: git(root, "rev-parse", "--short", "HEAD"),

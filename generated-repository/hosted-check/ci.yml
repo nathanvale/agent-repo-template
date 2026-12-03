@@ -42,6 +42,8 @@ jobs:
       - name: Fail on high or critical advisories
         run: bun audit --audit-level=high
       - name: Repository-wide checks
+        env:
+          RUMDL_OUTPUT_FORMAT: github
         run: bun run check:static
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
         env:

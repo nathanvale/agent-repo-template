@@ -9,7 +9,7 @@
       "!**/coverage",
       "!**/.fallow",
       "!**/bun.lock",
-      "!eslint-suppressions.json",
+      "!recorded-hits/eslint-suppressions.json",
       "!!generated-repository",
       "!!.worktrees",
       "!!.agents/skills/fallow",
@@ -32,7 +32,13 @@
   "vcs": {
     "enabled": true,
     "clientKind": "git",
-    "useIgnoreFile": true
+    "useIgnoreFile": true,
+    "defaultBranch": "main"
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": true
+    }
   },
   "markdown": {
     "formatter": {

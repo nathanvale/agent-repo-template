@@ -1,0 +1,12 @@
+diff --git a/config/agent-lint-format.mjs b/config/agent-lint-format.mjs
+--- a/config/agent-lint-format.mjs
++++ b/config/agent-lint-format.mjs
+@@ -9,7 +9,7 @@ const findingLine = (cwd, rulesMeta, filePath, message) => {
+       ? undefined
+       : rulesMeta[message.ruleId]?.docs?.url) ?? fallbackDocsUrl;
+   const text = message.message.replace(/\s+/g, " ").trim();
+-  return `${where} ${rule} ${text} (${url})`;
++  return `${where} ${rule} ${text}`;
+ };
+ 
+ export default function agentLintFormat(results, context) {

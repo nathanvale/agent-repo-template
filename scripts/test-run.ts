@@ -374,7 +374,7 @@ export async function runTests(
   return testRunResult(code, child.signalCode, problems.length);
 }
 
-export const ciTestResultsFolder = ".test-results";
+export const hostedCheckTestResultsFolder = ".test-results";
 
 function hasReporterOutfile(args: readonly string[]): boolean {
   return args.some(
@@ -383,13 +383,13 @@ function hasReporterOutfile(args: readonly string[]): boolean {
   );
 }
 
-export function ciReporterArgs(
+export function hostedCheckReportArgs(
   env: TestRunEnvironment,
   cwd: string,
   existingArgs: readonly string[] = [],
 ): string[] {
   if (env.CI !== "true" || hasReporterOutfile(existingArgs)) return [];
-  const folder = join(cwd, ciTestResultsFolder);
+  const folder = join(cwd, hostedCheckTestResultsFolder);
   mkdirSync(folder, { recursive: true });
   return [
     "--reporter=junit",
@@ -401,7 +401,7 @@ if (import.meta.main) {
   const rawArgs = process.argv.slice(2);
   const args = [
     ...rawArgs,
-    ...ciReporterArgs(process.env, process.cwd(), rawArgs),
+    ...hostedCheckReportArgs(process.env, process.cwd(), rawArgs),
   ];
   const result = await runTests(args, {
     cwd: process.cwd(),

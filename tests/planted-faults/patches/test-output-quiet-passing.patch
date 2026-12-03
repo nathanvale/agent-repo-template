@@ -5,7 +5,7 @@ diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
    }, 500).unref();
  }
  
--holdPassingTestConsoleOutput();
+-holdTestOutput();
  
  const runFolder = real(process.env[testRunFolderVariable]);
  const temp = real(process.env.TMPDIR);

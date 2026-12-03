@@ -255,7 +255,7 @@ function heldTestApi<Api extends object>(api: Api, kind: TestBodyKind): Api {
   return held;
 }
 
-export function holdPassingTestConsoleOutput(): void {
+export function holdTestOutput(): void {
   for (const method of heldConsoleMethods)
     testConsole[method] = (...args: unknown[]) => {
       const held = heldTests.getStore();

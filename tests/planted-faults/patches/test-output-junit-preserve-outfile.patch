@@ -1,12 +1,12 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -387,7 +387,7 @@ export function ciReporterArgs(
+@@ -387,7 +387,7 @@ export function hostedCheckReportArgs(
    cwd: string,
    existingArgs: readonly string[] = [],
  ): string[] {
 -  if (env.CI !== "true" || hasReporterOutfile(existingArgs)) return [];
 +  if (env.CI !== "true") return [];
-   const folder = join(cwd, ciTestResultsFolder);
+   const folder = join(cwd, hostedCheckTestResultsFolder);
    mkdirSync(folder, { recursive: true });
    return [

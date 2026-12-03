@@ -6,6 +6,7 @@ import {
   dependencyAdvisoryChecks,
   runBun,
 } from "./advisory-runner.ts";
+import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
   decodeUtf8Strict,
@@ -393,6 +394,7 @@ export async function dependencyAdvisoryCheck(
 export async function doctor(
   root: string,
   bun: BunRun = runBun(root),
+  agent: AgentCheckOptions = { environment: process.env },
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
@@ -402,6 +404,7 @@ export async function doctor(
     hostLoad(),
     pushTransport(root),
     ...(await dependencyAdvisoryCheck(root, bun)),
+    ...agentChecks(agent),
   ];
   return {
     ready: results.every((result) => result.status !== "FAIL"),

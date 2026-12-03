@@ -320,15 +320,12 @@ function qualifyRepair(word: string, terms: readonly string[]): string {
 }
 
 export function isChangesetMarkdownPath(path: string): boolean {
-  if (!path.endsWith(".md")) return false;
-  const prefix = path.startsWith(".changeset/pre/")
-    ? ".changeset/pre/"
-    : path.startsWith(".changeset/")
-      ? ".changeset/"
-      : undefined;
-  if (prefix === undefined) return false;
-  const rest = path.slice(prefix.length);
-  return rest !== "" && !rest.includes("/") && rest !== "README.md";
+  const rest = path.endsWith(".md")
+    ? path.replace(/^\.changeset\/(?:pre\/)?/, "")
+    : "";
+  return (
+    rest !== "" && rest !== path && !rest.includes("/") && rest !== "README.md"
+  );
 }
 function nearestFolder(path: string, glossary: Glossary): string | undefined {
   const folders = new Set(

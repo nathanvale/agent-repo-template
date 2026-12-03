@@ -37,11 +37,13 @@
   returns.
   Canary result (pull request 288, first Copilot review): inconclusive. Copilot
   echoed neither canary token and cited no rule ID. It named an acceptance
-  criterion quoted in the pull request body. A canary that asks for a mention in
-  a summary is easy to skip. For the next proof, use a canary that changes every
-  comment, for example 'start every review comment with CANARY-283', and check
-  the first template pull request after merge where Copilot raises a rule
-  finding.
+  criterion quoted in the pull request body. Whether it opened issue #283 is not
+  shown. A canary that asks for a mention in a summary is easy to skip. For the
+  next proof, place a distinct, visible canary in each input (`AGENTS.md`,
+  `.github/copilot-instructions.md`, and only in the linked issue's body), each
+  asking for a different marker at the start of every review comment so the
+  markers show which inputs Copilot read, and check the first template pull
+  request after merge where Copilot raises a rule finding.
 - Only the pull request's author pushes to its branch. Never use "Fix with
   Copilot", "Add to batch", or CodeRabbit's "Fix comments".
 - CodeRabbit first review: after the first push, confirm its check ran. If it

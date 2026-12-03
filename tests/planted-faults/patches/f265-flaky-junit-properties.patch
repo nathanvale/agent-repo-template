@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -244,8 +244,6 @@
+   ["testsuites", readRoot],
+   ["testsuite", readSuite],
+   ["testcase", readTestCase],
+-  ["properties", readProperties],
+-  ["property", readProperty],
+ ]);
+ 
+ function applyTag(

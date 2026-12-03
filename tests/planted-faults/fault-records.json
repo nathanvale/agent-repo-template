@@ -5731,5 +5731,89 @@
     "testFile": "tests/template/repository-settings/settings-seam.test.ts",
     "title": "GitHub Actions without GH_TOKEN gives one plain warning with a Repair and no HTTP 0",
     "source": "PR 293 review fix: warn cleanly without HTTP 0 when GH_TOKEN is unset in GitHub Actions"
+  },
+  {
+    "id": "f265-flaky-reason-missing",
+    "patch": "tests/planted-faults/patches/f265-flaky-reason-missing.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "lists a flaky test, refuses record without --reason, records with --reason, and passes once recorded",
+    "source": "ticket 265 AC-07: tests flaky record refuses a new flaky test without --reason"
+  },
+  {
+    "id": "f265-flaky-state-home-unset",
+    "patch": "tests/planted-faults/patches/f265-flaky-state-home-unset.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses while another record holds the flaky-tests file or state home is unusable",
+    "source": "ticket 265 AC-07: tests flaky record refuses when TEMPLATE_STATE_HOME is unset or relative"
+  },
+  {
+    "id": "f265-flaky-scope-missing",
+    "patch": "tests/planted-faults/patches/f265-flaky-scope-missing.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "passes a stable repository with --all and --package, and refuses missing or unknown scope",
+    "source": "ticket 265 AC-07: both commands refuse without --package or --all"
+  },
+  {
+    "id": "f265-flaky-truncated-junit",
+    "patch": "tests/planted-faults/patches/f265-flaky-truncated-junit.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "treats a truncated JUnit report as a run failure, never as no flaky tests",
+    "source": "ticket 265 AC-07: an empty or truncated JUnit report is an error, never no flaky tests"
+  },
+  {
+    "id": "f265-flaky-symlink-refused",
+    "patch": "tests/planted-faults/patches/f265-flaky-symlink-refused.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a symlink flaky-tests file and never writes through it",
+    "source": "ticket 265 AC-07: refuse writing through a symlink at recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-recorded-growth",
+    "patch": "tests/planted-faults/patches/f265-flaky-recorded-growth.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "every recorded list in this repository and in a generated repository has a shrink-only guard",
+    "source": "ticket 265 AC-07: Hosted check refuses a pull request that adds an entry to recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-junit-trailing-content",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-trailing-content.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "refuses trailing unrecognized tag instead of returning no flaky tests",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_Lkne: refuse unrecognized or trailing XML content in JUnit reports"
+  },
+  {
+    "id": "f265-flaky-junit-root-nesting",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-root-nesting.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "refuses multiple testsuites roots instead of returning no flaky tests",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_LkoE: enforce a single testsuites root and valid nesting in JUnit reports"
+  },
+  {
+    "id": "f265-flaky-blank-entry",
+    "patch": "tests/planted-faults/patches/f265-flaky-blank-entry.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "refuses malformed JSON, missing tests array, bad entries and symlinks with a Repair",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_Lkoo: refuse empty or whitespace-only fields in recorded-hits/flaky-tests.json"
+  },
+  {
+    "id": "f265-flaky-dangling-symlink",
+    "patch": "tests/planted-faults/patches/f265-flaky-dangling-symlink.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a symlink flaky-tests file and never writes through it",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_LkpH: refuse a dangling symlink at recorded-hits/flaky-tests.json via lstatSync"
+  },
+  {
+    "id": "f265-flaky-incomplete-run",
+    "patch": "tests/planted-faults/patches/f265-flaky-incomplete-run.patch",
+    "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+    "title": "refuses a rerun whose output was truncated or whose termination was not confirmed",
+    "source": "PR 302 review PRRT_kwDOUWQWSM6_LkqC: refuse truncated output or unconfirmed termination before reading JUnit report"
+  },
+  {
+    "id": "f265-flaky-junit-properties",
+    "patch": "tests/planted-faults/patches/f265-flaky-junit-properties.patch",
+    "testFile": "tests/template/flaky-tests/report.test.ts",
+    "title": "accepts <properties> and <property> blocks inside testsuites, testsuite and testcase",
+    "source": "PR 302 CI failure: accept Bun JUnit <properties> and <property> elements inside testsuites, testsuite and testcase"
   }
 ]

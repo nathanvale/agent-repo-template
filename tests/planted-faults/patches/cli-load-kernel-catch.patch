@@ -1,7 +1,7 @@
 diff --git a/src/cli.ts b/src/cli.ts
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -28,44 +28,48 @@
+@@ -28,47 +28,51 @@
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
@@ -16,6 +16,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    repoSettingsApply,
 -    pending,
 -    stopHook,
+-    flakyRecord,
 -    stateHome,
 -  ] = await Promise.all([
 -    import("agent-cli-kernel"),
@@ -28,6 +29,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    import("./repository-settings/apply-command.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
+-    import("./flaky-tests/record.ts"),
 -    import("./state-home.ts"),
 -  ]);
 -  return {
@@ -41,6 +43,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    repoSettingsApply,
 -    pending,
 -    stopHook,
+-    flakyRecord,
 -    stateHome,
 -  };
 +  try {
@@ -55,6 +58,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      repoSettingsApply,
 +      pending,
 +      stopHook,
++      flakyRecord,
 +      stateHome,
 +    ] = await Promise.all([
 +      import("agent-cli-kernel"),
@@ -67,6 +71,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      import("./repository-settings/apply-command.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
++      import("./flaky-tests/record.ts"),
 +      import("./state-home.ts"),
 +    ]);
 +    return {
@@ -80,6 +85,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      repoSettingsApply,
 +      pending,
 +      stopHook,
++      flakyRecord,
 +      stateHome,
 +    };
 +  } catch {

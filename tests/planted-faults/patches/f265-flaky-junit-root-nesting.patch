@@ -1,0 +1,14 @@
+diff --git a/src/flaky-tests/report.ts b/src/flaky-tests/report.ts
+--- a/src/flaky-tests/report.ts
++++ b/src/flaky-tests/report.ts
+@@ -107,10 +107,6 @@
+     reader.rootOpen = false;
+     return;
+   }
+-  if (reader.sawRoot)
+-    throw new Error(
+-      "JUnit report has more than one <testsuites> root element.",
+-    );
+   reader.sawRoot = true;
+   reader.rootOpen = !tag.selfClosing;
+ }

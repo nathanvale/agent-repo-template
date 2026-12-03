@@ -1,0 +1,12 @@
+diff --git a/src/flaky-tests/record.ts b/src/flaky-tests/record.ts
+--- a/src/flaky-tests/record.ts
++++ b/src/flaky-tests/record.ts
+@@ -225,7 +225,7 @@
+       missingStateHomeRow(identity),
+     ],
+     run: async (input, context) => {
+-      if (home === undefined)
++      if (false && home === undefined)
+         return context.result(
+           { commandIdentity: identity, causeCode: "DOMAIN_STATE_HOME_UNSET" },
+           { message: missingStateHomeMessage, data: null, effects: noChange },

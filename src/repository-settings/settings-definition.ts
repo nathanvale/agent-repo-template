@@ -13,8 +13,8 @@ export type RepositoryFields = {
   readonly allow_auto_merge: boolean;
   readonly delete_branch_on_merge: boolean;
   readonly allow_update_branch: boolean;
-  readonly merge_commit_title: string;
-  readonly merge_commit_message: string;
+  readonly squash_merge_commit_title: string;
+  readonly squash_merge_commit_message: string;
   readonly has_wiki: boolean;
   readonly has_projects: boolean;
   readonly secret_scanning: FeatureState;
@@ -236,25 +236,19 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
     rulesetObj["pull_request"],
     "ruleset.pull_request",
   );
-  const repo = sectionReader(
-    recordObject(root["repository"], "repository"),
-    "repository",
-  );
-  const security = sectionReader(
-    recordObject(root["security"], "security"),
-    "security",
-  );
-  const actions = sectionReader(
-    recordObject(root["actions"], "actions"),
-    "actions",
-  );
+  const readSection = (
+    parent: Record<string, unknown>,
+    key: string,
+    label = key,
+  ) => sectionReader(recordObject(parent[key], label), label);
+  const repo = readSection(root, "repository");
+  const security = readSection(root, "security");
+  const actions = readSection(root, "actions");
   const ruleset = sectionReader(rulesetObj, "ruleset");
   const pr = sectionReader(prObj, "ruleset.pull_request");
-  const copilot = sectionReader(
-    recordObject(
-      rulesetObj["copilot_code_review"],
-      "ruleset.copilot_code_review",
-    ),
+  const copilot = readSection(
+    rulesetObj,
+    "copilot_code_review",
     "ruleset.copilot_code_review",
   );
 
@@ -266,8 +260,8 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
       allow_auto_merge: repo.bool("allow_auto_merge"),
       delete_branch_on_merge: repo.bool("delete_branch_on_merge"),
       allow_update_branch: repo.bool("allow_update_branch"),
-      merge_commit_title: repo.str("merge_commit_title"),
-      merge_commit_message: repo.str("merge_commit_message"),
+      squash_merge_commit_title: repo.str("squash_merge_commit_title"),
+      squash_merge_commit_message: repo.str("squash_merge_commit_message"),
       has_wiki: repo.bool("has_wiki"),
       has_projects: repo.bool("has_projects"),
       secret_scanning: repo.feature("secret_scanning"),

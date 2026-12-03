@@ -152,8 +152,10 @@ export async function applySettingsPlan(
         allow_auto_merge: definition.repository.allow_auto_merge,
         delete_branch_on_merge: definition.repository.delete_branch_on_merge,
         allow_update_branch: definition.repository.allow_update_branch,
-        merge_commit_title: definition.repository.merge_commit_title,
-        merge_commit_message: definition.repository.merge_commit_message,
+        squash_merge_commit_title:
+          definition.repository.squash_merge_commit_title,
+        squash_merge_commit_message:
+          definition.repository.squash_merge_commit_message,
         has_wiki: definition.repository.has_wiki,
         has_projects: definition.repository.has_projects,
         security_and_analysis: {

@@ -85,7 +85,7 @@ test("plan lists every difference on a drifted throwaway repository, apply fixes
   if (!firstPlan.ok) return;
   expect(firstPlan.plan.rulesetAction).toBe("create");
   expect(firstPlan.plan.differences.map((diff) => diff.field)).toContain(
-    "repository.allow_squash_merge",
+    "repository.allow_merge_commit",
   );
   expect(firstPlan.plan.differences.map((diff) => diff.field)).toContain(
     "ruleset.main",
@@ -159,7 +159,7 @@ test("required status checks are derived from ci.yml so a generated repository r
   });
 });
 
-test("doctor drift check warns on planted squash merge drift with Repair, is silent when matching, and never writes", async () => {
+test("doctor drift check warns on planted merge commit drift with Repair, is silent when matching, and never writes", async () => {
   const matching = trackingSeam(loadFixture("template-settings.json"));
   const cleanResults = await repositorySettingsDriftChecks(ROOT, {
     seam: matching.seam,
@@ -169,7 +169,7 @@ test("doctor drift check warns on planted squash merge drift with Repair, is sil
   expect(matching.writes).toEqual([]);
 
   const driftedState = loadFixture("template-settings.json");
-  driftedState.repository["allow_squash_merge"] = true;
+  driftedState.repository["allow_merge_commit"] = true;
   const drifted = trackingSeam(driftedState);
   const warnings = await repositorySettingsDriftChecks(ROOT, {
     seam: drifted.seam,
@@ -178,9 +178,9 @@ test("doctor drift check warns on planted squash merge drift with Repair, is sil
   expect(warnings).toEqual([
     {
       status: "WARN",
-      check: "repo-settings:repository.allow_squash_merge",
+      check: "repo-settings:repository.allow_merge_commit",
       detail:
-        "GitHub setting drifted: repository.allow_squash_merge: true -> false. Repair: run bun run repo-settings apply.",
+        "GitHub setting drifted: repository.allow_merge_commit: true -> false. Repair: run bun run repo-settings apply.",
     },
   ]);
   expect(drifted.writes).toEqual([]);
@@ -274,7 +274,7 @@ test("plan refuses when repository merge methods disagree with ruleset allowed_m
     readFileSync(join(ROOT, SETTINGS_DEFINITION_FILE), "utf8"),
   ) as Record<string, unknown>;
   const repo = definition["repository"] as Record<string, unknown>;
-  repo["allow_squash_merge"] = true;
+  repo["allow_merge_commit"] = true;
   writeFileSync(
     join(tempRoot, SETTINGS_DEFINITION_FILE),
     JSON.stringify(definition, null, 2),

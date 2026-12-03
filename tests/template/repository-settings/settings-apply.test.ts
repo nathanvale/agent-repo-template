@@ -107,7 +107,7 @@ test("template apply Repairs name repo-settings apply while a generated reposito
   );
 
   const driftedState = loadFixture("template-settings.json");
-  driftedState.repository["allow_squash_merge"] = true;
+  driftedState.repository["allow_merge_commit"] = true;
   const generatedWarnings = await repositorySettingsDriftChecks(ROOT, {
     seam: createFixtureSeam(driftedState),
     slug: templateSlug,

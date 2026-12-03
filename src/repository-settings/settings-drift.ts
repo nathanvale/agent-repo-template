@@ -57,8 +57,8 @@ const repositoryBooleanKeys = [
 ] as const;
 
 const repositoryStringKeys = [
-  "merge_commit_title",
-  "merge_commit_message",
+  "squash_merge_commit_title",
+  "squash_merge_commit_message",
 ] as const;
 
 function readVisibleBoolean(
@@ -114,8 +114,8 @@ function buildRepositoryFields(
     allow_auto_merge: flag("allow_auto_merge"),
     delete_branch_on_merge: flag("delete_branch_on_merge"),
     allow_update_branch: flag("allow_update_branch"),
-    merge_commit_title: text("merge_commit_title"),
-    merge_commit_message: text("merge_commit_message"),
+    squash_merge_commit_title: text("squash_merge_commit_title"),
+    squash_merge_commit_message: text("squash_merge_commit_message"),
     has_wiki: flag("has_wiki"),
     has_projects: flag("has_projects"),
     secret_scanning: feature("secret_scanning"),

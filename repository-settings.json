@@ -1,13 +1,13 @@
 {
   "repository": {
-    "allow_merge_commit": true,
-    "allow_squash_merge": false,
+    "allow_merge_commit": false,
+    "allow_squash_merge": true,
     "allow_rebase_merge": false,
     "allow_auto_merge": false,
     "delete_branch_on_merge": true,
     "allow_update_branch": false,
-    "merge_commit_title": "MERGE_MESSAGE",
-    "merge_commit_message": "PR_TITLE",
+    "squash_merge_commit_title": "PR_TITLE",
+    "squash_merge_commit_message": "PR_BODY",
     "has_wiki": false,
     "has_projects": false,
     "secret_scanning": "enabled",
@@ -38,7 +38,7 @@
     "strict_required_status_checks_policy": false,
     "do_not_enforce_on_create": false,
     "pull_request": {
-      "allowed_merge_methods": ["merge"],
+      "allowed_merge_methods": ["squash"],
       "dismiss_stale_reviews_on_push": false,
       "require_code_owner_review": false,
       "require_last_push_approval": false,

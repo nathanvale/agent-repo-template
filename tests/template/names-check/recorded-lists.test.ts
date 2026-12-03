@@ -245,7 +245,7 @@ test("a recorded list in a form its reader does not know is refused, not read as
 });
 
 const listName =
-  /(?:recorded-[a-z-]+|plain-words|suppressions|baseline)\.json$/;
+  /(?:(?:^|\/)recorded-hits\/[a-z-]+|(?:recorded-[a-z-]+|plain-words|suppressions|baseline))\.json$/;
 
 let overlay: ReadonlyMap<string, string> = new Map();
 
@@ -380,7 +380,7 @@ function unguardedLists(paths: readonly string[], root: string): string[] {
     paths.filter((path) => !path.startsWith("generated-repository/")),
     "",
   );
-  const guarded = new Set(recordedListFiles);
+  const guarded = new Set([...recordedListFiles, ...templateGuarded]);
   const fallowConfigs = new Set([
     ".fallowrc.json",
     `${generatedSettings}.fallowrc.json`,

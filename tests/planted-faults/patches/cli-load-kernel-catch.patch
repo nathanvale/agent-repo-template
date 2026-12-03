@@ -1,8 +1,7 @@
 diff --git a/src/cli.ts b/src/cli.ts
-index e9ad34cc..cdc28e6a 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -27,41 +27,45 @@ const noEffects = {
+@@ -27,44 +27,48 @@ const noEffects = {
  async function loadKernel() {
    if (!existsSync(join(root, "node_modules", "agent-cli-kernel")))
      return undefined;
@@ -16,6 +15,7 @@ index e9ad34cc..cdc28e6a 100644
 -    front,
 -    pending,
 -    stopHook,
+-    flakyRecord,
 -    stateHome,
 -  ] = await Promise.all([
 -    import("agent-cli-kernel"),
@@ -27,6 +27,7 @@ index e9ad34cc..cdc28e6a 100644
 -    import("./front-door-commands.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
+-    import("./flaky-tests/record.ts"),
 -    import("./state-home.ts"),
 -  ]);
 -  return {
@@ -39,6 +40,7 @@ index e9ad34cc..cdc28e6a 100644
 -    front,
 -    pending,
 -    stopHook,
+-    flakyRecord,
 -    stateHome,
 -  };
 +  try {
@@ -52,6 +54,7 @@ index e9ad34cc..cdc28e6a 100644
 +      front,
 +      pending,
 +      stopHook,
++      flakyRecord,
 +      stateHome,
 +    ] = await Promise.all([
 +      import("agent-cli-kernel"),
@@ -63,6 +66,7 @@ index e9ad34cc..cdc28e6a 100644
 +      import("./front-door-commands.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
++      import("./flaky-tests/record.ts"),
 +      import("./state-home.ts"),
 +    ]);
 +    return {
@@ -75,6 +79,7 @@ index e9ad34cc..cdc28e6a 100644
 +      front,
 +      pending,
 +      stopHook,
++      flakyRecord,
 +      stateHome,
 +    };
 +  } catch {

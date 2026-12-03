@@ -118,7 +118,7 @@ function apiFailedRefusal(
 }
 
 function repoLabel(slug: RepositoryTarget): string {
-  return `${repoLabel(slug)}`;
+  return `${slug.repositoryOwner}/${slug.name}`;
 }
 
 function unreadableFieldsRefusal(

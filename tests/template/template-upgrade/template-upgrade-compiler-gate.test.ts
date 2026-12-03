@@ -96,7 +96,10 @@ test(
     const result = await classifyTemplateUpgradeGateFailureAsync({
       rows: TSCONFIG_ROWS,
       dependencyChanges: [],
-      checkCommandOutput: TWO_LINE_TS2339_TEXT_OUTPUT,
+      checkCommandOutput: [
+        TWO_LINE_TS2339_TEXT_OUTPUT,
+        "src/probe.ts(5,57): error TS2322: Type 'string' is not assignable to type 'number'.",
+      ].join("\n"),
       worktree,
       exitCode: 2,
       timedOut: false,
@@ -327,4 +330,170 @@ test(
     expect(clientClosed).toBe(true);
   },
   processWatchdog(2),
+);
+
+test(
+  "structured path runs when tsc output does not match the text error pattern",
+  async () => {
+    const worktree = writeCompilerProbeWorktree(
+      "compiler-structured-pretty-",
+      TWO_LINE_TS2339_SOURCE,
+    );
+    const predatedProblems = [
+      {
+        gate: "typecheck" as const,
+        code: "TS2339",
+        path: "src/probe.ts",
+        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
+      },
+    ];
+    const prettyOutput = [
+      "\u001b[96msrc/probe.ts\u001b[0m:\u001b[93m3\u001b[0m:\u001b[93m15\u001b[0m - \u001b[91merror\u001b[0m\u001b[90m TS2339: \u001b[0mProperty 'alpha' does not exist on type 'Item'.",
+      'error: script "typecheck" exited with code 2',
+    ].join("\n");
+
+    const result = await classifyTemplateUpgradeGateFailureAsync({
+      rows: TSCONFIG_ROWS,
+      dependencyChanges: [],
+      checkCommandOutput: prettyOutput,
+      worktree,
+      exitCode: 2,
+      timedOut: false,
+      signalCode: null,
+      predatedProblems,
+    });
+
+    expect(result).toBeDefined();
+    expect(result?.gate).toBe("typecheck");
+    expect(result?.diagnosticPath).toBe("structured");
+    expect(result?.problems[0]?.code).toBe("TS2339");
+    expect(result?.problems[0]?.path).toBe("src/probe.ts");
+    expect(result?.repair).toContain(
+      "\n  Property 'alpha' does not exist on type '{ readonly beta: string; }'.",
+    );
+
+    const scriptOnlyOutput = [
+      "$ tsc --noEmit -p tsconfig.json",
+      "diagnostic format changed",
+      'error: script "typecheck" exited with code 2',
+    ].join("\n");
+    const scriptOnlyResult = await classifyTemplateUpgradeGateFailureAsync({
+      rows: TSCONFIG_ROWS,
+      dependencyChanges: [],
+      checkCommandOutput: scriptOnlyOutput,
+      worktree,
+      exitCode: 2,
+      timedOut: false,
+      signalCode: null,
+      predatedProblems,
+    });
+
+    expect(scriptOnlyResult).toBeDefined();
+    expect(scriptOnlyResult?.diagnosticPath).toBe("structured");
+    expect(scriptOnlyResult?.problems[0]?.code).toBe("TS2339");
+  },
+  processWatchdog(4),
+);
+
+test(
+  "non-typecheck check output skips the compiler API and returns undefined",
+  async () => {
+    const worktree = writeCompilerProbeWorktree(
+      "compiler-non-typecheck-",
+      TWO_LINE_TS2339_SOURCE,
+    );
+    let loaderCalled = false;
+    const result = await classifyTemplateUpgradeGateFailureAsync({
+      rows: TSCONFIG_ROWS,
+      dependencyChanges: [],
+      checkCommandOutput:
+        'src/probe.ts\n  1:1  error  Unexpected var  no-var\n\n✖ 1 problem (1 error, 0 warnings)\nerror: script "lint" exited with code 1\n',
+      worktree,
+      exitCode: 1,
+      timedOut: false,
+      signalCode: null,
+      predatedProblems: [
+        {
+          gate: "typecheck",
+          code: "TS2339",
+          path: "src/probe.ts",
+          message: "line 3: Property 'alpha' does not exist on type 'Item'.",
+        },
+      ],
+      compilerReader: {
+        loadModule: () => {
+          loaderCalled = true;
+          return Promise.resolve(undefined);
+        },
+      },
+    });
+
+    expect(result).toBeUndefined();
+    expect(loaderCalled).toBe(false);
+  },
+  processWatchdog(2),
+);
+
+test(
+  "structured diagnostics that diverge from tsc text output fall back to the text path",
+  async () => {
+    const extraErrorWorktree = writeCompilerProbeWorktree(
+      "compiler-divergent-extra-",
+      [
+        TWO_LINE_TS2339_SOURCE,
+        'export const mismatched: { readonly inner: number } = { inner: "text" };',
+      ].join("\n"),
+    );
+    const predatedTs2339 = [
+      {
+        gate: "typecheck" as const,
+        code: "TS2339",
+        path: "src/probe.ts",
+        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
+      },
+    ];
+
+    const extraErrorResult = await classifyTemplateUpgradeGateFailureAsync({
+      rows: TSCONFIG_ROWS,
+      dependencyChanges: [],
+      checkCommandOutput: TWO_LINE_TS2339_TEXT_OUTPUT,
+      worktree: extraErrorWorktree,
+      exitCode: 2,
+      timedOut: false,
+      signalCode: null,
+      predatedProblems: predatedTs2339,
+    });
+
+    expect(extraErrorResult).toBeDefined();
+    expect(extraErrorResult?.diagnosticPath).toBe("text");
+    expect(extraErrorResult?.problems).toEqual([
+      {
+        gate: "typecheck",
+        code: "TS2339",
+        path: "src/probe.ts",
+        message: "line 3: Property 'alpha' does not exist on type 'Item'.",
+      },
+    ]);
+
+    const omittedErrorWorktree = writeCompilerProbeWorktree(
+      "compiler-divergent-omitted-",
+      TWO_LINE_TS2339_SOURCE,
+    );
+    const omittedErrorResult = await classifyTemplateUpgradeGateFailureAsync({
+      rows: TSCONFIG_ROWS,
+      dependencyChanges: [],
+      checkCommandOutput: [
+        TWO_LINE_TS2339_TEXT_OUTPUT,
+        "src/probe.ts(5,57): error TS2322: Type 'string' is not assignable to type 'number'.",
+      ].join("\n"),
+      worktree: omittedErrorWorktree,
+      exitCode: 2,
+      timedOut: false,
+      signalCode: null,
+      predatedProblems: predatedTs2339,
+    });
+
+    expect(omittedErrorResult).toBeUndefined();
+  },
+  processWatchdog(4),
 );

@@ -423,6 +423,36 @@ function compilerDiagnosticsToProblemEntries(
   );
 }
 
+const TYPECHECK_SCRIPT_FAILURE_PATTERN =
+  /error:\s+script\s+"typecheck"\s+exited\s+with\s+code\b/;
+const TSC_ERROR_OUTPUT_PATTERN = /\berror\s+TS\d+:/;
+const TEXT_PROBLEM_LINE_PATTERN = /^line (\d+):/;
+
+function hasTypecheckFailureOutput(checkOutput: string): boolean {
+  const plain = Bun.stripANSI(checkOutput);
+  return (
+    TYPECHECK_SCRIPT_FAILURE_PATTERN.test(plain) ||
+    TSC_ERROR_OUTPUT_PATTERN.test(plain)
+  );
+}
+
+function structuredMatchesTextProblems(
+  structured: readonly CompilerDiagnostic[],
+  fallback: readonly TemplateUpgradeGateProblem[],
+): boolean {
+  if (structured.length !== fallback.length) return false;
+  const structuredKeys = structured
+    .map((item) => `${item.file}\0${item.line}\0${item.code}`)
+    .sort();
+  const fallbackKeys = fallback
+    .map((item) => {
+      const line = TEXT_PROBLEM_LINE_PATTERN.exec(item.message)?.[1] ?? "0";
+      return `${item.path}\0${line}\0${item.code}`;
+    })
+    .sort();
+  return structuredKeys.every((key, index) => key === fallbackKeys[index]);
+}
+
 export async function parseCompilerGateProblemsAsync(options: {
   readonly output: string;
   readonly worktree: string;
@@ -436,23 +466,29 @@ export async function parseCompilerGateProblemsAsync(options: {
     }
   | undefined
 > {
-  const fallback = parseCompilerTextProblems(
-    options.output,
-    options.normalizePath,
-  );
-  if (fallback === undefined) return undefined;
+  if (!hasTypecheckFailureOutput(options.output)) return undefined;
   const structured = await readCompilerDiagnostics(
     options.worktree,
     options.normalizePath,
     options.compilerReader,
   );
-  if (structured !== undefined && structured.length > 0) {
+  const fallback = parseCompilerTextProblems(
+    options.output,
+    options.normalizePath,
+  );
+  if (
+    structured !== undefined &&
+    structured.length > 0 &&
+    (fallback === undefined ||
+      structuredMatchesTextProblems(structured, fallback))
+  ) {
     return {
       entries: compilerDiagnosticsToProblemEntries(structured),
       diagnosticPath: "structured",
       structuredDiagnostics: structured,
     };
   }
+  if (fallback === undefined) return undefined;
   return {
     entries: fallback.map((problem) => ({
       problem,

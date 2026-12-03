@@ -228,6 +228,24 @@ function permissionProblems(document: PlainObject, where: string): string[] {
   return [];
 }
 
+const CONCURRENCY_GROUP =
+  "${{ github.workflow }}-${{ github.head_ref || github.run_id }}";
+const NIGHTLY_OPT_IN_CONDITION =
+  "github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'";
+
+function concurrencyProblems(document: PlainObject, where: string): string[] {
+  const concurrency = asRecord(own(document, "concurrency"));
+  if (
+    concurrency === undefined ||
+    scalar(own(concurrency, "group")) !== CONCURRENCY_GROUP ||
+    own(concurrency, "cancel-in-progress") !== true
+  )
+    return [
+      `${where} must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${CONCURRENCY_GROUP} and cancel-in-progress: true.`,
+    ];
+  return [];
+}
+
 const GROWTH_CHECK = "the Fallow recorded-hits growth check";
 const GROWTH_BASE =
   "${{ github.event.pull_request.base.sha || github.event.before }}";
@@ -306,6 +324,24 @@ function pinStepProblems(
   return problems;
 }
 
+function jobGuardProblems(check: PlainObject, where: string): string[] {
+  const problems: string[] = [];
+  if (scalar(own(check, "if")) !== NIGHTLY_OPT_IN_CONDITION)
+    problems.push(
+      `${where} job check must keep scheduled nightly runs off unless opted in. Repair: set if: ${NIGHTLY_OPT_IN_CONDITION} on jobs.check.`,
+    );
+  const timeoutMinutes = own(check, "timeout-minutes");
+  if (
+    typeof timeoutMinutes !== "number" ||
+    !Number.isInteger(timeoutMinutes) ||
+    timeoutMinutes <= 0
+  )
+    problems.push(
+      `${where} job check has no positive timeout-minutes bound. Repair: set timeout-minutes to a positive integer on jobs.check.`,
+    );
+  return problems;
+}
+
 function jobProblems(
   document: PlainObject,
   pins: TemplatePins,
@@ -321,7 +357,7 @@ function jobProblems(
     return [
       `${where} job check is not a mapping. Repair: define jobs.check with runs-on and steps.`,
     ];
-  const problems: string[] = [];
+  const problems = jobGuardProblems(check, where);
   if (scalar(own(check, "runs-on")) !== "ubuntu-latest")
     problems.push(
       `${where} job check runs on ${String(own(check, "runs-on"))}, not ubuntu-latest. Repair: set runs-on: ubuntu-latest.`,
@@ -410,6 +446,7 @@ export async function generatedHostedCheckProblems(
     );
   problems.push(...triggerProblems(loaded.document, where));
   problems.push(...permissionProblems(loaded.document, where));
+  problems.push(...concurrencyProblems(loaded.document, where));
   problems.push(...jobProblems(loaded.document, pins, where));
   return problems;
 }

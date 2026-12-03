@@ -158,6 +158,11 @@ test("agentLintFormat prints one line per finding with its docs url and nothing 
             ruleId: null,
             message: "Parsing error: Unexpected token",
           },
+          {
+            line: 9,
+            ruleId: "custom/no-meta",
+            message: "Missing metadata finding.",
+          },
         ],
       },
     ],
@@ -168,15 +173,22 @@ test("agentLintFormat prints one line per finding with its docs url and nothing 
       },
     },
   );
+  const fallbackUrl = "https://eslint.org/docs/latest/rules/";
   expect(formatted).toBe(
     [
       `src/example.ts:4 repository/no-comments Remove the comment. Use a name. (${url})`,
-      "src/example.ts:7 parse-error Parsing error: Unexpected token",
+      `src/example.ts:7 parse-error Parsing error: Unexpected token (${fallbackUrl})`,
+      `src/example.ts:9 custom/no-meta Missing metadata finding. (${fallbackUrl})`,
     ].join("\n"),
   );
   expect(
     parseAgentEslintProblems(
-      `src/example.ts:4 repository/no-comments Remove the comment. (${url})`,
+      [
+        "$ eslint . --max-warnings 0",
+        `src/example.ts:4 repository/no-comments Remove the comment. (${url})`,
+        "src/commands:old.ts:12 repository/no-comments Remove the comment.",
+        'error: script "lint" exited with code 1',
+      ].join("\n"),
       (file) => file,
     ),
   ).toEqual([
@@ -185,6 +197,12 @@ test("agentLintFormat prints one line per finding with its docs url and nothing 
       code: "repository/no-comments",
       path: "src/example.ts",
       message: `line 4: Remove the comment. (${url})`,
+    },
+    {
+      gate: "lint",
+      code: "repository/no-comments",
+      path: "src/commands:old.ts",
+      message: "line 12: Remove the comment.",
     },
   ]);
   expect(

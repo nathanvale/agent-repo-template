@@ -1,17 +1,25 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import type { BunRun } from "../../../src/advisory-runner.ts";
 import { doctor, lintTimingRoute } from "../../../src/doctor.ts";
-import { spawnBounded } from "../../support/process.ts";
+import { inherited } from "../../support/git-fixture.ts";
+import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
+const cleanAudit: BunRun = () =>
+  Promise.resolve({
+    stdout: "{}",
+    stderr: "",
+    exitCode: 0,
+  });
 
 test("doctor omits the slow-lint route by default and prints it when asked", async () => {
-  const withoutFlag = await doctor(repository);
+  const withoutFlag = await doctor(repository, cleanAudit);
   expect(withoutFlag.results.some((entry) => entry.check === "slow-lint")).toBe(
     false,
   );
 
-  const withFlag = await doctor(repository, undefined, undefined, {
+  const withFlag = await doctor(repository, cleanAudit, undefined, {
     slowLint: true,
   });
   expect(withFlag.results).toContainEqual({
@@ -21,12 +29,22 @@ test("doctor omits the slow-lint route by default and prints it when asked", asy
   });
 });
 
-test("doctor CLI prints the slow-lint route when --slow-lint is passed", async () => {
-  const ran = await spawnBounded(
-    [process.execPath, "src/cli.ts", "doctor", "--slow-lint"],
-    { cwd: repository },
-  );
-  expect(ran.exit).toBe(0);
-  expect(ran.stdout).toContain("TIMING=1 bunx eslint .");
-  expect(ran.stdout).toContain(lintTimingRoute);
-});
+test(
+  "doctor CLI prints the slow-lint route when --slow-lint is passed",
+  async () => {
+    const ran = await spawnBounded(
+      [process.execPath, "src/cli.ts", "doctor", "--slow-lint"],
+      {
+        cwd: repository,
+        env: {
+          ...inherited(),
+          BUN_CONFIG_REGISTRY: "http://127.0.0.1:9",
+        },
+      },
+    );
+    expect(ran.exit).toBe(0);
+    expect(ran.stdout).toContain("TIMING=1 bunx eslint .");
+    expect(ran.stdout).toContain(lintTimingRoute);
+  },
+  processWatchdog(1),
+);

@@ -1,6 +1,6 @@
 import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
 
-const AGENT_LINT_LINE = /^([^\s:$][^:]*):(\d+)\s+([a-z@][^\s]*)\s+(.+)$/;
+const AGENT_LINT_LINE = /^([^\s:$]\S*):(\d+)\s+([a-z@][^\s]*)\s+(.+)$/;
 
 export function parseAgentEslintProblems(
   checkOutput: string,

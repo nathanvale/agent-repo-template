@@ -4996,6 +4996,69 @@
     "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
   },
   {
+    "id": "hosted-check-template-concurrency",
+    "patch": "tests/planted-faults/patches/hosted-check-template-concurrency.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "ci.yml cancels stale pull request runs without cancelling pushes to the default branch",
+    "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+  },
+  {
+    "id": "hosted-check-template-timeout",
+    "patch": "tests/planted-faults/patches/hosted-check-template-timeout.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+    "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+  },
+  {
+    "id": "hosted-check-generated-concurrency",
+    "patch": "tests/planted-faults/patches/hosted-check-generated-concurrency.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+    "title": "a repository Bootstrap generates holds a Hosted check workflow pinned to the template's actions and Bun version",
+    "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+  },
+  {
+    "id": "hosted-check-generated-timeout",
+    "patch": "tests/planted-faults/patches/hosted-check-generated-timeout.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+    "title": "a repository Bootstrap generates holds a Hosted check workflow pinned to the template's actions and Bun version",
+    "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+  },
+  {
+    "id": "hosted-check-generated-nightly",
+    "patch": "tests/planted-faults/patches/hosted-check-generated-nightly.patch",
+    "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+    "title": "a repository Bootstrap generates holds a Hosted check workflow pinned to the template's actions and Bun version",
+    "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+  },
+  {
+    "id": "copilot-setup-template-timeout",
+    "patch": "tests/planted-faults/patches/copilot-setup-template-timeout.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+    "source": "feat(hosted-check): add copilot-setup-steps timeouts and move nightly opt-in doc"
+  },
+  {
+    "id": "copilot-setup-generated-timeout",
+    "patch": "tests/planted-faults/patches/copilot-setup-generated-timeout.patch",
+    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+    "source": "feat(hosted-check): add copilot-setup-steps timeouts and move nightly opt-in doc"
+  },
+  {
+    "id": "template-lib-without-dom",
+    "patch": "tests/planted-faults/patches/template-lib-without-dom.patch",
+    "testFile": "tests/template/bootstrap/generated-strict-checks.test.ts",
+    "title": "^template tsconfig\\.base\\.json drops DOM so browser globals are type errors$",
+    "source": "feat(tsconfig): drop DOM from TypeScript lib so browser globals are type errors (#277)"
+  },
+  {
+    "id": "generated-lib-without-dom",
+    "patch": "tests/planted-faults/patches/generated-lib-without-dom.patch",
+    "testFile": "tests/template/bootstrap/generated-strict-checks.test.ts",
+    "title": "^bootstrapped tsconfig\\.base\\.json drops DOM so browser globals are type errors$",
+    "source": "feat(tsconfig): drop DOM from TypeScript lib so browser globals are type errors (#277)"
+  },
+  {
     "id": "front-door-bootstrap-refused",
     "patch": "tests/planted-faults/patches/front-door-bootstrap-refused.patch",
     "testFile": "tests/template/front-door/front-door.test.ts",

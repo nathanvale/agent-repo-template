@@ -104,6 +104,7 @@ const frontDoorCauses = {
   DOMAIN_CHANGESETS_SCRATCH_FAILED: refusedNext,
   DOMAIN_COMMITS_RED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_MESSAGE_RED: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMITS_MESSAGE_MISSING: refusedNext,
   DOMAIN_COMMITS_NONE: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_NOT_READY: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },

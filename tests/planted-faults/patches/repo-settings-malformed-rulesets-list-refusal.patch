@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -245,8 +245,7 @@ async function readAllRulesetSummaries(
+     if (response.status !== 200)
+       return rulesetsListError(slug, response, isPrivate);
+     if (!Array.isArray(response.body))
+-      return unreadableFieldsRefusal(slug, ["rulesets"]);
++      return { ok: true, summaries: allSummaries };
+     const entries = Array.from<unknown>(response.body);
+     if (entries.some((entry) => !isValidRulesetSummary(entry)))
+       return unreadableFieldsRefusal(slug, ["rulesets"]);

@@ -1,0 +1,13 @@
+--- a/src/repository-settings/settings-definition.ts
++++ b/src/repository-settings/settings-definition.ts
+@@ -529,11 +529,7 @@ function expandJobContexts(jobId: string, job: unknown): readonly string[] {
+   const matrix = ownField(strategy, "matrix");
+   if (matrix === undefined) return [baseName];
+-  if (!isPlainRecord(matrix))
+-    throw workflowError(
+-      `job ${JSON.stringify(jobId)} strategy.matrix cannot be resolved statically`,
+-      "define a static strategy.matrix mapping",
+-    );
++  if (!isPlainRecord(matrix)) return [baseName];
+   const matrixRecord = Object.fromEntries(Object.entries(matrix));
+   const axes = matrixAxes(matrixRecord, jobId);

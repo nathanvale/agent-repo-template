@@ -1,12 +1,10 @@
 --- a/src/repository-settings/settings-read.ts
 +++ b/src/repository-settings/settings-read.ts
-@@ -273,9 +273,8 @@ function readEndpointBoolean(
-   fieldName: string,
-   unreadable: string[],
- ): boolean {
-   if (response.status !== 200) {
--    unreadable.push(fieldName);
-     return false;
+@@ -324,7 +324,6 @@ function readEndpointField<T>(
+   if (response.status === 200) {
+     const value = ownField(response.body, key);
+     if (check(value)) return value;
    }
-   const value = ownField(response.body, key);
-   if (typeof value !== "boolean") {
+-  unreadable.push(fieldName);
+   return fallback;
+ }

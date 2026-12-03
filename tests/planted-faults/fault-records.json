@@ -5064,5 +5064,54 @@
     "testFile": "tests/template/repository-settings/repository-settings.test.ts",
     "title": "generated-repository repo-settings script refuses conflicting mode flags and missing option values",
     "source": "98a88fbc fix(repo-settings): reject conflicting mode flags and missing option values in generated script"
+  },
+  {
+    "id": "repo-settings-workflow-permission-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-workflow-permission-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "definition rejects invalid workflow permissions before any write",
+    "source": "PR 293 review fix: validate default_workflow_permissions locally"
+  },
+  {
+    "id": "repo-settings-dynamic-matrix-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-dynamic-matrix-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "workflowChecks matches matrix includes against original axes, keeps added rows separate, and refuses invalid jobs or dynamic matrices",
+    "source": "PR 293 review fix: refuse unresolved dynamic strategy.matrix"
+  },
+  {
+    "id": "repo-settings-invalid-job-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-invalid-job-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "workflowChecks matches matrix includes against original axes, keeps added rows separate, and refuses invalid jobs or dynamic matrices",
+    "source": "PR 293 review fix: reject non-mapping job entries in ci.yml"
+  },
+  {
+    "id": "repo-settings-bypass-actors-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-bypass-actors-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets",
+    "source": "PR 293 review fix: refuse omitted or malformed bypass_actors"
+  },
+  {
+    "id": "repo-settings-copilot-parameters-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-copilot-parameters-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets",
+    "source": "PR 293 review fix: validate rule parameters before comparison"
+  },
+  {
+    "id": "repo-settings-malformed-rulesets-list-refusal",
+    "patch": "tests/planted-faults/patches/repo-settings-malformed-rulesets-list-refusal.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists while paginating past 100 rulesets",
+    "source": "PR 293 review fix: refuse malformed ruleset inventory"
+  },
+  {
+    "id": "repo-settings-zero-write-readback",
+    "patch": "tests/planted-faults/patches/repo-settings-zero-write-readback.patch",
+    "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+    "title": "apply uses the planned definition and check contexts across intervening disk edits and always runs read-back",
+    "source": "PR 293 review fix: read back settings even on zero-write apply"
   }
 ]

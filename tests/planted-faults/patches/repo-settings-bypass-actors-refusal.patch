@@ -1,0 +1,11 @@
+--- a/src/repository-settings/settings-drift.ts
++++ b/src/repository-settings/settings-drift.ts
+@@ -257,8 +257,6 @@ function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
+ export function checkLiveRuleset(raw: unknown): readonly string[] {
+   const unreadable: string[] = [];
+   if (!isPlainRecord(raw)) return ["ruleset"];
+-  if (!Array.isArray(ownField(raw, "bypass_actors")))
+-    unreadable.push("ruleset.bypass_actors");
+   const rules = ownField(raw, "rules");
+   if (!Array.isArray(rules)) {
+     unreadable.push("ruleset.rules");

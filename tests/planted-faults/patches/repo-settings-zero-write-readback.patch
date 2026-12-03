@@ -1,0 +1,12 @@
+--- a/src/repository-settings/settings-apply.ts
++++ b/src/repository-settings/settings-apply.ts
+@@ -246,6 +246,9 @@ export async function applyRepositorySettings(
+     };
+   }
+ 
++  if (plan.differences.length === 0)
++    return { ok: true, applied: 0, plan, slug };
++
+   if (plan.differences.length > 0) {
+     const writeError = await applySettingsPlan(
+       seam,

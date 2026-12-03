@@ -1,0 +1,9 @@
+--- a/src/repository-settings/settings-drift.ts
++++ b/src/repository-settings/settings-drift.ts
+@@ -240,8 +240,7 @@ function validateRequiredChecksRule(
+ function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
+   if (!isPlainRecord(parameters)) {
+-    unreadable.push("ruleset.rules.copilot_code_review.parameters");
+     return;
+   }
+   if (typeof ownField(parameters, "review_draft_pull_requests") !== "boolean") {

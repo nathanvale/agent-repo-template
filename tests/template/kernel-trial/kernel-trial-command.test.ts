@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   git,
@@ -25,6 +27,15 @@ import { templateCopy } from "../../support/template-copy.ts";
 const folder = ownedFolders();
 const { trialEnv } = kernelTrials();
 
+function templateCopyWithModules(prefix: string): string {
+  const copy = templateCopy(folder(prefix));
+  if (!existsSync(join(copy, "node_modules"))) {
+    symlinkSync(join(ROOT, "node_modules"), join(copy, "node_modules"));
+    writeFileSync(join(copy, ".git", "info", "exclude"), "node_modules\n");
+  }
+  return copy;
+}
+
 function runKernelTrial(copy: string, args: readonly string[], bound?: number) {
   return spawnBounded(
     [process.execPath, join(copy, "src/cli.ts"), "kernel-trial", ...args],
@@ -41,7 +52,7 @@ describe("the kernel trial command", () => {
   test(
     "with no commit exits 2 with a usage refusal",
     async () => {
-      const copy = templateCopy(folder("kernel-trial-command-"));
+      const copy = templateCopyWithModules("kernel-trial-command-");
       const run = await runKernelTrial(copy, ["--json"]);
       expect(run.exit).toBe(2);
       expect(run.stderr).toBe("");
@@ -58,7 +69,7 @@ describe("the kernel trial command", () => {
   test(
     "refuses a commit the kernel repository does not hold with exit 3 and a Repair",
     async () => {
-      const copy = templateCopy(folder("kernel-trial-command-"));
+      const copy = templateCopyWithModules("kernel-trial-command-");
       const run = await runKernelTrial(copy, [
         absentCommit,
         "--kernel",
@@ -88,7 +99,7 @@ describe("the kernel trial command", () => {
       const unpushed = commitOn(repository, [trialBase], "not pushed");
       moveBranch(repository, "main", unpushed);
       expect(git(repository, "cat-file", "-t", unpushed)).toBe("commit");
-      const copy = templateCopy(folder("kernel-trial-command-"));
+      const copy = templateCopyWithModules("kernel-trial-command-");
       const run = await runKernelTrial(
         copy,
         [unpushed, "--kernel", repository],
@@ -109,7 +120,7 @@ describe("the kernel trial command", () => {
   test(
     "passes a kernel commit installed from the kernel pin's remote, and changes nothing in the template",
     async () => {
-      const copy = templateCopy(folder("kernel-trial-command-"));
+      const copy = templateCopyWithModules("kernel-trial-command-");
       const run = await runKernelTrial(
         copy,
         [trialBase, "--kernel", siblingKernel()],

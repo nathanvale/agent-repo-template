@@ -1,0 +1,38 @@
+{
+  "schema": "verify-scenario/1",
+  "feature": "kernel-trial",
+  "steps": [
+    {
+      "name": "missing-kernel-repository",
+      "argv": [
+        "kernel-trial",
+        "0123456789abcdef0123456789abcdef01234567",
+        "--kernel",
+        "{scratch}/no-such-kernel",
+        "--json"
+      ],
+      "expect": {
+        "exitCode": 3,
+        "stderr": "",
+        "result": {
+          "commandIdentity": "bun-typescript-template.kernel-trial",
+          "causeCode": "DOMAIN_PIN_KERNEL_REPOSITORY_MISSING",
+          "outcome": "refused",
+          "transactionState": "unchanged"
+        }
+      }
+    },
+    {
+      "name": "missing-commit-argument",
+      "argv": ["kernel-trial", "--json"],
+      "expect": {
+        "exitCode": 2,
+        "stderr": "",
+        "result": {
+          "causeCode": "USAGE_INVALID_INVOCATION",
+          "failureClass": "usage"
+        }
+      }
+    }
+  ]
+}

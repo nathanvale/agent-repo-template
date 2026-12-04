@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { replay } from "../../../scripts/planted-faults.ts";
+import { replay } from "../../../src/planted-faults/replay.ts";
 import { write } from "../../support/fixture-files.ts";
 import {
   createPlantedFaultFixture,

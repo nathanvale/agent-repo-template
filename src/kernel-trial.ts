@@ -1,14 +1,14 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
-import { publicSurfaceFile, readPublicSurface } from "./public-surface.ts";
-import { startChild, withoutRepositoryLocation } from "./process-runner.ts";
-import { testRunFolderVariable } from "./test-run.ts";
-import { bootstrapWithKernel } from "../src/bootstrap.ts";
+import { gitEnvironment, startChild } from "../scripts/process-runner.ts";
 import {
-  type KernelSeam,
-  kernelDeclarationPath,
-} from "../src/kernel-reader.ts";
+  publicSurfaceFile,
+  readPublicSurface,
+} from "../scripts/public-surface.ts";
+import { testRunFolderVariable } from "../scripts/test-run.ts";
+import { bootstrapWithKernel } from "./bootstrap.ts";
+import { type KernelSeam, kernelDeclarationPath } from "./kernel-reader.ts";
 
 const passed: unique symbol = Symbol("a passed kernel trial");
 
@@ -18,11 +18,11 @@ export type TrialPassed = {
   readonly lockfile: Uint8Array;
 };
 
-export type Qualified = Pick<TrialPassed, "kernel" | "lockfile">;
+export type TrialRecord = Pick<TrialPassed, "kernel" | "lockfile">;
 
-const made = new WeakMap<TrialPassed, Qualified>();
+const made = new WeakMap<TrialPassed, TrialRecord>();
 
-export function qualifiedBy(trial: TrialPassed): Qualified {
+export function trialRecordOf(trial: TrialPassed): TrialRecord {
   const found = made.get(trial);
   if (found === undefined)
     throw new TrialRefusal(
@@ -47,6 +47,7 @@ function recordOf(kernel: KernelSeam, bytes: Uint8Array): TrialPassed {
 
 const installMilliseconds = 120_000;
 const checkMilliseconds = 240_000;
+const stopGraceMilliseconds = 200;
 export const trialMilliseconds = 2 * installMilliseconds + checkMilliseconds;
 
 const repair =
@@ -153,7 +154,7 @@ function stopOf(active: TrialActive): string | undefined {
 function stepEnv(
   runTemp: string,
 ): Readonly<Record<string, string | undefined>> {
-  const base = withoutRepositoryLocation(process.env);
+  const base = gitEnvironment(process.env);
   return {
     ...base,
     PATH: (base.PATH ?? "")
@@ -201,6 +202,7 @@ export async function trialStep(
       cwd: folder,
       env: stepEnv(runTemp),
       limitMilliseconds,
+      graceMilliseconds: stopGraceMilliseconds,
     });
     active.stop = child.stop;
     const run = await child.finished.finally(() => {

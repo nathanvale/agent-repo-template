@@ -10,6 +10,7 @@ export const fallowRuns = new Map<string, readonly string[]>([
       "node_modules/.bin/fallow baselines prune --check --format json --quiet",
       "node_modules/.bin/fallow --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
       "bun src/cli.ts commits check",
+      "bun src/cli.ts cli-inventory check",
       "eslint . --max-warnings 0 --concurrency auto --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs",
       "rumdl check --fail-on warning -q .",
       "rumdl check --fix --unfixable MD040 .",

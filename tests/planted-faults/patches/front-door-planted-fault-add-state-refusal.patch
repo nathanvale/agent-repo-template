@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
+--- a/src/planted-faults/add-command.ts
++++ b/src/planted-faults/add-command.ts
+@@ -82,7 +82,7 @@
+   if (outcome.kind !== "ran")
+     return {
+       causeCode: addStateCause(outcome.kind),
+-      message: `Did not add ${fault.id} in ${root}: ${refusalCauseText(outcome)}. ${stateRefusalRepair(outcome, addStateRepairs)}`,
++      message: `Did not add ${fault.id} in ${root}: ${outcome.kind}. ${addUnavailableRepair}`,
+       unchanged: true as const,
+     };
+   if (outcome.proof.transactionState === "unchanged")

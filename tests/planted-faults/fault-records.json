@@ -51,7 +51,7 @@
   {
     "id": "8d55f96-test-area",
     "patch": "tests/planted-faults/patches/8d55f96-test-area.patch",
-    "testFile": "tests/template/doctor/doctor.test.ts",
+    "testFile": "tests/template/doctor/doctor-test-area.test.ts",
     "title": "a declared area that holds no test file fails",
     "source": "8d55f96 Gates that would check nothing fail"
   },
@@ -163,7 +163,7 @@
   {
     "id": "569dd22-test-area-shared-name",
     "patch": "tests/planted-faults/patches/569dd22-test-area-shared-name.patch",
-    "testFile": "tests/template/doctor/doctor.test.ts",
+    "testFile": "tests/template/doctor/doctor-test-area.test.ts",
     "title": "naming both folders",
     "source": "569dd22 fix(test-area): refuse one area name given to more than one folder"
   },
@@ -1617,14 +1617,14 @@
     "id": "736b288-kernel-trial-command-exit",
     "patch": "tests/planted-faults/patches/736b288-kernel-trial-command-exit.patch",
     "testFile": "tests/template/kernel-trial/kernel-trial-command.test.ts",
-    "title": "in process, exits 2 with its usage on arguments it cannot read, and 1 with the kernel reader's code on a commit the kernel repository does not hold$",
+    "title": "refuses a commit the kernel repository does not hold",
     "source": "736b288 feat(kernel-trial): run the kernel trial on any kernel commit as a command"
   },
   {
     "id": "736b288-kernel-trial-command-usage",
     "patch": "tests/planted-faults/patches/736b288-kernel-trial-command-usage.patch",
     "testFile": "tests/template/kernel-trial/kernel-trial-command.test.ts",
-    "title": "with no commit prints its usage and exits 2$",
+    "title": "with no commit exits 2 with a usage refusal",
     "source": "736b288 feat(kernel-trial): run the kernel trial on any kernel commit as a command"
   },
   {
@@ -3863,7 +3863,7 @@
   {
     "id": "9f026716-ci",
     "patch": "tests/planted-faults/patches/9f026716-ci.patch",
-    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
     "title": "the fault replay job runs on pull requests with read-only permissions",
     "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
   },
@@ -3884,21 +3884,21 @@
   {
     "id": "9f026716-ci-fault-replay-origin-base",
     "patch": "tests/planted-faults/patches/9f026716-ci-fault-replay-origin-base.patch",
-    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
     "title": "the fault replay step selects only the pull request's own changes when the base branch moved after the merge commit was built",
     "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
   },
   {
     "id": "9f026716-fault-replay-nightly-cron",
     "patch": "tests/planted-faults/patches/9f026716-fault-replay-nightly-cron.patch",
-    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
     "title": "the fault replay nightly workflow runs once a day and on demand on main",
     "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
   },
   {
     "id": "9f026716-fault-replay-nightly-permissions",
     "patch": "tests/planted-faults/patches/9f026716-fault-replay-nightly-permissions.patch",
-    "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+    "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
     "title": "the fault replay nightly workflow runs once a day and on demand on main",
     "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
   },
@@ -5733,6 +5733,125 @@
     "source": "PR 293 review fix: warn cleanly without HTTP 0 when GH_TOKEN is unset in GitHub Actions"
   },
   {
+    "id": "front-door-bootstrap-refused",
+    "patch": "tests/planted-faults/patches/front-door-bootstrap-refused.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add bootstrap front-door command"
+  },
+  {
+    "id": "front-door-cli-inventory-refused",
+    "patch": "tests/planted-faults/patches/front-door-cli-inventory-refused.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add cli-inventory check front-door command"
+  },
+  {
+    "id": "front-door-cli-inventory-unreadable",
+    "patch": "tests/planted-faults/patches/front-door-cli-inventory-unreadable.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add cli-inventory check front-door command"
+  },
+  {
+    "id": "front-door-fault-replay-unknown",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-unknown.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add fault-replay run front-door command"
+  },
+  {
+    "id": "front-door-pin-report-failed",
+    "patch": "tests/planted-faults/patches/front-door-pin-report-failed.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add pin report front-door command"
+  },
+  {
+    "id": "front-door-planted-fault-add-invalid",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-invalid.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add planted-fault add front-door command"
+  },
+  {
+    "id": "front-door-test-area-unknown",
+    "patch": "tests/planted-faults/patches/front-door-test-area-unknown.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "verify-cli drives a scenario for each front-door command and every step is met",
+    "source": "feat: add test area front-door command"
+  },
+  {
+    "id": "front-door-fault-replay-stop-signals",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-stop-signals.patch",
+    "testFile": "tests/template/fault-replay/planted-fault-process.test.ts",
+    "title": "FR\\.p a SIGINT to a replay whose test traps SIGTERM escalates to SIGKILL",
+    "source": "a hand-planted fault for ticket 262, One front door part 2"
+  },
+  {
+    "id": "front-door-bootstrap-state-home-unset",
+    "patch": "tests/planted-faults/patches/front-door-bootstrap-state-home-unset.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "bootstrap and planted-fault add are changing commands that refuse a relative state home",
+    "source": "fix(front-door): make bootstrap a changing command with state transaction"
+  },
+  {
+    "id": "front-door-planted-fault-add-state-home-unset",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-state-home-unset.patch",
+    "testFile": "tests/template/front-door/front-door.test.ts",
+    "title": "bootstrap and planted-fault add are changing commands that refuse a relative state home",
+    "source": "fix(front-door): make planted-fault add a changing command with state transaction"
+  },
+  {
+    "id": "front-door-fault-replay-repeatable-id",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-repeatable-id.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "fault-replay run accepts four or more ids via repeatable --id",
+    "source": "fix(front-door): support repeatable --id on fault-replay run"
+  },
+  {
+    "id": "front-door-kernel-trial-stop-grace",
+    "patch": "tests/planted-faults/patches/front-door-kernel-trial-stop-grace.patch",
+    "testFile": "tests/template/front-door/kernel-trial-signal.test.ts",
+    "title": "SIGTERM kills a trial child that traps SIGTERM and removes the temporary folder",
+    "source": "a hand-planted fault for ticket 262, One front door part 2"
+  },
+  {
+    "id": "front-door-planted-fault-add-lock",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-lock.patch",
+    "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+    "title": "planted-fault add reads fault-records\\.json inside the transaction so concurrent adds keep both records",
+    "source": "fix(planted-faults): read fault-records.json inside the state transaction"
+  },
+  {
+    "id": "front-door-bootstrap-state-refusal",
+    "patch": "tests/planted-faults/patches/front-door-bootstrap-state-refusal.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "bootstrap preserves a corrupt state store reason, detail and matching Repair",
+    "source": "fix(bootstrap): preserve unavailable state refusal cause and matching Repair"
+  },
+  {
+    "id": "front-door-fault-replay-abort",
+    "patch": "tests/planted-faults/patches/front-door-fault-replay-abort.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "fault-replay preserves earlier fault reports and Repair lines when a later fault throws",
+    "source": "fix(fault-replay): preserve completed fault reports when a later fault throws"
+  },
+  {
+    "id": "front-door-test-area-repair",
+    "patch": "tests/planted-faults/patches/front-door-test-area-repair.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "test area empty and shared refusals name the bun run test:area rerun command",
+    "source": "fix(test-area): include bun run test:area rerun command in empty and shared repairs"
+  },
+  {
+    "id": "front-door-planted-fault-add-state-refusal",
+    "patch": "tests/planted-faults/patches/front-door-planted-fault-add-state-refusal.patch",
+    "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+    "title": "planted-fault add preserves a corrupt state store reason, detail and matching Repair",
+    "source": "fix(planted-faults): preserve unavailable state refusal cause and matching Repair in planted-fault add"
+  },
+  {
     "id": "f265-flaky-reason-missing",
     "patch": "tests/planted-faults/patches/f265-flaky-reason-missing.patch",
     "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
@@ -5887,6 +6006,27 @@
     "source": "ticket 299: validate pull request title and body in the hosted check job"
   },
   {
+    "id": "36713727-add-command",
+    "patch": "tests/planted-faults/patches/36713727-add-command.patch",
+    "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+    "title": "planted-fault add carries the write error message when writing the patch or fault records fails",
+    "source": "36713727 fix(bootstrap): stage outside transaction record and report write failures"
+  },
+  {
+    "id": "36713727-bootstrap-command",
+    "patch": "tests/planted-faults/patches/36713727-bootstrap-command.patch",
+    "testFile": "tests/template/bootstrap/bootstrap-front-door-refusals.test.ts",
+    "title": "refuses a read-only parent folder with the permission error, leaves no pending case, and bootstraps after fixing permissions",
+    "source": "36713727 fix(bootstrap): stage outside transaction record and report write failures"
+  },
+  {
+    "id": "bf0e4f0e-command",
+    "patch": "tests/planted-faults/patches/bf0e4f0e-command.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "^fault-replay refuses four or more positional ids with --id in the repair and accepts them via repeatable --id$",
+    "source": "bf0e4f0e fix(fault-replay): name repeatable --id in usage refusal repair"
+  },
+  {
     "id": "test-output-quiet-passing",
     "patch": "tests/planted-faults/patches/test-output-quiet-passing.patch",
     "testFile": "tests/template/test-run/test-output.test.ts",
@@ -5927,5 +6067,12 @@
     "testFile": "tests/template/test-run/test-output.test.ts",
     "title": "^the template and generated repository workflows upload JUnit artifacts on every run$",
     "source": "ticket 266: generated Hosted check uploads JUnit report as test-results"
+  },
+  {
+    "id": "4829b640-command",
+    "patch": "tests/planted-faults/patches/4829b640-command.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "test area refuses missing and malformed repository.json with its cause and Repair",
+    "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
   }
 ]

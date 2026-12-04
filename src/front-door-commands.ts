@@ -1,22 +1,42 @@
+import { bootstrapCommand } from "./bootstrap-command.ts";
 import { changesetsGateCommand } from "./changesets/gate.ts";
+import { cliInventoryCheckCommand } from "./cli-inventory-command.ts";
 import {
   commitsCheckCommand,
   commitsMessageCommand,
 } from "./commits/command.ts";
 import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
+import { kernelTrialCommand } from "./kernel-trial-command.ts";
+import { pinReportCommand } from "./pin-report-command.ts";
+import { plantedFaultAddCommand } from "./planted-faults/add-command.ts";
+import { faultReplayRunCommand } from "./planted-faults/command.ts";
 import { pathBoundary } from "./programs.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
 import { setupCommand } from "./setup/setup.ts";
+import type { FrontDoorState } from "./state-home.ts";
 import { tasksRunCommand } from "./tasks/run.ts";
+import { testAreaCommand } from "./test-area/command.ts";
 
 export const frontDoorPaths = pathBoundary();
 
-export const frontDoorCommands = [
-  changesetsGateCommand(frontDoorPaths.parse),
-  commitsCheckCommand(),
-  commitsMessageCommand(process.env),
-  flakyTestsCommand(frontDoorPaths.parse),
-  repoSettingsCommand(),
-  setupCommand(frontDoorPaths.parse, process.env),
-  tasksRunCommand(frontDoorPaths.parse),
-] as const;
+export function frontDoorCommands(
+  state: FrontDoorState,
+  home: string | undefined,
+) {
+  return [
+    bootstrapCommand(state, home),
+    changesetsGateCommand(frontDoorPaths.parse),
+    cliInventoryCheckCommand(),
+    commitsCheckCommand(),
+    commitsMessageCommand(process.env),
+    faultReplayRunCommand(),
+    flakyTestsCommand(frontDoorPaths.parse),
+    kernelTrialCommand(),
+    pinReportCommand(),
+    plantedFaultAddCommand(state, home),
+    repoSettingsCommand(),
+    setupCommand(frontDoorPaths.parse, process.env),
+    tasksRunCommand(frontDoorPaths.parse),
+    testAreaCommand(),
+  ] as const;
+}

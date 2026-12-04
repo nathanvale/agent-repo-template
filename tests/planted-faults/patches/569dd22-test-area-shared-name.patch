@@ -1,17 +1,10 @@
-diff --git a/scripts/test-area.ts b/scripts/test-area.ts
-index 9008806..07a540b 100644
---- a/scripts/test-area.ts
-+++ b/scripts/test-area.ts
-@@ -104,12 +104,6 @@ export async function testArea(
-     );
-     return 1;
-   }
--  if (shared.length > 0) {
--    process.stderr.write(
--      `repository.json gives one test area name to several folders: ${shared.join("; ")}. Repair: rename an area in testAreas, or a subfolder.\n`,
--    );
--    return 1;
--  }
-   if (paths === undefined) {
-     const valid = [...known.keys()].sort().join(", ");
-     process.stderr.write(
+diff --git a/src/test-area/area.ts b/src/test-area/area.ts
+--- a/src/test-area/area.ts
++++ b/src/test-area/area.ts
+@@ -119,7 +119,6 @@ export async function runTestArea(
+   const { known, empty, shared } = areas(root);
+   if (empty.length > 0) return { kind: "empty", areas: empty };
+-  if (shared.length > 0) return { kind: "shared", areas: shared };
+   const paths = known.get(area);
+   if (paths === undefined)
+     return { kind: "unknown", area, valid: [...known.keys()].sort() };

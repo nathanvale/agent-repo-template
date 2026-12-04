@@ -6,7 +6,7 @@ import {
   kernelTrial,
   type TrialPassed,
   trialMilliseconds,
-} from "../../scripts/kernel-trial.ts";
+} from "../../src/kernel-trial.ts";
 import {
   generatedPin,
   kernelPinFile,

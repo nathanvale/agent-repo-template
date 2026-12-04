@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { Verdict } from "../../../scripts/planted-fault-verdict.ts";
+import type { Verdict } from "../../../src/planted-faults/verdict.ts";
 import {
   report,
   stepLimitMilliseconds,
-} from "../../../scripts/planted-faults.ts";
+} from "../../../src/planted-faults/replay.ts";
 import {
   captured,
   sample,

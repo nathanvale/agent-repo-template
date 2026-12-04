@@ -6,7 +6,7 @@ import {
   type TrialActive,
   TrialRefusal,
   trialStep,
-} from "../../../scripts/kernel-trial.ts";
+} from "../../../src/kernel-trial.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import {
   ROOT,
@@ -70,7 +70,7 @@ describe("the kernel trial", () => {
       expect(
         await callInCopy(
           copy,
-          "scripts/kernel-trial.ts",
+          "src/kernel-trial.ts",
           "kernelTrial",
           {
             kernel: { repository, commit: trialBase },
@@ -250,7 +250,7 @@ describe("the kernel trial", () => {
       expect(
         await callInCopy(
           copy,
-          "scripts/kernel-trial.ts",
+          "src/kernel-trial.ts",
           "kernelTrial",
           {
             kernel: {

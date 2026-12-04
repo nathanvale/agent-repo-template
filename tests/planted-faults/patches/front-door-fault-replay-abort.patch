@@ -1,0 +1,20 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -460,16 +460,6 @@
+       verdicts.push({ id: fault.id, kind: verdict.kind });
+       if (verdict.kind === "KILLED") killed += 1;
+     }
+-  } catch (error) {
+-    if (error instanceof StoppedBySignal) throw error;
+-    return {
+-      kind: "aborted",
+-      error,
+-      killed,
+-      total: chosen.length,
+-      verdicts,
+-      output: chunks.join(""),
+-    };
+   } finally {
+     for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
+     for (const [signal, saved] of prior)

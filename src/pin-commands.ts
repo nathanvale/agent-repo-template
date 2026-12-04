@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { command, station } from "agent-cli-kernel";
-import type { TrialActive } from "../scripts/kernel-trial.ts";
+import type { TrialActive } from "./kernel-trial.ts";
 import { cliCauses } from "./causes.ts";
 import { readKernelPin, siblingKernelPath } from "./kernel-pin.ts";
 import { pinBranchCommitHeld, verifyPin } from "./pin-move.ts";

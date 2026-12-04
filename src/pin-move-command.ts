@@ -6,8 +6,8 @@ import type {
   stateAddon,
   TransactionResult,
 } from "agent-cli-kernel/addons/state";
-import { kernelTrial, type TrialActive } from "../scripts/kernel-trial.ts";
-import { pinMoveReportText } from "../scripts/pin-move-report.ts";
+import { kernelTrial, type TrialActive } from "./kernel-trial.ts";
+import { pinMoveReportText } from "./pin-move-report.ts";
 import { cliCauses } from "./causes.ts";
 import {
   type KernelPin,

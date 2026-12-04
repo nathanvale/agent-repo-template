@@ -11,7 +11,7 @@
     }
   },
   "scripts": {
-    "bootstrap": "bun run src/bootstrap.ts",
+    "bootstrap": "bun src/cli.ts bootstrap",
     "upgrade": "bun run src/template-upgrade.ts",
     "upgrade-gate": "bun run scripts/template-upgrade-gate.ts",
     "check": "bun run check:static && bun run tasks build test",
@@ -30,16 +30,16 @@
     "check:commits": "bun src/cli.ts commits check",
     "check:file-size": "bun --no-install scripts/check-file-size.ts",
     "check:names": "bun run scripts/check-names.ts",
-    "fault-replay": "bun run scripts/planted-faults.ts replay",
-    "kernel-trial": "bun run scripts/kernel-trial-command.ts",
-    "planted-fault:add": "bun run scripts/planted-faults.ts add",
+    "fault-replay": "bun src/cli.ts fault-replay run",
+    "kernel-trial": "bun src/cli.ts kernel-trial",
+    "planted-fault:add": "bun src/cli.ts planted-fault add",
     "pin:verify": "bun src/cli.ts pin verify",
     "pin:plan": "bun src/cli.ts pin plan",
     "pin:move": "bun src/cli.ts pin move",
     "pretest": "bun run doctor",
     "test": "bun scripts/test-run.ts --parallel=2",
     "test:quick": "bun scripts/test-run.ts --bail=3",
-    "test:area": "bun run scripts/test-area.ts",
+    "test:area": "bun src/cli.ts test area",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings 0 --concurrency auto --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs",
     "lint:md": "rumdl check --fail-on warning -q .",
@@ -48,7 +48,7 @@
     "format:check": "biome format --reporter=concise --colors=off --max-diagnostics=10 .",
     "format:changed": "biome format --changed --write --reporter=concise --colors=off",
     "format": "biome format --write .",
-    "admit:cli": "bun run src/cli-inventory.ts",
+    "admit:cli": "bun src/cli.ts cli-inventory check",
     "check:recorded-health-sizes": "bun generated-repository/scripts/check-recorded-health-sizes.ts"
   },
   "dependencies": {

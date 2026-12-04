@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { add } from "../../../src/planted-faults/add.ts";
 import {
-  add,
   type Fault,
   readRecords,
-} from "../../../scripts/planted-faults.ts";
+} from "../../../src/planted-faults/records.ts";
 import {
   createPlantedFaultFixture,
   guarded,

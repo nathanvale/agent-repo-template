@@ -1,13 +1,12 @@
-diff --git a/scripts/kernel-trial-command.ts b/scripts/kernel-trial-command.ts
-index 39dd462..ac5f4b6 100644
---- a/scripts/kernel-trial-command.ts
-+++ b/scripts/kernel-trial-command.ts
-@@ -27,7 +27,7 @@ export async function main(
-   const given = argumentsOf(argv);
-   if (given === undefined) {
-     process.stderr.write(usage);
--    return 2;
-+    return 1;
-   }
-   const kernel = {
-     repository: given.path ?? siblingKernelPath(root, readKernelPin(root)),
+diff --git a/src/kernel-trial-command.ts b/src/kernel-trial-command.ts
+--- a/src/kernel-trial-command.ts
++++ b/src/kernel-trial-command.ts
+@@ -34,7 +34,7 @@ export function kernelTrialCommand() {
+     summary:
+       "Run the kernel trial for a candidate kernel commit: bootstrap a generated repository with that commit, install, and run its check command.",
+     input: {
+-      arguments: [commitArgument],
++      arguments: [{ ...commitArgument, required: false }],
+       options: [kernelOption, rootOption],
+       constraints: [],
+       deadlineSupported: false,

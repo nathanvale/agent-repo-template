@@ -5,6 +5,7 @@ const gatedExactPaths = new Set<string>([
   kernelPinFile,
   "src/bootstrap.ts",
   "src/bootstrap-arguments.ts",
+  "src/bootstrap-destination.ts",
   "src/kernel-pin.ts",
   "src/recipe.ts",
   "src/token-substitution.ts",

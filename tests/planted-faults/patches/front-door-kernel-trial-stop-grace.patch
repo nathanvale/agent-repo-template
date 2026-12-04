@@ -1,0 +1,12 @@
+diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
+--- a/src/kernel-trial.ts
++++ b/src/kernel-trial.ts
+@@ -47,7 +47,7 @@
+ 
+ const installMilliseconds = 120_000;
+ const checkMilliseconds = 240_000;
+-const stopGraceMilliseconds = 200;
++const stopGraceMilliseconds = 2_000;
+ export const trialMilliseconds = 2 * installMilliseconds + checkMilliseconds;
+ 
+ const repair =

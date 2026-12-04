@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { timeoutErrorName } from "../../scripts/planted-fault-verdict.ts";
+import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
 import { withoutRepositoryLocation } from "../../scripts/process-runner.ts";
 import { write } from "./fixture-files.ts";
 

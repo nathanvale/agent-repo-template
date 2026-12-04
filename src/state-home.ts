@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { station } from "agent-cli-kernel";
-import type { stateAddon } from "agent-cli-kernel/addons/state";
+import type { Refusal, stateAddon } from "agent-cli-kernel/addons/state";
 import { xdgBaseFolder } from "agent-cli-kernel/xdg-base";
 import { cliCauses } from "./causes.ts";
 import { readOnlyDefaults } from "./command-words.ts";
@@ -51,6 +51,29 @@ export function missingStateHomeRow<const Identity extends string>(
     repairAction: `Repair: ${missingStateHomeRepair}`,
     independentObservable: `${commandIdentity}:state-home-unset`,
   });
+}
+
+export function refusalCauseText(outcome: Refusal): string {
+  if (outcome.kind !== "unavailable") return outcome.kind;
+  return outcome.detail === undefined
+    ? `${outcome.kind} (${outcome.reason})`
+    : `${outcome.kind} (${outcome.reason}: ${outcome.detail})`;
+}
+
+export function stateRefusalRepair(
+  outcome: Refusal,
+  repairs: {
+    readonly held: string;
+    readonly unresolved: string;
+    readonly corrupt: string;
+    readonly unavailable: string;
+  },
+): string {
+  if (outcome.kind === "held-lock") return repairs.held;
+  if (outcome.kind === "unresolved-case") return repairs.unresolved;
+  if (outcome.kind === "unavailable" && outcome.reason === "store-corrupt")
+    return repairs.corrupt;
+  return repairs.unavailable;
 }
 
 export function resolvedPathOf(path: string): string {

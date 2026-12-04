@@ -77,11 +77,5 @@
     "added-suppression": "error"
   },
   "supportEntry": ["scripts/check-file-size.ts"],
-  "entry": [
-    "src/cli.ts",
-    "scripts/check-names.ts",
-    "scripts/kernel-trial-command.ts",
-    "scripts/planted-faults.ts",
-    "scripts/test-area.ts"
-  ]
+  "entry": ["src/cli.ts", "scripts/check-names.ts"]
 }

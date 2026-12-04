@@ -107,6 +107,7 @@ describe("changedFilePatterns and script predicate parity", () => {
       "tests/support/test-folder.ts",
       "src/bootstrap.ts",
       "src/bootstrap-arguments.ts",
+      "src/bootstrap-destination.ts",
       "src/kernel-pin.ts",
       "src/recipe.ts",
       "src/token-substitution.ts",

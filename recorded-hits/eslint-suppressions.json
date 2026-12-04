@@ -1,9 +1,4 @@
 {
-  "tests/template/doctor/doctor.test.ts": {
-    "repository/tests-use-test-folder": {
-      "count": 2
-    }
-  },
   "tests/template/toolchain/toolchain-resolution.test.ts": {
     "repository/tests-use-test-folder": {
       "count": 2

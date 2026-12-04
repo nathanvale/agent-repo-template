@@ -4,13 +4,15 @@ import { dirname, join } from "node:path";
 import { kernelPinFile, readKernelPin } from "../../../src/kernel-pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
+import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import {
-  commit,
-  git,
-  gitEnv,
-  gitOutput,
-  inherited,
-} from "../../support/git-fixture.ts";
+  jobOf,
+  order,
+  type Step,
+  workflowAt,
+  workflowOf,
+  workflows,
+} from "../../support/hosted-check-fixture.ts";
 import {
   absentCommit,
   commitOn,
@@ -18,81 +20,13 @@ import {
   moveBranch,
   trialBase,
 } from "../../support/kernel-sibling.ts";
-import {
-  createPlantedFaultFixture,
-  expectNoLeftovers,
-  guarded,
-  refusalTest,
-  tests,
-  verdicts,
-} from "../../support/planted-fault-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const folder = ownedFolders();
-const plantedFixture = createPlantedFaultFixture();
-const sibling = "./.github/actions/kernel-sibling";
-
-type Step = {
-  readonly name?: string;
-  readonly if?: string;
-  readonly uses?: string;
-  readonly run?: string;
-  readonly env?: Record<string, string>;
-  readonly with?: Record<string, unknown>;
-};
-type Job = {
-  readonly name?: string;
-  readonly if?: string;
-  readonly permissions?: Record<string, string>;
-  readonly "runs-on"?: string;
-  readonly strategy?: {
-    readonly matrix: { readonly shard: readonly number[] };
-  };
-  readonly "timeout-minutes"?: number;
-  readonly env?: Record<string, string>;
-  readonly steps: readonly Step[];
-};
-
-type Workflow = {
-  readonly name: string;
-  readonly on: Record<string, unknown>;
-  readonly concurrency?: {
-    readonly group?: string;
-    readonly "cancel-in-progress"?: boolean;
-  };
-  readonly permissions?: Record<string, string>;
-  readonly jobs: Record<string, Job>;
-};
-
-const workflows = join(ROOT, ".github/workflows");
 const generatedWorkflows = [
   "generated-repository/hosted-check/ci.yml",
   "generated-repository/copilot-setup/copilot-setup-steps.yml",
 ] as const;
-
-function workflowAt(path: string): Workflow {
-  return Bun.YAML.parse(readFileSync(path, "utf8")) as Workflow;
-}
-
-function workflowOf(workflow: string): Workflow {
-  return workflowAt(join(workflows, workflow));
-}
-
-function jobOf(workflow: string, job: string): Job {
-  const found = workflowOf(workflow).jobs[job];
-  if (found === undefined) throw new Error(`${workflow} has no job ${job}.`);
-  return found;
-}
-
-function order(steps: readonly Step[], runs: string) {
-  return {
-    checkout: steps.findIndex(({ uses }) =>
-      uses?.startsWith("actions/checkout"),
-    ),
-    sibling: steps.findIndex(({ uses }) => uses === sibling),
-    tests: steps.findIndex(({ run }) => run?.includes(runs)),
-  };
-}
 
 function actionScript(): string {
   const action = Bun.YAML.parse(
@@ -250,129 +184,6 @@ describe("the hosted check", () => {
       ]);
     },
   );
-
-  test("the fault replay job runs on pull requests with read-only permissions, full history, KERNEL_REPOSITORY, BASE_REF from github.base_ref, and merge-base selection", () => {
-    const job = jobOf("ci.yml", "fault-replay");
-    const checkout = job.steps.find(
-      ({ uses }) => uses === "actions/checkout@v4",
-    );
-    const replayStep = job.steps.at(-1);
-    expect([
-      job.name,
-      job.if,
-      job.permissions,
-      job["runs-on"],
-      job["timeout-minutes"],
-      job.env,
-      checkout?.with,
-      replayStep,
-    ]).toEqual([
-      undefined,
-      "github.event_name == 'pull_request'",
-      { contents: "read" },
-      "ubuntu-latest",
-      30,
-      { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
-      { "fetch-depth": 0 },
-      {
-        env: { BASE_REF: "${{ github.base_ref }}" },
-        run: 'base="$(git merge-base "origin/$BASE_REF" HEAD)"\nbun run fault-replay --changed-since "$base"\n',
-      },
-    ]);
-  });
-
-  test(
-    "the fault replay step selects only the pull request's own changes when the base branch moved after the merge commit was built",
-    async () => {
-      const replayStep = jobOf("ci.yml", "fault-replay").steps.at(-1);
-      if (replayStep?.run === undefined)
-        throw new Error("ci.yml fault-replay has no run step.");
-      const { root } = await plantedFixture.repositoryWithFault({});
-      const base = git(root, "rev-parse", "HEAD");
-      gitOutput(root, "checkout", "--quiet", "-b", "feature", base);
-      commit(root, "notes on pull request", { "README.md": "notes\n" });
-      gitOutput(root, "checkout", "--quiet", "main");
-      gitOutput(
-        root,
-        "merge",
-        "--quiet",
-        "--no-ff",
-        "-m",
-        "pull request merge commit",
-        "feature",
-      );
-      const mergeCommit = git(root, "rev-parse", "HEAD");
-      gitOutput(root, "checkout", "--quiet", "-b", "moved-main", base);
-      commit(root, "reword refusal on base branch", {
-        "src/limit.ts": guarded.replace("must be", "has to be"),
-        "tests/limit.test.ts": tests(
-          refusalTest.replace("must be", "has to be"),
-        ),
-      });
-      const movedBase = git(root, "rev-parse", "HEAD");
-      gitOutput(root, "update-ref", "refs/remotes/origin/main", movedBase);
-      gitOutput(root, "checkout", "--quiet", "--detach", mergeCommit);
-
-      const temporary = plantedFixture.folder("fault-replay-step-tmp-");
-      const currentPath = process.env.PATH ?? "";
-      const run = await spawnBounded(["bash", "-e", "-c", replayStep.run], {
-        cwd: root,
-        env: {
-          ...inherited(),
-          ...gitEnv,
-          BASE_REF: "main",
-          TMPDIR: temporary,
-          PATH: `${dirname(process.execPath)}:${currentPath}`,
-        },
-        boundMilliseconds: 15_000,
-        processGroup: true,
-      });
-      const lines = run.stdout.split("\n");
-      expect(run.exit).toBe(0);
-      expect(verdicts(lines)).toEqual([]);
-      expect(lines).toContain(
-        `No planted fault patches a file changed since ${base.slice(0, 7)}, so there is nothing to replay.`,
-      );
-      expectNoLeftovers(root, temporary);
-    },
-    processWatchdog(2),
-  );
-
-  test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and full replay", () => {
-    const workflow = workflowOf("fault-replay-nightly.yml");
-    const job = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
-    expect([
-      workflow.name,
-      workflow.on,
-      workflow.permissions,
-      Object.keys(workflow.jobs),
-      job.if,
-      job.permissions,
-      job["runs-on"],
-      job["timeout-minutes"],
-      job.env,
-      job.steps,
-    ]).toEqual([
-      "Fault replay nightly",
-      {
-        schedule: [{ cron: "37 15 * * *" }],
-        workflow_dispatch: null,
-      },
-      { contents: "read" },
-      ["fault-replay-nightly"],
-      "github.ref == 'refs/heads/main'",
-      undefined,
-      "ubuntu-latest",
-      90,
-      { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
-      [
-        { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
-        { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
-        { uses: sibling },
-        { run: "bun run fault-replay" },
-      ],
-    ]);
-  });
 
   test("the upgrade gate job runs on pull requests on ubuntu-latest with full history, pinned Bun, frozen install, KERNEL_REPOSITORY, and a ten-minute bound", () => {
     const job = jobOf("ci.yml", "upgrade-gate");

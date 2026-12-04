@@ -1,0 +1,11 @@
+diff --git a/src/test-area/command.ts b/src/test-area/command.ts
+--- a/src/test-area/command.ts
++++ b/src/test-area/command.ts
+@@ -63,7 +63,7 @@ function outcomeFacts(outcome: TestAreaOutcome) {
+   if (outcome.kind === "unknown")
+     return {
+-      causeCode: "DOMAIN_TEST_AREA_UNKNOWN" as const,
++      causeCode: succeeded,
+       message: `Unknown area "${outcome.area}". Valid areas: ${outcome.valid.join(", ")}. Repair: ${repairFor.DOMAIN_TEST_AREA_UNKNOWN}`,
+       data: { area: outcome.area, valid: [...outcome.valid] },
+     };

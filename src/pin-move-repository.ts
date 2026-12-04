@@ -11,12 +11,12 @@ import {
   type TrialActive,
   TrialRefusal,
   trialStep,
-} from "../scripts/kernel-trial.ts";
+} from "./kernel-trial.ts";
 import {
   type PinMoveReport,
   pinMoveReport,
   pinMoveReportText,
-} from "../scripts/pin-move-report.ts";
+} from "./pin-move-report.ts";
 import { withoutRepositoryLocation } from "../scripts/process-runner.ts";
 import { clonePin, generatedPin, type KernelPin } from "./kernel-pin.ts";
 import { type KernelSeam, openCommit, readKernel } from "./kernel-reader.ts";

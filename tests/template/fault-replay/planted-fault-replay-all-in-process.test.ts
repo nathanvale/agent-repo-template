@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Fault, replayAll } from "../../../scripts/planted-faults.ts";
+import { type Fault, replayAll } from "../../../src/planted-faults/replay.ts";
 import {
   createPlantedFaultFixture,
   guarded,

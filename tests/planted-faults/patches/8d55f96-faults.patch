@@ -1,17 +1,11 @@
-diff --git a/scripts/planted-faults.ts b/scripts/planted-faults.ts
-index 304c695..84a62d7 100644
---- a/scripts/planted-faults.ts
-+++ b/scripts/planted-faults.ts
-@@ -330,10 +330,8 @@ export async function replayAll(
-   const chosen =
-     ids.length === 0 ? faults : faults.filter(({ id }) => ids.includes(id));
-   if (chosen.length === 0) {
--    print(
--      `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
--    );
--    return 1;
-+    print(`${recordsPath} has no fault record.`);
-+    return 0;
-   }
-   const limitMilliseconds = stepLimitMilliseconds(env);
-   const commit = commitWorkingTreeInScratchIndex(root);
+diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+--- a/src/planted-faults/command.ts
++++ b/src/planted-faults/command.ts
+@@ -94,8 +94,8 @@ function replayOutcomeFacts(outcome: ReplayOutcome) {
+   if (outcome.kind === "empty")
+     return {
+-      causeCode: "DOMAIN_FAULT_REPLAY_EMPTY" as const,
++      causeCode: succeeded,
+       message: `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
+       data: null,
+     };

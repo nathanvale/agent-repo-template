@@ -1,0 +1,13 @@
+diff --git a/src/bootstrap-command.ts b/src/bootstrap-command.ts
+--- a/src/bootstrap-command.ts
++++ b/src/bootstrap-command.ts
+@@ -187,10 +187,6 @@ export function bootstrapCommand(
+     run: async (input, context) => {
+-      if (home === undefined)
+-        return context.result(
+-          { commandIdentity: identity, causeCode: "DOMAIN_STATE_HOME_UNSET" },
+-          { message: missingStateHomeMessage, data: null, effects: noChange },
+-        );
+       let plan: Awaited<ReturnType<typeof planBootstrapOnKernel>>;
+       try {
+         plan = await planBootstrapOnKernel({

@@ -1,10 +1,17 @@
-diff --git a/scripts/planted-faults.ts b/scripts/planted-faults.ts
---- a/scripts/planted-faults.ts
-+++ b/scripts/planted-faults.ts
-@@ -558,5 +558,5 @@ function replayChangedSince(
-   print(
-     `No planted fault patches a file changed since ${short}, so there is nothing to replay.`,
-   );
--  return 0;
-+  return 1;
- }
+diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+--- a/src/planted-faults/command.ts
++++ b/src/planted-faults/command.ts
+@@ -169,9 +169,12 @@
+       try {
+         const selection = selectFaultIds(root, ids, input["--changed-since"]);
+         if (selection.kind === "none")
+           return context.result(
+-            { commandIdentity: replayIdentity, causeCode: succeeded },
++            {
++              commandIdentity: replayIdentity,
++              causeCode: "DOMAIN_FAULT_REPLAY_FAILED",
++            },
+             {
+               message: `No planted fault patches a file changed since ${selection.short}, so there is nothing to replay.`,
+               data: { killed: 0, total: 0, verdicts: [] },
+               effects: noChange,

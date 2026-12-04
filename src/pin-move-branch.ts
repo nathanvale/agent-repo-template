@@ -5,7 +5,7 @@ import {
   type TrialActive,
   trialStep,
   withStopSignals,
-} from "../scripts/kernel-trial.ts";
+} from "./kernel-trial.ts";
 import { withoutRepositoryLocation } from "../scripts/process-runner.ts";
 import { CliError } from "./cli-error.ts";
 

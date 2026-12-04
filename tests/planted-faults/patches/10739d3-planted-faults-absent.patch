@@ -1,7 +1,7 @@
-diff --git a/scripts/planted-fault-patch.ts b/scripts/planted-fault-patch.ts
---- a/scripts/planted-fault-patch.ts
-+++ b/scripts/planted-fault-patch.ts
-@@ -417,6 +417,7 @@ function place(patchPath: string, patch: string, source: Source): Placement {
+diff --git a/src/planted-faults/patch.ts b/src/planted-faults/patch.ts
+--- a/src/planted-faults/patch.ts
++++ b/src/planted-faults/patch.ts
+@@ -204,6 +204,7 @@ export function place(
          return text === undefined ? [] : spotsIn(path, text, hunk.anchor);
        });
      }

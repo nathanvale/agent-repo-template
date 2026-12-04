@@ -15,9 +15,6 @@ import { spawnBounded } from "./process.ts";
 const copied = [
   "src",
   ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
-  "scripts/kernel-trial.ts",
-  "scripts/kernel-trial-command.ts",
-  "scripts/pin-move-report.ts",
   "scripts/marked-block.ts",
   "CODING_STANDARDS.md",
   "repository-settings.json",

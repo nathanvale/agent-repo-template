@@ -1,4 +1,4 @@
-import { TrialRefusal } from "../scripts/kernel-trial.ts";
+import { TrialRefusal } from "./kernel-trial.ts";
 import { pinCauseCode } from "./causes.ts";
 import { CliError } from "./cli-error.ts";
 import { KernelPinRefusal } from "./kernel-pin.ts";

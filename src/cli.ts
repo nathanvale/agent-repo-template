@@ -198,7 +198,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
       pendingCommand(state, home),
       stopHookCommand(state, home, frontDoorPaths.parse),
       flakyTestsRecordCommand(state, home, frontDoorPaths.parse),
-      ...frontDoorCommands,
+      ...frontDoorCommands(state, home),
     ] as const,
     causes: cliCauses,
     state: state.descriptor,

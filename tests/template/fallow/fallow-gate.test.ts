@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import type { Finished } from "../../../generated-repository/scripts/check-fallow.ts";
 import {
-  type Finished,
   type GatePlan,
   planGate,
   runFallowGate,

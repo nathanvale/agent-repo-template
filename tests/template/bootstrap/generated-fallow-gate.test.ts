@@ -199,7 +199,7 @@ describe("a bootstrapped repository's Fallow gate", () => {
   );
 
   test(
-    "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
+    "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair across all three partial refusals",
     async () => {
       const destination = await bootstrapRepository(true);
       await writeFile(
@@ -220,6 +220,13 @@ describe("a bootstrapped repository's Fallow gate", () => {
       );
       git(destination, "add", "--", "src/dynamic-export.ts", "src/cli.ts");
 
+      const expectedSubjectLine =
+        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior. retainedDynamicSymbol is retained because dynamic runtime behavior makes deletion unsafe in tsconfig.json.";
+      const expectedRepair =
+        "Repair: use the export or stop exporting it, then run the check again.";
+      const expectedDoNotRegenerate =
+        "Do not regenerate the recorded hits for this refusal: that records the finding instead of fixing it.";
+
       const full = await runIn(
         destination,
         ["run", "--silent", "quality:fallow"],
@@ -229,12 +236,9 @@ describe("a bootstrapped repository's Fallow gate", () => {
       expect(full.stdout).toContain(
         "baseline analysis identity is incompatible in: completeness",
       );
-      expect(full.stderr).toContain(
-        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior.",
-      );
-      expect(full.stderr).toContain(
-        "Repair: use the export or stop exporting it, then run the check again.",
-      );
+      expect(full.stderr).toContain(expectedSubjectLine);
+      expect(full.stderr).toContain(expectedRepair);
+      expect(full.stderr).toContain(expectedDoNotRegenerate);
 
       const staged = await runIn(
         destination,
@@ -245,11 +249,14 @@ describe("a bootstrapped repository's Fallow gate", () => {
       expect(staged.stderr).toContain(
         "baseline analysis identity is incompatible in: completeness",
       );
-      expect(staged.stderr).toContain(
-        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior.",
+      expect(staged.stderr).toContain(expectedSubjectLine);
+      expect(staged.stderr).toContain(expectedRepair);
+      expect(staged.stderr).toContain(expectedDoNotRegenerate);
+      expect(staged.stderr.indexOf(expectedSubjectLine)).toBeLessThan(
+        staged.stderr.indexOf("Regenerate it with:"),
       );
-      expect(staged.stderr).toContain(
-        "Repair: use the export or stop exporting it, then run the check again.",
+      expect(staged.stderr.indexOf(expectedDoNotRegenerate)).toBeLessThan(
+        staged.stderr.indexOf("Regenerate it with:"),
       );
 
       const unstagedGate = await runIn(
@@ -261,13 +268,70 @@ describe("a bootstrapped repository's Fallow gate", () => {
       expect(unstagedGate.stdout).toContain(
         "baseline analysis identity is incompatible in: completeness",
       );
-      expect(unstagedGate.stderr).toContain(
-        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior.",
+      expect(unstagedGate.stderr).toContain(expectedSubjectLine);
+      expect(unstagedGate.stderr).toContain(expectedRepair);
+      expect(unstagedGate.stderr).toContain(expectedDoNotRegenerate);
+
+      await runIn(
+        destination,
+        [
+          "x",
+          "fallow",
+          "dead-code",
+          "--type-aware",
+          "--save-baseline",
+          "recorded-hits/fallow-dead-code.json",
+        ],
+        gitEnv,
       );
-      expect(unstagedGate.stderr).toContain(
-        "Repair: use the export or stop exporting it, then run the check again.",
+      git(destination, "add", "--", "recorded-hits/fallow-dead-code.json");
+
+      const capabilitiesFull = await runIn(
+        destination,
+        ["run", "--silent", "quality:fallow"],
+        gitEnv,
+      );
+      expect(capabilitiesFull.exitCode).toBe(2);
+      expect(capabilitiesFull.stdout).toContain(
+        "baseline analysis identity is incompatible in: capabilities",
+      );
+      expect(capabilitiesFull.stderr).toContain(expectedSubjectLine);
+      expect(capabilitiesFull.stderr).toContain(expectedRepair);
+      expect(capabilitiesFull.stderr).toContain(expectedDoNotRegenerate);
+
+      const capabilitiesStaged = await runIn(
+        destination,
+        ["scripts/check-fallow-gate.ts", "--staged"],
+        gitEnv,
+      );
+      expect(capabilitiesStaged.exitCode).toBe(2);
+      expect(capabilitiesStaged.stderr).toContain(
+        "baseline analysis identity is incompatible in: capabilities",
+      );
+      expect(capabilitiesStaged.stderr).toContain(expectedSubjectLine);
+      expect(capabilitiesStaged.stderr).toContain(expectedRepair);
+      expect(capabilitiesStaged.stderr).toContain(expectedDoNotRegenerate);
+      expect(
+        capabilitiesStaged.stderr.indexOf(expectedSubjectLine),
+      ).toBeLessThan(capabilitiesStaged.stderr.indexOf("Regenerate it with:"));
+
+      await runIn(destination, ["run", "quality:fallow:record-hits"], gitEnv);
+
+      const gateFailed = await runIn(
+        destination,
+        ["run", "--silent", "quality:fallow"],
+        gitEnv,
+      );
+      expect(gateFailed.exitCode).toBe(1);
+      expect(gateFailed.stdout).toContain('"type-aware-require"');
+      expect(gateFailed.stderr).toContain("gate type-aware-require failed");
+      expect(gateFailed.stderr).toContain(expectedSubjectLine);
+      expect(gateFailed.stderr).toContain(expectedRepair);
+      expect(gateFailed.stderr).toContain(expectedDoNotRegenerate);
+      expect(gateFailed.stderr.indexOf(expectedSubjectLine)).toBeLessThan(
+        gateFailed.stderr.indexOf("gate type-aware-require failed"),
       );
     },
-    processWatchdog(4),
+    processWatchdog(6),
   );
 });

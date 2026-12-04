@@ -9,7 +9,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
-import { withPartialRefusal, writeFallowResult } from "./check-fallow.ts";
+import {
+  fallowSpawnResult,
+  type Finished,
+  withPartialRefusal,
+  writeFallowResult,
+} from "./check-fallow.ts";
 
 const repositoryLocation: readonly string[] = [
   "GIT_DIR",
@@ -42,12 +47,6 @@ const ignorePatternEvidence =
   /^(ignorePatterns|entry|boundaries\.coverage\.allowUnmatched):\s*\+\s*(.+)$/u;
 const upgradeSkipListLine = /^\s*-\s+adds `([^`]+)` to Fallow's skip list\s*$/u;
 const upgradeRuleLine = /^\s*-\s+relaxes `([^`]+)` in Fallow's rules\s*$/u;
-
-export type Finished = {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly code: number;
-};
 
 export type Written = (text: string) => void;
 
@@ -145,12 +144,12 @@ function runFallow(
     stdout: "pipe",
     stderr: "pipe",
   });
-  const finished: Finished = {
-    stdout: result.stdout.toString(),
-    stderr: result.stderr.toString(),
-    code: result.exitCode,
-  };
-  return withPartialRefusal(fallow, tree, finished, env);
+  return withPartialRefusal(
+    fallow,
+    tree,
+    fallowSpawnResult(check, result),
+    env,
+  );
 }
 
 function mergeParents(root: string): string[] {

@@ -1,0 +1,17 @@
+diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
+--- a/generated-repository/scripts/check-fallow.ts
++++ b/generated-repository/scripts/check-fallow.ts
+@@ -362,12 +362,7 @@ export function runFallowCheck(
+     stdout: "pipe",
+     stderr: "pipe",
+   });
+-  return withPartialRefusal(
+-    fallow,
+-    root,
+-    fallowSpawnResult("quality:fallow", result),
+-    env,
+-  );
++  return fallowSpawnResult("quality:fallow", result);
+ }
+ 
+ export function writeFallowResult(result: Finished): void {

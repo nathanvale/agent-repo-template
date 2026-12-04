@@ -6081,5 +6081,19 @@
     "testFile": "tests/template/bootstrap/generated-fallow-gate.test.ts",
     "title": "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
     "source": "213094da feat(fallow): explain partial subjects on completeness refusals"
+  },
+  {
+    "id": "fallow-partial-explanation",
+    "patch": "tests/planted-faults/patches/fallow-partial-explanation.patch",
+    "testFile": "tests/template/bootstrap/generated-fallow-gate.test.ts",
+    "title": "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
+    "source": "fix(fallow): assert full partial subject explanation end to end"
+  },
+  {
+    "id": "fallow-partial-check-route",
+    "patch": "tests/planted-faults/patches/fallow-partial-check-route.patch",
+    "testFile": "tests/template/bootstrap/generated-fallow-gate.test.ts",
+    "title": "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
+    "source": "fix(fallow): prove quality:fallow route explains partial subjects"
   }
 ]

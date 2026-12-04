@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
+--- a/generated-repository/scripts/check-fallow.ts
++++ b/generated-repository/scripts/check-fallow.ts
+@@ -304,7 +304,7 @@ export function formatPartialRefusal(
+     return `${repairWithoutSubjects}\n${doNotRegenerateNotice}\n`;
+   const lines = subjects.map(
+     (subject) =>
+-      `${subject.path}:${subject.line} ${subject.exportedName}: ${subject.reasonCode}. ${subject.explanation}`,
++      `${subject.path}:${subject.line} ${subject.exportedName}: ${subject.reasonCode}.`,
+   );
+   return `${lines.join("\n")}\n${repairWithSubjects}\n${doNotRegenerateNotice}\n`;
+ }

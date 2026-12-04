@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { constants } from "node:os";
 import { join } from "node:path";
 
 export type PartialSubject = {
@@ -9,11 +10,67 @@ export type PartialSubject = {
   readonly explanation: string;
 };
 
-export type FallowResult = {
+export type Finished = {
   readonly stdout: string;
   readonly stderr: string;
   readonly code: number;
 };
+
+export type SpawnOutcome = {
+  readonly stdout: { readonly toString: () => string };
+  readonly stderr: { readonly toString: () => string };
+  readonly exitCode?: number | null;
+  readonly signalCode?: string | number | null;
+};
+
+const signalNumbers: ReadonlyMap<string, number> = new Map(
+  Object.entries(constants.signals),
+);
+
+function signalExitCode(signal: string | number): number {
+  if (typeof signal === "number") return 128 + signal;
+  const signalNumber = signalNumbers.get(signal);
+  return signalNumber !== undefined ? 128 + signalNumber : 2;
+}
+
+export function fallowSpawnResult(
+  command: string,
+  result: SpawnOutcome,
+): Finished {
+  const stdout = result.stdout.toString();
+  const stderr = result.stderr.toString();
+  if (
+    typeof result.signalCode === "number" ||
+    (typeof result.signalCode === "string" && result.signalCode !== "")
+  ) {
+    const code = signalExitCode(result.signalCode);
+    const notice = `${command}: Fallow was terminated by signal ${result.signalCode}. Repair: check memory limits or system logs, then run the check again.\n`;
+    return {
+      stdout,
+      stderr: `${notice}${stderr}`,
+      code,
+    };
+  }
+  if (typeof result.exitCode !== "number") {
+    const notice = `${command}: Fallow exited without an exit code. Repair: rerun Fallow directly to inspect the crash, then run the check again.\n`;
+    return {
+      stdout,
+      stderr: `${notice}${stderr}`,
+      code: 2,
+    };
+  }
+  return {
+    stdout,
+    stderr,
+    code: result.exitCode,
+  };
+}
+
+export type PartialRefusalKind =
+  | "none"
+  | "completeness"
+  | "capabilities"
+  | "type-aware-gate";
 
 type Env = Readonly<Record<string, string | undefined>>;
 type RecordMap = Readonly<Record<string, unknown>>;
@@ -23,6 +80,8 @@ const repairWithSubjects =
   "Repair: use the export or stop exporting it, then run the check again.";
 const repairWithoutSubjects =
   "Repair: rerun Fallow dead-code with --format json --type-aware and read semantic.status.";
+const doNotRegenerateNotice =
+  "Do not regenerate the recorded hits for this refusal: that records the finding instead of fixing it.";
 const defaultFallowArgs: readonly string[] = [
   "--format",
   "json",
@@ -47,13 +106,14 @@ function asRecord(value: unknown): RecordMap | undefined {
   return Object.fromEntries(Object.entries(value));
 }
 
-function messageNamesCompleteness(message: string): boolean {
+function incompatibilityFields(message: string): string[] {
   const start = message.indexOf(incompatibilityMarker);
-  if (start === -1) return false;
+  if (start === -1) return [];
   const tail = message.slice(start + incompatibilityMarker.length);
   const dot = tail.indexOf(".");
-  const fields = (dot === -1 ? tail : tail.slice(0, dot)).split(",");
-  return fields.some((field) => field.trim() === "completeness");
+  return (dot === -1 ? tail : tail.slice(0, dot))
+    .split(",")
+    .map((field) => field.trim());
 }
 
 function parseJsonRecords(text: string): RecordMap[] {
@@ -79,18 +139,36 @@ function parseJsonRecords(text: string): RecordMap[] {
   return [];
 }
 
-export function isPartialMismatch(result: FallowResult): boolean {
-  if (result.code === 0) return false;
-  if (messageNamesCompleteness(result.stderr)) return true;
-  for (const record of parseJsonRecords(result.stdout)) {
-    if (
-      record.error === true &&
-      typeof record.message === "string" &&
-      messageNamesCompleteness(record.message)
-    )
-      return true;
+function classifyIncompatibility(
+  messages: readonly string[],
+): "completeness" | "capabilities" | undefined {
+  let sawCapabilities = false;
+  for (const message of messages) {
+    const fields = incompatibilityFields(message);
+    if (fields.includes("completeness")) return "completeness";
+    if (fields.includes("capabilities")) sawCapabilities = true;
   }
-  return false;
+  return sawCapabilities ? "capabilities" : undefined;
+}
+
+function isTypeAwareGateFailure(record: RecordMap): boolean {
+  const gates = asRecord(record.gate_outcomes);
+  const required = asRecord(gates?.["type-aware-require"]);
+  return required?.status === "fail";
+}
+
+export function classifyPartialRefusal(result: Finished): PartialRefusalKind {
+  if (result.code === 0) return "none";
+  const records = parseJsonRecords(result.stdout);
+  const messages: string[] = [result.stderr];
+  for (const record of records) {
+    if (record.error === true && typeof record.message === "string")
+      messages.push(record.message);
+  }
+  const mismatch = classifyIncompatibility(messages);
+  if (mismatch !== undefined) return mismatch;
+  if (records.some(isTypeAwareGateFailure)) return "type-aware-gate";
+  return "none";
 }
 
 function readPartialSubject(value: unknown): PartialSubject | undefined {
@@ -182,24 +260,23 @@ export function readPartialSubjects(jsonText: string): PartialSubject[] {
   return subjects.toSorted(compareSubjects);
 }
 
-export function formatPartialRefusal(
-  subjects: readonly PartialSubject[],
-): string {
-  if (subjects.length === 0) return `${repairWithoutSubjects}\n`;
-  const lines = subjects.map(
-    (subject) =>
-      `${subject.path}:${subject.line} ${subject.exportedName}: ${subject.reasonCode}. ${subject.explanation}`,
-  );
-  return `${lines.join("\n")}\n${repairWithSubjects}\n`;
+function hasPartialCompleteness(jsonText: string): boolean {
+  for (const report of parseJsonRecords(jsonText)) {
+    const meta = asRecord(report._meta);
+    const direct = asRecord(asRecord(meta?.type_aware)?.identity)?.completeness;
+    const check = asRecord(
+      asRecord(asRecord(meta?.check)?.type_aware)?.identity,
+    )?.completeness;
+    if (direct === "partial" || check === "partial") return true;
+  }
+  return false;
 }
 
-export function withPartialRefusal(
+function probePartialSubjects(
   fallow: string,
   tree: string,
-  result: FallowResult,
-  env: Env = process.env,
-): FallowResult {
-  if (!isPartialMismatch(result)) return result;
+  env: Env,
+): { readonly subjects: PartialSubject[]; readonly partial: boolean } {
   const probe = Bun.spawnSync(
     [fallow, "dead-code", "--format", "json", "--quiet", "--type-aware"],
     {
@@ -209,25 +286,76 @@ export function withPartialRefusal(
       stderr: "pipe",
     },
   );
-  const explanation = formatPartialRefusal(
-    readPartialSubjects(probe.stdout.toString()),
-  );
-  const prefix =
-    result.stderr === "" || result.stderr.endsWith("\n")
-      ? result.stderr
-      : `${result.stderr}\n`;
+  const stdout = probe.stdout.toString();
+  return {
+    subjects: readPartialSubjects(stdout),
+    partial: hasPartialCompleteness(stdout),
+  };
+}
+
+function prependStderr(result: Finished, prefix: string): Finished {
+  const stderr =
+    result.stderr === "" || prefix.endsWith("\n")
+      ? `${prefix}${result.stderr}`
+      : `${prefix}\n${result.stderr}`;
   return {
     stdout: result.stdout,
-    stderr: `${prefix}${explanation}`,
+    stderr,
     code: result.code,
   };
+}
+
+export function formatPartialRefusal(
+  subjects: readonly PartialSubject[],
+): string {
+  if (subjects.length === 0)
+    return `${repairWithoutSubjects}\n${doNotRegenerateNotice}\n`;
+  const lines = subjects.map(
+    (subject) =>
+      `${subject.path}:${subject.line} ${subject.exportedName}: ${subject.reasonCode}. ${subject.explanation}`,
+  );
+  return `${lines.join("\n")}\n${repairWithSubjects}\n${doNotRegenerateNotice}\n`;
+}
+
+export function withPartialRefusal(
+  fallow: string,
+  tree: string,
+  result: Finished,
+  env: Env = process.env,
+): Finished {
+  const kind = classifyPartialRefusal(result);
+  switch (kind) {
+    case "none":
+      return result;
+    case "completeness": {
+      const probed = probePartialSubjects(fallow, tree, env);
+      return prependStderr(result, formatPartialRefusal(probed.subjects));
+    }
+    case "capabilities": {
+      const probed = probePartialSubjects(fallow, tree, env);
+      if (probed.subjects.length === 0 && !probed.partial) return result;
+      return prependStderr(result, formatPartialRefusal(probed.subjects));
+    }
+    case "type-aware-gate": {
+      const inline = readPartialSubjects(result.stdout);
+      const subjects =
+        inline.length > 0
+          ? inline
+          : probePartialSubjects(fallow, tree, env).subjects;
+      return prependStderr(result, formatPartialRefusal(subjects));
+    }
+    default: {
+      const unhandled: never = kind;
+      return unhandled;
+    }
+  }
 }
 
 export function runFallowCheck(
   args: readonly string[],
   root: string,
   env: Env = process.env,
-): FallowResult {
+): Finished {
   const fallow = join(root, "node_modules/.bin/fallow");
   if (!existsSync(fallow))
     return {
@@ -245,18 +373,14 @@ export function runFallowCheck(
   return withPartialRefusal(
     fallow,
     root,
-    {
-      stdout: result.stdout.toString(),
-      stderr: result.stderr.toString(),
-      code: result.exitCode,
-    },
+    fallowSpawnResult("quality:fallow", result),
     env,
   );
 }
 
-export function writeFallowResult(result: FallowResult): void {
-  process.stdout.write(result.stdout);
+export function writeFallowResult(result: Finished): void {
   process.stderr.write(result.stderr);
+  process.stdout.write(result.stdout);
   process.exitCode = result.code;
 }
 

@@ -64,7 +64,8 @@ the transcript.
 - A red proof is one of two kinds. A **hands-on red** plants a mistake in the
   run's own clone or generated repository, runs the gate, then restores the
   file with `git checkout -- <file>`. A **fault replay** runs
-  `bun run --silent fault-replay <id> ...` in `template` and expects `KILLED`.
+  `bun run --silent fault-replay <id>` (up to three positional ids, or `--id`
+  repeated for more) in `template` and expects `KILLED`.
   A fault replay proves the gate's test catches the planted fault, not that the
   gate refuses a user, so record a hands-on red wherever the feature file
   gives one.

@@ -257,13 +257,13 @@ describe("the recipe", () => {
       generatedDoc.jobs?.["copilot-setup-steps"]?.steps ?? [];
     expect(templateSteps).toEqual([
       { uses: "actions/checkout@v4" },
-      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
       { run: "bun install --frozen-lockfile" },
       { uses: "./.github/actions/kernel-sibling" },
     ]);
     expect(generatedSteps).toEqual([
       { uses: "actions/checkout@v4" },
-      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
       { run: "bun install --frozen-lockfile" },
     ]);
     expect(generatedSetup).not.toContain("kernel-sibling");

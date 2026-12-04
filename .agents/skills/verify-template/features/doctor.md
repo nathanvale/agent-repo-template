@@ -26,12 +26,12 @@ Preconditions:
 - A launched run; `doctor` passes.
 
 - **Green.** Record `doctor-green` in `template`: `bun run --silent doctor`.
-  Exit 0; stdout lines `ok bun: Bun 1.4.4 matches the toolchain pin.`,
+  Exit 0; stdout lines `ok bun: Bun 1.4.5 matches the toolchain pin.`,
   `ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.`,
   `ok fallow: fallow doctor passes.` and an `ok load` or `WARN load` line.
 - **Red, Bun.** Record `doctor-red-bun` in `template`:
   `mise exec bun@1.4.0 -- bun run --silent doctor`. Exit 1; stdout holds
-  `FAIL bun: found Bun 1.4.0, pinned 1.4.4. Repair: run each command as mise exec bun@1.4.4 -- <command>.`
+  `FAIL bun: found Bun 1.4.0, pinned 1.4.5. Repair: run each command as mise exec bun@1.4.5 -- <command>.`
   and ends `Done when bun run doctor passes.`
 - **Red, toolchain.** Record `doctor-red-toolchain` in `template`:
   `mv node_modules ../node_modules.aside && bun run --silent doctor; status=$?; mv ../node_modules.aside node_modules; exit $status`.

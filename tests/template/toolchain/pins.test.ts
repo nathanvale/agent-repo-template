@@ -105,7 +105,7 @@ function repositoryWith(files: Record<string, string>): string {
   const repository = testFolder("pins-");
   projects.push(repository);
   for (const [path, content] of Object.entries({
-    "package.json": JSON.stringify(bunPin("1.4.4")),
+    "package.json": JSON.stringify(bunPin("1.4.5")),
     ...files,
   })) {
     mkdirSync(dirname(join(repository, path)), { recursive: true });
@@ -119,8 +119,37 @@ function workflow(setupBun: string): string {
 }
 
 test("every setup-bun step in a workflow or composite action sets bun-version to the toolchain pin", async () => {
+  expect(readBunPin(await Bun.file(join(root, "package.json")).json())).toBe(
+    "1.4.5",
+  );
   expect(await pinProblems(root)).toEqual([]);
 });
+
+test.each([
+  ["1.4.5", "1.4.4"],
+  ["1.5.0", "1.4.5"],
+  ["2.0.0", "1.9.9"],
+])(
+  "for any pinned semver %s, a matching workflow passes and a drifted %s fails",
+  async (pinned, drifted) => {
+    const matching = repositoryWith({
+      "package.json": JSON.stringify(bunPin(pinned)),
+      ".github/workflows/ci.yml": workflow(
+        `        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: ${pinned}\n`,
+      ),
+    });
+    expect(await pinProblems(matching)).toEqual([]);
+    const mismatched = repositoryWith({
+      "package.json": JSON.stringify(bunPin(pinned)),
+      ".github/workflows/ci.yml": workflow(
+        `        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: ${drifted}\n`,
+      ),
+    });
+    expect(await pinProblems(mismatched)).toEqual([
+      `.github/workflows/ci.yml job build step Set up Bun sets bun-version ${drifted}, and package.json pins ${pinned}. Repair: set bun-version: ${pinned} on that step.`,
+    ]);
+  },
+);
 
 test.each([
   ["a Bun manager with no version", { name: "bun", onFail: "error" }],
@@ -130,7 +159,7 @@ test.each([
   ],
   [
     "a Bun manager that does not fail on a mismatch",
-    { name: "bun", version: "1.4.4" },
+    { name: "bun", version: "1.4.5" },
   ],
   [
     "a Bun manager listed after another",
@@ -162,7 +191,7 @@ test.each([
         "        uses: oven-sh/setup-bun@v2\n",
       ),
     },
-    ".github/workflows/ci.yml job build step Set up Bun has no bun-version. Repair: set bun-version: 1.4.4 on that step.",
+    ".github/workflows/ci.yml job build step Set up Bun has no bun-version. Repair: set bun-version: 1.4.5 on that step.",
   ],
   [
     "a composite action with another version",
@@ -170,7 +199,7 @@ test.each([
       ".github/actions/setup/action.yml":
         "runs:\n  using: composite\n  steps:\n      - uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: 1.4.3\n",
     },
-    ".github/actions/setup/action.yml job composite action step #1 sets bun-version 1.4.3, and package.json pins 1.4.4. Repair: set bun-version: 1.4.4 on that step.",
+    ".github/actions/setup/action.yml job composite action step #1 sets bun-version 1.4.3, and package.json pins 1.4.5. Repair: set bun-version: 1.4.5 on that step.",
   ],
   [
     "a bun-version-file",
@@ -179,7 +208,7 @@ test.each([
         "        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version-file: .bun-version\n",
       ),
     },
-    ".github/workflows/ci.yml job build step Set up Bun uses bun-version-file. Repair: set bun-version: 1.4.4 on that step.",
+    ".github/workflows/ci.yml job build step Set up Bun uses bun-version-file. Repair: set bun-version: 1.4.5 on that step.",
   ],
   [
     "a matrix value",
@@ -188,12 +217,12 @@ test.each([
         "        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: ${{ matrix.bun }}\n",
       ),
     },
-    ".github/workflows/ci.yml job build step Set up Bun sets bun-version from ${{ matrix.bun }}, which fails closed (a matrix value is not checked). Repair: set bun-version: 1.4.4 on that step.",
+    ".github/workflows/ci.yml job build step Set up Bun sets bun-version from ${{ matrix.bun }}, which fails closed (a matrix value is not checked). Repair: set bun-version: 1.4.5 on that step.",
   ],
   [
     "no setup-bun step at all",
     {},
-    "no oven-sh/setup-bun step found under .github/. Repair: add one that sets bun-version: 1.4.4 to a workflow.",
+    "no oven-sh/setup-bun step found under .github/. Repair: add one that sets bun-version: 1.4.5 to a workflow.",
   ],
 ])(
   "%s fails, naming the file, job and step",
@@ -205,7 +234,7 @@ test.each([
 test("a quoted pin in a .yaml workflow passes", async () => {
   const files = {
     ".github/workflows/release.yaml": workflow(
-      '        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: "1.4.4"\n',
+      '        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: "1.4.5"\n',
     ),
   };
   expect(await pinProblems(repositoryWith(files))).toEqual([]);

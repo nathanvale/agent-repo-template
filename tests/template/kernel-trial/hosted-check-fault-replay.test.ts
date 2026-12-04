@@ -152,7 +152,7 @@ describe("the hosted check", () => {
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
       [
         { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
-        { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.4" } },
+        { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
         { run: "bun install --frozen-lockfile" },
         { uses: sibling },
         { run: "bun run fault-replay" },

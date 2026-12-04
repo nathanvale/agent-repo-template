@@ -4,7 +4,7 @@ index fb2296d..ca98750 100644
 +++ b/.github/workflows/pin-verification.yml
 @@ -30,5 +30,4 @@ jobs:
          with:
-           bun-version: 1.4.4
+           bun-version: 1.4.5
        - run: bun install --frozen-lockfile
 -      - uses: ./.github/actions/kernel-sibling
        - run: bun run pin-verification

@@ -4,7 +4,7 @@ index a2307558..7d044843 100644
 +++ b/.github/workflows/ci.yml
 @@ -22,8 +22,6 @@ jobs:
          with:
-           bun-version: 1.4.4
+           bun-version: 1.4.5
        - run: bun install --frozen-lockfile
 -      - name: Fail on high or critical advisories
 -        run: bun audit --audit-level=high

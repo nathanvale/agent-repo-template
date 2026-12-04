@@ -6,7 +6,7 @@ import {
   REPOSITORY_CHECK_FILES,
   copiesOf,
 } from "../../../src/recipe.ts";
-import { messages, root } from "../../support/template-lint.ts";
+import { root, syntaxLintRuleHits } from "../../support/template-lint.ts";
 
 const rule = "repository/scripts-are-glue";
 const recordedCeiling = 21;
@@ -28,9 +28,9 @@ function recordedHits(): Hit[] {
 }
 
 async function glueHits(name: string, code: string): Promise<string[]> {
-  return (await messages(`scripts/${name}`, code))
-    .filter(({ ruleId }) => ruleId === rule)
-    .map(({ message }) => message);
+  return (await syntaxLintRuleHits(rule, `scripts/${name}`, code)).map(
+    ({ message }) => message,
+  );
 }
 
 test("a planted process.exit(1) in scripts/ fails lint with scripts-are-glue and a Repair line", async () => {
@@ -79,6 +79,16 @@ test("a computed string exit property in scripts/ fails lint like the dot form",
   expect(await glueHits("planted-argv.mjs", "process.argv;\n")).toEqual([]);
 });
 
+const scriptExtensions = ["ts", "mts", "cts", "js", "mjs", "cjs"] as const;
+
+function longGlue(extension: string): string {
+  return `${Array.from({ length: 21 }, (_, line) =>
+    extension === "cjs"
+      ? `require("./glue-${String(line)}.cjs");`
+      : `import "./glue-${String(line)}.mjs";`,
+  ).join("\n")}\n`;
+}
+
 test("a one-line import of the front door passes the rule, and glue longer than 20 lines fails", async () => {
   expect(
     await glueHits("planted-glue.mjs", 'import "../src/cli.ts";\n'),
@@ -86,10 +96,77 @@ test("a one-line import of the front door passes the rule, and glue longer than 
   expect(
     await glueHits("planted-glue.ts", 'import "../src/cli.ts";\n'),
   ).toEqual([]);
-  const long = `${Array.from({ length: 21 }, (_, line) => `import "./glue-${String(line)}.mjs";`).join("\n")}\n`;
-  const found = await glueHits("planted-long.mjs", long);
-  expect(found).toHaveLength(1);
-  expect(found[0]).toContain("at most 20 lines; this file has 21");
+  const long = longGlue("mjs");
+  for (const name of ["planted-long.mjs", "planted-long.ts"]) {
+    const found = await glueHits(name, long);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("at most 20 lines; this file has 21");
+  }
+});
+
+test("planted .ts logic and exit files and every script extension enforce scripts-are-glue", async () => {
+  for (const extension of scriptExtensions) {
+    const glueLine =
+      extension === "cjs"
+        ? 'require("../src/cli.ts");\n'
+        : 'import "../src/cli.ts";\n';
+    expect(await glueHits(`planted-glue.${extension}`, glueLine)).toEqual([]);
+    const lengthHits = await glueHits(
+      `planted-long.${extension}`,
+      longGlue(extension),
+    );
+    expect(lengthHits).toHaveLength(1);
+    expect(lengthHits[0]).toContain("at most 20 lines; this file has 21");
+
+    const exitHits = await glueHits(
+      `planted-exit.${extension}`,
+      "process.exit(1);\n",
+    );
+    expect(exitHits).toHaveLength(1);
+    expect(exitHits[0]).toContain("never sets an exit code (process.exit)");
+
+    const logicHits = await glueHits(
+      `planted-logic.${extension}`,
+      "if (process.argv.length > 2) globalThis.go = 1;\n",
+    );
+    expect(logicHits).toHaveLength(1);
+    expect(logicHits[0]).toContain("holds no logic (IfStatement)");
+  }
+
+  const typedLogic = await glueHits(
+    "planted-typed-logic.ts",
+    "const run = (value: number): number => value;\nrun(1);\n",
+  );
+  expect(typedLogic).toHaveLength(1);
+  expect(typedLogic[0]).toContain("holds no logic (ArrowFunctionExpression)");
+});
+
+async function glueError(name: string, code: string): Promise<string> {
+  try {
+    await glueHits(name, code);
+  } catch (caught: unknown) {
+    return caught instanceof Error ? caught.message : String(caught);
+  }
+  throw new Error(
+    `Expected scripts/${name} to fail parsing. Repair: pass unparseable source or fix fatal parse detection in syntaxLintRuleHits.`,
+  );
+}
+
+test("unparseable script sources fail with the path and parse message instead of passing vacuously", async () => {
+  const invalidSources = [
+    "const = ;\n",
+    "import { from './cli.ts';\n",
+    "if (\n",
+  ];
+  for (const extension of scriptExtensions) {
+    for (const [index, code] of invalidSources.entries()) {
+      const name = `planted-broken-${String(index)}.${extension}`;
+      const message = await glueError(name, code);
+      expect(message).toContain(`scripts/${name}`);
+      expect(message).toContain("Parsing error:");
+      expect(message).toContain("Repair:");
+    }
+  }
 });
 
 test("a recorded script is not judged, and the same code under another name is", async () => {

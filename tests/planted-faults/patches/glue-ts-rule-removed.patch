@@ -1,0 +1,13 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index a7c93873..f6382d77 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -169,7 +169,7 @@ export default defineConfig(
+     },
+   },
+   {
+-    files: ["scripts/**/*.{ts,mts,cts,js,mjs,cjs}"],
++    files: ["scripts/**/*.{mts,cts,js,mjs,cjs}"],
+     ignores: glueRecordedPaths,
+     plugins: { repository: localRules },
+     rules: { "repository/scripts-are-glue": "error" },

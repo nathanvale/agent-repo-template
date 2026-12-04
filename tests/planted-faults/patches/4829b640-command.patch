@@ -1,0 +1,156 @@
+diff --git a/src/test-area/command.ts b/src/test-area/command.ts
+index 9d61f4ac..60def2f9 100644
+--- a/src/test-area/command.ts
++++ b/src/test-area/command.ts
+@@ -4,11 +4,7 @@ import { command, station } from "agent-cli-kernel";
+ import { cliCauses } from "../causes.ts";
+ import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+ import { checkoutRoot } from "../programs.ts";
+-import {
+-  RepositoryUnreadableError,
+-  runTestArea,
+-  type TestAreaOutcome,
+-} from "./area.ts";
++import { runTestArea, type TestAreaOutcome } from "./area.ts";
+ 
+ const succeeded =
+   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
+@@ -22,28 +18,26 @@ const repairFor = {
+     "rename an area in testAreas, or a subfolder, then run bun run test:area <area> again.",
+   DOMAIN_TEST_AREA_UNKNOWN:
+     "pass one of the valid areas listed above, then run bun run test:area again.",
+-  DOMAIN_TEST_AREA_UNREADABLE:
+-    "fix or restore repository.json at the repository root, then run bun run test:area <area> again.",
+   DOMAIN_TEST_AREA_NOT_READY:
+     "apply each failed check's repair, then run bun run test:area again.",
+   DOMAIN_TEST_AREA_FAILED:
+     "fix the failing tests above, then run bun run test:area again.",
+ } as const;
+ 
+-function areaFields(
++function areaStation(
+   causeCode: keyof typeof repairFor,
+   trigger: string,
+   independentObservable: string,
+ ) {
+-  const repair: string = repairFor[causeCode];
+-  return {
++  return station(cliCauses, {
+     ...readOnlyDefaults,
+     commandIdentity: identity,
++    causeCode,
+     trigger,
+-    guidance: { next: { kind: "instruction", text: repair } },
+-    repairAction: `Repair: ${repair}`,
++    guidance: { next: { kind: "instruction", text: repairFor[causeCode] } },
++    repairAction: `Repair: ${repairFor[causeCode]}`,
+     independentObservable,
+-  } as const;
++  });
+ }
+ 
+ function bunTestOptions(input: {
+@@ -203,73 +197,39 @@ export function testAreaCommand() {
+         repairAction: null,
+         independentObservable: "bun test exited 0 for the area's test paths.",
+       }),
+-      station(cliCauses, {
+-        ...areaFields(
+-          "DOMAIN_TEST_AREA_EMPTY",
+-          "repository.json declares a test area that holds no test file.",
+-          "A declared folder in repository.json has no *.test.ts file.",
+-        ),
+-        causeCode: "DOMAIN_TEST_AREA_EMPTY",
+-      }),
+-      station(cliCauses, {
+-        ...areaFields(
+-          "DOMAIN_TEST_AREA_SHARED",
+-          "repository.json gives one test area name to several folders.",
+-          "Two declared areas or subfolders share the same name.",
+-        ),
+-        causeCode: "DOMAIN_TEST_AREA_SHARED",
+-      }),
+-      station(cliCauses, {
+-        ...areaFields(
+-          "DOMAIN_TEST_AREA_UNKNOWN",
+-          "The named area is not declared in repository.json.",
+-          "The area argument does not match any area discovered from repository.json.",
+-        ),
+-        causeCode: "DOMAIN_TEST_AREA_UNKNOWN",
+-      }),
+-      station(cliCauses, {
+-        ...areaFields(
+-          "DOMAIN_TEST_AREA_UNREADABLE",
+-          "repository.json is missing, unreadable, or malformed at the repository root.",
+-          "Reading or validating repository.json failed.",
+-        ),
+-        causeCode: "DOMAIN_TEST_AREA_UNREADABLE",
+-      }),
+-      station(cliCauses, {
+-        ...areaFields(
+-          "DOMAIN_TEST_AREA_NOT_READY",
+-          "The doctor reported a failing readiness check, so no test ran.",
+-          "The doctor report holds a FAIL line.",
+-        ),
+-        causeCode: "DOMAIN_TEST_AREA_NOT_READY",
+-      }),
+-      station(cliCauses, {
+-        ...areaFields(
+-          "DOMAIN_TEST_AREA_FAILED",
+-          "At least one test in the area failed.",
+-          "scripts/test-run.ts exited non-zero for the area's test paths.",
+-        ),
+-        causeCode: "DOMAIN_TEST_AREA_FAILED",
+-      }),
++      areaStation(
++        "DOMAIN_TEST_AREA_EMPTY",
++        "repository.json declares a test area that holds no test file.",
++        "A declared folder in repository.json has no *.test.ts file.",
++      ),
++      areaStation(
++        "DOMAIN_TEST_AREA_SHARED",
++        "repository.json gives one test area name to several folders.",
++        "Two declared areas or subfolders share the same name.",
++      ),
++      areaStation(
++        "DOMAIN_TEST_AREA_UNKNOWN",
++        "The named area is not declared in repository.json.",
++        "The area argument does not match any area discovered from repository.json.",
++      ),
++      areaStation(
++        "DOMAIN_TEST_AREA_NOT_READY",
++        "The doctor reported a failing readiness check, so no test ran.",
++        "The doctor report holds a FAIL line.",
++      ),
++      areaStation(
++        "DOMAIN_TEST_AREA_FAILED",
++        "At least one test in the area failed.",
++        "scripts/test-run.ts exited non-zero for the area's test paths.",
++      ),
+     ],
+     run: async (input, context) => {
+       const root = resolve(input["--root"] ?? checkoutRoot);
+-      let outcome: TestAreaOutcome;
+-      try {
+-        outcome = await runTestArea(root, input.area, bunTestOptions(input));
+-      } catch (error) {
+-        if (!(error instanceof RepositoryUnreadableError)) throw error;
+-        const message = error.message.includes("Repair:")
+-          ? error.message
+-          : `${error.message} Repair: ${repairFor.DOMAIN_TEST_AREA_UNREADABLE}`;
+-        return context.result(
+-          {
+-            commandIdentity: identity,
+-            causeCode: "DOMAIN_TEST_AREA_UNREADABLE",
+-          },
+-          { message, data: null, effects: noChange },
+-        );
+-      }
++      const outcome = await runTestArea(
++        root,
++        input.area,
++        bunTestOptions(input),
++      );
+       const { causeCode, message, data } = outcomeFacts(outcome);
+       return context.result(
+         { commandIdentity: identity, causeCode },

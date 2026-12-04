@@ -6025,5 +6025,12 @@
     "testFile": "tests/template/front-door/front-door-refusals.test.ts",
     "title": "^fault-replay refuses four or more positional ids with --id in the repair and accepts them via repeatable --id$",
     "source": "bf0e4f0e fix(fault-replay): name repeatable --id in usage refusal repair"
+  },
+  {
+    "id": "4829b640-command",
+    "patch": "tests/planted-faults/patches/4829b640-command.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "test area refuses missing and malformed repository.json with its cause and Repair",
+    "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
   }
 ]

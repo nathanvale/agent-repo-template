@@ -56,6 +56,10 @@ function run(
   return { done, said };
 }
 
+function templateRecord(digit: string): string {
+  return `${JSON.stringify({ templateRevision: digit.repeat(40) })}\n`;
+}
+
 function fallowConfig(ignorePatterns: readonly string[]): string {
   return `${JSON.stringify({
     ignorePatterns: [...ignorePatterns],
@@ -274,7 +278,7 @@ describe("hosted Template upgrade path and git hardening", () => {
   test("hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries", () => {
     const root = fixture();
     commitIn(root, "add template record", {
-      ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111" })}\n`,
+      ".template.json": templateRecord("1"),
       ".fallowrc.json": `${JSON.stringify({
         rules: {
           "weakened-tests": "error",
@@ -290,7 +294,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       root,
       "chore(template): upgrade from 1111111 to 2222222\n\nFallow skip-list changes:\n- adds `.turbo/**` to Fallow's skip list\n- relaxes `type-only-dependencies: error -> off` in Fallow's rules\n",
       {
-        ".template.json": `${JSON.stringify({ templateRevision: "2222222222222222222222222222222222222222" })}\n`,
+        ".template.json": templateRecord("2"),
         ".fallowrc.json": `${JSON.stringify({
           ignorePatterns: [".turbo/**"],
           rules: {
@@ -302,15 +306,14 @@ describe("hosted Template upgrade path and git hardening", () => {
         })}\n`,
       },
     );
-    const cleanEnv = { ...process.env };
-    delete cleanEnv.TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS;
+    const cleanEnv = envWithoutUpgradeAllowance();
     expect(run(root, [], cleanEnv).done.code).toBe(0);
 
     commitIn(
       root,
       "chore(template): attempt to disable diff guard\n\n- relaxes `added-suppression: error -> off` in Fallow's rules\n",
       {
-        ".template.json": `${JSON.stringify({ templateRevision: "3333333333333333333333333333333333333333" })}\n`,
+        ".template.json": templateRecord("3"),
         ".fallowrc.json": `${JSON.stringify({
           ignorePatterns: [".turbo/**"],
           rules: {
@@ -343,14 +346,14 @@ describe("hosted Template upgrade path and git hardening", () => {
 
     const spoofRoot = fixture();
     commitIn(spoofRoot, "add template record", {
-      ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111" })}\n`,
+      ".template.json": templateRecord("1"),
     });
     git(spoofRoot, "update-ref", "refs/remotes/origin/main", "HEAD");
     commitIn(
       spoofRoot,
       "chore: spoof upgrade note\n\n- adds `.turbo/**` to Fallow's skip list\n",
       {
-        ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111", note: "same revision" })}\n`,
+        ".template.json": `${JSON.stringify({ templateRevision: "1".repeat(40), note: "same revision" })}\n`,
         ".fallowrc.json": fallowConfig([".turbo/**"]),
       },
     );
@@ -362,7 +365,7 @@ describe("hosted Template upgrade path and git hardening", () => {
   function upgradeFixture(patterns: readonly string[]): string {
     const root = fixture();
     commitIn(root, "add template record", {
-      ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111" })}\n`,
+      ".template.json": templateRecord("1"),
     });
     git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
     const lines = patterns.map((p) => `- adds \`${p}\` to Fallow's skip list`);
@@ -370,7 +373,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       root,
       `chore(template): upgrade from 1111111 to 2222222\n\nFallow skip-list changes:\n${lines.join("\n")}\n`,
       {
-        ".template.json": `${JSON.stringify({ templateRevision: "2222222222222222222222222222222222222222" })}\n`,
+        ".template.json": templateRecord("2"),
         ".fallowrc.json": fallowConfig(patterns),
       },
     );
@@ -399,7 +402,7 @@ describe("hosted Template upgrade path and git hardening", () => {
   test("staged path refuses a spoofed commit that names entries without changing .template.json", () => {
     const root = fixture();
     commitIn(root, "add template record", {
-      ".template.json": `${JSON.stringify({ templateRevision: "1111111111111111111111111111111111111111" })}\n`,
+      ".template.json": templateRecord("1"),
     });
     git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
     commitIn(
@@ -415,25 +418,32 @@ describe("hosted Template upgrade path and git hardening", () => {
     expect(done.stdout).toContain(".turbo/**");
   });
 
-  test("staged and check paths agree across generated upgrade pattern sets and no-remote mode", () => {
-    const cleanEnv = envWithoutUpgradeAllowance();
-    const cases: readonly (readonly string[])[] = [
-      [".turbo/**"],
+  test.each([
+    ["a single skip-list pattern", [".turbo/**"], ".unlisted-0/**"],
+    [
+      "cache and dist skip-list patterns",
       [".cache/**", "dist/**"],
+      ".unlisted-1/**",
+    ],
+    [
+      "generated and temp output skip-list patterns",
       [".generated/**", "tmp-out/**"],
-    ];
-    for (const [index, patterns] of cases.entries()) {
+      ".unlisted-2/**",
+    ],
+  ] as const)(
+    "staged and check paths agree on %s",
+    (_label, patterns, unlisted) => {
+      const cleanEnv = envWithoutUpgradeAllowance();
       const root = upgradeFixture(patterns);
       write(
         root,
         "src/index.ts",
-        `const base = ${index + 1};\nexport const one = base - ${index};\n`,
+        "const base = 1;\nexport const one = base;\n",
       );
       git(root, "add", "--", "src/index.ts");
       expect(run(root, ["--staged"], cleanEnv).done.code).toBe(0);
       expect(run(root, [], cleanEnv).done.code).toBe(0);
 
-      const unlisted = `.unlisted-${index}/**`;
       write(root, ".fallowrc.json", fallowConfig([...patterns, unlisted]));
       git(root, "add", "--", ".fallowrc.json");
       const staged = run(root, ["--staged"], cleanEnv).done;
@@ -442,17 +452,28 @@ describe("hosted Template upgrade path and git hardening", () => {
       expect(checked.code).toBe(1);
       expect(staged.stdout).toContain(unlisted);
       expect(checked.stdout).toContain(unlisted);
-    }
+    },
+  );
 
+  test("staged and check paths agree when origin/main is absent", () => {
+    const cleanEnv = envWithoutUpgradeAllowance();
     const noRemote = fixture(false);
     write(noRemote, ".fallowrc.json", fallowConfig([".turbo/**"]));
     git(noRemote, "add", "--", ".fallowrc.json");
-    expect(run(noRemote, ["--staged"], cleanEnv).done.code).toBe(1);
+
+    const stagedWithoutEnv = run(noRemote, ["--staged"], cleanEnv).done;
+    const checkedWithoutEnv = run(noRemote, [], cleanEnv).done;
+    expect(stagedWithoutEnv.code).toBe(1);
+    expect(checkedWithoutEnv.code).toBe(1);
+    expect(stagedWithoutEnv.stdout).toContain("weakened-tests");
+    expect(checkedWithoutEnv.stdout).toContain("weakened-tests");
+
     const upgradeEnv = {
       ...cleanEnv,
       TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
     };
     expect(run(noRemote, ["--staged"], upgradeEnv).done.code).toBe(0);
+    expect(run(noRemote, [], upgradeEnv).done.code).toBe(0);
   });
 
   test("scrubs caller GIT_DIR so another repository cannot redirect the gate", () => {

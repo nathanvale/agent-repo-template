@@ -6088,5 +6088,12 @@
     "testFile": "tests/template/changesets/changeset-action.test.ts",
     "title": "^upgrade from a revision that already holds both older changesets still prints the repo-settings Action line through the new changeset$",
     "source": "ce2e244e fix(changesets): add repo-settings Action lines and post-squash changeset"
+  },
+  {
+    "id": "glue-ts-rule-removed",
+    "patch": "tests/planted-faults/patches/glue-ts-rule-removed.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "^a one-line import of the front door passes the rule, and glue longer than 20 lines fails$",
+    "source": "ticket 311: remove .ts from scripts-are-glue files in eslint.config.mjs"
   }
 ]

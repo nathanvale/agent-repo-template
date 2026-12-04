@@ -6095,5 +6095,12 @@
     "testFile": "tests/template/bootstrap/generated-fallow-gate.test.ts",
     "title": "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
     "source": "fix(fallow): prove quality:fallow route explains partial subjects"
+  },
+  {
+    "id": "08397eae-check-fallow-gate",
+    "patch": "tests/planted-faults/patches/08397eae-check-fallow-gate.patch",
+    "testFile": "tests/template/fallow/fallow-gate.test.ts",
+    "title": "staged path admits a follow-up TypeScript change on top of an upgrade commit without the environment variable",
+    "source": "08397eae fix(fallow): accept upgrade commit Fallow changes in staged gate"
   }
 ]

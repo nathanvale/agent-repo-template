@@ -10,7 +10,6 @@ import {
   replaceMarkedBlock,
 } from "../scripts/marked-block.ts";
 import { publicSurfaceFile } from "../scripts/surface-match.ts";
-import { randomUUID } from "node:crypto";
 import {
   cp,
   lstat,
@@ -18,13 +17,11 @@ import {
   mkdtemp,
   readdir,
   readFile,
-  rename,
   rm,
-  rmdir,
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   type BootstrapOptions,
@@ -33,6 +30,12 @@ import {
   resolveRepositoryName,
   normalizeSourcePacket,
 } from "./bootstrap-arguments.ts";
+import {
+  type BootstrapResult,
+  installStagedBootstrap,
+  requireDestination,
+  type StagedBootstrap,
+} from "./bootstrap-destination.ts";
 import { CliError, writeCliError } from "./cli-error.ts";
 import {
   clonePin,
@@ -55,17 +58,9 @@ import {
 import { decodeUtf8Strict } from "./template-upgrade-git.ts";
 import { PACKAGE_NAME_ENV, substituteTokens } from "./token-substitution.ts";
 
-const SCHEMA_VERSION = 1;
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-export interface BootstrapResult {
-  destination: string;
-  generatedFiles: number;
-  runId: string;
-  schemaVersion: number;
-  sourcePacket: string;
-  status: "created";
-}
+export { type BootstrapResult, installStagedBootstrap, type StagedBootstrap };
 
 export interface BootstrapPlan extends BootstrapOptions {
   readonly packageName?: string;
@@ -74,14 +69,6 @@ export interface BootstrapPlan extends BootstrapOptions {
   readonly lockfile: Uint8Array | undefined;
   readonly templateRevision?: string;
   readonly templateDirty?: boolean;
-}
-
-export interface StagedBootstrap {
-  readonly destination: string;
-  readonly destinationState: "absent" | "empty";
-  readonly generatedFiles: number;
-  readonly sourcePacket: string;
-  readonly staging: string;
 }
 
 async function lstatIfPresent(path: string) {
@@ -96,47 +83,6 @@ async function lstatIfPresent(path: string) {
       return undefined;
     throw error;
   }
-}
-
-function isInsideTemplate(destination: string): boolean {
-  const fromTemplate = relative(TEMPLATE_ROOT, destination);
-  return (
-    fromTemplate === "" ||
-    (!fromTemplate.startsWith("..") && !isAbsolute(fromTemplate))
-  );
-}
-
-function destinationRefusal(message: string): CliError {
-  return new CliError(
-    "destination_not_empty",
-    message,
-    "choose a new or empty directory; existing bytes were preserved",
-    3,
-    true,
-  );
-}
-
-async function validateDestination(
-  destination: string,
-): Promise<"absent" | "empty"> {
-  if (isInsideTemplate(destination)) {
-    throw new CliError(
-      "destination_inside_template",
-      "destination must be outside the template repository",
-      "choose a fresh destination outside this checkout",
-      3,
-      true,
-    );
-  }
-  const stats = await lstatIfPresent(destination);
-  if (stats === undefined) return "absent";
-  if (!stats.isDirectory() || stats.isSymbolicLink())
-    throw destinationRefusal(
-      "destination already exists and is not an empty directory",
-    );
-  if ((await readdir(destination)).length > 0)
-    throw destinationRefusal("destination already contains files");
-  return "empty";
 }
 
 async function copyDirectoryContents(
@@ -228,24 +174,6 @@ async function linkSkills(staging: string): Promise<void> {
   await mkdir(links, { recursive: true });
   for (const name of await readdir(skills))
     await symlink(join("..", "..", SKILL_FOLDER, name), join(links, name));
-}
-
-async function installStaging(
-  staging: string,
-  destination: string,
-  destinationState: "absent" | "empty",
-): Promise<void> {
-  if (destinationState === "empty") {
-    await rmdir(destination);
-  }
-  try {
-    await rename(staging, destination);
-  } catch (error) {
-    if (destinationState === "empty") {
-      await mkdir(destination);
-    }
-    throw error;
-  }
 }
 
 const GIT_MILLISECONDS = 4_000;
@@ -422,7 +350,10 @@ function readEnvPackageName(
 export async function stageBootstrapPlan(
   options: BootstrapPlan,
 ): Promise<StagedBootstrap> {
-  const destinationState = await validateDestination(options.destination);
+  const destinationState = await requireDestination(
+    options.destination,
+    TEMPLATE_ROOT,
+  );
   const recipe = KERNEL_RECIPE;
   await requireRecipeSources(recipe);
   const revision =
@@ -494,28 +425,6 @@ export async function stageBootstrapPlan(
   }
 }
 
-export async function installStagedBootstrap(
-  staged: StagedBootstrap,
-): Promise<BootstrapResult> {
-  try {
-    await installStaging(
-      staged.staging,
-      staged.destination,
-      staged.destinationState,
-    );
-    return {
-      destination: staged.destination,
-      generatedFiles: staged.generatedFiles,
-      runId: randomUUID(),
-      schemaVersion: SCHEMA_VERSION,
-      sourcePacket: staged.sourcePacket,
-      status: "created",
-    };
-  } finally {
-    await rm(staged.staging, { force: true, recursive: true });
-  }
-}
-
 async function bootstrap(options: BootstrapPlan): Promise<BootstrapResult> {
   return installStagedBootstrap(await stageBootstrapPlan(options));
 }
@@ -584,7 +493,7 @@ export async function planBootstrapOnKernel(
   });
   const lockfile = await lockfileFor("committed");
   const packageName = readEnvPackageName(process.env);
-  await validateDestination(destination);
+  await requireDestination(destination, TEMPLATE_ROOT);
   await requireRecipeSources(KERNEL_RECIPE);
   const templateRevision = templateIdentity(["rev-parse", "HEAD"]);
   const templateDirty = templateIdentity(["status", "--porcelain"]).length > 0;

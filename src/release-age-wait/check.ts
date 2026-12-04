@@ -76,6 +76,8 @@ export type GateCheckOutcome =
 
 export const configRepair =
   'set minimumReleaseAge under [install] in bunfig.toml (for example "3d", "72h" or 259200), then run release-age-wait gate again.';
+const nowEnvRepair =
+  "set RELEASE_AGE_WAIT_NOW to an ISO-8601 timestamp or epoch milliseconds, or unset it, then run release-age-wait gate again.";
 export const packageRepair =
   "fix the invalid JSON or JSONC syntax in the named dependency file, then run release-age-wait gate again.";
 export const registryRepair =
@@ -191,20 +193,28 @@ async function collectChanges(
       detail: mergeBase.detail,
     };
   const since = mergeBase.stdout.trim();
-  const baseEntries: PackageVersionEntry[] = [];
-  const currentEntries: PackageVersionEntry[] = [];
+  const addedPerFile: PackageVersionEntry[] = [];
 
   for (const file of monitoredFiles) {
     const baseResult = await readMonitoredAtBase(git, since, base, file);
     if (!baseResult.ok) return baseResult;
-    baseEntries.push(...baseResult.versions);
 
     const diskResult = readMonitoredOnDisk(root, file);
     if (!diskResult.ok) return diskResult;
-    currentEntries.push(...diskResult.versions);
+
+    for (const added of diffNewVersions(
+      baseResult.versions,
+      diskResult.versions,
+    )) {
+      addedPerFile.push({
+        name: added.name,
+        version: added.version,
+        source: file.path,
+      });
+    }
   }
 
-  return { ok: true, added: diffNewVersions(baseEntries, currentEntries) };
+  return { ok: true, added: diffNewVersions([], addedPerFile) };
 }
 
 function readBunfigWait(
@@ -362,7 +372,7 @@ export async function runReleaseAgeWaitCheck(options: {
     return {
       kind: "refused",
       cause: "DOMAIN_RELEASE_AGE_WAIT_CONFIG_UNREADABLE",
-      message: `${now.detail} Repair: ${configRepair}`,
+      message: `${now.detail} Repair: ${nowEnvRepair}`,
     };
   const changes = await collectChanges(options.git, options.root, options.base);
   if (!changes.ok) {

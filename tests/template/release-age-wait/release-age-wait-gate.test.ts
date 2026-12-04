@@ -137,8 +137,14 @@ describe("release-age-wait gate via front door", () => {
     expect(ran.message).toContain("pin the previous version");
   });
 
-  test("refuses a young pinned version in generated-repository/settings/package.json", () => {
+  test("refuses a young pinned version in generated-repository/settings/package.json even when already present in root package.json at base", () => {
     const { repo, baseSha, timesFile } = createFixtureRepo({
+      baseFiles: {
+        "package.json": basePackageJson({ fallow: "3.52.0" }),
+        "generated-repository/settings/package.json": basePackageJson({
+          fallow: "3.51.0",
+        }),
+      },
       branchFiles: {
         "generated-repository/settings/package.json": basePackageJson({
           fallow: "3.52.0",

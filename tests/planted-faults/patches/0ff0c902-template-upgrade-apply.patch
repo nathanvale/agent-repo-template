@@ -1,0 +1,72 @@
+diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
+index d1383464..b826b996 100644
+--- a/src/template-upgrade-apply.ts
++++ b/src/template-upgrade-apply.ts
+@@ -10,7 +10,7 @@ import {
+ } from "./template-upgrade-changesets.ts";
+ import { CliError } from "./cli-error.ts";
+ import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
+-import { readAddedFallowIgnorePatterns } from "./template-upgrade-fallow-gate.ts";
++import { addedFallowIgnorePatterns } from "./template-upgrade-fallow-gate.ts";
+ import { runTemplateUpgradeCheckSteps } from "./template-upgrade-gate-check.ts";
+ import { skipJsonFormatSteps } from "./template-upgrade-json-format.ts";
+ import {
+@@ -35,7 +35,6 @@ import {
+   noCheckTemplateUpgradeSteps,
+   recordedHitsRequestFor,
+ } from "./template-upgrade-recorded-hits.ts";
+-import { planGlossaryContractRefusals } from "./template-upgrade-recorded-hits-names.ts";
+ import {
+   createTemplateUpgradeApplyRun,
+   createTemplateUpgradePlanResult,
+@@ -157,6 +156,16 @@ async function tryFinishCommittedWorktree(
+   });
+ }
+ 
++async function readAddedFallowIgnorePatterns(
++  oldFolder: string,
++  newFolder: string,
++): Promise<readonly string[]> {
++  return addedFallowIgnorePatterns(
++    await readTextIfFile(join(oldFolder, ".fallowrc.json")),
++    await readTextIfFile(join(newFolder, ".fallowrc.json")),
++  );
++}
++
+ async function executePlanInWorktree(options: {
+   readonly inputs: TemplateUpgradeInputs;
+   readonly changesets: readonly TemplateChangesetEntry[];
+@@ -189,7 +198,7 @@ async function executePlanInWorktree(options: {
+     rows,
+     env,
+   );
+-  const addedIgnorePatterns = readAddedFallowIgnorePatterns(
++  const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
+     oldFolder,
+     newFolder,
+   );
+@@ -199,7 +208,6 @@ async function executePlanInWorktree(options: {
+   const sharedMerges = rows
+     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
+     .map((row) => row.path);
+-  const predictedRefusals = planGlossaryContractRefusals(planWorktree);
+   const upgradeChangeset = await planTemplateUpgradeChangeset({
+     repository: inputs.repository,
+     worktree: planWorktree,
+@@ -220,7 +228,6 @@ async function executePlanInWorktree(options: {
+     templateCopyChanges,
+     changesets,
+     addedFallowIgnorePatterns: addedIgnorePatterns,
+-    predictedRefusals,
+     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
+   });
+ }
+@@ -602,7 +609,7 @@ async function applyTemplateUpgradeInTrees(
+       rows,
+       env,
+     );
+-    const addedIgnorePatterns = readAddedFallowIgnorePatterns(
++    const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
+       oldFolder,
+       newFolder,
+     );

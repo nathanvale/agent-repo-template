@@ -6109,5 +6109,12 @@
     "testFile": "tests/template/lint/glue.test.ts",
     "title": "^a one-line import of the front door passes the rule, and glue longer than 20 lines fails$",
     "source": "ticket 311: remove .ts from scripts-are-glue files in eslint.config.mjs"
+  },
+  {
+    "id": "0ff0c902-template-upgrade-apply",
+    "patch": "tests/planted-faults/patches/0ff0c902-template-upgrade-apply.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
+    "title": "upgrade plan predicts glossary contract refusals word for word with apply and predicts nothing extra when links are valid",
+    "source": "0ff0c902 fix(upgrade): predict glossary contract refusals in plan"
   }
 ]

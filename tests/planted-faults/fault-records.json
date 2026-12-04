@@ -6081,5 +6081,12 @@
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
     "title": "staged path admits a follow-up TypeScript change on top of an upgrade commit without the environment variable",
     "source": "08397eae fix(fallow): accept upgrade commit Fallow changes in staged gate"
+  },
+  {
+    "id": "a866d388-2026-12-03-turborepo-one-package",
+    "patch": "tests/planted-faults/patches/a866d388-2026-12-03-turborepo-one-package.patch",
+    "testFile": "tests/template/changesets/changeset-action.test.ts",
+    "title": "^every pending changeset Action line that names a Bun version matches the toolchain pin$",
+    "source": "a866d388 fix(changesets): align turborepo changeset Action Bun pin to 1.4.5"
   }
 ]

@@ -6097,6 +6097,13 @@
     "source": "a866d388 fix(changesets): align turborepo changeset Action Bun pin to 1.4.5"
   },
   {
+    "id": "repository-settings-action-line",
+    "patch": "tests/planted-faults/patches/repository-settings-action-line.patch",
+    "testFile": "tests/template/changesets/changeset-action.test.ts",
+    "title": "^upgrade from a revision that already holds both older changesets still prints the repo-settings Action line through the new changeset$",
+    "source": "ce2e244e fix(changesets): add repo-settings Action lines and post-squash changeset"
+  },
+  {
     "id": "glue-ts-rule-removed",
     "patch": "tests/planted-faults/patches/glue-ts-rule-removed.patch",
     "testFile": "tests/template/lint/glue.test.ts",

@@ -71,6 +71,7 @@ const ownFiles = [
   "repository-settings.json",
   "scripts/build-bundles.ts",
   "scripts/check-fallow-gate.ts",
+  "scripts/check-fallow.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
@@ -265,8 +266,7 @@ describe("the kernel row", () => {
     }).toEqual({
       check:
         "bun run check:static && turbo run build test --output-logs=errors-only",
-      qualityFallow:
-        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
+      qualityFallow: "bun --no-install scripts/check-fallow.ts",
       recordHits:
         "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
       stampScripts: [],

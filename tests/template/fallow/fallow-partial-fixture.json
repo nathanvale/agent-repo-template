@@ -1,0 +1,280 @@
+{
+  "kind": "dead-code",
+  "schema_version": 11,
+  "version": "3.52.0",
+  "elapsed_ms": 1077,
+  "total_issues": 1,
+  "entry_points": {
+    "total": 124,
+    "sources": { "manual_entry": 7, "package.json": 26, "plugin": 91 }
+  },
+  "summary": {
+    "total_issues": 1,
+    "unused_files": 0,
+    "unused_exports": 1,
+    "unused_types": 0,
+    "private_type_leaks": 0,
+    "deprecated_exports_in_use": 0,
+    "unused_dependencies": 0,
+    "unused_enum_members": 0,
+    "unused_class_members": 0,
+    "unused_namespace_members": 0,
+    "unused_store_members": 0,
+    "unprovided_injects": 0,
+    "unrendered_components": 0,
+    "unused_component_props": 0,
+    "absent_component_props": 0,
+    "unused_component_emits": 0,
+    "unused_component_inputs": 0,
+    "unused_component_outputs": 0,
+    "unused_svelte_events": 0,
+    "unused_effect_layers": 0,
+    "unused_tagged_errors": 0,
+    "unproduced_catch_tags": 0,
+    "unused_server_actions": 0,
+    "unused_load_data_keys": 0,
+    "unresolved_imports": 0,
+    "unlisted_dependencies": 0,
+    "unlisted_binaries": 0,
+    "duplicate_exports": 0,
+    "duplicate_export_aliases": 0,
+    "type_only_dependencies": 0,
+    "test_only_dependencies": 0,
+    "dev_dependencies_in_production": 0,
+    "circular_dependencies": 0,
+    "re_export_cycles": 0,
+    "package_cycles": 0,
+    "boundary_violations": 0,
+    "boundary_coverage_violations": 0,
+    "boundary_call_violations": 0,
+    "policy_violations": 0,
+    "stale_suppressions": 0,
+    "unused_catalog_entries": 0,
+    "empty_catalog_groups": 0,
+    "unresolved_catalog_references": 0,
+    "unused_dependency_overrides": 0,
+    "misconfigured_dependency_overrides": 0,
+    "invalid_client_exports": 0,
+    "mixed_client_server_barrels": 0,
+    "misplaced_directives": 0,
+    "route_collisions": 0,
+    "dynamic_segment_name_conflicts": 0
+  },
+  "unused_files": [],
+  "unused_exports": [
+    {
+      "path": "src/shared/surface-profile.ts",
+      "export_name": "defaultSurfaceRootProfile",
+      "is_type_only": false,
+      "line": 9,
+      "col": 13,
+      "span_start": 230,
+      "is_re_export": false,
+      "finding_id": "dc1:unused-export:5a51807b8896dcb8",
+      "actions": [
+        {
+          "type": "remove-export",
+          "auto_fixable": false,
+          "description": "Remove the unused export from the public API",
+          "note": "Type-aware analysis retained this candidate because complete negative evidence was not available"
+        },
+        {
+          "type": "suppress-line",
+          "auto_fixable": false,
+          "description": "Suppress with an inline comment above the line",
+          "comment": "// fallow-ignore-next-line unused-export"
+        }
+      ],
+      "semantic": {
+        "query_id": 0,
+        "subject": {
+          "path": "src/shared/surface-profile.ts",
+          "namespace": "value",
+          "declaration_kind": "export",
+          "exported_name": "defaultSurfaceRootProfile",
+          "local_name": "defaultSurfaceRootProfile",
+          "line": 9,
+          "col": 13
+        },
+        "decision": "retained-abstained",
+        "status": "partial",
+        "owning_projects": ["tsconfig.json"],
+        "closed_world_eligible": false,
+        "reason_code": "dynamic-behavior",
+        "explanation": "defaultSurfaceRootProfile is retained because dynamic runtime behavior makes deletion unsafe in tsconfig.json.",
+        "actions": [
+          "Review dynamic imports and registrations before changing this symbol."
+        ],
+        "total_evidence_count": 0,
+        "truncated": false,
+        "omissions": [{ "reason_code": "dynamic-behavior", "count": 1 }]
+      },
+      "effective_severity": "error"
+    }
+  ],
+  "unused_types": [],
+  "private_type_leaks": [],
+  "deprecated_exports_in_use": [],
+  "unused_dependencies": [],
+  "unused_dev_dependencies": [],
+  "unused_optional_dependencies": [],
+  "unused_enum_members": [],
+  "unused_class_members": [],
+  "unresolved_imports": [],
+  "unlisted_dependencies": [],
+  "unlisted_binaries": [],
+  "duplicate_exports": [],
+  "type_only_dependencies": [],
+  "test_only_dependencies": [],
+  "dev_dependencies_in_production": [],
+  "circular_dependencies": [],
+  "re_export_cycles": [],
+  "package_cycles": [],
+  "boundary_violations": [],
+  "boundary_coverage_violations": [],
+  "boundary_call_violations": [],
+  "policy_violations": [],
+  "stale_suppressions": [],
+  "unused_catalog_entries": [],
+  "empty_catalog_groups": [],
+  "unresolved_catalog_references": [],
+  "unused_dependency_overrides": [],
+  "misconfigured_dependency_overrides": [],
+  "invalid_client_exports": [],
+  "mixed_client_server_barrels": [],
+  "misplaced_directives": [],
+  "route_collisions": [],
+  "dynamic_segment_name_conflicts": [],
+  "gate_outcomes": {
+    "error-severity-findings": {
+      "status": "fail",
+      "enforced": true,
+      "observed": 1.0,
+      "threshold_label": "error"
+    },
+    "type-aware-require": { "status": "fail", "enforced": true }
+  },
+  "_meta": {
+    "type_aware": {
+      "identity": {
+        "mode": "type-aware",
+        "semantic_schema_version": 3,
+        "capabilities": ["symbol-use"],
+        "project_config_hash": "sha256:a9360c407a7713fb4b3eef52296cdad6734581e0dd7d9bc827fa42e8463a967b",
+        "backend_family": "typescript-go",
+        "completeness": "partial"
+      },
+      "required_completeness": "complete",
+      "queries": [
+        {
+          "query_id": 0,
+          "capability": "symbol-use",
+          "assertion": "no-confirmed-use",
+          "status": "partial",
+          "reason_code": "dynamic-behavior",
+          "total_evidence_count": 0,
+          "truncated": false,
+          "omissions": [{ "reason_code": "dynamic-behavior", "count": 1 }],
+          "actions": [
+            "Review dynamic imports and registrations before changing this symbol."
+          ]
+        }
+      ],
+      "candidate_decisions": [
+        {
+          "query_id": 0,
+          "subject": {
+            "path": "src/shared/surface-profile.ts",
+            "namespace": "value",
+            "declaration_kind": "export",
+            "exported_name": "defaultSurfaceRootProfile",
+            "local_name": "defaultSurfaceRootProfile",
+            "line": 9,
+            "col": 13
+          },
+          "decision": "retained-abstained",
+          "status": "partial",
+          "owning_projects": ["tsconfig.json"],
+          "closed_world_eligible": false,
+          "reason_code": "dynamic-behavior",
+          "explanation": "defaultSurfaceRootProfile is retained because dynamic runtime behavior makes deletion unsafe in tsconfig.json.",
+          "actions": [
+            "Review dynamic imports and registrations before changing this symbol."
+          ],
+          "total_evidence_count": 0,
+          "truncated": false,
+          "omissions": [{ "reason_code": "dynamic-behavior", "count": 1 }]
+        }
+      ],
+      "executed": true,
+      "protocol_version": 12,
+      "sidecar_version": "3.52.0",
+      "backend": "typescript-go",
+      "backend_version": "7.0.2",
+      "selected_tsconfigs": ["tsconfig.json"],
+      "candidate_count": 1,
+      "confirmed_used_count": 0,
+      "contract_preserved_count": 0,
+      "no_static_references_count": 0,
+      "fix_eligible_count": 0,
+      "unresolved_count": 0,
+      "abstained_count": 1,
+      "abstention_reasons": {
+        "no_project": 0,
+        "ambiguous_project": 0,
+        "blocking_diagnostics": 0,
+        "svelte_virtual_module_exports": 0,
+        "unknown_symbol": 0,
+        "unsupported_syntax": 0,
+        "capacity": 0
+      },
+      "projects": [
+        {
+          "config": "tsconfig.json",
+          "source": "explicit",
+          "status": "unavailable",
+          "candidate_count": 1,
+          "confirmed_used_count": 0,
+          "contract_preserved_count": 0,
+          "no_static_references_count": 0,
+          "fix_eligible_count": 0,
+          "unresolved_count": 0,
+          "abstained_count": 1,
+          "blocking_diagnostic_count": 0,
+          "source_file_count": 750,
+          "program_reused": false,
+          "program_shared_across_queries": false
+        }
+      ],
+      "warning_count": 0,
+      "warnings": [],
+      "elapsed_ms": 557,
+      "phase_timings_ms": {
+        "project_setup": 392,
+        "diagnostics": 30,
+        "symbol_scan": 133
+      }
+    },
+    "telemetry": { "analysis_run_id": "run_6d5c82415761d60e" }
+  },
+  "workspace_diagnostics": [
+    {
+      "path": ".",
+      "kind": "ignore-dependencies-entry-redundant",
+      "pattern": "agent-gates",
+      "message": "ignoreDependencies entry 'agent-gates' hid no dependency finding in this run, so it has no effect. Remove it from the config."
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "trace-unused-export",
+      "command": "fallow dead-code --trace=src/shared/surface-profile.ts:defaultSurfaceRootProfile",
+      "reason": "verify an export is truly unused before deleting"
+    },
+    {
+      "id": "audit-changed",
+      "command": "fallow audit",
+      "reason": "gate only the files your branch changed (auto-detects the base)"
+    }
+  ]
+}

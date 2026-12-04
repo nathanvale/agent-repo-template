@@ -197,4 +197,77 @@ describe("a bootstrapped repository's Fallow gate", () => {
     },
     processWatchdog(3),
   );
+
+  test(
+    "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
+    async () => {
+      const destination = await bootstrapRepository(true);
+      await writeFile(
+        join(destination, "src/dynamic-export.ts"),
+        [
+          "export const retainedDynamicSymbol = 1;",
+          "export async function loadDynamic(name: string): Promise<unknown> {",
+          "  return import(name);",
+          "}",
+          "",
+        ].join("\n"),
+      );
+      await edit(
+        destination,
+        "src/cli.ts",
+        (text) =>
+          `${text}\nimport { loadDynamic } from "./dynamic-export.ts";\nvoid loadDynamic;\n`,
+      );
+      git(destination, "add", "--", "src/dynamic-export.ts", "src/cli.ts");
+
+      const full = await runIn(
+        destination,
+        ["run", "--silent", "quality:fallow"],
+        gitEnv,
+      );
+      expect(full.exitCode).toBe(2);
+      expect(full.stdout).toContain(
+        "baseline analysis identity is incompatible in: completeness",
+      );
+      expect(full.stderr).toContain(
+        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior.",
+      );
+      expect(full.stderr).toContain(
+        "Repair: use the export or stop exporting it, then run the check again.",
+      );
+
+      const staged = await runIn(
+        destination,
+        ["scripts/check-fallow-gate.ts", "--staged"],
+        gitEnv,
+      );
+      expect(staged.exitCode).toBe(2);
+      expect(staged.stderr).toContain(
+        "baseline analysis identity is incompatible in: completeness",
+      );
+      expect(staged.stderr).toContain(
+        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior.",
+      );
+      expect(staged.stderr).toContain(
+        "Repair: use the export or stop exporting it, then run the check again.",
+      );
+
+      const unstagedGate = await runIn(
+        destination,
+        ["run", "--silent", "quality:fallow:gate"],
+        gitEnv,
+      );
+      expect(unstagedGate.exitCode).toBe(2);
+      expect(unstagedGate.stdout).toContain(
+        "baseline analysis identity is incompatible in: completeness",
+      );
+      expect(unstagedGate.stderr).toContain(
+        "src/dynamic-export.ts:1 retainedDynamicSymbol: dynamic-behavior.",
+      );
+      expect(unstagedGate.stderr).toContain(
+        "Repair: use the export or stop exporting it, then run the check again.",
+      );
+    },
+    processWatchdog(4),
+  );
 });

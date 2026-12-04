@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { withPartialRefusal, writeFallowResult } from "./check-fallow.ts";
 
 const repositoryLocation: readonly string[] = [
   "GIT_DIR",
@@ -144,11 +145,12 @@ function runFallow(
     stdout: "pipe",
     stderr: "pipe",
   });
-  return {
+  const finished: Finished = {
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
     code: result.exitCode,
   };
+  return withPartialRefusal(fallow, tree, finished, env);
 }
 
 function mergeParents(root: string): string[] {
@@ -490,8 +492,5 @@ export function runFallowGate(
 }
 
 if (import.meta.main) {
-  const result = runFallowGate(process.argv.slice(2), process.cwd());
-  process.stdout.write(result.stdout);
-  process.stderr.write(result.stderr);
-  process.exitCode = result.code;
+  writeFallowResult(runFallowGate(process.argv.slice(2), process.cwd()));
 }

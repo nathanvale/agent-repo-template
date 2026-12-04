@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
-import { RECORDED_HITS_FILES } from "./recipe.ts";
+import { FALLOW_CHECK_FILES } from "./recipe.ts";
 import {
   isStaleRecordedHitWeedFailure,
   onlyTemplateAddedIgnorePatternFindings,
@@ -154,10 +154,7 @@ function copyGateFilesToScratch(
   gate: TemplateUpgradeGateName,
   gateFiles: readonly string[],
 ): ReadonlyMap<string, Stats> | { readonly refused: string } {
-  const extraFiles =
-    gate === "fallow"
-      ? [...RECORDED_HITS_FILES, "scripts/check-fallow.ts"]
-      : [];
+  const extraFiles = gate === "fallow" ? FALLOW_CHECK_FILES : [];
   const paths = [...new Set([...gateFiles, ...extraFiles])];
   const admitted = admitGateFiles(scratch, worktree, paths);
   if ("refused" in admitted) return admitted;

@@ -123,6 +123,10 @@ export const RECORDED_HITS_FILES: readonly string[] = [
   "recorded-hits/fallow-duplicates.json",
   "recorded-hits/fallow-health.json",
 ];
+export const FALLOW_CHECK_FILES: readonly string[] = [
+  ...RECORDED_HITS_FILES,
+  "scripts/check-fallow.ts",
+];
 export const OLD_RECORDED_HITS_FILES: ReadonlyMap<string, string> = new Map([
   [
     "recorded-hits/fallow-dead-code.json",

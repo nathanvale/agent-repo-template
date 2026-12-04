@@ -3,6 +3,10 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { commit, initRepository } from "../../support/git-fixture.ts";
+import {
+  kernelEntries,
+  kernelRepository,
+} from "../../support/kernel-repository-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 import { toolEnv } from "../../support/tool-env.ts";
 import { runFrontDoor, writeCorruptStateStore } from "./front-door-fixture.ts";
@@ -288,6 +292,143 @@ test("fault-replay preserves earlier fault reports and Repair lines when a later
     expect(message).toContain("SURVIVED survived-first");
     expect(message).toContain("Repair: change tests/limit.test.ts");
     expect(message).toContain("does-not-exist.patch");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("test area refuses missing and malformed repository.json with its cause and Repair", () => {
+  const scratch = testFolder("front-door-test-area-unreadable-");
+  try {
+    const missing = runFrontDoor([
+      "test",
+      "area",
+      "template",
+      "--root",
+      scratch,
+      "--json",
+    ]);
+    expect(missing.exitCode).toBe(3);
+    const missingBody: unknown = JSON.parse(missing.stdout);
+    const missingResult: unknown = Reflect.get(Object(missingBody), "result");
+    expect(missingResult).toMatchObject({
+      causeCode: "DOMAIN_TEST_AREA_UNREADABLE",
+      outcome: "refused",
+    });
+    expect(
+      String(Reflect.get(Object(missingResult), "repairAction")),
+    ).toContain("Repair:");
+    const missingMessage = String(Reflect.get(Object(missingBody), "message"));
+    expect(missingMessage).toContain("repository.json is missing");
+    expect(missingMessage).toContain(
+      "Repair: start from the template's repository.json",
+    );
+
+    const malformedCases = [
+      {
+        content: "{}",
+        expected: 'needs key "web"',
+        repair: "Repair: add that key.",
+      },
+      {
+        content: JSON.stringify({
+          web: "not-a-github-url",
+          checkCommitsSince: "0123456789abcdef0123456789abcdef01234567",
+          testAreas: [],
+        }),
+        expected: "does not match",
+        repair: "Repair: write a value that pattern matches.",
+      },
+      { content: "[]", expected: "must be an object", repair: "Repair:" },
+      { content: "{", expected: "JSON", repair: "Repair:" },
+    ] as const;
+
+    for (const entry of malformedCases) {
+      writeFileSync(join(scratch, "repository.json"), entry.content);
+      const ran = runFrontDoor([
+        "test",
+        "area",
+        "template",
+        "--root",
+        scratch,
+        "--json",
+      ]);
+      expect(ran.exitCode).toBe(3);
+      const body: unknown = JSON.parse(ran.stdout);
+      const result: unknown = Reflect.get(Object(body), "result");
+      expect(result).toMatchObject({
+        causeCode: "DOMAIN_TEST_AREA_UNREADABLE",
+        outcome: "refused",
+      });
+      const message = String(Reflect.get(Object(body), "message"));
+      expect(message).toContain(entry.expected);
+      expect(message).toContain(entry.repair);
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("pin report preserves a CliError Repair line when a kernel changeset is malformed", () => {
+  const scratch = testFolder("front-door-pin-report-changeset-");
+  try {
+    const repo = join(scratch, "kernel");
+    initRepository(repo);
+    const from = commit(repo, "base", { "README.md": "base\n" });
+    const to = commit(repo, "bad changeset", {
+      ".changeset/broken.md": "not valid frontmatter\n",
+    });
+    const ran = runFrontDoor([
+      "pin",
+      "report",
+      from,
+      to,
+      "--kernel",
+      repo,
+      "--json",
+    ]);
+    expect(ran.exitCode).toBe(3);
+    const body: unknown = JSON.parse(ran.stdout);
+    expect(Reflect.get(Object(body), "result")).toMatchObject({
+      causeCode: "DOMAIN_PIN_REPORT_FAILED",
+      outcome: "refused",
+    });
+    const message = String(Reflect.get(Object(body), "message"));
+    expect(message).toContain(".changeset/broken.md");
+    expect(message).toContain(
+      "Repair: fix .changeset/broken.md so it has valid Changesets frontmatter, then rerun",
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("kernel-trial reports a bootstrap CliError as DOMAIN_PIN_TRIAL_FAILED with its Repair", () => {
+  const scratch = testFolder("front-door-kernel-trial-refusal-");
+  try {
+    const repo = join(scratch, "kernel");
+    const target = kernelRepository(
+      repo,
+      kernelEntries({
+        sourceRoot: "kernel",
+        core: "src/core",
+        settings: "config/kernel",
+        extras: "src/addons",
+      }),
+    );
+    const ran = runFrontDoor(
+      ["kernel-trial", target, "--kernel", repo, "--json"],
+      { GIT_DIR: join(scratch, "missing-git-dir") },
+    );
+    expect(ran.exitCode).toBe(3);
+    const body: unknown = JSON.parse(ran.stdout);
+    expect(Reflect.get(Object(body), "result")).toMatchObject({
+      causeCode: "DOMAIN_PIN_TRIAL_FAILED",
+      outcome: "refused",
+    });
+    const message = String(Reflect.get(Object(body), "message"));
+    expect(message).toContain("cannot read the template's commit with git");
+    expect(message).toContain("Repair: rerun from a git clone of the template");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
 import { cliCauses } from "./causes.ts";
+import { CliError } from "./cli-error.ts";
 import { noChange, readOnlyDefaults, rootOption } from "./command-words.ts";
 import { readKernelPin, siblingKernelPath } from "./kernel-pin.ts";
 import { pinMoveReport, pinMoveReportText } from "./pin-move-report.ts";
@@ -12,6 +13,13 @@ const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.pin.report";
 const reportRepair =
   "give a kernel repository that holds both commits, then run pin report again.";
+
+function formatReportError(error: unknown): string {
+  if (error instanceof CliError)
+    return `${error.message}. Repair: ${error.repair}`;
+  const raw = error instanceof Error ? error.message : String(error);
+  return raw.includes("Repair:") ? raw : `${raw} Repair: ${reportRepair}`;
+}
 
 const revisionValue = {
   kind: "string",
@@ -102,10 +110,7 @@ export function pinReportCommand() {
           },
         );
       } catch (error) {
-        const raw = error instanceof Error ? error.message : String(error);
-        const message = raw.includes("Repair:")
-          ? raw
-          : `${raw} Repair: ${reportRepair}`;
+        const message = formatReportError(error);
         return context.result(
           { commandIdentity: identity, causeCode: "DOMAIN_PIN_REPORT_FAILED" },
           { message, data: null, effects: noChange },

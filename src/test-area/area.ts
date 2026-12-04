@@ -64,12 +64,25 @@ function runnable(root: string, area: TestArea): Candidate[] {
   );
 }
 
+export class RepositoryUnreadableError extends Error {}
+
+function readAreas(root: string): readonly TestArea[] {
+  try {
+    return readRepository(root).testAreas;
+  } catch (error) {
+    throw new RepositoryUnreadableError(
+      error instanceof Error ? error.message : String(error),
+      { cause: error },
+    );
+  }
+}
+
 function areas(root: string): {
   known: Map<string, string[]>;
   empty: string[];
   shared: string[];
 } {
-  const declared = readRepository(root).testAreas.map((area) => ({
+  const declared = readAreas(root).map((area) => ({
     area,
     entries: runnable(root, area),
   }));

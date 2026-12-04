@@ -113,6 +113,7 @@ const frontDoorCauses = {
   DOMAIN_TEST_AREA_EMPTY: refusedNext,
   DOMAIN_TEST_AREA_SHARED: refusedNext,
   DOMAIN_TEST_AREA_UNKNOWN: { ...refusedNext, carriesData: true },
+  DOMAIN_TEST_AREA_UNREADABLE: refusedNext,
   DOMAIN_TEST_AREA_NOT_READY: refusedNext,
   DOMAIN_TEST_AREA_FAILED: { ...refusedNext, carriesData: true },
   DOMAIN_PIN_REPORT_FAILED: refusedNext,

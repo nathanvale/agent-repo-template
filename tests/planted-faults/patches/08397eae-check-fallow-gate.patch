@@ -1,160 +1,28 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
-index 2e64f8bf..7f9631d2 100644
+index 2e64f8bf..a361b8d1 100644
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -33,7 +33,6 @@ const check = "quality:fallow:gate";
- const remoteMain = "origin/main";
- const common = ["--baseline-mode", "identity", "--quiet"];
- const usage = `Usage: bun run ${check} [--staged]\n`;
--const noCommitNotice = `${check}: no commit exists yet, so the Fallow diff gate has nothing to compare; commit once to enable diff checks.`;
- const upgradeIgnoreEnv = "TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS";
- const ruleSeverityPrefix = "rule-severity: ";
- const protectedRules = new Set(["weakened-tests", "added-suppression"]);
-@@ -221,38 +220,39 @@ function removeScratch(root: string, scratch: string, tree: string): void {
-   rmSync(scratch, { force: true, recursive: true });
- }
- 
--function gateStagedTree(root: string, say: Written, env: Env): Finished {
--  if (!hasRemoteMain(root, env)) {
--    if (!hasHeadCommit(root, env)) {
--      say(noCommitNotice);
-+function gateStagedTree(
-+  root: string,
-+  say: Written,
-+  env: Readonly<Record<string, string | undefined>>,
-+): Finished {
-+  const allowed = allowedUpgradeIgnorePatterns(env);
-+  const formatArgs = allowed.size > 0 ? ["--format", "json"] : [];
-+  if (!hasRemoteMain(root)) {
-+    if (!hasHeadCommit(root)) {
-+      say(
-+        `${check}: no commit exists yet, so the Fallow diff gate has nothing to compare; commit once to enable diff checks.`,
-+      );
-       return { stdout: "", stderr: "", code: 0 };
+@@ -229,13 +229,7 @@ function gateStagedTree(root: string, say: Written, env: Env): Finished {
      }
--    const audit = planGate(root, "HEAD", env);
--    say(audit.notice ?? "");
+     const audit = planGate(root, "HEAD", env);
+     say(audit.notice ?? "");
 -    const allowed = allowedUpgradePatterns(
-+    say(planGate(root, "HEAD").notice ?? "");
-+    const result = runFallow(
-       root,
+-      root,
 -      audit.base,
 -      "HEAD",
-+      root,
-+      ["--staged", ...common, ...formatArgs],
-       env,
+-      env,
 -      false,
-     );
--    const args = [
--      "--staged",
--      ...common,
--      ...(allowed.size > 0 ? ["--format", "json"] : []),
--    ];
--    return acceptAllowedFindings(runFallow(root, root, args, env), allowed);
-+    if (result.code !== 0 && onlyAllowedIgnoreFindings(result.stdout, allowed))
-+      return { stdout: result.stdout, stderr: result.stderr, code: 0 };
-+    return result;
+-    );
++    const allowed = allowedUpgradeIgnorePatterns(env);
+     const args = [
+       "--staged",
+       ...common,
+@@ -245,7 +239,7 @@ function gateStagedTree(root: string, say: Written, env: Env): Finished {
    }
    const commit = stagedCommit(root, env);
--  const audit = planGate(root, commit, env);
+   const audit = planGate(root, commit, env);
 -  const allowed = allowedUpgradePatterns(root, audit.base, commit, env, false);
++  const allowed = allowedUpgradeIgnorePatterns(env);
    const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
    const tree = join(scratch, "tree");
    try {
-     const added = git(
-       root,
-       ["worktree", "add", "--quiet", "--detach", tree, commit],
--      withoutRepositoryLocation(env),
-+      withoutRepositoryLocation(process.env),
-     );
-     if (added.code !== 0)
-       throw failure(
-@@ -260,16 +260,15 @@ function gateStagedTree(root: string, say: Written, env: Env): Finished {
-         "run git worktree prune, then run the check again.",
-       );
-     symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
--    const args = [
-+    const result = runFallow(root, tree, [
-       "--base",
--      audit.base,
-+      planGate(root, commit).base,
-       ...common,
--      ...(allowed.size > 0 ? ["--format", "json"] : []),
--    ];
--    return acceptAllowedFindings(
--      runFallow(root, tree, args, withoutRepositoryLocation(env)),
--      allowed,
--    );
-+      ...formatArgs,
-+    ]);
-+    if (result.code !== 0 && onlyAllowedIgnoreFindings(result.stdout, allowed))
-+      return { stdout: result.stdout, stderr: result.stderr, code: 0 };
-+    return result;
-   } finally {
-     removeScratch(root, scratch, tree);
-   }
-@@ -371,15 +370,13 @@ function parseUpgradeCommitPatterns(body: string): string[] {
-   return entries;
- }
- 
--function allowedUpgradePatterns(
-+function upgradeCommitAllowedPatterns(
-   root: string,
-   base: string,
-   head: string,
-   env: Env,
-   checkWorkingTreeClean: boolean,
- ): ReadonlySet<string> {
--  const fromEnv = allowedUpgradeIgnorePatterns(env);
--  if (fromEnv.size > 0) return fromEnv;
-   if (base === head) return new Set();
-   const baseRev = readTemplateRevisionAt(root, base, env);
-   const headRev = readTemplateRevisionAt(root, head, env);
-@@ -448,15 +445,6 @@ function onlyAllowedIgnoreFindings(
-   );
- }
- 
--function acceptAllowedFindings(
--  result: Finished,
--  allowed: ReadonlySet<string>,
--): Finished {
--  if (result.code !== 0 && onlyAllowedIgnoreFindings(result.stdout, allowed))
--    return { stdout: result.stdout, stderr: result.stderr, code: 0 };
--  return result;
--}
--
- export function runFallowGate(
-   args: readonly string[],
-   root: string,
-@@ -470,7 +458,9 @@ export function runFallowGate(
-     const tree = realpathSync(root);
-     if (staged) return gateStagedTree(tree, say, env);
-     if (!hasRemoteMain(tree, env) && !hasHeadCommit(tree, env)) {
--      say(noCommitNotice);
-+      say(
-+        `${check}: no commit exists yet, so the Fallow diff gate has nothing to compare; commit once to enable diff checks.`,
-+      );
-       return { stdout: "", stderr: "", code: 0 };
-     }
-     const audit = planGate(tree, "HEAD", env);
-@@ -481,8 +471,18 @@ export function runFallowGate(
-       ["--base", audit.base, ...common, "--format", "json"],
-       withoutRepositoryLocation(env),
-     );
--    const allowed = allowedUpgradePatterns(tree, audit.base, "HEAD", env, true);
--    return acceptAllowedFindings(result, allowed);
-+    const fromEnv = allowedUpgradeIgnorePatterns(env);
-+    const allowed =
-+      fromEnv.size > 0
-+        ? fromEnv
-+        : upgradeCommitAllowedPatterns(tree, audit.base, "HEAD", env, true);
-+    if (
-+      result.code !== 0 &&
-+      onlyAllowedIgnoreFindings(result.stdout, allowed)
-+    ) {
-+      return { stdout: result.stdout, stderr: result.stderr, code: 0 };
-+    }
-+    return result;
-   } catch (error) {
-     const reason = error instanceof Error ? error.message : String(error);
-     return { stdout: "", stderr: `${reason}\n`, code: 2 };

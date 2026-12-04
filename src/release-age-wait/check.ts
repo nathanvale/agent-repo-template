@@ -307,7 +307,7 @@ function formatViolationsMessage(
       .map((violation) => violation.allowedAt)
       .sort(compareText)
       .at(-1) ?? "";
-  return `Release-age wait (${wait.raw}) unmet for ${String(violations.length)} package version(s): ${lines.join("; ")}. Repair: wait until ${latestAllowedAt}, or pin the previous version.`;
+  return `Release-age wait (${wait.raw}) unmet for ${String(violations.length)} package version(s): ${lines.join("; ")}. Repair: wait until ${latestAllowedAt}, or pin the previous version, then run release-age-wait gate again.`;
 }
 
 function summarizeResults(

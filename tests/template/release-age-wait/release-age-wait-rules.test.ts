@@ -41,7 +41,7 @@ describe("release-age-wait boundary property", () => {
     Date.UTC(2026, 11, 4, 23, 59, 59),
   ];
 
-  test("judges exact floor as allowed, one second under as refused, and one second over as allowed across generated durations and timestamps", () => {
+  test("judges exact release-age-wait boundary as allowed, one second under as refused, and one second over as allowed across generated durations and timestamps", () => {
     for (const { raw, seconds } of durations) {
       const parsed = parseReleaseAgeWaitValue(raw);
       expect(parsed.ok).toBe(true);

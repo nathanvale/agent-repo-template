@@ -11,6 +11,98 @@ import {
 const fixturePath = join(import.meta.dir, "fallow-partial-fixture.json");
 const fixtureJson = readFileSync(fixturePath, "utf8");
 
+const syntheticReasons = [
+  "dynamic-behavior",
+  "blocking-diagnostics",
+  "unsupported-syntax",
+];
+
+function syntheticSubjects(count: number): PartialSubject[] {
+  return Array.from({ length: count }, (_, index) => {
+    const reasonCode =
+      syntheticReasons[index % syntheticReasons.length] ?? "dynamic-behavior";
+    return {
+      path: `src/mod-${index}/item.ts`,
+      line: (index + 1) * 7,
+      exportedName: `symbol${index}`,
+      reasonCode,
+      explanation: `symbol${index} retained due to ${reasonCode}.`,
+    };
+  });
+}
+
+function syntheticReports(subjects: readonly PartialSubject[]): string[] {
+  const toSemantic = (subject: PartialSubject) => ({
+    status: "partial",
+    reason_code: subject.reasonCode,
+    explanation: subject.explanation,
+    subject: {
+      path: subject.path,
+      line: subject.line,
+      exported_name: subject.exportedName,
+    },
+  });
+  const unusedExports: unknown[] = subjects
+    .filter((_, index) => index % 2 === 0)
+    .map((subject) => ({ semantic: toSemantic(subject) }));
+  unusedExports.push({
+    semantic: {
+      status: "complete",
+      reason_code: "none",
+      explanation: "complete export should be ignored",
+      subject: {
+        path: "src/complete.ts",
+        line: 3,
+        exported_name: "completeSymbol",
+      },
+    },
+  });
+  const candidateDecisions: unknown[] = [
+    ...subjects.map(toSemantic),
+    {
+      status: "unresolved",
+      reason_code: "unknown-symbol",
+      explanation: "unresolved should be ignored",
+      subject: {
+        path: "src/unresolved.ts",
+        line: 4,
+        exported_name: "unresolvedSymbol",
+      },
+    },
+  ];
+  return [
+    JSON.stringify({
+      unused_exports: unusedExports,
+      _meta: { type_aware: { candidate_decisions: candidateDecisions } },
+    }),
+    JSON.stringify({
+      dead_code: { unused_exports: unusedExports },
+      _meta: {
+        check: { type_aware: { candidate_decisions: candidateDecisions } },
+      },
+    }),
+  ];
+}
+
+function expectFormattedSubjects(
+  text: string,
+  expected: readonly PartialSubject[],
+): void {
+  if (expected.length === 0) {
+    expect(text).toContain("--format json");
+    expect(text).toContain("semantic.status");
+    return;
+  }
+  for (const item of expected) {
+    expect(text).toContain(
+      `${item.path}:${item.line} ${item.exportedName}: ${item.reasonCode}. ${item.explanation}`,
+    );
+  }
+  expect(text).toContain(
+    "Repair: use the export or stop exporting it, then run the check again.",
+  );
+}
+
 describe("reading partial subjects from Fallow JSON", () => {
   test("reads the partial subject from the recorded Fallow 3.52.0 fixture", () => {
     const subjects = readPartialSubjects(fixtureJson);
@@ -46,91 +138,12 @@ describe("reading partial subjects from Fallow JSON", () => {
   });
 
   test("property check across generated Fallow JSON shapes extracts and deduplicates every partial subject", () => {
-    const counts = [0, 1, 2, 5];
-    const reasons = [
-      "dynamic-behavior",
-      "blocking-diagnostics",
-      "unsupported-syntax",
-    ];
-    for (const count of counts) {
-      const expected: PartialSubject[] = [];
-      const unusedExports: unknown[] = [];
-      const candidateDecisions: unknown[] = [];
-
-      for (let index = 0; index < count; index += 1) {
-        const subject: PartialSubject = {
-          path: `src/mod-${index}/item.ts`,
-          line: (index + 1) * 7,
-          exportedName: `symbol${index}`,
-          reasonCode: reasons[index % reasons.length] ?? "dynamic-behavior",
-          explanation: `symbol${index} retained due to ${reasons[index % reasons.length] ?? "dynamic-behavior"}.`,
-        };
-        expected.push(subject);
-        const semantic = {
-          status: "partial",
-          reason_code: subject.reasonCode,
-          explanation: subject.explanation,
-          subject: {
-            path: subject.path,
-            line: subject.line,
-            exported_name: subject.exportedName,
-          },
-        };
-        if (index % 2 === 0) unusedExports.push({ semantic });
-        candidateDecisions.push(semantic);
-      }
-
-      unusedExports.push({
-        semantic: {
-          status: "complete",
-          reason_code: "none",
-          explanation: "complete export should be ignored",
-          subject: {
-            path: "src/complete.ts",
-            line: 3,
-            exported_name: "completeSymbol",
-          },
-        },
-      });
-      candidateDecisions.push({
-        status: "unresolved",
-        reason_code: "unknown-symbol",
-        explanation: "unresolved should be ignored",
-        subject: {
-          path: "src/unresolved.ts",
-          line: 4,
-          exported_name: "unresolvedSymbol",
-        },
-      });
-
-      const directReport = JSON.stringify({
-        unused_exports: unusedExports,
-        _meta: { type_aware: { candidate_decisions: candidateDecisions } },
-      });
-      const nestedReport = JSON.stringify({
-        dead_code: { unused_exports: unusedExports },
-        _meta: {
-          check: { type_aware: { candidate_decisions: candidateDecisions } },
-        },
-      });
-
-      for (const report of [directReport, nestedReport]) {
+    for (const count of [0, 1, 2, 5]) {
+      const expected = syntheticSubjects(count);
+      for (const report of syntheticReports(expected)) {
         const parsed = readPartialSubjects(report);
         expect(parsed).toEqual(expected);
-        const text = formatPartialRefusal(parsed);
-        if (count === 0) {
-          expect(text).toContain("--format json");
-          expect(text).toContain("semantic.status");
-        } else {
-          for (const item of expected) {
-            expect(text).toContain(
-              `${item.path}:${item.line} ${item.exportedName}: ${item.reasonCode}. ${item.explanation}`,
-            );
-          }
-          expect(text).toContain(
-            "Repair: use the export or stop exporting it, then run the check again.",
-          );
-        }
+        expectFormattedSubjects(formatPartialRefusal(parsed), expected);
       }
     }
   });

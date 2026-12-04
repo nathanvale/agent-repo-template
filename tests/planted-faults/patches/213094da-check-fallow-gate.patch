@@ -1,0 +1,36 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index 41ba90d0..7f9631d2 100644
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -9,7 +9,6 @@ import {
+ } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join, resolve, sep } from "node:path";
+-import { withPartialRefusal, writeFallowResult } from "./check-fallow.ts";
+ 
+ const repositoryLocation: readonly string[] = [
+   "GIT_DIR",
+@@ -145,12 +144,11 @@ function runFallow(
+     stdout: "pipe",
+     stderr: "pipe",
+   });
+-  const finished: Finished = {
++  return {
+     stdout: result.stdout.toString(),
+     stderr: result.stderr.toString(),
+     code: result.exitCode,
+   };
+-  return withPartialRefusal(fallow, tree, finished, env);
+ }
+ 
+ function mergeParents(root: string): string[] {
+@@ -492,5 +490,8 @@ export function runFallowGate(
+ }
+ 
+ if (import.meta.main) {
+-  writeFallowResult(runFallowGate(process.argv.slice(2), process.cwd()));
++  const result = runFallowGate(process.argv.slice(2), process.cwd());
++  process.stdout.write(result.stdout);
++  process.stderr.write(result.stderr);
++  process.exitCode = result.code;
+ }

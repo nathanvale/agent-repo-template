@@ -6074,5 +6074,12 @@
     "testFile": "tests/template/front-door/front-door-refusals.test.ts",
     "title": "test area refuses missing and malformed repository.json with its cause and Repair",
     "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
+  },
+  {
+    "id": "213094da-check-fallow-gate",
+    "patch": "tests/planted-faults/patches/213094da-check-fallow-gate.patch",
+    "testFile": "tests/template/bootstrap/generated-fallow-gate.test.ts",
+    "title": "a partial type-aware export makes quality:fallow and the staged gate name the symbol and its repair",
+    "source": "213094da feat(fallow): explain partial subjects on completeness refusals"
   }
 ]

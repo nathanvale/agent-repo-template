@@ -6081,5 +6081,12 @@
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
     "title": "staged path admits a follow-up TypeScript change on top of an upgrade commit without the environment variable",
     "source": "08397eae fix(fallow): accept upgrade commit Fallow changes in staged gate"
+  },
+  {
+    "id": "glue-ts-rule-removed",
+    "patch": "tests/planted-faults/patches/glue-ts-rule-removed.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "^a one-line import of the front door passes the rule, and glue longer than 20 lines fails$",
+    "source": "ticket 311: remove .ts from scripts-are-glue files in eslint.config.mjs"
   }
 ]

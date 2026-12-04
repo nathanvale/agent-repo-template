@@ -8,6 +8,47 @@ const eslint = new ESLint({
   cwd: root,
   overrideConfigFile: resolve(root, "eslint.config.mjs"),
 });
+const syntaxLinters = new Map<string, ESLint>();
+
+function syntaxLinterFor(ruleId: string): ESLint {
+  const existing = syntaxLinters.get(ruleId);
+  if (existing !== undefined) return existing;
+  const created = new ESLint({
+    cwd: root,
+    overrideConfigFile: resolve(root, "eslint.config.mjs"),
+    overrideConfig: [
+      {
+        files: ["**/*.ts"],
+        languageOptions: {
+          parserOptions: {
+            projectService: false,
+          },
+        },
+      },
+    ],
+    ruleFilter: ({ ruleId: candidate }) => candidate === ruleId,
+  });
+  syntaxLinters.set(ruleId, created);
+  return created;
+}
+
+export async function syntaxLintRuleHits(
+  ruleId: string,
+  filePath: string,
+  code: string,
+): Promise<readonly { readonly line: number; readonly message: string }[]> {
+  const [result] = await syntaxLinterFor(ruleId).lintText(code, { filePath });
+  const found = result?.messages ?? [];
+  const fatal = found.find((message) => message.fatal === true);
+  if (fatal !== undefined) {
+    throw new Error(
+      `Syntax lint could not parse ${filePath}: ${fatal.message} Repair: pass valid source text for ${filePath}.`,
+    );
+  }
+  return found
+    .filter((message) => message.ruleId === ruleId)
+    .map(({ line, message }) => ({ line, message }));
+}
 
 export async function messages(filePath: string, code: string) {
   const [result] = await eslint.lintText(code, { filePath });

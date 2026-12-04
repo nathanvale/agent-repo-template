@@ -1,15 +1,15 @@
 diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
 --- a/src/planted-faults/add-command.ts
 +++ b/src/planted-faults/add-command.ts
-@@ -348,6 +348,7 @@
+@@ -365,6 +365,7 @@
        const scopeKey = resolvedPathOf(recordsFile);
        let lockedDuplicate = false;
        let lockedInvalid: unknown;
 +      const staleFaults = readRecords(root);
+       let writeError: unknown;
        const outcome = await state.transaction(
          context.state,
-         {
-@@ -356,16 +357,7 @@
+@@ -374,16 +375,7 @@
            facts: { root, id: prepared.fault.id },
          },
          async (transaction) => {

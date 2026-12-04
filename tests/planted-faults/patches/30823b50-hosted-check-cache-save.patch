@@ -1,11 +1,12 @@
 diff --git a/tests/support/generated-hosted-check.ts b/tests/support/generated-hosted-check.ts
+index d66ffb2a..11a11d9f 100644
 --- a/tests/support/generated-hosted-check.ts
 +++ b/tests/support/generated-hosted-check.ts
-@@ -378,7 +378,6 @@
-       base: GROWTH_BASE,
-       eventName: GROWTH_EVENT_NAME,
-     },
--    { ...noFields, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
-   ];
-   if (!Bun.deepEquals(validSteps.map(stepSummary), expectedSummary))
-     problems.push(
+@@ -368,7 +368,6 @@ const EXPECTED_STEP_SUMMARY = [
+     base: GROWTH_BASE,
+     eventName: GROWTH_EVENT_NAME,
+   },
+-  { ...NO_STEP_FIELDS, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
+ ];
+ 
+ function jobProblems(

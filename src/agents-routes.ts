@@ -88,6 +88,10 @@ export function checkRoutesBlock(
     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
     "- Run only what my change affects: `bunx turbo run build test --affected`.",
     "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
+    "- Quick loop (stops after 3 failures): `bun run test:quick`; full runs (`bun run check`, Hosted check) never bail.",
+    variant === "template"
+      ? "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads each shard's JUnit report as `test-results-<shard>` (`gh run download <run> -n test-results-1`)."
+      : "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads the JUnit report as `test-results` (`gh run download <run> -n test-results`).",
     "- Apply safe lint fixes: `bunx eslint . --fix --fix-type layout,suggestion` (never `problem` fixes); preview with `--fix-dry-run -f json`.",
     "- Did my change add code problems, weaken a test or add a suppression? `bunx fallow audit --format json --quiet --explain` (changed files only; `bun run check` runs the same audit against the merge base with `origin/main`, and the commit hook runs it on the staged tree).",
     "- Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.",

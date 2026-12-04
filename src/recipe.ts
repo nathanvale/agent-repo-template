@@ -104,6 +104,7 @@ export const KERNEL_RECIPE: Recipe = {
       into: "tests/support",
       only: [
         "loopback-connect-probe.ts",
+        "quiet-test-output.ts",
         "test-folder.ts",
         "test-run-folder.ts",
       ],

@@ -1,0 +1,10 @@
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -39,5 +39,5 @@
+     "pretest": "bun run doctor",
+     "test": "bun scripts/test-run.ts --parallel=2",
+-    "test:quick": "bun scripts/test-run.ts --bail=3",
++    "test:quick": "bun scripts/test-run.ts",
+     "test:area": "bun run scripts/test-area.ts",
+     "typecheck": "tsc --noEmit -p tsconfig.json",

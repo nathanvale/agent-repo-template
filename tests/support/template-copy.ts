@@ -22,6 +22,7 @@ const copied = [
   "config",
   "scripts/test-run.ts",
   "tests/support/loopback-connect-probe.ts",
+  "tests/support/quiet-test-output.ts",
   "tests/support/test-folder.ts",
   "tests/support/test-run-folder.ts",
   "package.json",

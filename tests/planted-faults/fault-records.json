@@ -6025,5 +6025,47 @@
     "testFile": "tests/template/front-door/front-door-refusals.test.ts",
     "title": "^fault-replay refuses four or more positional ids with --id in the repair and accepts them via repeatable --id$",
     "source": "bf0e4f0e fix(fault-replay): name repeatable --id in usage refusal repair"
+  },
+  {
+    "id": "test-output-quiet-passing",
+    "patch": "tests/planted-faults/patches/test-output-quiet-passing.patch",
+    "testFile": "tests/template/test-run/test-output.test.ts",
+    "title": "^a passing test prints no pass line and no console output, and a failing test prints both$",
+    "source": "ticket 266: preload holds passing test console output and replays only on failure"
+  },
+  {
+    "id": "test-output-ci-junit",
+    "patch": "tests/planted-faults/patches/test-output-ci-junit.patch",
+    "testFile": "tests/template/test-run/test-output.test.ts",
+    "title": "^test-run writes a JUnit report under CI, skips it outside CI, and keeps a caller's --reporter-outfile$",
+    "source": "ticket 266: test-run writes a JUnit report under CI"
+  },
+  {
+    "id": "test-output-junit-preserve-outfile",
+    "patch": "tests/planted-faults/patches/test-output-junit-preserve-outfile.patch",
+    "testFile": "tests/template/test-run/test-output.test.ts",
+    "title": "^test-run writes a JUnit report under CI, skips it outside CI, and keeps a caller's --reporter-outfile$",
+    "source": "ticket 266: test-run keeps a caller-supplied --reporter-outfile under CI"
+  },
+  {
+    "id": "test-output-turbo-coverage-cache",
+    "patch": "tests/planted-faults/patches/test-output-turbo-coverage-cache.patch",
+    "testFile": "tests/template/test-run/test-output.test.ts",
+    "title": "^\\.coverage/lcov\\.info is written without a coverage table and returns on a Turborepo cache hit$",
+    "source": "ticket 266: Turborepo test task caches .coverage/** and .test-results/**"
+  },
+  {
+    "id": "test-output-quick-loop",
+    "patch": "tests/planted-faults/patches/test-output-quick-loop.patch",
+    "testFile": "tests/template/test-run/test-output.test.ts",
+    "title": "^test:quick stops after 3 failures while full test runs all 5$",
+    "source": "ticket 266: test:quick stops after 3 failures with --bail=3"
+  },
+  {
+    "id": "test-output-generated-hosted-junit",
+    "patch": "tests/planted-faults/patches/test-output-generated-hosted-junit.patch",
+    "testFile": "tests/template/test-run/test-output.test.ts",
+    "title": "^the template and generated repository workflows upload JUnit artifacts on every run$",
+    "source": "ticket 266: generated Hosted check uploads JUnit report as test-results"
   }
 ]

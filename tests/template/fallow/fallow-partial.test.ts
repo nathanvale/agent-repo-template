@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   formatPartialRefusal,
   isPartialMismatch,
   type PartialSubject,
   readPartialSubjects,
+  withPartialRefusal,
 } from "../../../generated-repository/scripts/check-fallow.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+
+const folder = ownedFolders();
 
 const fixturePath = join(import.meta.dir, "fallow-partial-fixture.json");
 const fixtureJson = readFileSync(fixturePath, "utf8");
@@ -217,5 +221,37 @@ describe("detecting a completeness mismatch refusal", () => {
         stderr: "some other error",
       }),
     ).toBe(false);
+  });
+
+  test("preserves Fallow refusal with fallback Repair when JSON probe has no partial subjects, and leaves non-completeness refusals unchanged", () => {
+    const root = folder("fallow-partial-probe-");
+    const fakeFallow = join(root, "fake-fallow.sh");
+    writeFileSync(
+      fakeFallow,
+      "#!/bin/sh\nprintf '%s\\n' '{\"unused_exports\":[]}'\nexit 1\n",
+    );
+    chmodSync(fakeFallow, 0o755);
+
+    const refusal = {
+      code: 2,
+      stdout:
+        '{"error":true,"message":"baseline analysis identity is incompatible in: completeness. Regenerate it.","exit_code":2}\n',
+      stderr: "",
+    };
+    const explained = withPartialRefusal(fakeFallow, root, refusal);
+    expect(explained.code).toBe(2);
+    expect(explained.stdout).toBe(refusal.stdout);
+    expect(explained.stderr).toContain("Repair:");
+    expect(explained.stderr).toContain("--format json");
+    expect(explained.stderr).toContain("semantic.status");
+
+    const otherRefusal = {
+      code: 1,
+      stdout: '{"kind":"dead-code","unused_exports":[{"export_name":"x"}]}\n',
+      stderr: "unused export found\n",
+    };
+    expect(withPartialRefusal(fakeFallow, root, otherRefusal)).toEqual(
+      otherRefusal,
+    );
   });
 });

@@ -4,7 +4,57 @@ import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { commit, initRepository } from "../../support/git-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
+import { toolEnv } from "../../support/tool-env.ts";
 import { runFrontDoor, writeCorruptStateStore } from "./front-door-fixture.ts";
+
+function runFaultReplayScript(args: readonly string[]) {
+  const ran = Bun.spawnSync(
+    [process.execPath, "run", "--silent", "fault-replay", ...args],
+    {
+      cwd: ROOT,
+      env: toolEnv(),
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 60_000,
+    },
+  );
+  return {
+    exitCode: ran.exitCode,
+    stdout: ran.stdout.toString(),
+    stderr: ran.stderr.toString(),
+  };
+}
+
+test("fault-replay refuses four or more positional ids with --id in the repair and accepts them via repeatable --id", () => {
+  for (const count of [4, 5, 6]) {
+    const ids = Array.from({ length: count }, (_, index) => `x${index + 1}`);
+    const refused = runFaultReplayScript([...ids, "--json"]);
+    expect(refused.exitCode).toBe(2);
+    const body: unknown = JSON.parse(refused.stdout);
+    const result: unknown = Reflect.get(Object(body), "result");
+    expect(result).toMatchObject({
+      causeCode: "USAGE_INVALID_INVOCATION",
+      outcome: "refused",
+      exitCode: 2,
+    });
+    const repairAction = String(Reflect.get(Object(result), "repairAction"));
+    expect(repairAction).toContain("--id");
+    expect(repairAction).toContain("bun run fault-replay --id");
+  }
+  const repeated = runFaultReplayScript([
+    "--id",
+    "x1",
+    "--id",
+    "x2",
+    "--id",
+    "x3",
+    "--id",
+    "x4",
+  ]);
+  expect(repeated.exitCode).toBe(3);
+  expect(repeated.stderr).toContain("DOMAIN_FAULT_REPLAY_UNKNOWN_ID");
+  expect(repeated.stderr).toContain("x1, x2, x3, x4");
+});
 
 test("fault-replay run accepts four or more ids via repeatable --id and refuses combining --id with --changed-since", () => {
   const scratch = testFolder("front-door-fault-replay-ids-");

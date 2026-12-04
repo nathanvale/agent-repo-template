@@ -13,7 +13,11 @@ import { type ReplayOutcome, runReplay, StoppedBySignal } from "./replay.ts";
 const recordsPath = "tests/planted-faults/fault-records.json";
 const succeeded =
   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
+const usageInvalid =
+  "USAGE_INVALID_INVOCATION" as const satisfies keyof typeof commonCauses;
 const replayIdentity = "bun-typescript-template.fault-replay.run";
+const usageRepair =
+  "pass up to three positional ids, or repeat --id for more (for example: bun run fault-replay --id a --id b --id c --id d). Run bun run fault-replay --help to see every option.";
 
 const idValue = {
   kind: "string",
@@ -23,10 +27,13 @@ const idValue = {
   pattern: null,
 } as const;
 
-function idArgument<Name extends string>(name: Name) {
+function idArgument<Name extends string>(
+  name: Name,
+  summary = "Planted fault id from tests/planted-faults/fault-records.json.",
+) {
   return {
     name,
-    summary: "Planted fault id from tests/planted-faults/fault-records.json.",
+    summary,
     required: false,
     value: idValue,
   } as const;
@@ -130,7 +137,10 @@ export function faultReplayRunCommand() {
       arguments: [
         idArgument("id"),
         idArgument("second-id"),
-        idArgument("third-id"),
+        idArgument(
+          "third-id",
+          "Third positional planted fault id from tests/planted-faults/fault-records.json (use repeatable --id for more than three ids).",
+        ),
       ],
       options: [
         {
@@ -172,6 +182,17 @@ export function faultReplayRunCommand() {
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable: "Every replayed fault produced verdict KILLED.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: replayIdentity,
+        causeCode: usageInvalid,
+        trigger:
+          "The invocation used an undeclared option, conflicting flags, or more than three positional fault ids.",
+        guidance: { next: { kind: "instruction", text: usageRepair } },
+        repairAction: `Repair: ${usageRepair}`,
+        independentObservable:
+          "The kernel refused the fault-replay run invocation with exit 2.",
       }),
       replayStation(
         "DOMAIN_FAULT_REPLAY_UNKNOWN_ID",

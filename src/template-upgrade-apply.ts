@@ -10,6 +10,7 @@ import {
 } from "./template-upgrade-changesets.ts";
 import { CliError } from "./cli-error.ts";
 import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
+import { readAddedFallowIgnorePatterns } from "./template-upgrade-fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./template-upgrade-gate-check.ts";
 import { skipJsonFormatSteps } from "./template-upgrade-json-format.ts";
 import {
@@ -56,7 +57,6 @@ import {
   assertNotSymlinkPath,
   compareCodeUnits,
   findConflictMarkerFiles,
-  readAddedFallowIgnorePatterns,
   readGitOutput,
   readTextIfFile,
   readWorktreeOwnHead,

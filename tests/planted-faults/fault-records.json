@@ -6074,5 +6074,12 @@
     "testFile": "tests/template/front-door/front-door-refusals.test.ts",
     "title": "test area refuses missing and malformed repository.json with its cause and Repair",
     "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
+  },
+  {
+    "id": "a5e72a7f-rules",
+    "patch": "tests/planted-faults/patches/a5e72a7f-rules.patch",
+    "testFile": "tests/template/release-age-wait/release-age-wait-rules.test.ts",
+    "title": "judges exact floor as allowed",
+    "source": "a5e72a7f fix(release-age-wait): allow versions published exactly at the release-age wait boundary"
   }
 ]

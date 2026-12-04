@@ -1,9 +1,12 @@
+import { join } from "node:path";
 import {
+  addedFallowIgnorePatterns,
   asObject,
   readArrayField,
   readTextField as readStringField,
 } from "./template-upgrade-fallow-ignore.ts";
 import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
+import { readWorktreeFileBytes } from "./template-upgrade-recorded-hits-growth.ts";
 
 export interface TemplateUpgradeGateProblemEntry {
   readonly problem: TemplateUpgradeGateProblem;
@@ -328,6 +331,18 @@ export function parseFallowGateProblems(
     }),
     paths: paths.map(normalizePath),
   }));
+}
+
+export function readAddedFallowIgnorePatterns(
+  oldFolder: string,
+  newFolder: string,
+): readonly string[] {
+  const utf8 = new TextDecoder("utf-8");
+  const readUtf8 = (folder: string): string | undefined => {
+    const bytes = readWorktreeFileBytes(join(folder, ".fallowrc.json"));
+    return bytes === undefined ? undefined : utf8.decode(bytes);
+  };
+  return addedFallowIgnorePatterns(readUtf8(oldFolder), readUtf8(newFolder));
 }
 
 export {

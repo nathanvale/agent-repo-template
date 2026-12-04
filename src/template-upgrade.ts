@@ -27,11 +27,12 @@ import type {
   TemplateUpgradeRow,
 } from "./template-upgrade-merge.ts";
 import { templateUpgradeRecover } from "./template-upgrade-recover.ts";
-import type {
-  TemplateUpgradeApplyResult,
-  TemplateUpgradeApplyStep,
-  TemplateUpgradePlanResult,
-  TemplateUpgradeRecoverResult,
+import {
+  formatPlanRefusalsSection,
+  type TemplateUpgradeApplyResult,
+  type TemplateUpgradeApplyStep,
+  type TemplateUpgradePlanResult,
+  type TemplateUpgradeRecoverResult,
 } from "./template-upgrade-report.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -244,6 +245,7 @@ function formatPlan(result: TemplateUpgradePlanResult): string {
       }
     }
   }
+  lines.push(...formatPlanRefusalsSection(result.predictedRefusals));
   if (result.pinMoveNotice !== undefined) {
     lines.push("", result.pinMoveNotice);
   }

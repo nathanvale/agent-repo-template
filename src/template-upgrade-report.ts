@@ -30,6 +30,11 @@ export interface TemplateUpgradeApplyStep {
   readonly reason?: string;
 }
 
+export interface TemplateUpgradePlanRefusal {
+  readonly message: string;
+  readonly repair: string;
+}
+
 export interface TemplateUpgradePlanResult {
   readonly schemaVersion: 1;
   readonly action: "plan";
@@ -44,6 +49,7 @@ export interface TemplateUpgradePlanResult {
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly addedFallowIgnorePatterns?: readonly string[];
+  readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
@@ -147,6 +153,7 @@ export interface TemplateUpgradePlanReportOptions {
   readonly templateCopyChanges: readonly TemplateUpgradeCopyChange[];
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly addedFallowIgnorePatterns?: readonly string[];
+  readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
 }
 
@@ -214,6 +221,10 @@ export function createTemplateUpgradePlanResult(
     options.addedFallowIgnorePatterns.length === 0
       ? {}
       : { addedFallowIgnorePatterns: options.addedFallowIgnorePatterns }),
+    ...(options.predictedRefusals === undefined ||
+    options.predictedRefusals.length === 0
+      ? {}
+      : { predictedRefusals: options.predictedRefusals }),
     ...(options.upgradeChangeset === undefined
       ? {}
       : { upgradeChangeset: options.upgradeChangeset }),
@@ -271,6 +282,25 @@ export function createTemplateUpgradeApplyRun(
     ...definedApplyFields(options, pinMoveNotice),
   };
   return { exitCode: options.exitCode, result: Object.freeze(result) };
+}
+
+export function formatPlanRefusalLine(
+  refusal: TemplateUpgradePlanRefusal,
+): string {
+  return `${refusal.message} Repair: ${refusal.repair}`;
+}
+
+export function formatPlanRefusalsSection(
+  refusals: readonly TemplateUpgradePlanRefusal[] | undefined,
+): string[] {
+  if (refusals === undefined || refusals.length === 0) {
+    return [];
+  }
+  return [
+    "",
+    "Predicted refusals (apply will refuse until fixed):",
+    ...refusals.map((refusal) => `  - ${formatPlanRefusalLine(refusal)}`),
+  ];
 }
 
 export function createTemplateUpgradeRecoverResult(

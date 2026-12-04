@@ -88,16 +88,13 @@ const ownFiles = [
   "tests/pointer-skills.test.ts",
   "tests/support/git-fixture.ts",
   "tests/support/loopback-connect-probe.ts",
+  "tests/support/quiet-test-output.ts",
   "tests/support/test-folder.ts",
   "tests/support/test-run-folder.ts",
   "tsconfig.base.json",
   "tsconfig.json",
   "turbo.json",
 ].sort();
-
-function sourceOf(path: string): string {
-  return readFileSync(join(ROOT, path), "utf8");
-}
 
 function importsOf(source: string): string[] {
   return [...source.matchAll(/\bfrom\s+"([^"]+)"/g)].map(
@@ -493,14 +490,8 @@ describe("the template's own test command", () => {
   test(
     "runs no test file from the files a generated repository gets, which cannot run before Bootstrap places them",
     async () => {
-      const { scripts } = JSON.parse(sourceOf("package.json")) as {
-        scripts: { test: string };
-      };
-      const ignored = [
-        ...scripts.test.matchAll(/--path-ignore-patterns '([^']+)'/g),
-      ].flatMap(([, pattern = ""]) => ["--path-ignore-patterns", pattern]);
       const run = await spawnBounded(
-        [process.execPath, "test", ...ignored, "./generated-repository"],
+        [process.execPath, "test", "./generated-repository"],
         { cwd: ROOT, processGroup: true },
       );
       expect({

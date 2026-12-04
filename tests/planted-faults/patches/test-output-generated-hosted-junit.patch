@@ -1,0 +1,18 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -49,14 +49,6 @@
+         env:
+           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
+         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
+-      - name: Upload JUnit test report
+-        if: always()
+-        uses: actions/upload-artifact@v4
+-        with:
+-          name: test-results
+-          path: .test-results/junit.xml
+-          include-hidden-files: true
+-          if-no-files-found: warn
+       - name: Check Fallow recorded hits did not grow
+         if: github.event_name != 'schedule'
+         env:

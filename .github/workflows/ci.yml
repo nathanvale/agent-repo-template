@@ -123,6 +123,14 @@ jobs:
           name: test-timings-${{ matrix.shard }}
           path: tests/test-timings.json
           if-no-files-found: ignore
+      - name: Upload shard JUnit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.shard }}
+          path: .test-results/junit.xml
+          include-hidden-files: true
+          if-no-files-found: warn
   fault-replay:
     if: github.event_name == 'pull_request'
     permissions:

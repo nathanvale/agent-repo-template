@@ -34,6 +34,7 @@ jobs:
           bun-version: 1.4.4
       - uses: actions/cache/restore@v4
       - uses: actions/cache/save@v4
+      - uses: actions/upload-artifact@v4
       - run: bun install --frozen-lockfile
       - run: bun run check
 `;
@@ -85,6 +86,14 @@ jobs:
         env:
           TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
+      - name: Upload JUnit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: .test-results/junit.xml
+          include-hidden-files: true
+          if-no-files-found: warn
       - name: Check Fallow recorded hits did not grow
         if: github.event_name != 'schedule'
         env:
@@ -109,7 +118,7 @@ jobs:
 `;
 
 const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");

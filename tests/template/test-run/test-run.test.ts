@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
+  hostedCheckReportArgs,
+  hostedCheckTestResultsFolder,
   insideFolder,
   leftoverFolders,
   runTests,
@@ -113,6 +115,41 @@ test("leftoverFolders names none inside another test run, so a nested run leaves
     leftoverFolders({ TMPDIR: temp, [testRunFolderVariable]: temp }),
   ).toEqual([]);
   expect(leftoverFolders({ TMPDIR: temp })).toContain(temp);
+});
+
+test("hostedCheckReportArgs returns JUnit flags under CI, none outside CI, and none when --reporter-outfile is already set", () => {
+  const ciDir = folder("test-run-ci-args-");
+  const expectedFolder = join(ciDir, hostedCheckTestResultsFolder);
+  expect(hostedCheckReportArgs({ CI: "true" }, ciDir)).toEqual([
+    "--reporter=junit",
+    `--reporter-outfile=${join(expectedFolder, "junit.xml")}`,
+  ]);
+  expect(existsSync(expectedFolder)).toBe(true);
+
+  const localDir = folder("test-run-local-args-");
+  expect(hostedCheckReportArgs({}, localDir)).toEqual([]);
+  expect(existsSync(join(localDir, hostedCheckTestResultsFolder))).toBe(false);
+
+  const splitFlagDir = folder("test-run-split-flag-");
+  expect(
+    hostedCheckReportArgs({ CI: "true" }, splitFlagDir, [
+      "--reporter-outfile",
+      "custom.xml",
+    ]),
+  ).toEqual([]);
+  expect(existsSync(join(splitFlagDir, hostedCheckTestResultsFolder))).toBe(
+    false,
+  );
+
+  const joinedFlagDir = folder("test-run-joined-flag-");
+  expect(
+    hostedCheckReportArgs({ CI: "true" }, joinedFlagDir, [
+      "--reporter-outfile=custom.xml",
+    ]),
+  ).toEqual([]);
+  expect(existsSync(join(joinedFlagDir, hostedCheckTestResultsFolder))).toBe(
+    false,
+  );
 });
 
 test(

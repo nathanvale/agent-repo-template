@@ -36,10 +36,10 @@
       "outputs": ["**/dist/**"]
     },
     "test": {
-      "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, so a repository that builds bundles tests its own bundles.",
+      "description": "Run this repository's tests through its test script, which gives every run a private temp folder and refuses leftovers. Depends on build, so a repository that builds bundles tests its own bundles. Outputs are the lcov coverage file and, under CI, the JUnit report, so a cache hit restores both.",
       "dependsOn": ["build"],
       "inputs": ["$TURBO_DEFAULT$"],
-      "outputs": []
+      "outputs": [".coverage/**", ".test-results/**"]
     }
   }
 }

@@ -7,7 +7,10 @@ import {
   formatChangesetLines,
   type TemplateChangesetEntry,
 } from "./template-upgrade-changesets.ts";
-import { formatAddedFallowIgnorePatternLine } from "./template-upgrade-fallow-gate.ts";
+import {
+  addedFallowIgnorePatterns,
+  formatAddedFallowIgnorePatternLine,
+} from "./template-upgrade-fallow-gate.ts";
 import { CliError } from "./cli-error.ts";
 import {
   formatCommandPath,
@@ -232,6 +235,16 @@ export async function readTextIfFile(
     return undefined;
   }
   return UTF8.decode(await readPlainFileBytes(filePath));
+}
+
+export async function readAddedFallowIgnorePatterns(
+  oldFolder: string,
+  newFolder: string,
+): Promise<readonly string[]> {
+  return addedFallowIgnorePatterns(
+    await readTextIfFile(join(oldFolder, ".fallowrc.json")),
+    await readTextIfFile(join(newFolder, ".fallowrc.json")),
+  );
 }
 
 async function walkTreeEntries(

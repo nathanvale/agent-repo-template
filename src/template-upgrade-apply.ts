@@ -10,7 +10,6 @@ import {
 } from "./template-upgrade-changesets.ts";
 import { CliError } from "./cli-error.ts";
 import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
-import { readAddedFallowIgnorePatterns } from "./template-upgrade-fallow-gate.ts";
 import { runTemplateUpgradeCheckSteps } from "./template-upgrade-gate-check.ts";
 import { skipJsonFormatSteps } from "./template-upgrade-json-format.ts";
 import {
@@ -57,6 +56,7 @@ import {
   assertNotSymlinkPath,
   compareCodeUnits,
   findConflictMarkerFiles,
+  readAddedFallowIgnorePatterns,
   readGitOutput,
   readTextIfFile,
   readWorktreeOwnHead,
@@ -189,7 +189,7 @@ async function executePlanInWorktree(options: {
     rows,
     env,
   );
-  const addedIgnorePatterns = readAddedFallowIgnorePatterns(
+  const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
     oldFolder,
     newFolder,
   );
@@ -602,7 +602,7 @@ async function applyTemplateUpgradeInTrees(
       rows,
       env,
     );
-    const addedIgnorePatterns = readAddedFallowIgnorePatterns(
+    const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
       oldFolder,
       newFolder,
     );

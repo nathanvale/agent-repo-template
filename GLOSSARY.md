@@ -317,7 +317,7 @@ Checking from git history alone that a pinned commit is reachable from where
 the pin's kernel branch points on the pin's own remote, and that the carry-out
 commit is that commit or an ancestor of it. The kernel's glossary defines
 [Carry-out identity](https://github.com/nathanvale/agent-cli-kernel/blob/main/GLOSSARY.md).
-A pin move and the Hosted check run it.
+A pin move and the template's Hosted check run it.
 _Avoid_: pin check (say pin verification)
 
 **Pin move**:

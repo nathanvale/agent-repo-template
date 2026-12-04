@@ -187,7 +187,7 @@ function emittedSourceCandidates(path: string): string[] {
 }
 
 function sourceTranspiler(options: Bun.TranspilerOptions): Bun.Transpiler {
-  // Platform: Bun 1.4.4 supports macro:false; bun-types 1.4.4 omits the boolean overload.
+  // Platform: Bun 1.4.5 supports macro:false; bun-types 1.4.5 omits the boolean overload.
   const macroControl: Record<string, boolean> = { macro: false };
   return new Bun.Transpiler({ ...options, ...macroControl });
 }

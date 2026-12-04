@@ -3,7 +3,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
 @@ -88,10 +88,5 @@ jobs:
          with:
-           bun-version: 1.4.4
+           bun-version: 1.4.5
        - uses: ./.github/actions/kernel-sibling
 -      - env:
 -          BASE_REF: ${{ github.base_ref }}

@@ -6,7 +6,7 @@
   "devEngines": {
     "packageManager": {
       "name": "bun",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "onFail": "error"
     }
   },
@@ -59,7 +59,7 @@
     "@biomejs/biome": "2.6.7",
     "@changesets/cli": "3.0.3",
     "@changesets/read": "1.0.1",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "agent-gates": "github:nathanvale/agent-gates#fa0db27320a8f77f2c71d7d558f489fae22f327f",
     "tiktoken": "1.0.22",
     "fallow": "3.52.0",

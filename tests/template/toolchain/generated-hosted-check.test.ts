@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - uses: actions/cache/restore@v4
       - uses: actions/cache/save@v4
       - uses: actions/upload-artifact@v4
@@ -70,7 +70,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - name: Restore the Turborepo task cache
         uses: actions/cache/restore@v4
         with:
@@ -131,7 +131,7 @@ function tree(files: Record<string, string>): string {
 }
 
 const fixtureTemplate = tree({
-  "package.json": `${JSON.stringify(bunPin("1.4.4"))}\n`,
+  "package.json": `${JSON.stringify(bunPin("1.4.5"))}\n`,
   ".github/workflows/ci.yml": TEMPLATE_WORKFLOW,
 });
 
@@ -192,24 +192,24 @@ test.each<[string, string, string]>([
   ],
   [
     "a bun-version older than the template's toolchain pin",
-    GENERATED_WORKFLOW.replace("bun-version: 1.4.4", "bun-version: 1.4.3"),
-    "recipe .github/workflows/ci.yml job check step #2 sets bun-version 1.4.3, and the template pins 1.4.4. Repair: set bun-version: 1.4.4 in generated-repository/hosted-check/ci.yml.",
+    GENERATED_WORKFLOW.replace("bun-version: 1.4.5", "bun-version: 1.4.3"),
+    "recipe .github/workflows/ci.yml job check step #2 sets bun-version 1.4.3, and the template pins 1.4.5. Repair: set bun-version: 1.4.5 in generated-repository/hosted-check/ci.yml.",
   ],
   [
     "a setup-bun step without bun-version",
     GENERATED_WORKFLOW.replace(
-      "        with:\n          bun-version: 1.4.4\n",
+      "        with:\n          bun-version: 1.4.5\n",
       "",
     ),
-    "recipe .github/workflows/ci.yml job check step #2 has no bun-version. Repair: set bun-version: 1.4.4 in generated-repository/hosted-check/ci.yml.",
+    "recipe .github/workflows/ci.yml job check step #2 has no bun-version. Repair: set bun-version: 1.4.5 in generated-repository/hosted-check/ci.yml.",
   ],
   [
     "a setup-bun step using bun-version-file",
     GENERATED_WORKFLOW.replace(
-      "bun-version: 1.4.4",
+      "bun-version: 1.4.5",
       "bun-version-file: .bun-version",
     ),
-    "recipe .github/workflows/ci.yml job check step #2 uses bun-version-file. Repair: set bun-version: 1.4.4 in generated-repository/hosted-check/ci.yml.",
+    "recipe .github/workflows/ci.yml job check step #2 uses bun-version-file. Repair: set bun-version: 1.4.5 in generated-repository/hosted-check/ci.yml.",
   ],
   [
     "write permissions",
@@ -318,7 +318,7 @@ test.each<[string, string, string]>([
 
 test("when the template moves an action pin and the generated workflow does not, the check fails", async () => {
   const movedTemplate = tree({
-    "package.json": `${JSON.stringify(bunPin("1.4.4"))}\n`,
+    "package.json": `${JSON.stringify(bunPin("1.4.5"))}\n`,
     ".github/workflows/ci.yml": TEMPLATE_WORKFLOW.replace(
       "actions/checkout@v4",
       "actions/checkout@v5",

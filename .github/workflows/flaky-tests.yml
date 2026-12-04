@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/kernel-sibling
       - name: Rerun the repository's tests and report flaky ones (reporting only)

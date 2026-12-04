@@ -215,7 +215,7 @@ describe("the hosted check", () => {
       10,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
       { "fetch-depth": 0 },
-      { "bun-version": "1.4.4" },
+      { "bun-version": "1.4.5" },
       true,
     ]);
   });
@@ -234,7 +234,7 @@ describe("the hosted check", () => {
     expect([
       job["timeout-minutes"],
       job.steps.find(({ uses }) => uses?.startsWith("oven-sh/setup-bun"))?.with,
-    ]).toEqual([10, { "bun-version": "1.4.4", "no-cache": true }]);
+    ]).toEqual([10, { "bun-version": "1.4.5", "no-cache": true }]);
   });
 
   test("no workflow filters its pull requests or pushes by path, because a required check that a path filter skips never reports and blocks merging", () => {

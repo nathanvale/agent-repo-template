@@ -26,9 +26,9 @@ afterAll(() => {
 });
 
 const TEMPLATE: Partial<PackageJson> = {
-  ...bunPin("1.4.4"),
+  ...bunPin("1.4.5"),
   devDependencies: {
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     eslint: "10.15.0",
     typescript: "npm:@typescript/typescript6@6.0.2",
     "@typescript/native": "npm:typescript@7.1.0-beta",
@@ -38,8 +38,8 @@ const TEMPLATE: Partial<PackageJson> = {
 const WORKSPACES =
   "recipe/package.json workspaces is not a plain list of member folders (an object, or an exclusion starting with !), the only form this test reads. Repair: list member folders in workspaces, or teach tests/support/generated-toolchain.ts to read it.";
 const LATEST: Partial<PackageJson> = {
-  ...bunPin("1.4.4"),
-  devDependencies: { "@types/bun": "1.4.4", typescript: "7.1.0-beta" },
+  ...bunPin("1.4.5"),
+  devDependencies: { "@types/bun": "1.4.5", typescript: "7.1.0-beta" },
 };
 
 function lockOf(packageJson: Partial<PackageJson>): Partial<LockFile> {
@@ -146,7 +146,7 @@ test.each<[string, Partial<PackageJson>, string]>([
     "a compiler older than the template's",
     {
       ...LATEST,
-      devDependencies: { "@types/bun": "1.4.4", typescript: "7.0.2" },
+      devDependencies: { "@types/bun": "1.4.5", typescript: "7.0.2" },
     },
     "recipe/package.json devDependencies.typescript installs typescript@7.0.2, and the template's package.json has typescript@7.1.0-beta. Repair: make it install typescript@7.1.0-beta, then regenerate recipe/bun.lock.",
   ],
@@ -183,25 +183,25 @@ test.each<[string, Partial<PackageJson>, string]>([
   [
     "another Bun",
     { ...LATEST, ...bunPin("1.4.3") },
-    "recipe/package.json has devEngines.packageManager version 1.4.3, and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
+    "recipe/package.json has devEngines.packageManager version 1.4.3, and the template's package.json has 1.4.5. Repair: set it to 1.4.5.",
   ],
   [
     "another package manager at the same version",
     {
       ...LATEST,
       devEngines: {
-        packageManager: { name: "npm", version: "1.4.4", onFail: "error" },
+        packageManager: { name: "npm", version: "1.4.5", onFail: "error" },
       },
     },
-    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
+    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.5. Repair: set it to 1.4.5.",
   ],
   [
     "a Bun pin that does not fail on a mismatch",
     {
       ...LATEST,
-      devEngines: { packageManager: { name: "bun", version: "1.4.4" } },
+      devEngines: { packageManager: { name: "bun", version: "1.4.5" } },
     },
-    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.4. Repair: set it to 1.4.4.",
+    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.5. Repair: set it to 1.4.5.",
   ],
   [
     "a named catalog",
@@ -322,12 +322,12 @@ test.each<[string, Partial<PackageJson>, Partial<LockFile>, string[]]>([
     }),
     [
       `recipe/bun.lock records other devDependencies for package.json. ${RELOCK}`,
-      `recipe/bun.lock resolves package.json devDependencies.@types/bun to @types/bun@1.4.0, not @types/bun@1.4.4. ${RELOCK}`,
+      `recipe/bun.lock resolves package.json devDependencies.@types/bun to @types/bun@1.4.0, not @types/bun@1.4.5. ${RELOCK}`,
     ],
   ],
   [
     "a bun.lock with another catalog",
-    { ...LATEST, catalog: { "@types/bun": "1.4.4" } },
+    { ...LATEST, catalog: { "@types/bun": "1.4.5" } },
     { ...lockOf(LATEST), catalog: { "@types/bun": "1.4.0" } },
     [`recipe/bun.lock records another catalog. ${RELOCK}`],
   ],

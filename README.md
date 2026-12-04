@@ -31,7 +31,7 @@ bun install --frozen-lockfile
 bun run check
 ```
 
-This repository uses Bun 1.4.4, TypeScript 7.1.0-beta for compilation,
+This repository uses Bun 1.4.5, TypeScript 7.1.0-beta for compilation,
 TypeScript 6.0.2 for ESLint 10.15.0 with typescript-eslint 8.74.0, Biome 2.6.7
 for formatting only, and native Fallow plus its semantic companion at 3.43.2.
 The companion keeps its own TypeScript 7.0.2. Generated repositories get the

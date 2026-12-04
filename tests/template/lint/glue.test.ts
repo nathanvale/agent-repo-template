@@ -79,6 +79,16 @@ test("a computed string exit property in scripts/ fails lint like the dot form",
   expect(await glueHits("planted-argv.mjs", "process.argv;\n")).toEqual([]);
 });
 
+const scriptExtensions = ["ts", "mts", "cts", "js", "mjs", "cjs"] as const;
+
+function longGlue(extension: string): string {
+  return `${Array.from({ length: 21 }, (_, line) =>
+    extension === "cjs"
+      ? `require("./glue-${String(line)}.cjs");`
+      : `import "./glue-${String(line)}.mjs";`,
+  ).join("\n")}\n`;
+}
+
 test("a one-line import of the front door passes the rule, and glue longer than 20 lines fails", async () => {
   expect(
     await glueHits("planted-glue.mjs", 'import "../src/cli.ts";\n'),
@@ -86,7 +96,7 @@ test("a one-line import of the front door passes the rule, and glue longer than 
   expect(
     await glueHits("planted-glue.ts", 'import "../src/cli.ts";\n'),
   ).toEqual([]);
-  const long = `${Array.from({ length: 21 }, (_, line) => `import "./glue-${String(line)}.mjs";`).join("\n")}\n`;
+  const long = longGlue("mjs");
   for (const name of ["planted-long.mjs", "planted-long.ts"]) {
     const found = await glueHits(name, long);
     expect(found).toHaveLength(1);
@@ -95,14 +105,16 @@ test("a one-line import of the front door passes the rule, and glue longer than 
 });
 
 test("planted .ts logic and exit files and every script extension enforce scripts-are-glue", async () => {
-  for (const extension of ["ts", "mts", "cts", "js", "mjs", "cjs"]) {
+  for (const extension of scriptExtensions) {
     const glueLine =
       extension === "cjs"
         ? 'require("../src/cli.ts");\n'
         : 'import "../src/cli.ts";\n';
-    const long = `${Array.from({ length: 21 }, (_, line) => (extension === "cjs" ? `require("./glue-${String(line)}.cjs");` : `import "./glue-${String(line)}.mjs";`)).join("\n")}\n`;
     expect(await glueHits(`planted-glue.${extension}`, glueLine)).toEqual([]);
-    const lengthHits = await glueHits(`planted-long.${extension}`, long);
+    const lengthHits = await glueHits(
+      `planted-long.${extension}`,
+      longGlue(extension),
+    );
     expect(lengthHits).toHaveLength(1);
     expect(lengthHits[0]).toContain("at most 20 lines; this file has 21");
 
@@ -135,7 +147,9 @@ async function glueError(name: string, code: string): Promise<string> {
   } catch (caught: unknown) {
     return caught instanceof Error ? caught.message : String(caught);
   }
-  throw new Error(`Expected scripts/${name} to fail parsing.`);
+  throw new Error(
+    `Expected scripts/${name} to fail parsing. Repair: pass unparseable source or fix fatal parse detection in syntaxLintRuleHits.`,
+  );
 }
 
 test("unparseable script sources fail with the path and parse message instead of passing vacuously", async () => {
@@ -144,7 +158,7 @@ test("unparseable script sources fail with the path and parse message instead of
     "import { from './cli.ts';\n",
     "if (\n",
   ];
-  for (const extension of ["ts", "mts", "cts", "js", "mjs", "cjs"]) {
+  for (const extension of scriptExtensions) {
     for (const [index, code] of invalidSources.entries()) {
       const name = `planted-broken-${String(index)}.${extension}`;
       const message = await glueError(name, code);

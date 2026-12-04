@@ -37,6 +37,9 @@ jobs:
       - name: Changesets
         if: github.event_name == 'pull_request'
         run: bun run --bun changeset status --since "origin/${{ github.base_ref }}" && bun src/cli.ts changesets gate --base "origin/${{ github.base_ref }}"
+      - name: Release-age wait
+        if: github.event_name == 'pull_request'
+        run: bun src/cli.ts release-age-wait gate --base "origin/${{ github.base_ref }}"
       - name: Pull request message
         if: github.event_name == 'pull_request'
         env:

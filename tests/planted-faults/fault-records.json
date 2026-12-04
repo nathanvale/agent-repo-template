@@ -6076,6 +6076,13 @@
     "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
   },
   {
+    "id": "a5e72a7f-rules",
+    "patch": "tests/planted-faults/patches/a5e72a7f-rules.patch",
+    "testFile": "tests/template/release-age-wait/release-age-wait-rules.test.ts",
+    "title": "judges exact release-age-wait boundary as allowed",
+    "source": "a5e72a7f fix(release-age-wait): allow versions published exactly at the release-age wait boundary"
+  },
+  {
     "id": "08397eae-check-fallow-gate",
     "patch": "tests/planted-faults/patches/08397eae-check-fallow-gate.patch",
     "testFile": "tests/template/fallow/fallow-gate.test.ts",

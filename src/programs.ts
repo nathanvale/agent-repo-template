@@ -2,6 +2,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
 import { programDetails } from "agent-cli-kernel/addons/programs";
+import { gitHardening, repositoryLocation } from "../scripts/process-runner.ts";
 
 export type PathBoundary = (value: string) => ParsedPath;
 
@@ -73,4 +74,35 @@ export async function runProgram(
     ok: false,
     detail: `${executable} ${args.join(" ")} exited ${String(result.exitCode)}${stderr === "" ? "" : `: ${stderr}`}`,
   };
+}
+
+export const gitMissingRepairs = {
+  git: "Install git so it is on PATH.",
+  env: "Install the system env program (part of coreutils) so it is on PATH.",
+} as const;
+
+export function findGitPrograms():
+  | { readonly git: string; readonly env: string }
+  | keyof typeof gitMissingRepairs {
+  const git = Bun.which("git");
+  if (git === null) return "git";
+  const env = Bun.which("env");
+  return env === null ? "env" : { git, env };
+}
+
+const gitEnvPrefix: readonly string[] = [
+  ...repositoryLocation.flatMap((name) => ["-u", name]),
+  ...Object.entries(gitHardening).map(([name, value]) => `${name}=${value}`),
+];
+
+export function gitProgramRunner(
+  programs: ProgramsCapability,
+  env: ParsedPath,
+  git: string,
+  root: string,
+  timeoutMilliseconds: number,
+): (args: readonly string[]) => Promise<ProgramRun> {
+  const prefix = [...gitEnvPrefix, git, "-C", root];
+  return (args) =>
+    runProgram(programs, env, [...prefix, ...args], timeoutMilliseconds);
 }

@@ -11,6 +11,7 @@ import { pinReportCommand } from "./pin-report-command.ts";
 import { plantedFaultAddCommand } from "./planted-faults/add-command.ts";
 import { faultReplayRunCommand } from "./planted-faults/command.ts";
 import { pathBoundary } from "./programs.ts";
+import { releaseAgeWaitGateCommand } from "./release-age-wait/gate.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
 import { setupCommand } from "./setup/setup.ts";
 import type { FrontDoorState } from "./state-home.ts";
@@ -34,6 +35,7 @@ export function frontDoorCommands(
     kernelTrialCommand(),
     pinReportCommand(),
     plantedFaultAddCommand(state, home),
+    releaseAgeWaitGateCommand(frontDoorPaths.parse, process.env),
     repoSettingsCommand(),
     setupCommand(frontDoorPaths.parse, process.env),
     tasksRunCommand(frontDoorPaths.parse),

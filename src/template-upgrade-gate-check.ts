@@ -154,7 +154,10 @@ function copyGateFilesToScratch(
   gate: TemplateUpgradeGateName,
   gateFiles: readonly string[],
 ): ReadonlyMap<string, Stats> | { readonly refused: string } {
-  const extraFiles = gate === "fallow" ? RECORDED_HITS_FILES : [];
+  const extraFiles =
+    gate === "fallow"
+      ? [...RECORDED_HITS_FILES, "scripts/check-fallow.ts"]
+      : [];
   const paths = [...new Set([...gateFiles, ...extraFiles])];
   const admitted = admitGateFiles(scratch, worktree, paths);
   if ("refused" in admitted) return admitted;

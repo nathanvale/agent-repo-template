@@ -36,14 +36,20 @@ afterAll(() => {
   for (const dir of created) rmSync(dir, { recursive: true, force: true });
 });
 
-function expectRepoSettingsAction(action: string | null): void {
-  expect(action).not.toBeNull();
-  const text = action ?? "";
+function expectFormattedRepoSettingsEntry(
+  entry: TemplateChangesetEntry | undefined,
+): string {
+  expect(entry).toBeDefined();
+  if (entry === undefined) throw new Error("Expected changeset entry.");
+  expect(entry.action).not.toBeNull();
+  const text = entry.action ?? "";
   const planIndex = text.indexOf("bun run repo-settings --plan");
   const applyIndex = text.indexOf("bun run repo-settings --apply");
   expect(planIndex).toBeGreaterThanOrEqual(0);
   expect(applyIndex).toBeGreaterThan(planIndex);
   expect(text).toContain("admin");
+  expect(formatChangesetLines([entry])).toContain(`    Action: ${text}`);
+  return text;
 }
 
 async function majorChangesetsLackingAction(root: string): Promise<string[]> {
@@ -193,13 +199,9 @@ test(
       "2026-12-03-repository-settings.md",
       "2026-12-04-squash-governance.md",
     ]) {
-      const entry = entries.find((item) => item.file === file);
-      expect(entry).toBeDefined();
-      expectRepoSettingsAction(entry?.action ?? null);
-      const formatted = formatChangesetLines(
-        entry === undefined ? [] : [entry],
+      expectFormattedRepoSettingsEntry(
+        entries.find((item) => item.file === file),
       );
-      expect(formatted).toContain(`    Action: ${entry?.action ?? ""}`);
     }
   },
   processWatchdog(2),
@@ -299,12 +301,8 @@ test(
     const newEntry = changesets.find(
       (entry) => entry.file === "2026-12-04-repository-settings-action.md",
     );
-    expect(newEntry).toBeDefined();
     expect(newEntry?.level).toBe("patch");
-    expectRepoSettingsAction(newEntry?.action ?? null);
-    expect(
-      formatChangesetLines(newEntry === undefined ? [] : [newEntry]),
-    ).toContain(`    Action: ${newEntry?.action ?? ""}`);
+    const actionText = expectFormattedRepoSettingsEntry(newEntry);
 
     const planTextRun = await invokeTemplateUpgradeMain(
       stdout,
@@ -316,7 +314,7 @@ test(
     expect(planTextRun.stdout).toContain(
       "2026-12-04-repository-settings-action.md",
     );
-    expect(planTextRun.stdout).toContain(`Action: ${newEntry?.action ?? ""}`);
+    expect(planTextRun.stdout).toContain(`Action: ${actionText}`);
   },
   processWatchdog(4),
 );

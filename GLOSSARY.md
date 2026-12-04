@@ -72,9 +72,10 @@ The check that a repository has exactly one application CLI, found across its
 source, manifests, scripts and documented invocations.
 
 **Front door**:
-The one command line a repository's runnable tools go through, built on
-`agent-cli-kernel`, with JSON output, help and a Repair line on every refusal.
-Once the Toolkit lands, it is the Toolkit's command line.
+A repository's own command line, the one its runnable tools go through, built
+on `agent-cli-kernel`, with JSON output, help and a Repair line on every
+refusal. It is that repository's `src/cli.ts`. It excludes the Toolkit command
+line: a generated repository has both. See also Toolkit command line.
 _Avoid_: script (for a runnable tool outside the front door)
 
 **User folder suite**:
@@ -118,6 +119,11 @@ One package of the Toolkit, kept in the template and named under the
 `@nathanvale` scope. A Tool package is part of the Toolkit and a kind of
 Workspace package.
 _Avoid_: add-on, plugin (for a tool package); toolkit (for one package)
+
+**Toolkit command line**:
+The command line the Toolkit installs into a generated repository, beside that
+repository's Front door. It is part of the Toolkit. See also Front door.
+_Avoid_: template bin
 
 **Toolkit pin**:
 The record, in a generated repository, of the template and one full commit in
@@ -170,10 +176,10 @@ _Avoid_: release gate (while tool packages are linked), ecosystem run, canary (f
 
 **Turborepo**:
 The task runner every repository uses to run its build and test tasks and to
-replay unchanged ones from a cache shared across worktrees. Its command is
-`turbo` and its settings file is `turbo.json`; both names stand for this tool.
-Turborepo's own command words, such as prune, affected and task, keep
-Turborepo's meaning in names that wrap them.
+replay unchanged ones from a cache shared across worktrees. Also called `turbo`
+(its command) and `turbo.json` (its settings). Turborepo's own command words,
+such as prune, affected and task, keep Turborepo's meaning in names that wrap
+them.
 _Avoid_: Turbopack (a bundler), monorepo tool (for Turborepo)
 
 ### Marked blocks
@@ -310,9 +316,8 @@ _Avoid_: upgrade, migration (unqualified)
 Checking from git history alone that a pinned commit is reachable from where
 the pin's kernel branch points on the pin's own remote, and that the carry-out
 commit is that commit or an ancestor of it. The kernel's glossary defines
-[Carry-out identity](https://github.com/nathanvale/agent-cli-kernel/blob/main/GLOSSARY.md). A pin move runs it on the new
-commit. The template's hosted check runs it on the template's own pin on pull
-requests, on pushes to main and weekly.
+[Carry-out identity](https://github.com/nathanvale/agent-cli-kernel/blob/main/GLOSSARY.md).
+A pin move and the Hosted check run it.
 _Avoid_: pin check (say pin verification)
 
 **Pin move**:
@@ -537,10 +542,8 @@ _Avoid_: rule (unqualified)
 **Names check**:
 The check that holds every tracked file and folder name to the words of the
 glossaries `GLOSSARY-MAP.md` links, and applies the same rules to public
-declarations through the symbol gate. Avoid lines come from the nearest
-glossary and the root one; preferred terms count from all.
-It is a kind of Gate. The glossary contract is part of it: every glossary is
-linked from `GLOSSARY-MAP.md`, and each heading has one owner.
+declarations through the symbol gate. It is a kind of Gate, and the Glossary
+contract is part of it.
 
 **Symbol gate**:
 The part of the names check that applies the glossary's Avoid and Qualify rules

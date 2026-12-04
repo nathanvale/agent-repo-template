@@ -22,6 +22,12 @@
       "ticket": "MAG-114"
     },
     {
+      "term": "Toolkit command line",
+      "reason": "Defined for the Front door split (Nathan, 4 December 18:30); the Toolkit command line spec (bin agent-repo-template) will use it.",
+      "ticket": "Toolkit spec (not yet written)",
+      "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
+    },
+    {
       "term": "Toolkit pin",
       "reason": "Defined for the Toolkit split; Bootstrap writes the first Toolkit pin in the Toolkit spec.",
       "ticket": "Toolkit spec (not yet written)",

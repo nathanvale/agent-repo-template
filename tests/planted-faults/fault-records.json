@@ -6067,5 +6067,12 @@
     "testFile": "tests/template/test-run/test-output.test.ts",
     "title": "^the template and generated repository workflows upload JUnit artifacts on every run$",
     "source": "ticket 266: generated Hosted check uploads JUnit report as test-results"
+  },
+  {
+    "id": "4829b640-command",
+    "patch": "tests/planted-faults/patches/4829b640-command.patch",
+    "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+    "title": "test area refuses missing and malformed repository.json with its cause and Repair",
+    "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
   }
 ]

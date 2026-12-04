@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
 import { cliCauses } from "./causes.ts";
+import { CliError } from "./cli-error.ts";
 import { noChange, readOnlyDefaults, rootOption } from "./command-words.ts";
 import { readKernelPin, siblingKernelPath } from "./kernel-pin.ts";
 import {
@@ -31,6 +32,22 @@ const trialRefusalCauses = [
   "DOMAIN_PIN_TRIAL_FAILED",
   "DOMAIN_PIN_TRIAL_STOPPED",
 ] as const;
+
+function classifyTrialError(error: unknown) {
+  const refused = classifyRefusal(error, trialRefusalCauses);
+  if (refused !== undefined) return refused;
+  if (error instanceof CliError)
+    return {
+      causeCode: "DOMAIN_PIN_TRIAL_FAILED" as const,
+      message: `${error.message}. Repair: ${error.repair}`,
+    };
+  if (error instanceof Error && error.message.includes("Repair:"))
+    return {
+      causeCode: "DOMAIN_PIN_TRIAL_FAILED" as const,
+      message: error.message,
+    };
+  return undefined;
+}
 
 export function kernelTrialCommand() {
   return command({
@@ -114,7 +131,7 @@ export function kernelTrialCommand() {
           },
         );
       } catch (error) {
-        const refused = classifyRefusal(error, trialRefusalCauses);
+        const refused = classifyTrialError(error);
         if (refused === undefined) throw error;
         return context.result(
           { commandIdentity: identity, causeCode: refused.causeCode },

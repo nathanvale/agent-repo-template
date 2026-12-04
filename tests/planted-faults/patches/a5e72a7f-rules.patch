@@ -1,0 +1,13 @@
+diff --git a/src/release-age-wait/rules.ts b/src/release-age-wait/rules.ts
+index f2840581..f2eb4071 100644
+--- a/src/release-age-wait/rules.ts
++++ b/src/release-age-wait/rules.ts
+@@ -287,7 +287,7 @@ export function judgeReleaseAgeWait(
+   const allowedAtMs = publishedAtMs + wait.milliseconds;
+   return {
+     ok: true,
+-    allowed: nowMs >= allowedAtMs,
++    allowed: nowMs > allowedAtMs,
+     publishedAt: new Date(publishedAtMs).toISOString(),
+     allowedAt: new Date(allowedAtMs).toISOString(),
+   };

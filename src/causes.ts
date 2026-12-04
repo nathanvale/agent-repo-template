@@ -102,6 +102,18 @@ const frontDoorCauses = {
   DOMAIN_CHANGESET_UNREADABLE: refusedNext,
   DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,
   DOMAIN_CHANGESETS_SCRATCH_FAILED: refusedNext,
+  DOMAIN_RELEASE_AGE_WAIT_UNMET: { ...refusedNext, carriesData: true },
+  DOMAIN_RELEASE_AGE_WAIT_CONFIG_UNREADABLE: refusedNext,
+  DOMAIN_RELEASE_AGE_WAIT_PACKAGE_UNREADABLE: refusedNext,
+  DOMAIN_RELEASE_AGE_WAIT_REGISTRY_FAILED: {
+    ...refusedNext,
+    carriesData: true,
+  },
+  DOMAIN_RELEASE_AGE_WAIT_PUBLISH_TIME_MISSING: {
+    ...refusedNext,
+    carriesData: true,
+  },
+  DOMAIN_RELEASE_AGE_WAIT_GIT_FAILED: refusedNext,
   DOMAIN_COMMITS_RED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_MESSAGE_RED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_MESSAGE_MISSING: refusedNext,

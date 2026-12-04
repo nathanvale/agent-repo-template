@@ -51,3 +51,18 @@ export const lintTimingOption = {
   repeatable: false,
   value: null,
 } as const;
+
+export const baseOption = {
+  name: "--base",
+  aliases: [],
+  summary: "Git ref the branch is compared with (default origin/main).",
+  required: false,
+  repeatable: false,
+  value: {
+    kind: "string",
+    minLength: 1,
+    maxLength: 256,
+    choices: null,
+    pattern: null,
+  },
+} as const;

@@ -102,10 +102,8 @@ _Avoid_: rule (unqualified)
 **Names check**:
 The check that holds every tracked file and folder name to the words of the
 glossaries `GLOSSARY-MAP.md` links, and applies the same rules to public
-declarations through the symbol gate. Avoid lines come from the nearest
-glossary and the root one; preferred terms count from all.
-It is a kind of Gate. The glossary contract is part of it: every glossary is
-linked from `GLOSSARY-MAP.md`, and each heading has one owner.
+declarations through the symbol gate. It is a kind of Gate, and the Glossary
+contract is part of it.
 
 **Symbol gate**:
 The part of the names check that applies the glossary's Avoid and Qualify rules

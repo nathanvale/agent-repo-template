@@ -6076,6 +6076,13 @@
     "source": "4829b640 fix(front-door): preserve cause and Repair on thrown command refusals"
   },
   {
+    "id": "a5e72a7f-rules",
+    "patch": "tests/planted-faults/patches/a5e72a7f-rules.patch",
+    "testFile": "tests/template/release-age-wait/release-age-wait-rules.test.ts",
+    "title": "judges exact release-age-wait boundary as allowed",
+    "source": "a5e72a7f fix(release-age-wait): allow versions published exactly at the release-age wait boundary"
+  },
+  {
     "id": "08397eae-check-fallow-gate",
     "patch": "tests/planted-faults/patches/08397eae-check-fallow-gate.patch",
     "testFile": "tests/template/fallow/fallow-gate.test.ts",
@@ -6088,5 +6095,12 @@
     "testFile": "tests/template/changesets/changeset-action.test.ts",
     "title": "^every pending changeset Action line that names a Bun version matches the toolchain pin$",
     "source": "a866d388 fix(changesets): align turborepo changeset Action Bun pin to 1.4.5"
+  },
+  {
+    "id": "glue-ts-rule-removed",
+    "patch": "tests/planted-faults/patches/glue-ts-rule-removed.patch",
+    "testFile": "tests/template/lint/glue.test.ts",
+    "title": "^a one-line import of the front door passes the rule, and glue longer than 20 lines fails$",
+    "source": "ticket 311: remove .ts from scripts-are-glue files in eslint.config.mjs"
   }
 ]

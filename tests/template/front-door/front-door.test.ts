@@ -29,6 +29,7 @@ test("the front door holds the template's own commands", () => {
     "kernel-trial",
     "pin report",
     "planted-fault add",
+    "release-age-wait gate",
     "repo-settings",
     "setup",
     "tasks run",

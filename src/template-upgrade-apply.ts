@@ -10,7 +10,7 @@ import {
 } from "./template-upgrade-changesets.ts";
 import { CliError } from "./cli-error.ts";
 import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
-import { addedFallowIgnorePatterns } from "./template-upgrade-fallow-gate.ts";
+import { readAddedFallowIgnorePatterns } from "./template-upgrade-fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./template-upgrade-gate-check.ts";
 import { skipJsonFormatSteps } from "./template-upgrade-json-format.ts";
 import {
@@ -35,6 +35,7 @@ import {
   noCheckTemplateUpgradeSteps,
   recordedHitsRequestFor,
 } from "./template-upgrade-recorded-hits.ts";
+import { planGlossaryContractRefusals } from "./template-upgrade-recorded-hits-names.ts";
 import {
   createTemplateUpgradeApplyRun,
   createTemplateUpgradePlanResult,
@@ -156,16 +157,6 @@ async function tryFinishCommittedWorktree(
   });
 }
 
-async function readAddedFallowIgnorePatterns(
-  oldFolder: string,
-  newFolder: string,
-): Promise<readonly string[]> {
-  return addedFallowIgnorePatterns(
-    await readTextIfFile(join(oldFolder, ".fallowrc.json")),
-    await readTextIfFile(join(newFolder, ".fallowrc.json")),
-  );
-}
-
 async function executePlanInWorktree(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly changesets: readonly TemplateChangesetEntry[];
@@ -208,6 +199,7 @@ async function executePlanInWorktree(options: {
   const sharedMerges = rows
     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
     .map((row) => row.path);
+  const predictedRefusals = planGlossaryContractRefusals(planWorktree);
   const upgradeChangeset = await planTemplateUpgradeChangeset({
     repository: inputs.repository,
     worktree: planWorktree,
@@ -228,6 +220,7 @@ async function executePlanInWorktree(options: {
     templateCopyChanges,
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
+    predictedRefusals,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });
 }

@@ -1,6 +1,11 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { declarationHits, recordedHitsFile } from "../scripts/glossary.ts";
+import {
+  declarationHits,
+  type Glossary,
+  recordedHitsFile,
+} from "../scripts/glossary.ts";
+import { mapFile } from "../scripts/glossary-map.ts";
 import { readGlossaryFrom } from "../scripts/repository-glossary.ts";
 import {
   declarationMatchesWord,
@@ -17,6 +22,7 @@ import {
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
 } from "./template-upgrade-recorded-hits-growth.ts";
+import type { TemplateUpgradePlanRefusal } from "./template-upgrade-report.ts";
 
 const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -72,6 +78,63 @@ function existingDeclarationHitKeys(hits: readonly unknown[]): Set<string> {
   return keys;
 }
 
+export type WorktreeGlossaryRead =
+  | { readonly ok: true; readonly glossary: Glossary }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+export function readWorktreeGlossary(worktree: string): WorktreeGlossaryRead {
+  try {
+    return {
+      ok: true,
+      glossary: readGlossaryFrom((path) => {
+        const bytes = readWorktreeFileBytes(join(worktree, path));
+        return bytes === undefined ? undefined : UTF8_STRICT.decode(bytes);
+      }),
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Repair:")) {
+      return {
+        ok: false,
+        problems: Object.freeze(
+          error.message.split("\n").filter((line) => line.trim() !== ""),
+        ),
+      };
+    }
+    throw error;
+  }
+}
+
+function splitGlossaryProblem(problem: string): TemplateUpgradePlanRefusal {
+  const marker = " Repair: ";
+  const index = problem.indexOf(marker);
+  if (index === -1) {
+    return Object.freeze({
+      message: problem,
+      repair: "correct the glossary contract problem, then rerun the upgrade",
+    });
+  }
+  return Object.freeze({
+    message: problem.slice(0, index),
+    repair: problem.slice(index + marker.length),
+  });
+}
+
+export function planGlossaryContractRefusals(
+  worktree: string,
+): readonly TemplateUpgradePlanRefusal[] {
+  if (
+    readWorktreeFileBytes(join(worktree, "GLOSSARY.md")) === undefined &&
+    readWorktreeFileBytes(join(worktree, mapFile)) === undefined
+  ) {
+    return Object.freeze([]);
+  }
+  const glossaryRead = readWorktreeGlossary(worktree);
+  if (glossaryRead.ok) {
+    return Object.freeze([]);
+  }
+  return Object.freeze(glossaryRead.problems.map(splitGlossaryProblem));
+}
+
 function predatingDeclarationHits(
   request: BaseNameHitsRecordRequest,
   existingKeys: ReadonlySet<string>,
@@ -87,12 +150,13 @@ function predatingDeclarationHits(
     texts,
     surface,
   );
+  const glossaryRead = readWorktreeGlossary(request.worktree);
+  if (!glossaryRead.ok) {
+    throw new Error(glossaryRead.problems.join("\n"));
+  }
   const currentHits = declarationHits(
     currentDeclarations,
-    readGlossaryFrom((path) => {
-      const bytes = readWorktreeFileBytes(join(request.worktree, path));
-      return bytes === undefined ? undefined : UTF8_STRICT.decode(bytes);
-    }),
+    glossaryRead.glossary,
   );
   if (currentHits.length === 0) return [];
 

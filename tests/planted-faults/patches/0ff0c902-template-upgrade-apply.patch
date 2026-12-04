@@ -1,0 +1,27 @@
+diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
+--- a/src/template-upgrade-apply.ts
++++ b/src/template-upgrade-apply.ts
+@@ -34,7 +34,6 @@ import {
+   noCheckTemplateUpgradeSteps,
+   recordedHitsRequestFor,
+ } from "./template-upgrade-recorded-hits.ts";
+-import { planGlossaryContractRefusals } from "./template-upgrade-recorded-hits-names.ts";
+ import {
+   createTemplateUpgradeApplyRun,
+   createTemplateUpgradePlanResult,
+@@ -199,7 +198,6 @@ async function executePlanInWorktree(options: {
+   const sharedMerges = rows
+     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
+     .map((row) => row.path);
+-  const predictedRefusals = planGlossaryContractRefusals(planWorktree);
+   const upgradeChangeset = await planTemplateUpgradeChangeset({
+     repository: inputs.repository,
+     worktree: planWorktree,
+@@ -220,7 +218,6 @@ async function executePlanInWorktree(options: {
+     templateCopyChanges,
+     changesets,
+     addedFallowIgnorePatterns: addedIgnorePatterns,
+-    predictedRefusals,
+     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
+   });
+ }

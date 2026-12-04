@@ -287,7 +287,7 @@ export function judgeReleaseAgeWait(
   const allowedAtMs = publishedAtMs + wait.milliseconds;
   return {
     ok: true,
-    allowed: nowMs > allowedAtMs,
+    allowed: nowMs >= allowedAtMs,
     publishedAt: new Date(publishedAtMs).toISOString(),
     allowedAt: new Date(allowedAtMs).toISOString(),
   };

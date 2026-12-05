@@ -6116,5 +6116,19 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
     "title": "upgrade plan predicts glossary contract refusals word for word with apply and predicts nothing extra when links are valid",
     "source": "0ff0c902 fix(upgrade): predict glossary contract refusals in plan"
+  },
+  {
+    "id": "f48ad097-template-upgrade-inputs",
+    "patch": "tests/planted-faults/patches/f48ad097-template-upgrade-inputs.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts",
+    "title": "^plan reads the kernel Pin through workspaces\\.catalog",
+    "source": "f48ad097 fix(upgrade): resolve kernel Pin through Bun workspaces catalogs"
+  },
+  {
+    "id": "e5caffab-template-upgrade-kernel-pin",
+    "patch": "tests/planted-faults/patches/e5caffab-template-upgrade-kernel-pin.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts",
+    "title": "^refuses missing entries in a declared workspaces catalog instead of falling back to top-level catalogs$",
+    "source": "e5caffab fix(upgrade): fail closed on malformed or declared workspaces catalogs"
   }
 ]

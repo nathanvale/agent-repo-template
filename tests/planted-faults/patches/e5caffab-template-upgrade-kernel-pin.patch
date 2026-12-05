@@ -1,8 +1,8 @@
-diff --git a/src/template-upgrade-kernel-pin.ts b/src/template-upgrade-kernel-pin.ts
-index 14036c63..752135b0 100644
---- a/src/template-upgrade-kernel-pin.ts
-+++ b/src/template-upgrade-kernel-pin.ts
-@@ -14,232 +14,49 @@ export type ResolvedKernelPin =
+diff --git b/src/template-upgrade-kernel-pin.ts a/src/template-upgrade-kernel-pin.ts
+index 7d9e8ea2..752135b0 100644
+--- b/src/template-upgrade-kernel-pin.ts
++++ a/src/template-upgrade-kernel-pin.ts
+@@ -14,200 +14,49 @@ export type ResolvedKernelPin =
    | {
        readonly status: "missing";
        readonly source: KernelPinSource;
@@ -11,8 +11,8 @@ index 14036c63..752135b0 100644
 -      readonly status: "malformed";
 -      readonly location: string;
 -      readonly value: unknown;
--    };
--
+     };
+ 
 -type RecordField =
 -  | { readonly status: "absent" }
 -  | {
@@ -37,8 +37,8 @@ index 14036c63..752135b0 100644
 -      readonly status: "malformed";
 -      readonly location: string;
 -      readonly value: unknown;
-     };
- 
+-    };
+-
 -function readRecordField(
 -  parent: ReadonlyMap<string, unknown> | undefined,
 -  key: string,
@@ -63,21 +63,11 @@ index 14036c63..752135b0 100644
 -function readWorkspacesField(
 -  packageFields: ReadonlyMap<string, unknown>,
 -): RecordField {
--  if (!packageFields.has("workspaces")) {
--    return { status: "absent" };
--  }
--  const value = packageFields.get("workspaces");
--  if (value === undefined || Array.isArray(value)) {
+-  if (Array.isArray(packageFields.get("workspaces"))) {
 -    return { status: "absent" };
 +    return undefined;
    }
--  if (typeof value !== "object" || value === null) {
--    return { status: "malformed", value };
--  }
--  return {
--    status: "present",
--    entries: new Map<string, unknown>(Object.entries(value)),
--  };
+-  return readRecordField(packageFields, "workspaces");
 +  return new Map<string, unknown>(Object.entries(value));
  }
  
@@ -209,29 +199,7 @@ index 14036c63..752135b0 100644
 -    case "present": {
 -      const namedLocation = `${catalogs.location}.${options.catalogName}`;
 -      const namedField = readRecordField(catalogs.entries, options.catalogName);
--      switch (namedField.status) {
--        case "malformed":
--          return {
--            status: "malformed",
--            location: namedLocation,
--            value: namedField.value,
--          };
--        case "absent":
--          return {
--            status: "missing",
--            source: { kind: "catalog", location: namedLocation },
--          };
--        case "present":
--          return readCatalogEntry({
--            status: "present",
--            location: namedLocation,
--            entries: namedField.entries,
--          });
--        default: {
--          const unhandled: never = namedField;
--          return unhandled;
--        }
--      }
+-      return readCatalogEntry({ ...namedField, location: namedLocation });
 -    }
 -    default: {
 -      const unhandled: never = catalogs;
@@ -264,7 +232,7 @@ index 14036c63..752135b0 100644
    if (value === undefined) {
      return { status: "missing", source: { kind: "dependency" } };
    }
-@@ -250,30 +67,32 @@ export function resolveKernelPin(
+@@ -218,30 +67,32 @@ export function resolveKernelPin(
        source: { kind: "dependency" },
      };
    }

@@ -206,10 +206,12 @@ function invalidPinError(
 }
 
 function malformedCatalogError(location: string, value: unknown): CliError {
+  const expectedShape =
+    location === "workspaces" ? "a JSON object or array" : "a JSON object";
   return new CliError(
     "repository_pin_invalid",
-    `HEAD:${PACKAGE_FILE} ${location} (${JSON.stringify(value)}) must be a JSON object`,
-    `set ${location} in ${PACKAGE_FILE} to a JSON object so "${KERNEL_PACKAGE_NAME}" resolves to a full 40-character commit (#<40-hex>) and commit it`,
+    `HEAD:${PACKAGE_FILE} ${location} (${JSON.stringify(value)}) must be ${expectedShape}`,
+    `set ${location} in ${PACKAGE_FILE} to ${expectedShape} so "${KERNEL_PACKAGE_NAME}" resolves to a full 40-character commit (#<40-hex>) and commit it`,
     2,
     true,
   );

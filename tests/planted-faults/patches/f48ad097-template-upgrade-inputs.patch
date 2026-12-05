@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-inputs.ts b/src/template-upgrade-inputs.ts
-index e4b35d1b..6217778a 100644
---- a/src/template-upgrade-inputs.ts
-+++ b/src/template-upgrade-inputs.ts
+diff --git b/src/template-upgrade-inputs.ts a/src/template-upgrade-inputs.ts
+index 4b870cf2..6217778a 100644
+--- b/src/template-upgrade-inputs.ts
++++ a/src/template-upgrade-inputs.ts
 @@ -10,10 +10,6 @@ import {
    verifyGitRepository,
    verifyTemplateAncestry,
@@ -13,7 +13,7 @@ index e4b35d1b..6217778a 100644
  
  export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
  const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;
-@@ -152,69 +148,6 @@ function readCommittedRepositoryName(
+@@ -152,71 +148,6 @@ function readCommittedRepositoryName(
    return readCommittedPackageName(packageFields);
  }
  
@@ -71,10 +71,12 @@ index e4b35d1b..6217778a 100644
 -}
 -
 -function malformedCatalogError(location: string, value: unknown): CliError {
+-  const expectedShape =
+-    location === "workspaces" ? "a JSON object or array" : "a JSON object";
 -  return new CliError(
 -    "repository_pin_invalid",
--    `HEAD:${PACKAGE_FILE} ${location} (${JSON.stringify(value)}) must be a JSON object`,
--    `set ${location} in ${PACKAGE_FILE} to a JSON object so "${KERNEL_PACKAGE_NAME}" resolves to a full 40-character commit (#<40-hex>) and commit it`,
+-    `HEAD:${PACKAGE_FILE} ${location} (${JSON.stringify(value)}) must be ${expectedShape}`,
+-    `set ${location} in ${PACKAGE_FILE} to ${expectedShape} so "${KERNEL_PACKAGE_NAME}" resolves to a full 40-character commit (#<40-hex>) and commit it`,
 -    2,
 -    true,
 -  );
@@ -83,7 +85,7 @@ index e4b35d1b..6217778a 100644
  function readRepositoryPinnedCommit(
    repository: string,
    packageFields: ReadonlyMap<string, unknown> | undefined,
-@@ -228,25 +161,35 @@ function readRepositoryPinnedCommit(
+@@ -230,25 +161,35 @@ function readRepositoryPinnedCommit(
        true,
      );
    }

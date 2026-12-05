@@ -70,20 +70,10 @@ function readRecordField(
 function readWorkspacesField(
   packageFields: ReadonlyMap<string, unknown>,
 ): RecordField {
-  if (!packageFields.has("workspaces")) {
+  if (Array.isArray(packageFields.get("workspaces"))) {
     return { status: "absent" };
   }
-  const value = packageFields.get("workspaces");
-  if (value === undefined || Array.isArray(value)) {
-    return { status: "absent" };
-  }
-  if (typeof value !== "object" || value === null) {
-    return { status: "malformed", value };
-  }
-  return {
-    status: "present",
-    entries: new Map<string, unknown>(Object.entries(value)),
-  };
+  return readRecordField(packageFields, "workspaces");
 }
 
 function selectCatalogContainer(options: {
@@ -201,29 +191,7 @@ function resolveNamedCatalogPin(options: {
     case "present": {
       const namedLocation = `${catalogs.location}.${options.catalogName}`;
       const namedField = readRecordField(catalogs.entries, options.catalogName);
-      switch (namedField.status) {
-        case "malformed":
-          return {
-            status: "malformed",
-            location: namedLocation,
-            value: namedField.value,
-          };
-        case "absent":
-          return {
-            status: "missing",
-            source: { kind: "catalog", location: namedLocation },
-          };
-        case "present":
-          return readCatalogEntry({
-            status: "present",
-            location: namedLocation,
-            entries: namedField.entries,
-          });
-        default: {
-          const unhandled: never = namedField;
-          return unhandled;
-        }
-      }
+      return readCatalogEntry({ ...namedField, location: namedLocation });
     }
     default: {
       const unhandled: never = catalogs;

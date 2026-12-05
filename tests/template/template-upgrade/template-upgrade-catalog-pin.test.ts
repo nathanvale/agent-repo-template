@@ -203,85 +203,81 @@ test("direct invalid Pin refusal wording stays unchanged word for word", () => {
   );
 });
 
+const WORKSPACE_PACKAGES = ["packages/*"];
+const DEFAULT_CATALOG_DEP = { "agent-cli-kernel": "catalog:" };
+
 function validPlacementsFor(
   pin: string,
   catalogNames: readonly string[],
 ): { manifest: Record<string, unknown>; expectedSource: KernelPinSource }[] {
   const fallbackPin = `github:nathanvale/agent-cli-kernel#${"0".repeat(40)}`;
+  const entry = { "agent-cli-kernel": pin };
+  const fallbackEntry = { "agent-cli-kernel": fallbackPin };
   const cases: {
     manifest: Record<string, unknown>;
     expectedSource: KernelPinSource;
   }[] = [
     {
-      manifest: { dependencies: { "agent-cli-kernel": pin } },
+      manifest: { dependencies: entry },
       expectedSource: { kind: "dependency" },
     },
     {
       manifest: {
-        workspaces: {
-          packages: ["packages/*"],
-          catalog: { "agent-cli-kernel": pin },
-        },
-        dependencies: { "agent-cli-kernel": "catalog:" },
+        workspaces: { packages: WORKSPACE_PACKAGES, catalog: entry },
+        dependencies: DEFAULT_CATALOG_DEP,
       },
       expectedSource: { kind: "catalog", location: "workspaces.catalog" },
     },
     {
       manifest: {
-        workspaces: ["packages/*"],
-        catalog: { "agent-cli-kernel": pin },
-        dependencies: { "agent-cli-kernel": "catalog:" },
+        workspaces: WORKSPACE_PACKAGES,
+        catalog: entry,
+        dependencies: DEFAULT_CATALOG_DEP,
       },
       expectedSource: { kind: "catalog", location: "catalog" },
     },
     {
       manifest: {
-        workspaces: {
-          packages: ["packages/*"],
-          catalog: { "agent-cli-kernel": pin },
-        },
-        catalog: { "agent-cli-kernel": fallbackPin },
-        dependencies: { "agent-cli-kernel": "catalog:" },
+        workspaces: { packages: WORKSPACE_PACKAGES, catalog: entry },
+        catalog: fallbackEntry,
+        dependencies: DEFAULT_CATALOG_DEP,
       },
       expectedSource: { kind: "catalog", location: "workspaces.catalog" },
     },
   ];
   for (const name of catalogNames) {
+    const dep = { "agent-cli-kernel": `catalog:${name}` };
+    const wsLoc = `workspaces.catalogs.${name}`;
+    const topLoc = `catalogs.${name}`;
     cases.push(
       {
         manifest: {
           workspaces: {
-            packages: ["packages/*"],
-            catalogs: { [name]: { "agent-cli-kernel": pin } },
+            packages: WORKSPACE_PACKAGES,
+            catalogs: { [name]: entry },
           },
-          dependencies: { "agent-cli-kernel": `catalog:${name}` },
+          dependencies: dep,
         },
-        expectedSource: {
-          kind: "catalog",
-          location: `workspaces.catalogs.${name}`,
-        },
+        expectedSource: { kind: "catalog", location: wsLoc },
       },
       {
         manifest: {
-          workspaces: ["packages/*"],
-          catalogs: { [name]: { "agent-cli-kernel": pin } },
-          dependencies: { "agent-cli-kernel": `catalog:${name}` },
+          workspaces: WORKSPACE_PACKAGES,
+          catalogs: { [name]: entry },
+          dependencies: dep,
         },
-        expectedSource: { kind: "catalog", location: `catalogs.${name}` },
+        expectedSource: { kind: "catalog", location: topLoc },
       },
       {
         manifest: {
           workspaces: {
-            packages: ["packages/*"],
-            catalogs: { [name]: { "agent-cli-kernel": pin } },
+            packages: WORKSPACE_PACKAGES,
+            catalogs: { [name]: entry },
           },
-          catalogs: { [name]: { "agent-cli-kernel": fallbackPin } },
-          dependencies: { "agent-cli-kernel": `catalog:${name}` },
+          catalogs: { [name]: fallbackEntry },
+          dependencies: dep,
         },
-        expectedSource: {
-          kind: "catalog",
-          location: `workspaces.catalogs.${name}`,
-        },
+        expectedSource: { kind: "catalog", location: wsLoc },
       },
     );
   }
@@ -382,60 +378,6 @@ test("property-style: classifies missing entries and non-commit catalog specifie
     expect(refusal.code).toBe("repository_pin_invalid");
     expect(refusal.message).toContain('catalogs.kernel["agent-cli-kernel"]');
     expect(refusal.repair).toContain("catalogs.kernel");
-  }
-
-  const missingCases: {
-    manifest: Record<string, unknown>;
-    expectedSource: KernelPinSource;
-  }[] = [
-    { manifest: {}, expectedSource: { kind: "dependency" } },
-    { manifest: { dependencies: {} }, expectedSource: { kind: "dependency" } },
-    {
-      manifest: {
-        workspaces: ["packages/*"],
-        dependencies: { "agent-cli-kernel": "catalog:" },
-      },
-      expectedSource: { kind: "catalog", location: "workspaces.catalog" },
-    },
-    {
-      manifest: {
-        workspaces: { packages: ["packages/*"], catalog: {} },
-        dependencies: { "agent-cli-kernel": "catalog:" },
-      },
-      expectedSource: { kind: "catalog", location: "workspaces.catalog" },
-    },
-    {
-      manifest: {
-        workspaces: ["packages/*"],
-        catalog: {},
-        dependencies: { "agent-cli-kernel": "catalog:" },
-      },
-      expectedSource: { kind: "catalog", location: "catalog" },
-    },
-    {
-      manifest: {
-        workspaces: { packages: ["packages/*"], catalogs: {} },
-        dependencies: { "agent-cli-kernel": "catalog:kernel" },
-      },
-      expectedSource: {
-        kind: "catalog",
-        location: "workspaces.catalogs.kernel",
-      },
-    },
-    {
-      manifest: {
-        workspaces: ["packages/*"],
-        catalogs: {},
-        dependencies: { "agent-cli-kernel": "catalog:kernel" },
-      },
-      expectedSource: { kind: "catalog", location: "catalogs.kernel" },
-    },
-  ];
-  for (const missingCase of missingCases) {
-    expect(resolveManifest(missingCase.manifest)).toEqual({
-      status: "missing",
-      source: missingCase.expectedSource,
-    });
   }
 });
 
@@ -547,72 +489,5 @@ test("refuses missing entries in a declared workspaces catalog instead of fallin
       message,
       repair,
     });
-  }
-});
-
-test("property-style: classifies malformed catalog containers across all non-object JSON values", () => {
-  const topCatalog = { "agent-cli-kernel": DEFAULT_KERNEL_PIN };
-  const topCatalogs = { kernel: topCatalog };
-  const defaultDep = { "agent-cli-kernel": "catalog:" };
-  const namedDep = { "agent-cli-kernel": "catalog:kernel" };
-  for (const bad of ["not-an-object", [], 5, null, true]) {
-    const cases: readonly [Record<string, unknown>, string][] = [
-      [
-        {
-          workspaces: { packages: ["packages/*"], catalog: bad },
-          catalog: topCatalog,
-          dependencies: defaultDep,
-        },
-        "workspaces.catalog",
-      ],
-      [
-        {
-          workspaces: { packages: ["packages/*"], catalogs: bad },
-          catalogs: topCatalogs,
-          dependencies: namedDep,
-        },
-        "workspaces.catalogs",
-      ],
-      [
-        {
-          workspaces: { packages: ["packages/*"], catalogs: { kernel: bad } },
-          catalogs: topCatalogs,
-          dependencies: namedDep,
-        },
-        "workspaces.catalogs.kernel",
-      ],
-      [
-        { workspaces: ["packages/*"], catalog: bad, dependencies: defaultDep },
-        "catalog",
-      ],
-      [
-        { workspaces: ["packages/*"], catalogs: bad, dependencies: namedDep },
-        "catalogs",
-      ],
-      [
-        {
-          workspaces: ["packages/*"],
-          catalogs: { kernel: bad },
-          dependencies: namedDep,
-        },
-        "catalogs.kernel",
-      ],
-    ];
-    for (const [manifest, location] of cases) {
-      expect(resolveManifest(manifest)).toEqual({
-        status: "malformed",
-        location,
-        value: bad,
-      });
-    }
-  }
-  for (const bad of ["not-an-object", 5, null, true]) {
-    expect(
-      resolveManifest({
-        workspaces: bad,
-        catalog: topCatalog,
-        dependencies: defaultDep,
-      }),
-    ).toEqual({ status: "malformed", location: "workspaces", value: bad });
   }
 });

@@ -23,69 +23,32 @@ function asRecordMap(value: unknown): Map<string, unknown> | undefined {
   return new Map<string, unknown>(Object.entries(value));
 }
 
-function resolveDefaultCatalogEntry(
-  packageFields: ReadonlyMap<string, unknown>,
-  workspaces: ReadonlyMap<string, unknown> | undefined,
+function resolveCatalogPair(
+  primary: ReadonlyMap<string, unknown> | undefined,
+  primaryLocation: string,
+  fallback: ReadonlyMap<string, unknown> | undefined,
+  fallbackLocation: string,
+  preferFallbackWhenMissing: boolean,
 ): ResolvedKernelPin {
-  const workspacesCatalog = asRecordMap(workspaces?.get("catalog"));
-  const workspacesEntry = workspacesCatalog?.get(KERNEL_PACKAGE_NAME);
-  if (workspacesEntry !== undefined) {
+  const primaryEntry = primary?.get(KERNEL_PACKAGE_NAME);
+  if (primaryEntry !== undefined) {
     return {
       status: "resolved",
-      value: workspacesEntry,
-      source: { kind: "catalog", location: "workspaces.catalog" },
+      value: primaryEntry,
+      source: { kind: "catalog", location: primaryLocation },
     };
   }
-  const topCatalog = asRecordMap(packageFields.get("catalog"));
-  const topEntry = topCatalog?.get(KERNEL_PACKAGE_NAME);
-  if (topEntry !== undefined) {
+  const fallbackEntry = fallback?.get(KERNEL_PACKAGE_NAME);
+  if (fallbackEntry !== undefined) {
     return {
       status: "resolved",
-      value: topEntry,
-      source: { kind: "catalog", location: "catalog" },
+      value: fallbackEntry,
+      source: { kind: "catalog", location: fallbackLocation },
     };
   }
-  const location =
-    workspacesCatalog === undefined && topCatalog !== undefined
-      ? "catalog"
-      : "workspaces.catalog";
-  return { status: "missing", source: { kind: "catalog", location } };
-}
-
-function resolveNamedCatalogEntry(
-  packageFields: ReadonlyMap<string, unknown>,
-  workspaces: ReadonlyMap<string, unknown> | undefined,
-  catalogName: string,
-): ResolvedKernelPin {
-  const workspacesCatalogs = asRecordMap(workspaces?.get("catalogs"));
-  const workspacesNamed = asRecordMap(workspacesCatalogs?.get(catalogName));
-  const workspacesEntry = workspacesNamed?.get(KERNEL_PACKAGE_NAME);
-  if (workspacesEntry !== undefined) {
-    return {
-      status: "resolved",
-      value: workspacesEntry,
-      source: {
-        kind: "catalog",
-        location: `workspaces.catalogs.${catalogName}`,
-      },
-    };
-  }
-  const topCatalogs = asRecordMap(packageFields.get("catalogs"));
-  const topNamed = asRecordMap(topCatalogs?.get(catalogName));
-  const topEntry = topNamed?.get(KERNEL_PACKAGE_NAME);
-  if (topEntry !== undefined) {
-    return {
-      status: "resolved",
-      value: topEntry,
-      source: { kind: "catalog", location: `catalogs.${catalogName}` },
-    };
-  }
-  const location =
-    workspacesNamed === undefined &&
-    workspacesCatalogs === undefined &&
-    topCatalogs !== undefined
-      ? `catalogs.${catalogName}`
-      : `workspaces.catalogs.${catalogName}`;
+  const location = preferFallbackWhenMissing
+    ? fallbackLocation
+    : primaryLocation;
   return { status: "missing", source: { kind: "catalog", location } };
 }
 
@@ -97,16 +60,39 @@ export function resolveKernelPin(
   if (value === undefined) {
     return { status: "missing", source: { kind: "dependency" } };
   }
-  if (typeof value === "string" && value.startsWith(CATALOG_PREFIX)) {
-    const workspaces = asRecordMap(packageFields.get("workspaces"));
-    const catalogName = value.slice(CATALOG_PREFIX.length);
-    return catalogName === ""
-      ? resolveDefaultCatalogEntry(packageFields, workspaces)
-      : resolveNamedCatalogEntry(packageFields, workspaces, catalogName);
+  if (typeof value !== "string" || !value.startsWith(CATALOG_PREFIX)) {
+    return {
+      status: "resolved",
+      value,
+      source: { kind: "dependency" },
+    };
   }
-  return {
-    status: "resolved",
-    value,
-    source: { kind: "dependency" },
-  };
+  const workspaces = asRecordMap(packageFields.get("workspaces"));
+  const catalogName = value.slice(CATALOG_PREFIX.length);
+  if (catalogName === "") {
+    const workspacesCatalog = asRecordMap(workspaces?.get("catalog"));
+    const topCatalog = asRecordMap(packageFields.get("catalog"));
+    return resolveCatalogPair(
+      workspacesCatalog,
+      "workspaces.catalog",
+      topCatalog,
+      "catalog",
+      workspacesCatalog === undefined && topCatalog !== undefined,
+    );
+  }
+  const workspacesCatalogs = asRecordMap(workspaces?.get("catalogs"));
+  const workspacesNamed = asRecordMap(workspacesCatalogs?.get(catalogName));
+  const topCatalogs = asRecordMap(packageFields.get("catalogs"));
+  const topNamed = asRecordMap(topCatalogs?.get(catalogName));
+  const preferFallback =
+    workspacesNamed === undefined &&
+    (topNamed !== undefined ||
+      (workspacesCatalogs === undefined && topCatalogs !== undefined));
+  return resolveCatalogPair(
+    workspacesNamed,
+    `workspaces.catalogs.${catalogName}`,
+    topNamed,
+    `catalogs.${catalogName}`,
+    preferFallback,
+  );
 }

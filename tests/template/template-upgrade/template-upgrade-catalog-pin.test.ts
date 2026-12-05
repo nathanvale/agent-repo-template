@@ -365,29 +365,24 @@ test("property-style: classifies missing entries and non-commit catalog specifie
       value: bad,
       source: { kind: "catalog", location: "catalog" },
     });
+    const badRepo = makeWorkspaceRepository(baseCommit, {
+      name: "bad-catalog-class",
+      workspaces: ["packages/*"],
+      catalogs: { kernel: { "agent-cli-kernel": bad } },
+      dependencies: { "agent-cli-kernel": "catalog:kernel" },
+    });
+    const refusal = captureCliError(() =>
+      resolveTemplateUpgradeInputs({
+        templateRoot,
+        repository: badRepo,
+        targetRef: targetCommit,
+        env: gitEnv,
+      }),
+    );
+    expect(refusal.code).toBe("repository_pin_invalid");
+    expect(refusal.message).toContain('catalogs.kernel["agent-cli-kernel"]');
+    expect(refusal.repair).toContain("catalogs.kernel");
   }
-
-  const invalidNamedRepo = makeWorkspaceRepository(baseCommit, {
-    name: "bad-top-named",
-    workspaces: ["packages/*"],
-    catalogs: {
-      kernel: {
-        "agent-cli-kernel": "github:nathanvale/agent-cli-kernel#v1.0.0",
-      },
-    },
-    dependencies: { "agent-cli-kernel": "catalog:kernel" },
-  });
-  const refusal = captureCliError(() =>
-    resolveTemplateUpgradeInputs({
-      templateRoot,
-      repository: invalidNamedRepo,
-      targetRef: targetCommit,
-      env: gitEnv,
-    }),
-  );
-  expect(refusal.code).toBe("repository_pin_invalid");
-  expect(refusal.message).toContain('catalogs.kernel["agent-cli-kernel"]');
-  expect(refusal.repair).toContain("catalogs.kernel");
 
   const missingCases: {
     manifest: Record<string, unknown>;

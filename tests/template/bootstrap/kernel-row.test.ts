@@ -70,11 +70,13 @@ const ownFiles = [
   "package.json",
   "repository-settings.json",
   "scripts/build-bundles.ts",
+  "scripts/check-commit-labels.ts",
   "scripts/check-fallow-gate.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
+  "scripts/commit-labels/labels.ts",
   ...REPOSITORY_SETTINGS_FILES.map(
     (file) => `scripts/repository-settings/${file}`,
   ),

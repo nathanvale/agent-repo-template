@@ -1,0 +1,198 @@
+import { describe, expect, test } from "bun:test";
+import { cpSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { labelBreaches } from "../../../src/commits/labels.ts";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import {
+  commitIn,
+  gitEnv,
+  inherited,
+  initRepository,
+} from "../../support/git-fixture.ts";
+import { testFolder } from "../../support/test-folder.ts";
+
+const cli = join(ROOT, "src", "cli.ts");
+
+function repositoryWith(subject: string, changes: Record<string, string>) {
+  const repo = testFolder("commit-labels-");
+  initRepository(repo);
+  const base = commitIn(repo, "chore: base", {
+    "src/a.ts": "export const a = 1;\n",
+    "tests/a.test.ts": "test-a\n",
+  });
+  const planted = commitIn(repo, subject, changes);
+  return { repo, base, planted };
+}
+
+function runLabels(repo: string, base: string) {
+  const ran = Bun.spawnSync(
+    [
+      process.execPath,
+      cli,
+      "commits",
+      "labels",
+      "--root",
+      repo,
+      "--base",
+      base,
+      "--json",
+    ],
+    {
+      cwd: ROOT,
+      env: { ...inherited(), ...gitEnv },
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 30_000,
+    },
+  );
+  const parsed: unknown = JSON.parse(ran.stdout.toString());
+  const result: unknown = Reflect.get(Object(parsed), "result");
+  return {
+    exitCode: ran.exitCode,
+    message: String(Reflect.get(Object(parsed), "message")),
+    causeCode: String(Reflect.get(Object(result), "causeCode")),
+  };
+}
+
+function recorded(short: string, subject: string, paths: readonly string[]) {
+  return { sha: short, short, subject, paths };
+}
+
+describe("the Commit label gate", () => {
+  test.each([
+    ["tests/a.test.ts", true],
+    ["tests/support/git-fixture.ts", true],
+    ["tests/planted-faults/patches/x.patch", true],
+    ["packages/x/tests/y.ts", true],
+    ["src/a.test.ts", true],
+    ["src/a.spec.ts", true],
+    ["tests/fixtures/bundle/a.json", true],
+    ["packages/test-support/src/run.ts", true],
+    ["src/a.ts", false],
+    ["package.json", false],
+    ["src/testing.ts", false],
+    ["recorded-hits/fallow-health.json", false],
+  ])(
+    "a test commit changing only %p counts it as a test path: %p",
+    (path, expected) => {
+      const breaches = labelBreaches([
+        recorded("abc1234", "test: change", [path]),
+      ]);
+      expect(breaches.length === 0).toBe(expected);
+    },
+  );
+
+  test("refuses a planted test commit that touches src and names the commit and only the offending path", () => {
+    const { repo, base, planted } = repositoryWith(
+      "test(gate): plant a guard removal",
+      {
+        "src/a.ts": "export const a = 2;\n",
+        "tests/a.test.ts": "test-a changed\n",
+      },
+    );
+    const ran = runLabels(repo, base.sha);
+    expect(ran.exitCode).toBe(3);
+    expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_BROKEN");
+    expect(ran.message).toContain(planted.short);
+    expect(ran.message).toContain("test(gate): plant a guard removal");
+    expect(ran.message).toContain("non-test paths: src/a.ts.");
+    expect(ran.message).not.toContain("tests/a.test.ts");
+    expect(ran.message).toContain("Repair: ");
+  });
+
+  test("passes a test commit that changes test paths only", () => {
+    const { repo, base } = repositoryWith("test: cover the guard", {
+      "tests/a.test.ts": "test-a changed\n",
+      "tests/support/helper.ts": "export {};\n",
+    });
+    const ran = runLabels(repo, base.sha);
+    expect(ran.exitCode).toBe(0);
+    expect(ran.causeCode).toBe("SUCCESS_UNCHANGED");
+  });
+
+  test("passes a non-test label that changes src", () => {
+    const { repo, base } = repositoryWith("fix: change a", {
+      "src/a.ts": "export const a = 3;\n",
+    });
+    expect(runLabels(repo, base.sha).exitCode).toBe(0);
+  });
+
+  test("refuses an unresolvable base with a git Repair", () => {
+    const { repo } = repositoryWith("test: cover", {
+      "tests/b.test.ts": "b\n",
+    });
+    const ran = runLabels(repo, "no-such-revision");
+    expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_GIT_FAILED");
+    expect(ran.message).toContain("Repair: ");
+  });
+
+  test("catches agent-cli-kernel 8181eded, a test commit that removed a guard in writeRootedFile", () => {
+    const breaches = labelBreaches([
+      recorded(
+        "8181eded",
+        "test(planted-faults): record rooted-write rechecks, temp cleanup, and shared refusals",
+        [
+          "kernel/src/shared/rooted-file.ts",
+          "tests/kernel/rooted-file.test.ts",
+          "tests/planted-faults/fault-records/1c6e1d63-rooted-write-linked-folder.json",
+          "tests/planted-faults/patches/1c6e1d63-rooted-write-linked-folder.patch",
+          "tests/planted-faults/patches/cf726be4-rooted-write-sync.patch",
+        ],
+      ),
+    ]);
+    expect(breaches.map((each) => each.nonTestPaths)).toEqual([
+      ["kernel/src/shared/rooted-file.ts"],
+    ]);
+  });
+
+  test("catches agent-repo-template 6468ef6b, a test commit that changed production rules", () => {
+    const breaches = labelBreaches([
+      recorded(
+        "6468ef6b",
+        "test(planted-faults): plant the ignored-name and unreadable changeset faults, drop the redundant README fault",
+        [
+          "src/changesets/rules.ts",
+          "tests/planted-faults/fault-records.json",
+          "tests/planted-faults/patches/front-door-gate-ignored-names.patch",
+          "tests/planted-faults/patches/front-door-gate-readme.patch",
+          "tests/planted-faults/patches/front-door-gate-unreadable-counted.patch",
+          "tests/planted-faults/patches/front-door-gate-unreadable-repair.patch",
+        ],
+      ),
+    ]);
+    expect(breaches.map((each) => each.nonTestPaths)).toEqual([
+      ["src/changesets/rules.ts"],
+    ]);
+  });
+
+  test("the generated repository's check:commit-labels script refuses the same planted commit", () => {
+    const { repo, base, planted } = repositoryWith(
+      "test: plant a guard removal",
+      { "src/a.ts": "export const a = 4;\n" },
+    );
+    mkdirSync(join(repo, "scripts", "commit-labels"), { recursive: true });
+    cpSync(
+      join(ROOT, "generated-repository/scripts/check-commit-labels.ts"),
+      join(repo, "scripts/check-commit-labels.ts"),
+    );
+    cpSync(
+      join(ROOT, "src/commits/labels.ts"),
+      join(repo, "scripts/commit-labels/labels.ts"),
+    );
+    const ran = Bun.spawnSync(
+      [process.execPath, "scripts/check-commit-labels.ts"],
+      {
+        cwd: repo,
+        env: { ...inherited(), ...gitEnv, BASE: base.sha },
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 30_000,
+      },
+    );
+    const stderr = ran.stderr.toString();
+    expect(ran.exitCode).toBe(1);
+    expect(stderr).toContain(planted.short);
+    expect(stderr).toContain("non-test paths: src/a.ts.");
+    expect(stderr).toContain("Repair: ");
+  });
+});

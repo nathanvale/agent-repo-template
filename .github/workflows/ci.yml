@@ -46,6 +46,9 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: bun src/cli.ts commits message --from-env
+      - name: Commit labels
+        if: github.event_name == 'pull_request'
+        run: bun src/cli.ts commits labels --base "origin/${{ github.base_ref }}"
       - name: Lint
         run: bun run lint
       - name: Markdown lint

@@ -430,18 +430,189 @@ test("property-style: classifies missing entries and non-commit catalog specifie
       },
       expectedSource: { kind: "catalog", location: "catalogs.kernel" },
     },
-    {
-      manifest: {
-        workspaces: { packages: ["packages/*"], catalog: "not-an-object" },
-        dependencies: { "agent-cli-kernel": "catalog:" },
-      },
-      expectedSource: { kind: "catalog", location: "workspaces.catalog" },
-    },
   ];
   for (const missingCase of missingCases) {
     expect(resolveManifest(missingCase.manifest)).toEqual({
       status: "missing",
       source: missingCase.expectedSource,
     });
+  }
+});
+
+function expectRefusal(
+  manifest: Record<string, unknown>,
+  expected: {
+    readonly code: string;
+    readonly message: string;
+    readonly repair: string;
+  },
+): void {
+  const { templateRoot, baseCommit, targetCommit } = makeTemplateHistory();
+  const repository = makeWorkspaceRepository(baseCommit, manifest);
+  const refusal = captureCliError(() =>
+    resolveTemplateUpgradeInputs({
+      templateRoot,
+      repository,
+      targetRef: targetCommit,
+      env: gitEnv,
+    }),
+  );
+  expect(refusal.code).toBe(expected.code);
+  expect(refusal.message).toBe(expected.message);
+  expect(refusal.repair).toBe(expected.repair);
+}
+
+test("refuses malformed catalog containers instead of falling back to top-level catalogs", () => {
+  const topCatalog = { "agent-cli-kernel": DEFAULT_KERNEL_PIN };
+  const topCatalogs = { kernel: topCatalog };
+  const cases: readonly [Record<string, unknown>, string, string][] = [
+    [
+      {
+        name: "malformed-default",
+        workspaces: { packages: ["packages/*"], catalog: "not-an-object" },
+        catalog: topCatalog,
+        dependencies: { "agent-cli-kernel": "catalog:" },
+      },
+      'HEAD:package.json workspaces.catalog ("not-an-object") must be a JSON object',
+      'set workspaces.catalog in package.json to a JSON object so "agent-cli-kernel" resolves to a full 40-character commit (#<40-hex>) and commit it',
+    ],
+    [
+      {
+        name: "malformed-catalogs",
+        workspaces: { packages: ["packages/*"], catalogs: [] },
+        catalogs: topCatalogs,
+        dependencies: { "agent-cli-kernel": "catalog:kernel" },
+      },
+      "HEAD:package.json workspaces.catalogs ([]) must be a JSON object",
+      'set workspaces.catalogs in package.json to a JSON object so "agent-cli-kernel" resolves to a full 40-character commit (#<40-hex>) and commit it',
+    ],
+    [
+      {
+        name: "malformed-named-catalog",
+        workspaces: { packages: ["packages/*"], catalogs: { kernel: 5 } },
+        catalogs: topCatalogs,
+        dependencies: { "agent-cli-kernel": "catalog:kernel" },
+      },
+      "HEAD:package.json workspaces.catalogs.kernel (5) must be a JSON object",
+      'set workspaces.catalogs.kernel in package.json to a JSON object so "agent-cli-kernel" resolves to a full 40-character commit (#<40-hex>) and commit it',
+    ],
+  ];
+  for (const [manifest, message, repair] of cases) {
+    expectRefusal(manifest, {
+      code: "repository_pin_invalid",
+      message,
+      repair,
+    });
+  }
+});
+
+test("refuses missing entries in a declared workspaces catalog instead of falling back to top-level catalogs", () => {
+  const topCatalog = { "agent-cli-kernel": DEFAULT_KERNEL_PIN };
+  const topCatalogs = { kernel: topCatalog };
+  const cases: readonly [Record<string, unknown>, string, string][] = [
+    [
+      {
+        name: "empty-workspaces-catalog",
+        workspaces: { packages: ["packages/*"], catalog: {} },
+        catalog: topCatalog,
+        dependencies: { "agent-cli-kernel": "catalog:" },
+      },
+      'HEAD:package.json workspaces.catalog["agent-cli-kernel"] is missing',
+      'add "agent-cli-kernel" pinned to a full 40-character commit (#<40-hex>) in workspaces.catalog of package.json and commit it',
+    ],
+    [
+      {
+        name: "empty-workspaces-named-catalog",
+        workspaces: { packages: ["packages/*"], catalogs: { kernel: {} } },
+        catalogs: topCatalogs,
+        dependencies: { "agent-cli-kernel": "catalog:kernel" },
+      },
+      'HEAD:package.json workspaces.catalogs.kernel["agent-cli-kernel"] is missing',
+      'add "agent-cli-kernel" pinned to a full 40-character commit (#<40-hex>) in workspaces.catalogs.kernel of package.json and commit it',
+    ],
+    [
+      {
+        name: "missing-key-workspaces-catalogs",
+        workspaces: { packages: ["packages/*"], catalogs: {} },
+        catalogs: topCatalogs,
+        dependencies: { "agent-cli-kernel": "catalog:kernel" },
+      },
+      'HEAD:package.json workspaces.catalogs.kernel["agent-cli-kernel"] is missing',
+      'add "agent-cli-kernel" pinned to a full 40-character commit (#<40-hex>) in workspaces.catalogs.kernel of package.json and commit it',
+    ],
+  ];
+  for (const [manifest, message, repair] of cases) {
+    expectRefusal(manifest, {
+      code: "repository_pin_missing",
+      message,
+      repair,
+    });
+  }
+});
+
+test("property-style: classifies malformed catalog containers across all non-object JSON values", () => {
+  const topCatalog = { "agent-cli-kernel": DEFAULT_KERNEL_PIN };
+  const topCatalogs = { kernel: topCatalog };
+  const defaultDep = { "agent-cli-kernel": "catalog:" };
+  const namedDep = { "agent-cli-kernel": "catalog:kernel" };
+  for (const bad of ["not-an-object", [], 5, null, true]) {
+    const cases: readonly [Record<string, unknown>, string][] = [
+      [
+        {
+          workspaces: { packages: ["packages/*"], catalog: bad },
+          catalog: topCatalog,
+          dependencies: defaultDep,
+        },
+        "workspaces.catalog",
+      ],
+      [
+        {
+          workspaces: { packages: ["packages/*"], catalogs: bad },
+          catalogs: topCatalogs,
+          dependencies: namedDep,
+        },
+        "workspaces.catalogs",
+      ],
+      [
+        {
+          workspaces: { packages: ["packages/*"], catalogs: { kernel: bad } },
+          catalogs: topCatalogs,
+          dependencies: namedDep,
+        },
+        "workspaces.catalogs.kernel",
+      ],
+      [
+        { workspaces: ["packages/*"], catalog: bad, dependencies: defaultDep },
+        "catalog",
+      ],
+      [
+        { workspaces: ["packages/*"], catalogs: bad, dependencies: namedDep },
+        "catalogs",
+      ],
+      [
+        {
+          workspaces: ["packages/*"],
+          catalogs: { kernel: bad },
+          dependencies: namedDep,
+        },
+        "catalogs.kernel",
+      ],
+    ];
+    for (const [manifest, location] of cases) {
+      expect(resolveManifest(manifest)).toEqual({
+        status: "malformed",
+        location,
+        value: bad,
+      });
+    }
+  }
+  for (const bad of ["not-an-object", 5, null, true]) {
+    expect(
+      resolveManifest({
+        workspaces: bad,
+        catalog: topCatalog,
+        dependencies: defaultDep,
+      }),
+    ).toEqual({ status: "malformed", location: "workspaces", value: bad });
   }
 });

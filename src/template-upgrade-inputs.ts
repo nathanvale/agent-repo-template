@@ -205,6 +205,16 @@ function invalidPinError(
   }
 }
 
+function malformedCatalogError(location: string, value: unknown): CliError {
+  return new CliError(
+    "repository_pin_invalid",
+    `HEAD:${PACKAGE_FILE} ${location} (${JSON.stringify(value)}) must be a JSON object`,
+    `set ${location} in ${PACKAGE_FILE} to a JSON object so "${KERNEL_PACKAGE_NAME}" resolves to a full 40-character commit (#<40-hex>) and commit it`,
+    2,
+    true,
+  );
+}
+
 function readRepositoryPinnedCommit(
   repository: string,
   packageFields: ReadonlyMap<string, unknown> | undefined,
@@ -219,8 +229,17 @@ function readRepositoryPinnedCommit(
     );
   }
   const resolved = resolveKernelPin(packageFields);
-  if (resolved.status === "missing") {
-    throw missingPinError(resolved.source);
+  switch (resolved.status) {
+    case "missing":
+      throw missingPinError(resolved.source);
+    case "malformed":
+      throw malformedCatalogError(resolved.location, resolved.value);
+    case "resolved":
+      break;
+    default: {
+      const unhandled: never = resolved;
+      return unhandled;
+    }
   }
   const match =
     typeof resolved.value === "string"

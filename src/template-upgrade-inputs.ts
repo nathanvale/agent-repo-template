@@ -10,6 +10,10 @@ import {
   verifyGitRepository,
   verifyTemplateAncestry,
 } from "./template-upgrade-git.ts";
+import {
+  type KernelPinSource,
+  resolveKernelPin,
+} from "./template-upgrade-kernel-pin.ts";
 
 export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
 const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;
@@ -148,6 +152,59 @@ function readCommittedRepositoryName(
   return readCommittedPackageName(packageFields);
 }
 
+function missingPinError(source: KernelPinSource): CliError {
+  switch (source.kind) {
+    case "dependency":
+      return new CliError(
+        "repository_pin_missing",
+        `HEAD:${PACKAGE_FILE} has no dependencies.${KERNEL_PACKAGE_NAME} Pin`,
+        `add "${KERNEL_PACKAGE_NAME}" pinned to a full 40-character commit (#<40-hex>) in ${PACKAGE_FILE} and commit it`,
+        2,
+        true,
+      );
+    case "catalog":
+      return new CliError(
+        "repository_pin_missing",
+        `HEAD:${PACKAGE_FILE} ${source.location}["${KERNEL_PACKAGE_NAME}"] is missing`,
+        `add "${KERNEL_PACKAGE_NAME}" pinned to a full 40-character commit (#<40-hex>) in ${source.location} of ${PACKAGE_FILE} and commit it`,
+        2,
+        true,
+      );
+    default: {
+      const unhandled: never = source;
+      return unhandled;
+    }
+  }
+}
+
+function invalidPinError(
+  source: KernelPinSource,
+  specifier: unknown,
+): CliError {
+  switch (source.kind) {
+    case "dependency":
+      return new CliError(
+        "repository_pin_invalid",
+        `HEAD:${PACKAGE_FILE} dependency "${KERNEL_PACKAGE_NAME}" (${JSON.stringify(specifier)}) is not pinned to a full 40-character commit`,
+        `pin "${KERNEL_PACKAGE_NAME}" to a full 40-character commit (#<40-hex>) in ${PACKAGE_FILE} and commit it`,
+        2,
+        true,
+      );
+    case "catalog":
+      return new CliError(
+        "repository_pin_invalid",
+        `HEAD:${PACKAGE_FILE} ${source.location}["${KERNEL_PACKAGE_NAME}"] (${JSON.stringify(specifier)}) is not pinned to a full 40-character commit`,
+        `pin "${KERNEL_PACKAGE_NAME}" to a full 40-character commit (#<40-hex>) in ${source.location} of ${PACKAGE_FILE} and commit it`,
+        2,
+        true,
+      );
+    default: {
+      const unhandled: never = source;
+      return unhandled;
+    }
+  }
+}
+
 function readRepositoryPinnedCommit(
   repository: string,
   packageFields: ReadonlyMap<string, unknown> | undefined,
@@ -161,35 +218,16 @@ function readRepositoryPinnedCommit(
       true,
     );
   }
-  const dependencies = packageFields.get("dependencies");
-  const dependencyMap =
-    typeof dependencies === "object" &&
-    dependencies !== null &&
-    !Array.isArray(dependencies)
-      ? new Map<string, unknown>(Object.entries(dependencies))
-      : undefined;
-  const specifier = dependencyMap?.get(KERNEL_PACKAGE_NAME);
-  if (specifier === undefined) {
-    throw new CliError(
-      "repository_pin_missing",
-      `HEAD:${PACKAGE_FILE} has no dependencies.${KERNEL_PACKAGE_NAME} Pin`,
-      `add "${KERNEL_PACKAGE_NAME}" pinned to a full 40-character commit (#<40-hex>) in ${PACKAGE_FILE} and commit it`,
-      2,
-      true,
-    );
+  const resolved = resolveKernelPin(packageFields);
+  if (resolved.status === "missing") {
+    throw missingPinError(resolved.source);
   }
   const match =
-    typeof specifier === "string"
-      ? KERNEL_PIN_SPECIFIER_PATTERN.exec(specifier)
+    typeof resolved.value === "string"
+      ? KERNEL_PIN_SPECIFIER_PATTERN.exec(resolved.value)
       : null;
   if (match?.[1] === undefined) {
-    throw new CliError(
-      "repository_pin_invalid",
-      `HEAD:${PACKAGE_FILE} dependency "${KERNEL_PACKAGE_NAME}" (${JSON.stringify(specifier)}) is not pinned to a full 40-character commit`,
-      `pin "${KERNEL_PACKAGE_NAME}" to a full 40-character commit (#<40-hex>) in ${PACKAGE_FILE} and commit it`,
-      2,
-      true,
-    );
+    throw invalidPinError(resolved.source, resolved.value);
   }
   return match[1];
 }

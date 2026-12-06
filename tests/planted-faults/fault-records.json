@@ -6247,14 +6247,14 @@
     "id": "misepin-check-lock-exit",
     "patch": "tests/planted-faults/patches/misepin-check-lock-exit.patch",
     "testFile": "tests/template/toolchain/check-toolchain-order.test.ts",
-    "title": "^checkLock refuses a fake probe exiting 1 with stdout \\[\\] and reports D9 with Repair$",
+    "title": "checkLock refuses a fake probe exiting 1 with stdout \\[\\] and reports D9 with Repair$",
     "source": "issue #333 fix(toolchain): reject failing checkLock probes before accepting JSON"
   },
   {
     "id": "misepin-setup-timeout-pending",
     "patch": "tests/planted-faults/patches/misepin-setup-timeout-pending.patch",
     "testFile": "tests/template/setup/setup-mise.test.ts",
-    "title": "^a timed-out install leaves the effect pending and names the unknown transaction state$",
+    "title": "a timed-out install leaves the effect pending and names the unknown transaction state$",
     "source": "issue #333 fix(setup): leave timed-out and failed mise installs unconfirmed"
   }
 ]

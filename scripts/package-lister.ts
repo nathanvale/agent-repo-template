@@ -1,10 +1,104 @@
 const globMeta = /[*?[\]{}]/;
 
+type CompiledGlob = {
+  readonly glob: Bun.Glob;
+  readonly segments: readonly string[];
+  readonly segmentGlobs: readonly (Bun.Glob | undefined)[];
+};
+
 type WorkspaceRules = {
   readonly literalIncludes: ReadonlySet<string>;
-  readonly globIncludes: readonly Bun.Glob[];
+  readonly globIncludes: readonly CompiledGlob[];
   readonly exclusions: readonly Bun.Glob[];
 };
+
+function compileGlob(pattern: string): CompiledGlob {
+  const segments = pattern.split("/");
+  return {
+    glob: new Bun.Glob(pattern),
+    segments,
+    segmentGlobs: segments.map((segment) =>
+      segment !== "**" && globMeta.test(segment)
+        ? new Bun.Glob(segment)
+        : undefined,
+    ),
+  };
+}
+
+function matchesSegment(
+  patternSegment: string,
+  segmentGlob: Bun.Glob | undefined,
+  folderSegment: string,
+): boolean {
+  if (folderSegment.startsWith(".") && !patternSegment.startsWith("."))
+    return false;
+  return segmentGlob === undefined
+    ? patternSegment === folderSegment
+    : segmentGlob.match(folderSegment);
+}
+
+function expandGlobstar(
+  positions: ReadonlySet<number>,
+  folderParts: readonly string[],
+): Set<number> {
+  const next = new Set<number>();
+  for (const start of positions) {
+    next.add(start);
+    for (let index = start; index < folderParts.length; index += 1) {
+      const part = folderParts[index];
+      if (part === undefined || part.startsWith(".")) break;
+      next.add(index + 1);
+    }
+  }
+  return next;
+}
+
+function advanceSegment(
+  positions: ReadonlySet<number>,
+  patternSegment: string,
+  segmentGlob: Bun.Glob | undefined,
+  folderParts: readonly string[],
+): Set<number> {
+  const next = new Set<number>();
+  for (const index of positions) {
+    const folderSegment = folderParts[index];
+    if (
+      folderSegment !== undefined &&
+      matchesSegment(patternSegment, segmentGlob, folderSegment)
+    )
+      next.add(index + 1);
+  }
+  return next;
+}
+
+function alignsWithDotRule(
+  compiled: CompiledGlob,
+  folderParts: readonly string[],
+): boolean {
+  let reachable = new Set<number>([0]);
+  for (let index = 0; index < compiled.segments.length; index += 1) {
+    const patternSegment = compiled.segments[index];
+    if (patternSegment === undefined) return false;
+    reachable =
+      patternSegment === "**"
+        ? expandGlobstar(reachable, folderParts)
+        : advanceSegment(
+            reachable,
+            patternSegment,
+            compiled.segmentGlobs[index],
+            folderParts,
+          );
+    if (reachable.size === 0) return false;
+  }
+  return reachable.has(folderParts.length);
+}
+
+function matchesGlobInclude(compiled: CompiledGlob, folder: string): boolean {
+  if (!compiled.glob.match(folder)) return false;
+  const folderParts = folder.split("/");
+  if (!folderParts.some((part) => part.startsWith("."))) return true;
+  return alignsWithDotRule(compiled, folderParts);
+}
 
 function normalizePattern(raw: string): string {
   let result = raw;
@@ -78,7 +172,7 @@ function trackedPackageFolders(trackedPaths: readonly string[]): Set<string> {
 
 function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
   const literalIncludes = new Set<string>();
-  const globIncludes: Bun.Glob[] = [];
+  const globIncludes: CompiledGlob[] = [];
   const exclusions: Bun.Glob[] = [];
 
   for (const raw of patterns) {
@@ -89,7 +183,7 @@ function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
     }
     const included = normalizePattern(raw);
     if (included === "" || included === ".") continue;
-    if (globMeta.test(included)) globIncludes.push(new Bun.Glob(included));
+    if (globMeta.test(included)) globIncludes.push(compileGlob(included));
     else literalIncludes.add(included);
   }
   return { literalIncludes, globIncludes, exclusions };
@@ -97,7 +191,9 @@ function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
 
 function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
   if (rules.literalIncludes.has(folder)) return true;
-  const included = rules.globIncludes.some((glob) => glob.match(folder));
+  const included = rules.globIncludes.some((compiled) =>
+    matchesGlobInclude(compiled, folder),
+  );
   const excluded = rules.exclusions.some(
     (glob) => glob.match(folder) || glob.match(`${folder}/`),
   );

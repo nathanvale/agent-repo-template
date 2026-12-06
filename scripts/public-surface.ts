@@ -176,12 +176,13 @@ function packageSurfaceProblems(
   ) {
     problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
   }
-  const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
-  if (
-    rootPaths.length > 0 &&
-    !rootPaths.some((path) => matchesSurface(path, covered))
-  ) {
-    problems.push(uncoveredSourceProblem(pkg, `${pkg}/*.ts`, rootPaths));
+  const uncoveredRootPaths = tracked.filter(
+    (path) => isPackageRootSource(pkg, path) && !matchesSurface(path, covered),
+  );
+  if (uncoveredRootPaths.length > 0) {
+    problems.push(
+      uncoveredSourceProblem(pkg, `${pkg}/*.ts`, uncoveredRootPaths),
+    );
   }
   return problems;
 }

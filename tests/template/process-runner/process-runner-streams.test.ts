@@ -369,19 +369,52 @@ test("property: generated chunk sequences preserve exact partial text on stream 
   }
 });
 
-test("a real child stopped by timeout keeps every line it writes before exiting on SIGTERM", async () => {
+test("a real child stopped after its ready line keeps every line it writes before exiting on SIGTERM", async () => {
+  let markReady = () => {};
+  const ready = new Promise<void>((resolve) => {
+    markReady = resolve;
+  });
+  let seen = "";
+  const decoder = new TextDecoder();
   const child = startChild(
     [
       "sh",
       "-c",
-      "trap 'printf \"after term\\n\"; printf \"err after term\\n\" >&2; exit 0' TERM; printf 'before term\\n'; printf 'err before term\\n' >&2; sleep 30 & wait",
+      "trap 'printf \"after term\\n\"; printf \"err after term\\n\" >&2; exit 0' TERM; printf 'err before term\\n' >&2; printf 'before term\\n'; sleep 30 & wait",
     ],
     {
-      limitMilliseconds: 150,
       graceMilliseconds: 2_000,
       streamCloseMilliseconds: 1_000,
+      spawn: (argv, options) => {
+        const real = Bun.spawn([...argv], {
+          env: { ...options.env },
+          stdout: options.stdout,
+          stderr: options.stderr,
+          detached: options.detached,
+          ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+        });
+        const observe = new TransformStream<Uint8Array, Uint8Array>({
+          transform(chunk, controller) {
+            seen += decoder.decode(chunk, { stream: true });
+            if (seen.includes("before term\n")) markReady();
+            controller.enqueue(chunk);
+          },
+        });
+        return {
+          pid: real.pid,
+          stdout: real.stdout.pipeThrough(observe),
+          stderr: real.stderr,
+          exited: real.exited,
+          get signalCode() {
+            return real.signalCode;
+          },
+          kill: (signal) => real.kill(signal),
+        };
+      },
     },
   );
+  await Promise.race([ready, child.finished]);
+  child.stop();
   const result = await child.finished;
   expect(result).toEqual({
     kind: "exited",
@@ -389,6 +422,6 @@ test("a real child stopped by timeout keeps every line it writes before exiting 
     stderr: "err before term\nerr after term\n",
     exitCode: 0,
     signalCode: null,
-    timedOut: true,
+    timedOut: false,
   });
 }, 10_000);

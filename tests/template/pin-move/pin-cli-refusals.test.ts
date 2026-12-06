@@ -181,7 +181,8 @@ await new Promise<void>((resolve) => {
       expect(reached).toBe("started");
       process.kill(child.pid, "SIGKILL");
       const killed = await child.finished;
-      expect(killed.kind === "exited" ? killed.exitCode : -1).not.toBe(0);
+      expect(killed.kind).toBe("exited");
+      expect(killed.kind === "exited" ? killed.exitCode : 0).not.toBe(0);
     } finally {
       started.stop();
       appendFileSync(release, "go\n");
@@ -281,7 +282,8 @@ await new Promise<void>((resolve) => {
         expect(reached).toBe("started");
         process.kill(first.pid, "SIGKILL");
         const killed = await first.finished;
-        expect(killed.kind === "exited" ? killed.exitCode : -1).not.toBe(0);
+        expect(killed.kind).toBe("exited");
+        expect(killed.kind === "exited" ? killed.exitCode : 0).not.toBe(0);
       } finally {
         started.stop();
         appendFileSync(release, "go\n");

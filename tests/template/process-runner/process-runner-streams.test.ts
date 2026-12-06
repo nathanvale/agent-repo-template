@@ -353,3 +353,27 @@ test("property: generated chunk sequences preserve exact partial text on stream 
     }
   }
 });
+
+test("a real child stopped by timeout keeps every line it writes before exiting on SIGTERM", async () => {
+  const child = startChild(
+    [
+      "sh",
+      "-c",
+      "trap 'printf \"after term\\n\"; printf \"err after term\\n\" >&2; exit 0' TERM; printf 'before term\\n'; printf 'err before term\\n' >&2; sleep 30 & wait",
+    ],
+    {
+      limitMilliseconds: 150,
+      graceMilliseconds: 2_000,
+      streamCloseMilliseconds: 1_000,
+    },
+  );
+  const result = await child.finished;
+  expect(result).toEqual({
+    kind: "exited",
+    stdout: "before term\nafter term\n",
+    stderr: "err before term\nerr after term\n",
+    exitCode: 0,
+    signalCode: null,
+    timedOut: true,
+  });
+}, 10_000);

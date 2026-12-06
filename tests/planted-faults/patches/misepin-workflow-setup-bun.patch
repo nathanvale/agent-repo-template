@@ -1,11 +1,12 @@
 diff --git a/scripts/toolchain-workflows.ts b/scripts/toolchain-workflows.ts
 --- a/scripts/toolchain-workflows.ts
 +++ b/scripts/toolchain-workflows.ts
-@@ -122,8 +122,6 @@ export function judgeWorkflowFiles(
-         const uses = scalarText(step.uses);
-         const inputs = isRecord(step.with) ? step.with : {};
--        if (uses?.startsWith("oven-sh/setup-bun") === true)
--          findings.push(toolchainFinding("D12", `${where} uses ${uses}.`));
-         if (
-           Object.hasOwn(inputs, "bun-version") ||
-           Object.hasOwn(inputs, "bun-version-file")
+@@ -133,8 +133,6 @@ function judgeStep(
+   const findings: ToolchainFinding[] = [];
+   const uses = scalarText(step.uses);
+   const inputs = isRecord(step.with) ? step.with : {};
+-  if (uses?.startsWith("oven-sh/setup-bun") === true)
+-    findings.push(toolchainFinding("D12", `${where} uses ${uses}.`));
+   if (
+     Object.hasOwn(inputs, "bun-version") ||
+     Object.hasOwn(inputs, "bun-version-file")

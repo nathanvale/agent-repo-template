@@ -317,7 +317,7 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
   test.each([
     [
       "setup-bun step",
-      "jobs:\n  check:\n    steps:\n      - uses: oven-sh/setup-bun@v2\n",
+      "jobs:\n  check:\n    steps:\n      - uses: oven-sh/setup-bun@v2\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.10\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
     ],
     [
       "bun-version input",

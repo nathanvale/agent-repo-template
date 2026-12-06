@@ -5,6 +5,7 @@ import {
   gitEnvironment,
   runWithOwnTools,
   startChild,
+  streamErrorMessage,
 } from "../../scripts/process-runner.ts";
 import { commitWorkingTreeInScratchIndex } from "./git.ts";
 import { patchText, place, quoted, replantRepair, sourceIn } from "./patch.ts";
@@ -63,7 +64,7 @@ async function step(
   limitMilliseconds: number,
   without?: readonly string[],
 ) {
-  const { exitCode, signalCode, timedOut, output } =
+  const outcome =
     argv[0] === "git"
       ? await (async () => {
           const child = startChild(argv, {
@@ -88,12 +89,24 @@ async function step(
         });
   haltIfStopped(id);
   const shown = argv.filter((arg) => !arg.startsWith("--reporter")).join(" ");
-  if (timedOut) throw new StepTimedOut(shown);
-  if (signalCode !== null)
-    throw new Error(
-      `${shown} was killed by ${signalCode} while replaying ${id}, so it has no verdict.`,
-    );
-  return { passed: exitCode === 0, output };
+  switch (outcome.kind) {
+    case "exited":
+      if (outcome.timedOut) throw new StepTimedOut(shown);
+      if (outcome.signalCode !== null)
+        throw new Error(
+          `${shown} was killed by ${outcome.signalCode} while replaying ${id}, so it has no verdict.`,
+        );
+      return { passed: outcome.exitCode === 0, output: outcome.output };
+    case "stream-error":
+      throw new Error(
+        `${shown} ${streamErrorMessage({ ...outcome, stdout: outcome.output, stderr: "" })} while replaying ${id}`,
+        { cause: outcome.error },
+      );
+    default: {
+      const unhandled: never = outcome;
+      throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+    }
+  }
 }
 
 function testArgs(fault: Fault): string[] {
@@ -114,7 +127,18 @@ async function removeWorktree(
     }).finished;
   const removed = await worktree(["remove", "--force", dir]);
   rmSync(folder, { recursive: true, force: true });
-  if (removed.timedOut || removed.exitCode !== 0) await worktree(["prune"]);
+  switch (removed.kind) {
+    case "exited":
+      if (removed.timedOut || removed.exitCode !== 0) await worktree(["prune"]);
+      break;
+    case "stream-error":
+      await worktree(["prune"]);
+      break;
+    default: {
+      const unhandled: never = removed;
+      throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+    }
+  }
 }
 
 export async function replay(

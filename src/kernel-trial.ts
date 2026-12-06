@@ -1,7 +1,12 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
-import { gitEnvironment, startChild } from "../scripts/process-runner.ts";
+import {
+  type Finished,
+  gitEnvironment,
+  startChild,
+  streamErrorMessage,
+} from "../scripts/process-runner.ts";
 import {
   publicSurfaceFile,
   readPublicSurface,
@@ -173,6 +178,30 @@ function stepEnv(
   };
 }
 
+function assertTrialStepOutcome(
+  run: Finished,
+  name: string,
+  folder: string,
+  limitMilliseconds: number,
+): void {
+  switch (run.kind) {
+    case "exited":
+      if (run.timedOut || run.exitCode !== 0)
+        throw new TrialRefusal(
+          `The kernel trial's ${name} in ${folder} ${run.timedOut ? `did not finish within ${limitMilliseconds} ms` : `exited ${run.exitCode}`}. ${shownOutput(run.stdout + run.stderr)}\n`,
+        );
+      return;
+    case "stream-error":
+      throw new TrialRefusal(
+        `The kernel trial's ${name} in ${folder} ${streamErrorMessage(run)}. ${shownOutput(run.stdout + run.stderr)}\n`,
+      );
+    default: {
+      const unhandled: never = run;
+      throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+    }
+  }
+}
+
 export async function trialStep(
   folder: string,
   name: string,
@@ -214,10 +243,7 @@ export async function trialStep(
         `The kernel trial's ${name} in ${folder} was stopped by ${stoppedBy}.`,
         "trial_stopped",
       );
-    if (run.timedOut || run.exitCode !== 0)
-      throw new TrialRefusal(
-        `The kernel trial's ${name} in ${folder} ${run.timedOut ? `did not finish within ${limitMilliseconds} ms` : `exited ${run.exitCode}`}. ${shownOutput(run.stdout + run.stderr)}\n`,
-      );
+    assertTrialStepOutcome(run, name, folder, limitMilliseconds);
   } finally {
     if (ownedTemp !== undefined)
       rmSync(ownedTemp, { recursive: true, force: true });

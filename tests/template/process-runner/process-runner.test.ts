@@ -104,6 +104,8 @@ test(
         const took = Date.now() - started;
         expect(took).toBeGreaterThanOrEqual(limitMilliseconds);
         expect(took).toBeLessThan(limitMilliseconds + lateness);
+        expect(run.kind).toBe("exited");
+        if (run.kind !== "exited") throw new Error("expected exited");
         expect(run.timedOut).toBe(true);
         expect(run.signalCode).toBe("SIGTERM");
         const grandchild = Number(readFileSync(join(root, "pids"), "utf8"));
@@ -140,6 +142,8 @@ test(
         expect(Date.now() - stopped).toBeGreaterThanOrEqual(
           graceMilliseconds - clockSlack,
         );
+        expect(run.kind).toBe("exited");
+        if (run.kind !== "exited") throw new Error("expected exited");
         expect(run.timedOut).toBe(false);
         expect(run.signalCode).toBe("SIGKILL");
         const grandchild = Number(readFileSync(join(root, "pids"), "utf8"));
@@ -160,6 +164,7 @@ test(
         }),
       async (child) => {
         expect(await child.finished).toEqual({
+          kind: "exited",
           stdout: "out\n",
           stderr: "err\n",
           exitCode: 3,
@@ -222,6 +227,8 @@ test(
         const grandchild = Number(readFileSync(join(root, "pids"), "utf8"));
         expect(await exited(grandchild)).toBe(true);
         const run = await finishedWithin(child);
+        expect(run.kind).toBe("exited");
+        if (run.kind !== "exited") throw new Error("expected exited");
         expect(run.timedOut).toBe(false);
         expect(run.signalCode).toBe("SIGKILL");
       },
@@ -301,6 +308,8 @@ test(
           stop: session.stop,
           finished: session.finished,
         });
+        expect(run.kind).toBe("exited");
+        if (run.kind !== "exited") throw new Error("expected exited");
         expect(run.timedOut).toBe(false);
       } finally {
         session.stop();

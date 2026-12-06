@@ -55,19 +55,72 @@ const defaultGraceMilliseconds = 2_000;
 // reaped. EPERM: macOS answers it when every member left is a zombie.
 const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
 
-export type Finished = {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly exitCode: number;
-  readonly signalCode: NodeJS.Signals | number | null;
-  readonly timedOut: boolean;
-};
+export type StreamName = "stdout" | "stderr";
+
+export type Finished =
+  | {
+      readonly kind: "exited";
+      readonly stdout: string;
+      readonly stderr: string;
+      readonly exitCode: number;
+      readonly signalCode: NodeJS.Signals | number | null;
+      readonly timedOut: boolean;
+    }
+  | {
+      readonly kind: "stream-error";
+      readonly stream: StreamName;
+      readonly error: unknown;
+      readonly stdout: string;
+      readonly stderr: string;
+    };
 
 export type Child = {
   readonly pid: number;
   readonly signal: (signal: "SIGTERM" | "SIGINT" | "SIGHUP") => void;
   readonly stop: () => void;
   readonly finished: Promise<Finished>;
+};
+
+export function streamErrorMessage(
+  finished: Extract<Finished, { readonly kind: "stream-error" }>,
+): string {
+  const detail =
+    finished.error instanceof Error
+      ? finished.error.message
+      : String(finished.error);
+  return `failed while reading ${finished.stream}: ${detail}`;
+}
+
+export type ChildProcess = {
+  readonly pid: number;
+  readonly stdout: ReadableStream<Uint8Array>;
+  readonly stderr: ReadableStream<Uint8Array>;
+  readonly exited: Promise<number>;
+  readonly signalCode: NodeJS.Signals | number | null;
+  readonly kill: (signal?: NodeJS.Signals | number) => void;
+};
+
+export type SpawnChild = (
+  argv: readonly string[],
+  options: {
+    readonly cwd?: string | undefined;
+    readonly env: Readonly<Record<string, string | undefined>>;
+    readonly stdout: "pipe";
+    readonly stderr: "pipe";
+    readonly detached: boolean;
+  },
+) => ChildProcess;
+
+export type ChildOptions = {
+  readonly cwd?: string | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly ownGroup?: boolean;
+  readonly limitMilliseconds?: number | undefined;
+  readonly graceMilliseconds?: number;
+};
+
+export type StartChildOptions = ChildOptions & {
+  readonly spawn?: SpawnChild | undefined;
 };
 
 export function startChild(
@@ -78,13 +131,8 @@ export function startChild(
     ownGroup = true,
     limitMilliseconds,
     graceMilliseconds = defaultGraceMilliseconds,
-  }: {
-    readonly cwd?: string | undefined;
-    readonly env?: Readonly<Record<string, string | undefined>>;
-    readonly ownGroup?: boolean;
-    readonly limitMilliseconds?: number | undefined;
-    readonly graceMilliseconds?: number;
-  } = {},
+    spawn,
+  }: StartChildOptions = {},
 ): Child {
   const streams = {
     env: { ...env },
@@ -92,21 +140,13 @@ export function startChild(
     stderr: "pipe",
     detached: ownGroup,
   } as const;
-  const child = Bun.spawn(
-    [...argv],
-    cwd === undefined ? streams : { ...streams, cwd },
-  );
-  const send = (signal: "SIGTERM" | "SIGKILL") => {
-    if (!ownGroup) {
-      child.kill(signal);
-      return;
-    }
-    try {
-      process.kill(-child.pid, signal);
-    } catch (error) {
-      if (!groupGone.has(Reflect.get(Object(error), "code"))) throw error;
-    }
-  };
+  const spawnOptions = cwd === undefined ? streams : { ...streams, cwd };
+  const child: ChildProcess =
+    spawn === undefined
+      ? Bun.spawn([...argv], spawnOptions)
+      : spawn([...argv], spawnOptions);
+  const send = (signal: "SIGTERM" | "SIGKILL") =>
+    signalTarget(child.pid, ownGroup, signal, (sig) => child.kill(sig));
   let stopped = false;
   let markStopped = () => {};
   const stopRequested = new Promise<void>((resolve) => {
@@ -140,14 +180,16 @@ export function startChild(
         stopRequested.then(() => child.exited),
       ]);
       if (stopped && ownGroup) send("SIGKILL");
-      return {
-        stdout: out.text(),
-        stderr: err.text(),
-        exitCode: await child.exited,
-        signalCode: child.signalCode,
+      return finishFromStreams(
+        out,
+        err,
+        await child.exited,
+        child.signalCode,
         timedOut,
-      };
+      );
     } finally {
+      out.cancel();
+      err.cancel();
       clearTimeout(limit);
       clearTimeout(escalation);
     }
@@ -187,22 +229,108 @@ export async function runWithOwnTools(
   });
   tracker.stop = child.stop;
   try {
-    const { stdout, stderr, exitCode, signalCode, timedOut } =
-      await child.finished;
-    return { exitCode, signalCode, timedOut, output: stdout + stderr };
+    const finished = await child.finished;
+    switch (finished.kind) {
+      case "exited":
+        return {
+          kind: "exited" as const,
+          exitCode: finished.exitCode,
+          signalCode: finished.signalCode,
+          timedOut: finished.timedOut,
+          output: finished.stdout + finished.stderr,
+        };
+      case "stream-error":
+        return {
+          kind: "stream-error" as const,
+          stream: finished.stream,
+          error: finished.error,
+          output: finished.stdout + finished.stderr,
+        };
+      default: {
+        const unhandled: never = finished;
+        throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+      }
+    }
   } finally {
     delete tracker.stop;
   }
 }
 
-function collectStream(stream: ReadableStream<Uint8Array>) {
+type StreamStatus =
+  | { readonly kind: "open" }
+  | { readonly kind: "closed" }
+  | { readonly kind: "error"; readonly error: unknown };
+
+type CollectedStream = {
+  readonly closed: Promise<void>;
+  readonly cancel: () => void;
+  readonly status: () => StreamStatus;
+  readonly text: () => string;
+};
+
+function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
   const chunks: Uint8Array[] = [];
-  const closed = (async () => {
-    for await (const chunk of stream) chunks.push(chunk);
-  })().catch(() => {});
+  let status: StreamStatus = { kind: "open" };
+  const reader = stream.getReader();
+  const closed = (async (): Promise<void> => {
+    try {
+      while (true) {
+        const next = await reader.read();
+        if (next.done) {
+          status = { kind: "closed" };
+          return;
+        }
+        chunks.push(next.value);
+      }
+    } catch {
+      status = { kind: "closed" };
+    } finally {
+      reader.releaseLock();
+    }
+  })();
   return {
     closed,
+    cancel: () => {
+      if (status.kind !== "open") return;
+      void reader.cancel().catch(() => {});
+    },
+    status: () => status,
     text: () => new TextDecoder().decode(Buffer.concat(chunks)),
+  };
+}
+
+function finishFromStreams(
+  out: CollectedStream | undefined,
+  err: CollectedStream,
+  exitCode: number,
+  signalCode: NodeJS.Signals | number | null,
+  timedOut: boolean,
+): Finished {
+  const outStatus = out?.status();
+  if (outStatus?.kind === "error")
+    return {
+      kind: "stream-error",
+      stream: "stdout",
+      error: outStatus.error,
+      stdout: out?.text() ?? "",
+      stderr: err.text(),
+    };
+  const errStatus = err.status();
+  if (errStatus.kind === "error")
+    return {
+      kind: "stream-error",
+      stream: "stderr",
+      error: errStatus.error,
+      stdout: out?.text() ?? "",
+      stderr: err.text(),
+    };
+  return {
+    kind: "exited",
+    stdout: out?.text() ?? "",
+    stderr: err.text(),
+    exitCode,
+    signalCode,
+    timedOut,
   };
 }
 
@@ -240,24 +368,18 @@ function signalTarget(
   }
 }
 
-export type ChildSessionOptions = {
-  readonly cwd?: string | undefined;
-  readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly ownGroup?: boolean;
-  readonly limitMilliseconds?: number | undefined;
-  readonly graceMilliseconds?: number;
-};
+export type ChildSessionOptions = ChildOptions;
 
 export function startChildSession(
   argv: readonly string[],
-  options: ChildSessionOptions = {},
+  {
+    cwd,
+    env = ownTools(process.env),
+    ownGroup = true,
+    limitMilliseconds,
+    graceMilliseconds = defaultGraceMilliseconds,
+  }: ChildSessionOptions = {},
 ): ChildSession {
-  const cwd = options.cwd;
-  const env = options.env ?? ownTools(process.env);
-  const ownGroup = options.ownGroup ?? true;
-  const limitMilliseconds = options.limitMilliseconds;
-  const graceMilliseconds =
-    options.graceMilliseconds ?? defaultGraceMilliseconds;
   const child = Bun.spawn([...argv], {
     ...(cwd === undefined ? {} : { cwd }),
     env: { ...env },
@@ -306,15 +428,16 @@ export function startChildSession(
         stoppedSignal.then(() => child.exited),
       ]);
       if (state.stopped && ownGroup) kill("SIGKILL");
-      return {
-        stdout: "",
-        stderr: err.text(),
-        exitCode: code,
-        signalCode: child.signalCode,
-        timedOut: state.timedOut,
-      };
+      return finishFromStreams(
+        undefined,
+        err,
+        code,
+        child.signalCode,
+        state.timedOut,
+      );
     } finally {
       state.settled = true;
+      err.cancel();
       clearTimeout(timer);
       clearTimeout(state.escalation);
     }

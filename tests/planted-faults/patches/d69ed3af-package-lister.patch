@@ -1,0 +1,15 @@
+diff --git a/scripts/package-lister.ts b/scripts/package-lister.ts
+index 8c640f91..4ec5abae 100644
+--- a/scripts/package-lister.ts
++++ b/scripts/package-lister.ts
+@@ -98,9 +98,7 @@ function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
+ function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
+   if (rules.literalIncludes.has(folder)) return true;
+   const included = rules.globIncludes.some((glob) => glob.match(folder));
+-  const excluded = rules.exclusions.some(
+-    (glob) => glob.match(folder) || glob.match(`${folder}/`),
+-  );
++  const excluded = rules.exclusions.some((glob) => glob.match(folder));
+   return included && !excluded;
+ }
+ 

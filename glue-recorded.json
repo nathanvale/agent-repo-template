@@ -42,6 +42,10 @@
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },
     {
+      "path": "scripts/package-lister.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
       "path": "scripts/plain-words.ts",
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },

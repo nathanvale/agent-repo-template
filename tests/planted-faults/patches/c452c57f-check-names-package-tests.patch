@@ -1,0 +1,17 @@
+diff --git a/scripts/check-names.ts b/scripts/check-names.ts
+index 9b51eeed..1e4e0c8e 100644
+--- a/scripts/check-names.ts
++++ b/scripts/check-names.ts
+@@ -93,11 +93,7 @@ function workspacePlacementProblem(
+ ): string | undefined {
+   const rootProblem = rootFolderProblem(name, nameSet);
+   if (rootProblem !== undefined) return rootProblem;
+-  if (!name.endsWith(".test.ts")) return undefined;
+-  if (packages.some((pkg) => name.startsWith(`${pkg}/tests/`)))
+-    return undefined;
+-  const destination = workspaceTestDestination(packages, name);
+-  return `${name} is a test file outside every Workspace package's tests/ folder. Repair: move it into ${destination}. Done when bun run check:names --staged passes.`;
++  return undefined;
+ }
+ 
+ function workspacePlacementProblems(

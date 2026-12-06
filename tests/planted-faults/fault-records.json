@@ -6130,5 +6130,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts",
     "title": "^refuses missing entries in a declared workspaces catalog instead of falling back to top-level catalogs$",
     "source": "e5caffab fix(upgrade): fail closed on malformed or declared workspaces catalogs"
+  },
+  {
+    "id": "12cab320-package-lister",
+    "patch": "tests/planted-faults/patches/12cab320-package-lister.patch",
+    "testFile": "tests/template/names-check/package-lister.test.ts",
+    "title": "^PL\\.a ",
+    "source": "12cab320 feat(names): apply ! exclusions in Package lister"
   }
 ]

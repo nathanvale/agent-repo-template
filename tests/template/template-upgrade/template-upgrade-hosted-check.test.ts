@@ -1,11 +1,9 @@
 import { expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  findHostedCheckMissingSteps,
-  HOSTED_CHECK_MISSING_STEP_REPAIR,
-  HOSTED_CHECK_WORKFLOW_PATH,
-} from "../../../src/template-upgrade-hosted-check.ts";
+import { isPlainRecord } from "../../../src/repository-settings/settings-definition.ts";
+import { HOSTED_CHECK_WORKFLOW_FILE } from "../../../src/repository-settings/workflow-checks.ts";
+import { findHostedCheckMissingSteps } from "../../../src/template-upgrade-hosted-check.ts";
 import type {
   TemplateUpgradeOutcome,
   TemplateUpgradeRow,
@@ -24,12 +22,8 @@ import {
 const folder = ownedFolders();
 const captureStream = streamWrites();
 
-const EXPECTED_REPAIR =
+const EXPECTED_REPAIR_ORACLE =
   "Repair: move the step into the package's test or build task, or into check:static.";
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function updatePackageScripts(
   repository: string,
@@ -91,7 +85,7 @@ function commitNonWorkflowTemplateChange(templateClone: string): string {
 
 function workflowRow(outcome: TemplateUpgradeOutcome): TemplateUpgradeRow {
   return {
-    path: HOSTED_CHECK_WORKFLOW_PATH,
+    path: HOSTED_CHECK_WORKFLOW_FILE,
     ownerLabel: "shared",
     outcome,
   };
@@ -132,7 +126,7 @@ test(
       "Hosted check will stop running these check steps:",
     );
     expect(planned.stdout).toContain("  - smoke:node:");
-    expect(planned.stdout).toContain(EXPECTED_REPAIR);
+    expect(planned.stdout).toContain(EXPECTED_REPAIR_ORACLE);
 
     const jsonOut = captureStream(process.stdout);
     const jsonErr = captureStream(process.stderr);
@@ -149,7 +143,7 @@ test(
     }
     expect(payload.hostedCheckMissingSteps).toEqual(["smoke:node"]);
   },
-  processWatchdog(120_000),
+  processWatchdog(4),
 );
 
 test(
@@ -185,7 +179,7 @@ test(
     );
     expect(testPlanned.exitCode).toBe(0);
     expect(testPlanned.stdout).not.toContain("smoke:node");
-    expect(testPlanned.stdout).not.toContain(HOSTED_CHECK_MISSING_STEP_REPAIR);
+    expect(testPlanned.stdout).not.toContain(EXPECTED_REPAIR_ORACLE);
 
     const insideStaticRepo = await bootstrapGeneratedRepository(
       folder,
@@ -214,11 +208,9 @@ test(
     );
     expect(staticPlanned.exitCode).toBe(0);
     expect(staticPlanned.stdout).not.toContain("smoke:node");
-    expect(staticPlanned.stdout).not.toContain(
-      HOSTED_CHECK_MISSING_STEP_REPAIR,
-    );
+    expect(staticPlanned.stdout).not.toContain(EXPECTED_REPAIR_ORACLE);
   },
-  processWatchdog(120_000),
+  processWatchdog(4),
 );
 
 test(
@@ -253,9 +245,9 @@ test(
 
     expect(planned.exitCode).toBe(0);
     expect(planned.stdout).not.toContain("smoke:node");
-    expect(planned.stdout).not.toContain(HOSTED_CHECK_MISSING_STEP_REPAIR);
+    expect(planned.stdout).not.toContain(EXPECTED_REPAIR_ORACLE);
   },
-  processWatchdog(120_000),
+  processWatchdog(4),
 );
 
 const CHANGING_OUTCOMES: readonly TemplateUpgradeOutcome[] = [

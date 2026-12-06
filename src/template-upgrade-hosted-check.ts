@@ -1,6 +1,6 @@
+import { isPlainRecord } from "./repository-settings/settings-definition.ts";
+import { HOSTED_CHECK_WORKFLOW_FILE } from "./repository-settings/workflow-checks.ts";
 import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
-
-export const HOSTED_CHECK_WORKFLOW_PATH = ".github/workflows/ci.yml";
 
 export const HOSTED_CHECK_MISSING_STEP_REPAIR =
   "move the step into the package's test or build task, or into check:static.";
@@ -26,19 +26,16 @@ export interface HostedCheckMissingStepsInput {
   readonly packageJsonText: string | undefined;
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function hostedCheckWorkflowChanged(
   rows: readonly TemplateUpgradeRow[],
 ): boolean {
-  const row = rows.find((entry) => entry.path === HOSTED_CHECK_WORKFLOW_PATH);
+  const row = rows.find((entry) => entry.path === HOSTED_CHECK_WORKFLOW_FILE);
   return (
     row !== undefined &&
     row.outcome !== "untouched" &&
     row.outcome !== "already-applied" &&
-    row.outcome !== "delete"
+    row.outcome !== "delete" &&
+    row.outcome !== "conflict-delete"
   );
 }
 

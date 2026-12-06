@@ -1,9 +1,9 @@
 import type { TemplateUpgradeChangesetPlan } from "./template-upgrade-changeset-write.ts";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
+import { HOSTED_CHECK_WORKFLOW_FILE } from "./repository-settings/workflow-checks.ts";
 import {
   findHostedCheckMissingSteps,
   HOSTED_CHECK_MISSING_STEP_REPAIR,
-  HOSTED_CHECK_WORKFLOW_PATH,
 } from "./template-upgrade-hosted-check.ts";
 import type {
   CompilerDiagnosticPath,
@@ -328,7 +328,7 @@ function formatHostedCheckMissingStepsSection(
     "Hosted check will stop running these check steps:",
     ...steps.map(
       (step) =>
-        `  - ${step}: not run by the new Hosted check (${HOSTED_CHECK_WORKFLOW_PATH} runs check:static and turbo run build test). Repair: ${HOSTED_CHECK_MISSING_STEP_REPAIR}`,
+        `  - ${step}: not run by the new Hosted check (${HOSTED_CHECK_WORKFLOW_FILE} runs check:static and turbo run build test). Repair: ${HOSTED_CHECK_MISSING_STEP_REPAIR}`,
     ),
   ];
 }

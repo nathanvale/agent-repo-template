@@ -6209,6 +6209,20 @@
     "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
   },
   {
+    "id": "90a884ac-template-upgrade-apply",
+    "patch": "tests/planted-faults/patches/90a884ac-template-upgrade-apply.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check.test.ts",
+    "title": "upgrade plan names check steps the new hosted check will stop running with a Repair line",
+    "source": "90a884ac feat: name hosted check missing steps in upgrade plan"
+  },
+  {
+    "id": "c5ca9ded-template-upgrade-hosted-check-split",
+    "patch": "tests/planted-faults/patches/c5ca9ded-template-upgrade-hosted-check-split.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+    "title": "^findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form$",
+    "source": "c5ca9ded fix(upgrade): parse shell forms and flag undetermined bun steps in hosted check plan"
+  },
+  {
     "id": "64bac3f7-glossary",
     "patch": "tests/planted-faults/patches/64bac3f7-glossary.patch",
     "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
@@ -6263,6 +6277,20 @@
     "testFile": "tests/template/setup/setup-mise.test.ts",
     "title": "a second setup run supersedes a timed-out unresolved case once the lease is free$",
     "source": "743ee42f fix(setup): allow rerun to supersede unresolved setup cases when lease is free"
+  },
+  {
+    "id": "8ee02c30-template-upgrade-hosted-check",
+    "patch": "tests/planted-faults/patches/8ee02c30-template-upgrade-hosted-check.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+    "title": "findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form",
+    "source": "8ee02c30 fix(upgrade): split single ampersand separator in hosted check steps"
+  },
+  {
+    "id": "c32b21b7-template-upgrade-hosted-check",
+    "patch": "tests/planted-faults/patches/c32b21b7-template-upgrade-hosted-check.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+    "title": "findHostedCheckMissingSteps does not count --cwd or --filter calls inside covered entries as covering root scripts",
+    "source": "c32b21b7 fix(upgrade): treat --cwd and --filter bun calls as undetermined in hosted check steps"
   },
   {
     "id": "208ac268-settings-read",

@@ -24,7 +24,14 @@ const UNCHANGED_OUTCOMES: readonly TemplateUpgradeOutcome[] = [
   "already-applied",
   "delete",
 ];
-const SHELL_SEPARATORS: readonly string[] = [" && ", " || ", "; ", " | ", "\n"];
+const SHELL_SEPARATORS: readonly string[] = [
+  " && ",
+  " || ",
+  "; ",
+  " | ",
+  " & ",
+  "\n",
+];
 const NON_BUN_SEGMENTS: readonly string[] = [
   "turbo run build test --output-logs=errors-only",
   "eslint .",
@@ -214,6 +221,7 @@ test("findHostedCheckMissingSteps reports smoke:node across every shell separato
       "bun run check:static && bun run smoke:node; echo done",
     ],
     ["pipe separator", "bun run check:static && bun run smoke:node | cat"],
+    ["background separator", "bun run check:static & bun run smoke:node; wait"],
     ["newline separator", "bun run check:static\nbun run smoke:node"],
   ];
 

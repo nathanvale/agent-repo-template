@@ -178,11 +178,8 @@ function shellSeparatorLength(command: string, index: number): number {
     return 1;
   }
   const next = command[index + 1];
-  if (ch === "&" && next === "&") {
-    return 2;
-  }
-  if (ch === "|") {
-    return next === "|" ? 2 : 1;
+  if (ch === "&" || ch === "|") {
+    return next === ch ? 2 : 1;
   }
   return 0;
 }

@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { checkToolchain } from "../../../../scripts/check-toolchain.ts";
 import {
   createMiseAdapter,
@@ -49,6 +50,44 @@ describe("mise contract (real mise vs recorded fake)", () => {
   const recorded = loadMiseContractRecording();
   const realToml = readRealMiseToml();
   const realLock = readRealMiseLock();
+
+  test("isolatedMiseEnv builds from the given base only and drops inherited MISE_* variables", () => {
+    const dir = fixtureFolder({});
+    const previousInstalls = process.env.MISE_INSTALLS_DIR;
+    const previousGlobalConfig = process.env.MISE_GLOBAL_CONFIG_FILE;
+    process.env.MISE_INSTALLS_DIR = "/host/mise/installs";
+    process.env.MISE_GLOBAL_CONFIG_FILE = "/host/mise/config.toml";
+    try {
+      const fromParent = isolatedMiseEnv(dir);
+      expect(fromParent.MISE_INSTALLS_DIR).toBeUndefined();
+      expect(fromParent.MISE_GLOBAL_CONFIG_FILE).toBeUndefined();
+
+      const binPath = join(dir, "bin");
+      const fromBase = isolatedMiseEnv(dir, {
+        PATH: binPath,
+        MISE_INSTALLS_DIR: join(dir, "base-installs"),
+        MISE_GLOBAL_CONFIG_FILE: join(dir, "base-config.toml"),
+        MISE_ENV: "production",
+      });
+      expect(fromBase.PATH).toBe(binPath);
+      expect(fromBase.MISE_INSTALLS_DIR).toBeUndefined();
+      expect(fromBase.MISE_GLOBAL_CONFIG_FILE).toBeUndefined();
+      expect(fromBase.MISE_ENV).toBeUndefined();
+      expect(Object.keys(fromBase).sort()).toEqual([
+        "MISE_CACHE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "PATH",
+      ]);
+    } finally {
+      if (previousInstalls === undefined) delete process.env.MISE_INSTALLS_DIR;
+      else process.env.MISE_INSTALLS_DIR = previousInstalls;
+      if (previousGlobalConfig === undefined)
+        delete process.env.MISE_GLOBAL_CONFIG_FILE;
+      else process.env.MISE_GLOBAL_CONFIG_FILE = previousGlobalConfig;
+    }
+  });
 
   test("real mise is installed and reports a parseable version matching the contract", () => {
     const dir = fixtureFolder({ "mise.toml": realToml, "mise.lock": realLock });

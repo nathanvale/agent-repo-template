@@ -92,10 +92,10 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       join(worktree, "node_modules"),
     );
 
-    const env: Record<string, string | undefined> = {
-      ...sessionFreeEnvironment({ TURBO_TELEMETRY_DISABLED: "1" }),
-      ...isolatedMiseEnv(miseRoot),
-    };
+    const env = isolatedMiseEnv(
+      miseRoot,
+      sessionFreeEnvironment({ TURBO_TELEMETRY_DISABLED: "1" }),
+    );
     delete env.CI;
 
     const first = await runInFixture(
@@ -140,10 +140,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       join(dir, "mise.toml"),
       `${readRealMiseToml()}\n[env]\nTRUST_PROBE = "1"\n`,
     );
-    const env: Record<string, string | undefined> = {
-      ...sessionFreeEnvironment(),
-      ...isolatedMiseEnv(dir),
-    };
+    const env = isolatedMiseEnv(dir, sessionFreeEnvironment());
     delete env.CI;
     const which = createMiseAdapter().whichBun({ cwd: dir, env });
     expect(which.kind).toBe("untrusted");

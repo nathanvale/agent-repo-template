@@ -109,8 +109,11 @@ export function isolatedMiseEnv(
   root: string,
   base: ProcessEnvironment = process.env,
 ): Record<string, string | undefined> {
+  const cleaned: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(base))
+    if (!key.startsWith("MISE_")) cleaned[key] = value;
   return {
-    ...base,
+    ...cleaned,
     MISE_DATA_DIR: join(root, ".mise-data"),
     MISE_STATE_DIR: join(root, ".mise-state"),
     MISE_CACHE_DIR: join(root, ".mise-cache"),

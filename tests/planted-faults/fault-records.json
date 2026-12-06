@@ -6305,5 +6305,12 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
     "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+  },
+  {
+    "id": "4acf1344-process-runner",
+    "patch": "tests/planted-faults/patches/4acf1344-process-runner.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.i ",
+    "source": "4acf1344 fix(process-runner): keep gitHardening in gitStagedEnvironment"
   }
 ]

@@ -10,6 +10,22 @@
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },
     {
+      "path": "scripts/check-toolchain.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/mise-adapter.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/toolchain-diagnostics.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
+      "path": "scripts/toolchain-workflows.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
       "path": "scripts/check-standards-block.ts",
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },

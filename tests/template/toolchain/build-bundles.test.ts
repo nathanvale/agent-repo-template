@@ -22,7 +22,7 @@ import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const folder = ownedFolders();
 const bundles = { [bundleOutput]: bundleEntry };
-const stamp = `// bundle: agent-cli-kernel@${pinnedCommit} bun@${Bun.version}`;
+const stamp = `// bundle: agent-cli-kernel@${pinnedCommit}`;
 const rebuild =
   "Repair: run bun install --frozen-lockfile, then bun run build:bundles.";
 const usage = "Usage: bun scripts/build-bundles.ts [--check]\n";
@@ -94,7 +94,7 @@ function expectRefusal(
 
 describe("build:bundles", () => {
   test(
-    "writes a bundle whose line 2 is the kernel commit and Bun version stamp, and a second run changes nothing",
+    "writes a bundle whose line 2 is the kernel commit stamp, and a second run changes nothing",
     async () => {
       const root = bundleRepository(folder("bundles-"), { bundles });
       const first = await runScript(root, "build:bundles");

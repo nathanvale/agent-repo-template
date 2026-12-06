@@ -47,6 +47,10 @@ export const LINT_RULE_FILES: readonly string[] = [
 export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "check-names.ts",
   "check-file-size.ts",
+  "check-toolchain.ts",
+  "mise-adapter.ts",
+  "toolchain-diagnostics.ts",
+  "toolchain-workflows.ts",
   "check-standards-block.ts",
   "marked-block.ts",
   "glossary.ts",
@@ -82,7 +86,11 @@ export const REPOSITORY_SETTINGS_FILES: readonly string[] = [
 export const KERNEL_RECIPE: Recipe = {
   pin: PIN_SETTINGS,
   copies: [
-    { from: ".", into: ".", only: ["repository-settings.json"] },
+    {
+      from: ".",
+      into: ".",
+      only: ["repository-settings.json", "mise.toml", "mise.lock"],
+    },
     { from: "generated-repository/application", into: "." },
     { from: "generated-repository/changeset", into: CHANGESET_FOLDER },
     { from: "generated-repository/github-templates", into: GITHUB_FOLDER },

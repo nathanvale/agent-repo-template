@@ -1,3 +1,5 @@
+import { EXACT_VERSION } from "../../scripts/check-toolchain.ts";
+
 export type ReleaseAgeWait = {
   readonly kind: "release-age-wait";
   readonly raw: string;
@@ -34,7 +36,6 @@ export type JudgeResult =
     }
   | { readonly ok: false; readonly detail: string };
 
-const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const DURATION_TEXT = /^(\d+)([smhdw])?$/;
 const UNIT_SECONDS: Readonly<Record<string, number>> = {
   s: 1,
@@ -71,7 +72,7 @@ function splitPackageAtVersion(spec: string): readonly [string, string] | null {
   if (at <= 0) return null;
   const name = spec.slice(0, at);
   const version = spec.slice(at + 1);
-  if (name === "" || !EXACT_SEMVER.test(version)) return null;
+  if (name === "" || !EXACT_VERSION.test(version)) return null;
   return [name, version];
 }
 
@@ -85,7 +86,7 @@ function parseExactSpec(
   spec: string,
 ): readonly [string, string] | null {
   if (spec.startsWith("npm:")) return splitPackageAtVersion(spec.slice(4));
-  if (EXACT_SEMVER.test(spec)) return [fallbackName, spec];
+  if (EXACT_VERSION.test(spec)) return [fallbackName, spec];
   return null;
 }
 

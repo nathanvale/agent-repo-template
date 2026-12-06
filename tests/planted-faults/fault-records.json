@@ -6172,5 +6172,47 @@
     "testFile": "tests/template/names-check/package-lister.test.ts",
     "title": "^PL\\.c ",
     "source": "c452c57f feat(names): add Package lister and workspace test placement"
+  },
+  {
+    "id": "misepin-lock-mismatch",
+    "patch": "tests/planted-faults/patches/misepin-lock-mismatch.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "every row in TOOLCHAIN_DIAGNOSTICS has a case",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-trust-key",
+    "patch": "tests/planted-faults/patches/misepin-trust-key.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D10 fails alone for \\[env\\] in mise\\.toml",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-workflow-setup-bun",
+    "patch": "tests/planted-faults/patches/misepin-workflow-setup-bun.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D12 fails alone for setup-bun step",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-workflow-d15",
+    "patch": "tests/planted-faults/patches/misepin-workflow-d15.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D15 fails alone for missing failure step after mise-action",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-extra-tool",
+    "patch": "tests/planted-faults/patches/misepin-extra-tool.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D21 fails alone for second tool in mise\\.toml",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-drop-repair",
+    "patch": "tests/planted-faults/patches/misepin-drop-repair.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "every row in TOOLCHAIN_DIAGNOSTICS has a case",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
   }
 ]

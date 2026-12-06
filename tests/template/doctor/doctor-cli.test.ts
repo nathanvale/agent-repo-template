@@ -44,6 +44,8 @@ function copyCliCheckout(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
+  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   const manifest = {
     name: "bun-typescript-template",
     private: true,
@@ -211,8 +213,9 @@ describe("cli front door and doctor route", () => {
       expect(envelope.result.exitCode).toBe(0);
       expect(envelope.result.data.ready).toBe(true);
       const checks = envelope.result.data.results.map((f) => f.check);
-      expect(checks.slice(0, 7)).toEqual([
+      expect(checks.slice(0, 8)).toEqual([
         "bun",
+        "mise",
         "toolchain",
         "fallow",
         "cache",

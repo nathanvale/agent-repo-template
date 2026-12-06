@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
+import { checkToolchain } from "../scripts/check-toolchain.ts";
+import type { MiseAdapter } from "../scripts/mise-adapter.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,
@@ -399,17 +401,46 @@ export async function dependencyAdvisoryCheck(
 export const lintTimingRoute =
   "Lint is slow? Run TIMING=1 bunx eslint . (or --stats -f json) and time rules one at a time: the first type-aware rule always looks slowest.";
 
+async function miseChecks(
+  root: string,
+  environment: Readonly<Record<string, string | undefined>>,
+  mise?: MiseAdapter,
+): Promise<readonly CheckResult[]> {
+  const findings = await checkToolchain({
+    root,
+    env: environment,
+    mise,
+    includeWorkflows: false,
+    untrustedSeverity: "WARN",
+  });
+  if (findings.length === 0)
+    return [
+      {
+        status: "ok",
+        check: "mise",
+        detail: "mise.toml and mise.lock match.",
+      },
+    ];
+  return findings.map((finding) => ({
+    status: finding.severity,
+    check: finding.check,
+    detail: finding.detail,
+  }));
+}
+
 export async function doctor(
   root: string,
   bun: BunRun = runBun(root),
   agent: AgentCheckOptions = { environment: process.env },
   options: SettingsDriftOptions & {
     readonly slowLint?: boolean | undefined;
+    readonly mise?: MiseAdapter | undefined;
   } = {},
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
     await bunVersion(root),
+    ...(await miseChecks(root, agent.environment, options.mise)),
     installed,
     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),
     fallowCache(root),

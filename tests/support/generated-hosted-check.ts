@@ -6,13 +6,14 @@ import { readBunPin } from "../../src/toolchain-pin.ts";
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;
 const WORKFLOW_PATTERN = `${HOSTED_CHECK_FOLDER}/*.{yml,yaml}`;
 const CHECKOUT_ACTION = "actions/checkout";
-const SETUP_BUN_ACTION = "oven-sh/setup-bun";
-const REQUIRED_ACTIONS = [CHECKOUT_ACTION, SETUP_BUN_ACTION] as const;
+const MISE_ACTION = "jdx/mise-action";
+const REQUIRED_ACTIONS = [CHECKOUT_ACTION, MISE_ACTION] as const;
 
 export type PlainObject = Record<string, unknown>;
 
 type TemplatePins = {
   readonly bunVersion: string | undefined;
+  readonly miseVersion: string | undefined;
   readonly actions: ReadonlyMap<string, string>;
   readonly problems: readonly string[];
 };
@@ -111,6 +112,7 @@ async function readTemplatePins(template: string): Promise<TemplatePins> {
   if (files.length === 0)
     return {
       bunVersion,
+      miseVersion: undefined,
       actions: new Map(),
       problems: [
         ...problems,
@@ -118,7 +120,7 @@ async function readTemplatePins(template: string): Promise<TemplatePins> {
       ],
     };
   const refsByAction = new Map<string, Set<string>>();
-  const bunVersions = new Set<string>();
+  const miseVersions = new Set<string>();
   for (const file of files) {
     const loaded = parseYamlFile(join(template, file), `template ${file}`);
     if (loaded.error !== undefined || loaded.document === undefined) {
@@ -139,11 +141,11 @@ async function readTemplatePins(template: string): Promise<TemplatePins> {
       const seen = refsByAction.get(action) ?? new Set<string>();
       seen.add(ref);
       refsByAction.set(action, seen);
-      if (action === SETUP_BUN_ACTION) {
+      if (action === MISE_ACTION) {
         const inputs = asRecord(own(step, "with"));
         const version =
-          inputs === undefined ? undefined : scalar(own(inputs, "bun-version"));
-        if (version !== undefined) bunVersions.add(version);
+          inputs === undefined ? undefined : scalar(own(inputs, "version"));
+        if (version !== undefined) miseVersions.add(version);
       }
     }
   }
@@ -162,15 +164,13 @@ async function readTemplatePins(template: string): Promise<TemplatePins> {
       problems.push(
         `template workflows do not pin ${required}. Repair: pin ${required} in ${HOSTED_CHECK_FOLDER}/.`,
       );
-  if (
-    bunVersion !== undefined &&
-    bunVersions.size > 0 &&
-    ![...bunVersions].every((version) => version === bunVersion)
-  )
+  const miseVersion =
+    miseVersions.size === 1 ? [...miseVersions][0] : undefined;
+  if (miseVersions.size > 1)
     problems.push(
-      `template workflows pin bun-version ${[...bunVersions].toSorted().join(", ")}, and template package.json pins ${bunVersion}. Repair: align bun-version across ${HOSTED_CHECK_FOLDER}/.`,
+      `template workflows pin mise-action version ${[...miseVersions].toSorted().join(", ")}. Repair: align mise-action version across ${HOSTED_CHECK_FOLDER}/.`,
     );
-  return { bunVersion, actions, problems };
+  return { bunVersion, miseVersion, actions, problems };
 }
 
 function triggerProblems(document: PlainObject, where: string): string[] {
@@ -246,6 +246,7 @@ function concurrencyProblems(document: PlainObject, where: string): string[] {
   return [];
 }
 
+const D15_CHECK = "the D15 mise lock failure report";
 const GROWTH_CHECK = "the Fallow recorded-hits growth check";
 const GROWTH_BASE =
   "${{ github.event.pull_request.base.sha || github.event.before }}";
@@ -270,11 +271,43 @@ function stepSummary(step: PlainObject) {
   return {
     uses: scalar(own(step, "uses"))?.split("@")[0],
     if: scalar(own(step, "if")),
-    run: run?.includes("bun run check:branch") ? GROWTH_CHECK : run,
+    run: run?.includes("bun run check:branch")
+      ? GROWTH_CHECK
+      : run?.includes("D15:")
+        ? D15_CHECK
+        : run,
     fetchDepth: field(step, "with", "fetch-depth"),
     base: field(step, "env", "BASE"),
     eventName: field(step, "env", "EVENT_NAME"),
   };
+}
+
+function miseActionProblems(
+  step: PlainObject,
+  stepLabel: string,
+  expectedVersion: string,
+): string[] {
+  const problems: string[] = [];
+  const inputs = asRecord(own(step, "with"));
+  const version =
+    inputs === undefined ? undefined : scalar(own(inputs, "version"));
+  if (inputs !== undefined && Object.hasOwn(inputs, "bun-version"))
+    problems.push(
+      `${stepLabel} sets bun-version. Repair: remove bun-version and pin mise version: "${expectedVersion}" in generated-repository/hosted-check/ci.yml.`,
+    );
+  else if (version === undefined)
+    problems.push(
+      `${stepLabel} has no mise version. Repair: set version: "${expectedVersion}" in generated-repository/hosted-check/ci.yml.`,
+    );
+  else if (version !== expectedVersion)
+    problems.push(
+      `${stepLabel} sets mise version ${version}, and the template pins ${expectedVersion}. Repair: set version: "${expectedVersion}" in generated-repository/hosted-check/ci.yml.`,
+    );
+  if (inputs === undefined || own(inputs, "cache") !== false)
+    problems.push(
+      `${stepLabel} must set cache: false. Repair: set cache: false on jdx/mise-action in generated-repository/hosted-check/ci.yml.`,
+    );
+  return problems;
 }
 
 function pinStepProblems(
@@ -304,23 +337,8 @@ function pinStepProblems(
       problems.push(
         `${stepLabel} uses ${uses}, and the template pins ${expected}. Repair: set uses: ${expected} in generated-repository/hosted-check/ci.yml.`,
       );
-    if (action === SETUP_BUN_ACTION && pins.bunVersion !== undefined) {
-      const inputs = asRecord(own(step, "with"));
-      const version =
-        inputs === undefined ? undefined : scalar(own(inputs, "bun-version"));
-      if (inputs !== undefined && Object.hasOwn(inputs, "bun-version-file"))
-        problems.push(
-          `${stepLabel} uses bun-version-file. Repair: set bun-version: ${pins.bunVersion} in generated-repository/hosted-check/ci.yml.`,
-        );
-      else if (version === undefined)
-        problems.push(
-          `${stepLabel} has no bun-version. Repair: set bun-version: ${pins.bunVersion} in generated-repository/hosted-check/ci.yml.`,
-        );
-      else if (version !== pins.bunVersion)
-        problems.push(
-          `${stepLabel} sets bun-version ${version}, and the template pins ${pins.bunVersion}. Repair: set bun-version: ${pins.bunVersion} in generated-repository/hosted-check/ci.yml.`,
-        );
-    }
+    if (action === MISE_ACTION && pins.miseVersion !== undefined)
+      problems.push(...miseActionProblems(step, stepLabel, pins.miseVersion));
   }
   return problems;
 }
@@ -354,7 +372,12 @@ const NO_STEP_FIELDS = {
 
 const EXPECTED_STEP_SUMMARY = [
   { ...NO_STEP_FIELDS, uses: CHECKOUT_ACTION, fetchDepth: "0" },
-  { ...NO_STEP_FIELDS, uses: SETUP_BUN_ACTION },
+  { ...NO_STEP_FIELDS, uses: MISE_ACTION },
+  {
+    ...NO_STEP_FIELDS,
+    if: "failure() && steps.mise-install.outcome == 'failure'",
+    run: D15_CHECK,
+  },
   { ...NO_STEP_FIELDS, uses: CACHE_RESTORE },
   { ...NO_STEP_FIELDS, run: "bun install --frozen-lockfile" },
   { ...NO_STEP_FIELDS, run: ADVISORY_AUDIT },
@@ -399,7 +422,7 @@ function jobProblems(
   if (!Array.isArray(rawSteps))
     return [
       ...problems,
-      `${where} job check has no steps list. Repair: add checkout, setup-bun, bun install --frozen-lockfile and ${KERNEL_RECIPE.checkCommand}.`,
+      `${where} job check has no steps list. Repair: add checkout, jdx/mise-action@v5, bun install --frozen-lockfile and ${KERNEL_RECIPE.checkCommand}.`,
     ];
   const steps = rawSteps.map(asRecord);
   if (steps.some((step) => step === undefined))
@@ -412,10 +435,10 @@ function jobProblems(
   );
   problems.push(...pinStepProblems(validSteps, pins, where));
   const checkoutPin = pins.actions.get(CHECKOUT_ACTION);
-  const setupBunPin = pins.actions.get(SETUP_BUN_ACTION);
+  const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${setupBunPin ?? SETUP_BUN_ACTION}, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

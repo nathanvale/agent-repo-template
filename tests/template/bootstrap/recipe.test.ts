@@ -230,42 +230,28 @@ describe("the recipe", () => {
       "utf8",
     );
     const templateDoc = Bun.YAML.parse(templateSetup) as {
-      jobs?: {
-        "copilot-setup-steps"?: {
-          steps?: {
-            uses?: string;
-            run?: string;
-            with?: Record<string, unknown>;
-          }[];
-        };
-      };
+      jobs?: { "copilot-setup-steps"?: { steps?: Record<string, unknown>[] } };
     };
     const generatedDoc = Bun.YAML.parse(generatedSetup) as {
-      jobs?: {
-        "copilot-setup-steps"?: {
-          steps?: {
-            uses?: string;
-            run?: string;
-            with?: Record<string, unknown>;
-          }[];
-        };
-      };
+      jobs?: { "copilot-setup-steps"?: { steps?: Record<string, unknown>[] } };
     };
     const templateSteps =
       templateDoc.jobs?.["copilot-setup-steps"]?.steps ?? [];
     const generatedSteps =
       generatedDoc.jobs?.["copilot-setup-steps"]?.steps ?? [];
-    expect(templateSteps).toEqual([
-      { uses: "actions/checkout@v4" },
-      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
-      { run: "bun install --frozen-lockfile" },
-      { uses: "./.github/actions/kernel-sibling" },
-    ]);
-    expect(generatedSteps).toEqual([
-      { uses: "actions/checkout@v4" },
-      { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
-      { run: "bun install --frozen-lockfile" },
-    ]);
+    expect(templateSteps.slice(0, 4)).toEqual(generatedSteps);
+    expect(templateSteps[1]).toEqual({
+      id: "mise-install",
+      uses: "jdx/mise-action@v5",
+      with: { version: "2026.11.10", cache: false },
+    });
+    expect(templateSteps[2]?.if).toBe(
+      "failure() && steps.mise-install.outcome == 'failure'",
+    );
+    expect(templateSteps[3]).toEqual({ run: "bun install --frozen-lockfile" });
+    expect(templateSteps[4]).toEqual({
+      uses: "./.github/actions/kernel-sibling",
+    });
     expect(generatedSetup).not.toContain("kernel-sibling");
   });
 

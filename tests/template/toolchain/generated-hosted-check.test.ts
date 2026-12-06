@@ -29,9 +29,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - id: mise-install
+        uses: jdx/mise-action@v5
         with:
-          bun-version: 1.4.5
+          version: "2026.11.10"
+          cache: false
+      - name: Report mise lock mismatch (D15)
+        if: failure() && steps.mise-install.outcome == 'failure'
+        run: |
+          echo "D15: mise install --locked failed. Renovate did not refresh the lock: see open choice 3's fallback. Repair: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2
+          exit 1
       - uses: actions/cache/restore@v4
       - uses: actions/cache/save@v4
       - uses: actions/upload-artifact@v4
@@ -68,9 +75,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: oven-sh/setup-bun@v2
+      - id: mise-install
+        uses: jdx/mise-action@v5
         with:
-          bun-version: 1.4.5
+          version: "2026.11.10"
+          cache: false
+      - name: Report mise lock mismatch (D15)
+        if: failure() && steps.mise-install.outcome == 'failure'
+        run: |
+          echo "D15: mise install --locked failed. Renovate did not refresh the lock: see open choice 3's fallback. Repair: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2
+          exit 1
       - name: Restore the Turborepo task cache
         uses: actions/cache/restore@v4
         with:
@@ -118,7 +132,7 @@ jobs:
 `;
 
 const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, oven-sh/setup-bun@v2, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");
@@ -186,30 +200,24 @@ test.each<[string, string, string]>([
     "recipe .github/workflows/ci.yml job check step #1 uses actions/checkout@v3, and the template pins actions/checkout@v4. Repair: set uses: actions/checkout@v4 in generated-repository/hosted-check/ci.yml.",
   ],
   [
-    "an oven-sh/setup-bun pin older than the template's",
-    GENERATED_WORKFLOW.replace("oven-sh/setup-bun@v2", "oven-sh/setup-bun@v1"),
-    "recipe .github/workflows/ci.yml job check step #2 uses oven-sh/setup-bun@v1, and the template pins oven-sh/setup-bun@v2. Repair: set uses: oven-sh/setup-bun@v2 in generated-repository/hosted-check/ci.yml.",
+    "a jdx/mise-action pin older than the template's",
+    GENERATED_WORKFLOW.replace("jdx/mise-action@v5", "jdx/mise-action@v4"),
+    "recipe .github/workflows/ci.yml job check step #2 uses jdx/mise-action@v4, and the template pins jdx/mise-action@v5. Repair: set uses: jdx/mise-action@v5 in generated-repository/hosted-check/ci.yml.",
   ],
   [
-    "a bun-version older than the template's toolchain pin",
-    GENERATED_WORKFLOW.replace("bun-version: 1.4.5", "bun-version: 1.4.3"),
-    "recipe .github/workflows/ci.yml job check step #2 sets bun-version 1.4.3, and the template pins 1.4.5. Repair: set bun-version: 1.4.5 in generated-repository/hosted-check/ci.yml.",
+    "a mise version older than the template's",
+    GENERATED_WORKFLOW.replace('version: "2026.11.10"', 'version: "2026.11.9"'),
+    'recipe .github/workflows/ci.yml job check step #2 sets mise version 2026.11.9, and the template pins 2026.11.10. Repair: set version: "2026.11.10" in generated-repository/hosted-check/ci.yml.',
   ],
   [
-    "a setup-bun step without bun-version",
-    GENERATED_WORKFLOW.replace(
-      "        with:\n          bun-version: 1.4.5\n",
-      "",
-    ),
-    "recipe .github/workflows/ci.yml job check step #2 has no bun-version. Repair: set bun-version: 1.4.5 in generated-repository/hosted-check/ci.yml.",
+    "a mise-action step without version",
+    GENERATED_WORKFLOW.replace('          version: "2026.11.10"\n', ""),
+    'recipe .github/workflows/ci.yml job check step #2 has no mise version. Repair: set version: "2026.11.10" in generated-repository/hosted-check/ci.yml.',
   ],
   [
-    "a setup-bun step using bun-version-file",
-    GENERATED_WORKFLOW.replace(
-      "bun-version: 1.4.5",
-      "bun-version-file: .bun-version",
-    ),
-    "recipe .github/workflows/ci.yml job check step #2 uses bun-version-file. Repair: set bun-version: 1.4.5 in generated-repository/hosted-check/ci.yml.",
+    "a mise-action step with cache: true",
+    GENERATED_WORKFLOW.replace("cache: false", "cache: true"),
+    "recipe .github/workflows/ci.yml job check step #2 must set cache: false. Repair: set cache: false on jdx/mise-action in generated-repository/hosted-check/ci.yml.",
   ],
   [
     "write permissions",

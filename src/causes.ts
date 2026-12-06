@@ -122,6 +122,8 @@ const frontDoorCauses = {
   DOMAIN_COMMITS_GIT_FAILED: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_REVISION_MISSING: { ...refusedNext, carriesData: true },
   DOMAIN_COMMITS_STOPPED: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMIT_LABELS_BROKEN: { ...refusedNext, carriesData: true },
+  DOMAIN_COMMIT_LABELS_GIT_FAILED: refusedNext,
   DOMAIN_TEST_AREA_EMPTY: refusedNext,
   DOMAIN_TEST_AREA_SHARED: refusedNext,
   DOMAIN_TEST_AREA_UNKNOWN: { ...refusedNext, carriesData: true },

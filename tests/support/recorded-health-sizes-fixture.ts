@@ -181,20 +181,17 @@ export function shippedScripts(): Record<string, string> {
       join(SHIPPED_SETTINGS_DIR, "names-plain-words.json"),
       "utf8",
     ),
-    "tests/template/names-check/public-surface.json": JSON.stringify({
+    "public-surface.json": JSON.stringify({
       ...readPublicSurface(
         readFileSync(
-          join(
-            ROOT,
-            "generated-repository/application/tests/template/names-check/public-surface.json",
-          ),
+          join(ROOT, "generated-repository/settings/public-surface.json"),
           "utf8",
         ),
       ),
       templatePaths: RECORDED_HITS_FILES,
     }),
-    "tests/template/names-check/recorded-hits.json": '{"hits":[]}',
-    "tests/template/names-check/recorded-unused-terms.json": '{"terms":[]}',
+    "recorded-hits/names-check.json": '{"hits":[]}',
+    "recorded-hits/unused-terms.json": '{"terms":[]}',
     "recorded-hits/file-size.json": "{}",
   };
   return {

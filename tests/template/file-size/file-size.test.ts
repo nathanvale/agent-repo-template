@@ -486,8 +486,8 @@ test(
       "rm",
       "--quiet",
       "GLOSSARY.md",
-      "tests/template/names-check/recorded-hits.json",
-      "tests/template/names-check/public-surface.json",
+      "recorded-hits/names-check.json",
+      "public-surface.json",
     );
 
     const result = checkInProcess(tree);

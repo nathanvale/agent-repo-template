@@ -144,6 +144,15 @@ export const OLD_RECORDED_HITS_FILES: ReadonlyMap<string, string> = new Map([
   ["recorded-hits/fallow-health.json", "fallow-health-recorded-hits.json"],
   ["recorded-hits/file-size.json", "scripts/file-size-recorded-hits.json"],
   ["recorded-hits/eslint-suppressions.json", "eslint-suppressions.json"],
+  [
+    "recorded-hits/names-check.json",
+    "tests/template/names-check/recorded-hits.json",
+  ],
+  [
+    "recorded-hits/unused-terms.json",
+    "tests/template/names-check/recorded-unused-terms.json",
+  ],
+  ["public-surface.json", "tests/template/names-check/public-surface.json"],
 ]);
 export function recordedHitsPaths(file: string): readonly string[] {
   return [file, OLD_RECORDED_HITS_FILES.get(file) ?? file];

@@ -77,10 +77,7 @@ test(
       );
     }
     const surface = readPublicSurface(
-      await readFile(
-        join(destination, "tests/template/names-check/public-surface.json"),
-        "utf8",
-      ),
+      await readFile(join(destination, "public-surface.json"), "utf8"),
     );
     const texts = new Map(
       await Promise.all(

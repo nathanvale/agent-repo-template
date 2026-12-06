@@ -371,9 +371,9 @@ test(
       "names-plain-words.json",
       "recorded-hits/file-size.json",
       "recorded-hits/eslint-suppressions.json",
-      "tests/template/names-check/public-surface.json",
-      "tests/template/names-check/recorded-hits.json",
-      "tests/template/names-check/recorded-unused-terms.json",
+      "public-surface.json",
+      "recorded-hits/names-check.json",
+      "recorded-hits/unused-terms.json",
       "config/agent-lint-format.mjs",
       "config/anti-slop-bindings.mjs",
       "config/anti-slop-rules.mjs",
@@ -407,7 +407,7 @@ test(
 
     writeFileIn(
       dir,
-      "tests/template/names-check/public-surface.json",
+      "public-surface.json",
       JSON.stringify({ exports: [], consumedExports: [], importers: [] }),
     );
     git(dir, "config", "core.hooksPath", ".githooks");
@@ -427,9 +427,9 @@ test(
       "names-plain-words.json",
       "recorded-hits/file-size.json",
       "recorded-hits/eslint-suppressions.json",
-      "tests/template/names-check/public-surface.json",
-      "tests/template/names-check/recorded-hits.json",
-      "tests/template/names-check/recorded-unused-terms.json",
+      "public-surface.json",
+      "recorded-hits/names-check.json",
+      "recorded-hits/unused-terms.json",
     );
     git(dir, "commit", "--no-verify", "--quiet", "-m", "base");
 

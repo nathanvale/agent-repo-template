@@ -68,6 +68,8 @@ describe("the recipe", () => {
       "recorded-hits/fallow-duplicates.json",
       "recorded-hits/fallow-health.json",
       "recorded-hits/file-size.json",
+      "recorded-hits/names-check.json",
+      "recorded-hits/unused-terms.json",
     ]);
   });
 });

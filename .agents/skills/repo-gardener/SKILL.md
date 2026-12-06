@@ -27,8 +27,8 @@ each pointer rather than a copy:
   their Avoid words, how a note on an Avoid line is read, and the words
   that need a qualifier. [names-plain-words.json](../../../names-plain-words.json)
   lists plain words new names may use, each with its reason.
-  `tests/template/names-check/recorded-hits.json` holds the names
-  check's recorded hits, and `tests/template/names-check/recorded-unused-terms.json` the
+  `recorded-hits/names-check.json` holds the names
+  check's recorded hits, and `recorded-hits/unused-terms.json` the
   glossary words that no tracked file uses yet.
 
 The rule rows live only inside the Marked block in `CODING_STANDARDS.md`. The
@@ -65,7 +65,7 @@ Change only `CODING_STANDARDS.md`, the files in
 [Lint owners](#lint-owners), `eslint-suppressions.json`,
 `tests/planted-faults/` and `tests/template/standards/`. Weed may also change
 `AGENTS.md` and `.agents/skills/`. Stake may also change `GLOSSARY.md`,
-`GLOSSARY-MAP.md`, `names-plain-words.json` and `tests/template/names-check/`, and may rename a path the names check
+`GLOSSARY-MAP.md`, `names-plain-words.json`, `public-surface.json`, `recorded-hits/names-check.json`, `recorded-hits/unused-terms.json` and `tests/template/names-check/`, and may rename a path the names check
 refuses, with the files that refer to it. Report a change the lesson needs
 anywhere else, with its path, for that path's owner.
 
@@ -218,7 +218,7 @@ repository meets.
    - No glossary word fits what the path holds: add the word, then rename
      the path with it. A word this repository owns goes in `GLOSSARY.md`, in
      the form its entries use. When no tracked file uses it yet, list it in
-     `tests/template/names-check/recorded-unused-terms.json` with its reason and its
+     `recorded-hits/unused-terms.json` with its reason and its
      ticket. Report a word another glossary should own, for the owner
      `GLOSSARY-MAP.md` names. If a new path or exported symbol needs a plain
      word that no glossary term holds, propose it for the names table by adding

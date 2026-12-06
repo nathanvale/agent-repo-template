@@ -6209,6 +6209,20 @@
     "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
   },
   {
+    "id": "64bac3f7-glossary",
+    "patch": "tests/planted-faults/patches/64bac3f7-glossary.patch",
+    "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+    "title": "every Names check reader uses the new paths outside tests/template/ and fails on old-only fixtures",
+    "source": "64bac3f7 feat(names): move Names check data files out of tests/ for every repository"
+  },
+  {
+    "id": "64bac3f7-surface-match",
+    "patch": "tests/planted-faults/patches/64bac3f7-surface-match.patch",
+    "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+    "title": "every Names check reader uses the new paths outside tests/template/ and fails on old-only fixtures",
+    "source": "64bac3f7 feat(names): move Names check data files out of tests/ for every repository"
+  },
+  {
     "id": "5d611430-biome",
     "patch": "tests/planted-faults/patches/5d611430-biome.patch",
     "testFile": "tests/template/toolchain/agent-lint-format.test.ts",

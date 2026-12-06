@@ -67,6 +67,7 @@ test("template apply Repairs name repo-settings apply while a generated reposito
     cpSync(join(ROOT, "src", "repository-settings", file), join(libDir, file));
   }
   const scriptPath = join(scriptsDir, "repo-settings.ts");
+  const refusalFixture = join(fixturesDir, "apply-refusal.json");
   const generatedRefusal = Bun.spawnSync(
     [
       process.execPath,
@@ -77,13 +78,13 @@ test("template apply Repairs name repo-settings apply while a generated reposito
       "--repo",
       "nathanvale/throwaway-repo",
       "--fixtures",
-      join(fixturesDir, "apply-refusal.json"),
+      refusalFixture,
     ],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
   expect(generatedRefusal.exitCode).toBe(3);
   expect(generatedRefusal.stderr.toString()).toContain(
-    "Repair: sign in as an account with admin on nathanvale/throwaway-repo, then rerun bun run repo-settings --apply.",
+    `Repair: sign in as an account with admin on nathanvale/throwaway-repo, then rerun bun run repo-settings --apply --repo nathanvale/throwaway-repo --root ${ROOT} --fixtures ${refusalFixture}.`,
   );
 
   const driftedState = loadFixture("template-settings.json");

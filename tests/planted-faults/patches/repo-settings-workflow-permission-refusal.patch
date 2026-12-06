@@ -1,15 +1,11 @@
 --- a/src/repository-settings/settings-definition.ts
 +++ b/src/repository-settings/settings-definition.ts
-@@ -197,10 +197,6 @@ function sectionReader(object: Record<string, unknown>, section: string) {
-     permission(key: string): WorkflowPermission {
-       const value = object[key];
--      if (value !== "read" && value !== "write")
--        throw definitionError(
--          `${section}.${key} must be "read" or "write"`,
--          `set ${section}.${key} to "read" or "write"`,
--        );
--      return value;
-+      return value === "write" ? "write" : "read";
-     },
+@@ -220,7 +220,7 @@ function sectionReader(object: Record<string, unknown>, section: string) {
+         `${section}.${key}`,
+       ),
+     permission: (key: string): WorkflowPermission =>
+-      parseAllowedText(object[key], ["read", "write"], `${section}.${key}`),
++      object[key] === "write" ? "write" : "read",
    };
  }
+ 

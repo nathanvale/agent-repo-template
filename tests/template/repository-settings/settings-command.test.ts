@@ -16,6 +16,7 @@ import {
   planRepositorySettings,
   readRuleSuites,
 } from "../../../src/repository-settings/settings-apply.ts";
+import { formatRepairCommand } from "../../../src/repository-settings/settings-refusal.ts";
 import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
 import { pendingIdentity } from "../../../src/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
@@ -230,4 +231,114 @@ test("generated-repository repo-settings script refuses conflicting mode flags a
   expect(missingRepoBeforeFlag.stderr.toString()).toContain(
     "Missing value for --repo",
   );
+});
+
+test("repo-settings apply JSON next carries target repo and root bindings and repairAction omits untargeted apply command", () => {
+  const refusalFixture = join(fixturesDir, "apply-refusal.json");
+  const proc = Bun.spawnSync(
+    [
+      process.execPath,
+      join(ROOT, "src", "cli.ts"),
+      "repo-settings",
+      "apply",
+      "--repo",
+      "owner/name",
+      "--root",
+      ROOT,
+      "--fixtures",
+      refusalFixture,
+      "--json",
+    ],
+    { cwd: ROOT, stdout: "pipe", stderr: "pipe" },
+  );
+  expect(proc.exitCode).toBe(3);
+  const envelope = JSON.parse(proc.stdout.toString()) as {
+    readonly message: string;
+    readonly result: {
+      readonly causeCode: string;
+      readonly repairAction: string;
+      readonly next: {
+        readonly kind: string;
+        readonly command?: string;
+        readonly args?: readonly string[];
+        readonly text?: string;
+      };
+      readonly bindings?: Record<string, string>;
+    };
+  };
+  expect(envelope.result.causeCode).toBe(
+    "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
+  );
+  expect(envelope.result.next).toEqual({
+    kind: "command",
+    command: "bun-typescript-template.repo-settings.apply",
+    args: ["--repo", "owner/name", "--root", ROOT],
+  });
+  expect(envelope.result.bindings).toEqual({
+    repo: "owner/name",
+    root: ROOT,
+  });
+  expect(envelope.result.repairAction).not.toContain(
+    "bun run repo-settings apply.",
+  );
+});
+
+test("formatRepairCommand quotes shell-unsafe flag values so sh -c delivers them whole", () => {
+  const trickyPath = join(
+    folder("repo-settings-shell-"),
+    "o'brien #1",
+    "fixtures.json",
+  );
+  const repair = formatRepairCommand("bun run repo-settings apply", {
+    repo: "owner/name",
+    root: "#root",
+    fixtures: trickyPath,
+  });
+
+  const shellProbe = Bun.spawnSync(
+    [
+      "sh",
+      "-c",
+      `set -- ${repair}; while [ "$#" -gt 0 ]; do if [ "$1" = "--fixtures" ]; then printf '%s' "$2"; exit 0; fi; shift; done; exit 1`,
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  expect(shellProbe.exitCode).toBe(0);
+  expect(shellProbe.stdout.toString()).toBe(trickyPath);
+
+  const unsafeValues = [
+    "#leading",
+    "~home",
+    "a#b",
+    "a=b",
+    "a^b",
+    "a$b",
+    "a*b",
+    "a?b",
+    "a;b",
+    "a&b",
+    "a|b",
+    "a<b",
+    "a>b",
+    "a(b)",
+    "a`b`",
+    "a\tb",
+    "o'brien #1",
+    "",
+  ];
+  for (const value of unsafeValues) {
+    const cmd = formatRepairCommand("bun run repo-settings apply", {
+      fixtures: value,
+    });
+    const probe = Bun.spawnSync(
+      [
+        "sh",
+        "-c",
+        `set -- ${cmd}; while [ "$#" -gt 0 ]; do if [ "$1" = "--fixtures" ]; then printf '%s' "$2"; exit 0; fi; shift; done; exit 1`,
+      ],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    expect(probe.exitCode).toBe(0);
+    expect(probe.stdout.toString()).toBe(value);
+  }
 });

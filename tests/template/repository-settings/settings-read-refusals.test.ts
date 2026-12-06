@@ -372,3 +372,39 @@ test("generated malformed pulls and required_status_checks refuse and unknown ru
     ).toBe(true);
   }
 });
+
+test("404 from automated-security-fixes reads as off only when permissions.admin is true and refuses otherwise", async () => {
+  const make404Seam = (admin: boolean) => {
+    const state = loadFixture("template-settings.json");
+    state.repository["permissions"] = { admin, push: true, pull: true };
+    state.endpoint_errors = {
+      "/automated-security-fixes": { status: 404, message: "Not Found" },
+    };
+    return createFixtureSeam(state);
+  };
+
+  const adminResult = await readLiveSettings(
+    make404Seam(true),
+    templateSlug,
+    templateDefinition,
+  );
+  expect(adminResult.ok).toBe(true);
+  if (adminResult.ok) {
+    expect(adminResult.live.security.automated_security_fixes).toBe(false);
+  }
+
+  const nonAdminResult = await readLiveSettings(
+    make404Seam(false),
+    templateSlug,
+    templateDefinition,
+  );
+  expect(nonAdminResult.ok).toBe(false);
+  if (!nonAdminResult.ok) {
+    expect(nonAdminResult.kind).toBe("unreadable-field");
+    expect(nonAdminResult.message).toContain(
+      "/repos/nathanvale/agent-repo-template/automated-security-fixes",
+    );
+    expect(nonAdminResult.repair).toContain("admin");
+    expect(nonAdminResult.repair).toContain("bun run repo-settings");
+  }
+});

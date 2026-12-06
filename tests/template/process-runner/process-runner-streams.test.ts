@@ -93,6 +93,10 @@ function createFakeChild(
   };
 }
 
+function nextSeed(seed: number): number {
+  return (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+}
+
 test("a fake child whose stdout stream errors mid-read gives the stream-error outcome with the partial text", async () => {
   const fake = createFakeChild();
   const failure = new Error("broken stdout pipe");
@@ -142,4 +146,210 @@ test("a fake child whose stderr stream errors mid-read gives the stream-error ou
     stdout: "out ok\n",
     stderr: "err part ",
   });
+});
+
+test("a child stopped by timeout waits for both streams to close so every line written before stop is kept", async () => {
+  const fake = createFakeChild((signal, control) => {
+    if (signal !== "SIGTERM") return;
+    control.exit(143, "SIGTERM");
+    setTimeout(() => {
+      control.stdout.push("line 2 before close\n");
+      control.stderr.push("err 2 before close\n");
+      control.stdout.close();
+      control.stderr.close();
+    }, 20);
+  });
+
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    limitMilliseconds: 20,
+    graceMilliseconds: 500,
+    streamCloseMilliseconds: 500,
+    spawn: fake.spawn,
+  });
+
+  fake.stdout.push("line 1\n");
+  fake.stderr.push("err 1\n");
+
+  const result = await child.finished;
+  expect(result).toEqual({
+    kind: "exited",
+    stdout: "line 1\nline 2 before close\n",
+    stderr: "err 1\nerr 2 before close\n",
+    exitCode: 143,
+    signalCode: "SIGTERM",
+    timedOut: true,
+  });
+});
+
+test("a child stopped explicitly waits for both streams to close within the bound before taking their text", async () => {
+  const fake = createFakeChild((signal, control) => {
+    if (signal !== "SIGTERM") return;
+    control.exit(143, "SIGTERM");
+    setTimeout(() => {
+      control.stdout.push("flushed after exit\n");
+      control.stdout.close();
+      control.stderr.close();
+    }, 15);
+  });
+
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    graceMilliseconds: 500,
+    streamCloseMilliseconds: 500,
+    spawn: fake.spawn,
+  });
+
+  fake.stdout.push("before stop\n");
+  child.stop();
+
+  const result = await child.finished;
+  expect(result).toEqual({
+    kind: "exited",
+    stdout: "before stop\nflushed after exit\n",
+    stderr: "",
+    exitCode: 143,
+    signalCode: "SIGTERM",
+    timedOut: false,
+  });
+});
+
+test("a stream that never closes after stop does not hang the runner past streamCloseMilliseconds", async () => {
+  const fake = createFakeChild((signal, control) => {
+    if (signal === "SIGTERM") control.exit(143, "SIGTERM");
+  });
+
+  const streamCloseMilliseconds = 40;
+  const started = Date.now();
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    graceMilliseconds: 500,
+    streamCloseMilliseconds,
+    spawn: fake.spawn,
+  });
+
+  fake.stdout.push("still open\n");
+  child.stop();
+
+  const result = await child.finished;
+  const elapsed = Date.now() - started;
+
+  expect(result).toEqual({
+    kind: "exited",
+    stdout: "still open\n",
+    stderr: "",
+    exitCode: 143,
+    signalCode: "SIGTERM",
+    timedOut: false,
+  });
+  expect(elapsed).toBeGreaterThanOrEqual(streamCloseMilliseconds - 10);
+  expect(elapsed).toBeLessThan(1_000);
+});
+
+async function verifyStreamErrorTrial(
+  trial: number,
+  targetStream: "stdout" | "stderr",
+  firstSlice: Uint8Array,
+  secondSlice: Uint8Array,
+  expectedText: string,
+): Promise<void> {
+  const reason = new Error(`stream fault #${trial}`);
+  const fake = createFakeChild();
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    spawn: fake.spawn,
+  });
+  const stream = targetStream === "stdout" ? fake.stdout : fake.stderr;
+  const other = targetStream === "stdout" ? fake.stderr : fake.stdout;
+  stream.push(firstSlice);
+  await Promise.resolve();
+  stream.push(secondSlice);
+  await Promise.resolve();
+  other.push("peer\n");
+  await Promise.resolve();
+  stream.error(reason);
+  other.close();
+  fake.exit(0);
+
+  expect(await child.finished).toEqual({
+    kind: "stream-error",
+    stream: targetStream,
+    error: reason,
+    stdout: targetStream === "stdout" ? expectedText : "peer\n",
+    stderr: targetStream === "stderr" ? expectedText : "peer\n",
+  });
+}
+
+async function verifyTimeoutFlushTrial(
+  firstSlice: Uint8Array,
+  secondSlice: Uint8Array,
+  expectedText: string,
+): Promise<void> {
+  const fake = createFakeChild((signal, control) => {
+    if (signal !== "SIGTERM") return;
+    control.exit(143, "SIGTERM");
+    setTimeout(() => {
+      control.stdout.push(secondSlice);
+      control.stdout.close();
+      control.stderr.close();
+    }, 5);
+  });
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    limitMilliseconds: 10,
+    graceMilliseconds: 500,
+    streamCloseMilliseconds: 500,
+    spawn: fake.spawn,
+  });
+  fake.stdout.push(firstSlice);
+
+  expect(await child.finished).toEqual({
+    kind: "exited",
+    stdout: expectedText,
+    stderr: "",
+    exitCode: 143,
+    signalCode: "SIGTERM",
+    timedOut: true,
+  });
+}
+
+test("property: generated chunk sequences preserve exact partial text on stream errors and full text on timed-out closes", async () => {
+  const alphabet = [
+    "alpha\n",
+    "beta-42\n",
+    "caf\u00e9\n",
+    "\u2603 snowman\n",
+    "",
+    "gamma\tline\n",
+  ];
+  let seed = 0x51a7_2026;
+
+  for (let trial = 0; trial < 24; trial += 1) {
+    seed = nextSeed(seed);
+    const chunkCount = (seed % 5) + 1;
+    const chunks: string[] = [];
+    for (let index = 0; index < chunkCount; index += 1) {
+      seed = nextSeed(seed);
+      chunks.push(alphabet[seed % alphabet.length] ?? "");
+    }
+    const expectedText = chunks.join("");
+    const rawBytes = encoder.encode(expectedText);
+    const splitAt =
+      rawBytes.length > 1 ? (seed % (rawBytes.length - 1)) + 1 : 0;
+    const firstSlice = rawBytes.subarray(0, splitAt);
+    const secondSlice = rawBytes.subarray(splitAt);
+    const mode = trial % 3;
+
+    if (mode === 0 || mode === 1) {
+      await verifyStreamErrorTrial(
+        trial,
+        mode === 0 ? "stdout" : "stderr",
+        firstSlice,
+        secondSlice,
+        expectedText,
+      );
+    } else {
+      await verifyTimeoutFlushTrial(firstSlice, secondSlice, expectedText);
+    }
+  }
 });

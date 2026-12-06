@@ -51,6 +51,7 @@ function ownTools(
 }
 
 const defaultGraceMilliseconds = 2_000;
+const defaultStreamCloseMilliseconds = 500;
 // Platform: The child's group has no live process to signal. ESRCH: every member is
 // reaped. EPERM: macOS answers it when every member left is a zombie.
 const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
@@ -117,6 +118,7 @@ export type ChildOptions = {
   readonly ownGroup?: boolean;
   readonly limitMilliseconds?: number | undefined;
   readonly graceMilliseconds?: number;
+  readonly streamCloseMilliseconds?: number;
 };
 
 export type StartChildOptions = ChildOptions & {
@@ -131,6 +133,7 @@ export function startChild(
     ownGroup = true,
     limitMilliseconds,
     graceMilliseconds = defaultGraceMilliseconds,
+    streamCloseMilliseconds = defaultStreamCloseMilliseconds,
     spawn,
   }: StartChildOptions = {},
 ): Child {
@@ -180,6 +183,16 @@ export function startChild(
         stopRequested.then(() => child.exited),
       ]);
       if (stopped && ownGroup) send("SIGKILL");
+      if (stopped) {
+        const drained = await waitWithinBound(
+          Promise.all([out.closed, err.closed]),
+          streamCloseMilliseconds,
+        );
+        if (!drained) {
+          out.cancel();
+          err.cancel();
+        }
+      }
       return finishFromStreams(
         out,
         err,
@@ -301,6 +314,24 @@ function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
   };
 }
 
+async function waitWithinBound(
+  work: Promise<unknown>,
+  boundMilliseconds: number,
+): Promise<boolean> {
+  if (boundMilliseconds <= 0) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work.then(() => true),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), boundMilliseconds);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function finishFromStreams(
   out: CollectedStream | undefined,
   err: CollectedStream,
@@ -380,6 +411,7 @@ export function startChildSession(
     ownGroup = true,
     limitMilliseconds,
     graceMilliseconds = defaultGraceMilliseconds,
+    streamCloseMilliseconds = defaultStreamCloseMilliseconds,
   }: ChildSessionOptions = {},
 ): ChildSession {
   const child = Bun.spawn([...argv], {
@@ -430,6 +462,13 @@ export function startChildSession(
         stoppedSignal.then(() => child.exited),
       ]);
       if (state.stopped && ownGroup) kill("SIGKILL");
+      if (state.stopped) {
+        const drained = await waitWithinBound(
+          err.closed,
+          streamCloseMilliseconds,
+        );
+        if (!drained) err.cancel();
+      }
       return finishFromStreams(
         undefined,
         err,

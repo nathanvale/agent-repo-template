@@ -1,6 +1,6 @@
 type Env = Readonly<Record<string, string | undefined>>;
 
-export type ProcessResult = {
+type ProcessResult = {
   readonly stdout: string;
   readonly stderr: string;
   readonly code: number;

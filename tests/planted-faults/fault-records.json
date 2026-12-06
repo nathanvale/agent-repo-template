@@ -6298,5 +6298,12 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
     "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+  },
+  {
+    "id": "707af198-mise-version-gate",
+    "patch": "tests/planted-faults/patches/707af198-mise-version-gate.patch",
+    "testFile": "tests/template/toolchain/mise-contract/mise-version-gate.test.ts",
+    "title": "unequal versions under CI fail naming both versions and a Repair",
+    "source": "707af198 fix(toolchain): pin mise 2026.11.13 and gate real-mise tests on recorded version"
   }
 ]

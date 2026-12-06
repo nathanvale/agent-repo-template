@@ -1,0 +1,38 @@
+diff --git a/src/template-upgrade-hosted-check.ts b/src/template-upgrade-hosted-check.ts
+index df21cf4c..9cd3e934 100644
+--- a/src/template-upgrade-hosted-check.ts
++++ b/src/template-upgrade-hosted-check.ts
+@@ -63,9 +63,12 @@ const BUN_BOOLEAN_FLAGS = new Set([
+ ]);
+ 
+ const BUN_VALUE_FLAGS = new Set([
++  "--cwd",
+   "--config",
+   "-c",
+   "--env-file",
++  "--filter",
++  "-F",
+   "--preload",
+   "-r",
+   "--define",
+@@ -295,11 +298,6 @@ function skipEnvPrefixes(tokens: readonly string[]): number {
+   return index;
+ }
+ 
+-function isInlineValueFlag(token: string): boolean {
+-  const equalsIndex = token.indexOf("=");
+-  return equalsIndex !== -1 && BUN_VALUE_FLAGS.has(token.slice(0, equalsIndex));
+-}
+-
+ function skipBunFlags(
+   tokens: readonly string[],
+   startIndex: number,
+@@ -313,7 +311,7 @@ function skipBunFlags(
+     if (token === "--") {
+       return index + 1;
+     }
+-    if (isInlineValueFlag(token) || BUN_BOOLEAN_FLAGS.has(token)) {
++    if (token.includes("=") || BUN_BOOLEAN_FLAGS.has(token)) {
+       index += 1;
+       continue;
+     }

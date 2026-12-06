@@ -28,7 +28,7 @@ import type {
 } from "./template-upgrade-merge.ts";
 import { templateUpgradeRecover } from "./template-upgrade-recover.ts";
 import {
-  formatPlanFindingsSection,
+  formatPlanNoticeSections,
   type TemplateUpgradeApplyResult,
   type TemplateUpgradeApplyStep,
   type TemplateUpgradePlanResult,
@@ -245,7 +245,7 @@ function formatPlan(result: TemplateUpgradePlanResult): string {
       }
     }
   }
-  lines.push(...formatPlanFindingsSection(result));
+  lines.push(...formatPlanNoticeSections(result));
   if (result.pinMoveNotice !== undefined) {
     lines.push("", result.pinMoveNotice);
   }

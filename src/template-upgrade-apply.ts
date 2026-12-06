@@ -200,7 +200,6 @@ async function executePlanInWorktree(options: {
   const sharedMerges = rows
     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
     .map((row) => row.path);
-  const predictedRefusals = planGlossaryContractRefusals(planWorktree);
   const movedPathReaders = await findMovedPathReaders({
     worktree: planWorktree,
     rows,
@@ -226,7 +225,8 @@ async function executePlanInWorktree(options: {
     templateCopyChanges,
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
-    predictedRefusals,
+    predictedRefusals: planGlossaryContractRefusals(planWorktree),
+    packageJsonText: afterPackage ?? beforePackage,
     movedPathReaders,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });

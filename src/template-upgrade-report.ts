@@ -1,5 +1,11 @@
 import type { TemplateUpgradeChangesetPlan } from "./template-upgrade-changeset-write.ts";
 import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
+import { HOSTED_CHECK_WORKFLOW_FILE } from "./repository-settings/workflow-checks.ts";
+import {
+  findHostedCheckMissingSteps,
+  HOSTED_CHECK_MISSING_STEP_REPAIR,
+  HOSTED_CHECK_RUN_SUMMARY,
+} from "./template-upgrade-hosted-check.ts";
 import type {
   CompilerDiagnosticPath,
   TemplateUpgradeGateName,
@@ -55,6 +61,7 @@ export interface TemplateUpgradePlanResult {
   readonly addedFallowIgnorePatterns?: readonly string[];
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
   readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
+  readonly hostedCheckMissingSteps?: readonly string[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
@@ -160,6 +167,7 @@ export interface TemplateUpgradePlanReportOptions {
   readonly addedFallowIgnorePatterns?: readonly string[];
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
   readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
+  readonly packageJsonText?: string | undefined;
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
 }
 
@@ -208,6 +216,10 @@ export function createTemplateUpgradePlanResult(
 ): TemplateUpgradePlanResult {
   const pinMoveNotice = pinMoveNoticeFor(options.inputs);
   const { templateHeadNotice } = options.inputs;
+  const hostedCheckMissingSteps = findHostedCheckMissingSteps({
+    rows: options.rows,
+    packageJsonText: options.packageJsonText,
+  });
   return Object.freeze({
     schemaVersion: SCHEMA_VERSION,
     action: "plan",
@@ -235,6 +247,9 @@ export function createTemplateUpgradePlanResult(
     options.movedPathReaders.length === 0
       ? {}
       : { movedPathReaders: options.movedPathReaders }),
+    ...(hostedCheckMissingSteps.length === 0
+      ? {}
+      : { hostedCheckMissingSteps }),
     ...(options.upgradeChangeset === undefined
       ? {}
       : { upgradeChangeset: options.upgradeChangeset }),
@@ -313,14 +328,31 @@ function formatPlanRefusalsSection(
   ];
 }
 
-export function formatPlanFindingsSection(
+function formatHostedCheckMissingStepsSection(
+  steps: readonly string[] | undefined,
+): string[] {
+  if (steps === undefined || steps.length === 0) {
+    return [];
+  }
+  return [
+    "",
+    "Hosted check will stop running these check steps:",
+    ...steps.map(
+      (step) =>
+        `  - ${step}: not run by the new Hosted check (${HOSTED_CHECK_WORKFLOW_FILE} runs ${HOSTED_CHECK_RUN_SUMMARY}). Repair: ${HOSTED_CHECK_MISSING_STEP_REPAIR}`,
+    ),
+  ];
+}
+
+export function formatPlanNoticeSections(
   result: Pick<
     TemplateUpgradePlanResult,
-    "predictedRefusals" | "movedPathReaders"
+    "predictedRefusals" | "hostedCheckMissingSteps" | "movedPathReaders"
   >,
 ): string[] {
   return [
     ...formatPlanRefusalsSection(result.predictedRefusals),
+    ...formatHostedCheckMissingStepsSection(result.hostedCheckMissingSteps),
     ...formatMovedPathReadersSection(result.movedPathReaders),
   ];
 }

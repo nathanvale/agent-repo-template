@@ -76,9 +76,7 @@ const ownFiles = [
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
-  ...REPOSITORY_SETTINGS_FILES.map(
-    (file) => `scripts/repository-settings/${file}`,
-  ),
+  ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),
   "scripts/test-run.ts",
   "src/cli.ts",
   "src/commands.ts",

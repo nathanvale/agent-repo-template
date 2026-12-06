@@ -574,9 +574,12 @@ function pluralOf(word: string): string {
 
 function usePattern(term: string): RegExp {
   const words = wordsOf(term);
-  const forms = [...words.slice(0, -1), pluralOf(words.at(-1) ?? "")];
-
-  return new RegExp(`\\b${forms.join("[\\s_-]*")}\\b`, "i");
+  const last = pluralOf(words.pop() ?? "");
+  const edge = "[\\p{L}\\p{N}]";
+  return new RegExp(
+    `(?<!${edge})${[...words, last].join("[\\s_-]*")}(?!${edge})`,
+    "iu",
+  );
 }
 
 function isUsed(term: string, texts: readonly string[]): boolean {

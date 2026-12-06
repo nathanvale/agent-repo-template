@@ -6,6 +6,22 @@ import {
   unknownList,
 } from "./settings-definition.ts";
 
+const knownRulesetRuleTypes = new Set<string>([
+  "copilot_code_review",
+  "deletion",
+  "non_fast_forward",
+  "pull_request",
+  "required_status_checks",
+]);
+
+export function isKnownRulesetRuleType(type: string): boolean {
+  return knownRulesetRuleTypes.has(type);
+}
+
+function pushUnique(list: string[], field: string): void {
+  if (!list.includes(field)) list.push(field);
+}
+
 const pullRequestBooleanKeys = [
   "dismiss_stale_reviews_on_push",
   "require_code_owner_review",
@@ -60,6 +76,31 @@ function validatePullRequestRule(
   validatePullRequestLists(parameters, unreadable);
 }
 
+function validateRequiredStatusCheckEntries(
+  checks: readonly unknown[],
+  unreadable: string[],
+): void {
+  const prefix =
+    "ruleset.rules.required_status_checks.parameters.required_status_checks";
+  for (const entry of checks) {
+    if (!isPlainRecord(entry)) {
+      pushUnique(unreadable, prefix);
+      continue;
+    }
+    const context = ownField(entry, "context");
+    if (typeof context !== "string" || context.trim() === "")
+      pushUnique(unreadable, `${prefix}.context`);
+    const integrationId = ownField(entry, "integration_id");
+    if (
+      integrationId !== undefined &&
+      integrationId !== null &&
+      !isNonNegativeInteger(integrationId)
+    ) {
+      pushUnique(unreadable, `${prefix}.integration_id`);
+    }
+  }
+}
+
 function validateRequiredChecksRule(
   parameters: unknown,
   unreadable: string[],
@@ -82,11 +123,14 @@ function validateRequiredChecksRule(
       "ruleset.rules.required_status_checks.parameters.do_not_enforce_on_create",
     );
   }
-  if (!Array.isArray(ownField(parameters, "required_status_checks"))) {
+  const checks = ownField(parameters, "required_status_checks");
+  if (!Array.isArray(checks)) {
     unreadable.push(
       "ruleset.rules.required_status_checks.parameters.required_status_checks",
     );
+    return;
   }
+  validateRequiredStatusCheckEntries(checks, unreadable);
 }
 
 function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
@@ -122,6 +166,10 @@ export function checkLiveRuleset(raw: unknown): readonly string[] {
       continue;
     }
     const type = ownField(rule, "type");
+    if (typeof type !== "string" || type.trim() === "") {
+      pushUnique(unreadable, "ruleset.rules.type");
+      continue;
+    }
     const parameters = ownField(rule, "parameters");
     if (type === "pull_request")
       validatePullRequestRule(parameters, unreadable);
@@ -172,7 +220,8 @@ function normaliseRequiredStatusChecks(
     .map((entry) => ({
       context: readText(ownField(entry, "context")),
       integration_id:
-        ownField(entry, "integration_id") === undefined
+        ownField(entry, "integration_id") === undefined ||
+        ownField(entry, "integration_id") === null
           ? null
           : Number(ownField(entry, "integration_id")),
     }))

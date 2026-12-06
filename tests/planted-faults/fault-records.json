@@ -6375,5 +6375,12 @@
     "testFile": "tests/template/repository-settings/settings-command.test.ts",
     "title": "^repo-settings apply JSON next carries target repo and root bindings and repairAction omits untargeted apply command$",
     "source": "2ec6ff37 fix(repo-settings): bind target flags in JSON next and quote shell-unsafe repair flags"
+  },
+  {
+    "id": "process-runner-limit-timer-clear",
+    "patch": "tests/planted-faults/patches/process-runner-limit-timer-clear.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^stopping a child with ownGroup false before its limit reports timedOut false even when the limit passes while draining open pipes$",
+    "source": "fix(process-runner): clear limit timer after child exits before stream drain"
   }
 ]

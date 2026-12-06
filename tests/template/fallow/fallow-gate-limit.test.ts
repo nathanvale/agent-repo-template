@@ -6,9 +6,10 @@ import {
   readdirSync,
   readFileSync,
   symlinkSync,
+  watch,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { runFallowGate } from "../../../generated-repository/scripts/check-fallow-gate.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
@@ -60,6 +61,89 @@ function processAlive(pid: number): boolean {
   }
 }
 
+type RecordedPids = {
+  readonly fallowPid: number;
+  readonly grandchildPid: number;
+};
+
+function readRecordedPids(pidFile: string): RecordedPids | undefined {
+  if (!existsSync(pidFile)) return undefined;
+  const parts = readFileSync(pidFile, "utf8").trim().split(/\s+/);
+  const fallowPid = Number(parts[0]);
+  const grandchildPid = Number(parts[1]);
+  if (
+    !Number.isSafeInteger(fallowPid) ||
+    fallowPid <= 0 ||
+    !Number.isSafeInteger(grandchildPid) ||
+    grandchildPid <= 0
+  )
+    return undefined;
+  return { fallowPid, grandchildPid };
+}
+
+function forceKillProcessGroup(pid: number): void {
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    return;
+  }
+}
+
+function forceKillRecordedGroup(pidFile: string): void {
+  const recorded = readRecordedPids(pidFile);
+  if (recorded === undefined) return;
+  forceKillProcessGroup(recorded.fallowPid);
+  try {
+    process.kill(recorded.grandchildPid, "SIGKILL");
+  } catch {
+    return;
+  }
+}
+
+function waitForRecordedPids(
+  pidFile: string,
+  timeoutMs: number,
+): Promise<RecordedPids> {
+  const existing = readRecordedPids(pidFile);
+  if (existing !== undefined) return Promise.resolve(existing);
+  return new Promise<RecordedPids>((resolve, reject) => {
+    const watcher = watch(dirname(pidFile), () => {
+      const recorded = readRecordedPids(pidFile);
+      if (recorded === undefined) return;
+      cleanup();
+      resolve(recorded);
+    });
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(
+        new Error(
+          `Fake Fallow did not write ${pidFile} within ${timeoutMs} ms.`,
+        ),
+      );
+    }, timeoutMs);
+    function cleanup(): void {
+      clearTimeout(timer);
+      watcher.close();
+    }
+    const afterWatch = readRecordedPids(pidFile);
+    if (afterWatch !== undefined) {
+      cleanup();
+      resolve(afterWatch);
+    }
+  });
+}
+
+function hangingFallowScript(pidFile: string, ignoreTerm: boolean): string {
+  return `${[
+    "#!/bin/sh",
+    ...(ignoreTerm ? ['trap "" TERM'] : []),
+    "sleep 300 &",
+    `printf '%s %s\\n' "$$" "$!" > "${pidFile}.tmp"`,
+    `mv "${pidFile}.tmp" "${pidFile}"`,
+    "wait",
+  ].join("\n")}\n`;
+}
+
 describe("the Fallow subprocess limit and cleanup", () => {
   test.each([
     ["exits on SIGTERM", false],
@@ -69,14 +153,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
     async (_label, ignoreTerm) => {
       const pidFile = join(folder("fallow-gate-pid-"), "child.pid");
       const tempRoot = folder("fallow-gate-tmp-");
-      const script = [
-        "#!/bin/sh",
-        ...(ignoreTerm ? ['trap "" TERM'] : []),
-        "sleep 300 &",
-        `echo $! > "${pidFile}"`,
-        "wait",
-      ].join("\n");
-      const root = fakeFallowFixture(`${script}\n`);
+      const root = fakeFallowFixture(hangingFallowScript(pidFile, ignoreTerm));
       const child = Bun.spawn(
         [
           process.execPath,
@@ -99,11 +176,8 @@ describe("the Fallow subprocess limit and cleanup", () => {
       let hung = false;
       const watchdog = setTimeout(() => {
         hung = true;
-        try {
-          process.kill(-child.pid, "SIGKILL");
-        } catch {
-          return;
-        }
+        forceKillProcessGroup(child.pid);
+        forceKillRecordedGroup(pidFile);
       }, 3_000);
       let stderr: string;
       let exitCode: number;
@@ -125,13 +199,83 @@ describe("the Fallow subprocess limit and cleanup", () => {
           name.startsWith("fallow-audit-"),
         ),
       ).toEqual([]);
-      if (existsSync(pidFile)) {
-        const grandchildPid = Number(readFileSync(pidFile, "utf8").trim());
-        expect(Number.isInteger(grandchildPid)).toBe(true);
-        expect(processAlive(grandchildPid)).toBe(false);
-      }
+      expect(existsSync(pidFile)).toBe(true);
+      const recorded = readRecordedPids(pidFile);
+      expect(recorded).toBeDefined();
+      const grandchildAlive = processAlive(recorded?.grandchildPid ?? -1);
+      if (grandchildAlive) forceKillRecordedGroup(pidFile);
+      expect(grandchildAlive).toBe(false);
     },
   );
+
+  test.each([
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+    ["SIGHUP", 129],
+  ] as const)(
+    "sending %s to the gate stops Fallow's process group, removes the temp folder and worktree, and exits %d",
+    async (signal, expectedCode) => {
+      const pidFile = join(folder("fallow-gate-sig-pid-"), "child.pid");
+      const tempRoot = folder("fallow-gate-sig-tmp-");
+      const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+      const child = Bun.spawn(
+        [
+          process.execPath,
+          "--no-install",
+          join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
+          "--staged",
+        ],
+        {
+          cwd: root,
+          env: {
+            ...process.env,
+            TMPDIR: tempRoot,
+            FALLOW_GATE_TIMEOUT_MS: "10000",
+          },
+          stdout: "pipe",
+          stderr: "pipe",
+          detached: true,
+        },
+      );
+      let hung = false;
+      const watchdog = setTimeout(() => {
+        hung = true;
+        forceKillProcessGroup(child.pid);
+        forceKillRecordedGroup(pidFile);
+      }, 5_000);
+      let recorded: RecordedPids | undefined;
+      let exitCode: number;
+      try {
+        recorded = await waitForRecordedPids(pidFile, 3_000);
+        expect(processAlive(recorded.grandchildPid)).toBe(true);
+        process.kill(-child.pid, signal);
+        exitCode = await child.exited;
+      } finally {
+        clearTimeout(watchdog);
+      }
+      const grandchildAliveAfterExit = processAlive(recorded.grandchildPid);
+      if (grandchildAliveAfterExit) forceKillRecordedGroup(pidFile);
+      expect(hung).toBe(false);
+      expect(exitCode).toBe(expectedCode);
+      expect(grandchildAliveAfterExit).toBe(false);
+      expect(worktrees(root)).toBe(1);
+      expect(
+        readdirSync(tempRoot).filter((name) =>
+          name.startsWith("fallow-audit-"),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  test("removes signal handlers after Fallow finishes", async () => {
+    const root = realFallowFixture();
+    const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+    const before = signals.map((signal) => process.listenerCount(signal));
+    const done = await runFallowGate([], root, () => {}, process.env);
+    expect(done.code).toBe(0);
+    const after = signals.map((signal) => process.listenerCount(signal));
+    expect(after).toEqual(before);
+  });
 
   test.each(["0", "-5", "not-a-number", "1.5"] as const)(
     "refuses invalid FALLOW_GATE_TIMEOUT_MS=%s with a Repair line",

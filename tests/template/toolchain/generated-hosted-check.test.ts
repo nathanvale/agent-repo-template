@@ -21,6 +21,7 @@ const TEMPLATE_WORKFLOW = `name: Hosted check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -43,6 +44,7 @@ const GENERATED_WORKFLOW = `name: Hosted check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   schedule:
@@ -229,10 +231,18 @@ test.each<[string, string, string]>([
   [
     "a path filter on pull_request",
     GENERATED_WORKFLOW.replace(
-      "  pull_request:\n",
-      "  pull_request:\n    paths: [src/**]\n",
+      "    types: [opened, synchronize, reopened, edited]\n",
+      "    types: [opened, synchronize, reopened, edited]\n    paths: [src/**]\n",
     ),
-    "recipe .github/workflows/ci.yml pull_request trigger filters or narrows events. Repair: leave pull_request empty with no path filter.",
+    "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.",
+  ],
+  [
+    "a pull_request trigger omitting edited",
+    GENERATED_WORKFLOW.replace(
+      "    types: [opened, synchronize, reopened, edited]\n",
+      "    types: [opened, synchronize, reopened]\n",
+    ),
+    "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.",
   ],
   [
     "a path filter on push",

@@ -40,17 +40,26 @@ function checkRunNames(res: SeamResult): readonly string[] | undefined {
     : undefined;
 }
 
-function recentPullRequestShas(res: SeamResult): readonly string[] | undefined {
-  if (res.status !== 200 || !Array.isArray(res.body)) return undefined;
+type PullRequestShasResult =
+  | { readonly ok: true; readonly shas: readonly string[] }
+  | { readonly ok: false; readonly field: "pulls" | "pulls.head.sha" };
+
+function readPullRequestSha(pull: unknown): string | undefined {
+  const head = ownField(pull, "head");
+  const sha = ownField(head, "sha");
+  return typeof sha === "string" && sha.trim() !== "" ? sha : undefined;
+}
+
+function recentPullRequestShas(res: SeamResult): PullRequestShasResult {
+  if (res.status !== 200 || !Array.isArray(res.body))
+    return { ok: false, field: "pulls" };
   const shas: string[] = [];
   for (const pull of unknownList(res.body)) {
-    const sha = ownField(ownField(pull, "head"), "sha");
-    if (typeof sha === "string" && sha.trim() !== "" && !shas.includes(sha)) {
-      shas.push(sha);
-      if (shas.length >= 3) break;
-    }
+    const sha = readPullRequestSha(pull);
+    if (sha === undefined) return { ok: false, field: "pulls.head.sha" };
+    if (shas.length < 3 && !shas.includes(sha)) shas.push(sha);
   }
-  return shas;
+  return { ok: true, shas };
 }
 
 async function readRecentChecks(
@@ -75,12 +84,12 @@ async function readRecentChecks(
   };
   addRuns(branchRuns);
   const pullShas = recentPullRequestShas(pullsResponse);
-  if (pullShas === undefined) {
-    unreadable.push("pulls");
+  if (!pullShas.ok) {
+    unreadable.push(pullShas.field);
     return [...names];
   }
   for (const response of await Promise.all(
-    pullShas.map((sha) =>
+    pullShas.shas.map((sha) =>
       seam.request("GET", `${base}/commits/${sha}/check-runs`),
     ),
   ))
@@ -220,7 +229,10 @@ export async function readLiveSettings(
   if (typeof adminRaw !== "boolean")
     return unreadableFieldsRefusal(slug, ["permissions.admin"]);
   const admin = adminRaw;
-  const isPrivate = ownField(repoResponse.body, "private") === true;
+  const privateRaw = ownField(repoResponse.body, "private");
+  if (typeof privateRaw !== "boolean")
+    return unreadableFieldsRefusal(slug, ["private"]);
+  const isPrivate = privateRaw;
   const defaultBranch = defaultBranchRaw;
 
   const ruleset = await readRulesetByName(seam, slug, definition, isPrivate);

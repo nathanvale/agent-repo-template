@@ -63,12 +63,9 @@ const BUN_BOOLEAN_FLAGS = new Set([
 ]);
 
 const BUN_VALUE_FLAGS = new Set([
-  "--cwd",
   "--config",
   "-c",
   "--env-file",
-  "--filter",
-  "-F",
   "--preload",
   "-r",
   "--define",
@@ -298,6 +295,11 @@ function skipEnvPrefixes(tokens: readonly string[]): number {
   return index;
 }
 
+function isInlineValueFlag(token: string): boolean {
+  const equalsIndex = token.indexOf("=");
+  return equalsIndex !== -1 && BUN_VALUE_FLAGS.has(token.slice(0, equalsIndex));
+}
+
 function skipBunFlags(
   tokens: readonly string[],
   startIndex: number,
@@ -311,7 +313,7 @@ function skipBunFlags(
     if (token === "--") {
       return index + 1;
     }
-    if (token.includes("=") || BUN_BOOLEAN_FLAGS.has(token)) {
+    if (isInlineValueFlag(token) || BUN_BOOLEAN_FLAGS.has(token)) {
       index += 1;
       continue;
     }

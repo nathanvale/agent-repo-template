@@ -49,7 +49,7 @@ function formatStepInvocation(name: string, variant: number): string {
     case 2:
       return `bun --bun run ${name}`;
     case 3:
-      return `bun run --cwd . ${name}`;
+      return `bun run --env-file .env ${name}`;
     case 4:
       return `bun run "${name}"`;
     case 5:
@@ -210,7 +210,11 @@ test("findHostedCheckMissingSteps reports smoke:node across every shell separato
     ["pre-run flag", "bun run check:static && bun --bun run smoke:node"],
     [
       "post-run value flag",
-      "bun run check:static && bun run --cwd . smoke:node",
+      "bun run check:static && bun run --env-file .env smoke:node",
+    ],
+    [
+      "post-run inline value flag",
+      "bun run check:static && bun run --env-file=.env smoke:node",
     ],
     [
       "double-quoted script name",
@@ -333,8 +337,38 @@ test("findHostedCheckMissingSteps reports unclassifiable bun segments as undeter
     ],
     [
       "missing value for value flag",
-      "bun run check:static && bun run --cwd",
-      "bun run --cwd",
+      "bun run check:static && bun run --env-file",
+      "bun run --env-file",
+    ],
+    [
+      "--cwd flag in check",
+      "bun run check:static && bun run --cwd packages/api smoke",
+      "bun run --cwd packages/api smoke",
+    ],
+    [
+      "--cwd= flag in check",
+      "bun run check:static && bun run --cwd=packages/api smoke",
+      "bun run --cwd=packages/api smoke",
+    ],
+    [
+      "--filter flag in check",
+      "bun run check:static && bun run --filter api smoke",
+      "bun run --filter api smoke",
+    ],
+    [
+      "--filter= flag in check",
+      "bun run check:static && bun run --filter=api smoke",
+      "bun run --filter=api smoke",
+    ],
+    [
+      "-F flag in check",
+      "bun run check:static && bun run -F api smoke",
+      "bun run -F api smoke",
+    ],
+    [
+      "pre-run --cwd flag in check",
+      "bun run check:static && bun --cwd packages/api run smoke",
+      "bun --cwd packages/api run smoke",
     ],
   ];
 
@@ -355,6 +389,51 @@ test("findHostedCheckMissingSteps reports unclassifiable bun segments as undeter
       label,
     ).toEqual([`undetermined (${expectedSegment})`]);
   }
+});
+
+test("findHostedCheckMissingSteps does not count --cwd or --filter calls inside covered entries as covering root scripts", () => {
+  const scopedTestCases: readonly (readonly [string, string])[] = [
+    ["--cwd inside test", "bun run --cwd packages/api smoke"],
+    ["--cwd= inside test", "bun run --cwd=packages/api smoke"],
+    ["--filter inside test", "bun run --filter api smoke"],
+    ["--filter= inside test", "bun run --filter=api smoke"],
+    ["-F inside test", "bun run -F api smoke"],
+    ["pre-run --cwd inside test", "bun --cwd packages/api run smoke"],
+  ];
+
+  for (const [label, testScript] of scopedTestCases) {
+    expect(
+      findHostedCheckMissingSteps({
+        rows: [workflowRow("take")],
+        packageJsonText: JSON.stringify({
+          scripts: {
+            "check:static": "eslint .",
+            test: testScript,
+            build: "bun scripts/build-bundles.ts",
+            smoke: "bun --version",
+            check: "bun run check:static && bun run smoke",
+          },
+        }),
+      }),
+      label,
+    ).toEqual(["smoke"]);
+  }
+
+  expect(
+    findHostedCheckMissingSteps({
+      rows: [workflowRow("take")],
+      packageJsonText: JSON.stringify({
+        scripts: {
+          "check:static": "eslint .",
+          test: "bun run smoke",
+          build: "bun scripts/build-bundles.ts",
+          smoke: "bun --version",
+          check: "bun run check:static && bun run smoke",
+        },
+      }),
+    }),
+    "positive control without --cwd or --filter",
+  ).toEqual([]);
 });
 
 test("findHostedCheckMissingSteps classifies generated check chains across shell forms, flags, nesting, cycles and workflow outcomes", () => {

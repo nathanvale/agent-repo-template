@@ -1,0 +1,67 @@
+diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
+index f07675e7..3e6a7a8a 100644
+--- a/src/template-upgrade-apply.ts
++++ b/src/template-upgrade-apply.ts
+@@ -31,7 +31,6 @@ import {
+   type TemplateUpgradeCopyChange,
+   type TemplateUpgradeRow,
+ } from "./template-upgrade-merge.ts";
+-import { findMovedPathReaders } from "./template-upgrade-moved-paths.ts";
+ import {
+   noCheckTemplateUpgradeSteps,
+   recordedHitsRequestFor,
+@@ -201,11 +200,6 @@ async function executePlanInWorktree(options: {
+     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
+     .map((row) => row.path);
+   const predictedRefusals = planGlossaryContractRefusals(planWorktree);
+-  const movedPathReaders = await findMovedPathReaders({
+-    worktree: planWorktree,
+-    rows,
+-    env,
+-  });
+   const upgradeChangeset = await planTemplateUpgradeChangeset({
+     repository: inputs.repository,
+     worktree: planWorktree,
+@@ -227,7 +221,6 @@ async function executePlanInWorktree(options: {
+     changesets,
+     addedFallowIgnorePatterns: addedIgnorePatterns,
+     predictedRefusals,
+-    movedPathReaders,
+     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
+   });
+ }
+@@ -489,6 +482,19 @@ async function publishTemplateUpgradeBranch(
+   });
+ }
+ 
++async function createTemporaryTemplateUpgradeWorktree(
++  session: ApplySession,
++): Promise<void> {
++  const { inputs, temporaryWorktree, env } = session;
++  await createLockedTemplateUpgradeWorktree({
++    repository: inputs.repository,
++    worktreePath: temporaryWorktree,
++    commit: inputs.repositoryHead,
++    targetCommit: inputs.targetCommit,
++    env,
++  });
++}
++
+ async function finalizeTemplateUpgradeWorktree(
+   session: ApplySession,
+   beforePackage: string | undefined,
+@@ -574,13 +580,7 @@ async function applyTemplateUpgradeInTrees(
+ ): Promise<TemplateUpgradeApplyRun> {
+   const { inputs, worktreesRoot, temporaryWorktree, env } = session;
+   const worktreesExisted = (await lstatIfPresent(worktreesRoot)) !== undefined;
+-  await createLockedTemplateUpgradeWorktree({
+-    repository: inputs.repository,
+-    worktreePath: temporaryWorktree,
+-    commit: inputs.repositoryHead,
+-    targetCommit: inputs.targetCommit,
+-    env,
+-  });
++  await createTemporaryTemplateUpgradeWorktree(session);
+   let temporaryMoved = false;
+   try {
+     const beforePackage = await readTextIfFile(

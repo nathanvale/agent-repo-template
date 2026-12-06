@@ -281,3 +281,23 @@ test.each(["file", "symbol"])(
   },
   processWatchdog(2),
 );
+
+test(
+  "generated repository that grows recorded-hits/eslint-suppressions.json fails the growth check",
+  async () => {
+    const destination = await bootstrapRepository();
+    await writeFile(
+      join(destination, "recorded-hits/eslint-suppressions.json"),
+      `${JSON.stringify({ "src/cli.ts": { "no-console": { count: 1 } } }, null, 2)}\n`,
+    );
+    const refused = await runIn(
+      destination,
+      ["run", "check:names", "--against", "HEAD"],
+      gitEnv,
+    );
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain("recorded-hits/eslint-suppressions.json");
+    expect(refused.stderr).toContain("so this change widens what lint admits");
+  },
+  processWatchdog(2),
+);

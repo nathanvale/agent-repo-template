@@ -5,11 +5,35 @@ import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
 export const HOSTED_CHECK_MISSING_STEP_REPAIR =
   "move the step into the package's test or build task, or into check:static.";
 
-const HOSTED_CHECK_ENTRY_SCRIPTS: readonly string[] = [
-  "check:static",
-  "build",
-  "test",
-];
+const HOSTED_CHECK_ENTRIES = [
+  { script: "check:static", runner: "bun" },
+  { script: "check:branch", runner: "bun" },
+  { script: "build", runner: "turbo" },
+  { script: "test", runner: "turbo" },
+] as const;
+
+const HOSTED_CHECK_ENTRY_SCRIPTS: readonly string[] = HOSTED_CHECK_ENTRIES.map(
+  (entry) => entry.script,
+);
+
+function formatHostedCheckRunSummary(): string {
+  const bunScripts = HOSTED_CHECK_ENTRIES.filter(
+    (entry) => entry.runner === "bun",
+  ).map((entry) => entry.script);
+  const turboScripts = HOSTED_CHECK_ENTRIES.filter(
+    (entry) => entry.runner === "turbo",
+  ).map((entry) => entry.script);
+  const parts =
+    turboScripts.length > 0
+      ? [...bunScripts, `turbo run ${turboScripts.join(" ")}`]
+      : bunScripts;
+  const last = parts.at(-1);
+  return parts.length <= 1 || last === undefined
+    ? (last ?? "")
+    : `${parts.slice(0, -1).join(", ")} and ${last}`;
+}
+
+export const HOSTED_CHECK_RUN_SUMMARY: string = formatHostedCheckRunSummary();
 
 const BUN_BOOLEAN_FLAGS = new Set([
   "--silent",

@@ -4,6 +4,7 @@ import { HOSTED_CHECK_WORKFLOW_FILE } from "./repository-settings/workflow-check
 import {
   findHostedCheckMissingSteps,
   HOSTED_CHECK_MISSING_STEP_REPAIR,
+  HOSTED_CHECK_RUN_SUMMARY,
 } from "./template-upgrade-hosted-check.ts";
 import type {
   CompilerDiagnosticPath,
@@ -328,7 +329,7 @@ function formatHostedCheckMissingStepsSection(
     "Hosted check will stop running these check steps:",
     ...steps.map(
       (step) =>
-        `  - ${step}: not run by the new Hosted check (${HOSTED_CHECK_WORKFLOW_FILE} runs check:static and turbo run build test). Repair: ${HOSTED_CHECK_MISSING_STEP_REPAIR}`,
+        `  - ${step}: not run by the new Hosted check (${HOSTED_CHECK_WORKFLOW_FILE} runs ${HOSTED_CHECK_RUN_SUMMARY}). Repair: ${HOSTED_CHECK_MISSING_STEP_REPAIR}`,
     ),
   ];
 }

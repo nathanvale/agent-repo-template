@@ -123,7 +123,9 @@ test(
     expect(planned.stdout).toContain(
       "Hosted check will stop running these check steps:",
     );
-    expect(planned.stdout).toContain("  - smoke:node:");
+    expect(planned.stdout).toContain(
+      "  - smoke:node: not run by the new Hosted check (.github/workflows/ci.yml runs check:static, check:branch and turbo run build test).",
+    );
     expect(planned.stdout).toContain(EXPECTED_REPAIR_ORACLE);
 
     const plannedJson = await runUpgradePlan(

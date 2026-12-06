@@ -137,6 +137,7 @@ function buildGeneratedScriptsMap(
   }
   const checkSegments: string[] = [
     "bun run check:static",
+    "bun run check:branch",
     NON_BUN_SEGMENTS[seed % NON_BUN_SEGMENTS.length] ?? "eslint .",
     ...staticSteps.map((name, i) => formatStepInvocation(name, seed + i + 3)),
     ...testSteps.map((name, i) => formatStepInvocation(name, seed + i + 4)),
@@ -248,6 +249,61 @@ test("findHostedCheckMissingSteps reports smoke:node across every shell separato
     }),
     "covered-side semicolon",
   ).toEqual([]);
+});
+
+test("findHostedCheckMissingSteps treats check:branch as covered alone, in a chain and transitively", () => {
+  const baseScripts = {
+    "check:static": "eslint .",
+    "check:branch": "bun scripts/check-recorded-hits-growth.ts",
+    test: "bun scripts/test-run.ts",
+    build: "bun scripts/build-bundles.ts",
+    "smoke:node": "bun --version",
+  };
+  const cases: readonly (readonly [
+    string,
+    Record<string, string>,
+    readonly string[],
+  ])[] = [
+    [
+      "check:branch alone",
+      { ...baseScripts, check: "bun run check:branch" },
+      [],
+    ],
+    [
+      "check:branch in && chain",
+      { ...baseScripts, check: "bun run check:static && bun run check:branch" },
+      [],
+    ],
+    [
+      "positive control with uncovered step alongside check:branch",
+      {
+        ...baseScripts,
+        check:
+          "bun run check:static && bun run check:branch && bun run smoke:node",
+      },
+      ["smoke:node"],
+    ],
+    [
+      "transitive step inside check:branch",
+      {
+        ...baseScripts,
+        "check:branch": "bun run branch:hits",
+        "branch:hits": "bun scripts/check-recorded-hits-growth.ts",
+        check: "bun run check:static && bun run branch:hits",
+      },
+      [],
+    ],
+  ];
+
+  for (const [label, scripts, expected] of cases) {
+    expect(
+      findHostedCheckMissingSteps({
+        rows: [workflowRow("take")],
+        packageJsonText: JSON.stringify({ scripts }),
+      }),
+      label,
+    ).toEqual(expected);
+  }
 });
 
 test("findHostedCheckMissingSteps reports unclassifiable bun segments as undetermined rather than dropping them", () => {

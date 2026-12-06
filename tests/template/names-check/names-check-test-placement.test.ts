@@ -87,17 +87,23 @@ test("in process: a repository with no repository.json leaves test file placemen
   });
 });
 
-test("every tracked test file under tests/ sits in a folder repository.json gives test files", async () => {
-  const root = join(import.meta.dir, "../../..");
-  const tracked = git(root, "ls-files", "-z", "--", "tests/")
-    .split("\0")
-    .filter((path) => path.endsWith(".test.ts"));
-  expect(tracked.length).toBeGreaterThan(0);
-  expect(
-    await runNamesCheck(tracked, {
-      root,
-      cwd: root,
-      stdin: () => Promise.resolve(""),
-    }),
-  ).toEqual({ stderr: "", code: 0 });
-});
+const wholeRepositoryReadBoundMs = 30_000;
+
+test(
+  "every tracked test file under tests/ sits in a folder repository.json gives test files",
+  async () => {
+    const root = join(import.meta.dir, "../../..");
+    const tracked = git(root, "ls-files", "-z", "--", "tests/")
+      .split("\0")
+      .filter((path) => path.endsWith(".test.ts"));
+    expect(tracked.length).toBeGreaterThan(0);
+    expect(
+      await runNamesCheck(tracked, {
+        root,
+        cwd: root,
+        stdin: () => Promise.resolve(""),
+      }),
+    ).toEqual({ stderr: "", code: 0 });
+  },
+  wholeRepositoryReadBoundMs,
+);

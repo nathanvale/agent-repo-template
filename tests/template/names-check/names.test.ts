@@ -205,3 +205,40 @@ test("a recorded hit without a reason is refused", () => {
     `${recordedHitsFile}: hits[0] needs a non-empty path, word and reason. Repair: write each one as a non-empty string.`,
   );
 });
+
+test("an Avoid acronym matches PascalCase identifiers that lead with the acronym", () => {
+  const acronymGlossary = readGlossary(`# Fixture glossary
+
+**Interface**:
+The contract callers use.
+_Avoid_: API, HTTP, CLI
+`);
+  for (const [acronym, suffix] of [
+    ["API", "Connector"],
+    ["HTTP", "Client"],
+    ["CLI", "Runner"],
+  ] as const) {
+    const path = `src/${acronym}${suffix}.ts`;
+    expect(nameProblems([path], acronymGlossary, [])).toEqual([
+      `${path} uses "${acronym}", which GLOSSARY.md lists under Avoid for "Interface". Repair: Look in the glossary first; rename it with "Interface".`,
+    ]);
+  }
+  expect(
+    nameProblems(
+      ["src/rapidConnector.ts", "src/eclipse.ts"],
+      acronymGlossary,
+      [],
+    ),
+  ).toEqual([]);
+});
+
+test.each(["---", "...", "???", "\u2014", "!!!"])(
+  "an Avoid entry %j with no ASCII letters or digits is refused as unreadable",
+  (entry) => {
+    expect(() =>
+      readGlossary(`**Layout**:\nOne package or many.\n_Avoid_: ${entry}\n`),
+    ).toThrow(
+      `GLOSSARY.md: the Avoid line for "Layout" has unreadable entry "${entry}" with no ASCII letters or digits. Repair:`,
+    );
+  },
+);

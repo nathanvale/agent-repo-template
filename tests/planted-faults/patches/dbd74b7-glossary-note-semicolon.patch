@@ -1,24 +1,13 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index df97e30..d0b9405 100644
+index 0c912363..232a132e 100644
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -59,11 +59,14 @@ function enforcedAvoidWords(line: string, term: string): string[] {
+@@ -76,7 +76,7 @@ function enforcedAvoidWords(
      throw new Error(
-       `GLOSSARY.md: the Avoid line for "${term}" has a parenthesis with no partner, so the words its note covers cannot be told. Repair: close each note, and put no note inside another.`,
+       `${source}: the Avoid line for "${term}" has a parenthesis with no partner, so the words its note covers cannot be told. Repair: close each note, and put no note inside another.`,
      );
--  return marked.split(";").flatMap((run) => {
--    const words = run.split(",");
--    const lastNoted = words.findLastIndex((word) => word.includes(noteMark));
--    return wordsIn(words.slice(lastNoted + 1).join(","));
--  });
-+  return marked
-+    .replaceAll(";", ",")
-+    .split(";")
-+    .flatMap((run) => {
-+      const words = run.split(",");
-+      const lastNoted = words.findLastIndex((word) => word.includes(noteMark));
-+      return wordsIn(words.slice(lastNoted + 1).join(","));
-+    });
- }
- 
- export function readGlossary(text: string): Glossary {
+-  const entries = marked.split(";").flatMap((run) => {
++  const entries = marked.replaceAll(";", ",").split(";").flatMap((run) => {
+     const words = run.split(",");
+     const lastNoted = words.findLastIndex((word) => word.includes(noteMark));
+     return wordsIn(words.slice(lastNoted + 1).join(","));

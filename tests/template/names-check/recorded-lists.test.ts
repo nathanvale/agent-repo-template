@@ -5,12 +5,14 @@ import {
   recordedAdditionProblems,
   recordedListFiles,
 } from "../../../scripts/glossary-additions.ts";
+import { publicSurfaceFile } from "../../../scripts/public-surface.ts";
 import {
   gitInNamesCheck,
   recordedHitsFile,
   recordedUnusedTermsFile,
 } from "../../../scripts/glossary.ts";
 import { git } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
 import { fallowRuns, mutationRun } from "./fallow-runs.ts";
 import { namesCheckFixture, put } from "./names-check-fixture.ts";
 import { health, plants, suppression } from "./recorded-list-fixtures.ts";
@@ -355,3 +357,75 @@ test("mutationRun refuses the short config flag -c", () => {
   expect(mutationRun(path, `${base} --format json --quiet`)).toBe(true);
   expect(mutationRun(path, `${base} -cextra-fallow.json`)).toBe(false);
 });
+
+test(
+  "an unknown recordedLists id in public-surface.json is refused with its name and a Repair",
+  () => {
+    for (const unknownId of [
+      "recorded-hits/unknown-list.json",
+      "custom-allowlist.json",
+      "recorded-hits/eslint-suppression.json",
+    ]) {
+      const problemsAfter = landedList(eslintSuppressions, {});
+      const root = problemsAfter.root;
+      put(
+        root,
+        publicSurfaceFile,
+        JSON.stringify({
+          exports: [],
+          consumedExports: [],
+          importers: [],
+          recordedLists: [recordedHitsFile, unknownId],
+        }),
+      );
+      expect(() => problemsAfter({})).toThrow(unknownId);
+      expect(() => problemsAfter({})).toThrow("Repair:");
+    }
+  },
+  processWatchdog(2),
+);
+
+test(
+  "dropping a list from recordedLists and widening it in the same change is refused",
+  () => {
+    const cases: readonly [string, unknown, unknown][] = [
+      [eslintSuppressions, {}, { "tests/a.test.ts": suppression(1) }],
+      [
+        "names-plain-words.json",
+        { words: [] },
+        { words: [{ word: "extra", reason: "r" }] },
+      ],
+    ];
+    for (const [file, landed, widened] of cases) {
+      const problemsAfter = landedList(file, landed);
+      const root = problemsAfter.root;
+      put(
+        root,
+        publicSurfaceFile,
+        JSON.stringify({
+          exports: [],
+          consumedExports: [],
+          importers: [],
+          recordedLists: [recordedHitsFile, file],
+        }),
+      );
+      git(root, "add", "--", publicSurfaceFile);
+      git(root, "commit", "--quiet", "-m", "select recorded lists");
+      put(
+        root,
+        publicSurfaceFile,
+        JSON.stringify({
+          exports: [],
+          consumedExports: [],
+          importers: [],
+          recordedLists: [recordedHitsFile],
+        }),
+      );
+      const refused = problemsAfter(widened);
+      expect(refused).toHaveLength(1);
+      expect(refused[0]).toStartWith(`${file} `);
+      expect(refused[0]).toContain("so this change widens what");
+    }
+  },
+  processWatchdog(2),
+);

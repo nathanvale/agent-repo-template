@@ -1,0 +1,12 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+index 072ea565..e2b7c2b3 100644
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -2,7 +2,6 @@ name: Hosted check
+ 
+ on:
+   pull_request:
+-    types: [opened, synchronize, reopened, edited]
+   push:
+     branches: [main]
+   schedule:

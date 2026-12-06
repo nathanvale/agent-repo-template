@@ -12,6 +12,7 @@ export interface RecipeCopy {
     | "src"
     | "scripts"
     | "scripts/repository-settings"
+    | "scripts/commit-labels"
     | "tests"
     | "tests/support"
     | "config"
@@ -89,6 +90,7 @@ export const KERNEL_RECIPE: Recipe = {
     { from: "generated-repository/hosted-check", into: HOSTED_CHECK_FOLDER },
     { from: "generated-repository/copilot-setup", into: HOSTED_CHECK_FOLDER },
     { from: "generated-repository/scripts", into: "scripts" },
+    { from: "src/commits", into: "scripts/commit-labels", only: ["labels.ts"] },
     {
       from: "src/repository-settings",
       into: "scripts/repository-settings",

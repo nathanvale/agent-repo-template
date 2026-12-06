@@ -6221,5 +6221,26 @@
     "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
     "title": "plan keeps unknown ruleset rule records and adds a plan line naming the rule apply would remove",
     "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+  },
+  {
+    "id": "6b27a3e2-labels-command",
+    "patch": "tests/planted-faults/patches/6b27a3e2-labels-command.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "refuses a test-labelled pull request title over a range that changes src, naming the title and offending paths",
+    "source": "6b27a3e2 fix(commits): judge pull request title in Commit label gate and skip on push"
+  },
+  {
+    "id": "c7affc55-labels",
+    "patch": "tests/planted-faults/patches/c7affc55-labels.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "ignores inherited GIT_DIR and GIT_INDEX_FILE pointing at a different repository",
+    "source": "c7affc55 fix(commits): scrub git repository environment in Commit label gate"
+  },
+  {
+    "id": "3eaedc57-ci",
+    "patch": "tests/planted-faults/patches/3eaedc57-ci.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
+    "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
   }
 ]

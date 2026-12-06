@@ -70,11 +70,13 @@ const ownFiles = [
   "package.json",
   "repository-settings.json",
   "scripts/build-bundles.ts",
+  "scripts/check-commit-labels.ts",
   "scripts/check-fallow-gate.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
+  "scripts/commit-labels/labels.ts",
   ...REPOSITORY_SETTINGS_FILES.map(
     (file) => `scripts/repository-settings/${file}`,
   ),
@@ -427,12 +429,14 @@ describe("the kernel row", () => {
         "notes/frontmatter.md",
         "notes/plain.md",
       ];
-      const before = Object.fromEntries(
-        markdownPaths.map((file) => [
-          file,
-          readFileSync(join(destination, file), "utf8"),
-        ]),
-      );
+      const readMarkdown = () =>
+        Object.fromEntries(
+          markdownPaths.map((file) => [
+            file,
+            readFileSync(join(destination, file), "utf8"),
+          ]),
+        );
+      const before = readMarkdown();
       expect(before[".agents/skills/agent-cli-kernel/SKILL.md"]).toMatch(
         /^---\nname: agent-cli-kernel\n/,
       );
@@ -448,12 +452,7 @@ describe("the kernel row", () => {
         cwd: destination,
         processGroup: true,
       });
-      const after = Object.fromEntries(
-        markdownPaths.map((file) => [
-          file,
-          readFileSync(join(destination, file), "utf8"),
-        ]),
-      );
+      const after = readMarkdown();
       expect({
         checkExit: check.exit,
         writeExit: write.exit,

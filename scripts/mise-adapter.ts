@@ -285,6 +285,57 @@ export function parseLockCheckJson(
   return entries;
 }
 
+function isTable(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readLockPlatformUrl(
+  entry: Record<string, unknown>,
+  platform: string,
+): string | undefined {
+  const flat = entry[`platforms.${platform}`];
+  const nested = isTable(entry.platforms)
+    ? entry.platforms[platform]
+    : undefined;
+  const target = isTable(flat) ? flat : isTable(nested) ? nested : undefined;
+  const url = target?.url;
+  return typeof url === "string" && url.trim().length > 0 ? url : undefined;
+}
+
+function findBunLockEntry(
+  parsed: unknown,
+  pin: string,
+): Record<string, unknown> | undefined {
+  if (!isTable(parsed) || !isTable(parsed.tools)) return undefined;
+  const raw = parsed.tools.bun;
+  const list: readonly unknown[] = Array.isArray(raw) ? raw : [raw];
+  return list.find(
+    (entry): entry is Record<string, unknown> =>
+      isTable(entry) && entry.version === pin,
+  );
+}
+
+export function lockPlatformsWithUrl(
+  lockfileContent: string | null | undefined,
+  pin: string,
+): ReadonlySet<string> {
+  if (lockfileContent === null || lockfileContent === undefined)
+    return new Set();
+  let parsed: unknown;
+  try {
+    parsed = Bun.TOML.parse(lockfileContent);
+  } catch {
+    return new Set();
+  }
+  const entry = findBunLockEntry(parsed, pin);
+  if (entry === undefined) return new Set();
+  return new Set(
+    LOCK_PLATFORMS.filter(
+      (platform) => readLockPlatformUrl(entry, platform) !== undefined,
+    ),
+  );
+}
+
 export function createMiseAdapter(): MiseAdapter {
   return {
     version(options): MiseVersionResult {

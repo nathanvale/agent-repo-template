@@ -6,6 +6,7 @@ import {
   isMiseVersion,
   LOCK_PLATFORMS,
   type LockCheckEntry,
+  lockPlatformsWithUrl,
   type MiseAdapter,
   type MiseLockCheckResult,
   type MiseVersion,
@@ -65,6 +66,7 @@ export type ReadToolchainResult =
 export type ToolchainInput = {
   readonly config: ReadToolchainResult;
   readonly lockfileExists: boolean;
+  readonly lockfileContent?: string | null | undefined;
   readonly miseVersion: MiseVersionResult | null;
   readonly lockCheck: MiseLockCheckResult | null;
   readonly workflows: readonly WorkflowFile[];
@@ -241,6 +243,7 @@ export function readToolchain(files: ToolchainFiles): ReadToolchainResult {
 function judgeLockEntries(
   entries: readonly LockCheckEntry[],
   pin: BunVersion,
+  platformsWithUrl: ReadonlySet<string>,
 ): readonly ToolchainFinding[] {
   const mismatch = entries.find(
     (entry) =>
@@ -288,8 +291,9 @@ function judgeLockEntries(
       );
       continue;
     }
+    const hasPlatformUrl = platformsWithUrl.has(platform);
     const realProblems = entry.problems.filter(
-      (problem) => !BUN_LOCKED_URL_QUIRK.test(problem),
+      (problem) => !(hasPlatformUrl && BUN_LOCKED_URL_QUIRK.test(problem)),
     );
     if (realProblems.length > 0)
       findings.push(
@@ -350,6 +354,7 @@ function judgeLockCheck(
   lockCheck: MiseLockCheckResult,
   pin: BunVersion,
   untrustedSeverity: ToolchainSeverity | undefined,
+  lockfileContent: string | null | undefined,
 ): readonly ToolchainFinding[] {
   switch (lockCheck.kind) {
     case "missing":
@@ -377,7 +382,11 @@ function judgeLockCheck(
         ),
       ];
     case "ok":
-      return judgeLockEntries(lockCheck.entries, pin);
+      return judgeLockEntries(
+        lockCheck.entries,
+        pin,
+        lockPlatformsWithUrl(lockfileContent, pin),
+      );
     default: {
       const unhandled: never = lockCheck;
       return unhandled;
@@ -396,7 +405,12 @@ function judgeMiseAndLock(
   if (!facts.lockfileExists)
     return [toolchainFinding("D7", "mise.lock is missing.")];
   if (facts.lockCheck === null) return [];
-  return judgeLockCheck(facts.lockCheck, pin, facts.untrustedSeverity);
+  return judgeLockCheck(
+    facts.lockCheck,
+    pin,
+    facts.untrustedSeverity,
+    facts.lockfileContent,
+  );
 }
 
 export function verifyToolchain(
@@ -450,7 +464,8 @@ export async function checkToolchain(
     timeoutMilliseconds: options.timeoutMilliseconds,
   };
   const miseVersion = mise.version(probeOptions);
-  const lockfileExists = existsSync(join(options.root, "mise.lock"));
+  const lockfileContent = readOptionalFile(join(options.root, "mise.lock"));
+  const lockfileExists = lockfileContent !== null;
   const canCheckLock =
     lockfileExists &&
     miseVersion.kind === "ok" &&
@@ -463,6 +478,7 @@ export async function checkToolchain(
   return verifyToolchain({
     config,
     lockfileExists,
+    lockfileContent,
     miseVersion,
     lockCheck,
     workflows,

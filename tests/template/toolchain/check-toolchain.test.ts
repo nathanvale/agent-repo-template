@@ -1,5 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import {
+  checkToolchain,
   checkWorkflowFiles,
   readToolchain,
   TOOLCHAIN_DIAGNOSTICS,
@@ -10,11 +12,21 @@ import {
   type WorkflowFile,
 } from "../../../scripts/check-toolchain.ts";
 import {
+  fakeMiseAdapter,
   loadMiseContractRecording,
   miseTomlWithBun,
   miseVersionLiteral,
+  readRealMiseLock,
   readRealMiseToml,
+  writeFixtureFiles,
 } from "../../support/mise-fixture.ts";
+import { testFolder } from "../../support/test-folder.ts";
+
+const folders: string[] = [];
+
+afterAll(() => {
+  for (const dir of folders) rmSync(dir, { recursive: true, force: true });
+});
 
 const VALID_WORKFLOW: WorkflowFile = {
   file: ".github/workflows/ci.yml",
@@ -43,6 +55,7 @@ function baseFacts(overrides: Partial<ToolchainInput> = {}): ToolchainInput {
   return {
     config,
     lockfileExists: true,
+    lockfileContent: readRealMiseLock(),
     miseVersion: { kind: "ok", version: miseVersionLiteral("2026.11.13") },
     lockCheck: { kind: "ok", entries: recording.locks.good },
     workflows: [VALID_WORKFLOW],
@@ -368,5 +381,26 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
       minVersion,
     );
     expect(findings.map((finding) => finding.id)).toEqual(["D15"]);
+  });
+
+  test("D9 fails naming macos-arm64 when mise.lock lacks the macos-arm64 url line", async () => {
+    const dir = testFolder("check-toolchain-url-");
+    folders.push(dir);
+    const lockWithoutMacosUrl = readRealMiseLock().replace(
+      /(\[tools\.bun\."platforms\.macos-arm64"\][\s\S]*?)url = .*\n?/,
+      "$1",
+    );
+    expect(lockWithoutMacosUrl).not.toBe(readRealMiseLock());
+    writeFixtureFiles(dir, {
+      "mise.toml": readRealMiseToml(),
+      "mise.lock": lockWithoutMacosUrl,
+    });
+    const findings = await checkToolchain({
+      root: dir,
+      mise: fakeMiseAdapter(),
+      includeWorkflows: false,
+    });
+    expect(findings.map((finding) => finding.id)).toEqual(["D9"]);
+    expect(findings[0]?.detail).toContain("macos-arm64");
   });
 });

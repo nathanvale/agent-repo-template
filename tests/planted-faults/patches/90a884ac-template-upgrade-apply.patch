@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
+index 90cea2c9..3e6a7a8a 100644
+--- a/src/template-upgrade-apply.ts
++++ b/src/template-upgrade-apply.ts
+@@ -221,7 +221,6 @@ async function executePlanInWorktree(options: {
+     changesets,
+     addedFallowIgnorePatterns: addedIgnorePatterns,
+     predictedRefusals,
+-    packageJsonText: afterPackage ?? beforePackage,
+     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
+   });
+ }

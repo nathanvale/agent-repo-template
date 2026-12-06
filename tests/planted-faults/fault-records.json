@@ -6174,6 +6174,20 @@
     "source": "c452c57f feat(names): add Package lister and workspace test placement"
   },
   {
+    "id": "90a884ac-template-upgrade-apply",
+    "patch": "tests/planted-faults/patches/90a884ac-template-upgrade-apply.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check.test.ts",
+    "title": "upgrade plan names check steps the new hosted check will stop running with a Repair line",
+    "source": "90a884ac feat: name hosted check missing steps in upgrade plan"
+  },
+  {
+    "id": "c5ca9ded-template-upgrade-hosted-check-split",
+    "patch": "tests/planted-faults/patches/c5ca9ded-template-upgrade-hosted-check-split.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+    "title": "^findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form$",
+    "source": "c5ca9ded fix(upgrade): parse shell forms and flag undetermined bun steps in hosted check plan"
+  },
+  {
     "id": "64bac3f7-glossary",
     "patch": "tests/planted-faults/patches/64bac3f7-glossary.patch",
     "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
@@ -6235,5 +6249,61 @@
     "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
     "title": "sending SIGINT to the gate",
     "source": "39a0e4a6 fix(fallow): forward termination signals to Fallow group and record measured timeout"
+  },
+  {
+    "id": "b32048f4-template-upgrade-apply",
+    "patch": "tests/planted-faults/patches/b32048f4-template-upgrade-apply.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts",
+    "title": "^upgrade plan lists repository script and JSON values naming moved paths, and excludes template-owned files and changesets$",
+    "source": "b32048f4 feat(upgrade): list repository files naming moved paths in upgrade plan (#341)"
+  },
+  {
+    "id": "8ee02c30-template-upgrade-hosted-check",
+    "patch": "tests/planted-faults/patches/8ee02c30-template-upgrade-hosted-check.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+    "title": "findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form",
+    "source": "8ee02c30 fix(upgrade): split single ampersand separator in hosted check steps"
+  },
+  {
+    "id": "c32b21b7-template-upgrade-hosted-check",
+    "patch": "tests/planted-faults/patches/c32b21b7-template-upgrade-hosted-check.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+    "title": "findHostedCheckMissingSteps does not count --cwd or --filter calls inside covered entries as covering root scripts",
+    "source": "c32b21b7 fix(upgrade): treat --cwd and --filter bun calls as undetermined in hosted check steps"
+  },
+  {
+    "id": "208ac268-settings-read",
+    "patch": "tests/planted-faults/patches/208ac268-settings-read.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "readLiveSettings refuses missing or non-boolean private instead of reading public",
+    "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+  },
+  {
+    "id": "208ac268-settings-drift",
+    "patch": "tests/planted-faults/patches/208ac268-settings-drift.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "plan keeps unknown ruleset rule records and adds a plan line naming the rule apply would remove",
+    "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+  },
+  {
+    "id": "6b27a3e2-labels-command",
+    "patch": "tests/planted-faults/patches/6b27a3e2-labels-command.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "refuses a test-labelled pull request title over a range that changes src, naming the title and offending paths",
+    "source": "6b27a3e2 fix(commits): judge pull request title in Commit label gate and skip on push"
+  },
+  {
+    "id": "c7affc55-labels",
+    "patch": "tests/planted-faults/patches/c7affc55-labels.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "ignores inherited GIT_DIR and GIT_INDEX_FILE pointing at a different repository",
+    "source": "c7affc55 fix(commits): scrub git repository environment in Commit label gate"
+  },
+  {
+    "id": "3eaedc57-ci",
+    "patch": "tests/planted-faults/patches/3eaedc57-ci.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
+    "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
   }
 ]

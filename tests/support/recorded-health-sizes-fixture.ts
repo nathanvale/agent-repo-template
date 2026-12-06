@@ -21,6 +21,7 @@ export const SHIPPED_SETTINGS_DIR = join(ROOT, "generated-repository/settings");
 const SHIPPED_SCRIPTS = [
   "check-recorded-health-sizes.ts",
   "fallow-health-at-base-settings.ts",
+  "check-commit-labels.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(
@@ -207,6 +208,10 @@ export function shippedScripts(): Record<string, string> {
         `scripts/${name}`,
         readFileSync(join(ROOT, "generated-repository/scripts", name), "utf8"),
       ]),
+    ),
+    "scripts/commit-labels/labels.ts": readFileSync(
+      join(ROOT, "src/commits/labels.ts"),
+      "utf8",
     ),
   };
 }

@@ -20,6 +20,8 @@ describe("the recipe", () => {
       [
         "scripts/build-bundles.ts",
         "scripts/check-gated-paths.ts",
+        "scripts/check-commit-labels.ts",
+        "scripts/commit-labels/labels.ts",
         "scripts/check-recorded-health-sizes.ts",
         "scripts/fallow-health-at-base-settings.ts",
         "scripts/test-run.ts",

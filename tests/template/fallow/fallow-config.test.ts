@@ -172,3 +172,19 @@ test("every Fallow skill stub carries the version pinned in package.json", () =>
   });
   expect(mismatches).toEqual([]);
 });
+
+test("every recorded finding in fallow-health.json carries an approved note", () => {
+  const health = jsonAt("recorded-hits/fallow-health.json");
+  const missing: string[] = [];
+  for (const bucket of ["finding_counts", "identity_finding_counts"] as const) {
+    const entries = section(health[bucket]);
+    for (const [target, metrics] of Object.entries(entries)) {
+      for (const [metric, entry] of Object.entries(section(metrics))) {
+        const approved = section(entry).approved;
+        if (typeof approved !== "string" || approved.trim().length === 0)
+          missing.push(`${bucket}.${target}.${metric}`);
+      }
+    }
+  }
+  expect(missing).toEqual([]);
+});

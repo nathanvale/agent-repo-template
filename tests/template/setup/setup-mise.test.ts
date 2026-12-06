@@ -65,6 +65,35 @@ function withoutMisePath(): string {
   return bin;
 }
 
+function inProcessSetup(
+  stateDir: string,
+  mise: ReturnType<typeof fakeMiseAdapter>,
+) {
+  const state = stateAddon({ root: stateDir, report: pendingIdentity });
+  const paths = pathBoundary();
+  const contract = contractFor({
+    cli: "bun-typescript-template",
+    commands: [
+      pendingCommand(state, stateDir),
+      setupCommand(
+        state,
+        stateDir,
+        paths.parse,
+        sessionFreeEnvironment({ TURBO_TELEMETRY_DISABLED: "1" }),
+        { mise },
+      ),
+    ] as const,
+    causes: cliCauses,
+    state: state.descriptor,
+    installedAddons: ["programs", "state"],
+  });
+  paths.bind(contract.boundary.path);
+  return runInProcess(contract, {
+    emergencyRecord: state.emergencyRecord,
+    addons: { programs: programsAddon() },
+  });
+}
+
 describe("M-AC-06 setup mise install, worktree, trust-free config, and missing mise", () => {
   test("setup on a PATH without mise warns naming install command and exits 0", async () => {
     const fixture = trackFixture();
@@ -322,6 +351,135 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
           effects: ["mise.install-locked"],
         },
       ],
+    });
+  });
+
+  test("a second setup run supersedes a timed-out unresolved case once the lease is free", async () => {
+    const fixture = trackFixture();
+    const args = ["setup", "--root", fixture.root, "--home", readyHome()];
+    const stateDir = testFolder("setup-supersede-state-");
+    cleanup.push(stateDir);
+    const timedOutRun = inProcessSetup(
+      stateDir,
+      fakeMiseAdapter({
+        whichBun: { kind: "exited", exitCode: 1, stderrFirstLine: "missing" },
+        installLocked: {
+          kind: "timed-out",
+          command: "mise install --locked",
+          limitMilliseconds: 100,
+        },
+      }),
+    );
+
+    const first = await timedOutRun(args);
+    expect(first).toMatchObject({
+      kind: "envelope",
+      exitCode: 3,
+      envelope: {
+        result: {
+          causeCode: "DOMAIN_SETUP_INSTALL_TIMED_OUT",
+          transactionState: "unknown",
+        },
+      },
+    });
+
+    const listed = await timedOutRun(["pending"]);
+    expect(listed.kind).toBe("envelope");
+    if (listed.kind !== "envelope") return;
+    const unfinished: unknown = Reflect.get(
+      Object(listed.envelope.result.data),
+      "unfinished",
+    );
+    const operationId: unknown = Reflect.get(
+      Object(Reflect.get(Object(unfinished), 0)),
+      "operationId",
+    );
+    expect(typeof operationId).toBe("string");
+
+    let installCalls = 0;
+    const baseRetryMise = fakeMiseAdapter({
+      installLocked: () => {
+        installCalls += 1;
+        return Promise.resolve({ kind: "ok" });
+      },
+    });
+    const retryRun = inProcessSetup(stateDir, {
+      ...baseRetryMise,
+      whichBun: () =>
+        installCalls === 0
+          ? { kind: "exited", exitCode: 1, stderrFirstLine: "not installed" }
+          : { kind: "ok", path: "/fake/bun" },
+    });
+    const second = await retryRun(args);
+    expect(second).toMatchObject({
+      kind: "envelope",
+      exitCode: 0,
+      envelope: {
+        result: {
+          causeCode: "SUCCESS_COMPLETED",
+          superseded: [operationId],
+          data: { install: "installed" },
+        },
+      },
+    });
+    expect(installCalls).toBe(1);
+
+    expect(await retryRun(["pending"])).toMatchObject({
+      kind: "envelope",
+      envelope: { result: { data: { unfinished: [] } } },
+    });
+  });
+
+  test("a second setup run while the first run's lease is live still refuses as held", async () => {
+    const fixture = trackFixture();
+    const args = ["setup", "--root", fixture.root, "--home", readyHome()];
+    const stateDir = testFolder("setup-held-state-");
+    cleanup.push(stateDir);
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let installCalls = 0;
+    const baseFirstMise = fakeMiseAdapter({
+      installLocked: async () => {
+        installCalls += 1;
+        entered.resolve();
+        await release.promise;
+        return { kind: "ok" };
+      },
+    });
+    const firstRun = inProcessSetup(stateDir, {
+      ...baseFirstMise,
+      whichBun: () =>
+        installCalls === 0
+          ? { kind: "exited", exitCode: 1, stderrFirstLine: "not installed" }
+          : { kind: "ok", path: "/fake/bun" },
+    });
+    const firstPromise = firstRun(args);
+
+    try {
+      await entered.promise;
+      const second = await inProcessSetup(stateDir, fakeMiseAdapter())(args);
+      expect(second).toMatchObject({
+        kind: "envelope",
+        exitCode: 3,
+        envelope: {
+          result: {
+            causeCode: "DOMAIN_SETUP_HELD",
+            handoff: { owner: "human" },
+          },
+        },
+      });
+      if (second.kind === "envelope")
+        expect(second.envelope.result.repairAction).toContain(
+          "bun run pending",
+        );
+    } finally {
+      release.resolve();
+    }
+
+    expect(await firstPromise).toMatchObject({
+      kind: "envelope",
+      exitCode: 0,
+      envelope: { result: { causeCode: "SUCCESS_COMPLETED" } },
     });
   });
 });

@@ -8,4 +8,4 @@ diff --git a/.github/workflows/copilot-setup-steps.yml b/.github/workflows/copil
 -    timeout-minutes: 10
      steps:
        - uses: actions/checkout@v4
-       - uses: oven-sh/setup-bun@v2
+       - id: mise-install

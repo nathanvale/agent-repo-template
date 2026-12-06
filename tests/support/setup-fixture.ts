@@ -19,6 +19,8 @@ export function setupFixture(testScript: string): SetupFixture {
   cpSync(join(ROOT, "src"), join(root, "src"), { recursive: true });
   cpSync(join(ROOT, "scripts"), join(root, "scripts"), { recursive: true });
   cpSync(join(ROOT, "kernel-pin.json"), join(root, "kernel-pin.json"));
+  cpSync(join(ROOT, "mise.toml"), join(root, "mise.toml"));
+  cpSync(join(ROOT, "mise.lock"), join(root, "mise.lock"));
   const pin = readKernelPin(ROOT);
   writeFileSync(
     join(root, "package.json"),
@@ -54,6 +56,8 @@ export function setupFixture(testScript: string): SetupFixture {
     "src",
     "scripts",
     "kernel-pin.json",
+    "mise.toml",
+    "mise.lock",
   );
   git(
     root,

@@ -1,0 +1,7 @@
+{
+  "id": "misepin-setup-timeout-pending",
+  "patch": "tests/planted-faults/patches/misepin-setup-timeout-pending.patch",
+  "testFile": "tests/template/setup/setup-mise.test.ts",
+  "title": "a timed-out install leaves the effect pending and names the unknown transaction state$",
+  "source": "issue #333 fix(setup): leave timed-out and failed mise installs unconfirmed"
+}

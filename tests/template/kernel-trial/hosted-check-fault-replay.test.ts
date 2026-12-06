@@ -31,7 +31,7 @@ describe("the hosted check", () => {
       ({ uses }) => uses === "actions/checkout@v4",
     );
     const setupBunIndex = job.steps.findIndex(
-      ({ uses }) => uses === "oven-sh/setup-bun@v2",
+      ({ uses }) => uses === "jdx/mise-action@v5",
     );
     const installIndex = job.steps.findIndex(
       ({ run }) => run === "bun install --frozen-lockfile",
@@ -136,7 +136,6 @@ describe("the hosted check", () => {
       job["runs-on"],
       job["timeout-minutes"],
       job.env,
-      job.steps,
     ]).toEqual([
       "Fault replay nightly",
       {
@@ -150,13 +149,22 @@ describe("the hosted check", () => {
       "ubuntu-latest",
       90,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
-      [
-        { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
-        { uses: "oven-sh/setup-bun@v2", with: { "bun-version": "1.4.5" } },
-        { run: "bun install --frozen-lockfile" },
-        { uses: sibling },
-        { run: "bun run fault-replay" },
-      ],
+    ]);
+    expect(job.steps).toEqual([
+      { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
+      {
+        id: "mise-install",
+        uses: "jdx/mise-action@v5",
+        with: { version: "2026.11.13", cache: false },
+      },
+      {
+        name: "Report mise lock mismatch (D15)",
+        if: "failure() && steps.mise-install.outcome == 'failure'",
+        run: 'echo "D15: mise install --locked failed. Renovate did not refresh the lock: see open choice 3\'s fallback. Repair: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2\nexit 1\n',
+      },
+      { run: "bun install --frozen-lockfile" },
+      { uses: sibling },
+      { run: "bun run fault-replay" },
     ]);
   });
 });

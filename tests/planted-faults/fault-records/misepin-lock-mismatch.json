@@ -1,0 +1,7 @@
+{
+  "id": "misepin-lock-mismatch",
+  "patch": "tests/planted-faults/patches/misepin-lock-mismatch.patch",
+  "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+  "title": "every row in TOOLCHAIN_DIAGNOSTICS has a case",
+  "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+}

@@ -67,6 +67,8 @@ const ownFiles = [
   "recorded-hits/fallow-dead-code.json",
   "recorded-hits/fallow-duplicates.json",
   "recorded-hits/fallow-health.json",
+  "mise.lock",
+  "mise.toml",
   "package.json",
   "repository-settings.json",
   "scripts/build-bundles.ts",

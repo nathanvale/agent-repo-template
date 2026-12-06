@@ -1,13 +1,11 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index a2307558..7d044843 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -22,8 +22,6 @@ jobs:
-         with:
-           bun-version: 1.4.5
+@@ -33,8 +33,6 @@ jobs:
+           exit 1
        - run: bun install --frozen-lockfile
 -      - name: Fail on high or critical advisories
 -        run: bun audit --audit-level=high
        - name: File size
          run: bun run check:file-size
-       - name: Recorded lists
+       - name: Toolchain

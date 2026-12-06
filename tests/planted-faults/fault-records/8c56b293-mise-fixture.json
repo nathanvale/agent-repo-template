@@ -1,0 +1,7 @@
+{
+  "id": "8c56b293-mise-fixture",
+  "patch": "tests/planted-faults/patches/8c56b293-mise-fixture.patch",
+  "testFile": "tests/template/toolchain/mise-contract/mise-contract.test.ts",
+  "title": "isolatedMiseEnv builds from the allowlist and drops inherited MISE_\\* and CI/runner variables$",
+  "source": "8c56b293 test(toolchain): build isolatedMiseEnv from an allowlist so host CI keys never reach mise"
+}

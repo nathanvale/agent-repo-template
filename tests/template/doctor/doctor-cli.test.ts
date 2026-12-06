@@ -22,6 +22,12 @@ const repository = join(import.meta.dir, "../../..");
 const pin = readKernelPin(repository);
 const folder = ownedFolders();
 
+type DoctorCheckResult = {
+  readonly status: string;
+  readonly check: string;
+  readonly detail: string;
+};
+
 function write(root: string, path: string, content: string): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), content);
@@ -44,6 +50,8 @@ function copyCliCheckout(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
+  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   const manifest = {
     name: "bun-typescript-template",
     private: true,
@@ -190,11 +198,7 @@ describe("cli front door and doctor route", () => {
           readonly exitCode: number;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
         readonly diagnostics?: {
@@ -211,8 +215,9 @@ describe("cli front door and doctor route", () => {
       expect(envelope.result.exitCode).toBe(0);
       expect(envelope.result.data.ready).toBe(true);
       const checks = envelope.result.data.results.map((f) => f.check);
-      expect(checks.slice(0, 7)).toEqual([
+      expect(checks.slice(0, 8)).toEqual([
         "bun",
+        "mise",
         "toolchain",
         "fallow",
         "cache",
@@ -289,11 +294,7 @@ describe("cli front door and doctor route", () => {
           readonly exitCode: number;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };
@@ -388,11 +389,7 @@ describe("cli front door and doctor route", () => {
           readonly causeCode: string;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };
@@ -462,11 +459,7 @@ describe("cli front door and doctor route", () => {
           readonly causeCode: string;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };
@@ -500,11 +493,7 @@ describe("cli front door and doctor route", () => {
           readonly causeCode: string;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };

@@ -1,0 +1,23 @@
+diff --git a/scripts/check-toolchain.ts b/scripts/check-toolchain.ts
+--- a/scripts/check-toolchain.ts
++++ b/scripts/check-toolchain.ts
+@@ -475,14 +475,6 @@ function judgeLockEntries(
+   entries: readonly LockCheckEntry[],
+   pin: BunVersion,
+ ): readonly ToolchainFinding[] {
+-  const mismatch = entries.find(
+-    (entry) =>
+-      entry.platform === null ||
+-      entry.problems.some((problem) =>
+-        problem.includes("is not in the lockfile"),
+-      ),
+-  );
+-  if (mismatch !== undefined)
+-    return [
+-      toolchainFinding(
+-        "D8",
+-        `mise.lock does not lock bun@${pin} (${mismatch.problems[0] ?? "version mismatch"}).`,
+-      ),
+-    ];
+   const findings: ToolchainFinding[] = [];
+   for (const platform of LOCK_PLATFORMS) {

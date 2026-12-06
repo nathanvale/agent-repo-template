@@ -52,14 +52,18 @@ export const doctorSources: readonly string[] = [
   "src/toolchain-pin.ts",
   "src/toolchain-resolution.ts",
   kernelPinFile,
+  "mise.toml",
+  "mise.lock",
 ];
 
 export function doctorKernelFiles(): Record<string, string> {
   return Object.fromEntries(
-    [kernelPinFile, "node_modules/agent-cli-kernel/.bun-tag"].map((path) => [
-      path,
-      readFileSync(join(templateRoot, path), "utf8"),
-    ]),
+    [
+      kernelPinFile,
+      "mise.toml",
+      "mise.lock",
+      "node_modules/agent-cli-kernel/.bun-tag",
+    ].map((path) => [path, readFileSync(join(templateRoot, path), "utf8")]),
   );
 }
 

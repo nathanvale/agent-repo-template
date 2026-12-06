@@ -1,0 +1,7 @@
+{
+  "id": "743ee42f-setup",
+  "patch": "tests/planted-faults/patches/743ee42f-setup.patch",
+  "testFile": "tests/template/setup/setup-mise.test.ts",
+  "title": "a second setup run supersedes a timed-out unresolved case once the lease is free$",
+  "source": "743ee42f fix(setup): allow rerun to supersede unresolved setup cases when lease is free"
+}

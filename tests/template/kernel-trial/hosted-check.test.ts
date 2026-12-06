@@ -191,7 +191,7 @@ describe("the hosted check", () => {
       ({ uses }) => uses === "actions/checkout@v4",
     );
     const setupBunIndex = job.steps.findIndex(
-      ({ uses }) => uses === "oven-sh/setup-bun@v2",
+      ({ uses }) => uses === "jdx/mise-action@v5",
     );
     const installIndex = job.steps.findIndex(
       ({ run }) => run === "bun install --frozen-lockfile",
@@ -215,7 +215,7 @@ describe("the hosted check", () => {
       10,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
       { "fetch-depth": 0 },
-      { "bun-version": "1.4.5" },
+      { version: "2026.11.13", cache: false },
       true,
     ]);
   });
@@ -233,8 +233,8 @@ describe("the hosted check", () => {
     const job = jobOf("pin-verification.yml", "pin-verification");
     expect([
       job["timeout-minutes"],
-      job.steps.find(({ uses }) => uses?.startsWith("oven-sh/setup-bun"))?.with,
-    ]).toEqual([10, { "bun-version": "1.4.5", "no-cache": true }]);
+      job.steps.find(({ uses }) => uses?.startsWith("jdx/mise-action"))?.with,
+    ]).toEqual([10, { version: "2026.11.13", cache: false }]);
   });
 
   test("no workflow filters its pull requests or pushes by path, because a required check that a path filter skips never reports and blocks merging", () => {

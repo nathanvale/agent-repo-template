@@ -140,6 +140,20 @@ export function repositoryWorkspacePackages(
   );
 }
 
+const sourceExtension = /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+const testSourceExtension = /\.test\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+
+function isPackageRootSource(pkg: string, path: string): boolean {
+  const prefix = `${pkg}/`;
+  if (!path.startsWith(prefix)) return false;
+  const entry = path.slice(prefix.length);
+  return (
+    !entry.includes("/") &&
+    sourceExtension.test(entry) &&
+    !testSourceExtension.test(entry)
+  );
+}
+
 export function workspacePackageProblems(
   root: string,
   staged: boolean,
@@ -154,13 +168,16 @@ export function workspacePackageProblems(
   if (!isWorkspaceRepository(packages)) return [];
   return packages.flatMap((pkg) => {
     const sourcePrefix = `${pkg}/src/`;
-    const paths = tracked.filter((path) => path.startsWith(sourcePrefix));
+    const srcPaths = tracked.filter((path) => path.startsWith(sourcePrefix));
+    const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
+    const paths = [...srcPaths, ...rootPaths];
     if (paths.length === 0) return [];
-    return paths.some((path) => matchesSurface(path, covered))
-      ? []
-      : [
-          `${pkg}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${pkg}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
-        ];
+    if (paths.some((path) => matchesSurface(path, covered))) return [];
+    const location = srcPaths.length > 0 ? `${pkg}/src` : pkg;
+    const example = srcPaths.length > 0 ? `${pkg}/src/**/*.ts` : `${pkg}/*.ts`;
+    return [
+      `${location} is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${example}" under "exports" in ${publicSurfaceFile}.`,
+    ];
   });
 }
 

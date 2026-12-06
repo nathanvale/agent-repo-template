@@ -20,11 +20,29 @@ function milliseconds(value: number): Milliseconds {
   return value;
 }
 
+// Measured 2026-12-06 on Linux aarch64 14-core container: template cold max 1240 ms (5 runs), generated cold max 218 ms (5 runs); ~48x margin for slow hosted runners and larger repos.
 const fallowTimeoutMilliseconds = milliseconds(60_000);
 const fallowGraceMilliseconds = milliseconds(2_000);
 const fallowTimeoutEnv = "FALLOW_GATE_TIMEOUT_MS";
 const maxOutputBytes = 16 * 1024 * 1024;
 const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
+
+type TerminationSignal = "SIGHUP" | "SIGINT" | "SIGTERM";
+const terminationSignals: readonly TerminationSignal[] = [
+  "SIGHUP",
+  "SIGINT",
+  "SIGTERM",
+];
+const signalExitCodes = {
+  SIGHUP: 129,
+  SIGINT: 130,
+  SIGTERM: 143,
+} as const satisfies Record<TerminationSignal, number>;
+
+type StopReason =
+  | { readonly kind: "none" }
+  | { readonly kind: "timeout" }
+  | { readonly kind: "signal"; readonly signal: TerminationSignal };
 
 function parseFallowLimit(
   env: Env,
@@ -84,21 +102,33 @@ export async function runFallowProcess(
     stderr: "pipe",
     detached: true,
   });
-  let timedOut = false;
+  const stopState: { current: StopReason } = { current: { kind: "none" } };
   let escalation: ReturnType<typeof setTimeout> | undefined;
   let markStopped = () => {};
   const stopRequested = new Promise<void>((resolveStop) => {
     markStopped = resolveStop;
   });
-  const limitTimer = setTimeout(() => {
-    timedOut = true;
+  function stopChildGroup(
+    reason: Exclude<StopReason, { readonly kind: "none" }>,
+  ): void {
+    if (stopState.current.kind !== "none") return;
+    stopState.current = reason;
     markStopped();
     signalProcessGroup(child.pid, "SIGTERM");
     escalation = setTimeout(
       () => signalProcessGroup(child.pid, "SIGKILL"),
       graceMs,
     );
-  }, limitMs);
+  }
+  const signalListeners = terminationSignals.map((signal) => {
+    const listener = (): void => stopChildGroup({ kind: "signal", signal });
+    process.on(signal, listener);
+    return [signal, listener] as const;
+  });
+  const limitTimer = setTimeout(
+    () => stopChildGroup({ kind: "timeout" }),
+    limitMs,
+  );
   const out = collectOutput(child.stdout);
   const err = collectOutput(child.stderr);
   try {
@@ -106,12 +136,27 @@ export async function runFallowProcess(
       Promise.all([out.closed, err.closed, child.exited]),
       stopRequested.then(() => child.exited),
     ]);
-    if (timedOut) {
-      signalProcessGroup(child.pid, "SIGKILL");
-      throw makeFailure(
-        `fallow audit did not finish within ${limitMs} ms.`,
-        "run fallow audit by hand to see where it waits, then run the check again.",
-      );
+    const reason = stopState.current;
+    switch (reason.kind) {
+      case "timeout":
+        signalProcessGroup(child.pid, "SIGKILL");
+        throw makeFailure(
+          `fallow audit did not finish within ${limitMs} ms.`,
+          "run fallow audit by hand to see where it waits, then run the check again.",
+        );
+      case "signal":
+        signalProcessGroup(child.pid, "SIGKILL");
+        return {
+          stdout: "",
+          stderr: "",
+          code: signalExitCodes[reason.signal],
+        };
+      case "none":
+        break;
+      default: {
+        const unhandled: never = reason;
+        throw new Error(`Unexpected stop reason: ${String(unhandled)}`);
+      }
     }
     const exitCode = await child.exited;
     if (child.signalCode !== null)
@@ -123,5 +168,7 @@ export async function runFallowProcess(
   } finally {
     clearTimeout(limitTimer);
     clearTimeout(escalation);
+    for (const [signal, listener] of signalListeners)
+      process.off(signal, listener);
   }
 }

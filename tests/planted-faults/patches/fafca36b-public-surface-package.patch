@@ -1,13 +1,13 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 28019a34..7f277f5e 100644
+index 1844dcda..72ca19ff 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -96,7 +96,7 @@ export function workspacePackageProblems(
-       sources.set(name, [...(sources.get(name) ?? []), path]);
-   }
-   return [...sources].flatMap(([name, paths]) =>
--    paths.some((path) => matchesSurface(path, covered))
-+    true
+@@ -123,7 +123,7 @@ export function workspacePackageProblems(
+     const sourcePrefix = `${pkg}/src/`;
+     const paths = tracked.filter((path) => path.startsWith(sourcePrefix));
+     if (paths.length === 0) return [];
+-    return paths.some((path) => matchesSurface(path, covered))
++    return true
        ? []
        : [
-           `packages/${name}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "packages/${name}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
+           `${pkg}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${pkg}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,

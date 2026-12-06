@@ -1,0 +1,16 @@
+diff --git a/scripts/package-lister.ts b/scripts/package-lister.ts
+index 0fb9023d..507327b8 100644
+--- a/scripts/package-lister.ts
++++ b/scripts/package-lister.ts
+@@ -194,10 +194,7 @@ function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
+   const included = rules.globIncludes.some((compiled) =>
+     matchesGlobInclude(compiled, folder),
+   );
+-  const excluded = rules.exclusions.some(
+-    (glob) => glob.match(folder) || glob.match(`${folder}/`),
+-  );
+-  return included && !excluded;
++  return included;
+ }
+ 
+ function hasPackageName(manifest: unknown): boolean {

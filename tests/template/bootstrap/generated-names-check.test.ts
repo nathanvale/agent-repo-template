@@ -68,6 +68,7 @@ test(
       "public-declarations.ts",
       "surface-match.ts",
       "staged-texts.ts",
+      "package-lister.ts",
       "repository.ts",
       "process-runner.ts",
     ]) {

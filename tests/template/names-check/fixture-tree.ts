@@ -64,6 +64,7 @@ const sources = [
   "scripts/public-declarations.ts",
   "scripts/staged-texts.ts",
   "scripts/surface-match.ts",
+  "scripts/package-lister.ts",
   "scripts/glossary-map.ts",
   "scripts/repository-glossary.ts",
   "scripts/glossary-ownership.ts",

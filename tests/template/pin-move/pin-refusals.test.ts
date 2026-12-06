@@ -537,10 +537,7 @@ await new Promise<void>((resolve) => {
     try {
       const reached = await Promise.race([
         started.reached.then(() => "started"),
-        child.finished.then(
-          (run) =>
-            `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-        ),
+        child.finished.then((run) => `${run.kind}: ${run.stdout}${run.stderr}`),
       ]);
       expect(reached).toBe("started");
       child.signal("SIGTERM");

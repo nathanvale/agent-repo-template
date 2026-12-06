@@ -371,10 +371,7 @@ describe("pin-move --repository", () => {
     try {
       const reached = await Promise.race([
         started.reached.then(() => "started"),
-        first.finished.then(
-          (run) =>
-            `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-        ),
+        first.finished.then((run) => `${run.kind}: ${run.stdout}${run.stderr}`),
       ]);
       expect(reached).toBe("started");
 

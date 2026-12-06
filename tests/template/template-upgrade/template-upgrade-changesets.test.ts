@@ -451,18 +451,18 @@ test(
       "2 commits behind origin/main",
     );
 
-    const planOriginMain = await invokeTemplateUpgradeMain(
+    const originRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       ["plan", "--repository", repo, "--to", "origin/main", "--json"],
       runtime,
     );
-    expect(planOriginMain.exitCode).toBe(0);
-    const originMainJson = JSON.parse(
-      planOriginMain.stdout,
-    ) as PlanWithChangesetsJson;
-    expect(originMainJson.targetCommit).toBe(aheadTwo);
-    expect(originMainJson.templateHeadNotice).toBeUndefined();
+    expect(originRun.exitCode).toBe(0);
+    const originJson = JSON.parse(originRun.stdout) as PlanWithChangesetsJson;
+    expect(originJson.targetCommit).toBe(aheadTwo);
+    expect(originJson.templateHeadNotice).toBe(
+      `Warning: template checkout HEAD (${headTarget}) differs from target commit (${aheadTwo}); planner predictions come from HEAD's code. Repair: run the target's planner from a template checkout at ${aheadTwo}.`,
+    );
 
     const applyText = await invokeTemplateUpgradeMain(
       stdout,

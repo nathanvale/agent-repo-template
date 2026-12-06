@@ -1,4 +1,5 @@
-import { basename, delimiter, dirname } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { basename, delimiter, dirname, resolve, sep } from "node:path";
 
 export const repositoryLocation: readonly string[] = [
   "GIT_DIR",
@@ -30,6 +31,35 @@ export function gitEnvironment(
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string | undefined> {
   return { ...withoutRepositoryLocation(env), ...gitHardening };
+}
+
+const indexCheckMilliseconds = 10_000;
+
+export function gitStagedEnvironment(
+  root: string,
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  const clean = withoutRepositoryLocation(env);
+  const indexFile = env.GIT_INDEX_FILE;
+  if (indexFile === undefined || indexFile === "") return clean;
+  const gitDir = Bun.spawnSync(["git", "rev-parse", "--absolute-git-dir"], {
+    cwd: root,
+    env: gitEnvironment(env),
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: indexCheckMilliseconds,
+    killSignal: "SIGKILL",
+  });
+  const gitDirPath = gitDir.stdout.toString().trim();
+  if (gitDir.exitedDueToTimeout || gitDir.exitCode !== 0 || gitDirPath === "")
+    return clean;
+  const resolvedIndex = resolve(root, indexFile);
+  if (!existsSync(resolvedIndex)) return clean;
+  const realDir = realpathSync(gitDirPath);
+  const realIndex = realpathSync(resolvedIndex);
+  return realIndex.startsWith(`${realDir}${sep}`)
+    ? { ...clean, GIT_INDEX_FILE: realIndex }
+    : clean;
 }
 
 // Platform: `bun run` prepends the caller's node_modules/.bin folders to PATH,

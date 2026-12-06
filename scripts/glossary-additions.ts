@@ -333,28 +333,22 @@ const recordedLists: readonly RecordedList[] = [
         const lifetime = own.get("lifetime");
         const tokens = own.get("tokens");
         const identity = JSON.stringify([path, lifetime]);
-        if (lifetime === "standing") {
-          if (own.has("tokens")) return refuse(file, shape);
-          return {
-            identity,
-            label: `a standing recorded hit for ${path}`,
-            size: 1,
-            path,
-            lifetime,
-            approved: approvalOf(own, file, shape),
-          };
-        }
-        if (
-          lifetime !== "temporary" ||
-          typeof tokens !== "number" ||
-          !Number.isSafeInteger(tokens) ||
-          tokens <= fileSizeLimit
-        )
+        if (lifetime !== "standing" && lifetime !== "temporary")
           return refuse(file, shape);
+        const size =
+          lifetime === "standing"
+            ? own.has("tokens")
+              ? refuse(file, shape)
+              : 1
+            : typeof tokens === "number" &&
+                Number.isSafeInteger(tokens) &&
+                tokens > fileSizeLimit
+              ? tokens
+              : refuse(file, shape);
         return {
           identity,
-          label: `a temporary recorded hit for ${path}`,
-          size: tokens,
+          label: `a ${lifetime} recorded hit for ${path}`,
+          size,
           path,
           lifetime,
           approved: approvalOf(own, file, shape),
@@ -486,7 +480,12 @@ export function recordedAdditionProblems(
     ? readPublicSurface(readFileSync(policy, "utf8")).recordedLists
     : undefined;
   return recordedLists
-    .filter(({ file }) => selected === undefined || selected.includes(file))
+    .filter(
+      ({ file, movedFrom }) =>
+        selected === undefined ||
+        selected.includes(file) ||
+        (movedFrom !== undefined && selected.includes(movedFrom)),
+    )
     .flatMap((recorded) =>
       widenings(
         recorded,

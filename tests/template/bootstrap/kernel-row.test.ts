@@ -429,12 +429,14 @@ describe("the kernel row", () => {
         "notes/frontmatter.md",
         "notes/plain.md",
       ];
-      const before = Object.fromEntries(
-        markdownPaths.map((file) => [
-          file,
-          readFileSync(join(destination, file), "utf8"),
-        ]),
-      );
+      const readMarkdown = () =>
+        Object.fromEntries(
+          markdownPaths.map((file) => [
+            file,
+            readFileSync(join(destination, file), "utf8"),
+          ]),
+        );
+      const before = readMarkdown();
       expect(before[".agents/skills/agent-cli-kernel/SKILL.md"]).toMatch(
         /^---\nname: agent-cli-kernel\n/,
       );
@@ -450,12 +452,7 @@ describe("the kernel row", () => {
         cwd: destination,
         processGroup: true,
       });
-      const after = Object.fromEntries(
-        markdownPaths.map((file) => [
-          file,
-          readFileSync(join(destination, file), "utf8"),
-        ]),
-      );
+      const after = readMarkdown();
       expect({
         checkExit: check.exit,
         writeExit: write.exit,

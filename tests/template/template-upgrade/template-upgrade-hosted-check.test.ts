@@ -260,12 +260,7 @@ const UNCHANGED_OUTCOMES: readonly TemplateUpgradeOutcome[] = [
   "already-applied",
   "delete",
 ];
-const BUN_FLAGS: readonly string[] = [
-  "",
-  "--silent ",
-  "--bun ",
-  "-s --if-present ",
-];
+const SHELL_SEPARATORS: readonly string[] = [" && ", " || ", "; ", " | ", "\n"];
 const NON_BUN_SEGMENTS: readonly string[] = [
   "turbo run build test --output-logs=errors-only",
   "eslint .",
@@ -273,6 +268,48 @@ const NON_BUN_SEGMENTS: readonly string[] = [
   "bun run src/cli.ts",
   "bun run ./scripts/smoke.mjs",
 ];
+
+function formatStepInvocation(name: string, variant: number): string {
+  switch (variant % 9) {
+    case 0:
+      return `bun run ${name}`;
+    case 1:
+      return `bun run --silent ${name}`;
+    case 2:
+      return `bun --bun run ${name}`;
+    case 3:
+      return `bun run --cwd . ${name}`;
+    case 4:
+      return `bun run "${name}"`;
+    case 5:
+      return `FOO=1 bun run ${name}`;
+    case 6:
+      return `(bun run ${name})`;
+    case 7:
+      return `bun ${name}`;
+    default:
+      return `bun run -s --if-present ${name}`;
+  }
+}
+
+function joinWithSeparators(
+  segments: readonly string[],
+  seed: number,
+  offset: number,
+): string {
+  let result = "";
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index] ?? "";
+    if (index > 0) {
+      const separator =
+        SHELL_SEPARATORS[(seed + offset + index) % SHELL_SEPARATORS.length] ??
+        " && ";
+      result += separator;
+    }
+    result += segment;
+  }
+  return result;
+}
 
 function buildGeneratedScriptsCase(seed: number): {
   readonly packageJsonText: string;
@@ -286,6 +323,7 @@ function buildGeneratedScriptsCase(seed: number): {
   const extraCount = Math.floor(seed / 12) % 3;
   const includeCycle = (seed & 1) === 1;
   const duplicateFirstExtra = (seed & 2) === 2;
+  const includeUndetermined = (seed & 4) === 4;
 
   const staticSteps = Array.from(
     { length: staticCount },
@@ -304,46 +342,70 @@ function buildGeneratedScriptsCase(seed: number): {
     (_, index) => `extra:step${index}`,
   );
 
-  const flagFor = (offset: number): string =>
-    BUN_FLAGS[(seed + offset) % BUN_FLAGS.length] ?? "";
-
   const scripts: Record<string, string> = {
-    "check:static": [
-      ...staticSteps.map((name, i) => `bun run ${flagFor(i)}${name}`),
-      ...(includeCycle ? ["bun run cycle:a"] : []),
-      "turbo boundaries",
-    ].join(" && "),
-    test: [
-      "bun scripts/test-run.ts",
-      ...testSteps.map((name, i) => `bun run ${flagFor(i + 1)}${name}`),
-    ].join(" && "),
-    build: [
-      "bun scripts/build-bundles.ts",
-      ...buildSteps.map((name, i) => `bun run ${flagFor(i + 2)}${name}`),
-    ].join(" && "),
+    "check:static": joinWithSeparators(
+      [
+        ...staticSteps.map((name, i) => formatStepInvocation(name, seed + i)),
+        ...(includeCycle ? ["bun run cycle:a"] : []),
+        "turbo boundaries",
+      ],
+      seed,
+      0,
+    ),
+    test: joinWithSeparators(
+      [
+        "bun scripts/test-run.ts",
+        ...testSteps.map((name, i) => formatStepInvocation(name, seed + i + 1)),
+      ],
+      seed,
+      1,
+    ),
+    build: joinWithSeparators(
+      [
+        "bun scripts/build-bundles.ts",
+        ...buildSteps.map((name, i) =>
+          formatStepInvocation(name, seed + i + 2),
+        ),
+      ],
+      seed,
+      2,
+    ),
   };
+  for (const name of [
+    ...staticSteps,
+    ...testSteps,
+    ...buildSteps,
+    ...extraSteps,
+  ]) {
+    scripts[name] = "echo ok";
+  }
   if (includeCycle) {
     scripts["cycle:a"] = "bun run cycle:b";
     scripts["cycle:b"] = "bun run check:static";
   }
 
+  const undeterminedSegment = "bun run $DYNAMIC_STEP";
   const checkSegments: string[] = [
     "bun run check:static",
     NON_BUN_SEGMENTS[seed % NON_BUN_SEGMENTS.length] ?? "eslint .",
-    ...staticSteps.map((name, i) => `bun run ${flagFor(i + 3)}${name}`),
-    ...testSteps.map((name) => `bun run ${name}`),
-    ...buildSteps.map((name) => `bun run ${name}`),
-    ...extraSteps.map((name, i) => `bun run ${flagFor(i + 4)}${name}`),
+    ...staticSteps.map((name, i) => formatStepInvocation(name, seed + i + 3)),
+    ...testSteps.map((name, i) => formatStepInvocation(name, seed + i + 4)),
+    ...buildSteps.map((name, i) => formatStepInvocation(name, seed + i + 5)),
+    ...extraSteps.map((name, i) => formatStepInvocation(name, seed + i + 6)),
     ...(duplicateFirstExtra && extraSteps[0] !== undefined
-      ? [`bun run ${extraSteps[0]}`]
+      ? [formatStepInvocation(extraSteps[0], seed + 7)]
       : []),
     ...(includeCycle ? ["bun run cycle:b"] : []),
+    ...(includeUndetermined ? [undeterminedSegment] : []),
   ];
-  scripts.check = checkSegments.join(" && ");
+  scripts.check = joinWithSeparators(checkSegments, seed, 3);
 
   return {
     packageJsonText: JSON.stringify({ scripts }),
-    expectedMissing: extraSteps,
+    expectedMissing: [
+      ...extraSteps,
+      ...(includeUndetermined ? [`undetermined (${undeterminedSegment})`] : []),
+    ],
     changingOutcome:
       CHANGING_OUTCOMES[seed % CHANGING_OUTCOMES.length] ?? "take",
     unchangedOutcome:
@@ -351,7 +413,175 @@ function buildGeneratedScriptsCase(seed: number): {
   };
 }
 
-test("findHostedCheckMissingSteps classifies generated check chains across flags, nesting, cycles and workflow outcomes", () => {
+test("findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form", () => {
+  const mustReportCases: readonly {
+    readonly label: string;
+    readonly check: string;
+  }[] = [
+    {
+      label: "semicolon separator",
+      check: "bun run check:static; bun run smoke:node",
+    },
+    {
+      label: "or separator",
+      check: "bun run check:static || bun run smoke:node",
+    },
+    {
+      label: "subshell brackets",
+      check: "bun run check:static && (bun run smoke:node)",
+    },
+    {
+      label: "env assignment prefix",
+      check: "bun run check:static && FOO=1 bun run smoke:node",
+    },
+    {
+      label: "short bun <script> form",
+      check: "bun run check:static && bun smoke:node",
+    },
+    {
+      label: "pre-run flag",
+      check: "bun run check:static && bun --bun run smoke:node",
+    },
+    {
+      label: "post-run value flag",
+      check: "bun run check:static && bun run --cwd . smoke:node",
+    },
+    {
+      label: "double-quoted script name",
+      check: 'bun run check:static && bun run "smoke:node"',
+    },
+    {
+      label: "trailing semicolon command",
+      check: "bun run check:static && bun run smoke:node; echo done",
+    },
+    {
+      label: "pipe separator",
+      check: "bun run check:static && bun run smoke:node | cat",
+    },
+    {
+      label: "newline separator",
+      check: "bun run check:static\nbun run smoke:node",
+    },
+  ];
+
+  for (const testCase of mustReportCases) {
+    const scripts = {
+      "check:static": "eslint .",
+      test: "bun scripts/test-run.ts",
+      build: "bun scripts/build-bundles.ts",
+      "smoke:node": "bun --version",
+      check: testCase.check,
+    };
+    expect(
+      findHostedCheckMissingSteps({
+        rows: [workflowRow("take")],
+        packageJsonText: JSON.stringify({ scripts }),
+      }),
+      testCase.label,
+    ).toEqual(["smoke:node"]);
+  }
+
+  expect(
+    findHostedCheckMissingSteps({
+      rows: [workflowRow("take")],
+      packageJsonText: JSON.stringify({
+        scripts: {
+          "check:static": "eslint .",
+          test: "bun scripts/test-run.ts; bun run smoke:node",
+          build: "bun scripts/build-bundles.ts",
+          "smoke:node": "bun --version",
+          check: "bun run check:static && bun run smoke:node",
+        },
+      }),
+    }),
+    "covered-side semicolon",
+  ).toEqual([]);
+});
+
+test("findHostedCheckMissingSteps reports unclassifiable bun segments as undetermined rather than dropping them", () => {
+  const undeterminedCases: readonly {
+    readonly label: string;
+    readonly check: string;
+    readonly expectedSegment: string;
+  }[] = [
+    {
+      label: "dynamic script name",
+      check: "bun run check:static && bun run $STEP",
+      expectedSegment: "bun run $STEP",
+    },
+    {
+      label: "unknown flag before script name",
+      check: "bun run check:static && bun run --unknown-flag smoke:node",
+      expectedSegment: "bun run --unknown-flag smoke:node",
+    },
+    {
+      label: "wrapper command invoking bun",
+      check: "bun run check:static && time bun run smoke:node",
+      expectedSegment: "time bun run smoke:node",
+    },
+    {
+      label: "missing value for value flag",
+      check: "bun run check:static && bun run --cwd",
+      expectedSegment: "bun run --cwd",
+    },
+  ];
+
+  for (const testCase of undeterminedCases) {
+    expect(
+      findHostedCheckMissingSteps({
+        rows: [workflowRow("take")],
+        packageJsonText: JSON.stringify({
+          scripts: {
+            "check:static": "eslint .",
+            test: "bun scripts/test-run.ts",
+            build: "bun scripts/build-bundles.ts",
+            "smoke:node": "bun --version",
+            check: testCase.check,
+          },
+        }),
+      }),
+      testCase.label,
+    ).toEqual([`undetermined (${testCase.expectedSegment})`]);
+  }
+});
+
+test(
+  "upgrade plan reports an undetermined bun segment with a Repair line",
+  async () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const repository = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "hosted-check-undetermined-step-repo",
+    );
+    updatePackageScripts(
+      repository,
+      (scripts) => {
+        scripts.check = `${scripts.check ?? ""} && bun run $EXTRA_STEP`;
+      },
+      "add undetermined bun step to check script",
+    );
+    const targetCommit = commitHostedCheckChange(templateClone);
+
+    const env = templateUpgradeEnv();
+    const planOut = captureStream(process.stdout);
+    const planErr = captureStream(process.stderr);
+    const planned = await invokeTemplateUpgradeMain(
+      planOut,
+      planErr,
+      ["plan", "--repository", repository, "--to", targetCommit],
+      { templateRoot: templateClone, env },
+    );
+
+    expect(planned.exitCode).toBe(0);
+    expect(planned.stdout).toContain("  - undetermined (bun run $EXTRA_STEP):");
+    expect(planned.stdout).toContain(EXPECTED_REPAIR_ORACLE);
+  },
+  processWatchdog(4),
+);
+
+test("findHostedCheckMissingSteps classifies generated check chains across shell forms, flags, nesting, cycles and workflow outcomes", () => {
   for (let seed = 0; seed < 64; seed += 1) {
     const generated = buildGeneratedScriptsCase(seed);
     expect(
@@ -359,6 +589,7 @@ test("findHostedCheckMissingSteps classifies generated check chains across flags
         rows: [workflowRow(generated.changingOutcome)],
         packageJsonText: generated.packageJsonText,
       }),
+      `seed ${seed} changing`,
     ).toEqual(generated.expectedMissing);
 
     expect(
@@ -366,6 +597,7 @@ test("findHostedCheckMissingSteps classifies generated check chains across flags
         rows: [workflowRow(generated.unchangedOutcome)],
         packageJsonText: generated.packageJsonText,
       }),
+      `seed ${seed} unchanged`,
     ).toEqual([]);
   }
 

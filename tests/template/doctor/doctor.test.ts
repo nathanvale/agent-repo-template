@@ -40,7 +40,7 @@ describe("doctor", () => {
       expect(exitCode).toBe(3);
       expect(stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
       expect(line).toBe(
-        `FAIL bun: found Bun ${Bun.version}, pinned ${pin}. Repair: run each command as mise exec bun@${pin} -- <command>. If mise reports bun@${pin} missing, run mise install bun@${pin} first. In a hosted check, set bun-version: ${pin} on setup-bun.`,
+        `FAIL bun: found Bun ${Bun.version}, pinned ${pin}. Repair: run each command as mise exec bun@${pin} -- <command>. If mise reports bun@${pin} missing, run mise install --locked first. In a hosted check, pin bun = "${pin}" in mise.toml so mise install --locked installs it.`,
       );
     },
   );
@@ -52,14 +52,17 @@ describe("doctor", () => {
     ],
     [
       "the pinned Bun is not installed",
-      "If mise reports bun@0.0.1 missing, run mise install bun@0.0.1 first.",
+      "If mise reports bun@0.0.1 missing, run mise install --locked first.",
     ],
     [
       "the job runs in a hosted check",
-      "In a hosted check, set bun-version: 0.0.1 on setup-bun.",
+      'In a hosted check, pin bun = "0.0.1" in mise.toml so mise install --locked installs it.',
     ],
   ])("the Bun repair covers the case where %s", (_case, route) => {
-    expect(bunRepair("0.0.1").repair).toContain(route);
+    const { repair } = bunRepair("0.0.1");
+    expect(repair).toContain(route);
+    expect(repair).not.toContain("setup-bun");
+    expect(repair).not.toContain("bun-version");
   });
 
   test("every bun command in the Bun repair runs through the pinned Bun", () => {

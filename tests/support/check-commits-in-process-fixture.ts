@@ -80,6 +80,8 @@ export function createCommitCheckFixture() {
     const root = join(folder("check-commits-process-repo-"), "repo");
     initRepository(root);
     copyFileSync(join(repository, kernelPinFile), join(root, kernelPinFile));
+    copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+    copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
     symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
     const commit = (
       subject: string,

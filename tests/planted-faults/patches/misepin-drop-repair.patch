@@ -1,0 +1,12 @@
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -132,7 +132,7 @@ export function toolchainFinding(
+   return {
+     id,
+     severity: severityOverride ?? spec.severity,
+     check: spec.check,
+-    detail: `${id}: ${cause} Repair: ${spec.repair}`,
++    detail: `${id}: ${cause}`,
+   };
+ }

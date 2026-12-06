@@ -29,6 +29,8 @@ function readyProject(): string {
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
+  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   write(root, "package.json", JSON.stringify(bunPin(Bun.version)));
   write(
     root,

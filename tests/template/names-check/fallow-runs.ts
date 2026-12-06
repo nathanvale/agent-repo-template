@@ -4,7 +4,7 @@ export const fallowRuns = new Map<string, readonly string[]>([
   [
     "package.json",
     [
-      "bun run check:file-size && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
+      "bun run check:file-size && bun run check:toolchain && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
       "bun run check:static && bun run tasks build test",
       "node_modules/.bin/fallow --format json --quiet --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       "node_modules/.bin/fallow baselines prune --check --format json --quiet",
@@ -19,7 +19,7 @@ export const fallowRuns = new Map<string, readonly string[]>([
   [
     `${generatedSettings}package.json`,
     [
-      "bun run check:standards-block && bun run check:file-size && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
+      "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       "bun run check:static && turbo run build test --output-logs=errors-only",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",

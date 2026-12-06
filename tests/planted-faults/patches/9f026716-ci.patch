@@ -1,9 +1,8 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -88,10 +88,5 @@ jobs:
-         with:
-           bun-version: 1.4.5
+@@ -174,10 +174,5 @@ jobs:
+       - run: bun install --frozen-lockfile
        - uses: ./.github/actions/kernel-sibling
 -      - env:
 -          BASE_REF: ${{ github.base_ref }}

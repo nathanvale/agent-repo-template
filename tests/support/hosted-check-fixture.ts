@@ -5,6 +5,7 @@ import { ROOT } from "./bootstrap-cli-fixture.ts";
 export const sibling = "./.github/actions/kernel-sibling";
 
 export type Step = {
+  readonly id?: string;
   readonly name?: string;
   readonly if?: string;
   readonly uses?: string;

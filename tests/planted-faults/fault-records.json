@@ -3304,7 +3304,7 @@
     "id": "ca88da7-build-bundles-stamp",
     "patch": "tests/planted-faults/patches/ca88da7-build-bundles-stamp.patch",
     "testFile": "tests/template/toolchain/build-bundles.test.ts",
-    "title": "^build:bundles writes a bundle whose line 2 is the kernel commit and Bun version stamp, and a second run changes nothing$",
+    "title": "^build:bundles writes a bundle whose line 2 is the kernel commit stamp, and a second run changes nothing$",
     "source": "ca88da7 feat(bundles): ship one stamped bundle builder to generated repositories"
   },
   {
@@ -4299,13 +4299,6 @@
     "patch": "tests/planted-faults/patches/toolchain-pin-version.patch",
     "testFile": "tests/template/doctor/doctor.test.ts",
     "title": "^doctor a null-version pin fails with a repair$",
-    "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
-  },
-  {
-    "id": "toolchain-pin-version-pins",
-    "patch": "tests/planted-faults/patches/toolchain-pin-version-pins.patch",
-    "testFile": "tests/template/toolchain/pins.test.ts",
-    "title": "a Bun manager with a null version gives no pin",
     "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
   },
   {
@@ -6174,6 +6167,48 @@
     "source": "c452c57f feat(names): add Package lister and workspace test placement"
   },
   {
+    "id": "misepin-lock-mismatch",
+    "patch": "tests/planted-faults/patches/misepin-lock-mismatch.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "every row in TOOLCHAIN_DIAGNOSTICS has a case",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-trust-key",
+    "patch": "tests/planted-faults/patches/misepin-trust-key.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D10 fails alone for \\[env\\] in mise\\.toml",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-workflow-setup-bun",
+    "patch": "tests/planted-faults/patches/misepin-workflow-setup-bun.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D12 fails alone for setup-bun step",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-workflow-d15",
+    "patch": "tests/planted-faults/patches/misepin-workflow-d15.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D15 fails alone for missing failure step after mise-action",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-extra-tool",
+    "patch": "tests/planted-faults/patches/misepin-extra-tool.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "D21 fails alone for second tool in mise\\.toml",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
+    "id": "misepin-drop-repair",
+    "patch": "tests/planted-faults/patches/misepin-drop-repair.patch",
+    "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+    "title": "every row in TOOLCHAIN_DIAGNOSTICS has a case",
+    "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+  },
+  {
     "id": "90a884ac-template-upgrade-apply",
     "patch": "tests/planted-faults/patches/90a884ac-template-upgrade-apply.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check.test.ts",
@@ -6221,6 +6256,27 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
     "title": "warns in plan and apply when template checkout HEAD differs from --to target",
     "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
+  },
+  {
+    "id": "misepin-check-lock-exit",
+    "patch": "tests/planted-faults/patches/misepin-check-lock-exit.patch",
+    "testFile": "tests/template/toolchain/check-toolchain-order.test.ts",
+    "title": "checkLock refuses a fake probe exiting 1 with stdout \\[\\] and reports D9 with Repair$",
+    "source": "issue #333 fix(toolchain): reject failing checkLock probes before accepting JSON"
+  },
+  {
+    "id": "misepin-setup-timeout-pending",
+    "patch": "tests/planted-faults/patches/misepin-setup-timeout-pending.patch",
+    "testFile": "tests/template/setup/setup-mise.test.ts",
+    "title": "a timed-out install leaves the effect pending and names the unknown transaction state$",
+    "source": "issue #333 fix(setup): leave timed-out and failed mise installs unconfirmed"
+  },
+  {
+    "id": "743ee42f-setup",
+    "patch": "tests/planted-faults/patches/743ee42f-setup.patch",
+    "testFile": "tests/template/setup/setup-mise.test.ts",
+    "title": "a second setup run supersedes a timed-out unresolved case once the lease is free$",
+    "source": "743ee42f fix(setup): allow rerun to supersede unresolved setup cases when lease is free"
   },
   {
     "id": "fe769af0-process-runner",
@@ -6319,6 +6375,13 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
     "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+  },
+  {
+    "id": "707af198-mise-version-gate",
+    "patch": "tests/planted-faults/patches/707af198-mise-version-gate.patch",
+    "testFile": "tests/template/toolchain/mise-contract/mise-version-gate.test.ts",
+    "title": "unequal versions under CI fail naming both versions and a Repair",
+    "source": "707af198 fix(toolchain): pin mise 2026.11.13 and gate real-mise tests on recorded version"
   },
   {
     "id": "97c599e9-glossary-additions",
@@ -6438,5 +6501,12 @@
     "testFile": "tests/template/process-runner/process-runner.test.ts",
     "title": "^stopping a child with ownGroup false before its limit reports timedOut false even when the limit passes while draining open pipes$",
     "source": "fix(process-runner): clear limit timer after child exits before stream drain"
+  },
+  {
+    "id": "8c56b293-mise-fixture",
+    "patch": "tests/planted-faults/patches/8c56b293-mise-fixture.patch",
+    "testFile": "tests/template/toolchain/mise-contract/mise-contract.test.ts",
+    "title": "isolatedMiseEnv builds from the allowlist and drops inherited MISE_\\* and CI/runner variables$",
+    "source": "8c56b293 test(toolchain): build isolatedMiseEnv from an allowlist so host CI keys never reach mise"
   }
 ]

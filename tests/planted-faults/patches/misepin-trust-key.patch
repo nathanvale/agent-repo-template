@@ -1,0 +1,16 @@
+diff --git a/scripts/check-toolchain.ts b/scripts/check-toolchain.ts
+--- a/scripts/check-toolchain.ts
++++ b/scripts/check-toolchain.ts
+@@ -234,11 +234,6 @@ function findTrustProblem(
+   raw: string,
+   data: Record<string, unknown>,
+ ): ToolchainReadProblem | undefined {
+-  for (const key of TRUST_KEYS)
+-    if (Object.hasOwn(data, key))
+-      return {
+-        id: "D10",
+-        reason: "malformed",
+-        cause: `${file} declares [${key}], which requires mise trust.`,
+-      };
+   if (TEMPLATE_PATTERN.test(raw))
+     return {

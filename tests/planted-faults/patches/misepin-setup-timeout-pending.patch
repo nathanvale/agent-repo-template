@@ -1,0 +1,14 @@
+diff --git a/src/setup/setup.ts b/src/setup/setup.ts
+--- a/src/setup/setup.ts
++++ b/src/setup/setup.ts
+@@ -323,9 +323,9 @@ async function runInstallTransaction(
+         },
+         () => {
+           if (plan.kind !== "install" || installState.result.kind === "missing")
+             return Promise.resolve(true);
+-          if (installState.result.kind !== "ok") return Promise.resolve(false);
++          if (installState.result.kind !== "ok") return Promise.resolve(true);
+           return Promise.resolve(
+             confirmPinnedBun(mise, root, environment, plan.pin),
+           );
+         },

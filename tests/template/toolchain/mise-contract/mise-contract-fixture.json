@@ -1,0 +1,209 @@
+{
+  "versionOutput": "2026.11.13 linux-arm64 (2026-11-23)",
+  "locks": {
+    "good": [
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-arm64",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-arm64-musl",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-baseline",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-musl",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-musl-baseline",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "macos-arm64",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+        ]
+      }
+    ],
+    "mismatched": [
+      {
+        "tool": "bun",
+        "version": "1.4.4",
+        "platform": null,
+        "provenance": null,
+        "problems": ["bun@1.4.4 is not in the lockfile"]
+      }
+    ],
+    "missingPlatform": [
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-arm64",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-arm64-musl",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-baseline",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-musl",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-musl-baseline",
+        "provenance": "checksum only",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "macos-arm64",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+        ]
+      }
+    ],
+    "missingChecksum": [
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-arm64",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-arm64-musl",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-baseline",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-musl",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "linux-x64-musl-baseline",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+        ]
+      },
+      {
+        "tool": "bun",
+        "version": "1.4.5",
+        "platform": "macos-arm64",
+        "provenance": "none",
+        "problems": [
+          "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+        ]
+      }
+    ]
+  }
+}

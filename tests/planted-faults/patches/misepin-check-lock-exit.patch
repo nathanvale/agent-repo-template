@@ -1,0 +1,13 @@
+diff --git a/scripts/mise-adapter.ts b/scripts/mise-adapter.ts
+--- a/scripts/mise-adapter.ts
++++ b/scripts/mise-adapter.ts
+@@ -361,9 +361,8 @@ function classifyLockProbe(probe: DoneProbe): MiseLockCheckResult {
+     return exitedProbe(probe);
+   const entries = parseLockCheckJson(probe.stdout);
+   if (entries === undefined) return exitedProbe(probe);
+-  const hasReportedProblem = entries.some((entry) => entry.problems.length > 0);
+-  if (probe.exitCode === 0 || hasReportedProblem)
++  if (probe.exitCode === 0 || entries.length >= 0)
+     return { kind: "ok", entries };
+   return exitedProbe(probe);
+ }

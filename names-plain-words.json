@@ -40,8 +40,18 @@
       "approved": "Nathan, 3 December 2026 09:10 (\"allow \\\"license\\\" now and queue the template fix\")"
     },
     {
+      "word": "mise",
+      "reason": "The mise toolchain manager's name and its fixed configuration files (mise.toml, mise.lock).",
+      "approved": "SPEC-MISE r6 (accepted by Nathan, 6 December 2026 15:56), issue #333"
+    },
+    {
       "word": "pattern",
       "reason": "A glob or matching pattern, approved by Nathan for the template CLI."
+    },
+    {
+      "word": "preset",
+      "reason": "Renovate's fixed word for a shared configuration file extended by generated repositories.",
+      "approved": "SPEC-MISE r6 (accepted by Nathan, 6 December 2026 15:56), issue #333"
     },
     {
       "word": "probe",
@@ -57,6 +67,11 @@
       "word": "recover",
       "reason": "The verb for saving a failed upgrade worktree's edits onto a branch and patch before removing the worktree.",
       "approved": "Super Coordinator, item 33, 25 November 2026 04:08"
+    },
+    {
+      "word": "renovate",
+      "reason": "Renovate's name and its fixed configuration files (renovate.json, renovate.yml).",
+      "approved": "SPEC-MISE r6 (accepted by Nathan, 6 December 2026 15:56), issue #333"
     },
     {
       "word": "rumdl",

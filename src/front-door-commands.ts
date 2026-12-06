@@ -39,7 +39,7 @@ export function frontDoorCommands(
     plantedFaultAddCommand(state, home),
     releaseAgeWaitGateCommand(frontDoorPaths.parse, process.env),
     repoSettingsCommand(),
-    setupCommand(frontDoorPaths.parse, process.env),
+    setupCommand(state, home, frontDoorPaths.parse, process.env),
     tasksRunCommand(frontDoorPaths.parse),
     testAreaCommand(),
   ] as const;

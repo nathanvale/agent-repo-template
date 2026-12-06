@@ -1,0 +1,43 @@
+diff --git a/tests/support/mise-fixture.ts b/tests/support/mise-fixture.ts
+index d9d5b747..fa1528eb 100644
+--- a/tests/support/mise-fixture.ts
++++ b/tests/support/mise-fixture.ts
+@@ -125,36 +125,19 @@ export function writeFixtureFiles(
+   });
+ }
+ 
+-const ALLOWED_MISE_ENV_KEYS = [
+-  "PATH",
+-  "HOME",
+-  "LANG",
+-  "TMPDIR",
+-  "USER",
+-  "SHELL",
+-] as const;
+-
+ export function isolatedMiseEnv(
+   root: string,
+   base: ProcessEnvironment = process.env,
+-  extra: ProcessEnvironment = {},
+ ): Record<string, string | undefined> {
+   const cleaned: Record<string, string | undefined> = {};
+-  for (const key of ALLOWED_MISE_ENV_KEYS) {
+-    const value = base[key];
+-    if (value !== undefined) cleaned[key] = value;
+-  }
+-  const overrides: Record<string, string | undefined> = {};
+-  for (const [key, value] of Object.entries(extra)) {
+-    if (value !== undefined) overrides[key] = value;
+-  }
++  for (const [key, value] of Object.entries(base))
++    if (!key.startsWith("MISE_")) cleaned[key] = value;
+   return {
+     ...cleaned,
+     MISE_DATA_DIR: join(root, ".mise-data"),
+     MISE_STATE_DIR: join(root, ".mise-state"),
+     MISE_CACHE_DIR: join(root, ".mise-cache"),
+     MISE_CONFIG_DIR: join(root, ".mise-config"),
+-    ...overrides,
+   };
+ }
+ 

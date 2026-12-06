@@ -1,0 +1,134 @@
+diff --git a/src/repository-settings/settings-definition.ts b/src/repository-settings/settings-definition.ts
+index 8c49958b..d0d09fd1 100644
+--- a/src/repository-settings/settings-definition.ts
++++ b/src/repository-settings/settings-definition.ts
+@@ -50,26 +50,11 @@ export type ReviewParameters = {
+   readonly review_on_push: boolean;
+ };
+ 
+-export type BypassActorType =
+-  | "Integration"
+-  | "OrganizationAdmin"
+-  | "RepositoryRole"
+-  | "Team"
+-  | "DeployKey";
+-
+-export type BypassMode = "always" | "pull_request" | "exempt";
+-
+-export type BypassActor = {
+-  readonly actor_id?: number | null;
+-  readonly actor_type: BypassActorType;
+-  readonly bypass_mode?: BypassMode;
+-};
+-
+ export type RulesetDefinition = {
+   readonly name: string;
+   readonly target: string;
+   readonly enforcement: string;
+-  readonly bypass_actors: readonly BypassActor[];
++  readonly bypass_actors: readonly unknown[];
+   readonly conditions: {
+     readonly ref_name: {
+       readonly include: readonly string[];
+@@ -120,7 +105,7 @@ export type RulesetRecord = {
+   readonly name: string;
+   readonly target: string;
+   readonly enforcement: string;
+-  readonly bypass_actors: readonly BypassActor[];
++  readonly bypass_actors: readonly unknown[];
+   readonly conditions: RulesetDefinition["conditions"];
+   readonly rules: readonly RulesetRule[];
+ };
+@@ -227,74 +212,6 @@ function requireStringList(value: unknown, label: string): readonly string[] {
+   return value.filter((item): item is string => typeof item === "string");
+ }
+ 
+-const bypassActorTypes: readonly BypassActorType[] = [
+-  "Integration",
+-  "OrganizationAdmin",
+-  "RepositoryRole",
+-  "Team",
+-  "DeployKey",
+-];
+-const bypassModes: readonly BypassMode[] = ["always", "pull_request", "exempt"];
+-
+-function parseOptionalActorId(
+-  value: unknown,
+-  label: string,
+-): number | null | undefined {
+-  if (value === undefined || value === null) return value;
+-  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
+-    return value;
+-  throw definitionError(
+-    `${label}.actor_id must be a non-negative integer or null`,
+-    `fix ${label}.actor_id`,
+-  );
+-}
+-
+-function parseOptionalBypassMode(
+-  value: unknown,
+-  label: string,
+-): BypassMode | undefined {
+-  if (value === undefined) return undefined;
+-  const matched = bypassModes.find((mode) => mode === value);
+-  if (matched !== undefined) return matched;
+-  throw definitionError(
+-    `${label}.bypass_mode must be one of ${bypassModes.join(", ")}`,
+-    `set ${label}.bypass_mode`,
+-  );
+-}
+-
+-function parseBypassActor(value: unknown, label: string): BypassActor {
+-  if (!isPlainRecord(value))
+-    throw definitionError(`${label} must be a JSON object`, `fix ${label}`);
+-  const rawActorType = ownField(value, "actor_type");
+-  const actorType = bypassActorTypes.find((type) => type === rawActorType);
+-  if (actorType === undefined)
+-    throw definitionError(
+-      `${label}.actor_type must be one of ${bypassActorTypes.join(", ")}`,
+-      `set ${label}.actor_type`,
+-    );
+-  const actorId = parseOptionalActorId(ownField(value, "actor_id"), label);
+-  const bypassMode = parseOptionalBypassMode(
+-    ownField(value, "bypass_mode"),
+-    label,
+-  );
+-  return {
+-    actor_type: actorType,
+-    ...(actorId !== undefined ? { actor_id: actorId } : {}),
+-    ...(bypassMode !== undefined ? { bypass_mode: bypassMode } : {}),
+-  };
+-}
+-
+-function requireBypassActors(
+-  value: unknown,
+-  label: string,
+-): readonly BypassActor[] {
+-  if (!Array.isArray(value))
+-    throw definitionError(`${label} must be an array`, `fix ${label}`);
+-  return Array.from<unknown>(value).map((entry, index) =>
+-    parseBypassActor(entry, `${label}[${String(index)}]`),
+-  );
+-}
+-
+ function requireArray(value: unknown, label: string): readonly unknown[] {
+   if (!Array.isArray(value))
+     throw definitionError(`${label} must be an array`, `fix ${label}`);
+@@ -365,7 +282,7 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
+       name: ruleset.str("name"),
+       target: ruleset.str("target"),
+       enforcement: ruleset.str("enforcement"),
+-      bypass_actors: requireBypassActors(
++      bypass_actors: requireArray(
+         rulesetObj["bypass_actors"],
+         "ruleset.bypass_actors",
+       ),
+@@ -485,7 +402,7 @@ export function targetRulesetRecord(
+     name: ruleset.name,
+     target: ruleset.target,
+     enforcement: ruleset.enforcement,
+-    bypass_actors: ruleset.bypass_actors.map((actor) => ({ ...actor })),
++    bypass_actors: [...ruleset.bypass_actors],
+     conditions: {
+       ref_name: {
+         include: [...ruleset.conditions.ref_name.include],

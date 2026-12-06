@@ -6242,5 +6242,33 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
     "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+  },
+  {
+    "id": "c61dd5cc-settings-definition",
+    "patch": "tests/planted-faults/patches/c61dd5cc-settings-definition.patch",
+    "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
+    "title": "apply refuses \\[null\\] in bypass_actors before any write happens",
+    "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
+  },
+  {
+    "id": "c61dd5cc-ruleset-record",
+    "patch": "tests/planted-faults/patches/c61dd5cc-ruleset-record.patch",
+    "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
+    "title": "live ruleset with exclude: false or malformed conditions\\.ref_name is refused as unreadable",
+    "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
+  },
+  {
+    "id": "c61dd5cc-settings-read",
+    "patch": "tests/planted-faults/patches/c61dd5cc-settings-read.patch",
+    "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
+    "title": "404 from automated-security-fixes reads as off and apply turns it on",
+    "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
+  },
+  {
+    "id": "c61dd5cc-repo-settings",
+    "patch": "tests/planted-faults/patches/c61dd5cc-repo-settings.patch",
+    "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
+    "title": "Repair lines repeat --repo, --root and --fixtures in generated script and template CLI",
+    "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
   }
 ]

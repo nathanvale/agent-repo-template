@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordedHitsFile } from "../scripts/glossary.ts";
+import { publicSurfaceFile } from "../scripts/surface-match.ts";
 import {
   OLD_RECORDED_HITS_FILES,
   REPOSITORY_RECIPE_COPIES,
@@ -383,6 +384,17 @@ async function mergeDivergentPath(options: {
   });
 }
 
+function movedListTake(
+  movedFrom: string | undefined,
+  keepMoved: boolean,
+): PathMergeResult | undefined {
+  if (movedFrom === undefined || !keepMoved) return undefined;
+  return {
+    outcome: "take",
+    reason: `moved the repository's own list from ${movedFrom}`,
+  };
+}
+
 async function mergeSinglePath(options: {
   readonly relativePath: string;
   readonly ownerLabel: TemplateUpgradeFileOwner;
@@ -406,17 +418,23 @@ async function mergeSinglePath(options: {
   } = options;
 
   const movedFrom = options.movedRecordedHits.get(relativePath);
-  if (movedFrom !== undefined)
-    return {
-      outcome: "take",
-      reason: `moved the repository's own list from ${movedFrom}`,
-    };
+  const directMove = movedListTake(
+    movedFrom,
+    relativePath !== publicSurfaceFile,
+  );
+  if (directMove !== undefined) return directMove;
 
   const [oldEntry, newEntry, oursEntry] = await Promise.all([
-    readTreeEntry(oldFolder, relativePath),
+    readTreeEntry(oldFolder, movedFrom ?? relativePath),
     readTreeEntry(newFolder, relativePath),
     readTreeEntry(targetFolder, relativePath),
   ]);
+
+  const unchangedMove = movedListTake(
+    movedFrom,
+    entriesEqual(oldEntry, newEntry),
+  );
+  if (unchangedMove !== undefined) return unchangedMove;
 
   if (
     ["GLOSSARY.md", "GLOSSARY-MAP.md", recordedHitsFile].includes(

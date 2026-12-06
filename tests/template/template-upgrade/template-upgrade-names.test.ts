@@ -414,7 +414,7 @@ test(
       "names-move-repo",
     );
     const ownerHit = {
-      path: "src/thing.ts",
+      path: "docs/legacy-kind.md",
       word: "kind",
       reason: "recorded before move",
     };
@@ -426,8 +426,7 @@ test(
     commitIn(repository, "record owner names-check entries before move", {
       "GLOSSARY.md": ownerGlossary,
       "GLOSSARY-MAP.md": ownerMap,
-      "src/thing.ts": 'export const kindValue = "ok";\n',
-      "src/commands.ts": `${readFileSync(join(repository, "src/commands.ts"), "utf8")}\nimport { kindValue } from "./thing.ts";\nvoid kindValue;\n`,
+      "docs/legacy-kind.md": "Legacy note.\n",
       "tests/template/names-check/recorded-hits.json": `${JSON.stringify({ hits: [ownerHit] }, null, 2)}\n`,
       "tests/template/names-check/recorded-unused-terms.json": `${JSON.stringify({ terms: [ownerUnusedTerm] }, null, 2)}\n`,
     });

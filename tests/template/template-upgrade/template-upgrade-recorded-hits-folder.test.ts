@@ -120,7 +120,7 @@ describe("a Template upgrade moves each repository's own recorded hits into reco
         old[former] = '{"template":"old"}\n';
         next[current] = '{"template":"new"}\n';
         if ((mask & (1 << index)) !== 0) {
-          ours[former] = `{"owner":${mask},"slot":${index}}\n`;
+          ours[former] = `{"template":"old","owner":${mask},"slot":${index}}\n`;
         }
       }
       const tree = trees({ old, next, ours });
@@ -128,11 +128,16 @@ describe("a Template upgrade moves each repository's own recorded hits into reco
       expect(existsSync(join(tree.ours, "tests/template"))).toBe(false);
       for (const [index, [current, former]] of namesMovePairs.entries()) {
         expect(existsSync(join(tree.ours, former))).toBe(false);
-        const expected =
-          (mask & (1 << index)) !== 0
-            ? `{"owner":${mask},"slot":${index}}\n`
-            : '{"template":"new"}\n';
-        expect(readFileSync(join(tree.ours, current), "utf8")).toBe(expected);
+        const parsed = JSON.parse(
+          readFileSync(join(tree.ours, current), "utf8"),
+        ) as Record<string, unknown>;
+        if ((mask & (1 << index)) === 0) {
+          expect(parsed).toEqual({ template: "new" });
+        } else if (current === "public-surface.json") {
+          expect(parsed).toEqual({ template: "new", owner: mask, slot: index });
+        } else {
+          expect(parsed).toEqual({ template: "old", owner: mask, slot: index });
+        }
       }
     }
   });

@@ -22,6 +22,12 @@ const repository = join(import.meta.dir, "../../..");
 const pin = readKernelPin(repository);
 const folder = ownedFolders();
 
+type DoctorCheckResult = {
+  readonly status: string;
+  readonly check: string;
+  readonly detail: string;
+};
+
 function write(root: string, path: string, content: string): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), content);
@@ -192,11 +198,7 @@ describe("cli front door and doctor route", () => {
           readonly exitCode: number;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
         readonly diagnostics?: {
@@ -292,11 +294,7 @@ describe("cli front door and doctor route", () => {
           readonly exitCode: number;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };
@@ -391,11 +389,7 @@ describe("cli front door and doctor route", () => {
           readonly causeCode: string;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };
@@ -465,11 +459,7 @@ describe("cli front door and doctor route", () => {
           readonly causeCode: string;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };
@@ -503,11 +493,7 @@ describe("cli front door and doctor route", () => {
           readonly causeCode: string;
           readonly data: {
             readonly ready: boolean;
-            readonly results: readonly {
-              readonly status: string;
-              readonly check: string;
-              readonly detail: string;
-            }[];
+            readonly results: readonly DoctorCheckResult[];
           };
         };
       };

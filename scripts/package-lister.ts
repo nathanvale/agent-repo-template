@@ -3,6 +3,7 @@ const globMeta = /[*?[\]{}]/;
 type WorkspaceRules = {
   readonly literalIncludes: ReadonlySet<string>;
   readonly globIncludes: readonly Bun.Glob[];
+  readonly exclusions: readonly Bun.Glob[];
 };
 
 function normalizePattern(raw: string): string {
@@ -78,20 +79,27 @@ function trackedPackageFolders(trackedPaths: readonly string[]): Set<string> {
 function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
   const literalIncludes = new Set<string>();
   const globIncludes: Bun.Glob[] = [];
+  const exclusions: Bun.Glob[] = [];
 
   for (const raw of patterns) {
-    if (raw.startsWith("!")) continue;
+    if (raw.startsWith("!")) {
+      const excluded = normalizePattern(raw.slice(1));
+      if (excluded !== "") exclusions.push(new Bun.Glob(excluded));
+      continue;
+    }
     const included = normalizePattern(raw);
     if (included === "" || included === ".") continue;
     if (globMeta.test(included)) globIncludes.push(new Bun.Glob(included));
     else literalIncludes.add(included);
   }
-  return { literalIncludes, globIncludes };
+  return { literalIncludes, globIncludes, exclusions };
 }
 
 function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
   if (rules.literalIncludes.has(folder)) return true;
-  return rules.globIncludes.some((glob) => glob.match(folder));
+  const included = rules.globIncludes.some((glob) => glob.match(folder));
+  const excluded = rules.exclusions.some((glob) => glob.match(folder));
+  return included && !excluded;
 }
 
 export function listWorkspacePackages(

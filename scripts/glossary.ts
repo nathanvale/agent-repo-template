@@ -2,6 +2,7 @@ import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
 import { withoutRepositoryLocation } from "./process-runner.ts";
+import { splitWords } from "./surface-match.ts";
 
 export const recordedHitsFile = "recorded-hits/names-check.json";
 export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
@@ -290,11 +291,7 @@ export function readRecordedUnusedTerms(text: string): RecordedUnusedTerm[] {
 }
 
 function wordsOf(text: string): string[] {
-  return text
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word !== "");
+  return splitWords(text);
 }
 
 function sameWord(found: string, word: string): boolean {

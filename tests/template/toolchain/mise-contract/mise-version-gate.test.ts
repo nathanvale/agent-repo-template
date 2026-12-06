@@ -198,4 +198,37 @@ describe("mise version gate", () => {
       }
     }
   });
+
+  test("ciEnv controls CI fail vs local skip independently of the mise probe env", () => {
+    let seenProbeEnv: Record<string, string | undefined> | undefined;
+    const mise = {
+      version: (options: {
+        readonly env: Record<string, string | undefined>;
+      }) => {
+        seenProbeEnv = { ...options.env };
+        return {
+          kind: "ok" as const,
+          version: miseVersionLiteral("2026.11.10"),
+        };
+      },
+    };
+    const ciVerdict = evaluateMiseVersionGate({
+      mise,
+      cwd: "/virtual",
+      env: { PATH: "/virtual/bin" },
+      ciEnv: { CI: "true" },
+      recordedVersionOutput: recordedOutput,
+    });
+    expect(ciVerdict.kind).toBe("fail");
+    expect(seenProbeEnv?.CI).toBeUndefined();
+
+    const localVerdict = evaluateMiseVersionGate({
+      mise,
+      cwd: "/virtual",
+      env: { PATH: "/virtual/bin" },
+      ciEnv: {},
+      recordedVersionOutput: recordedOutput,
+    });
+    expect(localVerdict.kind).toBe("skip");
+  });
 });

@@ -124,11 +124,9 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       join(worktree, "node_modules"),
     );
 
-    const env = isolatedMiseEnv(
-      miseRoot,
-      sessionFreeEnvironment({ TURBO_TELEMETRY_DISABLED: "1" }),
-    );
-    delete env.CI;
+    const env = isolatedMiseEnv(miseRoot, process.env, {
+      TURBO_TELEMETRY_DISABLED: "1",
+    });
 
     const first = await runInFixture(
       fixture,
@@ -172,8 +170,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       join(dir, "mise.toml"),
       `${readRealMiseToml()}\n[env]\nTRUST_PROBE = "1"\n`,
     );
-    const untrustedEnv = isolatedMiseEnv(dir, sessionFreeEnvironment());
-    delete untrustedEnv.CI;
+    const untrustedEnv = isolatedMiseEnv(dir);
 
     const findings = await checkToolchain({
       root: dir,
@@ -188,6 +185,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
         mise: realMise,
         cwd: dir,
         env: isolatedMiseEnv(dir),
+        ciEnv: process.env,
         recordedVersionOutput: loadMiseContractRecording().versionOutput,
       },
       () => {

@@ -55,16 +55,27 @@ describe("mise contract (real mise vs recorded fake)", () => {
   const realToml = readRealMiseToml();
   const realLock = readRealMiseLock();
 
-  test("isolatedMiseEnv builds from the given base only and drops inherited MISE_* variables", () => {
+  test("isolatedMiseEnv builds from the allowlist and drops inherited MISE_* and CI/runner variables", () => {
     const dir = fixtureFolder({});
-    const previousInstalls = process.env.MISE_INSTALLS_DIR;
-    const previousGlobalConfig = process.env.MISE_GLOBAL_CONFIG_FILE;
+    const previousValues = {
+      MISE_INSTALLS_DIR: process.env.MISE_INSTALLS_DIR,
+      MISE_GLOBAL_CONFIG_FILE: process.env.MISE_GLOBAL_CONFIG_FILE,
+      GITHUB_ACTIONS: process.env.GITHUB_ACTIONS,
+      CI: process.env.CI,
+      RUNNER_OS: process.env.RUNNER_OS,
+    };
     process.env.MISE_INSTALLS_DIR = "/host/mise/installs";
     process.env.MISE_GLOBAL_CONFIG_FILE = "/host/mise/config.toml";
+    process.env.GITHUB_ACTIONS = "true";
+    process.env.CI = "true";
+    process.env.RUNNER_OS = "Linux";
     try {
       const fromParent = isolatedMiseEnv(dir);
       expect(fromParent.MISE_INSTALLS_DIR).toBeUndefined();
       expect(fromParent.MISE_GLOBAL_CONFIG_FILE).toBeUndefined();
+      expect(fromParent.GITHUB_ACTIONS).toBeUndefined();
+      expect(fromParent.CI).toBeUndefined();
+      expect(fromParent.RUNNER_OS).toBeUndefined();
 
       const binPath = join(dir, "bin");
       const fromBase = isolatedMiseEnv(dir, {
@@ -72,11 +83,23 @@ describe("mise contract (real mise vs recorded fake)", () => {
         MISE_INSTALLS_DIR: join(dir, "base-installs"),
         MISE_GLOBAL_CONFIG_FILE: join(dir, "base-config.toml"),
         MISE_ENV: "production",
+        GITHUB_ACTIONS: "true",
+        GITHUB_WORKFLOW: "check",
+        CI: "true",
+        RUNNER_OS: "Linux",
+        RUNNER_TEMP: join(dir, "runner"),
+        UNLISTED_HOST_VAR: "leaked",
       });
       expect(fromBase.PATH).toBe(binPath);
       expect(fromBase.MISE_INSTALLS_DIR).toBeUndefined();
       expect(fromBase.MISE_GLOBAL_CONFIG_FILE).toBeUndefined();
       expect(fromBase.MISE_ENV).toBeUndefined();
+      expect(fromBase.GITHUB_ACTIONS).toBeUndefined();
+      expect(fromBase.GITHUB_WORKFLOW).toBeUndefined();
+      expect(fromBase.CI).toBeUndefined();
+      expect(fromBase.RUNNER_OS).toBeUndefined();
+      expect(fromBase.RUNNER_TEMP).toBeUndefined();
+      expect(fromBase.UNLISTED_HOST_VAR).toBeUndefined();
       expect(Object.keys(fromBase).sort()).toEqual([
         "MISE_CACHE_DIR",
         "MISE_CONFIG_DIR",
@@ -84,12 +107,41 @@ describe("mise contract (real mise vs recorded fake)", () => {
         "MISE_STATE_DIR",
         "PATH",
       ]);
+
+      const allowlisted = {
+        PATH: binPath,
+        HOME: join(dir, "home"),
+        LANG: "C.UTF-8",
+        TMPDIR: join(dir, "tmp"),
+        USER: "tester",
+        SHELL: "/bin/sh",
+      };
+      const dropped = [
+        "CI",
+        "GITHUB_ACTIONS",
+        "GITHUB_RUN_ID",
+        "RUNNER_OS",
+        "RUNNER_ARCH",
+        "MISE_ENV",
+        "MISE_TRUSTED_CONFIG_PATHS",
+        "RANDOM_HOST_FLAG",
+      ] as const;
+      for (const droppedKey of dropped) {
+        const result = isolatedMiseEnv(
+          dir,
+          { ...allowlisted, [droppedKey]: "1" },
+          { TURBO_TELEMETRY_DISABLED: "1" },
+        );
+        expect(result[droppedKey]).toBeUndefined();
+        for (const [key, value] of Object.entries(allowlisted))
+          expect(result[key]).toBe(value);
+        expect(result.TURBO_TELEMETRY_DISABLED).toBe("1");
+      }
     } finally {
-      if (previousInstalls === undefined) delete process.env.MISE_INSTALLS_DIR;
-      else process.env.MISE_INSTALLS_DIR = previousInstalls;
-      if (previousGlobalConfig === undefined)
-        delete process.env.MISE_GLOBAL_CONFIG_FILE;
-      else process.env.MISE_GLOBAL_CONFIG_FILE = previousGlobalConfig;
+      for (const [key, value] of Object.entries(previousValues)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
     }
   });
 
@@ -102,6 +154,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
         mise: realMise,
         cwd: dir,
         env: isolatedMiseEnv(dir),
+        ciEnv: process.env,
         recordedVersionOutput: recorded.versionOutput,
       },
       (installedVersion) => {
@@ -147,14 +200,12 @@ describe("mise contract (real mise vs recorded fake)", () => {
     async (_label, key, toml, lock, expectedIds) => {
       const dir = fixtureFolder({ "mise.toml": toml, "mise.lock": lock });
       const env = isolatedMiseEnv(dir);
-      const probeEnv = { ...env };
-      delete probeEnv.CI;
       const fakeMise: MiseAdapter = fakeMiseAdapter({
         checkLock: { kind: "ok", entries: recorded.locks[key] },
       });
       const fakeFindings = await checkToolchain({
         root: dir,
-        env: probeEnv,
+        env,
         mise: fakeMise,
         includeWorkflows: false,
       });
@@ -167,10 +218,11 @@ describe("mise contract (real mise vs recorded fake)", () => {
           mise: realMise,
           cwd: dir,
           env,
+          ciEnv: process.env,
           recordedVersionOutput: recorded.versionOutput,
         },
         async () => {
-          const realCheck = realMise.checkLock({ cwd: dir, env: probeEnv });
+          const realCheck = realMise.checkLock({ cwd: dir, env });
           expect(realCheck.kind).toBe("ok");
           if (realCheck.kind !== "ok") return;
           expect(summarizeEntries(realCheck.entries)).toEqual(
@@ -178,7 +230,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
           );
           const realFindings = await checkToolchain({
             root: dir,
-            env: probeEnv,
+            env,
             mise: realMise,
             includeWorkflows: false,
           });
@@ -209,6 +261,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
         mise: realMise,
         cwd: dir,
         env: isolatedMiseEnv(dir),
+        ciEnv: process.env,
         recordedVersionOutput: recorded.versionOutput,
       },
       () => {

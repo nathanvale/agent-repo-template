@@ -10,6 +10,7 @@ export type MiseVersionGateOptions = {
   readonly mise: Pick<MiseAdapter, "version">;
   readonly cwd: string;
   readonly env: ProcessEnvironment;
+  readonly ciEnv?: ProcessEnvironment | undefined;
   readonly recordedVersionOutput: string;
 };
 
@@ -82,16 +83,17 @@ export function evaluateMiseVersionGate(
       `Recorded mise version "${options.recordedVersionOutput}" could not be parsed. Repair: re-record with bun run record:mise-contract.`,
     );
   const recorded = parsed.version;
+  const gateEnv = options.ciEnv ?? options.env;
   const probe = options.mise.version({ cwd: options.cwd, env: options.env });
   if (probe.kind === "ok") {
     if (probe.version === recorded)
       return { kind: "run", version: probe.version };
     const message = `installed mise ${probe.version} does not match recorded contract version ${recorded}. Repair: re-record with bun run record:mise-contract on the pinned mise version, or move the workflow pin to ${recorded}.`;
-    return mismatchVerdict(options.env, probe.version, recorded, message);
+    return mismatchVerdict(gateEnv, probe.version, recorded, message);
   }
   const installed = describeProbeFailure(probe);
   const message = `real mise probe failed (${installed}) against recorded contract version ${recorded}. Repair: install mise ${recorded} and re-record with bun run record:mise-contract, or move the workflow pin.`;
-  return mismatchVerdict(options.env, installed, recorded, message);
+  return mismatchVerdict(gateEnv, installed, recorded, message);
 }
 
 function defaultReportSkip(reason: string): void {

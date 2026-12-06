@@ -48,14 +48,10 @@ export function runBun(
               stderr: finished.stderr,
               exitCode: finished.exitCode,
             };
-      case "stream-error": {
-        const prefix = finished.stderr === "" ? "" : `${finished.stderr}\n`;
-        return {
-          stdout: finished.stdout,
-          stderr: `${prefix}${streamErrorMessage(finished)}`,
-          exitCode: null,
-        };
-      }
+      case "stream-error":
+        throw new Error(streamErrorMessage(finished), {
+          cause: finished.error,
+        });
       default: {
         const unhandled: never = finished;
         throw new Error(`Unhandled child outcome: ${String(unhandled)}`);

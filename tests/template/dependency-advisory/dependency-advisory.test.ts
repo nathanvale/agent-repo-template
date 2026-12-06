@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { SpawnChild } from "../../../scripts/process-runner.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,
@@ -309,5 +310,56 @@ describe("the Bun runner", () => {
       kind: "unread",
       cause: "bun why stopped before it finished (timed out or killed)",
     });
+  });
+
+  test("turns a stream-error outcome with JSON stdout into an unread audit report instead of a clean pass", async () => {
+    const encoder = new TextEncoder();
+    const spawnWithStreamError = (
+      failingStream: "stdout" | "stderr",
+      errorMessage: string,
+    ): SpawnChild => {
+      return () => {
+        const stdout = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode("{}"));
+            if (failingStream === "stdout")
+              controller.error(new Error(errorMessage));
+            else controller.close();
+          },
+        });
+        const stderr = new ReadableStream<Uint8Array>({
+          start(controller) {
+            if (failingStream === "stderr")
+              controller.error(new Error(errorMessage));
+            else controller.close();
+          },
+        });
+        return {
+          pid: 999_999,
+          stdout,
+          stderr,
+          exited: Promise.resolve(0),
+          signalCode: null,
+          kill: () => {},
+        };
+      };
+    };
+
+    for (const failingStream of ["stderr", "stdout"] as const) {
+      const errorMessage = `broken ${failingStream} pipe`;
+      const { findings } = await dependencyAdvisoryChecks(
+        runBun("/repository", {
+          spawn: spawnWithStreamError(failingStream, errorMessage),
+        }),
+        "/repository",
+      );
+      expect(findings).toEqual([
+        {
+          kind: "audit-unavailable",
+          cause: `failed while reading ${failingStream}: ${errorMessage}. Repair: rerun; if it repeats, check what holds or closes the child's pipes.`,
+          message: `audit unavailable: bun audit could not run: failed while reading ${failingStream}: ${errorMessage}. Repair: rerun; if it repeats, check what holds or closes the child's pipes.. Repair: run bun audit in the repository root to see the error (offline: check the connection to the npm registry), then run bun run doctor again.`,
+        },
+      ]);
+    }
   });
 });

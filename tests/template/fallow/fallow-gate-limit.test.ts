@@ -134,7 +134,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
   );
 
   test.each(["0", "-5", "not-a-number", "1.5"] as const)(
-    "rejects invalid FALLOW_GATE_TIMEOUT_MS=%s with a Repair line",
+    "refuses invalid FALLOW_GATE_TIMEOUT_MS=%s with a Repair line",
     async (badLimit) => {
       const root = realFallowFixture();
       const done = await runFallowGate([], root, () => {}, {

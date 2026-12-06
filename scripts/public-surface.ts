@@ -25,6 +25,27 @@ import {
 
 export { publicSurfaceFile };
 
+export function recordedListSelection(
+  selected: readonly string[] | undefined,
+  known: readonly { readonly file: string; readonly movedFrom?: string }[],
+): readonly string[] | undefined {
+  if (selected === undefined) return undefined;
+  const knownIds = new Set(
+    known.flatMap(({ file, movedFrom }) =>
+      movedFrom === undefined ? [file] : [file, movedFrom],
+    ),
+  );
+  const unknown = selected.filter((id) => !knownIds.has(id));
+  if (unknown.length > 0) {
+    const listed = unknown.map((id) => `"${id}"`).join(", ");
+    const valid = known.map(({ file }) => file).join(", ");
+    throw new Error(
+      `${publicSurfaceFile}: recordedLists names unknown list ${listed}. Repair: remove it or use a known recorded list (${valid}), then run bun run check:names --against <base> again.`,
+    );
+  }
+  return selected;
+}
+
 export function readPublicSurface(text: string): PublicSurface {
   const value: unknown = JSON.parse(text);
   const fields = new Map(

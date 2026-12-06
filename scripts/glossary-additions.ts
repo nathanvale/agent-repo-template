@@ -13,6 +13,7 @@ import {
 import {
   publicSurfaceFile,
   readPublicSurface,
+  recordedListSelection,
   repositoryNamePaths,
 } from "./public-surface.ts";
 import {
@@ -51,7 +52,6 @@ type RecordedList = {
 };
 
 const namesRepair = "rename the path, or use or remove the term";
-
 function refuse(file: string, shape: string): never {
   throw new Error(
     `${file} is not ${shape}, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
@@ -158,7 +158,6 @@ const healthFields = [
   "file_lines_categories",
 ];
 const healthShape = `{ ${healthFields.join(", ")}? } as fallow health --save-baseline writes it`;
-
 function healthEntries(file: string, text: string): RecordedEntry[] {
   const own = shaped(JSON.parse(text), file, healthShape, healthFields);
   const arrays = ["runtime_coverage_findings", "target_keys"];
@@ -476,9 +475,10 @@ export function recordedAdditionProblems(
 ): string[] {
   const base = mergeBaseOf(root, revision);
   const policy = join(root, publicSurfaceFile);
-  const selected = existsSync(policy)
+  const current = existsSync(policy)
     ? readPublicSurface(readFileSync(policy, "utf8")).recordedLists
     : undefined;
+  const selected = recordedListSelection(current, recordedLists);
   return recordedLists
     .filter(
       ({ file, movedFrom }) =>

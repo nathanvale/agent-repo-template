@@ -2,11 +2,11 @@ diff --git a/src/planted-faults/changes.ts b/src/planted-faults/changes.ts
 index 1a6704c9..01d10b32 100644
 --- a/src/planted-faults/changes.ts
 +++ b/src/planted-faults/changes.ts
-@@ -33,7 +33,6 @@ export function faultsTouchedSince(root: string, base: string): string[] {
+@@ -115,7 +115,6 @@ export function faultsTouchedSince(root: string, base: string): string[] {
    return readRecordsOrThrow(root)
      .filter(
        (fault) =>
--        changed.has(recordFilePath(fault.id)) ||
+-        recordChanged(fault) ||
          changed.has(fault.patch) ||
          changed.has(fault.testFile) ||
          patched(fault).some((path) => changed.has(path)),

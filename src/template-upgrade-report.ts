@@ -11,6 +11,10 @@ import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
 } from "./template-upgrade-merge.ts";
+import {
+  formatMovedPathReadersSection,
+  type TemplateUpgradeMovedPathReader,
+} from "./template-upgrade-moved-paths.ts";
 
 const SCHEMA_VERSION = 1;
 
@@ -50,6 +54,7 @@ export interface TemplateUpgradePlanResult {
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly addedFallowIgnorePatterns?: readonly string[];
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
+  readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
@@ -154,6 +159,7 @@ export interface TemplateUpgradePlanReportOptions {
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly addedFallowIgnorePatterns?: readonly string[];
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
+  readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
 }
 
@@ -225,6 +231,10 @@ export function createTemplateUpgradePlanResult(
     options.predictedRefusals.length === 0
       ? {}
       : { predictedRefusals: options.predictedRefusals }),
+    ...(options.movedPathReaders === undefined ||
+    options.movedPathReaders.length === 0
+      ? {}
+      : { movedPathReaders: options.movedPathReaders }),
     ...(options.upgradeChangeset === undefined
       ? {}
       : { upgradeChangeset: options.upgradeChangeset }),
@@ -290,7 +300,7 @@ export function formatPlanRefusalLine(
   return `${refusal.message} Repair: ${refusal.repair}`;
 }
 
-export function formatPlanRefusalsSection(
+function formatPlanRefusalsSection(
   refusals: readonly TemplateUpgradePlanRefusal[] | undefined,
 ): string[] {
   if (refusals === undefined || refusals.length === 0) {
@@ -300,6 +310,18 @@ export function formatPlanRefusalsSection(
     "",
     "Predicted refusals (apply will refuse until fixed):",
     ...refusals.map((refusal) => `  - ${formatPlanRefusalLine(refusal)}`),
+  ];
+}
+
+export function formatPlanFindingsSection(
+  result: Pick<
+    TemplateUpgradePlanResult,
+    "predictedRefusals" | "movedPathReaders"
+  >,
+): string[] {
+  return [
+    ...formatPlanRefusalsSection(result.predictedRefusals),
+    ...formatMovedPathReadersSection(result.movedPathReaders),
   ];
 }
 

@@ -3,6 +3,7 @@ import {
   type ChildProcess,
   type SpawnChild,
   startChild,
+  streamErrorMessage,
 } from "../../../scripts/process-runner.ts";
 
 const encoder = new TextEncoder();
@@ -146,6 +147,20 @@ test("a fake child whose stderr stream errors mid-read gives the stream-error ou
     stdout: "out ok\n",
     stderr: "err part ",
   });
+});
+
+test("streamErrorMessage names the stream, cause, and a shared Repair sentence", () => {
+  expect(
+    streamErrorMessage({
+      kind: "stream-error",
+      stream: "stdout",
+      error: new Error("broken stdout pipe"),
+      stdout: "",
+      stderr: "",
+    }),
+  ).toBe(
+    "failed while reading stdout: broken stdout pipe. Repair: rerun; if it repeats, check what holds or closes the child's pipes.",
+  );
 });
 
 test("a child stopped by timeout waits for both streams to close so every line written before stop is kept", async () => {

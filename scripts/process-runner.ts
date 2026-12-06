@@ -89,7 +89,7 @@ export function streamErrorMessage(
     finished.error instanceof Error
       ? finished.error.message
       : String(finished.error);
-  return `failed while reading ${finished.stream}: ${detail}`;
+  return `failed while reading ${finished.stream}: ${detail}. Repair: rerun; if it repeats, check what holds or closes the child's pipes.`;
 }
 
 export type ChildProcess = {

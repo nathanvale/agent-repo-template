@@ -1,4 +1,8 @@
-import { startChild, streamErrorMessage } from "../scripts/process-runner.ts";
+import {
+  type SpawnChild,
+  startChild,
+  streamErrorMessage,
+} from "../scripts/process-runner.ts";
 import {
   dependencyAdvisoryResults,
   type DependencyAdvisoryResult,
@@ -22,12 +26,18 @@ export function runBun(
   {
     executable = process.execPath,
     limitMilliseconds = bunLimitMilliseconds,
-  }: { readonly executable?: string; readonly limitMilliseconds?: number } = {},
+    spawn,
+  }: {
+    readonly executable?: string;
+    readonly limitMilliseconds?: number;
+    readonly spawn?: SpawnChild | undefined;
+  } = {},
 ): BunRun {
   return async (args) => {
     const finished = await startChild([executable, ...args], {
       cwd: root,
       limitMilliseconds,
+      spawn,
     }).finished;
     switch (finished.kind) {
       case "exited":

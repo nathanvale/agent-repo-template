@@ -328,6 +328,46 @@ test(
 );
 
 test(
+  "stopping a child with ownGroup false before its limit reports timedOut false even when the limit passes while draining open pipes",
+  async () => {
+    const root = testFolder("process-runner-stop-limit-");
+    let grandchild: number | undefined;
+    try {
+      const child = startChild(
+        [
+          "sh",
+          "-c",
+          `sleep 300 & echo $! > '${join(root, "pids")}'; echo started >> '${join(root, "ledger")}'; wait`,
+        ],
+        {
+          ownGroup: false,
+          limitMilliseconds: 1_500,
+          graceMilliseconds: 0,
+          streamCloseMilliseconds: 3_000,
+        },
+      );
+      try {
+        await watchLedger(join(root, "ledger"), "started", ledgerBound).reached;
+        grandchild = Number(readFileSync(join(root, "pids"), "utf8"));
+        child.stop();
+        const run = await finishedWithin(child);
+        expect(run.kind).toBe("exited");
+        if (run.kind !== "exited") throw new Error("expected exited");
+        expect(run.timedOut).toBe(false);
+        expect(run.signalCode).toBe("SIGKILL");
+      } finally {
+        child.stop();
+        if (grandchild !== undefined && Number.isInteger(grandchild))
+          killProcessIfPresent(grandchild);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  testTimeout,
+);
+
+test(
   "CE.h writing or ending input on a child session after exit does not cause an unhandled rejection",
   async () => {
     const runner = join(import.meta.dir, "../../../scripts/process-runner.ts");

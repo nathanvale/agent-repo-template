@@ -221,6 +221,7 @@ async function executePlanInWorktree(options: {
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
     predictedRefusals,
+    packageJsonText: afterPackage ?? beforePackage,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });
 }

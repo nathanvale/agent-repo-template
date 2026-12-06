@@ -1,12 +1,12 @@
 diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
 --- a/src/kernel-trial.ts
 +++ b/src/kernel-trial.ts
-@@ -188,7 +188,7 @@
-         `The kernel trial's ${name} in ${folder} was stopped by ${stoppedBy}.`,
-         "trial_stopped",
-       );
--    if (run.timedOut || run.exitCode !== 0)
-+    if (run.timedOut || run.exitCode === 127)
-       throw new TrialRefusal(
-         `The kernel trial's ${name} in ${folder} ${run.timedOut ? `did not finish within ${limitMilliseconds} ms` : `exited ${run.exitCode}`}. ${shownOutput(run.stdout + run.stderr)}\n`,
-       );
+@@ -186,7 +186,7 @@ function assertTrialStepOutcome(
+ ): void {
+   switch (run.kind) {
+     case "exited":
+-      if (run.timedOut || run.exitCode !== 0)
++      if (run.timedOut || run.exitCode === 127)
+         throw new TrialRefusal(
+           `The kernel trial's ${name} in ${folder} ${run.timedOut ? `did not finish within ${limitMilliseconds} ms` : `exited ${run.exitCode}`}. ${shownOutput(run.stdout + run.stderr)}\n`,
+         );

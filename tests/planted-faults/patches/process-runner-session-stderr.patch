@@ -1,12 +1,18 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -308,7 +308,7 @@ export function startChildSession(
+@@ -462,13 +462,7 @@ export function startChildSession(
+         stoppedSignal.then(() => child.exited),
+       ]);
        if (state.stopped && ownGroup) kill("SIGKILL");
-       return {
-         stdout: "",
--        stderr: err.text(),
-+        stderr: await err.closed.then(() => err.text()),
-         exitCode: code,
-         signalCode: child.signalCode,
-         timedOut: state.timedOut,
+-      if (state.stopped) {
+-        const drained = await waitWithinBound(
+-          err.closed,
+-          streamCloseMilliseconds,
+-        );
+-        if (!drained) err.cancel();
+-      }
++      await err.closed;
+       return finishFromStreams(
+         undefined,
+         err,

@@ -1,14 +1,19 @@
 diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
 --- a/src/advisory-runner.ts
 +++ b/src/advisory-runner.ts
-@@ -29,9 +29,7 @@ export function runBun(
-       [executable, ...args],
-       { cwd: root, limitMilliseconds },
-     ).finished;
--    return timedOut
--      ? { stdout: "", stderr: "", exitCode: null }
--      : { stdout, stderr, exitCode };
-+    return { stdout, stderr, exitCode: timedOut ? null : exitCode };
-   };
- }
- 
+@@ -39,14 +39,11 @@ export function runBun(
+     switch (finished.kind) {
+       case "exited":
+-        return finished.timedOut
+-          ? { stdout: "", stderr: "", exitCode: null }
+-          : {
+-              stdout: finished.stdout,
+-              stderr: finished.stderr,
+-              exitCode: finished.exitCode,
+-            };
++        return {
++          stdout: finished.stdout,
++          stderr: finished.stderr,
++          exitCode: finished.timedOut ? null : finished.exitCode,
++        };
+       case "stream-error":

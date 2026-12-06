@@ -6186,5 +6186,12 @@
     "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
     "title": "every Names check reader uses the new paths outside tests/template/ and fails on old-only fixtures",
     "source": "64bac3f7 feat(names): move Names check data files out of tests/ for every repository"
+  },
+  {
+    "id": "dd9b93e7-template-upgrade-inputs",
+    "patch": "tests/planted-faults/patches/dd9b93e7-template-upgrade-inputs.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
+    "title": "warns in plan and apply when template checkout HEAD differs from --to target",
+    "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
   }
 ]

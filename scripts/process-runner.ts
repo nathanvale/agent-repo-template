@@ -151,6 +151,7 @@ export function startChild(
         Promise.all([out.closed, err.closed, child.exited]),
         stopRequested.then(() => child.exited),
       ]);
+      clearTimeout(limit);
       if (stopped && ownGroup) send("SIGKILL");
       if (stopped) {
         const drained = await waitWithinBound(

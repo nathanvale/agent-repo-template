@@ -22,6 +22,7 @@ import {
   fakeMiseAdapter,
   isolatedMiseEnv,
   readRealMiseToml,
+  readRealToolchainPin,
 } from "../../support/mise-fixture.ts";
 import { runInFixture, setupFixture } from "../../support/setup-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -113,7 +114,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       if (which.kind !== "ok") continue;
       expect(existsSync(which.path)).toBe(true);
       const ver = realMise.bunVersionAt(which.path, { cwd: dir, env });
-      expect(ver).toEqual({ kind: "ok", version: "1.4.5" });
+      expect(ver).toEqual({ kind: "ok", version: readRealToolchainPin() });
     }
 
     const second = await runInFixture(
@@ -189,7 +190,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
     const ranInstall = await runSetupWith(
       fakeMiseAdapter({
         whichBun: { kind: "ok", path: "/fake/bun" },
-        bunVersionAt: { kind: "ok", version: "1.4.5" },
+        bunVersionAt: { kind: "ok", version: readRealToolchainPin() },
         installLocked: () => {
           installed = true;
           return Promise.resolve({ kind: "ok" });

@@ -1,15 +1,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  isMiseVersion,
+  type BunVersion,
+  readToolchain,
+} from "../../scripts/check-toolchain.ts";
+import {
   type BunVersionProbeResult,
+  isMiseVersion,
   type LockCheckEntry,
   type MiseAdapter,
   type MiseInstallResult,
   type MiseLockCheckResult,
+  type MisePathResult,
   type MiseVersion,
   type MiseVersionResult,
-  type MisePathResult,
   parseLockCheckJson,
   parseMiseVersionOutput,
   type ProcessEnvironment,
@@ -33,6 +37,22 @@ export function readRealMiseToml(): string {
 
 export function readRealMiseLock(): string {
   return readFileSync(join(REPOSITORY_ROOT, "mise.lock"), "utf8");
+}
+
+export function readRealToolchainPin(): BunVersion {
+  const config = readToolchain({ miseToml: readRealMiseToml() });
+  if (!config.ok)
+    throw new Error(`Real mise.toml is invalid: ${config.problem.cause}`);
+  return config.pin;
+}
+
+export function mismatchedBunVersion(pin: BunVersion): string {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(pin);
+  if (match === null) return "0.0.1";
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+  return `${String(major)}.${String(minor)}.${String(patch > 0 ? patch - 1 : patch + 1)}`;
 }
 
 export function loadMiseContractRecording(): MiseContractRecording {
@@ -150,6 +170,6 @@ export function fakeMiseAdapter(
       return overrides.installLocked ?? { kind: "ok" };
     },
     bunVersionAt: () =>
-      overrides.bunVersionAt ?? { kind: "ok", version: "1.4.5" },
+      overrides.bunVersionAt ?? { kind: "ok", version: readRealToolchainPin() },
   };
 }

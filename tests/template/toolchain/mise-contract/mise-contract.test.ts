@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { checkToolchain } from "../../../../scripts/check-toolchain.ts";
 import {
@@ -14,12 +14,15 @@ import {
   loadMiseContractRecording,
   miseLockWithoutChecksums,
   miseLockWithoutPlatform,
+  mismatchedBunVersion,
   miseTomlWithBun,
   readRealMiseLock,
   readRealMiseToml,
+  readRealToolchainPin,
   writeFixtureFiles,
 } from "../../../support/mise-fixture.ts";
 import { testFolder } from "../../../support/test-folder.ts";
+import { recordMiseContract } from "./record-mise-contract.ts";
 
 const folders: string[] = [];
 
@@ -111,7 +114,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
     [
       "mismatched Bun version fails with D8",
       "mismatched",
-      miseTomlWithBun(realToml, "1.4.4"),
+      miseTomlWithBun(realToml, mismatchedBunVersion(readRealToolchainPin())),
       realLock,
       ["D8"],
     ],
@@ -164,4 +167,26 @@ describe("mise contract (real mise vs recorded fake)", () => {
       expect(fakeFindings).toEqual(realFindings);
     },
   );
+
+  test("bun run record:mise-contract re-records mise-contract-fixture.json with isolated MISE_* folders", () => {
+    const manifest: unknown = JSON.parse(
+      readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
+    );
+    const scripts: unknown =
+      typeof manifest === "object" && manifest !== null
+        ? Reflect.get(manifest, "scripts")
+        : undefined;
+    const command: unknown =
+      typeof scripts === "object" && scripts !== null
+        ? Reflect.get(scripts, "record:mise-contract")
+        : undefined;
+    expect(typeof command).toBe("string");
+    expect(String(command)).toContain("record-mise-contract.ts");
+
+    const dir = fixtureFolder({});
+    const outPath = join(dir, "recorded.json");
+    const freshlyRecorded = recordMiseContract(outPath);
+    expect(freshlyRecorded.locks).toEqual(recorded.locks);
+    expect(JSON.parse(readFileSync(outPath, "utf8"))).toEqual(freshlyRecorded);
+  });
 });

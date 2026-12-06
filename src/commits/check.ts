@@ -7,8 +7,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import {
-  gitEnvironment,
   startChild,
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";

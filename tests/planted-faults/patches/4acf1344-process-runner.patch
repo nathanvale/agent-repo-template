@@ -1,0 +1,18 @@
+diff --git a/scripts/git-environment.ts b/scripts/git-environment.ts
+--- a/scripts/git-environment.ts
++++ b/scripts/git-environment.ts
+@@ -38,12 +38,12 @@ export function gitStagedEnvironment(
+   root: string,
+   env: Readonly<Record<string, string | undefined>>,
+ ): Record<string, string | undefined> {
+-  const clean = gitEnvironment(env);
++  const clean = withoutRepositoryLocation(env);
+   const indexFile = env.GIT_INDEX_FILE;
+   if (indexFile === undefined || indexFile === "") return clean;
+   const gitDir = Bun.spawnSync(["git", "rev-parse", "--absolute-git-dir"], {
+     cwd: root,
+-    env: clean,
++    env: gitEnvironment(env),
+     stdout: "pipe",
+     stderr: "pipe",
+     timeout: indexCheckMilliseconds,

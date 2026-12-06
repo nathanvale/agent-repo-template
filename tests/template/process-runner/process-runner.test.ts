@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  gitHardening,
+  gitStagedEnvironment,
+} from "../../../scripts/git-environment.ts";
 import {
   type Child,
   type Finished,
@@ -343,15 +347,69 @@ await new Promise((resolve) => setTimeout(resolve, 50));`;
   testTimeout,
 );
 
-test("the process runner imports only Node's own modules, so a fixture repository can copy it byte for byte", () => {
-  const source = readFileSync(
-    join(import.meta.dir, "../../../scripts/process-runner.ts"),
-    "utf8",
-  );
-  const imported = [
-    ...source.matchAll(/\bfrom\s+"([^"]+)"|\bimport\s*\(\s*"([^"]+)"/g),
-  ].map(([, from, dynamic]) => from ?? dynamic ?? "");
+test("CE.i gitStagedEnvironment keeps every gitHardening variable with and without GIT_INDEX_FILE", async () => {
+  const root = testFolder("process-runner-staged-");
+  try {
+    const init = await spawnBounded(["git", "init", "--quiet"], { cwd: root });
+    expect(init.exit).toBe(0);
+    const expectedHardening = {
+      GIT_OPTIONAL_LOCKS: "0",
+      GIT_NO_LAZY_FETCH: "1",
+      GIT_TERMINAL_PROMPT: "0",
+      GIT_NO_REPLACE_OBJECTS: "1",
+    };
+    expect(gitHardening).toEqual(expectedHardening);
 
-  expect(imported.length).toBeGreaterThan(0);
-  expect(imported.filter((name) => !name.startsWith("node:"))).toEqual([]);
+    const baseEnv = {
+      PATH: process.env.PATH,
+      GIT_DIR: "/other/.git",
+      GIT_OPTIONAL_LOCKS: "1",
+    };
+
+    const withoutIndex = gitStagedEnvironment(root, baseEnv);
+    expect(withoutIndex).toMatchObject(expectedHardening);
+    expect(withoutIndex.GIT_DIR).toBeUndefined();
+    expect(withoutIndex.GIT_INDEX_FILE).toBeUndefined();
+
+    const insideIndex = join(root, ".git", "next-index");
+    writeFileSync(insideIndex, "");
+    const withInsideIndex = gitStagedEnvironment(root, {
+      ...baseEnv,
+      GIT_INDEX_FILE: insideIndex,
+    });
+    expect(withInsideIndex).toMatchObject({
+      ...expectedHardening,
+      GIT_INDEX_FILE: realpathSync(insideIndex),
+    });
+    expect(withInsideIndex.GIT_DIR).toBeUndefined();
+
+    const outsideIndex = join(root, "outside-index");
+    writeFileSync(outsideIndex, "");
+    const withOutsideIndex = gitStagedEnvironment(root, {
+      ...baseEnv,
+      GIT_INDEX_FILE: outsideIndex,
+    });
+    expect(withOutsideIndex).toMatchObject(expectedHardening);
+    expect(withOutsideIndex.GIT_INDEX_FILE).toBeUndefined();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the process runner and git environment modules import only Node's own modules and each other, so a fixture repository can copy them byte for byte", () => {
+  const importsOf = (relative: string) => {
+    const source = readFileSync(join(import.meta.dir, relative), "utf8");
+    return [
+      ...source.matchAll(/\bfrom\s+"([^"]+)"|\bimport\s*\(\s*"([^"]+)"/g),
+    ].map(([, from, dynamic]) => from ?? dynamic ?? "");
+  };
+  const runnerImports = importsOf("../../../scripts/process-runner.ts");
+  const gitEnvImports = importsOf("../../../scripts/git-environment.ts");
+
+  expect(runnerImports.length).toBeGreaterThan(0);
+  expect(runnerImports.filter((name) => !name.startsWith("node:"))).toEqual([
+    "./git-environment.ts",
+  ]);
+  expect(gitEnvImports.length).toBeGreaterThan(0);
+  expect(gitEnvImports.filter((name) => !name.startsWith("node:"))).toEqual([]);
 });

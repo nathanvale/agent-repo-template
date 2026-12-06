@@ -1,14 +1,15 @@
 diff --git a/src/commits/check.ts b/src/commits/check.ts
 --- a/src/commits/check.ts
 +++ b/src/commits/check.ts
-@@ -8,9 +8,9 @@ import {
+@@ -7,9 +7,9 @@ import {
+ } from "node:fs";
  import { tmpdir } from "node:os";
  import { join, resolve } from "node:path";
+-import { gitEnvironment } from "../../scripts/git-environment.ts";
++import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
  import {
--  gitEnvironment,
    startChild,
    streamErrorMessage,
-+  withoutRepositoryLocation,
  } from "../../scripts/process-runner.ts";
  import { doctor, formatDoctorReport } from "../doctor.ts";
  import { commitMessageDashFailure, dashRepair } from "./message.ts";

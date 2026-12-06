@@ -1,36 +1,5 @@
 import { basename, delimiter, dirname } from "node:path";
-
-export const repositoryLocation: readonly string[] = [
-  "GIT_DIR",
-  "GIT_WORK_TREE",
-  "GIT_INDEX_FILE",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-];
-
-export function withoutRepositoryLocation(
-  env: Readonly<Record<string, string | undefined>>,
-): Record<string, string | undefined> {
-  return Object.fromEntries(
-    Object.entries(env).filter(([name]) => !repositoryLocation.includes(name)),
-  );
-}
-
-// Platform: a git call that must fail the same way everywhere: no lock
-// contention, no lazy fetch, no credential prompt, no replaced objects.
-export const gitHardening: Readonly<Record<string, string>> = {
-  GIT_OPTIONAL_LOCKS: "0",
-  GIT_NO_LAZY_FETCH: "1",
-  GIT_TERMINAL_PROMPT: "0",
-  GIT_NO_REPLACE_OBJECTS: "1",
-};
-
-export function gitEnvironment(
-  env: Readonly<Record<string, string | undefined>>,
-): Record<string, string | undefined> {
-  return { ...withoutRepositoryLocation(env), ...gitHardening };
-}
+import { withoutRepositoryLocation } from "./git-environment.ts";
 
 // Platform: `bun run` prepends the caller's node_modules/.bin folders to PATH,
 // and a git hook exports the caller's repository location.

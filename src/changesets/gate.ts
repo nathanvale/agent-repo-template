@@ -14,7 +14,7 @@ import { command, station } from "agent-cli-kernel";
 import {
   gitHardening,
   repositoryLocation,
-} from "../../scripts/process-runner.ts";
+} from "../../scripts/git-environment.ts";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import type { PathBoundary, ProgramRun } from "../programs.ts";

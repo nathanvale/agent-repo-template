@@ -1,10 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  startChild,
-  streamErrorMessage,
-  withoutRepositoryLocation,
-} from "./process-runner.ts";
+import { withoutRepositoryLocation } from "./git-environment.ts";
+import { startChild, streamErrorMessage } from "./process-runner.ts";
 
 export const GIT_MS = 30_000;
 const BOOTSTRAP_MS = 60_000;

@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import {
-  gitEnvironment,
   runWithOwnTools,
   startChild,
   streamErrorMessage,

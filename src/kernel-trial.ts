@@ -1,9 +1,9 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
+import { gitEnvironment } from "../scripts/git-environment.ts";
 import {
   type Finished,
-  gitEnvironment,
   startChild,
   streamErrorMessage,
 } from "../scripts/process-runner.ts";

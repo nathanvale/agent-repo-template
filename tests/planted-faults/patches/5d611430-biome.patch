@@ -1,0 +1,13 @@
+diff --git a/biome.json b/biome.json
+index 3cc1b24f..c434d3e0 100644
+--- a/biome.json
++++ b/biome.json
+@@ -33,7 +33,7 @@
+     "enabled": true,
+     "clientKind": "git",
+     "useIgnoreFile": true,
+-    "defaultBranch": "origin/main"
++    "defaultBranch": "main"
+   },
+   "yaml": {
+     "formatter": {

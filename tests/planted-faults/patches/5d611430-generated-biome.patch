@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/biome.json b/generated-repository/settings/biome.json
+index 06daca8a..99ae1b5d 100644
+--- a/generated-repository/settings/biome.json
++++ b/generated-repository/settings/biome.json
+@@ -31,7 +31,7 @@
+     "enabled": true,
+     "clientKind": "git",
+     "useIgnoreFile": true,
+-    "defaultBranch": "origin/main"
++    "defaultBranch": "main"
+   },
+   "yaml": {
+     "formatter": {

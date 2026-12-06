@@ -160,7 +160,8 @@ _Avoid_: stub, shim, wrapper, generated config, hidden config (for a thin file)
 **Toolchain list**:
 The one list, in the template, of the Toolchain's accepted versions. A Pin move
 applies it to a generated repository, and a gate refuses a repository whose
-versions differ. The Toolchain pin is part of it.
+versions differ (for Bun, one below the Support floor). The Toolchain pin is part
+of it.
 _Avoid_: versions list, toolchain versions list, version matrix, toolchain pin (for the whole list)
 
 **Workspace package**:
@@ -173,6 +174,12 @@ A gate that runs a candidate template commit against every generated repository
 with a Toolkit pin, and refuses it when any of them gains a failing stage. It is
 a kind of Gate.
 _Avoid_: release gate (while tool packages are linked), ecosystem run, canary (for a toolkit gate)
+
+**Support floor**:
+The oldest Bun a repository accepts.
+
+**Latest Bun check**:
+A nightly run of the template on the newest Bun. It blocks nothing.
 
 **Turborepo**:
 The task runner every repository uses to run its build and test tasks and to
@@ -441,9 +448,8 @@ _Avoid_: PR check, pre-push check, hosted-only gate (for a pull request check)
 ### Shared tool words
 
 **Toolchain pin**:
-The one Bun version a repository runs on, declared as its package manager. It is
-part of the Toolchain list. Its Doctor fails when the running Bun is another
-version.
+The Bun version a repository runs on. It is part of the Toolchain list. Its
+Doctor warns above it and fails below the Support floor.
 
 **Check command**:
 The one command a repository runs to show that it is sound. The template, the

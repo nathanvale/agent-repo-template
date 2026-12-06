@@ -1,9 +1,8 @@
 ### Shared tool words
 
 **Toolchain pin**:
-The one Bun version a repository runs on, declared as its package manager. It is
-part of the Toolchain list. Its Doctor fails when the running Bun is another
-version.
+The Bun version a repository runs on. It is part of the Toolchain list. Its
+Doctor warns above it and fails below the Support floor.
 
 **Check command**:
 The one command a repository runs to show that it is sound. The template, the

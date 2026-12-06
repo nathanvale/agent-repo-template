@@ -80,6 +80,16 @@
       "reason": "The old coding standards file that used this word retired with ticket 11 (the Words and rules first ticket); whether to retire the term is the repository owner's decision.",
       "ticket": "Turborepo uplift spec #256, ticket 11 (owner decision)",
       "approved": "Ticket #257 (Words and rules first), what to build: a term nothing uses yet goes into the recorded unused-terms list with the ticket that will use it."
+    },
+    {
+      "term": "Support floor",
+      "reason": "SPEC-MISE (accepted words, Nathan 6 December 2026 14:14) puts the floor in devEngines and the Doctor in its ticket 02.",
+      "ticket": "SPEC-MISE ticket 02"
+    },
+    {
+      "term": "Latest Bun check",
+      "reason": "SPEC-MISE (accepted words, Nathan 6 December 2026 14:14) adds the nightly run in its ticket 05.",
+      "ticket": "SPEC-MISE ticket 05"
     }
   ]
 }

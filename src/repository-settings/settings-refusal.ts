@@ -93,7 +93,9 @@ export type RepairTargetFlags = {
 };
 
 function formatFlagValue(value: string): string {
-  return /[\s"'`$\\]/.test(value) ? JSON.stringify(value) : value;
+  return /[\s"'`$\\;|&<>()!*?[\]{}]/.test(value)
+    ? `'${value.replaceAll("'", "'\\''")}'`
+    : value;
 }
 
 function formatTargetFlags(flags?: RepairTargetFlags): string {

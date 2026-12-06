@@ -50,14 +50,17 @@ export type ReviewParameters = {
   readonly review_on_push: boolean;
 };
 
-export type BypassActorType =
-  | "Integration"
-  | "OrganizationAdmin"
-  | "RepositoryRole"
-  | "Team"
-  | "DeployKey";
+const bypassActorTypes = [
+  "Integration",
+  "OrganizationAdmin",
+  "RepositoryRole",
+  "Team",
+  "DeployKey",
+] as const;
+export type BypassActorType = (typeof bypassActorTypes)[number];
 
-export type BypassMode = "always" | "pull_request" | "exempt";
+const bypassModes = ["always", "pull_request", "exempt"] as const;
+export type BypassMode = (typeof bypassModes)[number];
 
 export type BypassActor = {
   readonly actor_id?: number | null;
@@ -164,6 +167,19 @@ function recordObject(value: unknown, label: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value));
 }
 
+function parseAllowedText<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  label: string,
+): T {
+  const matched = allowed.find((item) => item === value);
+  if (matched !== undefined) return matched;
+  throw definitionError(
+    `${label} must be one of ${allowed.join(", ")}`,
+    `set ${label}`,
+  );
+}
+
 function sectionReader(object: Record<string, unknown>, section: string) {
   return {
     bool(key: string): boolean {
@@ -197,24 +213,14 @@ function sectionReader(object: Record<string, unknown>, section: string) {
         );
       return value;
     },
-    feature(key: string): FeatureState {
-      const value = object[key];
-      if (value !== "enabled" && value !== "disabled")
-        throw definitionError(
-          `${section}.${key} must be "enabled" or "disabled"`,
-          `update ${section}.${key}`,
-        );
-      return value;
-    },
-    permission(key: string): WorkflowPermission {
-      const value = object[key];
-      if (value !== "read" && value !== "write")
-        throw definitionError(
-          `${section}.${key} must be "read" or "write"`,
-          `set ${section}.${key} to "read" or "write"`,
-        );
-      return value;
-    },
+    feature: (key: string): FeatureState =>
+      parseAllowedText(
+        object[key],
+        ["enabled", "disabled"],
+        `${section}.${key}`,
+      ),
+    permission: (key: string): WorkflowPermission =>
+      parseAllowedText(object[key], ["read", "write"], `${section}.${key}`),
   };
 }
 
@@ -227,60 +233,56 @@ function requireStringList(value: unknown, label: string): readonly string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
-const bypassActorTypes: readonly BypassActorType[] = [
+const bypassActorKeys = new Set(["actor_id", "actor_type", "bypass_mode"]);
+const bypassActorsRequiringId = new Set<BypassActorType>([
   "Integration",
-  "OrganizationAdmin",
   "RepositoryRole",
   "Team",
-  "DeployKey",
-];
-const bypassModes: readonly BypassMode[] = ["always", "pull_request", "exempt"];
+]);
 
 function parseOptionalActorId(
   value: unknown,
+  actorType: BypassActorType,
   label: string,
 ): number | null | undefined {
-  if (value === undefined || value === null) return value;
   if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
     return value;
+  const required = bypassActorsRequiringId.has(actorType);
+  if ((value === undefined || value === null) && !required) return value;
   throw definitionError(
-    `${label}.actor_id must be a non-negative integer or null`,
+    `${label}.actor_id must be a non-negative integer${required ? ` for ${actorType}` : " or null"}`,
     `fix ${label}.actor_id`,
-  );
-}
-
-function parseOptionalBypassMode(
-  value: unknown,
-  label: string,
-): BypassMode | undefined {
-  if (value === undefined) return undefined;
-  const matched = bypassModes.find((mode) => mode === value);
-  if (matched !== undefined) return matched;
-  throw definitionError(
-    `${label}.bypass_mode must be one of ${bypassModes.join(", ")}`,
-    `set ${label}.bypass_mode`,
   );
 }
 
 function parseBypassActor(value: unknown, label: string): BypassActor {
   if (!isPlainRecord(value))
     throw definitionError(`${label} must be a JSON object`, `fix ${label}`);
-  const rawActorType = ownField(value, "actor_type");
-  const actorType = bypassActorTypes.find((type) => type === rawActorType);
-  if (actorType === undefined)
+  const badKey = Object.keys(value).find((key) => !bypassActorKeys.has(key));
+  if (badKey !== undefined)
     throw definitionError(
-      `${label}.actor_type must be one of ${bypassActorTypes.join(", ")}`,
-      `set ${label}.actor_type`,
+      `${label} has unknown field ${JSON.stringify(badKey)}`,
+      `remove ${badKey} from ${label}`,
     );
-  const actorId = parseOptionalActorId(ownField(value, "actor_id"), label);
-  const bypassMode = parseOptionalBypassMode(
-    ownField(value, "bypass_mode"),
+  const actorType = parseAllowedText(
+    ownField(value, "actor_type"),
+    bypassActorTypes,
+    `${label}.actor_type`,
+  );
+  const actorId = parseOptionalActorId(
+    ownField(value, "actor_id"),
+    actorType,
     label,
   );
+  const rawMode = ownField(value, "bypass_mode");
+  const mode =
+    rawMode === undefined
+      ? undefined
+      : parseAllowedText(rawMode, bypassModes, `${label}.bypass_mode`);
   return {
     actor_type: actorType,
     ...(actorId !== undefined ? { actor_id: actorId } : {}),
-    ...(bypassMode !== undefined ? { bypass_mode: bypassMode } : {}),
+    ...(mode !== undefined ? { bypass_mode: mode } : {}),
   };
 }
 

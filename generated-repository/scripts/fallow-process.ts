@@ -20,7 +20,7 @@ function milliseconds(value: number): Milliseconds {
   return value;
 }
 
-// Measured 2026-12-06 on Linux aarch64 14-core container: template cold max 1240 ms (5 runs), generated cold max 218 ms (5 runs); ~48x margin for slow hosted runners and larger repos.
+// Platform: Fallow audit measured 2026-12-06 on Linux aarch64 14-core container: template cold max 1240 ms (5 runs), generated cold max 218 ms (5 runs); ~48x margin for slow hosted runners and larger repos.
 const fallowTimeoutMilliseconds = milliseconds(60_000);
 const fallowGraceMilliseconds = milliseconds(2_000);
 const fallowTimeoutEnv = "FALLOW_GATE_TIMEOUT_MS";

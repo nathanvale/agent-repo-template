@@ -355,23 +355,10 @@ function readCommittedPackageFields(
   );
 }
 
-function readTemplateHeadNotice(
+function readBehindOriginMainNotice(
   templateRoot: string,
-  targetCommit: string,
   env: Readonly<Record<string, string | undefined>>,
 ): string | undefined {
-  const headRun = runGitCommand(
-    templateRoot,
-    ["rev-parse", "--quiet", "--verify", "HEAD^{commit}"],
-    { env },
-  );
-  if (headRun.timedOut || headRun.exitCode !== 0) {
-    return undefined;
-  }
-  const headCommit = new TextDecoder("utf-8").decode(headRun.stdout).trim();
-  if (headCommit !== targetCommit) {
-    return undefined;
-  }
   const behindRun = runGitCommand(
     templateRoot,
     ["rev-list", "--count", "HEAD..origin/main"],
@@ -390,6 +377,29 @@ function readTemplateHeadNotice(
   }
   const noun = count === 1 ? "commit" : "commits";
   return `Warning: template checkout HEAD is ${count} ${noun} behind origin/main. Repair: run git pull in the template, or pass --to origin/main.`;
+}
+
+function readTemplateHeadNotice(
+  templateRoot: string,
+  targetCommit: string,
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  const headRun = runGitCommand(
+    templateRoot,
+    ["rev-parse", "--quiet", "--verify", "HEAD^{commit}"],
+    { env },
+  );
+  if (headRun.timedOut || headRun.exitCode !== 0) {
+    return undefined;
+  }
+  const headCommit = new TextDecoder("utf-8").decode(headRun.stdout).trim();
+  if (!FULL_COMMIT_PATTERN.test(headCommit)) {
+    return undefined;
+  }
+  if (headCommit !== targetCommit) {
+    return `Warning: template checkout HEAD (${headCommit}) differs from target commit (${targetCommit}); planner predictions come from HEAD's code. Repair: run the target's planner from a template checkout at ${targetCommit}.`;
+  }
+  return readBehindOriginMainNotice(templateRoot, env);
 }
 
 export function resolveTemplateUpgradeInputs(

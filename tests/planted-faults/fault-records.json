@@ -6186,5 +6186,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
     "title": "^findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form$",
     "source": "c5ca9ded fix(upgrade): parse shell forms and flag undetermined bun steps in hosted check plan"
+  },
+  {
+    "id": "dd9b93e7-template-upgrade-inputs",
+    "patch": "tests/planted-faults/patches/dd9b93e7-template-upgrade-inputs.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
+    "title": "warns in plan and apply when template checkout HEAD differs from --to target",
+    "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
   }
 ]

@@ -1,0 +1,20 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index 7031c3d3..0c912363 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -574,12 +574,9 @@ function pluralOf(word: string): string {
+ 
+ function usePattern(term: string): RegExp {
+   const words = wordsOf(term);
+-  const last = pluralOf(words.pop() ?? "");
+-  const edge = "[\\p{L}\\p{N}]";
+-  return new RegExp(
+-    `(?<!${edge})${[...words, last].join("[\\s_-]*")}(?!${edge})`,
+-    "iu",
+-  );
++  const forms = [...words.slice(0, -1), pluralOf(words.at(-1) ?? "")];
++
++  return new RegExp(`\\b${forms.join("[\\s_-]*")}\\b`, "i");
+ }
+ 
+ function isUsed(term: string, texts: readonly string[]): boolean {

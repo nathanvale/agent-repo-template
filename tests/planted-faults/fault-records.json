@@ -6349,6 +6349,20 @@
     "source": "6d3e7162 fix(names-check): judge Workspace package src/ and root source coverage separately"
   },
   {
+    "id": "50f26826-public-surface",
+    "patch": "tests/planted-faults/patches/50f26826-public-surface.patch",
+    "testFile": "tests/template/names-check/workspace-packages.test.ts",
+    "title": "^WP\\.h a covered Workspace package root source file",
+    "source": "50f26826 fix(names-check): judge each Workspace package root source file on its own"
+  },
+  {
+    "id": "2ce75027-glossary",
+    "patch": "tests/planted-faults/patches/2ce75027-glossary.patch",
+    "testFile": "tests/template/names-check/glossary-files.test.ts",
+    "title": "^GM\\.g glossary terms with non-ASCII Unicode letters",
+    "source": "2ce75027 fix(names-check): use Unicode word boundaries in glossary term usePattern"
+  },
+  {
     "id": "4acf1344-process-runner",
     "patch": "tests/planted-faults/patches/4acf1344-process-runner.patch",
     "testFile": "tests/template/process-runner/process-runner.test.ts",

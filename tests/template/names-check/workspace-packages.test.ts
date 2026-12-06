@@ -399,3 +399,57 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "WP.h a covered Workspace package root source file does not mask uncovered root source files in the same package",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+      "packages/demo/cli.ts",
+    ]);
+    write(root, "packages/demo/cli.ts", "export const cli = 1;\n");
+    write(root, "packages/demo/index.ts", "export const index = 1;\n");
+    write(root, "packages/demo/extra.mts", "export const extra = 1;\n");
+    await runFixtureGit(
+      root,
+      "add",
+      "--",
+      "packages/demo/cli.ts",
+      "packages/demo/index.ts",
+      "packages/demo/extra.mts",
+    );
+
+    const uncovered = await checkNames(root, ["--staged"]);
+    expect(uncovered.exit).toBe(1);
+    expect(uncovered.stderr).toContain("packages/demo/index.ts");
+    expect(uncovered.stderr).toContain("packages/demo/extra.mts");
+    expect(uncovered.stderr).not.toContain("packages/demo/cli.ts");
+    expect(uncovered.stderr).toContain(
+      "packages/demo is a Workspace package's source that the public surface does not cover",
+    );
+    expect(uncovered.stderr).toContain("Repair:");
+
+    write(
+      root,
+      publicSurfaceFile,
+      JSON.stringify({
+        exports: [
+          "packages/*/src/**/*.ts",
+          "tools/*/src/**/*.ts",
+          "packages/demo/*.ts",
+          "packages/demo/extra.mts",
+        ],
+        consumedExports: [],
+        importers: [],
+      }),
+    );
+    await runFixtureGit(root, "add", "--", publicSurfaceFile);
+    expect(await checkNames(root, ["--staged"])).toEqual({
+      stdout: "",
+      stderr: "",
+      exit: 0,
+    });
+  },
+  processWatchdog(2),
+);

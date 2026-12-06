@@ -208,6 +208,48 @@ test("a term that ends in y counts as used in its plural", () => {
   expect(termUseProblems(endsInY, ["two quiet galleries"], [])).toEqual([]);
 });
 
+const unicodeGlossary = readGlossary(`# Fixture glossary
+
+**Café**:
+A coffee shop.
+
+**Naïve**:
+A simple baseline.
+
+**Über**:
+An upper tier.
+`);
+
+test("GM.g glossary terms with non-ASCII Unicode letters match at Unicode word boundaries and refuse embedded uses", () => {
+  expect(
+    termUseProblems(
+      unicodeGlossary,
+      ["a quiet café today", "a naïve choice", "über mode"],
+      [],
+    ),
+  ).toEqual([]);
+
+  expect(
+    termUseProblems(
+      unicodeGlossary,
+      ["two cafés open", "naïves fail", "übers pass"],
+      [],
+    ),
+  ).toEqual([]);
+
+  expect(
+    termUseProblems(
+      unicodeGlossary,
+      ["cafébar", "acafé", "naïveté", "aüber"],
+      [],
+    ),
+  ).toEqual([
+    `"Café" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+    `"Naïve" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+    `"Über" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+  ]);
+});
+
 test("a recorded unused term that ends in y fails once a tracked file uses its plural", () => {
   expect(
     termUseProblems(

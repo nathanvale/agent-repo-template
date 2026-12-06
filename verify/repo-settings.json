@@ -43,7 +43,7 @@
           "causeCode": "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
           "outcome": "refused",
           "transactionState": "unchanged",
-          "repairAction": "Repair: run bun run repo-settings apply with the owner's approval."
+          "repairAction": "Repair: run the repo-settings apply command in next with the owner's approval."
         }
       }
     },
@@ -66,7 +66,7 @@
           "causeCode": "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
           "outcome": "refused",
           "transactionState": "unchanged",
-          "repairAction": "Repair: sign in as an account with admin on the repository, then rerun bun run repo-settings apply."
+          "repairAction": "Repair: sign in as an account with admin on the repository, then rerun with the target --repo and --root flags shown in next."
         }
       }
     },

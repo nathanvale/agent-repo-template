@@ -21,6 +21,12 @@ const failedCompleted = {
   guidance: "handoff",
 } as const;
 
+const failedUnknown = {
+  ...refusedHandoff,
+  outcome: "failed",
+  transactionState: "unknown",
+} as const;
+
 const doctorCauses = {
   DOMAIN_DOCTOR_CHECK_FAILED: {
     ...refusedNext,
@@ -98,16 +104,12 @@ const frontDoorCauses = {
   DOMAIN_PROGRAM_MISSING: refusedNext,
   DOMAIN_SETUP_DOCTOR_STEP_FAILED: failedCompleted,
   DOMAIN_SETUP_TASKS_STEP_FAILED: failedCompleted,
-  DOMAIN_SETUP_INSTALL_FAILED: failedCompleted,
-  DOMAIN_SETUP_INSTALL_TIMED_OUT: failedCompleted,
+  DOMAIN_SETUP_INSTALL_FAILED: failedUnknown,
+  DOMAIN_SETUP_INSTALL_TIMED_OUT: failedUnknown,
   DOMAIN_SETUP_HELD: refusedHandoff,
   DOMAIN_SETUP_UNRESOLVED: refusedHandoff,
   DOMAIN_SETUP_UNAVAILABLE: refusedHandoff,
-  DOMAIN_SETUP_UNCONFIRMED: {
-    ...refusedHandoff,
-    outcome: "failed",
-    transactionState: "unknown",
-  },
+  DOMAIN_SETUP_UNCONFIRMED: failedUnknown,
   DOMAIN_CHANGESET_MISSING: refusedNext,
   DOMAIN_CHANGESET_UNREADABLE: refusedNext,
   DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,

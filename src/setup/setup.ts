@@ -322,8 +322,9 @@ async function runInstallTransaction(
           });
         },
         () => {
-          if (plan.kind !== "install" || installState.result.kind !== "ok")
+          if (plan.kind !== "install" || installState.result.kind === "missing")
             return Promise.resolve(true);
+          if (installState.result.kind !== "ok") return Promise.resolve(false);
           return Promise.resolve(
             confirmPinnedBun(mise, root, environment, plan.pin),
           );

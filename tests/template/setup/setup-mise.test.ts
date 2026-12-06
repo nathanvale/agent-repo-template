@@ -257,4 +257,71 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
     );
     expect(calls).toBe(1);
   });
+
+  test("a timed-out install leaves the effect pending and names the unknown transaction state", async () => {
+    const fixture = trackFixture();
+    const home = readyHome();
+    const stateDir = testFolder("setup-timeout-pending-state-");
+    cleanup.push(stateDir);
+    const state = stateAddon({ root: stateDir, report: pendingIdentity });
+    const paths = pathBoundary();
+    const mise = fakeMiseAdapter({
+      whichBun: { kind: "exited", exitCode: 1, stderrFirstLine: "missing" },
+      installLocked: {
+        kind: "timed-out",
+        command: "mise install --locked",
+        limitMilliseconds: 100,
+      },
+    });
+    const contract = contractFor({
+      cli: "bun-typescript-template",
+      commands: [
+        pendingCommand(state, stateDir),
+        setupCommand(
+          state,
+          stateDir,
+          paths.parse,
+          sessionFreeEnvironment({ TURBO_TELEMETRY_DISABLED: "1" }),
+          { mise },
+        ),
+      ] as const,
+      causes: cliCauses,
+      state: state.descriptor,
+      installedAddons: ["programs", "state"],
+    });
+    paths.bind(contract.boundary.path);
+    const run = runInProcess(contract, {
+      emergencyRecord: state.emergencyRecord,
+      addons: { programs: programsAddon() },
+    });
+
+    const timedOut = await run([
+      "setup",
+      "--root",
+      fixture.root,
+      "--home",
+      home,
+    ]);
+    expect(timedOut.kind).toBe("envelope");
+    if (timedOut.kind !== "envelope") return;
+    expect(timedOut.exitCode).toBe(3);
+    expect(timedOut.envelope.result.causeCode).toBe(
+      "DOMAIN_SETUP_INSTALL_TIMED_OUT",
+    );
+    expect(timedOut.envelope.result.transactionState).toBe("unknown");
+
+    const pending = await run(["pending"]);
+    expect(pending.kind).toBe("envelope");
+    if (pending.kind !== "envelope") return;
+    expect(pending.exitCode).toBe(0);
+    expect(pending.envelope.message).toContain("1 unfinished change");
+    expect(pending.envelope.result.data).toMatchObject({
+      unfinished: [
+        {
+          commandIdentity: "bun-typescript-template.setup",
+          effects: ["mise.install-locked"],
+        },
+      ],
+    });
+  });
 });

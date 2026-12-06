@@ -138,11 +138,34 @@ function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
   }
 }
 
+function validateConditions(
+  raw: Record<string, unknown>,
+  unreadable: string[],
+): void {
+  const conditions = ownField(raw, "conditions");
+  if (!isPlainRecord(conditions)) {
+    unreadable.push("ruleset.conditions");
+    return;
+  }
+  const refName = ownField(conditions, "ref_name");
+  if (!isPlainRecord(refName)) {
+    unreadable.push("ruleset.conditions.ref_name");
+    return;
+  }
+  if (!isStringArray(ownField(refName, "include"))) {
+    unreadable.push("ruleset.conditions.ref_name.include");
+  }
+  if (!isStringArray(ownField(refName, "exclude"))) {
+    unreadable.push("ruleset.conditions.ref_name.exclude");
+  }
+}
+
 export function checkLiveRuleset(raw: unknown): readonly string[] {
   const unreadable: string[] = [];
   if (!isPlainRecord(raw)) return ["ruleset"];
   if (!Array.isArray(ownField(raw, "bypass_actors")))
     unreadable.push("ruleset.bypass_actors");
+  validateConditions(raw, unreadable);
   const rules = ownField(raw, "rules");
   if (!Array.isArray(rules)) {
     unreadable.push("ruleset.rules");

@@ -30,6 +30,10 @@
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },
     {
+      "path": "scripts/git-environment.ts",
+      "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
+    },
+    {
       "path": "scripts/glossary-additions.ts",
       "reason": "Bootstrap copies this script into generated repositories, so it stays as written until the toolkit spec turns it into a Tool package command."
     },

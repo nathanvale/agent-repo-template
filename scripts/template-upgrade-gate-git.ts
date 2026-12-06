@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { startChild, withoutRepositoryLocation } from "./process-runner.ts";
+import { withoutRepositoryLocation } from "./git-environment.ts";
+import { startChild, streamErrorMessage } from "./process-runner.ts";
 
 export const GIT_MS = 30_000;
 const BOOTSTRAP_MS = 60_000;
@@ -43,12 +44,23 @@ export async function runProcess(
     graceMilliseconds: 0,
   });
   const finished = await child.finished;
-  return {
-    exitCode: finished.exitCode,
-    stdout: finished.stdout,
-    stderr: finished.stderr,
-    timedOut: finished.timedOut,
-  };
+  switch (finished.kind) {
+    case "exited":
+      return {
+        exitCode: finished.exitCode,
+        stdout: finished.stdout,
+        stderr: finished.stderr,
+        timedOut: finished.timedOut,
+      };
+    case "stream-error":
+      throw new Error(`${argv.join(" ")} ${streamErrorMessage(finished)}`, {
+        cause: finished.error,
+      });
+    default: {
+      const unhandled: never = finished;
+      throw new Error(`Unhandled process outcome: ${String(unhandled)}`);
+    }
+  }
 }
 
 export function gateEnv(kernelRepository?: string): EnvMap {

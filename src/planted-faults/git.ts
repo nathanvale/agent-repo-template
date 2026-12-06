@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gitEnvironment } from "../../scripts/process-runner.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { quoted, type Source } from "./patch.ts";
 
 const gitMilliseconds = 4_000;

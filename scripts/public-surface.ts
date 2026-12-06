@@ -25,6 +25,27 @@ import {
 
 export { publicSurfaceFile };
 
+export function recordedListSelection(
+  selected: readonly string[] | undefined,
+  known: readonly { readonly file: string; readonly movedFrom?: string }[],
+): readonly string[] | undefined {
+  if (selected === undefined) return undefined;
+  const knownIds = new Set(
+    known.flatMap(({ file, movedFrom }) =>
+      movedFrom === undefined ? [file] : [file, movedFrom],
+    ),
+  );
+  const unknown = selected.filter((id) => !knownIds.has(id));
+  if (unknown.length > 0) {
+    const listed = unknown.map((id) => `"${id}"`).join(", ");
+    const valid = known.map(({ file }) => file).join(", ");
+    throw new Error(
+      `${publicSurfaceFile}: recordedLists names unknown list ${listed}. Repair: remove it or use a known recorded list (${valid}), then run bun run check:names --against <base> again.`,
+    );
+  }
+  return selected;
+}
+
 export function readPublicSurface(text: string): PublicSurface {
   const value: unknown = JSON.parse(text);
   const fields = new Map(
@@ -119,6 +140,53 @@ export function repositoryWorkspacePackages(
   );
 }
 
+const sourceExtension = /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+const testSourceExtension = /\.test\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+
+function isPackageRootSource(pkg: string, path: string): boolean {
+  const prefix = `${pkg}/`;
+  if (!path.startsWith(prefix)) return false;
+  const entry = path.slice(prefix.length);
+  return (
+    !entry.includes("/") &&
+    sourceExtension.test(entry) &&
+    !testSourceExtension.test(entry)
+  );
+}
+
+function uncoveredSourceProblem(
+  location: string,
+  example: string,
+  files?: readonly string[],
+): string {
+  const detail = files === undefined ? "" : ` (${files.join(", ")})`;
+  return `${location} is a Workspace package's source that the public surface does not cover${detail}, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${example}" under "exports" in ${publicSurfaceFile}.`;
+}
+
+function packageSurfaceProblems(
+  pkg: string,
+  tracked: readonly string[],
+  covered: readonly string[],
+): string[] {
+  const problems: string[] = [];
+  const srcPaths = tracked.filter((path) => path.startsWith(`${pkg}/src/`));
+  if (
+    srcPaths.length > 0 &&
+    !srcPaths.some((path) => matchesSurface(path, covered))
+  ) {
+    problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
+  }
+  const uncoveredRootPaths = tracked.filter(
+    (path) => isPackageRootSource(pkg, path) && !matchesSurface(path, covered),
+  );
+  if (uncoveredRootPaths.length > 0) {
+    problems.push(
+      uncoveredSourceProblem(pkg, `${pkg}/*.ts`, uncoveredRootPaths),
+    );
+  }
+  return problems;
+}
+
 export function workspacePackageProblems(
   root: string,
   staged: boolean,
@@ -131,16 +199,9 @@ export function workspacePackageProblems(
   const tracked = trackedFiles(root, staged);
   const packages = repositoryWorkspacePackages(root, staged, tracked);
   if (!isWorkspaceRepository(packages)) return [];
-  return packages.flatMap((pkg) => {
-    const sourcePrefix = `${pkg}/src/`;
-    const paths = tracked.filter((path) => path.startsWith(sourcePrefix));
-    if (paths.length === 0) return [];
-    return paths.some((path) => matchesSurface(path, covered))
-      ? []
-      : [
-          `${pkg}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${pkg}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
-        ];
-  });
+  return packages.flatMap((pkg) =>
+    packageSurfaceProblems(pkg, tracked, covered),
+  );
 }
 
 export function surfaceTexts(root: string, staged: boolean) {

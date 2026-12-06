@@ -1,0 +1,109 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index 09b64141..f7439aaf 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -32,36 +32,43 @@ export type RecordedHit = {
+   readonly reason: string;
+   readonly declaration?: string;
+ };
++
+ export type RecordedUnusedTerm = {
+   readonly term: string;
+   readonly reason: string;
+   readonly ticket: string;
+ };
++
+ export type NameHit = {
+   readonly path: string;
+   readonly word: string;
+   readonly problem: string;
+   readonly rule: "Avoid" | "Qualify";
+ };
++
+ export type PublicDeclaration = {
+   readonly path: string;
+   readonly line: number;
+   readonly name: string;
+   readonly declaration: string;
+ };
++
+ export type PublicDeclarationHit = PublicDeclaration & {
+   readonly hit: NameHit;
+ };
++
+ function wordsIn(list: string): string[] {
+   return list
+     .split(",")
+     .map((word) => word.trim())
+     .filter((word) => word !== "");
+ }
++
+ function listAfter(label: string, line: string): string[] | undefined {
+   if (!line.startsWith(label)) return undefined;
+   return wordsIn(line.slice(label.length));
+ }
++
+ const note = /\([^()]*\)/g;
+ const noteMark = "\0";
+ 
+@@ -76,17 +83,11 @@ function enforcedAvoidWords(
+     throw new Error(
+       `${source}: the Avoid line for "${term}" has a parenthesis with no partner, so the words its note covers cannot be told. Repair: close each note, and put no note inside another.`,
+     );
+-  const entries = marked.split(";").flatMap((run) => {
++  return marked.split(";").flatMap((run) => {
+     const words = run.split(",");
+     const lastNoted = words.findLastIndex((word) => word.includes(noteMark));
+     return wordsIn(words.slice(lastNoted + 1).join(","));
+   });
+-  const unreadable = entries.find((word) => !/[a-zA-Z0-9]/.test(word));
+-  if (unreadable !== undefined)
+-    throw new Error(
+-      `${source}: the Avoid line for "${term}" has unreadable entry "${unreadable}" with no ASCII letters or digits. Repair: use ASCII letters or digits, or remove it.`,
+-    );
+-  return entries;
+ }
+ 
+ function allAvoidWords(line: string): string[] {
+@@ -101,16 +102,22 @@ function allAvoidWords(line: string): string[] {
+     });
+ }
+ 
++function addQualifyTerm(
++  byWord: Map<string, string[]>,
++  word: string,
++  termName: string,
++): void {
++  const existing = byWord.get(word) ?? [];
++  if (!existing.includes(termName)) existing.push(termName);
++  byWord.set(word, existing);
++}
++
+ function addQualifyWords(
+   byWord: Map<string, string[]>,
+   words: readonly string[],
+   termName: string,
+ ): void {
+-  for (const word of words) {
+-    const existing = byWord.get(word) ?? [];
+-    if (!existing.includes(termName)) existing.push(termName);
+-    byWord.set(word, existing);
+-  }
++  for (const word of words) addQualifyTerm(byWord, word, termName);
+ }
+ 
+ type GlossaryTerm = {
+@@ -292,11 +299,8 @@ function sameWord(found: string, word: string): boolean {
+ }
+ 
+ function holdsPhrase(words: readonly string[], phrase: readonly string[]) {
+-  return (
+-    phrase.length > 0 &&
+-    words.some((_, start) =>
+-      phrase.every((word, at) => sameWord(words[start + at] ?? "", word)),
+-    )
++  return words.some((_, start) =>
++    phrase.every((word, at) => sameWord(words[start + at] ?? "", word)),
+   );
+ }
+ 

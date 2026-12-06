@@ -1,4 +1,4 @@
-import { startChild } from "./process-runner.ts";
+import { startChild, streamErrorMessage } from "./process-runner.ts";
 
 export type MiseVersion = string & { readonly __brand: "MiseVersion" };
 
@@ -416,19 +416,31 @@ export function createMiseAdapter(): MiseAdapter {
         throw error;
       }
       const finished = await child.finished;
-      if (finished.timedOut)
-        return {
-          kind: "timed-out",
-          command: "mise install --locked",
-          limitMilliseconds,
-        };
-      if (finished.signalCode !== null || finished.exitCode !== 0)
-        return {
-          kind: "exited",
-          exitCode: finished.exitCode,
-          stderrFirstLine: firstNonEmptyLine(finished.stderr),
-        };
-      return { kind: "ok" };
+      switch (finished.kind) {
+        case "exited":
+          if (finished.timedOut)
+            return {
+              kind: "timed-out",
+              command: "mise install --locked",
+              limitMilliseconds,
+            };
+          if (finished.signalCode !== null || finished.exitCode !== 0)
+            return {
+              kind: "exited",
+              exitCode: finished.exitCode,
+              stderrFirstLine: firstNonEmptyLine(finished.stderr),
+            };
+          return { kind: "ok" };
+        case "stream-error":
+          throw new Error(
+            `mise install --locked ${streamErrorMessage(finished)}`,
+            { cause: finished.error },
+          );
+        default: {
+          const unhandled: never = finished;
+          throw new Error(`Unhandled process outcome: ${String(unhandled)}`);
+        }
+      }
     },
     bunVersionAt(bunPath, options): BunVersionProbeResult {
       const probe = runProbe([bunPath, "--version"], options);

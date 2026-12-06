@@ -392,6 +392,7 @@ test(
       "scripts/name-moves.ts",
       "scripts/name-words.ts",
       "scripts/plain-words.ts",
+      "scripts/git-environment.ts",
       "scripts/process-runner.ts",
       "scripts/public-declarations.ts",
       "scripts/public-surface.ts",

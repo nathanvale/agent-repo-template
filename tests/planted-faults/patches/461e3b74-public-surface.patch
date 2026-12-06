@@ -1,0 +1,40 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index c552e38a..be50e595 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -140,20 +140,6 @@ export function repositoryWorkspacePackages(
+   );
+ }
+ 
+-const sourceExtension = /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+-const testSourceExtension = /\.test\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
+-
+-function isPackageRootSource(pkg: string, path: string): boolean {
+-  const prefix = `${pkg}/`;
+-  if (!path.startsWith(prefix)) return false;
+-  const entry = path.slice(prefix.length);
+-  return (
+-    !entry.includes("/") &&
+-    sourceExtension.test(entry) &&
+-    !testSourceExtension.test(entry)
+-  );
+-}
+-
+ function uncoveredSourceProblem(
+   location: string,
+   example: string,
+@@ -176,14 +162,6 @@ function packageSurfaceProblems(
+   ) {
+     problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
+   }
+-  const uncoveredRootPaths = tracked.filter(
+-    (path) => isPackageRootSource(pkg, path) && !matchesSurface(path, covered),
+-  );
+-  if (uncoveredRootPaths.length > 0) {
+-    problems.push(
+-      uncoveredSourceProblem(pkg, `${pkg}/*.ts`, uncoveredRootPaths),
+-    );
+-  }
+   return problems;
+ }
+ 

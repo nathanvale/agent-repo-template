@@ -90,7 +90,8 @@ describe("front-door kernel-trial stop signal", () => {
         const reached = await Promise.race([
           started.reached.then(() => "started"),
           child.finished.then(
-            (run) => `exited ${run.exitCode}: ${run.stdout}${run.stderr}`,
+            (run) =>
+              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
           ),
         ]);
         expect(reached).toBe("started");
@@ -102,7 +103,7 @@ describe("front-door kernel-trial stop signal", () => {
 
         child.signal("SIGTERM");
         const stopped = await child.finished;
-        expect(stopped.exitCode).toBe(143);
+        expect(stopped).toMatchObject({ kind: "exited", exitCode: 143 });
         expect(await survivingSleep(pids)).toBeUndefined();
         expect(readdirSync(tempRoot)).toEqual([]);
       } finally {

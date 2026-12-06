@@ -1,6 +1,9 @@
 import { type Dirent, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { startChild } from "../../scripts/process-runner.ts";
+import {
+  startChild,
+  streamErrorMessage,
+} from "../../scripts/process-runner.ts";
 import { readRepository, type TestArea } from "../../scripts/repository.ts";
 import { doctor, formatDoctorReport } from "../doctor.ts";
 
@@ -146,15 +149,32 @@ export async function runTestArea(
     { cwd: root, env: process.env, ownGroup: false },
   ).finished;
   const testOutput = `${finished.stdout}${finished.stderr}`;
-  return finished.exitCode === 0
-    ? { kind: "passed", area, paths, output: `${report}${testOutput}` }
-    : {
+  switch (finished.kind) {
+    case "exited":
+      return finished.exitCode === 0
+        ? { kind: "passed", area, paths, output: `${report}${testOutput}` }
+        : {
+            kind: "failed",
+            area,
+            paths,
+            exitCode: finished.exitCode,
+            output: testOutput,
+          };
+    case "stream-error": {
+      const prefix = testOutput === "" ? "" : `${testOutput}\n`;
+      return {
         kind: "failed",
         area,
         paths,
-        exitCode: finished.exitCode,
-        output: testOutput,
+        exitCode: 1,
+        output: `${prefix}${streamErrorMessage(finished)}\n`,
       };
+    }
+    default: {
+      const unhandled: never = finished;
+      throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+    }
+  }
 }
 
 export async function testArea(

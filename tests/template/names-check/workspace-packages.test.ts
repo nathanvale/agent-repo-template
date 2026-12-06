@@ -279,3 +279,177 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "WP.f a Workspace package whose root index.ts sits outside the public surface fails coverage and passes once covered",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    for (const entryName of ["index.ts", "cli.ts", "main.mts"]) {
+      const pkg = `packages/root-${entryName.split(".")[0]}`;
+      write(root, `${pkg}/package.json`, `{"name":"@fixture/${pkg}"}\n`);
+      write(root, `${pkg}/${entryName}`, "export const entry = 1;\n");
+      await runFixtureGit(
+        root,
+        "add",
+        "--",
+        `${pkg}/package.json`,
+        `${pkg}/${entryName}`,
+      );
+      const uncovered = await checkNames(root, ["--staged"]);
+      expect(uncovered.exit).toBe(1);
+      expect(uncovered.stderr).toContain(
+        `${pkg} is a Workspace package's source that the public surface does not cover`,
+      );
+      expect(uncovered.stderr).toContain("Repair:");
+
+      const surface = JSON.parse(
+        await Bun.file(`${root}/${publicSurfaceFile}`).text(),
+      ) as {
+        exports: string[];
+        consumedExports: string[];
+        importers: string[];
+      };
+      write(
+        root,
+        publicSurfaceFile,
+        JSON.stringify({
+          ...surface,
+          exports: [...surface.exports, `${pkg}/${entryName}`],
+        }),
+      );
+      await runFixtureGit(root, "add", "--", publicSurfaceFile);
+      expect(await checkNames(root, ["--staged"])).toEqual({
+        stdout: "",
+        stderr: "",
+        exit: 0,
+      });
+    }
+  },
+  processWatchdog(2),
+);
+
+test(
+  "WP.g a Workspace package with covered src/ still fails when a root source file sits outside the public surface, and vice versa",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    for (const [pkg, entryName] of [
+      ["packages/demo", "index.ts"],
+      ["tools/helper", "cli.mts"],
+    ] as const) {
+      const rootFile = `${pkg}/${entryName}`;
+      write(root, rootFile, "export const entry = 1;\n");
+      await runFixtureGit(root, "add", "--", rootFile);
+      const uncovered = await checkNames(root, ["--staged"]);
+      expect(uncovered.exit).toBe(1);
+      expect(uncovered.stderr).toContain(rootFile);
+      expect(uncovered.stderr).toContain(
+        `${pkg} is a Workspace package's source that the public surface does not cover`,
+      );
+      expect(uncovered.stderr).toContain("Repair:");
+
+      const surface = JSON.parse(
+        await Bun.file(`${root}/${publicSurfaceFile}`).text(),
+      ) as {
+        exports: string[];
+        consumedExports: string[];
+        importers: string[];
+      };
+      write(
+        root,
+        publicSurfaceFile,
+        JSON.stringify({
+          ...surface,
+          exports: [...surface.exports, rootFile],
+        }),
+      );
+      await runFixtureGit(root, "add", "--", publicSurfaceFile);
+      expect(await checkNames(root, ["--staged"])).toEqual({
+        stdout: "",
+        stderr: "",
+        exit: 0,
+      });
+    }
+
+    write(
+      root,
+      publicSurfaceFile,
+      JSON.stringify({
+        exports: [
+          "packages/demo/index.ts",
+          "tools/*/src/**/*.ts",
+          "tools/helper/cli.mts",
+        ],
+        consumedExports: [],
+        importers: [],
+      }),
+    );
+    await runFixtureGit(root, "add", "--", publicSurfaceFile);
+    const uncoveredSrc = await checkNames(root, ["--staged"]);
+    expect(uncoveredSrc.exit).toBe(1);
+    expect(uncoveredSrc.stderr).toContain(
+      "packages/demo/src is a Workspace package's source that the public surface does not cover",
+    );
+    expect(uncoveredSrc.stderr).toContain("Repair:");
+  },
+  processWatchdog(2),
+);
+
+test(
+  "WP.h a covered Workspace package root source file does not mask uncovered root source files in the same package",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+      "packages/demo/cli.ts",
+    ]);
+    write(root, "packages/demo/cli.ts", "export const cli = 1;\n");
+    write(root, "packages/demo/index.ts", "export const index = 1;\n");
+    write(root, "packages/demo/extra.mts", "export const extra = 1;\n");
+    await runFixtureGit(
+      root,
+      "add",
+      "--",
+      "packages/demo/cli.ts",
+      "packages/demo/index.ts",
+      "packages/demo/extra.mts",
+    );
+
+    const uncovered = await checkNames(root, ["--staged"]);
+    expect(uncovered.exit).toBe(1);
+    expect(uncovered.stderr).toContain("packages/demo/index.ts");
+    expect(uncovered.stderr).toContain("packages/demo/extra.mts");
+    expect(uncovered.stderr).not.toContain("packages/demo/cli.ts");
+    expect(uncovered.stderr).toContain(
+      "packages/demo is a Workspace package's source that the public surface does not cover",
+    );
+    expect(uncovered.stderr).toContain("Repair:");
+
+    write(
+      root,
+      publicSurfaceFile,
+      JSON.stringify({
+        exports: [
+          "packages/*/src/**/*.ts",
+          "tools/*/src/**/*.ts",
+          "packages/demo/*.ts",
+          "packages/demo/extra.mts",
+        ],
+        consumedExports: [],
+        importers: [],
+      }),
+    );
+    await runFixtureGit(root, "add", "--", publicSurfaceFile);
+    expect(await checkNames(root, ["--staged"])).toEqual({
+      stdout: "",
+      stderr: "",
+      exit: 0,
+    });
+  },
+  processWatchdog(2),
+);

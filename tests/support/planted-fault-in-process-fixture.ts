@@ -2,7 +2,7 @@ import { spyOn } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Fault } from "../../src/planted-faults/replay.ts";
-import { repositoryLocation } from "../../scripts/process-runner.ts";
+import { repositoryLocation } from "../../scripts/git-environment.ts";
 import { ownedFolders, write } from "./fixture-files.ts";
 import { commit, gitEnv, gitOutput, initRepository } from "./git-fixture.ts";
 

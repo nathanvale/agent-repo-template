@@ -1,0 +1,11 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -151,7 +151,6 @@ export function startChild(
+         Promise.all([out.closed, err.closed, child.exited]),
+         stopRequested.then(() => child.exited),
+       ]);
+-      clearTimeout(limit);
+       if (stopped && ownGroup) send("SIGKILL");
+       if (stopped) {
+         const drained = await waitWithinBound(

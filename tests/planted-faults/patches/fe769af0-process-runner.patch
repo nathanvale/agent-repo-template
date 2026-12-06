@@ -1,0 +1,31 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index ca38e77a..e04bf3fc 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -271,7 +271,6 @@ type CollectedStream = {
+ function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
+   const chunks: Uint8Array[] = [];
+   let status: StreamStatus = { kind: "open" };
+-  let cancelled = false;
+   const reader = stream.getReader();
+   const closed = (async (): Promise<void> => {
+     try {
+@@ -283,8 +282,8 @@ function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
+         }
+         chunks.push(next.value);
+       }
+-    } catch (error) {
+-      status = cancelled ? { kind: "closed" } : { kind: "error", error };
++    } catch {
++      status = { kind: "closed" };
+     } finally {
+       reader.releaseLock();
+     }
+@@ -293,7 +292,6 @@ function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
+     closed,
+     cancel: () => {
+       if (status.kind !== "open") return;
+-      cancelled = true;
+       void reader.cancel().catch(() => {});
+     },
+     status: () => status,

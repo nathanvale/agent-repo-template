@@ -32,6 +32,7 @@ describe("the recipe", () => {
         "scripts/toolchain-diagnostics.ts",
         "scripts/toolchain-workflows.ts",
         "scripts/check-fallow-gate.ts",
+        "scripts/fallow-process.ts",
         "scripts/check-standards-block.ts",
         "scripts/marked-block.ts",
         "scripts/glossary.ts",
@@ -59,6 +60,7 @@ describe("the recipe", () => {
         "scripts/repository-settings/settings-read.ts",
         "scripts/repository-settings/settings-refusal.ts",
         "scripts/repository-settings/workflow-checks.ts",
+        "scripts/git-environment.ts",
         "scripts/process-runner.ts",
       ].toSorted(),
     );

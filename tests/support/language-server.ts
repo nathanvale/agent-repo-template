@@ -3,7 +3,9 @@ import type { ReadableStreamDefaultReader } from "node:stream/web";
 import { pathToFileURL } from "node:url";
 import {
   type ChildSession,
+  type Finished,
   startChildSession,
+  streamErrorMessage,
 } from "../../scripts/process-runner.ts";
 import { toolEnv } from "./tool-env.ts";
 
@@ -140,6 +142,28 @@ async function readResponse(
   }
 }
 
+function sessionFailureDetail(
+  finished: Finished,
+  boundMilliseconds: number,
+  message: string,
+  error: unknown,
+): string {
+  switch (finished.kind) {
+    case "exited":
+      return finished.timedOut
+        ? `TypeScript language server timed out after ${boundMilliseconds} ms.`
+        : `TypeScript language server failed (${message}${finished.stderr.trim() === "" ? "" : `; stderr: ${finished.stderr.trim().split("\n")[0]}`}).`;
+    case "stream-error":
+      return `TypeScript language server ${streamErrorMessage(finished)}.`;
+    default: {
+      const unhandled: never = finished;
+      throw new Error(`Unhandled child outcome: ${String(unhandled)}`, {
+        cause: error,
+      });
+    }
+  }
+}
+
 export async function pullDiagnostics({
   root,
   relativePath,
@@ -216,9 +240,12 @@ export async function pullDiagnostics({
     }
     session.stop();
     const finished = await session.finished;
-    const detail = finished.timedOut
-      ? `TypeScript language server timed out after ${boundMilliseconds} ms.`
-      : `TypeScript language server failed (${message}${finished.stderr.trim() === "" ? "" : `; stderr: ${finished.stderr.trim().split("\n")[0]}`}).`;
+    const detail = sessionFailureDetail(
+      finished,
+      boundMilliseconds,
+      message,
+      error,
+    );
     throw new Error(`${detail} ${languageServerFallbackRepair}`, {
       cause: error,
     });

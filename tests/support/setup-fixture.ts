@@ -2,7 +2,7 @@ import { cpSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { bunPin } from "./bun-pin.ts";
-import { withoutRepositoryLocation } from "../../scripts/process-runner.ts";
+import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { git } from "./git-fixture.ts";
 import { spawnBounded } from "./process.ts";
 import { testFolder } from "./test-folder.ts";

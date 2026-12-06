@@ -7,7 +7,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { startChild, gitEnvironment } from "../../scripts/process-runner.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
+import {
+  startChild,
+  streamErrorMessage,
+} from "../../scripts/process-runner.ts";
 import { doctor, formatDoctorReport } from "../doctor.ts";
 import { commitMessageDashFailure, dashRepair } from "./message.ts";
 
@@ -21,8 +25,23 @@ async function runStep(argv: readonly string[], dir: string, active: Active) {
   });
   active.stop = child.stop;
   try {
-    const { stdout, stderr, exitCode, signalCode } = await child.finished;
-    return { exitCode, signalCode, output: stdout + stderr };
+    const finished = await child.finished;
+    switch (finished.kind) {
+      case "exited":
+        return {
+          exitCode: finished.exitCode,
+          signalCode: finished.signalCode,
+          output: finished.stdout + finished.stderr,
+        };
+      case "stream-error":
+        throw new Error(`${argv.join(" ")} ${streamErrorMessage(finished)}`, {
+          cause: finished.error,
+        });
+      default: {
+        const unhandled: never = finished;
+        throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+      }
+    }
   } finally {
     delete active.stop;
   }
@@ -94,19 +113,32 @@ async function runGit(run: Run, args: readonly string[]) {
   });
   run.active.stop = child.stop;
   try {
-    const { stdout, stderr, exitCode, signalCode, timedOut } =
-      await child.finished;
-    if (!timedOut && isStopSignal(signalCode))
-      run.active.stoppedBy ??= signalCode;
-    return {
-      ok: !timedOut && signalCode === null && exitCode === 0,
-      stdout,
-      stderr,
-      exitCode,
-      signalCode,
-      timedOut,
-      limit,
-    };
+    const finished = await child.finished;
+    switch (finished.kind) {
+      case "exited": {
+        const { stdout, stderr, exitCode, signalCode, timedOut } = finished;
+        if (!timedOut && isStopSignal(signalCode))
+          run.active.stoppedBy ??= signalCode;
+        return {
+          ok: !timedOut && signalCode === null && exitCode === 0,
+          stdout,
+          stderr,
+          exitCode,
+          signalCode,
+          timedOut,
+          limit,
+        };
+      }
+      case "stream-error":
+        throw new Error(
+          `git ${args.join(" ")} ${streamErrorMessage(finished)}`,
+          { cause: finished.error },
+        );
+      default: {
+        const unhandled: never = finished;
+        throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+      }
+    }
   } finally {
     delete run.active.stop;
   }

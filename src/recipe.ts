@@ -68,6 +68,7 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "staged-texts.ts",
   "package-lister.ts",
   "repository.ts",
+  "git-environment.ts",
   "process-runner.ts",
 ];
 

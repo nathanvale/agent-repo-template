@@ -2,7 +2,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
 import { programDetails } from "agent-cli-kernel/addons/programs";
-import { gitHardening, repositoryLocation } from "../scripts/process-runner.ts";
+import {
+  gitHardening,
+  repositoryLocation,
+} from "../scripts/git-environment.ts";
 
 export type PathBoundary = (value: string) => ParsedPath;
 

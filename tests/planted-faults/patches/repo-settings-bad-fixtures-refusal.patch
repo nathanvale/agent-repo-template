@@ -1,6 +1,9 @@
+diff --git a/src/repository-settings/command.ts b/src/repository-settings/command.ts
+index 8ffcd813..1f8bdfaa 100644
 --- a/src/repository-settings/command.ts
 +++ b/src/repository-settings/command.ts
-@@ -143,18 +143,7 @@
+@@ -162,20 +162,7 @@ export function resolveCommandInput(
+     return { ok: true, root, slug, seam: seamOverride };
    if (input["--fixtures"] !== undefined) {
      const fixturePath = resolve(input["--fixtures"]);
 -    try {
@@ -11,8 +14,13 @@
 -        ok: false,
 -        causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
 -        message: `Cannot load fixtures from ${fixturePath}: ${detail}. Repair: pass a readable JSON file to --fixtures.`,
+-        bindings: {
+-          repo: `${slug.repositoryOwner}/${slug.name}`,
+-          root,
+-        },
 -      };
 -    }
 +    return { ok: true, root, slug, seam: fileFixtureSeam(fixturePath) };
    }
    return { ok: true, root, slug, seam: commandSeam(root) };
+ }

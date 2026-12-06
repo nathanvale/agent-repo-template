@@ -69,12 +69,24 @@ check_staged_blobs() {
   fi
 }
 
+restage_commit_index() {
+  [ -n "${GIT_INDEX_FILE:-}" ] || return 0
+  git_dir=$(git rev-parse --absolute-git-dir)
+  real_lock=$(CDPATH= cd "$git_dir" && pwd -P)/index.lock
+  current_index=$(CDPATH= cd "$(dirname "$GIT_INDEX_FILE")" && pwd -P)/$(basename "$GIT_INDEX_FILE")
+  if [ -f "$real_lock" ] && [ "$current_index" != "$real_lock" ]; then
+    xargs -0 env GIT_INDEX_FILE="$real_lock" GIT_LITERAL_PATHSPECS=1 git add -- < "$scratch/formatted-paths"
+  fi
+}
+
+staged > "$scratch/formatted-paths"
 if [ -n "$(staged | tr -d '\0')" ]; then
   if ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
     check_staged_blobs
   else
     "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
     staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git add --
+    restage_commit_index
   fi
 fi
 

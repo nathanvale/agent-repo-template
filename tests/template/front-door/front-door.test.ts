@@ -24,6 +24,7 @@ test("the front door holds the template's own commands", () => {
     "cli-inventory check",
     "commits check",
     "commits message",
+    "commits labels",
     "fault-replay run",
     "tests flaky",
     "kernel-trial",

@@ -34,6 +34,7 @@
     "scripts/package-lister.ts",
     "scripts/repository.ts",
     "scripts/process-runner.ts",
+    "src/commits/labels.ts",
     "src/repository-settings/github-fixture-seam.ts",
     "src/repository-settings/github-seam.ts",
     "src/repository-settings/ruleset-read.ts",

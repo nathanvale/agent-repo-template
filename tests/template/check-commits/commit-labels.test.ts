@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import { labelRefusals } from "../../../src/commits/labels.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { asRecord, own } from "../../support/generated-hosted-check.ts";
 import {
   commitIn,
   gitEnv,
@@ -346,6 +347,36 @@ describe("the Commit label gate", () => {
     expect(generatedCi).toContain(
       "PR_TITLE: ${{ github.event.pull_request.title }}",
     );
+  });
+
+  test("both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels", () => {
+    for (const workflowPath of [
+      ".github/workflows/ci.yml",
+      "generated-repository/hosted-check/ci.yml",
+    ]) {
+      const parsed = asRecord(
+        Bun.YAML.parse(readFileSync(join(ROOT, workflowPath), "utf8")),
+      );
+      const on = parsed === undefined ? undefined : asRecord(own(parsed, "on"));
+      const pullRequest =
+        on === undefined ? undefined : asRecord(own(on, "pull_request"));
+      const types =
+        pullRequest === undefined ? undefined : own(pullRequest, "types");
+      expect(types, workflowPath).toEqual([
+        "opened",
+        "synchronize",
+        "reopened",
+        "edited",
+      ]);
+      const concurrency =
+        parsed === undefined ? undefined : asRecord(own(parsed, "concurrency"));
+      expect(
+        concurrency === undefined
+          ? undefined
+          : own(concurrency, "cancel-in-progress"),
+        workflowPath,
+      ).toBe(true);
+    }
   });
 
   test("ignores inherited GIT_DIR and GIT_INDEX_FILE pointing at a different repository", () => {

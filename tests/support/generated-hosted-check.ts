@@ -173,6 +173,13 @@ async function readTemplatePins(template: string): Promise<TemplatePins> {
   return { bunVersion, actions, problems };
 }
 
+const PULL_REQUEST_TYPES = [
+  "opened",
+  "synchronize",
+  "reopened",
+  "edited",
+] as const;
+
 function triggerProblems(document: PlainObject, where: string): string[] {
   const problems: string[] = [];
   const on = asRecord(own(document, "on"));
@@ -193,11 +200,20 @@ function triggerProblems(document: PlainObject, where: string): string[] {
       `${where} triggers on ${events.join(", ") || "nothing"}, not pull_request, push, schedule and workflow_dispatch. Repair: trigger on pull_request, push to branches: [main], the nightly schedule and workflow_dispatch.`,
     );
   if (Object.hasOwn(on, "pull_request")) {
-    const pr = own(on, "pull_request");
-    const prRecord = pr === null ? {} : asRecord(pr);
-    if (prRecord === undefined || Object.keys(prRecord).length > 0)
+    const pr = asRecord(own(on, "pull_request"));
+    const keys = pr === undefined ? [] : Object.keys(pr).toSorted();
+    const types = pr === undefined ? undefined : own(pr, "types");
+    const hasRequiredTypes =
+      Array.isArray(types) &&
+      types.every((item): item is string => typeof item === "string") &&
+      Bun.deepEquals(types.toSorted(), [...PULL_REQUEST_TYPES].toSorted());
+    if (
+      pr === undefined ||
+      !Bun.deepEquals(keys, ["types"]) ||
+      !hasRequiredTypes
+    )
       problems.push(
-        `${where} pull_request trigger filters or narrows events. Repair: leave pull_request empty with no path filter.`,
+        `${where} pull_request trigger must set types: [${PULL_REQUEST_TYPES.join(", ")}] with no path filter. Repair: set pull_request.types to [${PULL_REQUEST_TYPES.join(", ")}] with no paths or paths-ignore.`,
       );
   }
   if (Object.hasOwn(on, "push")) {

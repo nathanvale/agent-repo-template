@@ -53,12 +53,14 @@ function earlierAreaRepository(duplicate: boolean = false) {
   }));
   for (const { current, earlier } of moved)
     git(root, "mv", "--", current, earlier);
-  const unrelated = "tests/template/glossary/recorded-hits.json";
+  const hitsName = recordedHitsFile.split("/").at(-1);
+  const unusedName = recordedUnusedTermsFile.split("/").at(-1);
+  const unrelated = `tests/template/glossary/${hitsName}`;
   put(root, unrelated, JSON.stringify({ hits: [{ file: "docs/term.md" }] }));
   git(root, "add", "--", unrelated);
   if (duplicate) {
-    const other = "tests/template/other/recorded-hits.json";
-    const otherTerms = "tests/template/other/recorded-unused-terms.json";
+    const other = `tests/template/other/${hitsName}`;
+    const otherTerms = `tests/template/other/${unusedName}`;
     put(root, other, JSON.stringify({ hits: [hostHit] }));
     put(root, otherTerms, JSON.stringify({ terms: [unusedTerm] }));
     git(root, "add", "--", other, otherTerms);
@@ -160,7 +162,7 @@ test("--against exits 2 when the base revision does not hold a recorded file, an
   const missing = await check(root, ["--against", "HEAD"]);
   expect(missing.code).toBe(2);
   expect(missing.stderr).toContain(
-    "git has no tests/template/names-check/recorded-unused-terms.json at",
+    "git has no recorded-hits/unused-terms.json at",
   );
   for (const args of [["--against"], ["--against", "a", "b"]])
     expect(await check(root, args)).toEqual({

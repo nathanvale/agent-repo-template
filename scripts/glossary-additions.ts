@@ -229,7 +229,12 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
   const surfacePath = join(root, publicSurfaceFile);
   const surfaceText = existsSync(surfacePath)
     ? readFileSync(surfacePath, "utf8")
-    : readCommittedFileIfPresent(root, base, publicSurfaceFile);
+    : (readCommittedFileIfPresent(root, base, publicSurfaceFile) ??
+      readCommittedFileIfPresent(
+        root,
+        base,
+        "tests/template/names-check/public-surface.json",
+      ));
   if (surfaceText === undefined) return () => false;
   const byDeclaration = indexDeclarationsByKey(
     publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
@@ -262,6 +267,7 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
 const recordedLists: readonly RecordedList[] = [
   {
     file: recordedHitsFile,
+    movedFrom: "tests/template/names-check/recorded-hits.json",
     gate: "the names check",
     repair: namesRepair,
     movable: true,
@@ -276,6 +282,7 @@ const recordedLists: readonly RecordedList[] = [
   },
   {
     file: recordedUnusedTermsFile,
+    movedFrom: "tests/template/names-check/recorded-unused-terms.json",
     gate: "the names check",
     repair: namesRepair,
     movable: true,
@@ -454,17 +461,18 @@ function baseText(
   base: string,
   { file, movable, movedFrom }: RecordedList,
 ): string | undefined {
-  if (movable === true)
-    return textAt(
-      root,
-      base,
-      file,
-      repositoryNamePaths(root, false, [file]).length === 0,
-    );
-  const atBase = readCommittedFileIfPresent(root, base, file);
-  return atBase === undefined && movedFrom !== undefined
-    ? readCommittedFileIfPresent(root, base, movedFrom)
-    : atBase;
+  const atBase =
+    readCommittedFileIfPresent(root, base, file) ??
+    (movedFrom === undefined
+      ? undefined
+      : readCommittedFileIfPresent(root, base, movedFrom));
+  if (atBase !== undefined || movable !== true) return atBase;
+  return textAt(
+    root,
+    base,
+    file,
+    repositoryNamePaths(root, false, [file]).length === 0,
+  );
 }
 
 export function recordedAdditionProblems(

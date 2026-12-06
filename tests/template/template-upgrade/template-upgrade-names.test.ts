@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { get_encoding } from "tiktoken";
 import { fileSizeLimit } from "../../../scripts/check-file-size.ts";
@@ -225,7 +225,7 @@ test(
       readFileSync(
         join(
           ROOT,
-          "generated-repository/application/tests/template/names-check/recorded-hits.json",
+          "generated-repository/settings/recorded-hits/names-check.json",
         ),
         "utf8",
       ),
@@ -382,6 +382,101 @@ test(
     }
     const recorded = JSON.parse(recordedText) as { hits: unknown[] };
     expect(recorded.hits.length).toBe(groups.length * (1 + fieldCount * 2));
+  },
+  processWatchdog(12),
+);
+
+test(
+  "upgrading a one-package fixture across the Names check data move puts the three files in their new homes, leaves nothing under tests/template/, and passes check:names",
+  async () => {
+    const movedFiles = [
+      {
+        before: "tests/template/names-check/public-surface.json",
+        after: "public-surface.json",
+      },
+      {
+        before: "tests/template/names-check/recorded-hits.json",
+        after: "recorded-hits/names-check.json",
+      },
+      {
+        before: "tests/template/names-check/recorded-unused-terms.json",
+        after: "recorded-hits/unused-terms.json",
+      },
+    ] as const;
+
+    const { templateClone, baseCommit: targetCommit } =
+      cloneTemplateAtHead(folder);
+    const baseCommit = git(templateClone, "rev-parse", "e6ea0322");
+    const repository = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "names-move-repo",
+    );
+    const ownerHit = {
+      path: "src/thing.ts",
+      word: "kind",
+      reason: "recorded before move",
+    };
+    const ownerUnusedTerm = {
+      term: "Category",
+      reason: "planned term before move",
+      ticket: "MAG-323",
+    };
+    commitIn(repository, "record owner names-check entries before move", {
+      "GLOSSARY.md": ownerGlossary,
+      "GLOSSARY-MAP.md": ownerMap,
+      "src/thing.ts": 'export const kindValue = "ok";\n',
+      "src/commands.ts": `${readFileSync(join(repository, "src/commands.ts"), "utf8")}\nimport { kindValue } from "./thing.ts";\nvoid kindValue;\n`,
+      "tests/template/names-check/recorded-hits.json": `${JSON.stringify({ hits: [ownerHit] }, null, 2)}\n`,
+      "tests/template/names-check/recorded-unused-terms.json": `${JSON.stringify({ terms: [ownerUnusedTerm] }, null, 2)}\n`,
+    });
+    const repositoryHead = git(repository, "rev-parse", "HEAD");
+
+    const { applied, env } = await applyUpgrade(
+      templateClone,
+      targetCommit,
+      repository,
+    );
+    if (applied.exitCode !== 0)
+      throw new Error(applied.stdout || applied.stderr);
+    const result = JSON.parse(applied.stdout) as {
+      status: string;
+      branch: string;
+    };
+    expect(result.status).toBe("applied");
+
+    git(repository, "checkout", "--quiet", result.branch);
+    for (const { before, after } of movedFiles) {
+      expect(existsSync(join(repository, after))).toBe(true);
+      expect(existsSync(join(repository, before))).toBe(false);
+    }
+    expect(gitOutput(repository, "ls-files", "tests/template")).toBe("");
+    expect(existsSync(join(repository, "tests/template"))).toBe(false);
+
+    const movedHits = JSON.parse(
+      readFileSync(join(repository, "recorded-hits/names-check.json"), "utf8"),
+    ) as { hits: unknown[] };
+    expect(movedHits.hits).toContainEqual(ownerHit);
+
+    const movedUnused = JSON.parse(
+      readFileSync(join(repository, "recorded-hits/unused-terms.json"), "utf8"),
+    ) as { terms: unknown[] };
+    expect(movedUnused.terms).toContainEqual(ownerUnusedTerm);
+
+    requireSuccess(
+      await runIn(repository, ["run", "check:names", "--staged"], env),
+      "check:names --staged after move",
+    );
+    requireSuccess(
+      await runIn(
+        repository,
+        ["run", "check:names", "--against", repositoryHead],
+        env,
+      ),
+      "check:names --against after move",
+    );
+    expect(existsSync(join(repository, "tests/template"))).toBe(false);
   },
   processWatchdog(12),
 );

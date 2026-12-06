@@ -38,8 +38,11 @@ describe("a Template upgrade moves each repository's own recorded hits into reco
     expect(entries.map(([current]) => current).toSorted()).toEqual(
       [
         ...RECORDED_HITS_FILES,
+        "public-surface.json",
         "recorded-hits/eslint-suppressions.json",
         "recorded-hits/file-size.json",
+        "recorded-hits/names-check.json",
+        "recorded-hits/unused-terms.json",
       ].toSorted(),
     );
     for (const file of RECORDED_HITS_FILES)
@@ -94,5 +97,43 @@ describe("a Template upgrade moves each repository's own recorded hits into reco
     const text = readFileSync(join(ours, current), "utf8");
     expect(text).toContain("kept");
     expect(text).not.toContain("stale");
+  });
+
+  test("every subset of the three moved Names check files migrates preserving owner content and leaves nothing under tests/template/", async () => {
+    const namesMovePairs = [
+      ["public-surface.json", "tests/template/names-check/public-surface.json"],
+      [
+        "recorded-hits/names-check.json",
+        "tests/template/names-check/recorded-hits.json",
+      ],
+      [
+        "recorded-hits/unused-terms.json",
+        "tests/template/names-check/recorded-unused-terms.json",
+      ],
+    ] as const;
+
+    for (let mask = 0; mask < 8; mask += 1) {
+      const ours: Record<string, string> = { "README.md": "owned\n" };
+      const old: Record<string, string> = {};
+      const next: Record<string, string> = {};
+      for (const [index, [current, former]] of namesMovePairs.entries()) {
+        old[former] = '{"template":"old"}\n';
+        next[current] = '{"template":"new"}\n';
+        if ((mask & (1 << index)) !== 0) {
+          ours[former] = `{"owner":${mask},"slot":${index}}\n`;
+        }
+      }
+      const tree = trees({ old, next, ours });
+      await mergeTemplateUpgradeTrees(tree.old, tree.next, tree.ours, {});
+      expect(existsSync(join(tree.ours, "tests/template"))).toBe(false);
+      for (const [index, [current, former]] of namesMovePairs.entries()) {
+        expect(existsSync(join(tree.ours, former))).toBe(false);
+        const expected =
+          (mask & (1 << index)) !== 0
+            ? `{"owner":${mask},"slot":${index}}\n`
+            : '{"template":"new"}\n';
+        expect(readFileSync(join(tree.ours, current), "utf8")).toBe(expected);
+      }
+    }
   });
 });

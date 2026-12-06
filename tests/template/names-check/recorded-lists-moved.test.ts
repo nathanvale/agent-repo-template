@@ -6,8 +6,9 @@ import {
   recordedHitsFile,
   recordedUnusedTermsFile,
 } from "../../../scripts/glossary.ts";
+import { publicSurfaceFile } from "../../../scripts/surface-match.ts";
 import { git } from "../../support/git-fixture.ts";
-import { namesCheckFixture, put } from "./names-check-fixture.ts";
+import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { emptyRepository } = namesCheckFixture();
 const health = (identities: object, extra: object = {}) => ({
@@ -72,4 +73,155 @@ test("the health list accepts the file_lines_categories key that Fallow 3.52.0 s
         : undefined,
     ),
   ).toEqual([]);
+});
+
+test("every Names check reader uses the new paths outside tests/template/ and fails on old-only fixtures", async () => {
+  const expectedNewPaths = {
+    hits: "recorded-hits/names-check.json",
+    unusedTerms: "recorded-hits/unused-terms.json",
+    publicSurface: "public-surface.json",
+  } as const;
+
+  expect(recordedHitsFile).toBe(expectedNewPaths.hits);
+  expect(recordedUnusedTermsFile).toBe(expectedNewPaths.unusedTerms);
+  expect(publicSurfaceFile).toBe(expectedNewPaths.publicSurface);
+
+  const fresh = emptyRepository();
+  put(
+    fresh,
+    "GLOSSARY.md",
+    "# Glossary\n\n**Category**:\nA domain category.\n",
+  );
+  put(fresh, "GLOSSARY-MAP.md", "# Glossary map\n\n[G](GLOSSARY.md)\n");
+  put(fresh, "names-plain-words.json", '{"words":[]}\n');
+  put(
+    fresh,
+    expectedNewPaths.publicSurface,
+    '{"exports":[],"consumedExports":[],"importers":[]}\n',
+  );
+  put(fresh, expectedNewPaths.hits, '{"hits":[]}\n');
+  put(fresh, expectedNewPaths.unusedTerms, '{"terms":[]}\n');
+  put(fresh, "docs/category.md", "Category.\n");
+  git(
+    fresh,
+    "add",
+    "--",
+    "GLOSSARY.md",
+    "GLOSSARY-MAP.md",
+    "names-plain-words.json",
+    expectedNewPaths.publicSurface,
+    expectedNewPaths.hits,
+    expectedNewPaths.unusedTerms,
+    "docs/category.md",
+  );
+  git(fresh, "commit", "--quiet", "-m", "new paths only");
+  expect(await check(fresh, ["--against", "HEAD"])).toEqual({
+    code: 0,
+    stderr: "",
+  });
+  expect(existsSync(join(fresh, "tests/template"))).toBe(false);
+
+  const legacyOnly = emptyRepository();
+  put(
+    legacyOnly,
+    "GLOSSARY.md",
+    "# Glossary\n\n**Category**:\nA domain category.\n",
+  );
+  put(legacyOnly, "GLOSSARY-MAP.md", "# Glossary map\n\n[G](GLOSSARY.md)\n");
+  put(legacyOnly, "names-plain-words.json", '{"words":[]}\n');
+  put(
+    legacyOnly,
+    "tests/template/names-check/public-surface.json",
+    '{"exports":[],"consumedExports":[],"importers":[]}\n',
+  );
+  put(
+    legacyOnly,
+    "tests/template/names-check/recorded-hits.json",
+    '{"hits":[]}\n',
+  );
+  put(
+    legacyOnly,
+    "tests/template/names-check/recorded-unused-terms.json",
+    '{"terms":[]}\n',
+  );
+  git(
+    legacyOnly,
+    "add",
+    "--",
+    "GLOSSARY.md",
+    "GLOSSARY-MAP.md",
+    "names-plain-words.json",
+    "tests/template/names-check/public-surface.json",
+    "tests/template/names-check/recorded-hits.json",
+    "tests/template/names-check/recorded-unused-terms.json",
+  );
+  git(legacyOnly, "commit", "--quiet", "-m", "old paths only");
+  const refused = await check(legacyOnly, ["--against", "HEAD"]);
+  expect(refused.code).toBe(2);
+  expect(refused.stderr).toContain(expectedNewPaths.publicSurface);
+
+  put(
+    legacyOnly,
+    expectedNewPaths.publicSurface,
+    '{"exports":[],"consumedExports":[],"importers":[]}\n',
+  );
+  git(legacyOnly, "add", "--", expectedNewPaths.publicSurface);
+  git(legacyOnly, "commit", "--quiet", "-m", "add new public surface only");
+  const refusedLists = await check(legacyOnly, ["--against", "HEAD"]);
+  expect(refusedLists.code).toBe(2);
+  expect(refusedLists.stderr).toContain(expectedNewPaths.hits);
+});
+
+test("recorded-hits/names-check.json and recorded-hits/unused-terms.json compare against their old tests/template/names-check/ paths at base across the move", () => {
+  const cases: readonly [string, string, unknown, unknown][] = [
+    [
+      "recorded-hits/names-check.json",
+      "tests/template/names-check/recorded-hits.json",
+      { hits: [{ path: "docs/a.md", word: "kind", reason: "r" }] },
+      {
+        hits: [
+          { path: "docs/a.md", word: "kind", reason: "r" },
+          { path: "docs/b.md", word: "kind", reason: "r" },
+        ],
+      },
+    ],
+    [
+      "recorded-hits/unused-terms.json",
+      "tests/template/names-check/recorded-unused-terms.json",
+      { terms: [{ term: "Category", reason: "r", ticket: "MAG-1" }] },
+      {
+        terms: [
+          { term: "Category", reason: "r", ticket: "MAG-1" },
+          { term: "Other", reason: "r", ticket: "MAG-2" },
+        ],
+      },
+    ],
+  ];
+  for (const [newPath, oldPath, landed, grown] of cases) {
+    const root = emptyRepository();
+    put(root, "tests/template/names-check/recorded-hits.json", '{"hits":[]}');
+    put(
+      root,
+      "tests/template/names-check/recorded-unused-terms.json",
+      '{"terms":[]}',
+    );
+    put(root, oldPath, JSON.stringify(landed));
+    git(
+      root,
+      "add",
+      "--",
+      "tests/template/names-check/recorded-hits.json",
+      "tests/template/names-check/recorded-unused-terms.json",
+    );
+    git(root, "commit", "--quiet", "-m", "landed at old path");
+    git(root, "rm", "--quiet", "--", oldPath);
+    put(root, newPath, JSON.stringify(landed));
+    const read = (path: string) =>
+      existsSync(join(root, path))
+        ? readFileSync(join(root, path), "utf8")
+        : undefined;
+    expect(recordedAdditionProblems(root, "HEAD", read)).toEqual([]);
+    put(root, newPath, JSON.stringify(grown));
+    expect(recordedAdditionProblems(root, "HEAD", read)).toHaveLength(1);
+  }
 });

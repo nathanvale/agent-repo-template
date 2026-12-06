@@ -4,11 +4,12 @@ import {
   readdir,
   readlink,
   rm,
+  rmdir,
   symlink,
   unlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { lstatIfPresent } from "./template-upgrade-git.ts";
 import {
   assertNoSymlinkAncestors,
@@ -116,5 +117,20 @@ export async function deleteTreeEntry(
   relativePath: string,
 ): Promise<void> {
   await assertNoSymlinkAncestors(targetFolder, relativePath);
-  await removeEntryIfPresent(join(targetFolder, relativePath));
+  const fullPath = join(targetFolder, relativePath);
+  await removeEntryIfPresent(fullPath);
+  const root = resolve(targetFolder);
+  let parent = resolve(dirname(fullPath));
+  while (parent !== root && parent.startsWith(`${root}/`)) {
+    try {
+      await rmdir(parent);
+    } catch (error) {
+      const code: unknown = Reflect.get(Object(error), "code");
+      if (code === "ENOENT" || code === "ENOTEMPTY" || code === "EEXIST") {
+        break;
+      }
+      throw error;
+    }
+    parent = dirname(parent);
+  }
 }

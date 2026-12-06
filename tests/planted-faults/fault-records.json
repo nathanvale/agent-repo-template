@@ -6179,5 +6179,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check.test.ts",
     "title": "upgrade plan names check steps the new hosted check will stop running with a Repair line",
     "source": "90a884ac feat: name hosted check missing steps in upgrade plan"
+  },
+  {
+    "id": "c5ca9ded-template-upgrade-hosted-check-split",
+    "patch": "tests/planted-faults/patches/c5ca9ded-template-upgrade-hosted-check-split.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check.test.ts",
+    "title": "^findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form$",
+    "source": "c5ca9ded fix(upgrade): parse shell forms and flag undetermined bun steps in hosted check plan"
   }
 ]

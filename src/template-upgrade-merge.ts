@@ -2,12 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordedHitsFile } from "../scripts/glossary.ts";
-import { publicSurfaceFile } from "../scripts/surface-match.ts";
-import {
-  OLD_RECORDED_HITS_FILES,
-  REPOSITORY_RECIPE_COPIES,
-  TEMPLATE_JSON_FILE,
-} from "./recipe.ts";
+import { REPOSITORY_RECIPE_COPIES, TEMPLATE_JSON_FILE } from "./recipe.ts";
 import {
   gitDiffFiles,
   gitMergeFile,
@@ -21,10 +16,13 @@ import {
   mergeJsonUpgradeFile,
 } from "./template-upgrade-json-merge.ts";
 import {
+  moveOldRecordedHits,
+  resolveMovedRecordedHitsPath,
+} from "./template-upgrade-moved-recorded-hits.ts";
+import {
   deleteTreeEntry,
   entriesEqual,
   listTreePaths,
-  readTreeEntry,
   type TreeEntry,
   writeTreeEntry,
 } from "./template-upgrade-tree.ts";
@@ -384,17 +382,6 @@ async function mergeDivergentPath(options: {
   });
 }
 
-function movedListTake(
-  movedFrom: string | undefined,
-  keepMoved: boolean,
-): PathMergeResult | undefined {
-  if (movedFrom === undefined || !keepMoved) return undefined;
-  return {
-    outcome: "take",
-    reason: `moved the repository's own list from ${movedFrom}`,
-  };
-}
-
 async function mergeSinglePath(options: {
   readonly relativePath: string;
   readonly ownerLabel: TemplateUpgradeFileOwner;
@@ -417,24 +404,17 @@ async function mergeSinglePath(options: {
     env,
   } = options;
 
-  const movedFrom = options.movedRecordedHits.get(relativePath);
-  const directMove = movedListTake(
-    movedFrom,
-    relativePath !== publicSurfaceFile,
-  );
-  if (directMove !== undefined) return directMove;
-
-  const [oldEntry, newEntry, oursEntry] = await Promise.all([
-    readTreeEntry(oldFolder, movedFrom ?? relativePath),
-    readTreeEntry(newFolder, relativePath),
-    readTreeEntry(targetFolder, relativePath),
-  ]);
-
-  const unchangedMove = movedListTake(
-    movedFrom,
-    entriesEqual(oldEntry, newEntry),
-  );
-  if (unchangedMove !== undefined) return unchangedMove;
+  const resolved = await resolveMovedRecordedHitsPath({
+    relativePath,
+    oldFolder,
+    newFolder,
+    targetFolder,
+    movedRecordedHits: options.movedRecordedHits,
+  });
+  if (resolved.kind === "take") {
+    return { outcome: "take", reason: resolved.reason };
+  }
+  const { oldEntry, newEntry, oursEntry } = resolved;
 
   if (
     ["GLOSSARY.md", "GLOSSARY-MAP.md", recordedHitsFile].includes(
@@ -522,25 +502,6 @@ async function assertAllPathAncestorsSafe(
   }
 }
 
-async function moveLegacyRecordedHits(
-  newPaths: readonly string[],
-  targetFolder: string,
-): Promise<ReadonlyMap<string, string>> {
-  const moved = new Map<string, string>();
-  for (const [current, legacy] of OLD_RECORDED_HITS_FILES) {
-    if (!newPaths.includes(current)) continue;
-    const [legacyEntry, currentEntry] = await Promise.all([
-      readTreeEntry(targetFolder, legacy),
-      readTreeEntry(targetFolder, current),
-    ]);
-    if (legacyEntry.kind !== "file" || currentEntry.kind !== "absent") continue;
-    await writeTreeEntry(targetFolder, current, legacyEntry);
-    await deleteTreeEntry(targetFolder, legacy);
-    moved.set(current, legacy);
-  }
-  return moved;
-}
-
 export async function mergeTemplateUpgradeTrees(
   oldFolder: string,
   newFolder: string,
@@ -572,10 +533,7 @@ export async function mergeTemplateUpgradeTrees(
     newFolder,
     targetFolder,
   );
-  const movedRecordedHits = await moveLegacyRecordedHits(
-    newPaths,
-    targetFolder,
-  );
+  const movedRecordedHits = await moveOldRecordedHits(newPaths, targetFolder);
   const rowByPath = new Map<string, TemplateUpgradeRow>();
   for (const relativePath of allPaths) {
     if (relativePath === LOCK_FILE) {

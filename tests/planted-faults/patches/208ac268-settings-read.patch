@@ -1,0 +1,67 @@
+diff --git a/src/repository-settings/settings-read.ts b/src/repository-settings/settings-read.ts
+index 51a7b167..3c9b8a05 100644
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -40,26 +40,17 @@ function checkRunNames(res: SeamResult): readonly string[] | undefined {
+     : undefined;
+ }
+ 
+-type PullRequestShasResult =
+-  | { readonly ok: true; readonly shas: readonly string[] }
+-  | { readonly ok: false; readonly field: "pulls" | "pulls.head.sha" };
+-
+-function readPullRequestSha(pull: unknown): string | undefined {
+-  const head = ownField(pull, "head");
+-  const sha = ownField(head, "sha");
+-  return typeof sha === "string" && sha.trim() !== "" ? sha : undefined;
+-}
+-
+-function recentPullRequestShas(res: SeamResult): PullRequestShasResult {
+-  if (res.status !== 200 || !Array.isArray(res.body))
+-    return { ok: false, field: "pulls" };
++function recentPullRequestShas(res: SeamResult): readonly string[] | undefined {
++  if (res.status !== 200 || !Array.isArray(res.body)) return undefined;
+   const shas: string[] = [];
+   for (const pull of unknownList(res.body)) {
+-    const sha = readPullRequestSha(pull);
+-    if (sha === undefined) return { ok: false, field: "pulls.head.sha" };
+-    if (shas.length < 3 && !shas.includes(sha)) shas.push(sha);
++    const sha = ownField(ownField(pull, "head"), "sha");
++    if (typeof sha === "string" && sha.trim() !== "" && !shas.includes(sha)) {
++      shas.push(sha);
++      if (shas.length >= 3) break;
++    }
+   }
+-  return { ok: true, shas };
++  return shas;
+ }
+ 
+ async function readRecentChecks(
+@@ -84,12 +75,12 @@ async function readRecentChecks(
+   };
+   addRuns(branchRuns);
+   const pullShas = recentPullRequestShas(pullsResponse);
+-  if (!pullShas.ok) {
+-    unreadable.push(pullShas.field);
++  if (pullShas === undefined) {
++    unreadable.push("pulls");
+     return [...names];
+   }
+   for (const response of await Promise.all(
+-    pullShas.shas.map((sha) =>
++    pullShas.map((sha) =>
+       seam.request("GET", `${base}/commits/${sha}/check-runs`),
+     ),
+   ))
+@@ -229,10 +220,7 @@ export async function readLiveSettings(
+   if (typeof adminRaw !== "boolean")
+     return unreadableFieldsRefusal(slug, ["permissions.admin"]);
+   const admin = adminRaw;
+-  const privateRaw = ownField(repoResponse.body, "private");
+-  if (typeof privateRaw !== "boolean")
+-    return unreadableFieldsRefusal(slug, ["private"]);
+-  const isPrivate = privateRaw;
++  const isPrivate = ownField(repoResponse.body, "private") === true;
+   const defaultBranch = defaultBranchRaw;
+ 
+   const ruleset = await readRulesetByName(seam, slug, definition, isPrivate);

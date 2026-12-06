@@ -1,7 +1,7 @@
 diff --git a/src/commits/check.ts b/src/commits/check.ts
 --- a/src/commits/check.ts
 +++ b/src/commits/check.ts
-@@ -7,9 +7,9 @@ import {
+@@ -7,10 +7,10 @@ import {
  } from "node:fs";
  import { tmpdir } from "node:os";
  import { join, resolve } from "node:path";

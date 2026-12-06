@@ -71,12 +71,11 @@ check_staged_blobs() {
 
 restage_commit_index() {
   [ -n "${GIT_INDEX_FILE:-}" ] || return 0
+  [ -e "$GIT_INDEX_FILE" ] || return 0
   git_dir=$(git rev-parse --absolute-git-dir)
   real_git_dir=$(CDPATH= cd "$git_dir" && pwd -P)
   real_lock=$real_git_dir/index.lock
-  index_dir=$(dirname "$GIT_INDEX_FILE")
-  [ -d "$index_dir" ] || return 0
-  current_index=$(CDPATH= cd "$index_dir" && pwd -P)/$(basename "$GIT_INDEX_FILE")
+  current_index=$(bun -e 'import { realpathSync } from "node:fs"; process.stdout.write(realpathSync(process.argv[1]));' "$GIT_INDEX_FILE")
   case "$current_index" in
     "$real_git_dir"/*) ;;
     *) return 0 ;;

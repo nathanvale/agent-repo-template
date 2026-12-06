@@ -348,30 +348,42 @@ test.each([
 );
 
 test.each([
-  [".githooks/pre-commit"],
-  ["generated-repository/settings/.githooks/pre-commit"],
+  [".githooks/pre-commit", "direct"],
+  ["generated-repository/settings/.githooks/pre-commit", "direct"],
+  [".githooks/pre-commit", "symlink"],
+  ["generated-repository/settings/.githooks/pre-commit", "symlink"],
 ] as const)(
-  "PC.h %s leaves the real index untouched when GIT_INDEX_FILE sits outside the git folder",
-  async (hookSource) => {
+  "PC.h %s leaves the real index untouched when %s GIT_INDEX_FILE sits outside the git folder",
+  async (hookSource, mode) => {
     const tree = await treeForCommitIndex(hookSource);
     const externalIndex = join(emptyFolder(), "external-index");
-    const externalEnv = { GIT_INDEX_FILE: externalIndex };
     expect(
-      (await runInFixture(["git", "read-tree", "HEAD"], tree, externalEnv))
-        .exit,
+      (
+        await runInFixture(["git", "read-tree", "HEAD"], tree, {
+          GIT_INDEX_FILE: externalIndex,
+        })
+      ).exit,
     ).toBe(0);
     write(tree, sourcePath, "export const value:number=2;\n");
     expect(
-      (await runInFixture(["git", "add", "--", sourcePath], tree, externalEnv))
-        .exit,
+      (
+        await runInFixture(["git", "add", "--", sourcePath], tree, {
+          GIT_INDEX_FILE: externalIndex,
+        })
+      ).exit,
     ).toBe(0);
+    const indexPath =
+      mode === "symlink"
+        ? join(tree, ".git/linked-external-index")
+        : externalIndex;
+    if (mode === "symlink") symlinkSync(externalIndex, indexPath);
     const realLock = join(tree, ".git/index.lock");
     copyFileSync(join(tree, ".git/index"), realLock);
 
     const committed = await runInFixture(
       ["git", "commit", "--quiet", "-m", "external index"],
       tree,
-      externalEnv,
+      { GIT_INDEX_FILE: indexPath },
     );
     expect(committed.exit).toBe(0);
     const formatted = "export const value: number = 2;\n";

@@ -6172,5 +6172,19 @@
     "testFile": "tests/template/names-check/package-lister.test.ts",
     "title": "^PL\\.c ",
     "source": "c452c57f feat(names): add Package lister and workspace test placement"
+  },
+  {
+    "id": "5d611430-biome",
+    "patch": "tests/planted-faults/patches/5d611430-biome.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^format:changed touches only branch files when local main is behind origin/main$",
+    "source": "5d611430 fix(format): compare format:changed against origin/main"
+  },
+  {
+    "id": "5d611430-generated-biome",
+    "patch": "tests/planted-faults/patches/5d611430-generated-biome.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^format:changed touches only branch files when local main is behind origin/main$",
+    "source": "5d611430 fix(format): compare format:changed against origin/main"
   }
 ]

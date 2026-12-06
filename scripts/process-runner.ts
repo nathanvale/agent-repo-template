@@ -271,6 +271,7 @@ type CollectedStream = {
 function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
   const chunks: Uint8Array[] = [];
   let status: StreamStatus = { kind: "open" };
+  let cancelled = false;
   const reader = stream.getReader();
   const closed = (async (): Promise<void> => {
     try {
@@ -282,8 +283,8 @@ function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
         }
         chunks.push(next.value);
       }
-    } catch {
-      status = { kind: "closed" };
+    } catch (error) {
+      status = cancelled ? { kind: "closed" } : { kind: "error", error };
     } finally {
       reader.releaseLock();
     }
@@ -292,6 +293,7 @@ function collectStream(stream: ReadableStream<Uint8Array>): CollectedStream {
     closed,
     cancel: () => {
       if (status.kind !== "open") return;
+      cancelled = true;
       void reader.cancel().catch(() => {});
     },
     status: () => status,

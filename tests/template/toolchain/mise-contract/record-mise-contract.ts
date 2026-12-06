@@ -24,6 +24,12 @@ const DEFAULT_FIXTURE_PATH = join(
   "mise-contract-fixture.json",
 );
 
+function contractProbeEnv(dir: string): Record<string, string | undefined> {
+  const env = isolatedMiseEnv(dir);
+  delete env.CI;
+  return env;
+}
+
 function captureLockCase(
   mise: MiseAdapter,
   scratchRoot: string,
@@ -33,7 +39,7 @@ function captureLockCase(
 ): readonly LockCheckEntry[] {
   const dir = join(scratchRoot, name);
   writeFixtureFiles(dir, { "mise.toml": toml, "mise.lock": lock });
-  const result = mise.checkLock({ cwd: dir, env: isolatedMiseEnv(dir) });
+  const result = mise.checkLock({ cwd: dir, env: contractProbeEnv(dir) });
   if (result.kind !== "ok")
     throw new Error(
       `mise lock --check failed for case "${name}" (${result.kind}). Repair: install mise matching mise.toml min_version and run bun run record:mise-contract.`,

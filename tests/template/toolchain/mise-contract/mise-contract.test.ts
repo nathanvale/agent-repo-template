@@ -147,12 +147,14 @@ describe("mise contract (real mise vs recorded fake)", () => {
     async (_label, key, toml, lock, expectedIds) => {
       const dir = fixtureFolder({ "mise.toml": toml, "mise.lock": lock });
       const env = isolatedMiseEnv(dir);
+      const probeEnv = { ...env };
+      delete probeEnv.CI;
       const fakeMise: MiseAdapter = fakeMiseAdapter({
         checkLock: { kind: "ok", entries: recorded.locks[key] },
       });
       const fakeFindings = await checkToolchain({
         root: dir,
-        env,
+        env: probeEnv,
         mise: fakeMise,
         includeWorkflows: false,
       });
@@ -168,7 +170,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
           recordedVersionOutput: recorded.versionOutput,
         },
         async () => {
-          const realCheck = realMise.checkLock({ cwd: dir, env });
+          const realCheck = realMise.checkLock({ cwd: dir, env: probeEnv });
           expect(realCheck.kind).toBe("ok");
           if (realCheck.kind !== "ok") return;
           expect(summarizeEntries(realCheck.entries)).toEqual(
@@ -176,7 +178,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
           );
           const realFindings = await checkToolchain({
             root: dir,
-            env,
+            env: probeEnv,
             mise: realMise,
             includeWorkflows: false,
           });

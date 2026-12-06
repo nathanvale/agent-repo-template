@@ -127,6 +127,68 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
     expect(findings[0]?.detail).toContain("150 ms");
   });
 
+  test("checkLock refuses a fake probe exiting 1 with stdout [] and reports D9 with Repair", async () => {
+    const dir = fixtureFolder({
+      "mise.toml": readRealMiseToml(),
+      "mise.lock": readRealMiseLock(),
+    });
+    const fakeMisePath = join(dir, "mise");
+    writeFileSync(
+      fakeMisePath,
+      [
+        "#!/bin/sh",
+        'if [ "$1" = "--version" ]; then',
+        '  echo "2026.11.13 linux-arm64 (2026-11-23)"',
+        "  exit 0",
+        "fi",
+        'echo "lock check exploded" >&2',
+        'printf "[]\\n"',
+        "exit 1",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(fakeMisePath, 0o755);
+    const env = { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}` };
+    const adapter = createMiseAdapter();
+    const lockResult = adapter.checkLock({ cwd: dir, env });
+    expect(lockResult).toEqual({
+      kind: "exited",
+      exitCode: 1,
+      stderrFirstLine: "lock check exploded",
+    });
+
+    const findings = await checkToolchain({
+      root: dir,
+      env,
+      mise: adapter,
+      includeWorkflows: false,
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.id).toBe("D9");
+    expect(findings[0]?.severity).toBe("FAIL");
+    expect(findings[0]?.detail).toContain(
+      "mise lock --check exited 1 (lock check exploded).",
+    );
+    expect(findings[0]?.detail).toContain(
+      "Repair: run mise lock bun --platform linux-x64,linux-arm64,macos-arm64.",
+    );
+  });
+
+  test("checkLock refuses a fake probe killed by a signal even after printing valid JSON", () => {
+    const dir = fixtureFolder({});
+    const fakeMisePath = join(dir, "mise");
+    writeFileSync(
+      fakeMisePath,
+      ["#!/bin/sh", 'printf "[]\\n"', "kill -TERM $$", ""].join("\n"),
+    );
+    chmodSync(fakeMisePath, 0o755);
+    const env = { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}` };
+    const lockResult = createMiseAdapter().checkLock({ cwd: dir, env });
+    expect(lockResult.kind).toBe("exited");
+    if (lockResult.kind === "exited")
+      expect(lockResult.stderrFirstLine).toContain("SIGTERM");
+  });
+
   test("property-style class test: exact semver pins pass and non-exact forms fail D22", () => {
     const majors = [0, 1, 2, 10];
     const minors = [0, 4, 15];

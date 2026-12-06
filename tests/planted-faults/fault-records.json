@@ -6242,5 +6242,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
     "title": "warns in plan and apply when template checkout HEAD differs from --to target",
     "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
+  },
+  {
+    "id": "misepin-check-lock-exit",
+    "patch": "tests/planted-faults/patches/misepin-check-lock-exit.patch",
+    "testFile": "tests/template/toolchain/check-toolchain-order.test.ts",
+    "title": "^checkLock refuses a fake probe exiting 1 with stdout \\[\\] and reports D9 with Repair$",
+    "source": "issue #333 fix(toolchain): reject failing checkLock probes before accepting JSON"
   }
 ]

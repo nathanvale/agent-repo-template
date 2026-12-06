@@ -336,6 +336,38 @@ export function lockPlatformsWithUrl(
   );
 }
 
+type DoneProbe = Extract<RawProbe, { readonly kind: "done" }>;
+
+function exitedProbe(probe: DoneProbe): {
+  readonly kind: "exited";
+  readonly exitCode: number;
+  readonly stderrFirstLine: string;
+} {
+  const stderrFirstLine =
+    probe.stderrFirstLine !== ""
+      ? probe.stderrFirstLine
+      : probe.signalCode !== null
+        ? `killed by ${String(probe.signalCode)}`
+        : "";
+  return { kind: "exited", exitCode: probe.exitCode, stderrFirstLine };
+}
+
+function classifyLockProbe(probe: DoneProbe): MiseLockCheckResult {
+  if (isUntrustedMessage(probe.stderr))
+    return { kind: "untrusted", stderrFirstLine: probe.stderrFirstLine };
+  if (
+    probe.signalCode !== null ||
+    (probe.exitCode !== 0 && probe.exitCode !== 1)
+  )
+    return exitedProbe(probe);
+  const entries = parseLockCheckJson(probe.stdout);
+  if (entries === undefined) return exitedProbe(probe);
+  const hasReportedProblem = entries.some((entry) => entry.problems.length > 0);
+  if (probe.exitCode === 0 || hasReportedProblem)
+    return { kind: "ok", entries };
+  return exitedProbe(probe);
+}
+
 export function createMiseAdapter(): MiseAdapter {
   return {
     version(options): MiseVersionResult {
@@ -354,16 +386,7 @@ export function createMiseAdapter(): MiseAdapter {
     },
     checkLock(options): MiseLockCheckResult {
       const probe = runProbe(["mise", ...LOCK_CHECK_ARGS], options);
-      if (probe.kind !== "done") return probe;
-      if (isUntrustedMessage(probe.stderr))
-        return { kind: "untrusted", stderrFirstLine: probe.stderrFirstLine };
-      const entries = parseLockCheckJson(probe.stdout);
-      if (entries !== undefined) return { kind: "ok", entries };
-      return {
-        kind: "exited",
-        exitCode: probe.exitCode,
-        stderrFirstLine: probe.stderrFirstLine,
-      };
+      return probe.kind === "done" ? classifyLockProbe(probe) : probe;
     },
     whichBun(options): MisePathResult {
       const probe = runProbe(["mise", "which", "bun"], options);

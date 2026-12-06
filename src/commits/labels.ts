@@ -48,7 +48,7 @@ export function labelRefusals(
 }
 
 export const labelRepair =
-  "reword the commit to the type that describes what it changes (for example `fix:`, `feat:` or `refactor:`), or move its non-test paths into their own commit, then run the commit label gate again";
+  "reword the commit or pull request title to the type that describes what it changes (for example `fix:`, `feat:` or `refactor:`), or move its non-test paths into their own commit, then run the commit label gate again";
 
 export function formatLabelRefusal(refusal: LabelRefusal): string {
   return `${refusal.short} "${refusal.subject}" is labelled \`${refusal.label}\` but changes non-test paths: ${refusal.nonTestPaths.join(", ")}.`;
@@ -103,4 +103,41 @@ export function rangeCommits(
         .filter((path) => path !== "");
       return { sha, short, subject: subject.join(" "), paths };
     });
+}
+
+function rangePaths(
+  root: string,
+  base: string,
+  head: string,
+): readonly string[] {
+  return git(root, [
+    "diff",
+    "--name-only",
+    "--no-renames",
+    "-z",
+    `${base}...${head}`,
+  ])
+    .split("\0")
+    .filter((path) => path !== "");
+}
+
+export function pullRequestTitleRefusals(options: {
+  readonly root: string;
+  readonly base: string;
+  readonly head: string;
+  readonly title: string | undefined;
+}): readonly LabelRefusal[] {
+  const title = options.title?.trim();
+  if (title === undefined || title === "") return [];
+  const label = commitLabel(title);
+  if (!testOnlyLabels.some((each) => each === label)) return [];
+  const paths = rangePaths(options.root, options.base, options.head);
+  return labelRefusals([
+    {
+      sha: "PR_TITLE",
+      short: "pull request title",
+      subject: title,
+      paths,
+    },
+  ]);
 }

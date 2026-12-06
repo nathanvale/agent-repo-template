@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { labelRefusals } from "../../../src/commits/labels.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
@@ -24,7 +30,17 @@ function repositoryWith(subject: string, changes: Record<string, string>) {
   return { repo, base, planted };
 }
 
-function runLabels(repo: string, base: string) {
+function runLabels(
+  repo: string,
+  base: string,
+  extraEnv: Readonly<Record<string, string>> = {},
+) {
+  const env: Record<string, string | undefined> = {
+    ...inherited(),
+    ...gitEnv,
+    ...extraEnv,
+  };
+  if (!("PR_TITLE" in extraEnv)) delete env["PR_TITLE"];
   const ran = Bun.spawnSync(
     [
       process.execPath,
@@ -39,7 +55,7 @@ function runLabels(repo: string, base: string) {
     ],
     {
       cwd: ROOT,
-      env: { ...inherited(), ...gitEnv },
+      env,
       stdout: "pipe",
       stderr: "pipe",
       timeout: 30_000,
@@ -52,6 +68,79 @@ function runLabels(repo: string, base: string) {
     message: String(Reflect.get(Object(parsed), "message")),
     causeCode: String(Reflect.get(Object(result), "causeCode")),
   };
+}
+
+function runGeneratedLabels(
+  repo: string,
+  base: string,
+  extraEnv: Readonly<Record<string, string>> = {},
+) {
+  mkdirSync(join(repo, "scripts", "commit-labels"), { recursive: true });
+  cpSync(
+    join(ROOT, "generated-repository/scripts/check-commit-labels.ts"),
+    join(repo, "scripts/check-commit-labels.ts"),
+  );
+  cpSync(
+    join(ROOT, "src/commits/labels.ts"),
+    join(repo, "scripts/commit-labels/labels.ts"),
+  );
+  const env: Record<string, string | undefined> = {
+    ...inherited(),
+    ...gitEnv,
+    BASE: base,
+    ...extraEnv,
+  };
+  if (!("PR_TITLE" in extraEnv)) delete env["PR_TITLE"];
+  const ran = Bun.spawnSync(
+    [process.execPath, "scripts/check-commit-labels.ts"],
+    {
+      cwd: repo,
+      env,
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 30_000,
+    },
+  );
+  return {
+    exitCode: ran.exitCode,
+    stderr: ran.stderr.toString(),
+  };
+}
+
+function runCheckBranchWithFakeBun(eventName: string | undefined) {
+  const raw: unknown = JSON.parse(
+    readFileSync(
+      join(ROOT, "generated-repository/settings/package.json"),
+      "utf8",
+    ),
+  );
+  const scripts: unknown = Reflect.get(Object(raw), "scripts");
+  const checkBranch = String(Reflect.get(Object(scripts), "check:branch"));
+  const folder = testFolder("commit-labels-branch-");
+  const binDir = join(folder, "bin");
+  const logFile = join(folder, "calls.log");
+  mkdirSync(binDir, { recursive: true });
+  const fakeBun = join(binDir, "bun");
+  writeFileSync(fakeBun, `#!/bin/sh\nprintf '%s\\n' "$*" >> "${logFile}"\n`);
+  chmodSync(fakeBun, 0o755);
+  const env: Record<string, string | undefined> = {
+    ...inherited(),
+    PATH: `${binDir}:${process.env.PATH ?? ""}`,
+    BASE: "origin/main",
+  };
+  if (eventName === undefined) delete env["EVENT_NAME"];
+  else env["EVENT_NAME"] = eventName;
+  const ran = Bun.spawnSync(["sh", "-c", checkBranch], {
+    cwd: folder,
+    env,
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: 10_000,
+  });
+  const calls = readFileSync(logFile, "utf8")
+    .split("\n")
+    .filter((line) => line !== "");
+  return { exitCode: ran.exitCode, calls };
 }
 
 function recorded(short: string, subject: string, paths: readonly string[]) {
@@ -170,29 +259,88 @@ describe("the Commit label gate", () => {
       "test: plant a guard removal",
       { "src/a.ts": "export const a = 4;\n" },
     );
-    mkdirSync(join(repo, "scripts", "commit-labels"), { recursive: true });
-    cpSync(
-      join(ROOT, "generated-repository/scripts/check-commit-labels.ts"),
-      join(repo, "scripts/check-commit-labels.ts"),
-    );
-    cpSync(
-      join(ROOT, "src/commits/labels.ts"),
-      join(repo, "scripts/commit-labels/labels.ts"),
-    );
-    const ran = Bun.spawnSync(
-      [process.execPath, "scripts/check-commit-labels.ts"],
-      {
-        cwd: repo,
-        env: { ...inherited(), ...gitEnv, BASE: base.sha },
-        stdout: "pipe",
-        stderr: "pipe",
-        timeout: 30_000,
-      },
-    );
-    const stderr = ran.stderr.toString();
+    const ran = runGeneratedLabels(repo, base.sha);
     expect(ran.exitCode).toBe(1);
-    expect(stderr).toContain(planted.short);
-    expect(stderr).toContain("non-test paths: src/a.ts.");
-    expect(stderr).toContain("Repair: ");
+    expect(ran.stderr).toContain(planted.short);
+    expect(ran.stderr).toContain("non-test paths: src/a.ts.");
+    expect(ran.stderr).toContain("Repair: ");
+  });
+
+  test("refuses a test-labelled pull request title over a range that changes src, naming the title and offending paths", () => {
+    const { repo, base } = repositoryWith("fix: guard a", {
+      "src/a.ts": "export const a = 2;\n",
+    });
+    commitIn(repo, "test: cover the guard", {
+      "tests/a.test.ts": "test-a covered\n",
+    });
+    expect(runLabels(repo, base.sha).exitCode).toBe(0);
+
+    const ran = runLabels(repo, base.sha, {
+      PR_TITLE: "test: cover the guard",
+    });
+    expect(ran.exitCode).toBe(3);
+    expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_BROKEN");
+    expect(ran.message).toContain("test: cover the guard");
+    expect(ran.message).toContain("non-test paths: src/a.ts.");
+    expect(ran.message).not.toContain("tests/a.test.ts");
+    expect(ran.message).toContain("Repair: ");
+
+    const generated = runGeneratedLabels(repo, base.sha, {
+      PR_TITLE: "test: cover the guard",
+    });
+    expect(generated.exitCode).toBe(1);
+    expect(generated.stderr).toContain("test: cover the guard");
+    expect(generated.stderr).toContain("non-test paths: src/a.ts.");
+    expect(generated.stderr).not.toContain("tests/a.test.ts");
+    expect(generated.stderr).toContain("Repair: ");
+  });
+
+  test("passes a test-labelled pull request title over test-only paths", () => {
+    const { repo, base } = repositoryWith("test: cover the guard", {
+      "tests/a.test.ts": "test-a changed\n",
+      "tests/support/helper.ts": "export {};\n",
+    });
+    const ran = runLabels(repo, base.sha, {
+      PR_TITLE: "test: cover the guard",
+    });
+    expect(ran.exitCode).toBe(0);
+    expect(ran.causeCode).toBe("SUCCESS_UNCHANGED");
+
+    const generated = runGeneratedLabels(repo, base.sha, {
+      PR_TITLE: "test: cover the guard",
+    });
+    expect(generated.exitCode).toBe(0);
+    expect(generated.stderr).toBe("");
+  });
+
+  test("generated check:branch skips check:commit-labels on push events and runs it on pull requests", () => {
+    const pullRequest = runCheckBranchWithFakeBun("pull_request");
+    expect(pullRequest.exitCode).toBe(0);
+    expect(pullRequest.calls).toContain("run check:commit-labels");
+
+    const localDefault = runCheckBranchWithFakeBun(undefined);
+    expect(localDefault.exitCode).toBe(0);
+    expect(localDefault.calls).toContain("run check:commit-labels");
+
+    const push = runCheckBranchWithFakeBun("push");
+    expect(push.exitCode).toBe(0);
+    expect(push.calls).not.toContain("run check:commit-labels");
+  });
+
+  test("both Hosted check workflows forward PR_TITLE to the Commit label gate", () => {
+    const templateCi = readFileSync(
+      join(ROOT, ".github/workflows/ci.yml"),
+      "utf8",
+    );
+    expect(templateCi).toContain(
+      "- name: Commit labels\n        if: github.event_name == 'pull_request'\n        env:\n          PR_TITLE: ${{ github.event.pull_request.title }}\n        run: bun src/cli.ts commits labels",
+    );
+    const generatedCi = readFileSync(
+      join(ROOT, "generated-repository/hosted-check/ci.yml"),
+      "utf8",
+    );
+    expect(generatedCi).toContain(
+      "PR_TITLE: ${{ github.event.pull_request.title }}",
+    );
   });
 });

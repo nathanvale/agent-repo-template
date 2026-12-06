@@ -3,6 +3,7 @@ import {
   type LabelRefusal,
   labelRefusals,
   labelRepair,
+  pullRequestTitleRefusals,
   type RangeCommit,
   rangeCommits,
 } from "./commit-labels/labels.ts";
@@ -13,7 +14,15 @@ const commits: readonly RangeCommit[] = rangeCommits(
   base,
   "HEAD",
 );
-const refusals: readonly LabelRefusal[] = labelRefusals(commits);
+const refusals: readonly LabelRefusal[] = [
+  ...labelRefusals(commits),
+  ...pullRequestTitleRefusals({
+    root: process.cwd(),
+    base,
+    head: "HEAD",
+    title: process.env.PR_TITLE,
+  }),
+];
 
 if (refusals.length > 0) {
   process.stderr.write(

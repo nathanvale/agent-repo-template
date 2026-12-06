@@ -48,6 +48,8 @@ jobs:
         run: bun src/cli.ts commits message --from-env
       - name: Commit labels
         if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: bun src/cli.ts commits labels --base "origin/${{ github.base_ref }}"
       - name: Lint
         run: bun run lint

@@ -31,7 +31,7 @@ export function frontDoorCommands(
     cliInventoryCheckCommand(),
     commitsCheckCommand(),
     commitsMessageCommand(process.env),
-    commitsLabelsCommand(),
+    commitsLabelsCommand(process.env),
     faultReplayRunCommand(),
     flakyTestsCommand(frontDoorPaths.parse),
     kernelTrialCommand(),

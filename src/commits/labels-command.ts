@@ -8,6 +8,7 @@ import {
   formatLabelRefusal,
   labelRefusals,
   labelRepair,
+  pullRequestTitleRefusals,
   rangeCommits,
 } from "./labels.ts";
 
@@ -43,7 +44,9 @@ const headOption = {
   value: revisionValue,
 } as const;
 
-export function commitsLabelsCommand() {
+export function commitsLabelsCommand(
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+) {
   return command({
     identity,
     route: ["commits", "labels"],
@@ -98,8 +101,15 @@ export function commitsLabelsCommand() {
       const base = input["--base"] ?? "origin/main";
       const head = input["--head"] ?? "HEAD";
       let commits;
+      let titleRefusals;
       try {
         commits = rangeCommits(root, base, head);
+        titleRefusals = pullRequestTitleRefusals({
+          root,
+          base,
+          head,
+          title: environment["PR_TITLE"],
+        });
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         return context.result(
@@ -114,7 +124,7 @@ export function commitsLabelsCommand() {
           },
         );
       }
-      const refusals = labelRefusals(commits);
+      const refusals = [...labelRefusals(commits), ...titleRefusals];
       if (refusals.length === 0)
         return context.result(
           { commandIdentity: identity, causeCode: succeeded },

@@ -84,6 +84,10 @@ function runGeneratedLabels(
     join(ROOT, "src/commits/labels.ts"),
     join(repo, "scripts/commit-labels/labels.ts"),
   );
+  cpSync(
+    join(ROOT, "scripts/process-runner.ts"),
+    join(repo, "scripts/process-runner.ts"),
+  );
   const env: Record<string, string | undefined> = {
     ...inherited(),
     ...gitEnv,
@@ -342,5 +346,31 @@ describe("the Commit label gate", () => {
     expect(generatedCi).toContain(
       "PR_TITLE: ${{ github.event.pull_request.title }}",
     );
+  });
+
+  test("ignores inherited GIT_DIR and GIT_INDEX_FILE pointing at a different repository", () => {
+    const { repo, base, planted } = repositoryWith(
+      "test(gate): plant a guard removal",
+      { "src/a.ts": "export const a = 5;\n" },
+    );
+    const foreign = testFolder("commit-labels-foreign-");
+    initRepository(foreign);
+    commitIn(foreign, "chore: foreign", { "README.md": "foreign\n" });
+    const foreignEnv = {
+      GIT_DIR: join(foreign, ".git"),
+      GIT_WORK_TREE: foreign,
+      GIT_INDEX_FILE: join(foreign, ".git", "index"),
+    };
+
+    const ran = runLabels(repo, base.sha, foreignEnv);
+    expect(ran.exitCode).toBe(3);
+    expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_BROKEN");
+    expect(ran.message).toContain(planted.short);
+    expect(ran.message).toContain("non-test paths: src/a.ts.");
+
+    const generated = runGeneratedLabels(repo, base.sha, foreignEnv);
+    expect(generated.exitCode).toBe(1);
+    expect(generated.stderr).toContain(planted.short);
+    expect(generated.stderr).toContain("non-test paths: src/a.ts.");
   });
 });

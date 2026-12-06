@@ -1,3 +1,5 @@
+import { gitEnvironment } from "../../scripts/process-runner.ts";
+
 const testPathRules = {
   folders: ["tests", "test", "__tests__", "fixtures", "test-support"],
   fileMarks: [".test.", ".spec."],
@@ -57,6 +59,7 @@ export function formatLabelRefusal(refusal: LabelRefusal): string {
 function git(root: string, args: readonly string[]): string {
   const ran = Bun.spawnSync(["git", ...args], {
     cwd: root,
+    env: gitEnvironment(process.env),
     stdout: "pipe",
     stderr: "pipe",
     timeout: 30_000,

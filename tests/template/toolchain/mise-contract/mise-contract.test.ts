@@ -12,6 +12,8 @@ import {
   fakeMiseAdapter,
   isolatedMiseEnv,
   loadMiseContractRecording,
+  LOCK_CHECK_DIAG_ARGS,
+  logMiseProbeDiagnostics,
   miseLockWithoutChecksums,
   miseLockWithoutPlatform,
   mismatchedBunVersion,
@@ -171,6 +173,18 @@ describe("mise contract (real mise vs recorded fake)", () => {
         },
         async () => {
           const realCheck = realMise.checkLock({ cwd: dir, env: probeEnv });
+          const matchesRecorded =
+            realCheck.kind === "ok" &&
+            JSON.stringify(summarizeEntries(realCheck.entries)) ===
+              JSON.stringify(summarizeEntries(recorded.locks[key]));
+          if (key === "good" && !matchesRecorded)
+            logMiseProbeDiagnostics(
+              "mise-contract-good-lock",
+              LOCK_CHECK_DIAG_ARGS,
+              dir,
+              probeEnv,
+            );
+          expect(realCheck.kind).toBe("ok");
           expect(realCheck.kind).toBe("ok");
           if (realCheck.kind !== "ok") return;
           expect(summarizeEntries(realCheck.entries)).toEqual(

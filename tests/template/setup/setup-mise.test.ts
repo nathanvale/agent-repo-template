@@ -22,6 +22,7 @@ import {
   fakeMiseAdapter,
   isolatedMiseEnv,
   loadMiseContractRecording,
+  logMiseTrustDiagnostics,
   readRealMiseToml,
   readRealToolchainPin,
 } from "../../support/mise-fixture.ts";
@@ -174,14 +175,12 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
     );
     const untrustedEnv = isolatedMiseEnv(dir, sessionFreeEnvironment());
     delete untrustedEnv.CI;
-
     const findings = await checkToolchain({
       root: dir,
       env: untrustedEnv,
       includeWorkflows: false,
     });
     expect(findings.map((finding) => finding.id)).toEqual(["D10"]);
-
     const realMise = createMiseAdapter();
     await runWithMiseVersionGate(
       {
@@ -192,6 +191,8 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       },
       () => {
         const which = realMise.whichBun({ cwd: dir, env: untrustedEnv });
+        if (which.kind !== "untrusted")
+          logMiseTrustDiagnostics(dir, untrustedEnv);
         expect(which.kind).toBe("untrusted");
       },
     );

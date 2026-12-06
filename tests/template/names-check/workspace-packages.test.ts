@@ -330,3 +330,72 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "WP.g a Workspace package with covered src/ still fails when a root source file sits outside the public surface, and vice versa",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    for (const [pkg, entryName] of [
+      ["packages/demo", "index.ts"],
+      ["tools/helper", "cli.mts"],
+    ] as const) {
+      const rootFile = `${pkg}/${entryName}`;
+      write(root, rootFile, "export const entry = 1;\n");
+      await runFixtureGit(root, "add", "--", rootFile);
+      const uncovered = await checkNames(root, ["--staged"]);
+      expect(uncovered.exit).toBe(1);
+      expect(uncovered.stderr).toContain(rootFile);
+      expect(uncovered.stderr).toContain(
+        `${pkg} is a Workspace package's source that the public surface does not cover`,
+      );
+      expect(uncovered.stderr).toContain("Repair:");
+
+      const surface = JSON.parse(
+        await Bun.file(`${root}/${publicSurfaceFile}`).text(),
+      ) as {
+        exports: string[];
+        consumedExports: string[];
+        importers: string[];
+      };
+      write(
+        root,
+        publicSurfaceFile,
+        JSON.stringify({
+          ...surface,
+          exports: [...surface.exports, rootFile],
+        }),
+      );
+      await runFixtureGit(root, "add", "--", publicSurfaceFile);
+      expect(await checkNames(root, ["--staged"])).toEqual({
+        stdout: "",
+        stderr: "",
+        exit: 0,
+      });
+    }
+
+    write(
+      root,
+      publicSurfaceFile,
+      JSON.stringify({
+        exports: [
+          "packages/demo/index.ts",
+          "tools/*/src/**/*.ts",
+          "tools/helper/cli.mts",
+        ],
+        consumedExports: [],
+        importers: [],
+      }),
+    );
+    await runFixtureGit(root, "add", "--", publicSurfaceFile);
+    const uncoveredSrc = await checkNames(root, ["--staged"]);
+    expect(uncoveredSrc.exit).toBe(1);
+    expect(uncoveredSrc.stderr).toContain(
+      "packages/demo/src is a Workspace package's source that the public surface does not cover",
+    );
+    expect(uncoveredSrc.stderr).toContain("Repair:");
+  },
+  processWatchdog(2),
+);

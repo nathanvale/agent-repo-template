@@ -1,0 +1,66 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index c552e38a..99d88596 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -154,38 +154,6 @@ function isPackageRootSource(pkg: string, path: string): boolean {
+   );
+ }
+ 
+-function uncoveredSourceProblem(
+-  location: string,
+-  example: string,
+-  files?: readonly string[],
+-): string {
+-  const detail = files === undefined ? "" : ` (${files.join(", ")})`;
+-  return `${location} is a Workspace package's source that the public surface does not cover${detail}, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${example}" under "exports" in ${publicSurfaceFile}.`;
+-}
+-
+-function packageSurfaceProblems(
+-  pkg: string,
+-  tracked: readonly string[],
+-  covered: readonly string[],
+-): string[] {
+-  const problems: string[] = [];
+-  const srcPaths = tracked.filter((path) => path.startsWith(`${pkg}/src/`));
+-  if (
+-    srcPaths.length > 0 &&
+-    !srcPaths.some((path) => matchesSurface(path, covered))
+-  ) {
+-    problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
+-  }
+-  const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
+-  if (
+-    rootPaths.length > 0 &&
+-    !rootPaths.some((path) => matchesSurface(path, covered))
+-  ) {
+-    problems.push(uncoveredSourceProblem(pkg, `${pkg}/*.ts`, rootPaths));
+-  }
+-  return problems;
+-}
+-
+ export function workspacePackageProblems(
+   root: string,
+   staged: boolean,
+@@ -198,9 +166,19 @@ export function workspacePackageProblems(
+   const tracked = trackedFiles(root, staged);
+   const packages = repositoryWorkspacePackages(root, staged, tracked);
+   if (!isWorkspaceRepository(packages)) return [];
+-  return packages.flatMap((pkg) =>
+-    packageSurfaceProblems(pkg, tracked, covered),
+-  );
++  return packages.flatMap((pkg) => {
++    const sourcePrefix = `${pkg}/src/`;
++    const srcPaths = tracked.filter((path) => path.startsWith(sourcePrefix));
++    const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
++    const paths = [...srcPaths, ...rootPaths];
++    if (paths.length === 0) return [];
++    if (paths.some((path) => matchesSurface(path, covered))) return [];
++    const location = srcPaths.length > 0 ? `${pkg}/src` : pkg;
++    const example = srcPaths.length > 0 ? `${pkg}/src/**/*.ts` : `${pkg}/*.ts`;
++    return [
++      `${location} is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${example}" under "exports" in ${publicSurfaceFile}.`,
++    ];
++  });
+ }
+ 
+ export function surfaceTexts(root: string, staged: boolean) {

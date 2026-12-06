@@ -1,5 +1,5 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 99d88596..5593693a 100644
+index c552e38a..be50e595 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
 @@ -140,20 +140,6 @@ export function repositoryWorkspacePackages(
@@ -20,29 +20,20 @@ index 99d88596..5593693a 100644
 -  );
 -}
 -
- export function workspacePackageProblems(
-   root: string,
-   staged: boolean,
-@@ -168,16 +154,13 @@ export function workspacePackageProblems(
-   if (!isWorkspaceRepository(packages)) return [];
-   return packages.flatMap((pkg) => {
-     const sourcePrefix = `${pkg}/src/`;
--    const srcPaths = tracked.filter((path) => path.startsWith(sourcePrefix));
--    const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
--    const paths = [...srcPaths, ...rootPaths];
-+    const paths = tracked.filter((path) => path.startsWith(sourcePrefix));
-     if (paths.length === 0) return [];
--    if (paths.some((path) => matchesSurface(path, covered))) return [];
--    const location = srcPaths.length > 0 ? `${pkg}/src` : pkg;
--    const example = srcPaths.length > 0 ? `${pkg}/src/**/*.ts` : `${pkg}/*.ts`;
--    return [
--      `${location} is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${example}" under "exports" in ${publicSurfaceFile}.`,
--    ];
-+    return paths.some((path) => matchesSurface(path, covered))
-+      ? []
-+      : [
-+          `${pkg}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${pkg}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
-+        ];
-   });
+ function uncoveredSourceProblem(
+   location: string,
+   example: string,
+@@ -176,13 +162,6 @@ function packageSurfaceProblems(
+   ) {
+     problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
+   }
+-  const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
+-  if (
+-    rootPaths.length > 0 &&
+-    !rootPaths.some((path) => matchesSurface(path, covered))
+-  ) {
+-    problems.push(uncoveredSourceProblem(pkg, `${pkg}/*.ts`, rootPaths));
+-  }
+   return problems;
  }
  

@@ -17,6 +17,10 @@ import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
 } from "./template-upgrade-merge.ts";
+import {
+  formatMovedPathReadersSection,
+  type TemplateUpgradeMovedPathReader,
+} from "./template-upgrade-moved-paths.ts";
 
 const SCHEMA_VERSION = 1;
 
@@ -56,6 +60,7 @@ export interface TemplateUpgradePlanResult {
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly addedFallowIgnorePatterns?: readonly string[];
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
+  readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
   readonly hostedCheckMissingSteps?: readonly string[];
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
   readonly pinMoveNotice?: string;
@@ -161,6 +166,7 @@ export interface TemplateUpgradePlanReportOptions {
   readonly changesets: readonly TemplateChangesetEntry[];
   readonly addedFallowIgnorePatterns?: readonly string[];
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
+  readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
   readonly packageJsonText?: string | undefined;
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
 }
@@ -237,6 +243,10 @@ export function createTemplateUpgradePlanResult(
     options.predictedRefusals.length === 0
       ? {}
       : { predictedRefusals: options.predictedRefusals }),
+    ...(options.movedPathReaders === undefined ||
+    options.movedPathReaders.length === 0
+      ? {}
+      : { movedPathReaders: options.movedPathReaders }),
     ...(hostedCheckMissingSteps.length === 0
       ? {}
       : { hostedCheckMissingSteps }),
@@ -337,12 +347,13 @@ function formatHostedCheckMissingStepsSection(
 export function formatPlanNoticeSections(
   result: Pick<
     TemplateUpgradePlanResult,
-    "predictedRefusals" | "hostedCheckMissingSteps"
+    "predictedRefusals" | "hostedCheckMissingSteps" | "movedPathReaders"
   >,
 ): string[] {
   return [
     ...formatPlanRefusalsSection(result.predictedRefusals),
     ...formatHostedCheckMissingStepsSection(result.hostedCheckMissingSteps),
+    ...formatMovedPathReadersSection(result.movedPathReaders),
   ];
 }
 

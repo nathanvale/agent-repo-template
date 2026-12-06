@@ -92,10 +92,12 @@ export type RepairTargetFlags = {
   readonly fixtures?: string | undefined;
 };
 
+const SAFE_UNQUOTED_SHELL_WORD = /^[A-Za-z0-9_./:@%+,-]+$/;
+
 function formatFlagValue(value: string): string {
-  return /[\s"'`$\\;|&<>()!*?[\]{}]/.test(value)
-    ? `'${value.replaceAll("'", "'\\''")}'`
-    : value;
+  return SAFE_UNQUOTED_SHELL_WORD.test(value)
+    ? value
+    : `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 function formatTargetFlags(flags?: RepairTargetFlags): string {

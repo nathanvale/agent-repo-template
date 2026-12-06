@@ -9,6 +9,7 @@ import {
   applyIdentity,
   applyStations,
   completed,
+  targetBindingsForCause,
   unresolvedRepair,
 } from "./apply-causes.ts";
 import {
@@ -211,9 +212,12 @@ async function prepareApply(
       ok: false as const,
       causeCode: target.causeCode,
       message: target.message,
+      ...(target.bindings === undefined ? {} : { bindings: target.bindings }),
     };
   }
   const { root, slug, seam } = target;
+  const repoKey = `${slug.repositoryOwner}/${slug.name}`;
+  const targetBindings = { repo: repoKey, root };
   const repairFlags = repairFlagsFromInput(input);
   const applyCommand = formatRepairCommand(
     "bun run repo-settings apply",
@@ -221,18 +225,20 @@ async function prepareApply(
   );
   const planned = await planRepositorySettings(root, seam, slug);
   if (!planned.ok) {
+    const causeCode = inspectRefusalCause[planned.kind];
     return {
       ok: false as const,
-      causeCode: inspectRefusalCause[planned.kind],
+      causeCode,
       message: formatRefusalMessage(planned, repairFlags),
+      ...targetBindingsForCause(causeCode, targetBindings),
     };
   }
-  const repoKey = `${slug.repositoryOwner}/${slug.name}`;
   if (!planned.plan.admin) {
     return {
       ok: false as const,
       causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN" as const,
       message: `Account lacks admin permission on ${repoKey}; no settings were changed. Repair: sign in as an account with admin on ${repoKey}, then rerun ${applyCommand}.`,
+      bindings: targetBindings,
     };
   }
   return {
@@ -276,7 +282,14 @@ export function repoSettingsApplyCommand(
       if (!prepared.ok) {
         return context.result(
           { commandIdentity: applyIdentity, causeCode: prepared.causeCode },
-          { message: prepared.message, data: null, effects: noChange },
+          {
+            message: prepared.message,
+            data: null,
+            effects: noChange,
+            ...(prepared.bindings === undefined
+              ? {}
+              : { bindings: prepared.bindings }),
+          },
         );
       }
 
@@ -353,6 +366,7 @@ export function repoSettingsApplyCommand(
               : `Repository settings apply failed before changing ${repoKey}. Repair: rerun ${applyCommand}.`,
           data: null,
           effects: noChange,
+          bindings: handoffBindings,
         },
       );
     },

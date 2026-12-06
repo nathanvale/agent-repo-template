@@ -61,6 +61,7 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "public-declarations.ts",
   "surface-match.ts",
   "staged-texts.ts",
+  "package-lister.ts",
   "repository.ts",
   "process-runner.ts",
 ];

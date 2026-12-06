@@ -256,6 +256,7 @@ test(
       "scripts/repository.ts",
       "scripts/staged-texts.ts",
       "scripts/surface-match.ts",
+      "scripts/package-lister.ts",
     ]) {
       const target = join(dir, rel);
       mkdirSync(dirname(target), { recursive: true });

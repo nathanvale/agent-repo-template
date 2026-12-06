@@ -40,6 +40,7 @@ describe("the recipe", () => {
         "scripts/public-declarations.ts",
         "scripts/surface-match.ts",
         "scripts/staged-texts.ts",
+        "scripts/package-lister.ts",
         "scripts/repository.ts",
         "scripts/repo-settings.ts",
         "scripts/repository-settings/github-fixture-seam.ts",

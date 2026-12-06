@@ -11,6 +11,10 @@ import {
 } from "./surface-match.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import {
+  isWorkspaceRepository,
+  listWorkspacePackages,
+} from "./package-lister.ts";
+import {
   gitInNamesCheck,
   namesOnPaths,
   readRecordedHits,
@@ -74,6 +78,29 @@ export function repositoryNamePaths(
   return paths.filter((path) => !copies.has(path));
 }
 
+function readRootManifest(root: string, staged: boolean): unknown {
+  const manifestPresent = staged
+    ? gitInNamesCheck(root, ["cat-file", "-e", ":package.json"]).exitCode === 0
+    : existsSync(join(root, "package.json"));
+  if (!manifestPresent) return undefined;
+  return JSON.parse(
+    staged
+      ? stagedText(root, "package.json")
+      : readFileSync(join(root, "package.json"), "utf8"),
+  );
+}
+
+export function repositoryWorkspacePackages(
+  root: string,
+  staged: boolean,
+  tracked?: readonly string[],
+): string[] {
+  const files =
+    tracked ??
+    (existsSync(join(root, ".git")) ? trackedFiles(root, staged) : []);
+  return listWorkspacePackages(readRootManifest(root, staged), files);
+}
+
 export function workspacePackageProblems(
   root: string,
   staged: boolean,
@@ -89,19 +116,19 @@ export function workspacePackageProblems(
       : readFileSync(join(root, publicSurfaceFile), "utf8"),
   );
   const covered = [...exports, ...consumedExports];
-  const sources = new Map<string, string[]>();
-  for (const path of trackedFiles(root, staged)) {
-    const name = /^packages\/([^/]+)\/src\//.exec(path)?.[1];
-    if (name !== undefined)
-      sources.set(name, [...(sources.get(name) ?? []), path]);
-  }
-  return [...sources].flatMap(([name, paths]) =>
-    paths.some((path) => matchesSurface(path, covered))
+  const tracked = trackedFiles(root, staged);
+  const packages = repositoryWorkspacePackages(root, staged, tracked);
+  if (!isWorkspaceRepository(packages)) return [];
+  return packages.flatMap((pkg) => {
+    const sourcePrefix = `${pkg}/src/`;
+    const paths = tracked.filter((path) => path.startsWith(sourcePrefix));
+    if (paths.length === 0) return [];
+    return paths.some((path) => matchesSurface(path, covered))
       ? []
       : [
-          `packages/${name}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "packages/${name}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
-        ],
-  );
+          `${pkg}/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "${pkg}/src/**/*.ts" under "exports" in ${publicSurfaceFile}.`,
+        ];
+  });
 }
 
 export function surfaceTexts(root: string, staged: boolean) {

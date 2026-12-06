@@ -9,7 +9,7 @@ import {
 import { root, syntaxLintRuleHits } from "../../support/template-lint.ts";
 
 const rule = "repository/scripts-are-glue";
-const recordedCeiling = 21;
+const recordedCeiling = 22;
 const recordedFile = "glue-recorded.json";
 
 type Hit = { readonly path: string; readonly reason: string };
@@ -202,6 +202,6 @@ test("every script Bootstrap copies is recorded as an exception", () => {
   expect(copied.filter((name) => !recorded.has(`scripts/${name}`))).toEqual([]);
 });
 
-test("the recorded exception holds no more entries than the 21 scripts left after moving the template's own scripts", () => {
+test("the recorded exception holds no more entries than the 22 scripts left after moving the template's own scripts", () => {
   expect(recordedHits().length).toBeLessThanOrEqual(recordedCeiling);
 });

@@ -1,0 +1,180 @@
+import { afterAll, expect, test } from "bun:test";
+import { symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { publicSurfaceFile } from "../../../scripts/public-surface.ts";
+import { write } from "../../support/fixture-files.ts";
+import { processWatchdog } from "../../support/process.ts";
+import {
+  checkNames,
+  fileSizeRecordedHitsPath,
+  fixtureRepository,
+  removeFixtureTrees,
+  repository,
+  runFixtureGit,
+  runInFixture,
+} from "./fixture-tree.ts";
+
+afterAll(removeFixtureTrees);
+
+async function workspaceFixture(
+  surfaceExports: readonly string[] = [],
+  workspaces: unknown = ["packages/*", "tools/*"],
+): Promise<string> {
+  const root = await fixtureRepository();
+  symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
+  const rootPackage = JSON.parse(
+    await Bun.file(`${root}/package.json`).text(),
+  ) as Record<string, unknown>;
+  write(
+    root,
+    "package.json",
+    JSON.stringify({
+      ...rootPackage,
+      workspaces,
+    }),
+  );
+  write(root, "packages/demo/package.json", '{"name":"@fixture/demo"}\n');
+  write(root, "packages/demo/src/index.ts", "export const demo = 1;\n");
+  write(root, "tools/helper/package.json", '{"name":"@fixture/helper"}\n');
+  write(root, "tools/helper/src/index.ts", "export const helper = 1;\n");
+  write(
+    root,
+    publicSurfaceFile,
+    JSON.stringify({
+      exports: surfaceExports,
+      consumedExports: [],
+      importers: [],
+    }),
+  );
+  await runFixtureGit(
+    root,
+    "add",
+    "--",
+    "package.json",
+    "packages/demo/package.json",
+    "packages/demo/src/index.ts",
+    "tools/helper/package.json",
+    "tools/helper/src/index.ts",
+    publicSurfaceFile,
+  );
+  await runFixtureGit(root, "commit", "--quiet", "-m", "workspace");
+  return root;
+}
+
+test(
+  "WP.a check:names on a workspace fixture with no repository.json refuses tests in packages/demo/src/ and root tests/, and judges tools/*",
+  async () => {
+    const uncovered = await workspaceFixture(["packages/*/src/**/*.ts"]);
+    const toolUncovered = await checkNames(uncovered, [
+      "tools/helper/tests/helper.test.ts",
+    ]);
+    expect(toolUncovered.exit).toBe(1);
+    expect(toolUncovered.stderr).toContain(
+      `tools/helper/src is a Workspace package's source that the public surface does not cover`,
+    );
+
+    const covered = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    const inPackageSrc = await checkNames(covered, [
+      "packages/demo/src/demo.test.ts",
+    ]);
+    expect(inPackageSrc.exit).toBe(1);
+    expect(inPackageSrc.stderr).toContain("packages/demo/src/demo.test.ts");
+    expect(inPackageSrc.stderr).toContain("packages/demo/tests/");
+
+    const inRootTests = await checkNames(covered, ["tests/loose.test.ts"]);
+    expect(inRootTests.exit).toBe(1);
+    expect(inRootTests.stderr).toContain("tests/loose.test.ts");
+
+    const inRootSrc = await checkNames(covered, ["src/index.ts"]);
+    expect(inRootSrc.exit).toBe(1);
+    expect(inRootSrc.stderr).toContain("src is a root src/ folder");
+
+    const inPackageTests = await checkNames(covered, [
+      "packages/demo/tests/demo.test.ts",
+      "tools/helper/tests/helper.test.ts",
+    ]);
+    expect(inPackageTests).toEqual({ stdout: "", stderr: "", exit: 0 });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "WP.b check:names --staged uses staged package.json and staged tracked paths for workspace placement and public surface",
+  async () => {
+    const root = await workspaceFixture(
+      ["packages/*/src/**/*.ts", "tools/*/src/**/*.ts"],
+      { packages: ["packages/*", "tools/*"] },
+    );
+    write(root, "packages/demo/src/bad.test.ts", "export {};\n");
+    await runFixtureGit(root, "add", "--", "packages/demo/src/bad.test.ts");
+    const refused = await checkNames(root, ["--staged"]);
+    expect(refused.exit).toBe(1);
+    expect(refused.stderr).toContain("packages/demo/src/bad.test.ts");
+    expect(refused.stderr).toContain("packages/demo/tests/");
+
+    await runFixtureGit(
+      root,
+      "reset",
+      "HEAD",
+      "--",
+      "packages/demo/src/bad.test.ts",
+    );
+    write(root, "tools/helper/tests/good.test.ts", "export {};\n");
+    await runFixtureGit(root, "add", "--", "tools/helper/tests/good.test.ts");
+    expect(await checkNames(root, ["--staged"])).toEqual({
+      stdout: "",
+      stderr: "",
+      exit: 0,
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "WP.c a one-package fixture keeps today's test placement behavior",
+  async () => {
+    const root = await fixtureRepository();
+    expect(await checkNames(root, ["tests/loose.test.ts"])).toEqual({
+      stdout: "",
+      stderr: "",
+      exit: 0,
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "WP.d check:file-size on a workspace fixture passes within the limit and fails on an oversized package file",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    write(root, fileSizeRecordedHitsPath, "{}\n");
+    await runFixtureGit(root, "add", "--", fileSizeRecordedHitsPath);
+    const clean = await runInFixture(
+      [process.execPath, "run", "--silent", "check:file-size"],
+      root,
+    );
+    expect(clean.exit).toBe(0);
+    expect(clean.stderr).toBe("");
+
+    write(
+      root,
+      "tools/helper/src/oversized.ts",
+      `export const text = "${"word ".repeat(5_001)}";\n`,
+    );
+    await runFixtureGit(root, "add", "--", "tools/helper/src/oversized.ts");
+    const oversized = await runInFixture(
+      [process.execPath, "run", "--silent", "check:file-size"],
+      root,
+    );
+    expect(oversized.exit).toBe(1);
+    expect(oversized.stderr).toContain("tools/helper/src/oversized.ts");
+    expect(oversized.stderr).toContain("5000-token limit");
+  },
+  processWatchdog(2),
+);

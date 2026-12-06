@@ -5,9 +5,9 @@
   },
   "GLOSSARY.md": {
     "lifetime": "temporary",
-    "reason": "The template keeps one root glossary until the Toolkit spec splits it into context glossaries; the proposal's 26 new entries took it over the limit.",
-    "tokens": 6262,
-    "approved": "Repository owner, 2 December 2026 (ticket #257): allowed temporarily; it expires with the toolkit split spec, which splits GLOSSARY.md into package glossaries per its split map and removes this entry."
+    "reason": "The template keeps one root glossary until the Toolkit spec splits it into context glossaries; the proposal's 26 new entries and SPEC-1's two workspace entries took it over the limit.",
+    "tokens": 6310,
+    "approved": "Repository owner, 6 December 2026 (SPEC-1 r6 / issue #322, extending ticket #257): allowed temporarily for Workspace repository and Package lister; expires with the toolkit split spec."
   },
   "recorded-hits/fallow-health.json": {
     "lifetime": "standing",

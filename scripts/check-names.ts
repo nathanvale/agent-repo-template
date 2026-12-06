@@ -19,9 +19,11 @@ import {
   stagedNameWordProblems,
 } from "./name-words.ts";
 import { holdsTestFile, readRepository, testFilePlaces } from "./repository.ts";
+import { isWorkspaceRepository } from "./package-lister.ts";
 import {
   publicNameProblems,
   repositoryNamePaths,
+  repositoryWorkspacePackages,
   workspacePackageProblems,
 } from "./public-surface.ts";
 
@@ -56,7 +58,48 @@ function problemsGiven(
   );
 }
 
-function placementProblems(tree: string, names: readonly string[]): string[] {
+function workspacePlacementProblems(
+  packages: readonly string[],
+  names: readonly string[],
+): string[] {
+  const problems: string[] = [];
+  for (const name of names) {
+    if (name === "src") {
+      problems.push(
+        "src is a root src/ folder in a Workspace repository, where source files live inside Workspace packages. Repair: move them under a Workspace package's src/ folder. Done when bun run check:names src passes.",
+      );
+      continue;
+    }
+    if (name === "tests") {
+      problems.push(
+        "tests is a root tests/ folder in a Workspace repository, where test files live inside Workspace packages. Repair: move them under a Workspace package's tests/ folder. Done when bun run check:names tests passes.",
+      );
+      continue;
+    }
+    if (!name.endsWith(".test.ts")) continue;
+    if (packages.some((pkg) => name.startsWith(`${pkg}/tests/`))) continue;
+    const owner = packages.find((pkg) => name.startsWith(`${pkg}/`));
+    const destination =
+      owner !== undefined
+        ? `${owner}/tests/`
+        : packages.length > 0
+          ? `a Workspace package's tests/ folder (for example ${packages[0]}/tests/)`
+          : "a Workspace package's tests/ folder";
+    problems.push(
+      `${name} is a test file outside every Workspace package's tests/ folder. Repair: move it into ${destination}. Done when bun run check:names ${name} passes.`,
+    );
+  }
+  return problems;
+}
+
+function placementProblems(
+  tree: string,
+  names: readonly string[],
+  staged = false,
+): string[] {
+  const packages = repositoryWorkspacePackages(tree, staged);
+  if (isWorkspaceRepository(packages))
+    return workspacePlacementProblems(packages, names);
   if (!existsSync(join(tree, "repository.json"))) return [];
   const { testAreas } = readRepository(tree);
   const places = testFilePlaces(testAreas).join(", ");
@@ -103,7 +146,7 @@ async function stagedProblems(root: string): Promise<string[]> {
   );
   return [
     ...problemsGiven(root, (path) => stagedText(root, path), names, true),
-    ...placementProblems(root, names),
+    ...placementProblems(root, names, true),
     ...workspacePackageProblems(root, true),
     ...(await publicNameProblems(root, true)),
     ...(await stagedNameWordProblems(root)),

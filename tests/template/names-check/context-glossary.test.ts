@@ -338,8 +338,12 @@ test("CG.j a term bolded in a map row with no heading is refused, and a row with
   });
 });
 
-test("CG.k a packages/<name>/src folder that the public surface does not cover is refused, and one it covers passes", async () => {
-  const sources = { "packages/demo/src/index.ts": "export const demo = 1;\n" };
+test("CG.k a Workspace package's src folder that the public surface does not cover is refused, and one it covers passes", async () => {
+  const sources = {
+    "package.json": JSON.stringify({ workspaces: ["packages/*"] }),
+    "packages/demo/package.json": '{"name":"@fixture/demo"}\n',
+    "packages/demo/src/index.ts": "export const demo = 1;\n",
+  };
   const uncovered = splitRepository(sources);
   expect(await check(uncovered, ["docs/notes.md"])).toEqual({
     stderr: `packages/demo/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "packages/demo/src/**/*.ts" under "exports" in ${publicSurfaceFile}.\n`,
@@ -366,7 +370,10 @@ test("CG.l a staged glossary or package source that is staged and then deleted f
     stderr: `tests/GLOSSARY.md is a glossary that GLOSSARY-MAP.md does not link. Repair: add a row to GLOSSARY-MAP.md that links tests/GLOSSARY.md and names the folder it governs.\n`,
     code: 2,
   });
-  const uncovered = splitRepository({});
+  const uncovered = splitRepository({
+    "package.json": JSON.stringify({ workspaces: ["packages/*"] }),
+    "packages/demo/package.json": '{"name":"@fixture/demo"}\n',
+  });
   put(uncovered, "packages/demo/src/index.ts", "export const demo = 1;\n");
   git(uncovered, "add", "--", "packages/demo/src/index.ts");
   rmSync(join(uncovered, "packages/demo/src/index.ts"));

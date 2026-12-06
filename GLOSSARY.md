@@ -168,6 +168,14 @@ A package that a repository's workspace lists. A repository with no workspace
 has one, its root package.
 _Avoid_: workspace member, member (unqualified), sub-package (for a workspace package)
 
+**Workspace repository**:
+A repository whose root manifest lists Workspace packages.
+
+**Package lister**:
+The one function that lists a repository's Workspace packages from its root
+manifest and tracked paths, or returns `["."]` when the manifest lists no
+workspaces.
+
 **Toolkit gate**:
 A gate that runs a candidate template commit against every generated repository
 with a Toolkit pin, and refuses it when any of them gains a failing stage. It is

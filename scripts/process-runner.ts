@@ -39,12 +39,12 @@ export function gitStagedEnvironment(
   root: string,
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string | undefined> {
-  const clean = withoutRepositoryLocation(env);
+  const clean = gitEnvironment(env);
   const indexFile = env.GIT_INDEX_FILE;
   if (indexFile === undefined || indexFile === "") return clean;
   const gitDir = Bun.spawnSync(["git", "rev-parse", "--absolute-git-dir"], {
     cwd: root,
-    env: gitEnvironment(env),
+    env: clean,
     stdout: "pipe",
     stderr: "pipe",
     timeout: indexCheckMilliseconds,

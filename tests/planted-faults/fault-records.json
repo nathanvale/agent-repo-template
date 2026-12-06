@@ -6207,5 +6207,19 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
     "title": "warns in plan and apply when template checkout HEAD differs from --to target",
     "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
+  },
+  {
+    "id": "fe769af0-process-runner",
+    "patch": "tests/planted-faults/patches/fe769af0-process-runner.patch",
+    "testFile": "tests/template/process-runner/process-runner-streams.test.ts",
+    "title": "a fake child whose stdout stream errors mid-read gives the stream-error outcome with the partial text",
+    "source": "fe769af0 fix(process-runner): report stream read errors instead of swallowing them"
+  },
+  {
+    "id": "ef7b1478-process-runner",
+    "patch": "tests/planted-faults/patches/ef7b1478-process-runner.patch",
+    "testFile": "tests/template/process-runner/process-runner-streams.test.ts",
+    "title": "a child stopped by timeout waits for both streams to close so every line written before stop is kept",
+    "source": "ef7b1478 fix(process-runner): wait boundedly for streams to close on stop or timeout"
   }
 ]

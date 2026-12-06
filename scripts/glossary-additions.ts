@@ -219,10 +219,8 @@ function isSelectedAtBase(
   movedFrom: string | undefined,
 ): boolean {
   const surface = baseSurfaceText(root, base);
-  const atBase =
-    surface === undefined
-      ? undefined
-      : readPublicSurface(surface).recordedLists;
+  if (surface === undefined) return false;
+  const atBase = readPublicSurface(surface).recordedLists;
   return (
     atBase === undefined ||
     atBase.includes(file) ||

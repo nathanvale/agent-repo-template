@@ -115,7 +115,7 @@ index d8f4d361..2e57fa46 100644
  function readCommittedFileIfPresent(
    root: string,
    base: string,
-@@ -205,35 +223,17 @@ function readCommittedFileIfPresent(
+@@ -205,33 +223,17 @@ function readCommittedFileIfPresent(
      );
    return utf8Strict.decode(shown.stdout);
  }
@@ -133,10 +133,8 @@ index d8f4d361..2e57fa46 100644
 -  movedFrom: string | undefined,
 -): boolean {
 -  const surface = baseSurfaceText(root, base);
--  const atBase =
--    surface === undefined
--      ? undefined
--      : readPublicSurface(surface).recordedLists;
+-  if (surface === undefined) return false;
+-  const atBase = readPublicSurface(surface).recordedLists;
 -  return (
 -    atBase === undefined ||
 -    atBase.includes(file) ||

@@ -1,0 +1,22 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index ff15301d..3751d604 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -1,7 +1,7 @@
+ import { lstatSync, readFileSync } from "node:fs";
+ import { basename, dirname, join } from "node:path";
+ import { glossaryFilesFor } from "./glossary-map.ts";
+-import { gitStagedEnvironment } from "./process-runner.ts";
++import { withoutRepositoryLocation } from "./process-runner.ts";
+ 
+ export const recordedHitsFile = "recorded-hits/names-check.json";
+ export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
+@@ -447,7 +447,7 @@ function git(
+ ) {
+   const result = Bun.spawnSync(["git", ...command], {
+     cwd: root,
+-    env: gitStagedEnvironment(root, env),
++    env: withoutRepositoryLocation(env),
+     stdout: "pipe",
+     stderr: "pipe",
+     timeout: gitMilliseconds,

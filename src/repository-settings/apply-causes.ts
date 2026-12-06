@@ -6,11 +6,185 @@ import { pendingStep } from "../state-home.ts";
 
 export const completed =
   "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
+export const succeeded =
+  "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 export const applyIdentity = "bun-typescript-template.repo-settings.apply";
-const inspectIdentity = "bun-typescript-template.repo-settings";
+export const inspectIdentity = "bun-typescript-template.repo-settings";
 
 export const unresolvedRepair =
   "Run bun run pending to inspect unfinished state cases, check the repository settings on GitHub with bun run repo-settings --plan, and wait for a qualified close before reapplying.";
+
+const targetBindingArgs = [
+  "--repo",
+  "{binding.repo}",
+  "--root",
+  "{binding.root}",
+] as const;
+
+const targetBoundRefusalCauses = new Set<string>([
+  "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
+  "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
+  "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
+  "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
+  "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
+  "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+  "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+  "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
+]);
+
+export function targetBindingsForCause(
+  causeCode: string,
+  targetBindings: { readonly repo: string; readonly root: string },
+): { readonly bindings?: { readonly repo: string; readonly root: string } } {
+  return targetBoundRefusalCauses.has(causeCode)
+    ? { bindings: targetBindings }
+    : {};
+}
+
+function inspectRefusalFields(
+  trigger: string,
+  repair: string,
+  observable: string,
+) {
+  return {
+    ...readOnlyDefaults,
+    commandIdentity: inspectIdentity,
+    trigger,
+    guidance: { next: { kind: "instruction", text: repair } },
+    repairAction: `Repair: ${repair}`,
+    independentObservable: observable,
+  } as const;
+}
+
+function inspectRerunRefusalFields<TargetCommand extends string>(
+  trigger: string,
+  repair: string,
+  observable: string,
+  nextCommand: TargetCommand,
+) {
+  return {
+    ...readOnlyDefaults,
+    commandIdentity: inspectIdentity,
+    trigger,
+    guidance: {
+      next: {
+        kind: "command",
+        command: nextCommand,
+        args: [...targetBindingArgs],
+      },
+    },
+    repairAction: `Repair: ${repair}`,
+    independentObservable: observable,
+  } as const;
+}
+
+export const inspectStations = [
+  station(cliCauses, {
+    ...readOnlyDefaults,
+    commandIdentity: inspectIdentity,
+    causeCode: succeeded,
+    trigger: "Settings match the definition or explain succeeded.",
+    guidance: { next: { kind: "done" } },
+    repairAction: null,
+    independentObservable: `${inspectIdentity}:ok`,
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "One or more live GitHub settings differ from repository-settings.json.",
+      "run the repo-settings apply command in next with the owner's approval.",
+      `${inspectIdentity}:drift`,
+      applyIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "gh is not signed in or credentials were refused.",
+      "run gh auth login, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:not-authenticated`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "The signed-in account lacks admin permission on the repository.",
+      "sign in as an account with admin on the repository, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:not-admin`,
+      applyIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
+  }),
+  station(cliCauses, {
+    ...inspectRefusalFields(
+      "The repository is a private repository on a GitHub plan without rulesets.",
+      "upgrade to GitHub Pro, Team or Enterprise, or make the repository public.",
+      `${inspectIdentity}:plan-limit`,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "More than one repository ruleset shares the configured ruleset name.",
+      "remove or rename the duplicate rulesets, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:duplicate-ruleset`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "The token cannot read one or more required repository settings fields.",
+      "sign in with admin or Contents read permission, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:unreadable-field`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "Repository merge methods disagree with the ruleset's allowed merge methods.",
+      "align merge methods in repository-settings.json, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:merge-conflict`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+  }),
+  station(cliCauses, {
+    ...inspectRefusalFields(
+      "Reading rule suites returned HTTP 403.",
+      "ask a repository admin to inspect rule suites or grant read access.",
+      `${inspectIdentity}:rule-suites-forbidden`,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "repository-settings.json or .github/workflows/ci.yml is missing or invalid.",
+      "restore repository-settings.json and .github/workflows/ci.yml, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:invalid-definition`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+  }),
+  station(cliCauses, {
+    ...inspectRefusalFields(
+      "No GitHub owner/name could be resolved from --repo, origin, or repository.json.",
+      "pass --repo owner/name or configure a GitHub origin remote.",
+      `${inspectIdentity}:repository-unknown`,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "A GitHub API request returned an unexpected error.",
+      "resolve the GitHub API error, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:api-failed`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
+  }),
+] as const;
 
 function applyRefusalFields(
   trigger: string,
@@ -22,6 +196,27 @@ function applyRefusalFields(
     commandIdentity: applyIdentity,
     trigger,
     guidance: { next: { kind: "instruction", text: repair } },
+    repairAction: `Repair: ${repair}`,
+    independentObservable: observable,
+  } as const;
+}
+
+function applyRerunRefusalFields(
+  trigger: string,
+  repair: string,
+  observable: string,
+) {
+  return {
+    ...readOnlyDefaults,
+    commandIdentity: applyIdentity,
+    trigger,
+    guidance: {
+      next: {
+        kind: "command",
+        command: applyIdentity,
+        args: [...targetBindingArgs],
+      },
+    },
     repairAction: `Repair: ${repair}`,
     independentObservable: observable,
   } as const;
@@ -74,17 +269,17 @@ export const applyStations = [
     independentObservable: `${applyIdentity}:completed`,
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "gh is not signed in or credentials were refused.",
-      "run gh auth login, then rerun bun run repo-settings apply.",
+      "run gh auth login, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:not-authenticated`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "The signed-in account lacks admin permission on the repository.",
-      "sign in as an account with admin on the repository, then rerun bun run repo-settings apply.",
+      "sign in as an account with admin on the repository, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:not-admin`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
@@ -98,25 +293,25 @@ export const applyStations = [
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_PLAN_LIMIT",
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "More than one repository ruleset shares the configured ruleset name.",
-      "remove or rename the duplicate rulesets, then rerun bun run repo-settings apply.",
+      "remove or rename the duplicate rulesets, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:duplicate-ruleset`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "The token cannot read one or more required repository settings fields.",
-      "sign in with admin or Contents read permission, then rerun bun run repo-settings apply.",
+      "sign in with admin or Contents read permission, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:unreadable-field`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "Repository merge methods disagree with the ruleset's allowed merge methods.",
-      "align merge methods in repository-settings.json, then rerun bun run repo-settings apply.",
+      "align merge methods in repository-settings.json, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:merge-conflict`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
@@ -130,9 +325,9 @@ export const applyStations = [
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN",
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "repository-settings.json or .github/workflows/ci.yml is missing or invalid.",
-      "restore repository-settings.json and .github/workflows/ci.yml, then rerun bun run repo-settings apply.",
+      "restore repository-settings.json and .github/workflows/ci.yml, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:invalid-definition`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
@@ -146,9 +341,9 @@ export const applyStations = [
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
   }),
   station(cliCauses, {
-    ...applyRefusalFields(
+    ...applyRerunRefusalFields(
       "A GitHub API request returned an unexpected error before writing.",
-      "resolve the GitHub API error and rerun bun run repo-settings apply.",
+      "resolve the GitHub API error, then rerun with the target --repo and --root flags shown in next.",
       `${applyIdentity}:api-failed`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",

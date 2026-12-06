@@ -9,12 +9,14 @@ import {
   applyIdentity,
   applyStations,
   completed,
+  targetBindingsForCause,
   unresolvedRepair,
 } from "./apply-causes.ts";
 import {
   fixturesOption,
   formatRefusalMessage,
   inspectRefusalCause,
+  repairFlagsFromInput,
   repoOption,
   resolveCommandInput,
 } from "./command.ts";
@@ -27,6 +29,11 @@ import {
   verifySettingsReadBack,
 } from "./settings-apply.ts";
 import { formatDriftLine, type SettingsPlan } from "./settings-drift.ts";
+import {
+  formatRepairTargetFlags,
+  formatRepairCommand,
+  type RepairTargetFlags,
+} from "./settings-refusal.ts";
 
 type ApplyEffect = "repository-settings.apply";
 type ApplyState = ReturnType<typeof stateAddon>;
@@ -39,6 +46,7 @@ async function runApplyTransaction(
   seam: SettingsSeam,
   slug: RepositoryTarget,
   planned: Extract<PlanOutcome, { readonly ok: true }>,
+  applyCommand: string,
 ): Promise<{
   readonly tx: ApplyTransaction;
   readonly writeFailure: SettingsRefusal | undefined;
@@ -67,6 +75,7 @@ async function runApplyTransaction(
             slug,
             planned.definition,
             planned.plan,
+            applyCommand,
           );
           if (failure !== undefined) {
             writeFailure = failure;
@@ -111,10 +120,12 @@ function unknownFailureDetail(
   repoKey: string,
   writeFailure: SettingsRefusal | undefined,
   readBackOutcome: PlanOutcome | undefined,
+  repairFlags: RepairTargetFlags,
 ): string {
   if (writeFailure !== undefined) {
+    const repair = formatRepairTargetFlags(writeFailure.repair, repairFlags);
     if (readBackOutcome !== undefined && !readBackOutcome.ok) {
-      return `${writeFailure.message} Read-back also failed: ${readBackOutcome.message} Repair: ${writeFailure.repair}`;
+      return `${writeFailure.message} Read-back also failed: ${readBackOutcome.message} Repair: ${repair}`;
     }
     if (
       readBackOutcome?.ok === true &&
@@ -123,13 +134,13 @@ function unknownFailureDetail(
       const remainingText = readBackOutcome.plan.differences
         .map(formatDriftLine)
         .join("; ");
-      return `${writeFailure.message} Read-back found ${String(readBackOutcome.plan.differences.length)} remaining difference(s): ${remainingText}. Repair: ${writeFailure.repair}`;
+      return `${writeFailure.message} Read-back found ${String(readBackOutcome.plan.differences.length)} remaining difference(s): ${remainingText}. Repair: ${repair}`;
     }
-    return formatRefusalMessage(writeFailure);
+    return formatRefusalMessage(writeFailure, repairFlags);
   }
   if (readBackOutcome !== undefined && !readBackOutcome.ok)
-    return formatRefusalMessage(readBackOutcome);
-  return `Repository settings apply could not confirm the final state on ${repoKey}. Repair: ${unresolvedRepair}`;
+    return formatRefusalMessage(readBackOutcome, repairFlags);
+  return `Repository settings apply could not confirm the final state on ${repoKey}. Repair: ${formatRepairTargetFlags(unresolvedRepair, repairFlags)}`;
 }
 
 function classifyFailureOutcome(
@@ -137,6 +148,7 @@ function classifyFailureOutcome(
   proof: RanProof,
   writeFailure: SettingsRefusal | undefined,
   readBackOutcome: PlanOutcome | undefined,
+  repairFlags: RepairTargetFlags,
 ) {
   if (
     writeFailure === undefined &&
@@ -147,25 +159,34 @@ function classifyFailureOutcome(
     const remainingText = readBackOutcome.plan.differences
       .map(formatDriftLine)
       .join("; ");
+    const planCommand = formatRepairCommand(
+      "bun run repo-settings --plan",
+      repairFlags,
+    );
     return {
       causeCode: "DOMAIN_REPOSITORY_SETTINGS_READBACK_MISMATCH" as const,
-      message: `Settings read-back after apply still found ${String(readBackOutcome.plan.differences.length)} difference(s): ${remainingText}. Repair: inspect the repository settings on GitHub to see why the write did not stick, then rerun bun run repo-settings --plan.`,
+      message: `Settings read-back after apply still found ${String(readBackOutcome.plan.differences.length)} difference(s): ${remainingText}. Repair: inspect the repository settings on GitHub to see why the write did not stick, then rerun ${planCommand}.`,
     };
   }
   if (proof.transactionState === "partially-completed") {
     const prefix =
       writeFailure !== undefined
-        ? formatRefusalMessage(writeFailure)
+        ? formatRefusalMessage(writeFailure, repairFlags)
         : `Repository settings apply stopped partially on ${repoKey}.`;
     return {
       causeCode: "DOMAIN_REPOSITORY_SETTINGS_APPLY_FAILED_PARTIAL" as const,
-      message: `${prefix} Repair: ${unresolvedRepair}`,
+      message: `${prefix} Repair: ${formatRepairTargetFlags(unresolvedRepair, repairFlags)}`,
     };
   }
   if (proof.transactionState === "unknown") {
     return {
       causeCode: "DOMAIN_REPOSITORY_SETTINGS_APPLY_FAILED_UNKNOWN" as const,
-      message: unknownFailureDetail(repoKey, writeFailure, readBackOutcome),
+      message: unknownFailureDetail(
+        repoKey,
+        writeFailure,
+        readBackOutcome,
+        repairFlags,
+      ),
     };
   }
   return undefined;
@@ -191,26 +212,45 @@ async function prepareApply(
       ok: false as const,
       causeCode: target.causeCode,
       message: target.message,
+      ...(target.bindings === undefined ? {} : { bindings: target.bindings }),
     };
   }
   const { root, slug, seam } = target;
+  const repoKey = `${slug.repositoryOwner}/${slug.name}`;
+  const targetBindings = { repo: repoKey, root };
+  const repairFlags = repairFlagsFromInput(input);
+  const applyCommand = formatRepairCommand(
+    "bun run repo-settings apply",
+    repairFlags,
+  );
   const planned = await planRepositorySettings(root, seam, slug);
   if (!planned.ok) {
+    const causeCode = inspectRefusalCause[planned.kind];
     return {
       ok: false as const,
-      causeCode: inspectRefusalCause[planned.kind],
-      message: formatRefusalMessage(planned),
+      causeCode,
+      message: formatRefusalMessage(planned, repairFlags),
+      ...targetBindingsForCause(causeCode, targetBindings),
     };
   }
-  const repoKey = `${slug.repositoryOwner}/${slug.name}`;
   if (!planned.plan.admin) {
     return {
       ok: false as const,
       causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN" as const,
-      message: `Account lacks admin permission on ${repoKey}; no settings were changed. Repair: sign in as an account with admin on ${repoKey}, then rerun bun run repo-settings apply.`,
+      message: `Account lacks admin permission on ${repoKey}; no settings were changed. Repair: sign in as an account with admin on ${repoKey}, then rerun ${applyCommand}.`,
+      bindings: targetBindings,
     };
   }
-  return { ok: true as const, root, slug, seam, planned, repoKey };
+  return {
+    ok: true as const,
+    root,
+    slug,
+    seam,
+    planned,
+    repoKey,
+    repairFlags,
+    applyCommand,
+  };
 }
 
 export function repoSettingsApplyCommand(
@@ -242,11 +282,19 @@ export function repoSettingsApplyCommand(
       if (!prepared.ok) {
         return context.result(
           { commandIdentity: applyIdentity, causeCode: prepared.causeCode },
-          { message: prepared.message, data: null, effects: noChange },
+          {
+            message: prepared.message,
+            data: null,
+            effects: noChange,
+            ...(prepared.bindings === undefined
+              ? {}
+              : { bindings: prepared.bindings }),
+          },
         );
       }
 
-      const { root, slug, seam, planned, repoKey } = prepared;
+      const { root, slug, seam, planned, repoKey, repairFlags, applyCommand } =
+        prepared;
       const handoffBindings = { repo: repoKey, root };
       const { tx, writeFailure, readBackOutcome } = await runApplyTransaction(
         state,
@@ -254,6 +302,7 @@ export function repoSettingsApplyCommand(
         seam,
         slug,
         planned,
+        applyCommand,
       );
 
       if (tx.kind !== "ran") {
@@ -263,7 +312,7 @@ export function repoSettingsApplyCommand(
             causeCode: coordinationCause(tx.kind),
           },
           {
-            message: `Repository settings apply could not acquire state coordination (${tx.kind}). Repair: ${unresolvedRepair}`,
+            message: `Repository settings apply could not acquire state coordination (${tx.kind}). Repair: ${formatRepairTargetFlags(unresolvedRepair, repairFlags)}`,
             data: null,
             effects: noChange,
             bindings: handoffBindings,
@@ -291,6 +340,7 @@ export function repoSettingsApplyCommand(
         tx.proof,
         writeFailure,
         readBackOutcome,
+        repairFlags,
       );
       if (failure !== undefined) {
         return context.result(
@@ -312,10 +362,11 @@ export function repoSettingsApplyCommand(
         {
           message:
             writeFailure !== undefined
-              ? formatRefusalMessage(writeFailure)
-              : `Repository settings apply failed before changing ${repoKey}. Repair: rerun bun run repo-settings apply.`,
+              ? formatRefusalMessage(writeFailure, repairFlags)
+              : `Repository settings apply failed before changing ${repoKey}. Repair: rerun ${applyCommand}.`,
           data: null,
           effects: noChange,
+          bindings: handoffBindings,
         },
       );
     },

@@ -1,11 +1,19 @@
 import { afterAll, expect, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { processWatchdog } from "../../support/process.ts";
 import {
+  emptyFolder,
   fixtureRepository,
   runFixtureGit,
+  runInFixture,
   gitOutcome,
   removeFixtureTrees,
   repository,
@@ -204,4 +212,197 @@ test(
     });
   },
   processWatchdog(10),
+);
+
+async function treeForCommitIndex(
+  hookSource:
+    | ".githooks/pre-commit"
+    | "generated-repository/settings/.githooks/pre-commit" = ".githooks/pre-commit",
+): Promise<string> {
+  const tree = await treeWithStagedTypeCheck();
+  if (hookSource !== ".githooks/pre-commit") {
+    const hookText = readFileSync(join(repository, hookSource), "utf8");
+    const hookPath = join(tree, ".githooks/pre-commit");
+    writeFileSync(hookPath, hookText);
+    chmodSync(hookPath, 0o755);
+    for (const file of ["check-fallow-gate.ts", "fallow-process.ts"]) {
+      write(
+        tree,
+        `scripts/${file}`,
+        readFileSync(
+          join(repository, `generated-repository/scripts/${file}`),
+          "utf8",
+        ),
+      );
+    }
+  }
+  write(
+    tree,
+    "public-surface.json",
+    `${JSON.stringify({ exports: ["src/**/*.ts"], consumedExports: [], importers: [] })}\n`,
+  );
+  write(tree, "recorded-hits/eslint-suppressions.json", "{}\n");
+  write(tree, "docs/notes.md", "notes\n");
+  write(tree, "src/other.ts", "export const other: number = 1;\n");
+  await runFixtureGit(
+    tree,
+    "add",
+    "--",
+    "public-surface.json",
+    "recorded-hits/eslint-suppressions.json",
+    "docs/notes.md",
+    "src/other.ts",
+  );
+  await runFixtureGit(tree, "commit", "--quiet", "--no-verify", "-m", "extra");
+  return tree;
+}
+
+test.each([
+  ["git commit <path> with avoided symbol mutation", "mutation", false],
+  ["git commit -a with avoided symbol mutation", "mutation", true],
+  ["git commit <path> with avoided symbol allowlist", "allowlist", false],
+  ["git commit -a with avoided symbol allowlist", "allowlist", true],
+] as const)(
+  "PC.f %s is refused by the names check using Git's commit index",
+  async (_label, symbol, commitAll) => {
+    const tree = await treeForCommitIndex();
+    write(tree, sourcePath, `export const ${symbol}: number = 1;\n`);
+    const args = commitAll
+      ? ["commit", "--quiet", "-a", "-m", "refused"]
+      : ["commit", "--quiet", "-m", "refused", "--", sourcePath];
+    const refused = await gitOutcome(tree, ...args);
+    expect(refused.exit).toBe(1);
+    expect(refused.stderr).toContain(`public declaration "${symbol}"`);
+    expect(await commitCount(tree)).toBe("3");
+  },
+  processWatchdog(10),
+);
+
+test(
+  "PC.f git commit <clean-path> passes when a refused name is only unstaged or staged in another file",
+  async () => {
+    const tree = await treeForCommitIndex();
+    write(tree, "docs/mutation-notes.md", "bad\n");
+    await runFixtureGit(tree, "add", "--", "docs/mutation-notes.md");
+    write(tree, sourcePath, "export const mutation: number = 1;\n");
+    write(tree, "docs/notes.md", "updated notes\n");
+
+    const committed = await gitOutcome(
+      tree,
+      "commit",
+      "--quiet",
+      "-m",
+      "clean path",
+      "--",
+      "docs/notes.md",
+    );
+    expect(committed.exit).toBe(0);
+    expect(await commitCount(tree)).toBe("4");
+    expect(await gitOutcome(tree, "show", "HEAD:docs/notes.md")).toMatchObject({
+      exit: 0,
+      stdout: "updated notes\n",
+    });
+  },
+  processWatchdog(10),
+);
+
+test.each([
+  [".githooks/pre-commit"],
+  ["generated-repository/settings/.githooks/pre-commit"],
+] as const)(
+  "PC.g %s auto-format on git commit <path> leaves the committed path clean in git status",
+  async (hookSource) => {
+    const tree = await treeForCommitIndex(hookSource);
+    write(tree, "src/other.ts", "export const other: number = 99;\n");
+    await runFixtureGit(tree, "add", "--", "src/other.ts");
+    write(tree, sourcePath, "export const value:number=2;\n");
+
+    const committed = await gitOutcome(
+      tree,
+      "commit",
+      "--quiet",
+      "-m",
+      "formatted path",
+      "--",
+      sourcePath,
+    );
+    expect(committed.exit).toBe(0);
+    expect(await commitCount(tree)).toBe("4");
+    expect(
+      await gitOutcome(tree, "status", "--porcelain", "--", sourcePath),
+    ).toMatchObject({ exit: 0, stdout: "" });
+    const formatted = "export const value: number = 2;\n";
+    expect(await gitOutcome(tree, "show", `HEAD:${sourcePath}`)).toMatchObject({
+      exit: 0,
+      stdout: formatted,
+    });
+    expect(await gitOutcome(tree, "show", `:${sourcePath}`)).toMatchObject({
+      exit: 0,
+      stdout: formatted,
+    });
+    expect(
+      await gitOutcome(tree, "status", "--porcelain", "--", "src/other.ts"),
+    ).toMatchObject({ exit: 0, stdout: "M  src/other.ts\n" });
+  },
+  processWatchdog(13),
+);
+
+test.each([
+  [".githooks/pre-commit", "direct"],
+  ["generated-repository/settings/.githooks/pre-commit", "direct"],
+  [".githooks/pre-commit", "symlink"],
+  ["generated-repository/settings/.githooks/pre-commit", "symlink"],
+] as const)(
+  "PC.h %s leaves the real index untouched when %s GIT_INDEX_FILE sits outside the git folder",
+  async (hookSource, mode) => {
+    const tree = await treeForCommitIndex(hookSource);
+    const externalIndex = join(emptyFolder(), "external-index");
+    expect(
+      (
+        await runInFixture(["git", "read-tree", "HEAD"], tree, {
+          GIT_INDEX_FILE: externalIndex,
+        })
+      ).exit,
+    ).toBe(0);
+    write(tree, sourcePath, "export const value:number=2;\n");
+    expect(
+      (
+        await runInFixture(["git", "add", "--", sourcePath], tree, {
+          GIT_INDEX_FILE: externalIndex,
+        })
+      ).exit,
+    ).toBe(0);
+    const indexPath =
+      mode === "symlink"
+        ? join(tree, ".git/linked-external-index")
+        : externalIndex;
+    if (mode === "symlink") symlinkSync(externalIndex, indexPath);
+    const realLock = join(tree, ".git/index.lock");
+    copyFileSync(join(tree, ".git/index"), realLock);
+
+    const committed = await runInFixture(
+      ["git", "commit", "--quiet", "-m", "external index"],
+      tree,
+      { GIT_INDEX_FILE: indexPath },
+    );
+    expect(committed.exit).toBe(0);
+    const formatted = "export const value: number = 2;\n";
+    expect(await gitOutcome(tree, "show", `HEAD:${sourcePath}`)).toMatchObject({
+      exit: 0,
+      stdout: formatted,
+    });
+    expect(
+      await runInFixture(["git", "show", `:${sourcePath}`], tree, {
+        GIT_INDEX_FILE: realLock,
+      }),
+    ).toMatchObject({
+      exit: 0,
+      stdout: initialSource,
+    });
+    expect(await gitOutcome(tree, "show", `:${sourcePath}`)).toMatchObject({
+      exit: 0,
+      stdout: initialSource,
+    });
+  },
+  processWatchdog(13),
 );

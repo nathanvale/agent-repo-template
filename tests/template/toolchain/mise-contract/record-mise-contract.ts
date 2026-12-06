@@ -41,27 +41,16 @@ function captureLockCase(
   return result.entries;
 }
 
-function captureVersionOutput(scratchRoot: string): string {
-  const child = Bun.spawnSync(["mise", "--version"], {
+function captureVersionOutput(mise: MiseAdapter, scratchRoot: string): string {
+  const result = mise.version({
     cwd: scratchRoot,
     env: isolatedMiseEnv(scratchRoot),
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: 10_000,
-    killSignal: "SIGKILL",
   });
-  if (child.exitCode !== 0)
+  if (result.kind !== "ok")
     throw new Error(
-      `mise --version exited ${String(child.exitCode)}. Repair: install mise on PATH and run bun run record:mise-contract.`,
+      `mise --version failed (${result.kind}). Repair: install mise on PATH and run bun run record:mise-contract.`,
     );
-  const firstLine = new TextDecoder("utf-8")
-    .decode(child.stdout)
-    .split(/\r?\n/)[0]
-    ?.trim();
-  if (firstLine === undefined || firstLine.length === 0)
-    throw new Error("mise --version produced empty output.");
-  return firstLine;
+  return result.version;
 }
 
 export function recordMiseContract(
@@ -74,7 +63,7 @@ export function recordMiseContract(
     const mismatched = mismatchedBunVersion(readRealToolchainPin());
     const mise = createMiseAdapter();
     const recording: MiseContractRecording = {
-      versionOutput: captureVersionOutput(scratchRoot),
+      versionOutput: captureVersionOutput(mise, scratchRoot),
       locks: {
         good: captureLockCase(mise, scratchRoot, "good", realToml, realLock),
         mismatched: captureLockCase(

@@ -199,7 +199,6 @@ async function executePlanInWorktree(options: {
   const sharedMerges = rows
     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
     .map((row) => row.path);
-  const predictedRefusals = planGlossaryContractRefusals(planWorktree);
   const upgradeChangeset = await planTemplateUpgradeChangeset({
     repository: inputs.repository,
     worktree: planWorktree,
@@ -220,7 +219,8 @@ async function executePlanInWorktree(options: {
     templateCopyChanges,
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
-    predictedRefusals,
+    predictedRefusals: planGlossaryContractRefusals(planWorktree),
+    packageJsonText: afterPackage ?? beforePackage,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });
 }

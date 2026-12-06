@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
-import { withoutRepositoryLocation } from "../../scripts/process-runner.ts";
+import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { write } from "./fixture-files.ts";
 
 const gitMilliseconds = 4_000;

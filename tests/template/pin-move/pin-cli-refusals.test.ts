@@ -174,13 +174,15 @@ await new Promise<void>((resolve) => {
       const reached = await Promise.race([
         started.reached.then(() => "started"),
         child.finished.then(
-          (run) => `exited ${run.exitCode}: ${run.stdout}${run.stderr}`,
+          (run) =>
+            `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
         ),
       ]);
       expect(reached).toBe("started");
       process.kill(child.pid, "SIGKILL");
       const killed = await child.finished;
-      expect(killed.exitCode).not.toBe(0);
+      expect(killed.kind).toBe("exited");
+      expect(killed.kind === "exited" ? killed.exitCode : 0).not.toBe(0);
     } finally {
       started.stop();
       appendFileSync(release, "go\n");
@@ -273,13 +275,15 @@ await new Promise<void>((resolve) => {
         const reached = await Promise.race([
           started.reached.then(() => "started"),
           first.finished.then(
-            (run) => `exited ${run.exitCode}: ${run.stdout}${run.stderr}`,
+            (run) =>
+              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
           ),
         ]);
         expect(reached).toBe("started");
         process.kill(first.pid, "SIGKILL");
         const killed = await first.finished;
-        expect(killed.exitCode).not.toBe(0);
+        expect(killed.kind).toBe("exited");
+        expect(killed.kind === "exited" ? killed.exitCode : 0).not.toBe(0);
       } finally {
         started.stop();
         appendFileSync(release, "go\n");

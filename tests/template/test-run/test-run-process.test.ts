@@ -197,9 +197,11 @@ test.each([
     const left = await reap([pid]);
     expect(elapsed).toBeGreaterThanOrEqual(minMs);
     expect(elapsed).toBeLessThan(maxMs);
-    expect([result.signalCode, ...left, ...readdirSync(temp)]).toEqual([
-      "SIGKILL",
-    ]);
+    expect([
+      result.kind === "exited" ? result.signalCode : result.kind,
+      ...left,
+      ...readdirSync(temp),
+    ]).toEqual(["SIGKILL"]);
   },
   processWatchdog(1),
 );

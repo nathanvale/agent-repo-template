@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
-import { gitStagedEnvironment } from "./process-runner.ts";
+import { gitStagedEnvironment } from "./git-environment.ts";
 
 export const recordedHitsFile = "recorded-hits/names-check.json";
 export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";

@@ -17,7 +17,7 @@ import {
   pinMoveReport,
   pinMoveReportText,
 } from "./pin-move-report.ts";
-import { withoutRepositoryLocation } from "../scripts/process-runner.ts";
+import { withoutRepositoryLocation } from "../scripts/git-environment.ts";
 import { clonePin, generatedPin, type KernelPin } from "./kernel-pin.ts";
 import { type KernelSeam, openCommit, readKernel } from "./kernel-reader.ts";
 import {

@@ -72,6 +72,7 @@ const sources = [
   "scripts/name-moves.ts",
   "scripts/name-words.ts",
   "scripts/plain-words.ts",
+  "scripts/git-environment.ts",
   "scripts/process-runner.ts",
   "scripts/repository.ts",
   ".claude/settings.json",

@@ -213,7 +213,8 @@ try {
         const first = await Promise.race([
           started.reached.then(() => "started"),
           command.finished.then(
-            (run) => `exited ${run.exitCode}: ${run.stderr}`,
+            (run) =>
+              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stderr}`,
           ),
         ]);
         expect(first).toBe("started");
@@ -221,7 +222,7 @@ try {
         command.signal("SIGTERM");
         const run = await command.finished;
         expect({
-          exit: run.exitCode,
+          exit: run.kind === "exited" ? run.exitCode : -1,
           refusal: JSON.parse(run.stdout) as unknown,
         }).toEqual({
           exit: 0,

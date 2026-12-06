@@ -86,6 +86,10 @@ function runGeneratedLabels(
     join(repo, "scripts/commit-labels/labels.ts"),
   );
   cpSync(
+    join(ROOT, "scripts/git-environment.ts"),
+    join(repo, "scripts/git-environment.ts"),
+  );
+  cpSync(
     join(ROOT, "scripts/process-runner.ts"),
     join(repo, "scripts/process-runner.ts"),
   );

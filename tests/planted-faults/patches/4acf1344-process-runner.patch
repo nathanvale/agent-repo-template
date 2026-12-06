@@ -1,8 +1,7 @@
-diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index faee0d50..591289b3 100644
---- a/scripts/process-runner.ts
-+++ b/scripts/process-runner.ts
-@@ -39,12 +39,12 @@ export function gitStagedEnvironment(
+diff --git a/scripts/git-environment.ts b/scripts/git-environment.ts
+--- a/scripts/git-environment.ts
++++ b/scripts/git-environment.ts
+@@ -38,12 +38,12 @@ export function gitStagedEnvironment(
    root: string,
    env: Readonly<Record<string, string | undefined>>,
  ): Record<string, string | undefined> {

@@ -3,7 +3,7 @@ index b9fcb378..203244c8 100644
 --- a/src/commits/labels.ts
 +++ b/src/commits/labels.ts
 @@ -1,5 +1,3 @@
--import { gitEnvironment } from "../../scripts/process-runner.ts";
+-import { gitEnvironment } from "../../scripts/git-environment.ts";
 -
  const testPathRules = {
    folders: ["tests", "test", "__tests__", "fixtures", "test-support"],

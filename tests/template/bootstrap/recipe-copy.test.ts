@@ -56,6 +56,7 @@ describe("the recipe", () => {
         "scripts/repository-settings/settings-read.ts",
         "scripts/repository-settings/settings-refusal.ts",
         "scripts/repository-settings/workflow-checks.ts",
+        "scripts/git-environment.ts",
         "scripts/process-runner.ts",
       ].toSorted(),
     );

@@ -239,7 +239,8 @@ await new Promise<void>((resolve) => {
       const reached = await Promise.race([
         started.reached.then(() => "started"),
         child.finished.then(
-          (run) => `exited ${run.exitCode}: ${run.stdout}${run.stderr}`,
+          (run) =>
+            `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
         ),
       ]);
       expect(reached).toBe("started");
@@ -247,7 +248,7 @@ await new Promise<void>((resolve) => {
       child.signal("SIGTERM");
       const stopped = await child.finished;
       elapsedMilliseconds = performance.now() - signaledAt;
-      expect(stopped.exitCode).toBe(143);
+      expect(stopped).toMatchObject({ kind: "exited", exitCode: 143 });
     } finally {
       started.stop();
       appendFileSync(release, "go\n");

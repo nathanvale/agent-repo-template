@@ -6305,5 +6305,19 @@
     "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
     "title": "Repair lines repeat --repo, --root and --fixtures in generated script and template CLI",
     "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
+  },
+  {
+    "id": "3852e621-settings-read",
+    "patch": "tests/planted-faults/patches/3852e621-settings-read.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "^404 from automated-security-fixes reads as off only when permissions\\.admin is true and refuses otherwise$",
+    "source": "3852e621 fix(repo-settings): require permissions.admin before reading automated-security-fixes 404 as off"
+  },
+  {
+    "id": "2ec6ff37-apply-causes",
+    "patch": "tests/planted-faults/patches/2ec6ff37-apply-causes.patch",
+    "testFile": "tests/template/repository-settings/settings-command.test.ts",
+    "title": "^repo-settings apply JSON next carries target repo and root bindings and repairAction omits untargeted apply command$",
+    "source": "2ec6ff37 fix(repo-settings): bind target flags in JSON next and quote shell-unsafe repair flags"
   }
 ]

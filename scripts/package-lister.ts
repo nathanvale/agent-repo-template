@@ -98,7 +98,9 @@ function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
 function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
   if (rules.literalIncludes.has(folder)) return true;
   const included = rules.globIncludes.some((glob) => glob.match(folder));
-  const excluded = rules.exclusions.some((glob) => glob.match(folder));
+  const excluded = rules.exclusions.some(
+    (glob) => glob.match(folder) || glob.match(`${folder}/`),
+  );
   return included && !excluded;
 }
 

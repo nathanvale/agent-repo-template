@@ -31,6 +31,7 @@ import {
   type TemplateUpgradeCopyChange,
   type TemplateUpgradeRow,
 } from "./template-upgrade-merge.ts";
+import { findMovedPathReaders } from "./template-upgrade-moved-paths.ts";
 import {
   noCheckTemplateUpgradeSteps,
   recordedHitsRequestFor,
@@ -199,7 +200,11 @@ async function executePlanInWorktree(options: {
   const sharedMerges = rows
     .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
     .map((row) => row.path);
-  const predictedRefusals = planGlossaryContractRefusals(planWorktree);
+  const movedPathReaders = await findMovedPathReaders({
+    worktree: planWorktree,
+    rows,
+    env,
+  });
   const upgradeChangeset = await planTemplateUpgradeChangeset({
     repository: inputs.repository,
     worktree: planWorktree,
@@ -220,7 +225,9 @@ async function executePlanInWorktree(options: {
     templateCopyChanges,
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
-    predictedRefusals,
+    predictedRefusals: planGlossaryContractRefusals(planWorktree),
+    packageJsonText: afterPackage ?? beforePackage,
+    movedPathReaders,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });
 }
@@ -482,19 +489,6 @@ async function publishTemplateUpgradeBranch(
   });
 }
 
-async function createTemporaryTemplateUpgradeWorktree(
-  session: ApplySession,
-): Promise<void> {
-  const { inputs, temporaryWorktree, env } = session;
-  await createLockedTemplateUpgradeWorktree({
-    repository: inputs.repository,
-    worktreePath: temporaryWorktree,
-    commit: inputs.repositoryHead,
-    targetCommit: inputs.targetCommit,
-    env,
-  });
-}
-
 async function finalizeTemplateUpgradeWorktree(
   session: ApplySession,
   beforePackage: string | undefined,
@@ -580,7 +574,13 @@ async function applyTemplateUpgradeInTrees(
 ): Promise<TemplateUpgradeApplyRun> {
   const { inputs, worktreesRoot, temporaryWorktree, env } = session;
   const worktreesExisted = (await lstatIfPresent(worktreesRoot)) !== undefined;
-  await createTemporaryTemplateUpgradeWorktree(session);
+  await createLockedTemplateUpgradeWorktree({
+    repository: inputs.repository,
+    worktreePath: temporaryWorktree,
+    commit: inputs.repositoryHead,
+    targetCommit: inputs.targetCommit,
+    env,
+  });
   let temporaryMoved = false;
   try {
     const beforePackage = await readTextIfFile(

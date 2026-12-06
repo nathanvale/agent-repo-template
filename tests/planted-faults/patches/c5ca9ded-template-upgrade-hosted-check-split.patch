@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade-hosted-check.ts b/src/template-upgrade-hosted-check.ts
+index a4b23f40..93ad62ff 100644
+--- a/src/template-upgrade-hosted-check.ts
++++ b/src/template-upgrade-hosted-check.ts
+@@ -150,7 +150,7 @@ function isPackageScriptName(token: string | undefined): token is string {
+ 
+ function shellSeparatorLength(command: string, index: number): number {
+   const ch = command[index];
+-  if (ch === ";" || ch === "\n" || ch === "\r") {
++  if (ch === "\n" || ch === "\r") {
+     return 1;
+   }
+   const next = command[index + 1];

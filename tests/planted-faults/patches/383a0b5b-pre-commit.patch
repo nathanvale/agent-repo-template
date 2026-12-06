@@ -2,15 +2,21 @@ diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repo
 index f722f6df..157b75ec 100755
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -36,24 +36,12 @@ check_staged_blobs() {
+@@ -36,30 +36,12 @@ check_staged_blobs() {
    fi
  }
  
 -restage_commit_index() {
 -  [ -n "${GIT_INDEX_FILE:-}" ] || return 0
+-  [ -e "$GIT_INDEX_FILE" ] || return 0
 -  git_dir=$(git rev-parse --absolute-git-dir)
--  real_lock=$(CDPATH= cd "$git_dir" && pwd -P)/index.lock
--  current_index=$(CDPATH= cd "$(dirname "$GIT_INDEX_FILE")" && pwd -P)/$(basename "$GIT_INDEX_FILE")
+-  real_git_dir=$(CDPATH= cd "$git_dir" && pwd -P)
+-  real_lock=$real_git_dir/index.lock
+-  current_index=$(bun -e 'import { realpathSync } from "node:fs"; process.stdout.write(realpathSync(process.argv[1]));' "$GIT_INDEX_FILE")
+-  case "$current_index" in
+-    "$real_git_dir"/*) ;;
+-    *) return 0 ;;
+-  esac
 -  if [ -f "$real_lock" ] && [ "$current_index" != "$real_lock" ]; then
 -    xargs -0 env GIT_INDEX_FILE="$real_lock" GIT_LITERAL_PATHSPECS=1 git add -- < "$scratch/formatted-paths"
 -  fi

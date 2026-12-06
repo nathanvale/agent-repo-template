@@ -30,6 +30,7 @@ export type NameWords = {
 };
 
 const patchPrefix = "tests/planted-faults/patches/";
+const faultRecordPrefix = "tests/planted-faults/fault-records/";
 const leadingDatePrefix = /^(\d{4})-(\d{2})-(\d{2})-(?=[^.])/;
 const glossaryNote = /\([^()]*\)/g;
 
@@ -55,7 +56,10 @@ function stripDatePrefix(segment: string): string {
 }
 
 function stripFilePrefix(path: string, segment: string): string {
-  if (path.startsWith(patchPrefix) && segment.endsWith(".patch")) {
+  if (
+    (path.startsWith(patchPrefix) && segment.endsWith(".patch")) ||
+    (path.startsWith(faultRecordPrefix) && segment.endsWith(".json"))
+  ) {
     const withoutCommit = segment.replace(/^[0-9a-f]{7,40}-/, "");
     if (withoutCommit !== segment) return withoutCommit;
   }
@@ -290,6 +294,10 @@ function isPlantedFaultPatch(path: string, isFile: boolean): boolean {
   return isFile && path.startsWith(patchPrefix) && path.endsWith(".patch");
 }
 
+function isPlantedFaultRecord(path: string, isFile: boolean): boolean {
+  return isFile && path.startsWith(faultRecordPrefix) && path.endsWith(".json");
+}
+
 function isExportedDeclaration({ declaration }: PublicDeclaration): boolean {
   return !declaration.includes(".");
 }
@@ -308,7 +316,7 @@ export function unknownPathProblems(
       ),
   );
   return items.flatMap(({ path, isFile }) =>
-    isPlantedFaultPatch(path, isFile)
+    isPlantedFaultPatch(path, isFile) || isPlantedFaultRecord(path, isFile)
       ? []
       : unknownWordsOf(
           words,

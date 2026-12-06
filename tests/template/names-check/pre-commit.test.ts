@@ -1,11 +1,19 @@
 import { afterAll, expect, test } from "bun:test";
-import { chmodSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { processWatchdog } from "../../support/process.ts";
 import {
+  emptyFolder,
   fixtureRepository,
   runFixtureGit,
+  runInFixture,
   gitOutcome,
   removeFixtureTrees,
   repository,
@@ -335,6 +343,54 @@ test.each([
     expect(
       await gitOutcome(tree, "status", "--porcelain", "--", "src/other.ts"),
     ).toMatchObject({ exit: 0, stdout: "M  src/other.ts\n" });
+  },
+  processWatchdog(13),
+);
+
+test.each([
+  [".githooks/pre-commit"],
+  ["generated-repository/settings/.githooks/pre-commit"],
+] as const)(
+  "PC.h %s leaves the real index untouched when GIT_INDEX_FILE sits outside the git folder",
+  async (hookSource) => {
+    const tree = await treeForCommitIndex(hookSource);
+    const externalIndex = join(emptyFolder(), "external-index");
+    const externalEnv = { GIT_INDEX_FILE: externalIndex };
+    expect(
+      (await runInFixture(["git", "read-tree", "HEAD"], tree, externalEnv))
+        .exit,
+    ).toBe(0);
+    write(tree, sourcePath, "export const value:number=2;\n");
+    expect(
+      (await runInFixture(["git", "add", "--", sourcePath], tree, externalEnv))
+        .exit,
+    ).toBe(0);
+    const realLock = join(tree, ".git/index.lock");
+    copyFileSync(join(tree, ".git/index"), realLock);
+
+    const committed = await runInFixture(
+      ["git", "commit", "--quiet", "-m", "external index"],
+      tree,
+      externalEnv,
+    );
+    expect(committed.exit).toBe(0);
+    const formatted = "export const value: number = 2;\n";
+    expect(await gitOutcome(tree, "show", `HEAD:${sourcePath}`)).toMatchObject({
+      exit: 0,
+      stdout: formatted,
+    });
+    expect(
+      await runInFixture(["git", "show", `:${sourcePath}`], tree, {
+        GIT_INDEX_FILE: realLock,
+      }),
+    ).toMatchObject({
+      exit: 0,
+      stdout: initialSource,
+    });
+    expect(await gitOutcome(tree, "show", `:${sourcePath}`)).toMatchObject({
+      exit: 0,
+      stdout: initialSource,
+    });
   },
   processWatchdog(13),
 );

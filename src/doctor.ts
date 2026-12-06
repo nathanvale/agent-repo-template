@@ -63,7 +63,7 @@ async function bunVersion(root: string): Promise<CheckResult> {
   return {
     status: "FAIL",
     check: "bun",
-    detail: `found Bun ${Bun.version}, pinned ${pinned}. Repair: run each command as mise exec bun@${pinned} -- <command>. If mise reports bun@${pinned} missing, run mise install bun@${pinned} first. In a hosted check, set bun-version: ${pinned} on setup-bun.`,
+    detail: `found Bun ${Bun.version}, pinned ${pinned}. Repair: run each command as mise exec bun@${pinned} -- <command>. If mise reports bun@${pinned} missing, run mise install --locked first. In a hosted check, pin bun = "${pinned}" in mise.toml so mise install --locked installs it.`,
   };
 }
 

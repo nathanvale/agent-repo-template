@@ -138,8 +138,8 @@ const templateGuarded = new Set(
 
 const generatedGuarded = new Set([
   "generated-repository/settings/names-plain-words.json",
-  "generated-repository/application/tests/template/names-check/recorded-hits.json",
-  "generated-repository/application/tests/template/names-check/recorded-unused-terms.json",
+  "generated-repository/settings/recorded-hits/names-check.json",
+  "generated-repository/settings/recorded-hits/unused-terms.json",
   "generated-repository/settings/recorded-hits/file-size.json",
   "generated-repository/settings/recorded-hits/eslint-suppressions.json",
   ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")

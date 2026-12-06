@@ -3,12 +3,14 @@ import {
   mkdir,
   readdir,
   readlink,
+  realpath,
   rm,
+  rmdir,
   symlink,
   unlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { lstatIfPresent } from "./template-upgrade-git.ts";
 import {
   assertNoSymlinkAncestors,
@@ -116,5 +118,20 @@ export async function deleteTreeEntry(
   relativePath: string,
 ): Promise<void> {
   await assertNoSymlinkAncestors(targetFolder, relativePath);
-  await removeEntryIfPresent(join(targetFolder, relativePath));
+  const root = await realpath(targetFolder);
+  const fullPath = join(root, relativePath);
+  await removeEntryIfPresent(fullPath);
+  let parent = dirname(fullPath);
+  while (parent !== root && parent.startsWith(`${root}${sep}`)) {
+    try {
+      await rmdir(parent);
+    } catch (error) {
+      const code: unknown = Reflect.get(Object(error), "code");
+      if (code === "ENOENT" || code === "ENOTEMPTY" || code === "EEXIST") {
+        break;
+      }
+      throw error;
+    }
+    parent = dirname(parent);
+  }
 }

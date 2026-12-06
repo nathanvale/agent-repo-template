@@ -229,7 +229,12 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
   const surfacePath = join(root, publicSurfaceFile);
   const surfaceText = existsSync(surfacePath)
     ? readFileSync(surfacePath, "utf8")
-    : readCommittedFileIfPresent(root, base, publicSurfaceFile);
+    : (readCommittedFileIfPresent(root, base, publicSurfaceFile) ??
+      readCommittedFileIfPresent(
+        root,
+        base,
+        "tests/template/names-check/public-surface.json",
+      ));
   if (surfaceText === undefined) return () => false;
   const byDeclaration = indexDeclarationsByKey(
     publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
@@ -262,6 +267,7 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
 const recordedLists: readonly RecordedList[] = [
   {
     file: recordedHitsFile,
+    movedFrom: "tests/template/names-check/recorded-hits.json",
     gate: "the names check",
     repair: namesRepair,
     movable: true,
@@ -276,6 +282,7 @@ const recordedLists: readonly RecordedList[] = [
   },
   {
     file: recordedUnusedTermsFile,
+    movedFrom: "tests/template/names-check/recorded-unused-terms.json",
     gate: "the names check",
     repair: namesRepair,
     movable: true,
@@ -326,28 +333,22 @@ const recordedLists: readonly RecordedList[] = [
         const lifetime = own.get("lifetime");
         const tokens = own.get("tokens");
         const identity = JSON.stringify([path, lifetime]);
-        if (lifetime === "standing") {
-          if (own.has("tokens")) return refuse(file, shape);
-          return {
-            identity,
-            label: `a standing recorded hit for ${path}`,
-            size: 1,
-            path,
-            lifetime,
-            approved: approvalOf(own, file, shape),
-          };
-        }
-        if (
-          lifetime !== "temporary" ||
-          typeof tokens !== "number" ||
-          !Number.isSafeInteger(tokens) ||
-          tokens <= fileSizeLimit
-        )
+        if (lifetime !== "standing" && lifetime !== "temporary")
           return refuse(file, shape);
+        const size =
+          lifetime === "standing"
+            ? own.has("tokens")
+              ? refuse(file, shape)
+              : 1
+            : typeof tokens === "number" &&
+                Number.isSafeInteger(tokens) &&
+                tokens > fileSizeLimit
+              ? tokens
+              : refuse(file, shape);
         return {
           identity,
-          label: `a temporary recorded hit for ${path}`,
-          size: tokens,
+          label: `a ${lifetime} recorded hit for ${path}`,
+          size,
           path,
           lifetime,
           approved: approvalOf(own, file, shape),
@@ -454,17 +455,18 @@ function baseText(
   base: string,
   { file, movable, movedFrom }: RecordedList,
 ): string | undefined {
-  if (movable === true)
-    return textAt(
-      root,
-      base,
-      file,
-      repositoryNamePaths(root, false, [file]).length === 0,
-    );
-  const atBase = readCommittedFileIfPresent(root, base, file);
-  return atBase === undefined && movedFrom !== undefined
-    ? readCommittedFileIfPresent(root, base, movedFrom)
-    : atBase;
+  const atBase =
+    readCommittedFileIfPresent(root, base, file) ??
+    (movedFrom === undefined
+      ? undefined
+      : readCommittedFileIfPresent(root, base, movedFrom));
+  if (atBase !== undefined || movable !== true) return atBase;
+  return textAt(
+    root,
+    base,
+    file,
+    repositoryNamePaths(root, false, [file]).length === 0,
+  );
 }
 
 export function recordedAdditionProblems(
@@ -478,7 +480,12 @@ export function recordedAdditionProblems(
     ? readPublicSurface(readFileSync(policy, "utf8")).recordedLists
     : undefined;
   return recordedLists
-    .filter(({ file }) => selected === undefined || selected.includes(file))
+    .filter(
+      ({ file, movedFrom }) =>
+        selected === undefined ||
+        selected.includes(file) ||
+        (movedFrom !== undefined && selected.includes(movedFrom)),
+    )
     .flatMap((recorded) =>
       widenings(
         recorded,

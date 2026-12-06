@@ -3,9 +3,8 @@ import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
 import { withoutRepositoryLocation } from "./process-runner.ts";
 
-export const recordedHitsFile = "tests/template/names-check/recorded-hits.json";
-export const recordedUnusedTermsFile =
-  "tests/template/names-check/recorded-unused-terms.json";
+export const recordedHitsFile = "recorded-hits/names-check.json";
+export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
 const notReadAsUse = new Set([
   "GLOSSARY.md",
   "GLOSSARY-MAP.md",

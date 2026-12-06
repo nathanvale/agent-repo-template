@@ -33,6 +33,24 @@ function writeFileIn(dir: string, rel: string, content: string | Uint8Array) {
   writeFileSync(target, content);
 }
 
+function readBiomeVcs(path: string): {
+  enabled: unknown;
+  clientKind: unknown;
+  defaultBranch: unknown;
+} {
+  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (typeof parsed !== "object" || parsed === null || !("vcs" in parsed))
+    throw new Error(`${path} is missing a vcs object.`);
+  const vcs: unknown = parsed.vcs;
+  if (typeof vcs !== "object" || vcs === null)
+    throw new Error(`${path} vcs must be an object.`);
+  return {
+    enabled: "enabled" in vcs ? vcs.enabled : undefined,
+    clientKind: "clientKind" in vcs ? vcs.clientKind : undefined,
+    defaultBranch: "defaultBranch" in vcs ? vcs.defaultBranch : undefined,
+  };
+}
+
 test("package.json and generated-repository/settings/package.json carry no ESLint --cache flag", () => {
   for (const manifest of [
     "package.json",
@@ -122,6 +140,130 @@ test("a planted unformatted file gives one concise format:check line", async () 
   expect(ran.stdout + ran.stderr).toContain("unformatted.ts");
   expect(ran.stdout + ran.stderr).toContain("format");
 });
+
+test("biome.json and generated-repository/settings/biome.json set vcs.defaultBranch to origin/main", () => {
+  for (const rel of [
+    "biome.json",
+    "generated-repository/settings/biome.json",
+  ]) {
+    const vcs = readBiomeVcs(join(root, rel));
+    expect(vcs.enabled).toBe(true);
+    expect(vcs.clientKind).toBe("git");
+    expect(vcs.defaultBranch).toBe("origin/main");
+  }
+});
+
+function createStaleMainRepository(
+  configRel: string,
+  upstreamCases: ReadonlyArray<{ rel: string; raw: string }>,
+  branchCases: ReadonlyArray<{ rel: string; raw: string }>,
+): string {
+  const base = scratch("biome-default-branch-");
+  const originDir = join(base, "origin.git");
+  const workDir = join(base, "work");
+  mkdirSync(originDir, { recursive: true });
+  git(originDir, "init", "--bare", "--quiet");
+  initRepository(workDir);
+  git(workDir, "remote", "add", "origin", originDir);
+
+  writeFileIn(
+    workDir,
+    "biome.json",
+    readFileSync(join(root, configRel), "utf8"),
+  );
+  writeFileIn(workDir, ".gitignore", "node_modules/\n");
+  writeFileIn(workDir, "base.ts", "export const base = { a: 1 };\n");
+  git(workDir, "add", "--", "biome.json", ".gitignore", "base.ts");
+  git(workDir, "commit", "--no-verify", "--quiet", "-m", "base");
+  git(workDir, "push", "--quiet", "-u", "origin", "main");
+
+  git(workDir, "checkout", "--quiet", "-b", "upstream-advance");
+  for (const item of upstreamCases) {
+    writeFileIn(workDir, item.rel, item.raw);
+    git(workDir, "add", "--", item.rel);
+    git(
+      workDir,
+      "commit",
+      "--no-verify",
+      "--quiet",
+      "-m",
+      `upstream ${item.rel}`,
+    );
+  }
+  git(workDir, "push", "--quiet", "origin", "upstream-advance:main");
+  git(workDir, "fetch", "--quiet", "origin");
+
+  git(workDir, "checkout", "--quiet", "-b", "feature", "origin/main");
+  for (const item of branchCases) {
+    writeFileIn(workDir, item.rel, item.raw);
+    git(workDir, "add", "--", item.rel);
+  }
+  git(workDir, "commit", "--no-verify", "--quiet", "-m", "branch edits");
+  return workDir;
+}
+
+test(
+  "format:changed touches only branch files when local main is behind origin/main",
+  async () => {
+    const upstreamCases: ReadonlyArray<{ rel: string; raw: string }> = [
+      { rel: "upstream-root.ts", raw: "export const rootVal={a:1,b:2}\n" },
+      {
+        rel: "nested/upstream-nested.ts",
+        raw: "export const nestedVal={c:3,d:4}\n",
+      },
+      { rel: "upstream-data.json", raw: '{"k":1,"m":2}\n' },
+      { rel: "upstream-list.yaml", raw: "items: [one,   two]\n" },
+    ];
+    const branchCases: ReadonlyArray<{
+      rel: string;
+      raw: string;
+      formatted: string;
+    }> = [
+      {
+        rel: "branch-committed.ts",
+        raw: "export const committedVal={e:5,f:6}\n",
+        formatted: "export const committedVal = { e: 5, f: 6 };\n",
+      },
+      {
+        rel: "branch-committed.json",
+        raw: '{"u":7,"v":8}\n',
+        formatted: '{ "u": 7, "v": 8 }\n',
+      },
+    ];
+
+    for (const configRel of [
+      "biome.json",
+      "generated-repository/settings/biome.json",
+    ]) {
+      const workDir = createStaleMainRepository(
+        configRel,
+        upstreamCases,
+        branchCases,
+      );
+      const ran = await spawnBounded(
+        [
+          join(root, "node_modules/.bin/biome"),
+          "format",
+          "--changed",
+          "--write",
+          "--reporter=concise",
+          "--colors=off",
+        ],
+        { cwd: workDir },
+      );
+      expect(ran.exit).toBe(0);
+      for (const item of branchCases) {
+        expect(readFileSync(join(workDir, item.rel), "utf8")).toBe(
+          item.formatted,
+        );
+      }
+      for (const item of upstreamCases) {
+        expect(readFileSync(join(workDir, item.rel), "utf8")).toBe(item.raw);
+      }
+    }
+  },
+  processWatchdog(5),
+);
 
 test("Biome-formatted workflow YAML still parses with Bun.YAML.parse", () => {
   const workflows = [
@@ -229,9 +371,9 @@ test(
       "names-plain-words.json",
       "recorded-hits/file-size.json",
       "recorded-hits/eslint-suppressions.json",
-      "tests/template/names-check/public-surface.json",
-      "tests/template/names-check/recorded-hits.json",
-      "tests/template/names-check/recorded-unused-terms.json",
+      "public-surface.json",
+      "recorded-hits/names-check.json",
+      "recorded-hits/unused-terms.json",
       "config/agent-lint-format.mjs",
       "config/anti-slop-bindings.mjs",
       "config/anti-slop-rules.mjs",
@@ -265,7 +407,7 @@ test(
 
     writeFileIn(
       dir,
-      "tests/template/names-check/public-surface.json",
+      "public-surface.json",
       JSON.stringify({ exports: [], consumedExports: [], importers: [] }),
     );
     git(dir, "config", "core.hooksPath", ".githooks");
@@ -285,9 +427,9 @@ test(
       "names-plain-words.json",
       "recorded-hits/file-size.json",
       "recorded-hits/eslint-suppressions.json",
-      "tests/template/names-check/public-surface.json",
-      "tests/template/names-check/recorded-hits.json",
-      "tests/template/names-check/recorded-unused-terms.json",
+      "public-surface.json",
+      "recorded-hits/names-check.json",
+      "recorded-hits/unused-terms.json",
     );
     git(dir, "commit", "--no-verify", "--quiet", "-m", "base");
 

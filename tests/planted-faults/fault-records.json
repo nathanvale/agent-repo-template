@@ -6188,6 +6188,34 @@
     "source": "c5ca9ded fix(upgrade): parse shell forms and flag undetermined bun steps in hosted check plan"
   },
   {
+    "id": "64bac3f7-glossary",
+    "patch": "tests/planted-faults/patches/64bac3f7-glossary.patch",
+    "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+    "title": "every Names check reader uses the new paths outside tests/template/ and fails on old-only fixtures",
+    "source": "64bac3f7 feat(names): move Names check data files out of tests/ for every repository"
+  },
+  {
+    "id": "64bac3f7-surface-match",
+    "patch": "tests/planted-faults/patches/64bac3f7-surface-match.patch",
+    "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+    "title": "every Names check reader uses the new paths outside tests/template/ and fails on old-only fixtures",
+    "source": "64bac3f7 feat(names): move Names check data files out of tests/ for every repository"
+  },
+  {
+    "id": "5d611430-biome",
+    "patch": "tests/planted-faults/patches/5d611430-biome.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^format:changed touches only branch files when local main is behind origin/main$",
+    "source": "5d611430 fix(format): compare format:changed against origin/main"
+  },
+  {
+    "id": "5d611430-generated-biome",
+    "patch": "tests/planted-faults/patches/5d611430-generated-biome.patch",
+    "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+    "title": "^format:changed touches only branch files when local main is behind origin/main$",
+    "source": "5d611430 fix(format): compare format:changed against origin/main"
+  },
+  {
     "id": "dd9b93e7-template-upgrade-inputs",
     "patch": "tests/planted-faults/patches/dd9b93e7-template-upgrade-inputs.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",

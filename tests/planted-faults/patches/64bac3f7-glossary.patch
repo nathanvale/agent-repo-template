@@ -1,0 +1,16 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+index 3751d604..15dfedbd 100644
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -3,8 +3,9 @@ import { basename, dirname, join } from "node:path";
+ import { glossaryFilesFor } from "./glossary-map.ts";
+ import { withoutRepositoryLocation } from "./process-runner.ts";
+ 
+-export const recordedHitsFile = "recorded-hits/names-check.json";
+-export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
++export const recordedHitsFile = "tests/template/names-check/recorded-hits.json";
++export const recordedUnusedTermsFile =
++  "tests/template/names-check/recorded-unused-terms.json";
+ const notReadAsUse = new Set([
+   "GLOSSARY.md",
+   "GLOSSARY-MAP.md",

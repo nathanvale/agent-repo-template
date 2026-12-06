@@ -1,4 +1,4 @@
-import { isKnownRulesetRuleType, rulesetRecord } from "./ruleset-record.ts";
+import { rulesetRecord } from "./ruleset-record.ts";
 import {
   compareText,
   ownField,
@@ -230,11 +230,7 @@ function compareExistingRuleset(
       liveByType.get(type) ?? null,
       wantedByType.get(type) ?? null,
     );
-    if (
-      liveByType.has(type) &&
-      !wantedByType.has(type) &&
-      !isKnownRulesetRuleType(type)
-    ) {
+    if (liveByType.has(type) && !wantedByType.has(type)) {
       warnings.push(
         `Unknown ruleset rule type ${JSON.stringify(type)} is not managed by the template; repo-settings apply would remove it.`,
       );

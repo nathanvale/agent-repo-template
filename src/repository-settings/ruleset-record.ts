@@ -6,18 +6,6 @@ import {
   unknownList,
 } from "./settings-definition.ts";
 
-const knownRulesetRuleTypes = new Set<string>([
-  "copilot_code_review",
-  "deletion",
-  "non_fast_forward",
-  "pull_request",
-  "required_status_checks",
-]);
-
-export function isKnownRulesetRuleType(type: string): boolean {
-  return knownRulesetRuleTypes.has(type);
-}
-
 function pushUnique(list: string[], field: string): void {
   if (!list.includes(field)) list.push(field);
 }
@@ -217,14 +205,16 @@ function normaliseRequiredStatusChecks(
 ): Record<string, unknown> {
   const rawChecks = unknownList(ownField(parameters, "required_status_checks"));
   const checks = rawChecks
-    .map((entry) => ({
-      context: readText(ownField(entry, "context")),
-      integration_id:
-        ownField(entry, "integration_id") === undefined ||
-        ownField(entry, "integration_id") === null
-          ? null
-          : Number(ownField(entry, "integration_id")),
-    }))
+    .map((entry) => {
+      const integrationId = ownField(entry, "integration_id");
+      return {
+        context: readText(ownField(entry, "context")),
+        integration_id:
+          integrationId === undefined || integrationId === null
+            ? null
+            : Number(integrationId),
+      };
+    })
     .sort((left, right) => compareText(left.context, right.context));
   return {
     do_not_enforce_on_create: Boolean(

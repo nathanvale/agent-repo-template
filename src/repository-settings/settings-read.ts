@@ -16,6 +16,7 @@ import {
 } from "./settings-drift.ts";
 import {
   commandSeamRefusal,
+  refusal,
   repoBase,
   repoLabel,
   requestFailedRefusal,
@@ -97,12 +98,14 @@ async function readRecentChecks(
   return [...names];
 }
 
-async function readSecondarySettings(
-  seam: SettingsSeam,
-  slug: RepositoryTarget,
-  base: string,
-  defaultBranch: string,
-) {
+async function readSecondarySettings(options: {
+  readonly seam: SettingsSeam;
+  readonly slug: RepositoryTarget;
+  readonly base: string;
+  readonly defaultBranch: string;
+  readonly admin: boolean;
+}) {
+  const { seam, slug, base, defaultBranch, admin } = options;
   const get = (path: string) => seam.request("GET", `${base}${path}`);
   const [vulnAlerts, autoFixes, pvr, workflowPerms, forkApproval, retention] =
     await Promise.all([
@@ -113,6 +116,15 @@ async function readSecondarySettings(
       get("/actions/permissions/fork-pr-contributor-approval"),
       get("/actions/permissions/artifact-and-log-retention"),
     ]);
+
+  if (autoFixes.status === 404 && !admin) {
+    const repo = repoLabel(slug);
+    return refusal(
+      "unreadable-field",
+      `Cannot read security.automated_security_fixes from GET ${base}/automated-security-fixes on ${repo}: HTTP 404 without permissions.admin cannot be distinguished from disabled.`,
+      `sign in as an account with admin on ${repo}, then rerun bun run repo-settings.`,
+    );
+  }
 
   const unreadable: string[] = [];
   const read = <T>(
@@ -237,12 +249,13 @@ export async function readLiveSettings(
   const ruleset = await readRulesetByName(seam, slug, definition, isPrivate);
   if (!ruleset.ok) return ruleset;
 
-  const secondary = await readSecondarySettings(
+  const secondary = await readSecondarySettings({
     seam,
     slug,
     base,
     defaultBranch,
-  );
+    admin,
+  });
   if (!secondary.ok) return secondary;
   return {
     ok: true,

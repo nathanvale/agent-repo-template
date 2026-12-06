@@ -144,11 +144,10 @@ async function readSecondarySettings(
         : vulnAlerts.status === 404
           ? false
           : (unreadable.push("security.vulnerability_alerts"), false),
-    automated_security_fixes: readBool(
-      autoFixes,
-      "enabled",
-      "security.automated_security_fixes",
-    ),
+    automated_security_fixes:
+      autoFixes.status === 404
+        ? false
+        : readBool(autoFixes, "enabled", "security.automated_security_fixes"),
     private_vulnerability_reporting: readBool(
       pvr,
       "enabled",

@@ -17,6 +17,11 @@ import {
   type SettingsRefusalKind,
 } from "./settings-apply.ts";
 import { formatDriftLine, type SettingsDrift } from "./settings-drift.ts";
+import {
+  formatRepairTargetFlags,
+  formatRepairCommand,
+  type RepairTargetFlags,
+} from "./settings-refusal.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.repo-settings";
@@ -106,8 +111,24 @@ function serialiseDifferences(differences: readonly SettingsDrift[]) {
   }));
 }
 
-export function formatRefusalMessage(refusal: SettingsRefusal): string {
-  return `${refusal.message} Repair: ${refusal.repair}`;
+export function repairFlagsFromInput(input: {
+  readonly "--root"?: string | undefined;
+  readonly "--repo"?: string | undefined;
+  readonly "--fixtures"?: string | undefined;
+}): RepairTargetFlags {
+  return {
+    repo: input["--repo"],
+    root: input["--root"],
+    fixtures: input["--fixtures"],
+  };
+}
+
+export function formatRefusalMessage(
+  refusal: SettingsRefusal,
+  repairFlags?: RepairTargetFlags,
+): string {
+  const repair = formatRepairTargetFlags(refusal.repair, repairFlags);
+  return `${refusal.message} Repair: ${repair}`;
 }
 
 export type ResolvedCommandInput =
@@ -166,11 +187,12 @@ export function resolveCommandInput(
 function buildExplainOutcome(
   slug: { readonly repositoryOwner: string; readonly name: string },
   explained: Awaited<ReturnType<typeof readRuleSuites>>,
+  repairFlags: RepairTargetFlags,
 ) {
   if (!explained.ok) {
     return {
       causeCode: inspectRefusalCause[explained.kind],
-      message: formatRefusalMessage(explained),
+      message: formatRefusalMessage(explained, repairFlags),
       data: null,
     };
   }
@@ -203,11 +225,12 @@ function buildExplainOutcome(
 function buildPlanOutcome(
   slug: { readonly repositoryOwner: string; readonly name: string },
   planned: Awaited<ReturnType<typeof planRepositorySettings>>,
+  repairFlags: RepairTargetFlags,
 ) {
   if (!planned.ok) {
     return {
       causeCode: inspectRefusalCause[planned.kind],
-      message: formatRefusalMessage(planned),
+      message: formatRefusalMessage(planned, repairFlags),
       data: null,
     };
   }
@@ -233,9 +256,13 @@ function buildPlanOutcome(
     } as const;
   }
   const diffLines = plan.differences.map(formatDriftLine).join("; ");
+  const applyCommand = formatRepairCommand(
+    "bun run repo-settings apply",
+    repairFlags,
+  );
   return {
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT" as const,
-    message: `Found ${String(plan.differences.length)} setting difference(s) on ${slug.repositoryOwner}/${slug.name}: ${diffLines}.${warningsNote}${checklistNote} Repair: run bun run repo-settings apply with the owner's approval.`,
+    message: `Found ${String(plan.differences.length)} setting difference(s) on ${slug.repositoryOwner}/${slug.name}: ${diffLines}.${warningsNote}${checklistNote} Repair: run ${applyCommand} with the owner's approval.`,
     data,
   };
 }
@@ -377,11 +404,13 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
       }
 
       const { root, slug, seam } = target;
+      const repairFlags = repairFlagsFromInput(input);
 
       if (input["--explain"] === true) {
         const outcome = buildExplainOutcome(
           slug,
           await readRuleSuites(seam, slug),
+          repairFlags,
         );
         if (outcome.causeCode === succeeded) {
           return context.result(
@@ -398,6 +427,7 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
       const outcome = buildPlanOutcome(
         slug,
         await planRepositorySettings(root, seam, slug),
+        repairFlags,
       );
       if (outcome.causeCode === succeeded) {
         return context.result(

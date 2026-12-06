@@ -6207,5 +6207,12 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
     "title": "warns in plan and apply when template checkout HEAD differs from --to target",
     "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
+  },
+  {
+    "id": "b32048f4-template-upgrade-apply",
+    "patch": "tests/planted-faults/patches/b32048f4-template-upgrade-apply.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts",
+    "title": "^upgrade plan lists repository script and JSON values naming moved paths, and excludes template-owned files and changesets$",
+    "source": "b32048f4 feat(upgrade): list repository files naming moved paths in upgrade plan (#341)"
   }
 ]

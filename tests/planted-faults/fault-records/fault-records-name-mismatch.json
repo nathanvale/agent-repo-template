@@ -1,0 +1,7 @@
+{
+  "id": "fault-records-name-mismatch",
+  "patch": "tests/planted-faults/patches/fault-records-name-mismatch.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-records-folder.test.ts",
+  "title": "^readRecords folder contract refuses a file whose name does not match its id, naming the file and Repair$",
+  "source": "feat(planted-faults): refuse a fault record file whose name does not match its id"
+}

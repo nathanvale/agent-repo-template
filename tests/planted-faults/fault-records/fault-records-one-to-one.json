@@ -1,0 +1,7 @@
+{
+  "id": "fault-records-one-to-one",
+  "patch": "tests/planted-faults/patches/fault-records-one-to-one.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-records-folder.test.ts",
+  "title": "^one-to-one integrity between fault records and patches refuses an orphan patch, a missing patch, and two records sharing one patch$",
+  "source": "feat(planted-faults): check one-to-one integrity between fault records and patches"
+}

@@ -1,14 +1,15 @@
 diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
+index ab46b9dd..5e4fd956 100644
 --- a/scripts/plain-words.ts
 +++ b/scripts/plain-words.ts
-@@ -274,9 +274,7 @@ export function unknownPathProblems(
-   items: readonly PathItem[],
- ): string[] {
+@@ -316,9 +316,7 @@ export function unknownPathProblems(
+       ),
+   );
    return items.flatMap(({ path, isFile }) =>
--    isPlantedFaultPatch(path, isFile)
+-    isPlantedFaultPatch(path, isFile) || isPlantedFaultRecord(path, isFile)
 -      ? []
 -      : unknownWordsOf(
 +    unknownWordsOf(
-         words,
-         coveredByGlossaryRule(path, glossary),
-         segmentWords(path, isFile),
+           words,
+           coveredByGlossaryRule(path, glossary),
+           segmentWords(path, isFile),

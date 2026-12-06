@@ -1,0 +1,17 @@
+diff --git a/src/planted-faults/records.ts b/src/planted-faults/records.ts
+index ff1c257d..2b2be4ef 100644
+--- a/src/planted-faults/records.ts
++++ b/src/planted-faults/records.ts
+@@ -212,12 +212,6 @@ function readOneRecord(
+   if (result.kind === "refused")
+     return { kind: "refused", file, message: result.message };
+   const expected = `${result.fault.id}.json`;
+-  if (entry !== expected)
+-    return {
+-      kind: "refused",
+-      file,
+-      message: `${file} holds id ${result.fault.id}, which does not match its file name. Repair: rename ${file} to ${faultRecordsFolder}/${expected} or update its id field.`,
+-    };
+   return { kind: "ok", fault: result.fault, file };
+ }
+ 

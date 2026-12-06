@@ -180,6 +180,25 @@ const PULL_REQUEST_TYPES = [
   "edited",
 ] as const;
 
+const SORTED_PULL_REQUEST_TYPES = [...PULL_REQUEST_TYPES].toSorted();
+
+function pullRequestTriggerProblem(
+  on: PlainObject,
+  where: string,
+): string | undefined {
+  if (!Object.hasOwn(on, "pull_request")) return undefined;
+  const pr = asRecord(own(on, "pull_request"));
+  const keys = pr === undefined ? [] : Object.keys(pr).toSorted();
+  const types = pr === undefined ? undefined : own(pr, "types");
+  const hasRequiredTypes =
+    Array.isArray(types) &&
+    types.every((item): item is string => typeof item === "string") &&
+    Bun.deepEquals(types.toSorted(), SORTED_PULL_REQUEST_TYPES);
+  if (pr === undefined || !Bun.deepEquals(keys, ["types"]) || !hasRequiredTypes)
+    return `${where} pull_request trigger must set types: [${PULL_REQUEST_TYPES.join(", ")}] with no path filter. Repair: set pull_request.types to [${PULL_REQUEST_TYPES.join(", ")}] with no paths or paths-ignore.`;
+  return undefined;
+}
+
 function triggerProblems(document: PlainObject, where: string): string[] {
   const problems: string[] = [];
   const on = asRecord(own(document, "on"));
@@ -199,23 +218,8 @@ function triggerProblems(document: PlainObject, where: string): string[] {
     problems.push(
       `${where} triggers on ${events.join(", ") || "nothing"}, not pull_request, push, schedule and workflow_dispatch. Repair: trigger on pull_request, push to branches: [main], the nightly schedule and workflow_dispatch.`,
     );
-  if (Object.hasOwn(on, "pull_request")) {
-    const pr = asRecord(own(on, "pull_request"));
-    const keys = pr === undefined ? [] : Object.keys(pr).toSorted();
-    const types = pr === undefined ? undefined : own(pr, "types");
-    const hasRequiredTypes =
-      Array.isArray(types) &&
-      types.every((item): item is string => typeof item === "string") &&
-      Bun.deepEquals(types.toSorted(), [...PULL_REQUEST_TYPES].toSorted());
-    if (
-      pr === undefined ||
-      !Bun.deepEquals(keys, ["types"]) ||
-      !hasRequiredTypes
-    )
-      problems.push(
-        `${where} pull_request trigger must set types: [${PULL_REQUEST_TYPES.join(", ")}] with no path filter. Repair: set pull_request.types to [${PULL_REQUEST_TYPES.join(", ")}] with no paths or paths-ignore.`,
-      );
-  }
+  const prProblem = pullRequestTriggerProblem(on, where);
+  if (prProblem !== undefined) problems.push(prProblem);
   if (Object.hasOwn(on, "push")) {
     const push = asRecord(own(on, "push"));
     const keys = push === undefined ? [] : Object.keys(push).toSorted();

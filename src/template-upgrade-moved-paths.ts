@@ -23,7 +23,6 @@ export interface TemplateUpgradeMovedPathReader {
 export interface FindMovedPathReadersOptions {
   readonly worktree: string;
   readonly rows: readonly TemplateUpgradeRow[];
-  readonly movedPaths?: ReadonlyMap<string, string>;
   readonly env?: ProcessEnvMap;
 }
 
@@ -148,14 +147,17 @@ export async function findMovedPathReaders(
 ): Promise<readonly TemplateUpgradeMovedPathReader[]> {
   const activeMovedPaths = activeMovedPathsFor(
     options.rows,
-    options.movedPaths ?? OLD_RECORDED_HITS_FILES,
+    OLD_RECORDED_HITS_FILES,
   );
   if (activeMovedPaths.length === 0) {
     return Object.freeze([]);
   }
-  const templateOwnedPaths = new Set(
+  const excludedPaths = new Set(
     options.rows
-      .filter((row) => row.ownerLabel === "template")
+      .filter(
+        (row) =>
+          row.ownerLabel === "template" || row.ownerLabel === "generated",
+      )
       .map((row) => row.path),
   );
   const trackedOutput = runGitText(
@@ -175,7 +177,7 @@ export async function findMovedPathReaders(
 
   const findings: TemplateUpgradeMovedPathReader[] = [];
   for (const relativePath of trackedPaths) {
-    if (templateOwnedPaths.has(relativePath) || isChangesetPath(relativePath)) {
+    if (excludedPaths.has(relativePath) || isChangesetPath(relativePath)) {
       continue;
     }
     const text = await readTextFileForScan(

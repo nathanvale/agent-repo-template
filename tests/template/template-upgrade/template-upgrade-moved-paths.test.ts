@@ -5,6 +5,7 @@ import {
   findMovedPathReaders,
   formatMovedPathReaderLine,
   formatMovedPathReadersSection,
+  type TemplateUpgradeMovedPathReader,
 } from "../../../src/template-upgrade-moved-paths.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, initRepository } from "../../support/git-fixture.ts";
@@ -21,17 +22,9 @@ import {
 const folder = ownedFolders();
 const captureStream = streamWrites();
 
-interface MovedPathReaderJson {
-  readonly path: string;
-  readonly line: number;
-  readonly oldPath: string;
-  readonly newPath: string;
-  readonly repair: string;
-}
-
 interface PlanWithMovedPathReadersJson {
   readonly status: string;
-  readonly movedPathReaders?: readonly MovedPathReaderJson[];
+  readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
 }
 
 test(

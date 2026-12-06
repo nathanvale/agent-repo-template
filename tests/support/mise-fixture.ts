@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { delimiter, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   type BunVersion,
   readToolchain,
@@ -7,7 +7,6 @@ import {
 import {
   type BunVersionProbeResult,
   isMiseVersion,
-  LOCK_PLATFORMS,
   type LockCheckEntry,
   type MiseAdapter,
   type MiseInstallResult,
@@ -173,125 +172,4 @@ export function fakeMiseAdapter(
     bunVersionAt: () =>
       overrides.bunVersionAt ?? { kind: "ok", version: readRealToolchainPin() },
   };
-}
-
-const DIAG_MAX_CHARS = 4_000;
-const DIAG_TIMEOUT_MS = 10_000;
-
-export const LOCK_CHECK_DIAG_ARGS = [
-  "mise",
-  "lock",
-  "--check",
-  "--json",
-  "bun",
-  "--platform",
-  LOCK_PLATFORMS.join(","),
-] as const;
-
-function runDiagCommand(
-  argv: readonly string[],
-  cwd: string,
-  env: ProcessEnvironment,
-): {
-  readonly exitCode: string;
-  readonly signal: string;
-  readonly stdout: string;
-  readonly stderr: string;
-} {
-  try {
-    const child = Bun.spawnSync([...argv], {
-      cwd,
-      env: { ...env },
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: DIAG_TIMEOUT_MS,
-      killSignal: "SIGKILL",
-    });
-    return {
-      exitCode: String(child.exitCode),
-      signal: String(child.signalCode ?? "null"),
-      stdout: new TextDecoder("utf-8")
-        .decode(child.stdout ?? new Uint8Array())
-        .slice(0, DIAG_MAX_CHARS),
-      stderr: new TextDecoder("utf-8")
-        .decode(child.stderr ?? new Uint8Array())
-        .slice(0, DIAG_MAX_CHARS),
-    };
-  } catch (error) {
-    return {
-      exitCode: "spawn-error",
-      signal: "null",
-      stdout: "",
-      stderr: String(error).slice(0, DIAG_MAX_CHARS),
-    };
-  }
-}
-
-function sortedDefinedKeys(env: ProcessEnvironment): string {
-  return Object.keys(env)
-    .filter((key) => env[key] !== undefined)
-    .sort()
-    .join(", ");
-}
-
-function pathEntryLines(
-  label: string,
-  pathValue: string | undefined,
-): string[] {
-  const entries =
-    pathValue === undefined || pathValue === ""
-      ? ["(empty)"]
-      : pathValue.split(delimiter);
-  return [`${label}:`, ...entries.map((entry) => `  ${entry}`)];
-}
-
-export function logMiseProbeDiagnostics(
-  label: string,
-  argv: readonly string[],
-  cwd: string,
-  env: ProcessEnvironment,
-): void {
-  const resolved = Bun.which("mise", { PATH: env.PATH ?? "" });
-  const version = runDiagCommand(["mise", "--version"], cwd, env);
-  const probe = runDiagCommand(argv, cwd, env);
-  const rawLines = [
-    `=== ${label} ===`,
-    `command: ${argv.join(" ")}`,
-    `resolved-mise: ${resolved ?? "(null)"}`,
-    `mise-version-exit: ${version.exitCode} signal: ${version.signal}`,
-    `mise-version-stdout: ${version.stdout.trim()}`,
-    `mise-version-stderr: ${version.stderr.trim()}`,
-    `platform: ${process.platform} arch: ${process.arch}`,
-    `passed-env-keys: ${sortedDefinedKeys(env)}`,
-    `process-env-keys: ${sortedDefinedKeys(process.env)}`,
-    ...pathEntryLines("passed-PATH", env.PATH),
-    ...pathEntryLines("process-PATH", process.env.PATH),
-    `probe-exit-code: ${probe.exitCode}`,
-    `probe-signal: ${probe.signal}`,
-    "probe-stdout-begin:",
-    probe.stdout,
-    "probe-stdout-end",
-    "probe-stderr-begin:",
-    probe.stderr,
-    "probe-stderr-end",
-  ];
-  const prefixed = rawLines
-    .join("\n")
-    .split(/\r?\n/)
-    .map((line) => `MISE-DIAG ${line}`)
-    .join("\n");
-  process.stderr.write(`${prefixed}\n`);
-}
-
-export function logMiseTrustDiagnostics(
-  cwd: string,
-  env: ProcessEnvironment,
-): void {
-  logMiseProbeDiagnostics(
-    "setup-mise-trust-control",
-    ["mise", "which", "bun"],
-    cwd,
-    env,
-  );
 }

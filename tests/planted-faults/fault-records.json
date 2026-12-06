@@ -6216,6 +6216,20 @@
     "source": "b32048f4 feat(upgrade): list repository files naming moved paths in upgrade plan (#341)"
   },
   {
+    "id": "208ac268-settings-read",
+    "patch": "tests/planted-faults/patches/208ac268-settings-read.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "readLiveSettings refuses missing or non-boolean private instead of reading public",
+    "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+  },
+  {
+    "id": "208ac268-settings-drift",
+    "patch": "tests/planted-faults/patches/208ac268-settings-drift.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "plan keeps unknown ruleset rule records and adds a plan line naming the rule apply would remove",
+    "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+  },
+  {
     "id": "6b27a3e2-labels-command",
     "patch": "tests/planted-faults/patches/6b27a3e2-labels-command.patch",
     "testFile": "tests/template/check-commits/commit-labels.test.ts",

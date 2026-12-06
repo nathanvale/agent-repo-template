@@ -1,0 +1,32 @@
+diff --git b/src/repository-settings/settings-drift.ts a/src/repository-settings/settings-drift.ts
+index cdd0b6dd..89cc00fb 100644
+--- b/src/repository-settings/settings-drift.ts
++++ a/src/repository-settings/settings-drift.ts
+@@ -188,7 +188,6 @@ function compareExistingRuleset(
+   liveRuleset: Record<string, unknown>,
+   normalisedWanted: Record<string, unknown>,
+   differences: SettingsDrift[],
+-  warnings: string[],
+ ): SettingsPlan["rulesetAction"] {
+   const normalisedLive = rulesetRecord(liveRuleset);
+   const before = differences.length;
+@@ -230,11 +229,6 @@ function compareExistingRuleset(
+       liveByType.get(type) ?? null,
+       wantedByType.get(type) ?? null,
+     );
+-    if (liveByType.has(type) && !wantedByType.has(type)) {
+-      warnings.push(
+-        `Unknown ruleset rule type ${JSON.stringify(type)} is not managed by the template; repo-settings apply would remove it.`,
+-      );
+-    }
+   }
+   return differences.length > before ? "update" : "none";
+ }
+@@ -295,7 +289,6 @@ export function compareSettings(
+       live.liveRuleset,
+       normalisedWanted,
+       differences,
+-      warnings,
+     );
+   }
+ 

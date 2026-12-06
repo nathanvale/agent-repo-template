@@ -26,7 +26,7 @@ diff.
 2. Prove each case you add or change with a focused run from
    [AGENTS.md checks](../../../AGENTS.md#checks).
 3. For each new refusal or bound, apply the
-   [planted-fault records](../../../tests/planted-faults/fault-records.json)
+   [planted-fault records](../../../tests/planted-faults/fault-records)
    and rule [T5](../../../CODING_STANDARDS.md#t5).
 4. Send the full suite and timing-sensitive cases where
    [AGENTS.md checks](../../../AGENTS.md#checks) sends them.
@@ -42,7 +42,7 @@ Done when each item holds at the pushed head:
 ## Review
 
 1. Read the diff and the commit bodies in its range. Planted-fault evidence
-   lives in `tests/planted-faults/fault-records.json`; judge it against
+   lives in `tests/planted-faults/fault-records/`; judge it against
    rule [T5](../../../CODING_STANDARDS.md#t5).
 2. Judge the diff against each rule row in
    [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) and the glossary, citing

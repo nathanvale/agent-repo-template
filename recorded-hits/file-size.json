@@ -1,8 +1,4 @@
 {
-  "tests/planted-faults/fault-records.json": {
-    "lifetime": "standing",
-    "reason": "Fault replay keeps its records in one file."
-  },
   "GLOSSARY.md": {
     "lifetime": "temporary",
     "reason": "The template keeps one root glossary until the Toolkit spec splits it into context glossaries; the proposal's 26 new entries and SPEC-1's two workspace entries took it over the limit.",

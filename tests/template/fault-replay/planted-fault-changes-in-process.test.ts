@@ -5,6 +5,7 @@ import { faultsTouchedSince } from "../../../src/planted-faults/changes.ts";
 import type { Fault } from "../../../src/planted-faults/records.ts";
 import {
   createPlantedFaultFixture,
+  faultId,
   guarded,
   headOf,
   limitTests,
@@ -18,7 +19,7 @@ const { folder, isolated, planted } = createPlantedFaultFixture();
 
 describe("faultsTouchedSince", () => {
   const other: Fault = {
-    id: "def5678-other",
+    id: faultId("def5678-other"),
     patch: "tests/planted-faults/patches/def5678-other.patch",
     testFile: "tests/limit.test.ts",
     title: "^L\\.weak ",
@@ -74,7 +75,7 @@ describe("faultsTouchedSince", () => {
       ),
     });
     const { result } = await isolated(() => faultsTouchedSince(root, base));
-    expect(result).toEqual([id, other.id]);
+    expect(result).toEqual([id, other.id].toSorted());
   });
 
   test("names a fault whose patched file was renamed away", async () => {

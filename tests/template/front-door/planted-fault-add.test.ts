@@ -3,9 +3,9 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
@@ -18,7 +18,7 @@ import { commit, initRepository } from "../../support/git-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 import { runFrontDoor, writeCorruptStateStore } from "./front-door-fixture.ts";
 
-test("planted-fault add reads fault-records.json inside the transaction so concurrent adds keep both records", async () => {
+test("planted-fault add reads fault-records inside the transaction so concurrent adds keep both records", async () => {
   const scratch = testFolder("front-door-planted-fault-concurrent-");
   try {
     const repo = join(scratch, "repo");
@@ -99,16 +99,18 @@ test("planted-fault add reads fault-records.json inside the transaction so concu
     expect(second.kind).toBe("envelope");
     if (second.kind === "envelope") expect(second.exitCode).toBe(0);
 
-    const saved = JSON.parse(
-      readFileSync(
-        join(repo, "tests", "planted-faults", "fault-records.json"),
-        "utf8",
-      ),
-    ) as { readonly id: string }[];
-    expect(saved.map(({ id }) => id)).toEqual([
-      `${fixAlpha}-alpha`,
-      `${fixBeta}-beta`,
-    ]);
+    const recordsDir = join(repo, "tests", "planted-faults", "fault-records");
+    const saved = readdirSync(recordsDir)
+      .toSorted()
+      .map(
+        (name) =>
+          JSON.parse(readFileSync(join(recordsDir, name), "utf8")) as {
+            readonly id: string;
+          },
+      );
+    expect(saved.map(({ id }) => id)).toEqual(
+      [`${fixAlpha}-alpha`, `${fixBeta}-beta`].toSorted(),
+    );
 
     const duplicate = await runWith(realState, [
       "planted-fault",
@@ -240,12 +242,12 @@ test("planted-fault add carries the write error message when writing the patch o
     "planted-faults",
     "patches",
   );
-  const recordsFile = join(
+  const recordsDir = join(
     scratch,
     "repo-records",
     "tests",
     "planted-faults",
-    "fault-records.json",
+    "fault-records",
   );
   try {
     const repoPatch = join(scratch, "repo-patch");
@@ -299,11 +301,10 @@ test("planted-fault add carries the write error message when writing the patch o
       "tests/beta.test.ts":
         'import { expect, test } from "bun:test";\ntest("beta", () => expect(1).toBe(1));\n',
     });
-    mkdirSync(join(repoRecords, "tests", "planted-faults"), {
+    mkdirSync(recordsDir, {
       recursive: true,
     });
-    writeFileSync(recordsFile, "[]\n");
-    chmodSync(recordsFile, 0o444);
+    chmodSync(recordsDir, 0o555);
     const recordsFailed = runFrontDoor(
       [
         "planted-fault",
@@ -330,7 +331,7 @@ test("planted-fault add carries the write error message when writing the patch o
     expect(recordsMessage).toContain("Repair:");
   } finally {
     if (existsSync(patchDir)) chmodSync(patchDir, 0o755);
-    if (existsSync(recordsFile)) chmodSync(recordsFile, 0o644);
+    if (existsSync(recordsDir)) chmodSync(recordsDir, 0o755);
     rmSync(scratch, { recursive: true, force: true });
   }
 });

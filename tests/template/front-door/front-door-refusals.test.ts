@@ -63,18 +63,24 @@ test("fault-replay refuses four or more positional ids with --id in the repair a
 test("fault-replay run accepts four or more ids via repeatable --id and refuses combining --id with --changed-since", () => {
   const scratch = testFolder("front-door-fault-replay-ids-");
   try {
-    mkdirSync(join(scratch, "tests", "planted-faults"), { recursive: true });
+    mkdirSync(join(scratch, "tests", "planted-faults", "fault-records"), {
+      recursive: true,
+    });
     writeFileSync(
-      join(scratch, "tests", "planted-faults", "fault-records.json"),
-      JSON.stringify([
-        {
-          id: "known-fault",
-          patch: "tests/planted-faults/patches/known.patch",
-          testFile: "tests/known.test.ts",
-          title: "known",
-          source: "fixture",
-        },
-      ]),
+      join(
+        scratch,
+        "tests",
+        "planted-faults",
+        "fault-records",
+        "known-fault.json",
+      ),
+      JSON.stringify({
+        id: "known-fault",
+        patch: "tests/planted-faults/patches/known.patch",
+        testFile: "tests/known.test.ts",
+        title: "known",
+        source: "fixture",
+      }),
     );
     writeFileSync(join(scratch, "tests", "known.test.ts"), "");
     const fourIds = runFrontDoor([
@@ -257,22 +263,20 @@ test("fault-replay preserves earlier fault reports and Repair lines when a later
         "+export const value = 2;",
         "",
       ].join("\n"),
-      "tests/planted-faults/fault-records.json": JSON.stringify([
-        {
-          id: "survived-first",
-          patch: "tests/planted-faults/patches/survived.patch",
-          testFile: "tests/limit.test.ts",
-          title: "weak",
-          source: "fixture",
-        },
-        {
-          id: "missing-second",
-          patch: "tests/planted-faults/patches/does-not-exist.patch",
-          testFile: "tests/limit.test.ts",
-          title: "weak",
-          source: "fixture",
-        },
-      ]),
+      "tests/planted-faults/fault-records/survived-first.json": JSON.stringify({
+        id: "survived-first",
+        patch: "tests/planted-faults/patches/survived.patch",
+        testFile: "tests/limit.test.ts",
+        title: "weak",
+        source: "fixture",
+      }),
+      "tests/planted-faults/fault-records/missing-second.json": JSON.stringify({
+        id: "missing-second",
+        patch: "tests/planted-faults/patches/does-not-exist.patch",
+        testFile: "tests/limit.test.ts",
+        title: "weak",
+        source: "fixture",
+      }),
     });
     const ran = runFrontDoor([
       "fault-replay",

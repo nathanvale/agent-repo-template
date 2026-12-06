@@ -177,10 +177,16 @@ type FaultRecord = {
   source: string;
 };
 
+const recordsFolder = "tests/planted-faults/fault-records";
+
 function records(root: string): FaultRecord[] {
-  return JSON.parse(
-    readFileSync(join(root, "tests/planted-faults/fault-records.json"), "utf8"),
-  ) as FaultRecord[];
+  const folderPath = join(root, recordsFolder);
+  return readdirSync(folderPath)
+    .toSorted()
+    .map(
+      (name) =>
+        JSON.parse(readFileSync(join(folderPath, name), "utf8")) as FaultRecord,
+    );
 }
 
 export function verdicts(lines: readonly string[]): string[] {
@@ -318,11 +324,12 @@ export function createPlantedFaultFixture() {
       id,
       title,
     }));
-    write(
-      root,
-      "tests/planted-faults/fault-records.json",
-      `${JSON.stringify([killed, ...siblings], null, 2)}\n`,
-    );
+    for (const sibling of siblings)
+      write(
+        root,
+        `${recordsFolder}/${sibling.id}.json`,
+        `${JSON.stringify(sibling, null, 2)}\n`,
+      );
     gitOutput(root, "add", "--", "tests/planted-faults");
     gitOutput(root, "commit", "--quiet", "-m", "record the faults");
     return { root, fix, id: `${fix}-limit`, killed };

@@ -1,26 +1,6 @@
 import { git, gitOrThrow, sourceAt } from "./git.ts";
 import { hunksOf, patchText, place } from "./patch.ts";
-import {
-  type Fault,
-  faultRecordsPath as recordsPath,
-  readRecords,
-} from "./records.ts";
-
-const recordFields = [
-  "id",
-  "patch",
-  "testFile",
-  "title",
-  "source",
-  "removesBound",
-] as const;
-
-function recordKey(entry: unknown): string {
-  const own = new Map<string, unknown>(
-    typeof entry === "object" && entry !== null ? Object.entries(entry) : [],
-  );
-  return JSON.stringify(recordFields.map((name) => own.get(name)));
-}
+import { type Fault, readRecordsOrThrow, recordFilePath } from "./records.ts";
 
 export function faultsTouchedSince(root: string, base: string): string[] {
   if (!git(root, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]).ok)
@@ -39,16 +19,6 @@ export function faultsTouchedSince(root: string, base: string): string[] {
       .split("\0")
       .filter((path) => path !== ""),
   );
-  const recordsChanged = changed.has(recordsPath);
-  const before = recordsChanged
-    ? git(root, ["show", `${base}:${recordsPath}`])
-    : undefined;
-  const earlier: unknown = before?.ok ? JSON.parse(before.stdout) : [];
-  const recordedBefore = new Set(
-    (Array.isArray(earlier) ? earlier : []).map(recordKey),
-  );
-  const recordChanged = (fault: Fault): boolean =>
-    recordsChanged && !recordedBefore.has(recordKey(fault));
   const atBase = sourceAt(root, base);
   const patched = (fault: Fault): string[] => {
     const text = patchText(root, fault);
@@ -60,10 +30,10 @@ export function faultsTouchedSince(root: string, base: string): string[] {
         : placement.candidates),
     ];
   };
-  return readRecords(root)
+  return readRecordsOrThrow(root)
     .filter(
       (fault) =>
-        recordChanged(fault) ||
+        changed.has(recordFilePath(fault.id)) ||
         changed.has(fault.patch) ||
         changed.has(fault.testFile) ||
         patched(fault).some((path) => changed.has(path)),

@@ -11,8 +11,8 @@ import { commitWorkingTreeInScratchIndex } from "./git.ts";
 import { patchText, place, quoted, replantRepair, sourceIn } from "./patch.ts";
 import {
   type Fault,
-  faultRecordsPath as recordsPath,
-  readRecords,
+  faultRecordsFolder,
+  readRecordsOrThrow,
 } from "./records.ts";
 import { judged, testRun, type Verdict } from "./verdict.ts";
 
@@ -284,11 +284,17 @@ export async function runReplay(
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<ReplayOutcome> {
-  const faults = readRecords(root);
-  const unknown = ids.filter((id) => !faults.some((fault) => fault.id === id));
+  const faults = readRecordsOrThrow(root);
+  const byId = new Map<string, Fault>(faults.map((fault) => [fault.id, fault]));
+  const unknown = ids.filter((id) => !byId.has(id));
   if (unknown.length > 0) return { kind: "unknown", unknown };
   const chosen =
-    ids.length === 0 ? faults : faults.filter(({ id }) => ids.includes(id));
+    ids.length === 0
+      ? faults
+      : [...new Set(ids)].flatMap((id) => {
+          const fault = byId.get(id);
+          return fault === undefined ? [] : [fault];
+        });
   if (chosen.length === 0) return { kind: "empty" };
   const limitMilliseconds = stepLimitMilliseconds(env);
   const commit = commitWorkingTreeInScratchIndex(root);
@@ -364,13 +370,13 @@ export async function replayAll(
   const outcome = await runReplay(root, ids, env);
   if (outcome.kind === "unknown") {
     process.stderr.write(
-      `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.\n`,
+      `No fault record ${outcome.unknown.join(", ")} in ${faultRecordsFolder}. Repair: pass an id that folder lists.\n`,
     );
     return 2;
   }
   if (outcome.kind === "empty") {
     process.stdout.write(
-      `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.\n`,
+      `${faultRecordsFolder} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.\n`,
     );
     return 1;
   }

@@ -17,9 +17,8 @@ import {
 } from "../state-home.ts";
 import { preparePlantedFault } from "./add.ts";
 import { quoted } from "./patch.ts";
-import { readRecords } from "./records.ts";
+import { faultRecordsFolder, readRecords, recordFilePath } from "./records.ts";
 
-const recordsPath = "tests/planted-faults/fault-records.json";
 const completed =
   "SUCCESS_COMPLETED" as const satisfies keyof typeof commonCauses;
 const addIdentity = "bun-typescript-template.planted-fault.add";
@@ -47,8 +46,8 @@ const addHeldRepair = `Repair: ${pendingRepair}, wait for the other planted-faul
 const addUnresolvedRepair = `Repair: ${pendingRepair}, and check tests/planted-faults/ by hand. That repository stays blocked until a qualified close exists.`;
 const addUnavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then run bun run planted-fault:add again.`;
 const addCorruptRepair = `Repair: inspect the state folder (${stateHomeVariable}) with bun run pending and repair or remove the corrupt entry before running bun run planted-fault:add again.`;
-const addPartialRepair = `Repair: ${pendingRepair}, check the patch file and ${recordsPath} by hand. That repository stays blocked until a qualified close exists.`;
-const addUnconfirmedRepair = `Repair: ${pendingRepair}, check the patch file and ${recordsPath} by hand. That repository stays blocked until a qualified close exists.`;
+const addPartialRepair = `Repair: ${pendingRepair}, check the patch file and ${faultRecordsFolder} by hand. That repository stays blocked until a qualified close exists.`;
+const addUnconfirmedRepair = `Repair: ${pendingRepair}, check the patch file and ${faultRecordsFolder} by hand. That repository stays blocked until a qualified close exists.`;
 
 function handoff(reason: string) {
   return {
@@ -89,6 +88,7 @@ function failureDetail(error: unknown): string {
 function addOutcomeCause(
   outcome: Awaited<ReturnType<FrontDoorState["transaction"]>>,
   fault: { readonly id: string; readonly patch: string },
+  recordRelativePath: string,
   root: string,
   writeError: unknown,
 ) {
@@ -107,14 +107,14 @@ function addOutcomeCause(
   if (outcome.proof.transactionState === "partially-completed")
     return {
       causeCode: "DOMAIN_PLANTED_FAULT_PARTIAL" as const,
-      message: `Wrote ${fault.patch} without updating ${recordsPath}${failureDetail(writeError)}. ${addPartialRepair}`,
+      message: `Wrote ${fault.patch} without writing ${recordRelativePath}${failureDetail(writeError)}. ${addPartialRepair}`,
       unchanged: false as const,
       proof: outcome.proof,
     };
   if (outcome.proof.transactionState !== "completed")
     return {
       causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED" as const,
-      message: `Could not confirm ${fault.patch} and ${recordsPath}${failureDetail(writeError)}. ${addUnconfirmedRepair}`,
+      message: `Could not confirm ${fault.patch} and ${recordRelativePath}${failureDetail(writeError)}. ${addUnconfirmedRepair}`,
       unchanged: false as const,
       proof: outcome.proof,
     };
@@ -134,7 +134,7 @@ export function plantedFaultAddCommand(
     identity: addIdentity,
     route: ["planted-fault", "add"],
     summary:
-      "Record a new planted fault patch and entry in tests/planted-faults/fault-records.json from a fix commit.",
+      "Record a new planted fault patch and record file in tests/planted-faults/fault-records from a fix commit.",
     input: {
       arguments: [
         {
@@ -201,11 +201,11 @@ export function plantedFaultAddCommand(
         commandIdentity: addIdentity,
         causeCode: completed,
         trigger:
-          "The reverse patch was written and recorded in fault-records.json.",
+          "The reverse patch was written and recorded in tests/planted-faults/fault-records.",
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable:
-          "The patch file exists and fault-records.json holds the new entry.",
+          "The patch file exists and tests/planted-faults/fault-records holds the new record file.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -226,7 +226,8 @@ export function plantedFaultAddCommand(
         ...readOnlyDefaults,
         commandIdentity: addIdentity,
         causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
-        trigger: "fault-records.json already lists a fault with the same id.",
+        trigger:
+          "tests/planted-faults/fault-records already lists a fault with the same id.",
         guidance: {
           next: {
             kind: "instruction",
@@ -235,14 +236,14 @@ export function plantedFaultAddCommand(
         },
         repairAction: `Repair: ${addRepairs.DOMAIN_PLANTED_FAULT_DUPLICATE}`,
         independentObservable:
-          "An entry with <short-sha>-<basename> already exists in fault-records.json.",
+          "A record file for <short-sha>-<basename> already exists in tests/planted-faults/fault-records.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
         commandIdentity: addIdentity,
         causeCode: "DOMAIN_PLANTED_FAULT_INVALID",
         trigger:
-          "The commit, test file, or existing fault-records.json is invalid.",
+          "The commit, test file, or existing fault records folder is invalid.",
         guidance: {
           next: {
             kind: "instruction",
@@ -251,7 +252,7 @@ export function plantedFaultAddCommand(
         },
         repairAction: `Repair: ${addRepairs.DOMAIN_PLANTED_FAULT_INVALID}`,
         independentObservable:
-          "git rev-parse failed, test-file does not exist, or fault-records.json could not be parsed.",
+          "git rev-parse failed, test-file does not exist, or tests/planted-faults/fault-records could not be read.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -290,9 +291,9 @@ export function plantedFaultAddCommand(
         commandIdentity: addIdentity,
         causeCode: "DOMAIN_PLANTED_FAULT_PARTIAL",
         trigger:
-          "The patch file was confirmed, and updating fault-records.json did not start.",
+          "The patch file was confirmed, and writing the fault record file did not start.",
         guidance: handoff(
-          "The patch file was written, and fault-records.json was not updated.",
+          "The patch file was written, and the fault record file was not written.",
         ),
         repairAction: addPartialRepair,
         independentObservable:
@@ -303,9 +304,9 @@ export function plantedFaultAddCommand(
         commandIdentity: addIdentity,
         causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
         trigger:
-          "Writing the patch file or fault-records.json failed or could not be read back.",
+          "Writing the patch file or fault record file failed or could not be read back.",
         guidance: handoff(
-          "The patch file or fault-records.json write is not confirmed.",
+          "The patch file or fault record file write is not confirmed.",
         ),
         repairAction: addUnconfirmedRepair,
         independentObservable:
@@ -361,8 +362,9 @@ export function plantedFaultAddCommand(
           },
         );
       const patchFile = join(root, prepared.fault.patch);
-      const recordsFile = join(root, recordsPath);
-      const scopeKey = resolvedPathOf(recordsFile);
+      const recordRelativePath = recordFilePath(prepared.fault.id);
+      const recordFile = join(root, recordRelativePath);
+      const scopeKey = resolvedPathOf(join(root, faultRecordsFolder));
       let lockedDuplicate = false;
       let lockedInvalid: unknown;
       let writeError: unknown;
@@ -374,18 +376,21 @@ export function plantedFaultAddCommand(
           facts: { root, id: prepared.fault.id },
         },
         async (transaction) => {
-          let faults: ReturnType<typeof readRecords>;
-          try {
-            faults = readRecords(root);
-          } catch (error) {
-            lockedInvalid = error;
+          const loaded = readRecords(root);
+          if (loaded.kind === "refused") {
+            lockedInvalid = new Error(loaded.message);
             return;
           }
-          if (faults.some((each) => each.id === prepared.fault.id)) {
+          if (
+            loaded.records.some(
+              (each) =>
+                each.id.toLowerCase() === prepared.fault.id.toLowerCase(),
+            )
+          ) {
             lockedDuplicate = true;
             return;
           }
-          const nextRecords = `${JSON.stringify([...faults, prepared.fault], null, 2)}\n`;
+          const nextRecord = `${JSON.stringify(prepared.fault, null, 2)}\n`;
           let patchConfirmed = false;
           await transaction.record(
             "planted-fault.patch",
@@ -410,7 +415,8 @@ export function plantedFaultAddCommand(
             "planted-fault.records",
             () => {
               try {
-                writeFileSync(recordsFile, nextRecords);
+                mkdirSync(dirname(recordFile), { recursive: true });
+                writeFileSync(recordFile, nextRecord);
               } catch (error) {
                 writeError = error;
                 throw error;
@@ -418,9 +424,7 @@ export function plantedFaultAddCommand(
               return Promise.resolve();
             },
             () =>
-              Promise.resolve(
-                readFileSync(recordsFile, "utf8") === nextRecords,
-              ),
+              Promise.resolve(readFileSync(recordFile, "utf8") === nextRecord),
           );
         },
       );
@@ -446,7 +450,7 @@ export function plantedFaultAddCommand(
             causeCode: "DOMAIN_PLANTED_FAULT_DUPLICATE",
           },
           {
-            message: `${recordsPath} already lists ${prepared.fault.id}. Repair: plant it again by hand, run git diff -- ${quoted(prepared.sourcePath)} > ${quoted(prepared.fault.patch)}, then undo the planted edit; or add the new record by hand under another id.`,
+            message: `${faultRecordsFolder} already lists ${prepared.fault.id}. Repair: plant it again by hand, run git diff -- ${quoted(prepared.sourcePath)} > ${quoted(prepared.fault.patch)}, then undo the planted edit; or add the new record by hand under another id.`,
             data: null,
             effects: noChange,
           },
@@ -454,6 +458,7 @@ export function plantedFaultAddCommand(
       const classified = addOutcomeCause(
         outcome,
         prepared.fault,
+        recordRelativePath,
         root,
         writeError,
       );

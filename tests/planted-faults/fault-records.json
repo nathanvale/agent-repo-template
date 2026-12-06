@@ -6214,5 +6214,12 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "refuses a test-labelled pull request title over a range that changes src, naming the title and offending paths",
     "source": "6b27a3e2 fix(commits): judge pull request title in Commit label gate and skip on push"
+  },
+  {
+    "id": "c7affc55-labels",
+    "patch": "tests/planted-faults/patches/c7affc55-labels.patch",
+    "testFile": "tests/template/check-commits/commit-labels.test.ts",
+    "title": "ignores inherited GIT_DIR and GIT_INDEX_FILE pointing at a different repository",
+    "source": "c7affc55 fix(commits): scrub git repository environment in Commit label gate"
   }
 ]

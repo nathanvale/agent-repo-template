@@ -5,14 +5,14 @@ const testPathRules = {
 
 const testOnlyLabels = ["test"] as const;
 
-export type LabelledCommit = {
+export type RangeCommit = {
   readonly sha: string;
   readonly short: string;
   readonly subject: string;
   readonly paths: readonly string[];
 };
 
-export type LabelBreach = LabelledCommit & {
+export type LabelRefusal = RangeCommit & {
   readonly label: string;
   readonly nonTestPaths: readonly string[];
 };
@@ -34,9 +34,9 @@ function commitLabel(subject: string): string | undefined {
   return labelPattern.exec(subject)?.[1];
 }
 
-export function labelBreaches(
-  commits: readonly LabelledCommit[],
-): readonly LabelBreach[] {
+export function labelRefusals(
+  commits: readonly RangeCommit[],
+): readonly LabelRefusal[] {
   return commits.flatMap((commit) => {
     const label = commitLabel(commit.subject);
     if (!testOnlyLabels.some((each) => each === label)) return [];
@@ -50,8 +50,8 @@ export function labelBreaches(
 export const labelRepair =
   "reword the commit to the type that describes what it changes (for example `fix:`, `feat:` or `refactor:`), or move its non-test paths into their own commit, then run the commit label gate again";
 
-export function describeBreach(breach: LabelBreach): string {
-  return `${breach.short} "${breach.subject}" is labelled \`${breach.label}\` but changes non-test paths: ${breach.nonTestPaths.join(", ")}.`;
+export function formatLabelRefusal(refusal: LabelRefusal): string {
+  return `${refusal.short} "${refusal.subject}" is labelled \`${refusal.label}\` but changes non-test paths: ${refusal.nonTestPaths.join(", ")}.`;
 }
 
 function git(root: string, args: readonly string[]): string {
@@ -73,7 +73,7 @@ export function rangeCommits(
   root: string,
   base: string,
   head: string,
-): readonly LabelledCommit[] {
+): readonly RangeCommit[] {
   const listed = git(root, [
     "rev-list",
     "--no-merges",

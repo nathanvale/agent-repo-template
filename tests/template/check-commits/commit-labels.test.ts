@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { cpSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { labelBreaches } from "../../../src/commits/labels.ts";
+import { labelRefusals } from "../../../src/commits/labels.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import {
   commitIn,
@@ -75,10 +75,10 @@ describe("the Commit label gate", () => {
   ])(
     "a test commit changing only %p counts it as a test path: %p",
     (path, expected) => {
-      const breaches = labelBreaches([
+      const refusals = labelRefusals([
         recorded("abc1234", "test: change", [path]),
       ]);
-      expect(breaches.length === 0).toBe(expected);
+      expect(refusals.length === 0).toBe(expected);
     },
   );
 
@@ -127,7 +127,7 @@ describe("the Commit label gate", () => {
   });
 
   test("catches agent-cli-kernel 8181eded, a test commit that removed a guard in writeRootedFile", () => {
-    const breaches = labelBreaches([
+    const refusals = labelRefusals([
       recorded(
         "8181eded",
         "test(planted-faults): record rooted-write rechecks, temp cleanup, and shared refusals",
@@ -140,13 +140,13 @@ describe("the Commit label gate", () => {
         ],
       ),
     ]);
-    expect(breaches.map((each) => each.nonTestPaths)).toEqual([
+    expect(refusals.map((each) => each.nonTestPaths)).toEqual([
       ["kernel/src/shared/rooted-file.ts"],
     ]);
   });
 
   test("catches agent-repo-template 6468ef6b, a test commit that changed production rules", () => {
-    const breaches = labelBreaches([
+    const refusals = labelRefusals([
       recorded(
         "6468ef6b",
         "test(planted-faults): plant the ignored-name and unreadable changeset faults, drop the redundant README fault",
@@ -160,7 +160,7 @@ describe("the Commit label gate", () => {
         ],
       ),
     ]);
-    expect(breaches.map((each) => each.nonTestPaths)).toEqual([
+    expect(refusals.map((each) => each.nonTestPaths)).toEqual([
       ["src/changesets/rules.ts"],
     ]);
   });

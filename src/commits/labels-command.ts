@@ -5,8 +5,8 @@ import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
 import {
-  describeBreach,
-  labelBreaches,
+  formatLabelRefusal,
+  labelRefusals,
   labelRepair,
   rangeCommits,
 } from "./labels.ts";
@@ -114,25 +114,25 @@ export function commitsLabelsCommand() {
           },
         );
       }
-      const breaches = labelBreaches(commits);
-      if (breaches.length === 0)
+      const refusals = labelRefusals(commits);
+      if (refusals.length === 0)
         return context.result(
           { commandIdentity: identity, causeCode: succeeded },
           {
             message: `Checked ${String(commits.length)} commits in ${base}..${head}: every test-labelled commit changes test paths only.`,
-            data: { base, head, checked: commits.length, breaches: [] },
+            data: { base, head, checked: commits.length, refusals: [] },
             effects: noChange,
           },
         );
       return context.result(
         { commandIdentity: identity, causeCode: "DOMAIN_COMMIT_LABELS_BROKEN" },
         {
-          message: `${breaches.map(describeBreach).join("\n")}\nRepair: ${labelRepair}.`,
+          message: `${refusals.map(formatLabelRefusal).join("\n")}\nRepair: ${labelRepair}.`,
           data: {
             base,
             head,
             checked: commits.length,
-            breaches: breaches.map(
+            refusals: refusals.map(
               ({ sha, short, subject, label, nonTestPaths }) => ({
                 sha,
                 short,

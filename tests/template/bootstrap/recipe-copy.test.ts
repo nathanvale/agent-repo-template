@@ -26,6 +26,7 @@ describe("the recipe", () => {
         "scripts/check-names.ts",
         "scripts/check-file-size.ts",
         "scripts/check-fallow-gate.ts",
+        "scripts/fallow-process.ts",
         "scripts/check-standards-block.ts",
         "scripts/marked-block.ts",
         "scripts/glossary.ts",

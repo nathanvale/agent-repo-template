@@ -71,6 +71,7 @@ const ownFiles = [
   "repository-settings.json",
   "scripts/build-bundles.ts",
   "scripts/check-fallow-gate.ts",
+  "scripts/fallow-process.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/fallow-health-at-base-settings.ts",

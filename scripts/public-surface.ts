@@ -86,15 +86,19 @@ export function repositoryNamePaths(
   return paths.filter((path) => !copies.has(path));
 }
 
-function readRootManifest(root: string, staged: boolean): unknown {
-  const text = readOptionalFile(root, "package.json", staged);
+function readJsonManifest(
+  root: string,
+  path: string,
+  staged: boolean,
+): unknown {
+  const text = readOptionalFile(root, path, staged);
   if (text === undefined) return undefined;
   try {
     return JSON.parse(text);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(
-      `package.json is not valid JSON (${detail}). Repair: fix the JSON syntax in package.json and run the check again.`,
+      `${path} is not valid JSON (${detail}). Repair: fix the JSON syntax in ${path} and run the check again.`,
       { cause: error },
     );
   }
@@ -108,7 +112,11 @@ export function repositoryWorkspacePackages(
   const files =
     tracked ??
     (existsSync(join(root, ".git")) ? trackedFiles(root, staged) : []);
-  return listWorkspacePackages(readRootManifest(root, staged), files);
+  return listWorkspacePackages(
+    readJsonManifest(root, "package.json", staged),
+    files,
+    (manifestPath) => readJsonManifest(root, manifestPath, staged),
+  );
 }
 
 export function workspacePackageProblems(

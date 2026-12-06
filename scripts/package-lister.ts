@@ -200,15 +200,27 @@ function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
   return included && !excluded;
 }
 
+function hasPackageName(manifest: unknown): boolean {
+  if (!isPlainObject(manifest)) return false;
+  const name = new Map<string, unknown>(Object.entries(manifest)).get("name");
+  return typeof name === "string" && name.length > 0;
+}
+
 export function listWorkspacePackages(
   rootManifest: unknown,
   trackedPaths: readonly string[],
+  readPackageManifest?: (manifestPath: string) => unknown,
 ): string[] {
   const patterns = workspacePatterns(rootManifest);
   if (patterns === undefined) return ["."];
   const rules = compileWorkspaceRules(patterns);
   return [...trackedPackageFolders(trackedPaths)]
-    .filter((folder) => matchesWorkspaceRules(folder, rules))
+    .filter(
+      (folder) =>
+        matchesWorkspaceRules(folder, rules) &&
+        (readPackageManifest === undefined ||
+          hasPackageName(readPackageManifest(`${folder}/package.json`))),
+    )
     .sort();
 }
 

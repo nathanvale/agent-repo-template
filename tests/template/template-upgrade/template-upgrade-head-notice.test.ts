@@ -11,6 +11,7 @@ import { trialBase } from "../../support/kernel-sibling.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
+  applyNoCheckJsonArgs,
   bootstrapGeneratedRepository,
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
@@ -46,6 +47,31 @@ function makeStampedRepository(baseCommit: string, name: string): string {
   return repository;
 }
 
+function expectMismatchText(
+  run: { readonly exitCode: number; readonly stdout: string },
+  headCommit: string,
+  targetCommit: string,
+): void {
+  expect(run.exitCode).toBe(0);
+  expect(run.stdout).toContain(`Target commit: ${targetCommit}`);
+  expect(run.stdout).toContain(headCommit);
+  expect(run.stdout).toContain("Repair:");
+  expect(run.stdout).toContain("planner");
+}
+
+function expectMismatchJson(
+  run: { readonly exitCode: number; readonly stdout: string },
+  headCommit: string,
+  targetCommit: string,
+): void {
+  expect(run.exitCode).toBe(0);
+  const parsed = JSON.parse(run.stdout) as UpgradeNoticeJson;
+  expect(parsed.targetCommit).toBe(targetCommit);
+  expect(parsed.templateHeadNotice).toContain(headCommit);
+  expect(parsed.templateHeadNotice).toContain(targetCommit);
+  expect(parsed.templateHeadNotice).toContain("Repair:");
+}
+
 test(
   "warns in plan and apply when template checkout HEAD differs from --to target",
   async () => {
@@ -73,11 +99,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(planText.exitCode).toBe(0);
-    expect(planText.stdout).toContain(`Target commit: ${targetCommit}`);
-    expect(planText.stdout).toContain(olderHead);
-    expect(planText.stdout).toContain("Repair:");
-    expect(planText.stdout).toContain("planner");
+    expectMismatchText(planText, olderHead, targetCommit);
 
     const planJsonRun = await invokeTemplateUpgradeMain(
       stdout,
@@ -85,12 +107,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planJsonRun.exitCode).toBe(0);
-    const planJson = JSON.parse(planJsonRun.stdout) as UpgradeNoticeJson;
-    expect(planJson.targetCommit).toBe(targetCommit);
-    expect(planJson.templateHeadNotice).toContain(olderHead);
-    expect(planJson.templateHeadNotice).toContain(targetCommit);
-    expect(planJson.templateHeadNotice).toContain("Repair:");
+    expectMismatchJson(planJsonRun, olderHead, targetCommit);
 
     const applyText = await invokeTemplateUpgradeMain(
       stdout,
@@ -98,32 +115,15 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--no-check"],
       runtime,
     );
-    expect(applyText.exitCode).toBe(0);
-    expect(applyText.stdout).toContain(`Target commit: ${targetCommit}`);
-    expect(applyText.stdout).toContain(olderHead);
-    expect(applyText.stdout).toContain("Repair:");
-    expect(applyText.stdout).toContain("planner");
+    expectMismatchText(applyText, olderHead, targetCommit);
 
     const applyJsonRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
-      [
-        "apply",
-        "--repository",
-        repo,
-        "--to",
-        targetCommit,
-        "--no-check",
-        "--json",
-      ],
+      applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyJsonRun.exitCode).toBe(0);
-    const applyJson = JSON.parse(applyJsonRun.stdout) as UpgradeNoticeJson;
-    expect(applyJson.targetCommit).toBe(targetCommit);
-    expect(applyJson.templateHeadNotice).toContain(olderHead);
-    expect(applyJson.templateHeadNotice).toContain(targetCommit);
-    expect(applyJson.templateHeadNotice).toContain("Repair:");
+    expectMismatchJson(applyJsonRun, olderHead, targetCommit);
 
     git(templateClone, "checkout", "--quiet", "--detach", targetCommit);
     const atTargetPlan = await invokeTemplateUpgradeMain(
@@ -160,6 +160,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: baseCommit,
       originMain: targetCommit,
       targetRef: targetCommit,
+      expectedTargetCommit: targetCommit,
       expectedKind: "mismatch" as const,
     },
     {
@@ -167,6 +168,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: baseCommit,
       originMain: targetCommit,
       targetRef: "origin/main",
+      expectedTargetCommit: targetCommit,
       expectedKind: "mismatch" as const,
     },
     {
@@ -174,6 +176,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: newerCommit,
       originMain: newerCommit,
       targetRef: targetCommit,
+      expectedTargetCommit: targetCommit,
       expectedKind: "mismatch" as const,
     },
     {
@@ -181,6 +184,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: divergedCommit,
       originMain: targetCommit,
       targetRef: targetCommit,
+      expectedTargetCommit: targetCommit,
       expectedKind: "mismatch" as const,
     },
     {
@@ -188,6 +192,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: targetCommit,
       originMain: targetCommit,
       targetRef: targetCommit,
+      expectedTargetCommit: targetCommit,
       expectedKind: "none" as const,
     },
     {
@@ -195,6 +200,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: targetCommit,
       originMain: newerCommit,
       targetRef: targetCommit,
+      expectedTargetCommit: targetCommit,
       expectedKind: "behind-one" as const,
     },
     {
@@ -202,6 +208,7 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       checkout: baseCommit,
       originMain: newerCommit,
       targetRef: baseCommit,
+      expectedTargetCommit: baseCommit,
       expectedKind: "behind-two" as const,
     },
   ];
@@ -220,12 +227,15 @@ test("templateHeadNotice covers every checkout HEAD vs target relationship", () 
       targetRef: scenario.targetRef,
       env: gitEnv,
     });
+    expect(resolved.targetCommit, scenario.label).toBe(
+      scenario.expectedTargetCommit,
+    );
     if (scenario.expectedKind === "mismatch") {
       expect(resolved.templateHeadNotice, scenario.label).toContain(
         scenario.checkout,
       );
       expect(resolved.templateHeadNotice, scenario.label).toContain(
-        resolved.targetCommit,
+        scenario.expectedTargetCommit,
       );
       expect(resolved.templateHeadNotice, scenario.label).toContain("Repair:");
       expect(resolved.templateHeadNotice, scenario.label).not.toContain(

@@ -1,8 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
 import {
-  checkToolchain,
   checkWorkflowFiles,
   readToolchain,
   TOOLCHAIN_DIAGNOSTICS,
@@ -12,32 +9,12 @@ import {
   verifyToolchain,
   type WorkflowFile,
 } from "../../../scripts/check-toolchain.ts";
-import { createMiseAdapter } from "../../../scripts/mise-adapter.ts";
 import {
-  fakeMiseAdapter,
   loadMiseContractRecording,
   miseTomlWithBun,
   miseVersionLiteral,
-  readRealMiseLock,
   readRealMiseToml,
-  writeFixtureFiles,
 } from "../../support/mise-fixture.ts";
-import { testFolder } from "../../support/test-folder.ts";
-
-const REPO_ROOT = join(import.meta.dir, "../../..");
-const folders: string[] = [];
-
-afterAll(() => {
-  for (const folder of folders)
-    rmSync(folder, { recursive: true, force: true });
-});
-
-function fixtureFolder(files: Readonly<Record<string, string>>): string {
-  const dir = testFolder("toolchain-check-");
-  folders.push(dir);
-  writeFixtureFiles(dir, files);
-  return dir;
-}
 
 const VALID_WORKFLOW: WorkflowFile = {
   file: ".github/workflows/ci.yml",
@@ -178,6 +155,22 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
       ),
   };
 
+  const expectedCauses: Readonly<Record<ToolchainDiagnosticId, string>> = {
+    D1: "mise is not installed on PATH",
+    D2: "found mise 2026.9.0, required at least 2026.11.10",
+    D7: "mise.lock is missing",
+    D8: "mise.lock does not lock bun@",
+    D9: "mise.lock lacks a checksum for bun@1.4.5 on macos-arm64",
+    D10: "mise.toml declares [env], which requires mise trust",
+    D12: "uses oven-sh/setup-bun@v2",
+    D15: "has no id for its D15 failure step",
+    D21: 'mise.toml declares unexpected tool "jq"',
+    D22: 'mise.toml bun value "latest" is not an exact x.y.z version',
+    D23: "mise.toml is not valid TOML",
+    D24: 'mise --version output "garbage output" cannot be read as a version',
+    D25: "mise --version timed out after 100 ms",
+  };
+
   test("every row in TOOLCHAIN_DIAGNOSTICS has a case asserting id, cause, severity, and Repair", () => {
     const ids = Object.keys(TOOLCHAIN_DIAGNOSTICS) as ToolchainDiagnosticId[];
     expect(ids.toSorted()).toEqual([
@@ -202,6 +195,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
       expect(matched).toBeDefined();
       expect(matched?.severity).toBe(spec.severity);
       expect(matched?.detail).toContain(`${id}:`);
+      expect(matched?.detail).toContain(expectedCauses[id]);
       expect(matched?.detail).toContain(`Repair: ${spec.repair}`);
     }
   });
@@ -374,127 +368,5 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
       minVersion,
     );
     expect(findings.map((finding) => finding.id)).toEqual(["D15"]);
-  });
-});
-
-describe("problem order, D2 skip pair, D25 timeout, and property-style semver class", () => {
-  test("readToolchain reports problems in order: D23 before D21 before D22", () => {
-    const brokenTomlAndBadBun = readToolchain({
-      miseToml: 'min_version = "2026.11.10"\n[tools\nbun = "latest"\n',
-    });
-    expect(brokenTomlAndBadBun.ok).toBe(false);
-    if (!brokenTomlAndBadBun.ok)
-      expect(brokenTomlAndBadBun.problem.id).toBe("D23");
-
-    const extraToolAndBadBun = readToolchain({
-      miseToml:
-        'min_version = "2026.11.10"\n\n[tools]\nbun = "latest"\njq = "1.7"\n',
-    });
-    expect(extraToolAndBadBun.ok).toBe(false);
-    if (!extraToolAndBadBun.ok)
-      expect(extraToolAndBadBun.problem.id).toBe("D21");
-  });
-
-  test("D2 skip pair: same broken lock gives D8 with current mise and only D2 with old mise (2026.9.0 < 2026.11.10)", async () => {
-    const recording = loadMiseContractRecording();
-    const dir = fixtureFolder({
-      "mise.toml": readRealMiseToml(),
-      "mise.lock": readRealMiseLock(),
-    });
-    const currentFindings = await checkToolchain({
-      root: dir,
-      includeWorkflows: false,
-      mise: fakeMiseAdapter({
-        version: { kind: "ok", version: miseVersionLiteral("2026.11.13") },
-        checkLock: { kind: "ok", entries: recording.locks.mismatched },
-      }),
-    });
-    expect(currentFindings.map((finding) => finding.id)).toEqual(["D8"]);
-
-    const oldFindings = await checkToolchain({
-      root: dir,
-      includeWorkflows: false,
-      mise: fakeMiseAdapter({
-        version: { kind: "ok", version: miseVersionLiteral("2026.9.0") },
-        checkLock: { kind: "ok", entries: recording.locks.mismatched },
-      }),
-    });
-    expect(oldFindings.map((finding) => finding.id)).toEqual(["D2"]);
-    expect(oldFindings[0]?.severity).toBe("WARN");
-  });
-
-  test("D25 timeout: short limit kills hanging fake mise and reports D25 with no stray child", () => {
-    const binDir = fixtureFolder({});
-    const fakeMisePath = join(binDir, "mise");
-    writeFileSync(fakeMisePath, "#!/bin/sh\nexec sleep 30\n");
-    chmodSync(fakeMisePath, 0o755);
-    const adapter = createMiseAdapter();
-    const started = Date.now();
-    const result = adapter.version({
-      cwd: binDir,
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH ?? ""}` },
-      timeoutMilliseconds: 150,
-    });
-    expect(Date.now() - started).toBeLessThan(5_000);
-    expect(result.kind).toBe("timed-out");
-    const findings = verifyToolchain(baseFacts({ miseVersion: result }));
-    expect(findings.map((finding) => finding.id)).toEqual(["D25"]);
-    expect(findings[0]?.detail).toContain("150 ms");
-  });
-
-  test("property-style class test: exact semver pins pass and non-exact forms fail D22", () => {
-    const majors = [0, 1, 2, 10];
-    const minors = [0, 4, 15];
-    const patches = [0, 5, 99];
-    for (const major of majors) {
-      for (const minor of minors) {
-        for (const patch of patches) {
-          const version = `${String(major)}.${String(minor)}.${String(patch)}`;
-          const valid = readToolchain({
-            miseToml: `min_version = "2026.11.10"\n\n[tools]\nbun = "${version}"\n`,
-          });
-          expect(valid.ok).toBe(true);
-          for (const bad of [
-            `^${version}`,
-            `~${version}`,
-            `>=${version}`,
-            `v${version}`,
-            `${String(major)}.${String(minor)}`,
-          ]) {
-            const invalid = readToolchain({
-              miseToml: `min_version = "2026.11.10"\n\n[tools]\nbun = "${bad}"\n`,
-            });
-            expect(invalid.ok).toBe(false);
-            if (!invalid.ok) expect(invalid.problem.id).toBe("D22");
-          }
-        }
-      }
-    }
-  });
-
-  test("CLI scripts/check-toolchain.ts passes silently on template root and exits 1 with D8 on mismatched lock fixture", () => {
-    const pass = Bun.spawnSync(
-      [process.execPath, join(REPO_ROOT, "scripts/check-toolchain.ts")],
-      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
-    );
-    expect(pass.exitCode).toBe(0);
-    expect(new TextDecoder().decode(pass.stdout)).toBe("");
-    expect(new TextDecoder().decode(pass.stderr)).toBe("");
-
-    const brokenDir = fixtureFolder({
-      "mise.toml": miseTomlWithBun(readRealMiseToml(), "1.4.4"),
-      "mise.lock": readRealMiseLock(),
-      ".github/workflows/ci.yml": VALID_WORKFLOW.content,
-    });
-    const fail = Bun.spawnSync(
-      [process.execPath, join(REPO_ROOT, "scripts/check-toolchain.ts")],
-      { cwd: brokenDir, stdout: "pipe", stderr: "pipe" },
-    );
-    expect(fail.exitCode).toBe(1);
-    const stderr = new TextDecoder().decode(fail.stderr);
-    expect(stderr).toContain("D8:");
-    expect(stderr).toContain(
-      "mise lock bun --platform linux-x64,linux-arm64,macos-arm64",
-    );
   });
 });

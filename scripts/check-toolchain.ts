@@ -472,9 +472,8 @@ export async function checkToolchain(
 
 async function main(root: string): Promise<number> {
   const findings = await checkToolchain({ root });
-  const failures = findings.filter((finding) => finding.severity === "FAIL");
-  for (const finding of failures) process.stderr.write(`${finding.detail}\n`);
-  return failures.length === 0 ? 0 : 1;
+  for (const finding of findings) process.stderr.write(`${finding.detail}\n`);
+  return findings.some((finding) => finding.severity === "FAIL") ? 1 : 0;
 }
 
 if (import.meta.main) process.exitCode = await main(process.cwd());

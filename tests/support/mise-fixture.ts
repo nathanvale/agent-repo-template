@@ -42,7 +42,7 @@ export function loadMiseContractRecording(): MiseContractRecording {
   );
   const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
   if (typeof raw !== "object" || raw === null)
-    throw new Error("recorded-mise-contract.json must be an object");
+    throw new Error("mise-contract-fixture.json must be an object");
   const versionOutput: unknown = Reflect.get(raw, "versionOutput");
   const locks: unknown = Reflect.get(raw, "locks");
   if (
@@ -50,12 +50,12 @@ export function loadMiseContractRecording(): MiseContractRecording {
     typeof locks !== "object" ||
     locks === null
   )
-    throw new Error("recorded-mise-contract.json is malformed");
+    throw new Error("mise-contract-fixture.json is malformed");
   const readList = (key: string): readonly LockCheckEntry[] => {
     const value: unknown = Reflect.get(locks, key);
     const parsed = parseLockCheckJson(JSON.stringify(value));
     if (parsed === undefined)
-      throw new Error(`recorded-mise-contract.json missing locks.${key}`);
+      throw new Error(`mise-contract-fixture.json missing locks.${key}`);
     return parsed;
   };
   return {

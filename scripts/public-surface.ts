@@ -59,19 +59,27 @@ export function readPublicSurface(text: string): PublicSurface {
   };
 }
 
+function readOptionalFile(
+  root: string,
+  path: string,
+  staged: boolean,
+): string | undefined {
+  const present = staged
+    ? gitInNamesCheck(root, ["cat-file", "-e", `:${path}`]).exitCode === 0
+    : existsSync(join(root, path));
+  if (!present) return undefined;
+  return staged
+    ? stagedText(root, path)
+    : readFileSync(join(root, path), "utf8");
+}
+
 export function repositoryNamePaths(
   root: string,
   staged: boolean,
   paths: readonly string[],
 ): string[] {
-  const present = staged
-    ? gitInNamesCheck(root, ["cat-file", "-e", `:${publicSurfaceFile}`])
-        .exitCode === 0
-    : existsSync(join(root, publicSurfaceFile));
-  if (!present) return [...paths];
-  const text = staged
-    ? stagedText(root, publicSurfaceFile)
-    : readFileSync(join(root, publicSurfaceFile), "utf8");
+  const text = readOptionalFile(root, publicSurfaceFile, staged);
+  if (text === undefined) return [...paths];
   const copies = new Set(
     namesOnPaths(readPublicSurface(text).templatePaths ?? []),
   );
@@ -79,15 +87,17 @@ export function repositoryNamePaths(
 }
 
 function readRootManifest(root: string, staged: boolean): unknown {
-  const manifestPresent = staged
-    ? gitInNamesCheck(root, ["cat-file", "-e", ":package.json"]).exitCode === 0
-    : existsSync(join(root, "package.json"));
-  if (!manifestPresent) return undefined;
-  return JSON.parse(
-    staged
-      ? stagedText(root, "package.json")
-      : readFileSync(join(root, "package.json"), "utf8"),
-  );
+  const text = readOptionalFile(root, "package.json", staged);
+  if (text === undefined) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `package.json is not valid JSON (${detail}). Repair: fix the JSON syntax in package.json and run the check again.`,
+      { cause: error },
+    );
+  }
 }
 
 export function repositoryWorkspacePackages(
@@ -105,16 +115,10 @@ export function workspacePackageProblems(
   root: string,
   staged: boolean,
 ): string[] {
-  const present = staged
-    ? gitInNamesCheck(root, ["cat-file", "-e", `:${publicSurfaceFile}`])
-        .exitCode === 0
-    : existsSync(join(root, publicSurfaceFile));
-  if (!present || !existsSync(join(root, ".git"))) return [];
-  const { exports, consumedExports } = readPublicSurface(
-    staged
-      ? stagedText(root, publicSurfaceFile)
-      : readFileSync(join(root, publicSurfaceFile), "utf8"),
-  );
+  if (!existsSync(join(root, ".git"))) return [];
+  const surfaceText = readOptionalFile(root, publicSurfaceFile, staged);
+  if (surfaceText === undefined) return [];
+  const { exports, consumedExports } = readPublicSurface(surfaceText);
   const covered = [...exports, ...consumedExports];
   const tracked = trackedFiles(root, staged);
   const packages = repositoryWorkspacePackages(root, staged, tracked);

@@ -58,38 +58,57 @@ function problemsGiven(
   );
 }
 
+function workspaceTestDestination(
+  packages: readonly string[],
+  name: string,
+): string {
+  const owner = packages.find((pkg) => name.startsWith(`${pkg}/`));
+  if (owner !== undefined) return `${owner}/tests/`;
+  const [first] = packages;
+  return first !== undefined
+    ? `a Workspace package's tests/ folder (for example ${first}/tests/)`
+    : "a Workspace package's tests/ folder";
+}
+
+function rootFolderProblem(
+  name: string,
+  nameSet: ReadonlySet<string>,
+): string | undefined {
+  if (name === "src" || (name.startsWith("src/") && !nameSet.has("src")))
+    return `${name} is under a root src/ folder in a Workspace repository, where source files live inside Workspace packages. Repair: move it under a Workspace package's src/ folder. Done when bun run check:names --staged passes.`;
+  if (
+    name === "tests" ||
+    (name.startsWith("tests/") &&
+      !name.endsWith(".test.ts") &&
+      !nameSet.has("tests"))
+  )
+    return `${name} is under a root tests/ folder in a Workspace repository, where test files live inside Workspace packages. Repair: move it under a Workspace package's tests/ folder. Done when bun run check:names --staged passes.`;
+  return undefined;
+}
+
+function workspacePlacementProblem(
+  name: string,
+  packages: readonly string[],
+  nameSet: ReadonlySet<string>,
+): string | undefined {
+  const rootProblem = rootFolderProblem(name, nameSet);
+  if (rootProblem !== undefined) return rootProblem;
+  if (!name.endsWith(".test.ts")) return undefined;
+  if (packages.some((pkg) => name.startsWith(`${pkg}/tests/`)))
+    return undefined;
+  const destination = workspaceTestDestination(packages, name);
+  return `${name} is a test file outside every Workspace package's tests/ folder. Repair: move it into ${destination}. Done when bun run check:names --staged passes.`;
+}
+
 function workspacePlacementProblems(
   packages: readonly string[],
   names: readonly string[],
 ): string[] {
-  const problems: string[] = [];
-  for (const name of names) {
-    if (name === "src") {
-      problems.push(
-        "src is a root src/ folder in a Workspace repository, where source files live inside Workspace packages. Repair: move them under a Workspace package's src/ folder. Done when bun run check:names src passes.",
-      );
-      continue;
-    }
-    if (name === "tests") {
-      problems.push(
-        "tests is a root tests/ folder in a Workspace repository, where test files live inside Workspace packages. Repair: move them under a Workspace package's tests/ folder. Done when bun run check:names tests passes.",
-      );
-      continue;
-    }
-    if (!name.endsWith(".test.ts")) continue;
-    if (packages.some((pkg) => name.startsWith(`${pkg}/tests/`))) continue;
-    const owner = packages.find((pkg) => name.startsWith(`${pkg}/`));
-    const destination =
-      owner !== undefined
-        ? `${owner}/tests/`
-        : packages.length > 0
-          ? `a Workspace package's tests/ folder (for example ${packages[0]}/tests/)`
-          : "a Workspace package's tests/ folder";
-    problems.push(
-      `${name} is a test file outside every Workspace package's tests/ folder. Repair: move it into ${destination}. Done when bun run check:names ${name} passes.`,
-    );
-  }
-  return problems;
+  const nameSet = new Set(names);
+  return names.flatMap((name) => {
+    const problem = workspacePlacementProblem(name, packages, nameSet);
+    return problem === undefined ? [] : [problem];
+  });
 }
 
 function placementProblems(

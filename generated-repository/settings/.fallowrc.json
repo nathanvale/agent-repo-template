@@ -26,6 +26,7 @@
     "scripts/public-declarations.ts",
     "scripts/surface-match.ts",
     "scripts/staged-texts.ts",
+    "scripts/package-lister.ts",
     "scripts/repository.ts",
     "scripts/process-runner.ts",
     "scripts/repo-settings.ts",

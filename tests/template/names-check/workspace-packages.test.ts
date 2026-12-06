@@ -1,7 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { publicSurfaceFile } from "../../../scripts/public-surface.ts";
+import { runNamesCheck } from "../../../scripts/check-names.ts";
+import {
+  publicSurfaceFile,
+  repositoryWorkspacePackages,
+} from "../../../scripts/public-surface.ts";
 import { write } from "../../support/fixture-files.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
@@ -90,7 +94,22 @@ test(
 
     const inRootSrc = await checkNames(covered, ["src/index.ts"]);
     expect(inRootSrc.exit).toBe(1);
-    expect(inRootSrc.stderr).toContain("src is a root src/ folder");
+    expect(inRootSrc.stderr).toContain("root src/ folder");
+
+    mkdirSync(join(covered, "src"), { recursive: true });
+    const toolCallInExistingRootSrc = await runNamesCheck(["--tool-call"], {
+      root: covered,
+      cwd: covered,
+      stdin: () =>
+        Promise.resolve(
+          JSON.stringify({
+            tool_name: "Write",
+            tool_input: { file_path: join(covered, "src/extra.ts") },
+          }),
+        ),
+    });
+    expect(toolCallInExistingRootSrc.code).toBe(1);
+    expect(toolCallInExistingRootSrc.stderr).toContain("src/extra.ts");
 
     const inPackageTests = await checkNames(covered, [
       "packages/demo/tests/demo.test.ts",
@@ -102,12 +121,50 @@ test(
 );
 
 test(
-  "WP.b check:names --staged uses staged package.json and staged tracked paths for workspace placement and public surface",
+  "WP.b working tree and --staged read package.json and tracked paths independently, honoring ! exclusions and ignoring untracked package.json",
   async () => {
-    const root = await workspaceFixture(
-      ["packages/*/src/**/*.ts", "tools/*/src/**/*.ts"],
-      { packages: ["packages/*", "tools/*"] },
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    write(
+      root,
+      "packages/excluded/package.json",
+      '{"name":"@fixture/excluded"}\n',
     );
+    write(
+      root,
+      "packages/untracked/package.json",
+      '{"name":"@fixture/untracked"}\n',
+    );
+    await runFixtureGit(root, "add", "--", "packages/excluded/package.json");
+
+    const rootPackage = JSON.parse(
+      await Bun.file(`${root}/package.json`).text(),
+    ) as Record<string, unknown>;
+    write(
+      root,
+      "package.json",
+      JSON.stringify({
+        ...rootPackage,
+        workspaces: {
+          packages: ["packages/*", "!packages/excluded", "tools/*"],
+        },
+      }),
+    );
+    await runFixtureGit(root, "add", "--", "package.json");
+    write(
+      root,
+      "package.json",
+      JSON.stringify({ scripts: rootPackage.scripts }),
+    );
+
+    expect(repositoryWorkspacePackages(root, true)).toEqual([
+      "packages/demo",
+      "tools/helper",
+    ]);
+    expect(repositoryWorkspacePackages(root, false)).toEqual(["."]);
+
     write(root, "packages/demo/src/bad.test.ts", "export {};\n");
     await runFixtureGit(root, "add", "--", "packages/demo/src/bad.test.ts");
     const refused = await checkNames(root, ["--staged"]);
@@ -134,7 +191,7 @@ test(
 );
 
 test(
-  "WP.c a one-package fixture keeps today's test placement behavior",
+  "WP.c a one-package fixture keeps today's test placement behavior with and without repository.json",
   async () => {
     const root = await fixtureRepository();
     expect(await checkNames(root, ["tests/loose.test.ts"])).toEqual({
@@ -142,6 +199,28 @@ test(
       stderr: "",
       exit: 0,
     });
+
+    write(
+      root,
+      "repository.json",
+      JSON.stringify({
+        web: "https://github.com/nathanvale/bun-typescript-template",
+        checkCommitsSince: "0".repeat(40),
+        testAreas: [
+          {
+            name: "template",
+            folder: "tests/template",
+            holds: "folder",
+            subfolders: true,
+          },
+        ],
+      }),
+    );
+    const refused = await checkNames(root, ["tests/loose.test.ts"]);
+    expect(refused.exit).toBe(1);
+    expect(refused.stderr).toContain(
+      "outside the folders repository.json gives test files",
+    );
   },
   processWatchdog(2),
 );

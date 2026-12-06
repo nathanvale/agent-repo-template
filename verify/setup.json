@@ -18,8 +18,8 @@
         "result": {
           "commandIdentity": "bun-typescript-template.setup",
           "causeCode": "DOMAIN_SETUP_DOCTOR_STEP_FAILED",
-          "outcome": "refused",
-          "transactionState": "unchanged",
+          "outcome": "failed",
+          "transactionState": "completed",
           "repairAction": "Repair: apply the repair the message names, then run bun run setup again."
         }
       }

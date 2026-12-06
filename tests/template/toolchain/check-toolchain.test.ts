@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import {
   checkToolchain,
   checkWorkflowFiles,
+  isBunVersion,
   readToolchain,
   TOOLCHAIN_DIAGNOSTICS,
   type ToolchainDiagnosticId,
@@ -402,5 +403,7 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
     });
     expect(findings.map((finding) => finding.id)).toEqual(["D9"]);
     expect(findings[0]?.detail).toContain("macos-arm64");
+    expect(isBunVersion("1.4.5")).toBe(true);
+    expect(isBunVersion("latest")).toBe(false);
   });
 });

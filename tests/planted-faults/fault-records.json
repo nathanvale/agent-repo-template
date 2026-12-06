@@ -6207,5 +6207,19 @@
     "testFile": "tests/template/template-upgrade/template-upgrade-head-notice.test.ts",
     "title": "warns in plan and apply when template checkout HEAD differs from --to target",
     "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
+  },
+  {
+    "id": "208ac268-settings-read",
+    "patch": "tests/planted-faults/patches/208ac268-settings-read.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "readLiveSettings refuses missing or non-boolean private instead of reading public",
+    "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+  },
+  {
+    "id": "208ac268-settings-drift",
+    "patch": "tests/planted-faults/patches/208ac268-settings-drift.patch",
+    "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+    "title": "plan keeps unknown ruleset rule records and adds a plan line naming the rule apply would remove",
+    "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
   }
 ]

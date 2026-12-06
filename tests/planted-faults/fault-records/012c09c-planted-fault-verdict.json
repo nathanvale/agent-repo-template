@@ -1,0 +1,7 @@
+{
+  "id": "012c09c-planted-fault-verdict",
+  "patch": "tests/planted-faults/patches/012c09c-planted-fault-verdict.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-verdict-in-process.test.ts",
+  "title": "BROKEN when, with the patch applied, ",
+  "source": "012c09c fix(planted-faults): credit a kill only to a test that passed clean and failed by its own check"
+}

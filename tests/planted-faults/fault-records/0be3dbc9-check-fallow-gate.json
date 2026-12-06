@@ -1,0 +1,7 @@
+{
+  "id": "0be3dbc9-check-fallow-gate",
+  "patch": "tests/planted-faults/patches/0be3dbc9-check-fallow-gate.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "a fake Fallow that never exits",
+  "source": "0be3dbc9 fix(fallow): add subprocess deadline and process-group cleanup to Fallow gate"
+}

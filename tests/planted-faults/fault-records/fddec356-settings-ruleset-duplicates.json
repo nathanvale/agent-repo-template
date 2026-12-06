@@ -1,0 +1,7 @@
+{
+  "id": "fddec356-settings-ruleset-duplicates",
+  "patch": "tests/planted-faults/patches/fddec356-settings-ruleset-duplicates.patch",
+  "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+  "title": "plan refuses duplicate rulesets by name and prints their ids",
+  "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+}

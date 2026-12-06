@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-missing-repair",
+  "patch": "tests/planted-faults/patches/front-door-gate-missing-repair.patch",
+  "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+  "title": "a missing git names its Repair",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

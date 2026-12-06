@@ -1,0 +1,7 @@
+{
+  "id": "590d66e-template-upgrade-recorded-hits-move-ast",
+  "patch": "tests/planted-faults/patches/590d66e-template-upgrade-recorded-hits-move-ast.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
+  "title": "^refuses with recorded_hits_would_grow when the old file is deleted and a third tracked file defines the symbol as a later declarator, commits nothing, and leaves the file byte-identical to the base$",
+  "source": "590d66e fix(template-upgrade): read moved recorded-hits symbol declarations from the syntax tree"
+}

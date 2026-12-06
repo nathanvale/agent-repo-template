@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-malformed-rulesets-list-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-malformed-rulesets-list-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+  "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
+  "source": "PR 293 review fix: refuse malformed ruleset inventory"
+}

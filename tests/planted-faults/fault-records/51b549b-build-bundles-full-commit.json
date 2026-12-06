@@ -1,0 +1,7 @@
+{
+  "id": "51b549b-build-bundles-full-commit",
+  "patch": "tests/planted-faults/patches/51b549b-build-bundles-full-commit.patch",
+  "testFile": "tests/template/toolchain/build-bundles.test.ts",
+  "title": "^build-bundles refusals refuses bundle_kernel_mismatch when package\\.json pins agent-cli-kernel to anything but a full commit$",
+  "source": "51b549b test(bundles): cover the bundle builder's six untested refusals"
+}

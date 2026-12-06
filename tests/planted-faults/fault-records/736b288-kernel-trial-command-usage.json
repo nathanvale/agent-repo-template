@@ -1,0 +1,7 @@
+{
+  "id": "736b288-kernel-trial-command-usage",
+  "patch": "tests/planted-faults/patches/736b288-kernel-trial-command-usage.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial-command.test.ts",
+  "title": "with no commit exits 2 with a usage refusal",
+  "source": "736b288 feat(kernel-trial): run the kernel trial on any kernel commit as a command"
+}

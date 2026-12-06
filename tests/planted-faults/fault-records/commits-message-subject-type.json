@@ -1,0 +1,7 @@
+{
+  "id": "commits-message-subject-type",
+  "patch": "tests/planted-faults/patches/commits-message-subject-type.patch",
+  "testFile": "tests/template/check-commits/commits-message.test.ts",
+  "title": "refuses a title without a conventional commit type with a Repair",
+  "source": "ticket 299: require a conventional commit type on squash commit subjects"
+}

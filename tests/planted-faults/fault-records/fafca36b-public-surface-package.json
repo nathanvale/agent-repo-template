@@ -1,0 +1,7 @@
+{
+  "id": "fafca36b-public-surface-package",
+  "patch": "tests/planted-faults/patches/fafca36b-public-surface-package.patch",
+  "testFile": "tests/template/names-check/context-glossary.test.ts",
+  "title": "^CG\\.k ",
+  "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+}

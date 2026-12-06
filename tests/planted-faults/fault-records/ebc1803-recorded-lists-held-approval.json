@@ -1,0 +1,7 @@
+{
+  "id": "ebc1803-recorded-lists-held-approval",
+  "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-held-approval.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^an approval the base revision already holds does not admit a rise",
+  "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
+}

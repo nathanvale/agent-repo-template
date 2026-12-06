@@ -1,0 +1,7 @@
+{
+  "id": "advisory-doctor-skips-check",
+  "patch": "tests/planted-faults/patches/advisory-doctor-skips-check.patch",
+  "testFile": "tests/template/dependency-advisory/doctor-advisory.test.ts",
+  "title": "warns audit unavailable and stays ready",
+  "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+}

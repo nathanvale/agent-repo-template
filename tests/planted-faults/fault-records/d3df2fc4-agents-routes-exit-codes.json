@@ -1,0 +1,7 @@
+{
+  "id": "d3df2fc4-agents-routes-exit-codes",
+  "patch": "tests/planted-faults/patches/d3df2fc4-agents-routes-exit-codes.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "^the check routes name the rerun question",
+  "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f4bac4c-changeset-readme-empty-only",
+  "patch": "tests/planted-faults/patches/f4bac4c-changeset-readme-empty-only.patch",
+  "testFile": "tests/template/changesets/changeset-version.test.ts",
+  "title": "^release step documentation Release step 1 treats empty-only pending changesets as nothing to release so no empty version pull request is cut$",
+  "source": "f4bac4c fix(changeset): check pending changesets before version and rename backfill command"
+}

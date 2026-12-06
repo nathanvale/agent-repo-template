@@ -1,0 +1,7 @@
+{
+  "id": "50dbf8e-bootstrap-skill-links",
+  "patch": "tests/planted-faults/patches/50dbf8e-bootstrap-skill-links.patch",
+  "testFile": "tests/template/bootstrap/pointer-skill.test.ts",
+  "title": "link each from \\.claude/skills$",
+  "source": "50dbf8e feat(bootstrap): give the kernel row a pointer skill for the author skill, checked against the Pin"
+}

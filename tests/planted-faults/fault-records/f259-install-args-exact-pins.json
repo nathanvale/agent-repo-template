@@ -1,0 +1,7 @@
+{
+  "id": "f259-install-args-exact-pins",
+  "patch": "tests/planted-faults/patches/f259-install-args-exact-pins.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+  "title": "addedFallowIgnorePatterns and templateUpgradeCommitMessage name each added entry in plain words",
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KrT: bunInstallArgs only exempts exact-pinned devDependencies from minimumReleaseAge"
+}

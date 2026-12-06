@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-remote-branch",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-remote-branch.patch",
+  "testFile": "tests/template/pin-move/pin-move-command.test.ts",
+  "title": "refuses a commit that only a local clone's own branch reaches",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "4ea996f-kernel-reader-name-mark",
+  "patch": "tests/planted-faults/patches/4ea996f-kernel-reader-name-mark.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-bytes.test.ts",
+  "title": "a source folder whose name starts with a byte-order mark is read under that name$",
+  "source": "4ea996f fix(kernel-reader): answer CodeRabbit's second review of #113"
+}

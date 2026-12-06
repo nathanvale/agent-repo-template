@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-caller-environment",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-caller-environment.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-clones.test.ts",
+  "title": "when the caller's environment names another repository, as a git hook's does$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

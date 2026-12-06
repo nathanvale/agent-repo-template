@@ -1,0 +1,7 @@
+{
+  "id": "f62b3f30-glossary-additions-moved",
+  "patch": "tests/planted-faults/patches/f62b3f30-glossary-additions-moved.patch",
+  "testFile": "tests/template/names-check/recorded-lists-moved.test.ts",
+  "title": "a list that moved into recorded-hits is compared with the list at its old path",
+  "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+}

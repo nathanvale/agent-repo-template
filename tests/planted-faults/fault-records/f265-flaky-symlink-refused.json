@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-symlink-refused",
+  "patch": "tests/planted-faults/patches/f265-flaky-symlink-refused.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "refuses a symlink flaky-tests file and never writes through it",
+  "source": "ticket 265 AC-07: refuse writing through a symlink at recorded-hits/flaky-tests.json"
+}

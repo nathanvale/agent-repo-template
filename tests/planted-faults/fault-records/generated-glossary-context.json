@@ -1,0 +1,7 @@
+{
+  "id": "generated-glossary-context",
+  "patch": "tests/planted-faults/patches/generated-glossary-context.patch",
+  "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+  "title": "^generated names check reads staged terms",
+  "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+}

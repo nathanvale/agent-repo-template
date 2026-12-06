@@ -1,0 +1,7 @@
+{
+  "id": "language-server-fallback-repair",
+  "patch": "tests/planted-faults/patches/language-server-fallback-repair.patch",
+  "testFile": "tests/template/toolchain/language-server.test.ts",
+  "title": "a failing language server flag reports the fallback Repair",
+  "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "a73e057-pin-move-fetch-bound",
+  "patch": "tests/planted-faults/patches/a73e057-pin-move-fetch-bound.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "gives up a fetch that does not finish within its bound$",
+  "source": "a73e057 fix(pin-move): fetch the remote branch's commit into a clone that lacks it"
+}

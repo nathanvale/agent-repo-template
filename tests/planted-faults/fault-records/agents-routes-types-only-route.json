@@ -1,0 +1,7 @@
+{
+  "id": "agents-routes-types-only-route",
+  "patch": "tests/planted-faults/patches/agents-routes-types-only-route.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "^the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it$",
+  "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
+}

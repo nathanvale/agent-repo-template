@@ -1,0 +1,7 @@
+{
+  "id": "181f1d39-template-upgrade-gate-check",
+  "patch": "tests/planted-faults/patches/181f1d39-template-upgrade-gate-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-check-command.test.ts",
+  "title": "applies templateUpgrade.checkTimeoutSeconds to bun run check, names the key on timeout, and succeeds when raised",
+  "source": "181f1d39 feat(upgrade): bound check steps by templateUpgrade.checkTimeoutSeconds"
+}

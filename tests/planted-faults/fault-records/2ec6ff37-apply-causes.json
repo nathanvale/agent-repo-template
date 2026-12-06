@@ -1,0 +1,7 @@
+{
+  "id": "2ec6ff37-apply-causes",
+  "patch": "tests/planted-faults/patches/2ec6ff37-apply-causes.patch",
+  "testFile": "tests/template/repository-settings/settings-command.test.ts",
+  "title": "^repo-settings apply JSON next carries target repo and root bindings and repairAction omits untargeted apply command$",
+  "source": "2ec6ff37 fix(repo-settings): bind target flags in JSON next and quote shell-unsafe repair flags"
+}

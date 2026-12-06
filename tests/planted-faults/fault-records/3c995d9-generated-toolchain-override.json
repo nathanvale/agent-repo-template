@@ -1,0 +1,7 @@
+{
+  "id": "3c995d9-generated-toolchain-override",
+  "patch": "tests/planted-faults/patches/3c995d9-generated-toolchain-override.patch",
+  "testFile": "tests/template/toolchain/generated-toolchain.test.ts",
+  "title": "^a recipe folder whose bun\\.lock installs an overridden package without the template's override fails$",
+  "source": "3c995d9 test(toolchain): close the generated toolchain check's silent gaps"
+}

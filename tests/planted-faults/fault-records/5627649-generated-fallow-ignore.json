@@ -1,0 +1,7 @@
+{
+  "id": "5627649-generated-fallow-ignore",
+  "patch": "tests/planted-faults/patches/5627649-generated-fallow-ignore.patch",
+  "testFile": "tests/template/toolchain/generated-fallow-ignore.test.ts",
+  "title": "^the generated Fallow ignore list names only",
+  "source": "5627649 test(toolchain): pin the generated Fallow ignore list to exact starter-kit paths"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fafca36b-glossary-map-code-path",
+  "patch": "tests/planted-faults/patches/fafca36b-glossary-map-code-path.patch",
+  "testFile": "tests/template/names-check/context-glossary.test.ts",
+  "title": "^CG\\.i ",
+  "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+}

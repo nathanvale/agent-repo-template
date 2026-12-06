@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-no-gated-read",
+  "patch": "tests/planted-faults/patches/front-door-gate-no-gated-read.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+  "title": "a malformed changeset on a branch with no gated edit does not block it",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

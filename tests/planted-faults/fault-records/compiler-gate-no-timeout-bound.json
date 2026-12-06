@@ -1,0 +1,8 @@
+{
+  "id": "compiler-gate-no-timeout-bound",
+  "patch": "tests/planted-faults/patches/compiler-gate-no-timeout-bound.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+  "title": "^stalled API call falls back to the text path within the timeout bound$",
+  "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)",
+  "removesBound": true
+}

@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-unresolved-job-expression-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-unresolved-job-expression-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-definition.test.ts",
+  "title": "workflowChecks and plan refuse unresolved GitHub Actions expressions in job names",
+  "source": "PR 293 review fix: refuse unresolved GitHub Actions expressions in job names"
+}

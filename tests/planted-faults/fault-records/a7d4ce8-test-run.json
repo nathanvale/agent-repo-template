@@ -1,0 +1,7 @@
+{
+  "id": "a7d4ce8-test-run",
+  "patch": "tests/planted-faults/patches/a7d4ce8-test-run.patch",
+  "testFile": "tests/template/test-run/test-run-mark.test.ts",
+  "title": "^a strict run does not report a concurrent run folder seen before its process marker appears$",
+  "source": "a7d4ce8 fix(test-run): tolerate the startup window before a live run folder writes its marker"
+}

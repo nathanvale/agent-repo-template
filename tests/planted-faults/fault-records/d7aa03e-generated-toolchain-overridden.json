@@ -1,0 +1,7 @@
+{
+  "id": "d7aa03e-generated-toolchain-overridden",
+  "patch": "tests/planted-faults/patches/d7aa03e-generated-toolchain-overridden.patch",
+  "testFile": "tests/template/toolchain/generated-toolchain.test.ts",
+  "title": "^a bun\\.lock whose overridden package resolves to another version fails, naming the record$",
+  "source": "d7aa03e test(toolchain): compare resolved overrides, exact versions only, peers and workspace exclusions"
+}

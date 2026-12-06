@@ -1,0 +1,7 @@
+{
+  "id": "f116191-template-upgrade-symlink",
+  "patch": "tests/planted-faults/patches/f116191-template-upgrade-symlink.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-worktrees.test.ts",
+  "title": "^refuses a committed symbolic link ancestor folder in both plan and apply without touching external files$",
+  "source": "f116191 fix(template-upgrade): refuse symbolic link folders, keep owner work, make every conflict resolvable"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f49d1f4-bootstrap-reads-kernel-first",
+  "patch": "tests/planted-faults/patches/f49d1f4-bootstrap-reads-kernel-first.patch",
+  "testFile": "tests/template/bootstrap/kernel-row-refusals.test.ts",
+  "title": "a missing kernel repository leaves nothing behind$",
+  "source": "f49d1f4 feat(bootstrap): the kernel row names the kernel by its Pin, and stamping is removed"
+}

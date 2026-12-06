@@ -1,0 +1,7 @@
+{
+  "id": "f267-rumdl-dashes",
+  "patch": "tests/planted-faults/patches/f267-rumdl-dashes.patch",
+  "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+  "title": "^rumdl reports one line per Markdown finding, fixes em/en dashes to hyphens, leaves bare code fences, and formats for GitHub Actions$",
+  "source": "ticket 267: rumdl MD088 normalizes em/en dashes to hyphens"
+}

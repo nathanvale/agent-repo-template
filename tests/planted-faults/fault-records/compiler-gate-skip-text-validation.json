@@ -1,0 +1,7 @@
+{
+  "id": "compiler-gate-skip-text-validation",
+  "patch": "tests/planted-faults/patches/compiler-gate-skip-text-validation.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+  "title": "^structured diagnostics that diverge from tsc text output fall back to the text path$",
+  "source": "fix(upgrade): validate structured compiler diagnostics against text output (#297)"
+}

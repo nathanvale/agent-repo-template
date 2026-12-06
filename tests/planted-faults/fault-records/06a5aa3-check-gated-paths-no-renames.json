@@ -1,0 +1,7 @@
+{
+  "id": "06a5aa3-check-gated-paths-no-renames",
+  "patch": "tests/planted-faults/patches/06a5aa3-check-gated-paths-no-renames.patch",
+  "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+  "title": "refuses unnoted gated edits, rename-out, dot-files, non-ASCII, index-only masked edits, and working-tree masked reverts, while admitting non-gated edits and added changesets$",
+  "source": "06a5aa3 feat(changesets): switch template and generated repos to upstream Changesets"
+}

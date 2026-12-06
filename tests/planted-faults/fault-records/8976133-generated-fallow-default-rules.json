@@ -1,0 +1,7 @@
+{
+  "id": "8976133-generated-fallow-default-rules",
+  "patch": "tests/planted-faults/patches/8976133-generated-fallow-default-rules.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "leaves the nine zero-finding default Fallow rules at Fallow's default severity$",
+  "source": "8976133 feat(generated-repository): restore nine zero-finding default Fallow rules"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-glue-computed-exit",
+  "patch": "tests/planted-faults/patches/front-door-glue-computed-exit.patch",
+  "testFile": "tests/template/lint/glue.test.ts",
+  "title": "a computed string exit property in scripts/ fails lint like the dot form",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

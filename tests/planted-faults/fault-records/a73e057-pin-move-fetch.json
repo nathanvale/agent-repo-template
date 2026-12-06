@@ -1,0 +1,7 @@
+{
+  "id": "a73e057-pin-move-fetch",
+  "patch": "tests/planted-faults/patches/a73e057-pin-move-fetch.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "fetches the commit the pin's branch points at into a clone made before the branch moved",
+  "source": "a73e057 fix(pin-move): fetch the remote branch's commit into a clone that lacks it"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "doctor-language-server-settings",
+  "patch": "tests/planted-faults/patches/doctor-language-server-settings.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "^top-level lspServers in Claude Code settings\\.json does not satisfy the language-server check$",
+  "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "1bf0634-kernel-reader-path-bytes",
+  "patch": "tests/planted-faults/patches/1bf0634-kernel-reader-path-bytes.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-bytes.test.ts",
+  "title": "outside a kernel root whose own name holds the replacement character, is left out and not refused$",
+  "source": "1bf0634 fix(kernel-reader): answer CodeRabbit's replies on the first round of #113"
+}

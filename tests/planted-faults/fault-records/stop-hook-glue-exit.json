@@ -1,0 +1,7 @@
+{
+  "id": "stop-hook-glue-exit",
+  "patch": "tests/planted-faults/patches/stop-hook-glue-exit.patch",
+  "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+  "title": "^through the glue, with the Stop payload on stdin, a planted failing test blocks three stops",
+  "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+}

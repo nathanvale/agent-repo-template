@@ -1,0 +1,7 @@
+{
+  "id": "f259-upgrade-ignore-patterns",
+  "patch": "tests/planted-faults/patches/f259-upgrade-ignore-patterns.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+  "title": "^a Template upgrade that adds an ignorePatterns entry passes and names it in plain words$",
+  "source": "ticket 259: Template upgrade skips weakened-tests only for template-added ignorePatterns entries and names each entry in plain words"
+}

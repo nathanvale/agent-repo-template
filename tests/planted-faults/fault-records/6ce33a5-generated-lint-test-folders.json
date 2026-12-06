@@ -1,0 +1,7 @@
+{
+  "id": "6ce33a5-generated-lint-test-folders",
+  "patch": "tests/planted-faults/patches/6ce33a5-generated-lint-test-folders.patch",
+  "testFile": "tests/template/toolchain/generated-kernel-lint.test.ts",
+  "title": "^a repository Bootstrap generates keeps every lint rule setting the kernel's lint config gives each source and test path$",
+  "source": "6ce33a5 fix(generated-lint): keep every kernel lint rule in a generated repository"
+}

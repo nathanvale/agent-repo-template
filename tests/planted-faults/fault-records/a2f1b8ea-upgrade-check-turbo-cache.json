@@ -1,0 +1,7 @@
+{
+  "id": "a2f1b8ea-upgrade-check-turbo-cache",
+  "patch": "tests/planted-faults/patches/a2f1b8ea-upgrade-check-turbo-cache.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-gate.test.ts",
+  "title": "leaves no Turborepo cache folder",
+  "source": "a2f1b8ea fix(template-upgrade): keep Turborepo's cache out of the repository being upgraded"
+}

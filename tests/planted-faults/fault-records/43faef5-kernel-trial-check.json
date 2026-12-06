@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-kernel-trial-check",
+  "patch": "tests/planted-faults/patches/43faef5-kernel-trial-check.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "is refused at the check command for a kernel commit that exports nothing",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-git-timeout-message",
+  "patch": "tests/planted-faults/patches/template-upgrade-git-timeout-message.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recover-refusals.test.ts",
+  "title": "^keeps saved branch, commit, and patch in worktree_unlock_failed on unlock timeout$",
+  "source": "bf82cbc fix(template-upgrade): resume an interrupted recover from its recorded state, quote printed paths, keep saved effects on timeout"
+}

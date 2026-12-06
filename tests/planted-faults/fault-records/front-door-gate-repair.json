@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-repair",
+  "patch": "tests/planted-faults/patches/front-door-gate-repair.patch",
+  "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+  "title": "refuses unnoted gated edits, rename-out, dot-files, non-ASCII, index-only masked edits, and working-tree masked reverts, while admitting non-gated edits and added changesets$",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

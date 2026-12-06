@@ -1,0 +1,7 @@
+{
+  "id": "b41475d-generated-lint-addons",
+  "patch": "tests/planted-faults/patches/b41475d-generated-lint-addons.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "turns on no add-on's lint allowances, so a folder under src/addons/ gets the same lint rules as the rest of the application$",
+  "source": "b41475d fix(generated-repository): turn on no add-on's lint allowances"
+}

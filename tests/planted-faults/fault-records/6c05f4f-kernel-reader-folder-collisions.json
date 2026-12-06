@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-folder-collisions",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-folder-collisions.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-entries.test.ts",
+  "title": "two folders that differ only in letter case$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

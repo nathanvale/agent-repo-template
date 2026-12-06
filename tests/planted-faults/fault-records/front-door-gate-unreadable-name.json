@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-unreadable-name",
+  "patch": "tests/planted-faults/patches/front-door-gate-unreadable-name.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+  "title": "the refusal names the malformed file, not a README the reader skips",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

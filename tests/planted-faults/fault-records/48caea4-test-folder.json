@@ -1,0 +1,7 @@
+{
+  "id": "48caea4-test-folder",
+  "patch": "tests/planted-faults/patches/48caea4-test-folder.patch",
+  "testFile": "tests/template/test-run/test-run-folder.test.ts",
+  "title": "^changing STATE_TEST_DIR mid-run does not let testFolder escape the test run folder$",
+  "source": "48caea4 fix(test-run): anchor testFolder to TEST_RUN_FOLDER inside a test run"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-fault-replay-repeatable-id",
+  "patch": "tests/planted-faults/patches/front-door-fault-replay-repeatable-id.patch",
+  "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+  "title": "fault-replay run accepts four or more ids via repeatable --id",
+  "source": "fix(front-door): support repeatable --id on fault-replay run"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "c452c57f-package-lister-malformed",
+  "patch": "tests/planted-faults/patches/c452c57f-package-lister-malformed.patch",
+  "testFile": "tests/template/names-check/package-lister.test.ts",
+  "title": "^PL\\.c ",
+  "source": "c452c57f feat(names): add Package lister and workspace test placement"
+}

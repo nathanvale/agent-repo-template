@@ -1,0 +1,7 @@
+{
+  "id": "96296145-settings-rule-suite-detail-refusal",
+  "patch": "tests/planted-faults/patches/96296145-settings-rule-suite-detail-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-command.test.ts",
+  "title": "explain refuses non-200 rule-suite detail responses instead of returning empty evaluations",
+  "source": "96296145 fix(repo-settings): fail closed on unreadable reads, probe PR checks, refuse failed rule-suite details, and split changing apply"
+}

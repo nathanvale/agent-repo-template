@@ -1,0 +1,7 @@
+{
+  "id": "advisory-why-top",
+  "patch": "tests/planted-faults/patches/advisory-why-top.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "runs bun why without --top, because --top stops one level up",
+  "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+}

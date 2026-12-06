@@ -1,0 +1,7 @@
+{
+  "id": "fd303d9-pin-move-literal-pathspecs",
+  "patch": "tests/planted-faults/patches/fd303d9-pin-move-literal-pathspecs.patch",
+  "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+  "title": "commits a regenerate step that renames a tracked file with git mv and creates a colon-prefixed file$",
+  "source": "fd303d9 fix(pin-move): handle git renames, literal pathspecs, recovery timeouts, and commit-failure repairs"
+}

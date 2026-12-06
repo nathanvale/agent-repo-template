@@ -1,0 +1,7 @@
+{
+  "id": "front-door-planted-fault-add-state-refusal",
+  "patch": "tests/planted-faults/patches/front-door-planted-fault-add-state-refusal.patch",
+  "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+  "title": "planted-fault add preserves a corrupt state store reason, detail and matching Repair",
+  "source": "fix(planted-faults): preserve unavailable state refusal cause and matching Repair in planted-fault add"
+}

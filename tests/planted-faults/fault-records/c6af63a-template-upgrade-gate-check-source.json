@@ -1,0 +1,7 @@
+{
+  "id": "c6af63a-template-upgrade-gate-check-source",
+  "patch": "tests/planted-faults/patches/c6af63a-template-upgrade-gate-check-source.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-gate-links.test.ts",
+  "title": "^the gate check against HEAD never copies a worktree gate file that is a hard link to a file outside both checkouts$",
+  "source": "c6af63a fix(template-upgrade): refuse a linked gate file before the gate check against HEAD copies it"
+}

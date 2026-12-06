@@ -1,0 +1,7 @@
+{
+  "id": "6b27a3e2-labels-command",
+  "patch": "tests/planted-faults/patches/6b27a3e2-labels-command.patch",
+  "testFile": "tests/template/check-commits/commit-labels.test.ts",
+  "title": "refuses a test-labelled pull request title over a range that changes src, naming the title and offending paths",
+  "source": "6b27a3e2 fix(commits): judge pull request title in Commit label gate and skip on push"
+}

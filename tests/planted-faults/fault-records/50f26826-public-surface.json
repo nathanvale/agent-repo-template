@@ -1,0 +1,7 @@
+{
+  "id": "50f26826-public-surface",
+  "patch": "tests/planted-faults/patches/50f26826-public-surface.patch",
+  "testFile": "tests/template/names-check/workspace-packages.test.ts",
+  "title": "^WP\\.h a covered Workspace package root source file",
+  "source": "50f26826 fix(names-check): judge each Workspace package root source file on its own"
+}

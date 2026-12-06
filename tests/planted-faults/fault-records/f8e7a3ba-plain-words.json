@@ -1,0 +1,7 @@
+{
+  "id": "f8e7a3ba-plain-words",
+  "patch": "tests/planted-faults/patches/f8e7a3ba-plain-words.patch",
+  "testFile": "tests/template/names-check/name-words.test.ts",
+  "title": "^unknown-word refusals start their repair line with Look in the glossary first$",
+  "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+}

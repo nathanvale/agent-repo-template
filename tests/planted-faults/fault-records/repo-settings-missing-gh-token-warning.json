@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-missing-gh-token-warning",
+  "patch": "tests/planted-faults/patches/repo-settings-missing-gh-token-warning.patch",
+  "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+  "title": "GitHub Actions without GH_TOKEN gives one plain warning with a Repair and no HTTP 0",
+  "source": "PR 293 review fix: warn cleanly without HTTP 0 when GH_TOKEN is unset in GitHub Actions"
+}

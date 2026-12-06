@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-conflicts-bootstrap-stamp",
+  "patch": "tests/planted-faults/patches/upgrade-conflicts-bootstrap-stamp.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "writes its own Template provenance values, which name no kernel commit",
+  "source": "f1351af fix(template-upgrade): conflicts arrive key by key and named, dependency changes come from the key merge, and AGENTS.md drops the template stamp"
+}

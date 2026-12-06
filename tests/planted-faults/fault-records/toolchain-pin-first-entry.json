@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-pin-first-entry",
+  "patch": "tests/planted-faults/patches/toolchain-pin-first-entry.patch",
+  "testFile": "tests/template/doctor/doctor.test.ts",
+  "title": "a Bun pin listed after another package manager is the one compared",
+  "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+}

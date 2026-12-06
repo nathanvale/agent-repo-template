@@ -1,0 +1,7 @@
+{
+  "id": "f116191-template-upgrade-worktree-head",
+  "patch": "tests/planted-faults/patches/f116191-template-upgrade-worktree-head.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-worktrees.test.ts",
+  "title": "^refuses and preserves an existing upgrade worktree whose HEAD is older than the repository HEAD$",
+  "source": "f116191 fix(template-upgrade): refuse symbolic link folders, keep owner work, make every conflict resolvable"
+}

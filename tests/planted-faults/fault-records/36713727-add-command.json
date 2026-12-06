@@ -1,0 +1,7 @@
+{
+  "id": "36713727-add-command",
+  "patch": "tests/planted-faults/patches/36713727-add-command.patch",
+  "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+  "title": "planted-fault add carries the write error message when writing the patch or fault records fails",
+  "source": "36713727 fix(bootstrap): stage outside transaction record and report write failures"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "8d8f920-recorded-lists-health-keys",
+  "patch": "tests/planted-faults/patches/8d8f920-recorded-lists-health-keys.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^recorded-hits/fallow-health.json refuses a planted addition or rise",
+  "source": "8d8f920 fix(recorded-lists): read each recorded list strictly and refuse other Fallow config forms"
+}

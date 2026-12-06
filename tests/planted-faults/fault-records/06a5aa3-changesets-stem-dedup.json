@@ -1,0 +1,7 @@
+{
+  "id": "06a5aa3-changesets-stem-dedup",
+  "patch": "tests/planted-faults/patches/06a5aa3-changesets-stem-dedup.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts",
+  "title": "^readTemplateUpgradeChangesets handles empty trees, cross-boundary stem dedup, pre-switchover refusal, major-first ordering, Action extraction, and commit/report builders$",
+  "source": "06a5aa3 feat(changesets): switch template and generated repos to upstream Changesets"
+}

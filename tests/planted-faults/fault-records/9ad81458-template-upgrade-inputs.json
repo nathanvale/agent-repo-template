@@ -1,0 +1,7 @@
+{
+  "id": "9ad81458-template-upgrade-inputs",
+  "patch": "tests/planted-faults/patches/9ad81458-template-upgrade-inputs.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-check-command.test.ts",
+  "title": "refuses non-positive-integer templateUpgrade.checkTimeoutSeconds before any work",
+  "source": "9ad81458 feat(upgrade): read and validate templateUpgrade.checkTimeoutSeconds"
+}

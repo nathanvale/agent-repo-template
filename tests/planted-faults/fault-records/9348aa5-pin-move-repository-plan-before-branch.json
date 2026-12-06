@@ -1,0 +1,7 @@
+{
+  "id": "9348aa5-pin-move-repository-plan-before-branch",
+  "patch": "tests/planted-faults/patches/9348aa5-pin-move-repository-plan-before-branch.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses a symbolic link pointer skill or bun\\.lock before creating the branch and leaves main checked out and clean$",
+  "source": "9348aa5 fix(pin-move): leave the owner's checkout clean after a refused repository Pin move"
+}

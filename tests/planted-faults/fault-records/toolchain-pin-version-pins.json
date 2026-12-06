@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-pin-version-pins",
+  "patch": "tests/planted-faults/patches/toolchain-pin-version-pins.patch",
+  "testFile": "tests/template/toolchain/pins.test.ts",
+  "title": "a Bun manager with a null version gives no pin",
+  "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+}

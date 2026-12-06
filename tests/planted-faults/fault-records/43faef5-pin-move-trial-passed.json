@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-trial-passed",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-trial-passed.patch",
+  "testFile": "tests/template/pin-move/pin-move-compile.test.ts",
+  "title": "does not compile when given a plain object",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

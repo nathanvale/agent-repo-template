@@ -1,0 +1,7 @@
+{
+  "id": "736b288-kernel-trial-command-exit",
+  "patch": "tests/planted-faults/patches/736b288-kernel-trial-command-exit.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial-command.test.ts",
+  "title": "refuses a commit the kernel repository does not hold",
+  "source": "736b288 feat(kernel-trial): run the kernel trial on any kernel commit as a command"
+}

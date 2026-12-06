@@ -1,0 +1,7 @@
+{
+  "id": "08397eae-check-fallow-gate",
+  "patch": "tests/planted-faults/patches/08397eae-check-fallow-gate.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "staged path admits a follow-up TypeScript change on top of an upgrade commit without the environment variable",
+  "source": "08397eae fix(fallow): accept upgrade commit Fallow changes in staged gate"
+}

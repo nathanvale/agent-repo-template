@@ -1,0 +1,7 @@
+{
+  "id": "64d3900-pointer-skills-climb",
+  "patch": "tests/planted-faults/patches/64d3900-pointer-skills-climb.patch",
+  "testFile": "tests/template/bootstrap/pointer-skill.test.ts",
+  "title": "fails when the pointer names a full skill outside the installed kernel: a path that climbs out of it$",
+  "source": "64d3900 fix(bootstrap): refuse a pointer skill whose Full skill lies outside the installed kernel"
+}

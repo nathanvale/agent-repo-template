@@ -1,0 +1,7 @@
+{
+  "id": "3522db5-pin-verification-command-group",
+  "patch": "tests/planted-faults/patches/3522db5-pin-verification-command-group.patch",
+  "testFile": "tests/template/pin-move/pin-verification-command.test.ts",
+  "title": "that outlives its bound is stopped with its whole process group, so the git it started does not run on$",
+  "source": "3522db5 fix(pin-verification): stop the command test's whole process group at its bound"
+}

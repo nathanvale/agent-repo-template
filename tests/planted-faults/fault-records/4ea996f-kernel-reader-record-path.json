@@ -1,0 +1,7 @@
+{
+  "id": "4ea996f-kernel-reader-record-path",
+  "patch": "tests/planted-faults/patches/4ea996f-kernel-reader-record-path.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-bytes.test.ts",
+  "title": "a file name with a backslash, which a kernel root cannot hold, is refused with its repair line$",
+  "source": "4ea996f fix(kernel-reader): answer CodeRabbit's second review of #113"
+}

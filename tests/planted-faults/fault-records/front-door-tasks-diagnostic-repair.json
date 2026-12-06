@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-diagnostic-repair",
+  "patch": "tests/planted-faults/patches/front-door-tasks-diagnostic-repair.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a run that wrote no summary says why no task can be named",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

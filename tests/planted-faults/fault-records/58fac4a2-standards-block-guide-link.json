@@ -1,0 +1,7 @@
+{
+  "id": "58fac4a2-standards-block-guide-link",
+  "patch": "tests/planted-faults/patches/58fac4a2-standards-block-guide-link.patch",
+  "testFile": "tests/template/standards/standards.test.ts",
+  "title": "^a guide link to a heading the block lacks is refused$",
+  "source": "58fac4a2 feat(standards): write the template's coding standards as a marked block, and retire the old rule table"
+}

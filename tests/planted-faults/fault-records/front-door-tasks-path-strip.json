@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-path-strip",
+  "patch": "tests/planted-faults/patches/front-door-tasks-path-strip.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a PATH-hashing task replays from cache",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-doctor-dev-engines",
+  "patch": "tests/planted-faults/patches/30823b50-doctor-dev-engines.patch",
+  "testFile": "tests/template/doctor/doctor.test.ts",
+  "title": "^doctor a malformed pin fails with a repair$",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

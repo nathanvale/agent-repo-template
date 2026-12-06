@@ -1,0 +1,7 @@
+{
+  "id": "f259-protected-diff-rule-refused",
+  "patch": "tests/planted-faults/patches/f259-protected-diff-rule-refused.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries",
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbOL and PRRT_kwDOUWQWSM6_BbOe: forbid relaxing weakened-tests or added-suppression even during a Template upgrade"
+}

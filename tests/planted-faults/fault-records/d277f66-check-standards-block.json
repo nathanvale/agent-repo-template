@@ -1,0 +1,7 @@
+{
+  "id": "d277f66-check-standards-block",
+  "patch": "tests/planted-faults/patches/d277f66-check-standards-block.patch",
+  "testFile": "tests/template/bootstrap/generated-coding-standards.test.ts",
+  "title": "^SB\\.a ",
+  "source": "d277f66 fix(standards): refuse a hand edit inside the Marked block in a generated repository, and keep the standards self contained"
+}

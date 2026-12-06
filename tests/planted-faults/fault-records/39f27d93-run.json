@@ -1,0 +1,7 @@
+{
+  "id": "39f27d93-run",
+  "patch": "tests/planted-faults/patches/39f27d93-run.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a failed task whose log file does not exist is named as missing",
+  "source": "39f27d93 fix(tasks): keep a missing log file as structured data and pick the diagnostic repair when no failed task has a readable log"
+}

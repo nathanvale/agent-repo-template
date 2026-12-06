@@ -1,0 +1,7 @@
+{
+  "id": "383a0b5b-pre-commit",
+  "patch": "tests/planted-faults/patches/383a0b5b-pre-commit.patch",
+  "testFile": "tests/template/names-check/pre-commit.test.ts",
+  "title": "PC.g generated-repository/settings/.githooks/pre-commit",
+  "source": "383a0b5b fix(pre-commit): restage auto-formatted paths into the real commit index"
+}

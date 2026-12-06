@@ -1,0 +1,7 @@
+{
+  "id": "91f18e7-kernel-pin-missing-key",
+  "patch": "tests/planted-faults/patches/91f18e7-kernel-pin-missing-key.patch",
+  "testFile": "tests/template/kernel-pin/kernel-pin.test.ts",
+  "title": "^a missing branch is refused",
+  "source": "91f18e7 fix(kernel-pin): name each refusal's real cause, and test the branch and the 41st character"
+}

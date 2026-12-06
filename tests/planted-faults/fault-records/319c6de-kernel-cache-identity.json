@@ -1,0 +1,7 @@
+{
+  "id": "319c6de-kernel-cache-identity",
+  "patch": "tests/planted-faults/patches/319c6de-kernel-cache-identity.patch",
+  "testFile": "tests/template/kernel-trial/kernel-cache.test.ts",
+  "title": "the kernel reader refuses a kernel cache whose pinned commit is replaced by another commit's bytes, as git finds the hash mismatch$",
+  "source": "319c6de feat(kernel-pin): fetch the kernel into the kernel cache when no clone is named or beside the template"
+}

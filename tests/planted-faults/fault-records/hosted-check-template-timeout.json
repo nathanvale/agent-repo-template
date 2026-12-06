@@ -1,0 +1,7 @@
+{
+  "id": "hosted-check-template-timeout",
+  "patch": "tests/planted-faults/patches/hosted-check-template-timeout.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+  "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+}

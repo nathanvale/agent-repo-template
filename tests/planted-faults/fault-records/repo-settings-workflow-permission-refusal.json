@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-workflow-permission-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-workflow-permission-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+  "title": "definition rejects invalid workflow permissions before any write",
+  "source": "PR 293 review fix: validate default_workflow_permissions locally"
+}

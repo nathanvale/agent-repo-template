@@ -1,0 +1,7 @@
+{
+  "id": "4701022-pin-move-repository-dirty",
+  "patch": "tests/planted-faults/patches/4701022-pin-move-repository-dirty.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses when the generated repository working tree is dirty and creates no branch$",
+  "source": "4701022 feat(pin-move): move a generated repository kernel Pin onto a new branch"
+}

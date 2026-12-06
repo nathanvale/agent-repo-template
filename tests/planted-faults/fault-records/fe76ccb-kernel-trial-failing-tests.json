@@ -1,0 +1,7 @@
+{
+  "id": "fe76ccb-kernel-trial-failing-tests",
+  "patch": "tests/planted-faults/patches/fe76ccb-kernel-trial-failing-tests.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "that fails keeps each failing test's own lines in its refusal, wherever they come in the output, and its last lines$",
+  "source": "fe76ccb fix(kernel-trial): a failed step's refusal keeps each failing test's own lines"
+}

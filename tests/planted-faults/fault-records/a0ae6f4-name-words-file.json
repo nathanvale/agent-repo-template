@@ -1,0 +1,7 @@
+{
+  "id": "a0ae6f4-name-words-file",
+  "patch": "tests/planted-faults/patches/a0ae6f4-name-words-file.patch",
+  "testFile": "tests/template/names-check/name-words.test.ts",
+  "title": "^NW\\.a a new folder and new file with a non-glossary word are refused",
+  "source": "a0ae6f4 feat(names-check): enforce glossary words on new names"
+}

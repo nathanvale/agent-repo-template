@@ -1,0 +1,7 @@
+{
+  "id": "doctor-language-server-empty-command",
+  "patch": "tests/planted-faults/patches/doctor-language-server-empty-command.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "an agent session with a typescript server entry lacking a command gives a finding with its Repair and fallback",
+  "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+}

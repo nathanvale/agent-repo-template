@@ -1,0 +1,7 @@
+{
+  "id": "f259-upgrade-other-issues-refused",
+  "patch": "tests/planted-faults/patches/f259-upgrade-other-issues-refused.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "during a Template upgrade an allowed ignorePatterns entry plus a new unused export still fails",
+  "source": "ticket 259 P1: upgrade ignore-pattern exception still fails when audit reports dead code, complexity, or duplication under gate: all"
+}

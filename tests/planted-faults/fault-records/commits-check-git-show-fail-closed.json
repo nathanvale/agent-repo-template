@@ -1,0 +1,7 @@
+{
+  "id": "commits-check-git-show-fail-closed",
+  "patch": "tests/planted-faults/patches/commits-check-git-show-fail-closed.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "a commit message git show cannot read or that is killed by SIGKILL is refused as a git failure before any worktree runs",
+  "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+}

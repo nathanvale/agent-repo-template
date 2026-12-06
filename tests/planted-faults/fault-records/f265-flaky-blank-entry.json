@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-blank-entry",
+  "patch": "tests/planted-faults/patches/f265-flaky-blank-entry.patch",
+  "testFile": "tests/template/flaky-tests/report.test.ts",
+  "title": "refuses malformed JSON, missing tests array, bad entries and symlinks with a Repair",
+  "source": "PR 302 review PRRT_kwDOUWQWSM6_Lkoo: refuse empty or whitespace-only fields in recorded-hits/flaky-tests.json"
+}

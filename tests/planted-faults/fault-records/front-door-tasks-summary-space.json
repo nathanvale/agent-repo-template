@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-summary-space",
+  "patch": "tests/planted-faults/patches/front-door-tasks-summary-space.patch",
+  "testFile": "tests/template/tasks/turbo-rules.test.ts",
+  "title": "the summary file is read whole when its folder holds a space",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

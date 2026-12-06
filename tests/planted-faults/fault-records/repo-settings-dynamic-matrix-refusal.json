@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-dynamic-matrix-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-dynamic-matrix-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+  "title": "workflowChecks matches matrix includes against original axes, keeps added rows separate, and refuses invalid jobs or dynamic matrices",
+  "source": "PR 293 review fix: refuse unresolved dynamic strategy.matrix"
+}

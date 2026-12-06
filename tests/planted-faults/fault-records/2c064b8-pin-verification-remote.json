@@ -1,0 +1,7 @@
+{
+  "id": "2c064b8-pin-verification-remote",
+  "patch": "tests/planted-faults/patches/2c064b8-pin-verification-remote.patch",
+  "testFile": "tests/template/pin-move/pin-verification-command.test.ts",
+  "title": "fails on a pin that names a commit the pin's branch on its remote cannot reach$",
+  "source": "2c064b8 feat(pin-verification): verify the template's kernel pin as a command"
+}

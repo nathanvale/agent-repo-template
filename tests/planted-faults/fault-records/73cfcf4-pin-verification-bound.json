@@ -1,0 +1,7 @@
+{
+  "id": "73cfcf4-pin-verification-bound",
+  "patch": "tests/planted-faults/patches/73cfcf4-pin-verification-bound.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "the pin verification job stops within ten minutes, and sets up Bun with no cache$",
+  "source": "73cfcf4 fix(pin-verification): settle the Sol standards and spec reviews of T5"
+}

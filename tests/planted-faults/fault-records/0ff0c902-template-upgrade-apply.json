@@ -1,0 +1,7 @@
+{
+  "id": "0ff0c902-template-upgrade-apply",
+  "patch": "tests/planted-faults/patches/0ff0c902-template-upgrade-apply.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
+  "title": "upgrade plan predicts glossary contract refusals word for word with apply and predicts nothing extra when links are valid",
+  "source": "0ff0c902 fix(upgrade): predict glossary contract refusals in plan"
+}

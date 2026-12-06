@@ -1,0 +1,7 @@
+{
+  "id": "b9c3ba0-pin-move-history-unreadable",
+  "patch": "tests/planted-faults/patches/b9c3ba0-pin-move-history-unreadable.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "refuses, as unreadable history, a clone too shallow to hold the carry-out commit$",
+  "source": "b9c3ba0 fix(pin-move): verify against the pin's own remote branch, and refuse unreadable history"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "ca88da7-build-bundles-stamp",
+  "patch": "tests/planted-faults/patches/ca88da7-build-bundles-stamp.patch",
+  "testFile": "tests/template/toolchain/build-bundles.test.ts",
+  "title": "^build:bundles writes a bundle whose line 2 is the kernel commit and Bun version stamp, and a second run changes nothing$",
+  "source": "ca88da7 feat(bundles): ship one stamped bundle builder to generated repositories"
+}

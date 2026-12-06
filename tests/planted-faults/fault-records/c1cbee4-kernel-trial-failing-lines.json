@@ -1,0 +1,7 @@
+{
+  "id": "c1cbee4-kernel-trial-failing-lines",
+  "patch": "tests/planted-faults/patches/c1cbee4-kernel-trial-failing-lines.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "shows at most 120 lines of failing tests, and says how many tests it left out$",
+  "source": "c1cbee4 fix(kernel-trial): keep a failing test's every diagnostic, and cap what the refusal shows"
+}

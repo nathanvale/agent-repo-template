@@ -1,0 +1,7 @@
+{
+  "id": "016b761-kernel-reader-none-helper",
+  "patch": "tests/planted-faults/patches/016b761-kernel-reader-none-helper.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-clones.test.ts",
+  "title": "does not run git-remote-none, which git runs when the allowlist names none$",
+  "source": "016b761 fix(kernel-reader): answer the third review round of #113"
+}

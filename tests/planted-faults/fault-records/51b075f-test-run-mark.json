@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-mark",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-mark.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^a test run whose bunfig\\.toml drops the preload fails naming the repair$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

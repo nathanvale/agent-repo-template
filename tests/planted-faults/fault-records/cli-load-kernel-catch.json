@@ -1,0 +1,7 @@
+{
+  "id": "cli-load-kernel-catch",
+  "patch": "tests/planted-faults/patches/cli-load-kernel-catch.patch",
+  "testFile": "tests/template/doctor/doctor-cli.test.ts",
+  "title": "^cli front door and doctor route import failure inside src/causes\\.ts surfaces its own error instead of reporting the kernel missing$",
+  "source": "360af6c fix(cli): report import failures and an unreadable Pin as themselves, not as a missing kernel"
+}

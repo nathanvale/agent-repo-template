@@ -1,0 +1,7 @@
+{
+  "id": "advisory-offline-fails",
+  "patch": "tests/planted-faults/patches/advisory-offline-fails.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "reports audit unavailable as one warning with its cause and repair",
+  "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+}

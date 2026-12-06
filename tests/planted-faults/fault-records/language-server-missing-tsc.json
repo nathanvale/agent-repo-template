@@ -1,0 +1,7 @@
+{
+  "id": "language-server-missing-tsc",
+  "patch": "tests/planted-faults/patches/language-server-missing-tsc.patch",
+  "testFile": "tests/template/toolchain/language-server.test.ts",
+  "title": "a missing tsc binary fails with the fallback Repair",
+  "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+}

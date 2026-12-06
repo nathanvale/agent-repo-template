@@ -1,0 +1,7 @@
+{
+  "id": "a639dc0-pin-move-missing-branch",
+  "patch": "tests/planted-faults/patches/a639dc0-pin-move-missing-branch.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "refuses a branch the pin's remote does not have$",
+  "source": "a639dc0 fix(pin-move): settle the Sol standards and spec reviews of T3"
+}

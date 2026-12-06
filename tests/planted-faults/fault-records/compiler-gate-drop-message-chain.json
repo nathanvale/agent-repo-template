@@ -1,0 +1,7 @@
+{
+  "id": "compiler-gate-drop-message-chain",
+  "patch": "tests/planted-faults/patches/compiler-gate-drop-message-chain.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+  "title": "^structured path reads real two-line TS2339 diagnostics with file, line, code, message chain, and related information in Repair$",
+  "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+}

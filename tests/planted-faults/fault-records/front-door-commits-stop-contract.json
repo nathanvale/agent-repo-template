@@ -1,0 +1,7 @@
+{
+  "id": "front-door-commits-stop-contract",
+  "patch": "tests/planted-faults/patches/front-door-commits-stop-contract.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "a stop signal is declared as it behaves",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

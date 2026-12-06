@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-recover-remove-preflight",
+  "patch": "tests/planted-faults/patches/template-upgrade-recover-remove-preflight.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recover-retry.test.ts",
+  "title": "^checks worktree removability before deletion and leaves a real partial removal recoverable or reports remaining state$",
+  "source": "bf82cbc fix(template-upgrade): resume an interrupted recover from its recorded state, quote printed paths, keep saved effects on timeout"
+}

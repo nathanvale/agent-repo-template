@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-temp-read",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-temp-read.patch",
+  "testFile": "tests/template/test-run/test-run-process.test.ts",
+  "title": "^leftoverFolders refuses a failing bare temp subprocess instead of reading it as empty$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

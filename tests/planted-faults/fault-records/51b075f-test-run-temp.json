@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-temp",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-temp.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^the test run keeps what every spawn route writes inside its run folder, and removes it$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

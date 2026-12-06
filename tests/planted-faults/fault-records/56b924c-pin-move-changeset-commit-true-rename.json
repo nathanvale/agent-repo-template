@@ -1,0 +1,7 @@
+{
+  "id": "56b924c-pin-move-changeset-commit-true-rename",
+  "patch": "tests/planted-faults/patches/56b924c-pin-move-changeset-commit-true-rename.patch",
+  "testFile": "tests/template/pin-move/pin-move-changeset.test.ts",
+  "title": "^pin-move --repository changeset commits both sides of the changeset rename when \\.changeset/config\\.json sets \"commit\": true$",
+  "source": "56b924c fix(pin-move): commit tracked changeset rename source and isolate failedAttempt git env"
+}

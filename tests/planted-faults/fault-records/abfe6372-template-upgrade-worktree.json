@@ -1,0 +1,7 @@
+{
+  "id": "abfe6372-template-upgrade-worktree",
+  "patch": "tests/planted-faults/patches/abfe6372-template-upgrade-worktree.patch",
+  "testFile": "tests/template/pin-move/pin-cli-refusals.test.ts",
+  "title": "pin plan refuses DOMAIN_PIN_UNREADABLE_FILE when \\.changeset/config\\.json is unreadable",
+  "source": "abfe6372 fix(pin): map readPlainFileBytes OS errors to unreadable_file"
+}

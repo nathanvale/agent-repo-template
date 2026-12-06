@@ -1,0 +1,7 @@
+{
+  "id": "0352f0d-kernel-sibling-shared",
+  "patch": "tests/planted-faults/patches/0352f0d-kernel-sibling-shared.patch",
+  "testFile": "tests/template/kernel-trial/kernel-sibling.test.ts",
+  "title": "from a worktree elsewhere, beside the checkout git shares its objects with$",
+  "source": "0352f0d test(kernel-trial): find the kernel repository from a worktree, or refuse naming KERNEL_REPOSITORY"
+}

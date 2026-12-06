@@ -1,0 +1,7 @@
+{
+  "id": "doctor-language-server-extension",
+  "patch": "tests/planted-faults/patches/doctor-language-server-extension.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "^an agent session with a typescript server entry lacking extensionToLanguage gives a finding with its Repair and fallback$",
+  "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-fault-replay-stop-signals",
+  "patch": "tests/planted-faults/patches/front-door-fault-replay-stop-signals.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-process.test.ts",
+  "title": "FR\\.p a SIGINT to a replay whose test traps SIGTERM escalates to SIGKILL",
+  "source": "a hand-planted fault for ticket 262, One front door part 2"
+}

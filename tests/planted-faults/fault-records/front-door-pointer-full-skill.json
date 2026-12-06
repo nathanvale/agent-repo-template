@@ -1,0 +1,7 @@
+{
+  "id": "front-door-pointer-full-skill",
+  "patch": "tests/planted-faults/patches/front-door-pointer-full-skill.patch",
+  "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+  "title": "the installed kernel holds the full skill",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

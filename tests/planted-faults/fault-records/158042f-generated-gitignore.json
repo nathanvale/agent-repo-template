@@ -1,0 +1,7 @@
+{
+  "id": "158042f-generated-gitignore",
+  "patch": "tests/planted-faults/patches/158042f-generated-gitignore.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "ignores \\.worktrees in the generated repository without a personal Git ignore file$",
+  "source": "158042f fix(bootstrap): ignore .worktrees in generated repositories"
+}

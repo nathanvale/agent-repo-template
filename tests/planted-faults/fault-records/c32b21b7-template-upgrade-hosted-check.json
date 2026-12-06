@@ -1,0 +1,7 @@
+{
+  "id": "c32b21b7-template-upgrade-hosted-check",
+  "patch": "tests/planted-faults/patches/c32b21b7-template-upgrade-hosted-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+  "title": "findHostedCheckMissingSteps does not count --cwd or --filter calls inside covered entries as covering root scripts",
+  "source": "c32b21b7 fix(upgrade): treat --cwd and --filter bun calls as undetermined in hosted check steps"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fd303d9-pin-move-commit-failure-repair",
+  "patch": "tests/planted-faults/patches/fd303d9-pin-move-commit-failure-repair.patch",
+  "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+  "title": "when a pre-commit hook refuses the Pin move commit after regenerate deletes a tracked file, keeps the deletion on the renamed branch with a true repair$",
+  "source": "fd303d9 fix(pin-move): handle git renames, literal pathspecs, recovery timeouts, and commit-failure repairs"
+}

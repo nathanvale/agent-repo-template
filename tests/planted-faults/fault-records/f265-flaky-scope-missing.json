@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-scope-missing",
+  "patch": "tests/planted-faults/patches/f265-flaky-scope-missing.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "passes a stable repository with --all and --package, and refuses missing or unknown scope",
+  "source": "ticket 265 AC-07: both commands refuse without --package or --all"
+}

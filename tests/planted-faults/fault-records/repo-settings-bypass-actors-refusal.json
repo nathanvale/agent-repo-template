@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-bypass-actors-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-bypass-actors-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+  "title": "plan refuses missing bypass_actors, malformed rule parameters, and malformed ruleset lists",
+  "source": "PR 293 review fix: refuse omitted or malformed bypass_actors"
+}

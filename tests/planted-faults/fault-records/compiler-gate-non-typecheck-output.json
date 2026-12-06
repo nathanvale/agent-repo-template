@@ -1,0 +1,7 @@
+{
+  "id": "compiler-gate-non-typecheck-output",
+  "patch": "tests/planted-faults/patches/compiler-gate-non-typecheck-output.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+  "title": "^non-typecheck check output skips the compiler API and returns undefined$",
+  "source": "fix(upgrade): run structured compiler reader before text fallback (#297)"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-doctor-telemetry-switch",
+  "patch": "tests/planted-faults/patches/262337c3-doctor-telemetry-switch.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "TURBO_TELEMETRY_DISABLED=1 turns the telemetry finding off even when the settings file says on",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

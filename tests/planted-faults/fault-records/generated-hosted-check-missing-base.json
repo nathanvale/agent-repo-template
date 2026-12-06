@@ -1,0 +1,7 @@
+{
+  "id": "generated-hosted-check-missing-base",
+  "patch": "tests/planted-faults/patches/generated-hosted-check-missing-base.patch",
+  "testFile": "tests/template/toolchain/generated-hosted-check-missing-base.test.ts",
+  "title": "^fails on pull_request when BASE is empty, printing ::error:: with the missing base and repair$",
+  "source": "aba2412 fix(generated-repository): fail hosted growth check on pull_request without base commit"
+}

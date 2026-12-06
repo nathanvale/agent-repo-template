@@ -1,0 +1,7 @@
+{
+  "id": "agents-routes-stop-hook-line",
+  "patch": "tests/planted-faults/patches/agents-routes-stop-hook-line.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "^the template's check routes name the Stop hook and pending",
+  "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+}

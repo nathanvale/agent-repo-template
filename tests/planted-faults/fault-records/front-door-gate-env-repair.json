@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-env-repair",
+  "patch": "tests/planted-faults/patches/front-door-gate-env-repair.patch",
+  "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+  "title": "a missing env names env in its Repair, not git",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

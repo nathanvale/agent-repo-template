@@ -1,0 +1,7 @@
+{
+  "id": "012fb5c-test-run",
+  "patch": "tests/planted-faults/patches/012fb5c-test-run.patch",
+  "testFile": "tests/template/test-run/test-run-mark.test.ts",
+  "title": "^when Bun\\.spawn fails to start bun test, runTests removes its run folder and marker$",
+  "source": "012fb5c fix(test-run): remove the run folder when startup throws after mkdtempSync"
+}

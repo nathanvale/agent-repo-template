@@ -1,0 +1,7 @@
+{
+  "id": "a30972e-bootstrap-lockfile-missing",
+  "patch": "tests/planted-faults/patches/a30972e-bootstrap-lockfile-missing.patch",
+  "testFile": "tests/template/bootstrap/kernel-row-lockfile.test.ts",
+  "title": "a kernel lockfile asked of a template that holds none is refused before any staging folder exists$",
+  "source": "a30972e feat(bootstrap): the kernel row takes its lockfile as an input"
+}

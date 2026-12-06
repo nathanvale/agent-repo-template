@@ -1,0 +1,7 @@
+{
+  "id": "f8e7a3ba-template-rules-decision-citation",
+  "patch": "tests/planted-faults/patches/f8e7a3ba-template-rules-decision-citation.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "no-comments admits.*Accepted decision \\(repository owner, 19 November 2026",
+  "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+}

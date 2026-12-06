@@ -1,0 +1,7 @@
+{
+  "id": "bfd2db1-kernel-reader-replace-objects",
+  "patch": "tests/planted-faults/patches/bfd2db1-kernel-reader-replace-objects.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader.test.ts",
+  "title": "holds a replace ref that swaps them$",
+  "source": "bfd2db1 feat(kernel-reader): read the kernel from git objects at one commit"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "d2dfe14-git-identities-plain-path",
+  "patch": "tests/planted-faults/patches/d2dfe14-git-identities-plain-path.patch",
+  "testFile": "tests/template/kernel-reader/kernel-declaration.test.ts",
+  "title": "a kernel root that climbs out of its folder$",
+  "source": "d2dfe14 feat(stamp-check): compare a folder with its stamp record"
+}

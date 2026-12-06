@@ -1,0 +1,7 @@
+{
+  "id": "40e44e23-crlf-markers",
+  "patch": "tests/planted-faults/patches/40e44e23-crlf-markers.patch",
+  "testFile": "tests/template/standards/marked-block.test.ts",
+  "title": "^MB\\.h ",
+  "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+}

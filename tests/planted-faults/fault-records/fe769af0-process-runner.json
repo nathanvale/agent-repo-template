@@ -1,0 +1,7 @@
+{
+  "id": "fe769af0-process-runner",
+  "patch": "tests/planted-faults/patches/fe769af0-process-runner.patch",
+  "testFile": "tests/template/process-runner/process-runner-streams.test.ts",
+  "title": "a fake child whose stdout stream errors mid-read gives the stream-error outcome with the partial text",
+  "source": "fe769af0 fix(process-runner): report stream read errors instead of swallowing them"
+}

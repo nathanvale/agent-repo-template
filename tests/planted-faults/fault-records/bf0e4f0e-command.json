@@ -1,0 +1,7 @@
+{
+  "id": "bf0e4f0e-command",
+  "patch": "tests/planted-faults/patches/bf0e4f0e-command.patch",
+  "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+  "title": "^fault-replay refuses four or more positional ids with --id in the repair and accepts them via repeatable --id$",
+  "source": "bf0e4f0e fix(fault-replay): name repeatable --id in usage refusal repair"
+}

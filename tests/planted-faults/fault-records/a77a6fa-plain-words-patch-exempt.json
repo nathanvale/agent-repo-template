@@ -1,0 +1,7 @@
+{
+  "id": "a77a6fa-plain-words-patch-exempt",
+  "patch": "tests/planted-faults/patches/a77a6fa-plain-words-patch-exempt.patch",
+  "testFile": "tests/template/names-check/name-words.test.ts",
+  "title": "^NW\\.d planted-fault patch filenames under tests/planted-faults/patches/ are exempt",
+  "source": "a77a6fa feat(names-check): lighter new-names scope with base words and Avoid/Qualify blocks"
+}

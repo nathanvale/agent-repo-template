@@ -1,0 +1,7 @@
+{
+  "id": "a7f7872-verify-cli-pointer",
+  "patch": "tests/planted-faults/patches/a7f7872-verify-cli-pointer.patch",
+  "testFile": "tests/template/kernel-pin/pointer-skills-at-pin.test.ts",
+  "title": "^the template holds one pointer skill for each skill the kernel holds at the template's Pin$",
+  "source": "a7f7872 feat(bootstrap): give every generated repository a verify-cli pointer skill"
+}

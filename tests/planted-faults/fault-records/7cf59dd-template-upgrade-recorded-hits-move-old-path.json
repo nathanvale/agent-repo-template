@@ -1,0 +1,7 @@
+{
+  "id": "7cf59dd-template-upgrade-recorded-hits-move-old-path",
+  "patch": "tests/planted-faults/patches/7cf59dd-template-upgrade-recorded-hits-move-old-path.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
+  "title": "^refuses with recorded_hits_would_grow when an old recorded function is still defined at its old path and a same-named function is added at a new path, commits nothing, and leaves the file byte-identical to the base$",
+  "source": "7cf59dd fix(template-upgrade): verify moved recorded-hits symbols are absent at old paths"
+}

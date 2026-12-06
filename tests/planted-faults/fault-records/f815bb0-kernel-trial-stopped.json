@@ -1,0 +1,7 @@
+{
+  "id": "f815bb0-kernel-trial-stopped",
+  "patch": "tests/planted-faults/patches/f815bb0-kernel-trial-stopped.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "that its caller stops is stopped with its process, and refused as stopped$",
+  "source": "f815bb0 fix(pin-move): stop the trial's running step on SIGINT, SIGTERM or SIGHUP"
+}

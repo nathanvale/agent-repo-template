@@ -1,0 +1,7 @@
+{
+  "id": "a0ae6f4-name-words-declaration",
+  "patch": "tests/planted-faults/patches/a0ae6f4-name-words-declaration.patch",
+  "testFile": "tests/template/names-check/name-words.test.ts",
+  "title": "^NW\\.b a new exported symbol with a non-glossary word is refused",
+  "source": "a0ae6f4 feat(names-check): enforce glossary words on new names"
+}

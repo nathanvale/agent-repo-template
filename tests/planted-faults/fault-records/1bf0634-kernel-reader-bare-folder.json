@@ -1,0 +1,7 @@
+{
+  "id": "1bf0634-kernel-reader-bare-folder",
+  "patch": "tests/planted-faults/patches/1bf0634-kernel-reader-bare-folder.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-bytes.test.ts",
+  "title": "refuses a folder inside it, where a colon in the path above defeats git's own limit on looking upward$",
+  "source": "1bf0634 fix(kernel-reader): answer CodeRabbit's replies on the first round of #113"
+}

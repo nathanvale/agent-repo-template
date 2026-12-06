@@ -1,0 +1,7 @@
+{
+  "id": "ebc1803-recorded-lists-eslint",
+  "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-eslint.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^every recorded list in this repository and in a generated repository has a shrink-only guard",
+  "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
+}

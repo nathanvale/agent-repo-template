@@ -1,0 +1,7 @@
+{
+  "id": "a77a6fa-plain-words-date-prefix",
+  "patch": "tests/planted-faults/patches/a77a6fa-plain-words-date-prefix.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.e leading calendar date prefixes on filenames are not judged while the slug and non-prefix dates are$",
+  "source": "a77a6fa feat(names-check): lighter new-names scope with base words and Avoid/Qualify blocks"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-env-repair",
+  "patch": "tests/planted-faults/patches/front-door-tasks-env-repair.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a missing env program is refused with a host-program repair",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

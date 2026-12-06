@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-pre",
+  "patch": "tests/planted-faults/patches/front-door-gate-pre.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+  "title": "a changeset under .changeset/pre counts, and one restored to its base content in the working tree does not",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

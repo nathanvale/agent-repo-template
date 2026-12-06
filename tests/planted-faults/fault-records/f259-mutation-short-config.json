@@ -1,0 +1,7 @@
+{
+  "id": "f259-mutation-short-config",
+  "patch": "tests/planted-faults/patches/f259-mutation-short-config.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "mutationRun refuses the short config flag -c",
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbO8: mutationRun rejects short config alias -c"
+}

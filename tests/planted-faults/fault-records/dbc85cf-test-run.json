@@ -1,0 +1,7 @@
+{
+  "id": "dbc85cf-test-run",
+  "patch": "tests/planted-faults/patches/dbc85cf-test-run.patch",
+  "testFile": "tests/template/test-run/test-run-mark.test.ts",
+  "title": "^a strict run does not report a markerless test-run-<pid>-x folder while that pid lives past 250 ms, and reports it once the pid exits$",
+  "source": "dbc85cf fix(test-run): treat a markerless run folder as live while its pid lives"
+}

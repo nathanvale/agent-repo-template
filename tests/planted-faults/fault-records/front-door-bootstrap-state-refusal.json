@@ -1,0 +1,7 @@
+{
+  "id": "front-door-bootstrap-state-refusal",
+  "patch": "tests/planted-faults/patches/front-door-bootstrap-state-refusal.patch",
+  "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+  "title": "bootstrap preserves a corrupt state store reason, detail and matching Repair",
+  "source": "fix(bootstrap): preserve unavailable state refusal cause and matching Repair"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "73a640d-recorded-lists-base-read",
+  "patch": "tests/planted-faults/patches/73a640d-recorded-lists-base-read.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^a list the base revision holds but git cannot read stops the run",
+  "source": "73a640d fix(recorded-lists): stop on a base list git cannot read, and prove the walk reads compact config"
+}

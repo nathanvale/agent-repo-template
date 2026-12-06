@@ -1,0 +1,7 @@
+{
+  "id": "50dbf8e-pointer-skills-commit",
+  "patch": "tests/planted-faults/patches/50dbf8e-pointer-skills-commit.patch",
+  "testFile": "tests/template/bootstrap/pointer-skill.test.ts",
+  "title": "fails when the pointer names a commit package.json does not pin$",
+  "source": "50dbf8e feat(bootstrap): give the kernel row a pointer skill for the author skill, checked against the Pin"
+}

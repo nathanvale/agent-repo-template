@@ -1,0 +1,7 @@
+{
+  "id": "2ce75027-glossary",
+  "patch": "tests/planted-faults/patches/2ce75027-glossary.patch",
+  "testFile": "tests/template/names-check/glossary-files.test.ts",
+  "title": "^GM\\.g glossary terms with non-ASCII Unicode letters",
+  "source": "2ce75027 fix(names-check): use Unicode word boundaries in glossary term usePattern"
+}

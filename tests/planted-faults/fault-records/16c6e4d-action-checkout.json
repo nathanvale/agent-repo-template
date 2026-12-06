@@ -1,0 +1,7 @@
+{
+  "id": "16c6e4d-action-checkout",
+  "patch": "tests/planted-faults/patches/16c6e4d-action-checkout.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "its step clones the remote the kernel pin names, with its history, into the folder beside the template, at the pinned commit$",
+  "source": "16c6e4d test(pin-move): make four tests hold as the kernel and npm move"
+}

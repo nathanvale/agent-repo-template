@@ -1,0 +1,7 @@
+{
+  "id": "c808d75-generated-source-layout-boundaries",
+  "patch": "tests/planted-faults/patches/c808d75-generated-source-layout-boundaries.patch",
+  "testFile": "tests/template/bootstrap/generated-source-layout-gate.test.ts",
+  "title": "^bootstrapped \\.fallowrc\\.json enforces source layout boundaries with Fallow directly$",
+  "source": "c808d75 feat(generated-repository): ship the source layout gate from day one"
+}

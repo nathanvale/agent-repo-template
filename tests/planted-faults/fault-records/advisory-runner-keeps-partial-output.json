@@ -1,0 +1,7 @@
+{
+  "id": "advisory-runner-keeps-partial-output",
+  "patch": "tests/planted-faults/patches/advisory-runner-keeps-partial-output.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "drops what a stopped bun had printed, so a half-printed answer is never read as a cause",
+  "source": "e5acbe0e fix(doctor): discard what a timed-out bun printed before reading the advisory output"
+}

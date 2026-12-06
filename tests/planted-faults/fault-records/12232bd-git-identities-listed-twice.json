@@ -1,0 +1,7 @@
+{
+  "id": "12232bd-git-identities-listed-twice",
+  "patch": "tests/planted-faults/patches/12232bd-git-identities-listed-twice.patch",
+  "testFile": "tests/template/git-identities/git-identities.test.ts",
+  "title": "refuses a path listed twice$",
+  "source": "12232bd feat(stamp-check): compute git blob and tree identities in process"
+}

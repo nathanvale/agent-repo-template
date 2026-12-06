@@ -1,0 +1,7 @@
+{
+  "id": "2a68a20-bootstrap-lockfile-copy",
+  "patch": "tests/planted-faults/patches/2a68a20-bootstrap-lockfile-copy.patch",
+  "testFile": "tests/template/bootstrap/kernel-row-lockfile.test.ts",
+  "title": "supplied bytes the caller changes after the call reach the generated repository as they were given$",
+  "source": "2a68a20 fix(pin-move): read the trial and kernel row requests once, before their first wait"
+}

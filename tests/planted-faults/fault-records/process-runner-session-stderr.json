@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-session-stderr",
+  "patch": "tests/planted-faults/patches/process-runner-session-stderr.patch",
+  "testFile": "tests/template/process-runner/process-runner.test.ts",
+  "title": "^CE\\.g stopping a child session with ownGroup false does not wait for a grandchild holding stderr open$",
+  "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+}

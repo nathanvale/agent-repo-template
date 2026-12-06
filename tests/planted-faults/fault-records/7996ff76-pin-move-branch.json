@@ -1,0 +1,7 @@
+{
+  "id": "7996ff76-pin-move-branch",
+  "patch": "tests/planted-faults/patches/7996ff76-pin-move-branch.patch",
+  "testFile": "tests/template/pin-move/pin-move-branch.test.ts",
+  "title": "bounds reasons over 600 characters and unrestored detail over 400 characters on each refusal branch",
+  "source": "7996ff76 fix(pin): emit DOMAIN_PIN_* refusal causes on repository pin-move failures and bound refusal detail"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "advisory-why-cause-dropped",
+  "patch": "tests/planted-faults/patches/advisory-why-cause-dropped.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "puts its cause in the finding, with a repair that runs it",
+  "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "6182602d-kernel-pin",
+  "patch": "tests/planted-faults/patches/6182602d-kernel-pin.patch",
+  "testFile": "tests/template/pin-move/pin-cli-refusals.test.ts",
+  "title": "pin verify, pin plan, and pin move refuse missing or invalid kernel-pin\\.json with DOMAIN_PIN_KERNEL_PIN_UNREADABLE",
+  "source": "6182602d fix(pin): refuse unreadable or invalid kernel-pin.json with DOMAIN_PIN_KERNEL_PIN_UNREADABLE"
+}

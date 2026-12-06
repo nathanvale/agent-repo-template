@@ -1,0 +1,7 @@
+{
+  "id": "3de4a8a-template-upgrade-floor",
+  "patch": "tests/planted-faults/patches/3de4a8a-template-upgrade-floor.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-inputs.test.ts",
+  "title": "^refuses a base commit older than the template upgrade floor before regenerating$",
+  "source": "3de4a8a fix(template-upgrade): never move the kernel Pin, and refuse bases older than 46e0f66"
+}

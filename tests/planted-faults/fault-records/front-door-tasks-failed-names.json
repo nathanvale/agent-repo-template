@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-failed-names",
+  "patch": "tests/planted-faults/patches/front-door-tasks-failed-names.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a failing task is refused, and the plain refusal names the task",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

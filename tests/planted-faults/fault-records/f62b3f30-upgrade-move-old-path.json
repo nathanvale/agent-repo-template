@@ -1,0 +1,7 @@
+{
+  "id": "f62b3f30-upgrade-move-old-path",
+  "patch": "tests/planted-faults/patches/f62b3f30-upgrade-move-old-path.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts",
+  "title": "lands at the new path, and the old path goes",
+  "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+}

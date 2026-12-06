@@ -1,0 +1,7 @@
+{
+  "id": "c1cbee4-kernel-trial-teardown",
+  "patch": "tests/planted-faults/patches/c1cbee4-kernel-trial-teardown.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "keeps a failing test's body diagnostic when its teardown fails too$",
+  "source": "c1cbee4 fix(kernel-trial): keep a failing test's every diagnostic, and cap what the refusal shows"
+}

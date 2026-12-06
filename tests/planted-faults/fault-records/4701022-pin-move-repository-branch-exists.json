@@ -1,0 +1,7 @@
+{
+  "id": "4701022-pin-move-repository-branch-exists",
+  "patch": "tests/planted-faults/patches/4701022-pin-move-repository-branch-exists.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses when the generated repository Pin is missing, already at the target commit, or the target branch already exists$",
+  "source": "4701022 feat(pin-move): move a generated repository kernel Pin onto a new branch"
+}

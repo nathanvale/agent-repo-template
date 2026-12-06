@@ -1,0 +1,7 @@
+{
+  "id": "cc996b6f-pin-move-branch",
+  "patch": "tests/planted-faults/patches/cc996b6f-pin-move-branch.patch",
+  "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+  "title": "hook pathspec globs match staged files without inheriting literal pathspecs$",
+  "source": "cc996b6f fix(pin-move): keep literal pathspecs out of hook environments"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "pin-move-held-names-pending",
+  "patch": "tests/planted-faults/patches/pin-move-held-names-pending.patch",
+  "testFile": "tests/template/pending/state-home.test.ts",
+  "title": "^every held, unresolved, unavailable or unconfirmed refusal of a changing command names pending",
+  "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+}

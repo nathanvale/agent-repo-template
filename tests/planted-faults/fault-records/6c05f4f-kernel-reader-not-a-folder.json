@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-not-a-folder",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-not-a-folder.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-refusals.test.ts",
+  "title": "a path that is a file$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "4701022-pin-move-repository-pin-verify",
+  "patch": "tests/planted-faults/patches/4701022-pin-move-repository-pin-verify.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses when kernel Pin verification fails for an unpushed commit or a commit before carry-out$",
+  "source": "4701022 feat(pin-move): move a generated repository kernel Pin onto a new branch"
+}

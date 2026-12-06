@@ -1,0 +1,7 @@
+{
+  "id": "commits-check-dash-fenced-block",
+  "patch": "tests/planted-faults/patches/commits-check-dash-fenced-block.patch",
+  "testFile": "tests/template/check-commits/check-commits-in-process.test.ts",
+  "title": "a fenced code block containing backticks or closed by a longer fence with trailing whitespace passes",
+  "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+}

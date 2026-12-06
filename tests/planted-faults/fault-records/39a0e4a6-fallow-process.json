@@ -1,0 +1,7 @@
+{
+  "id": "39a0e4a6-fallow-process",
+  "patch": "tests/planted-faults/patches/39a0e4a6-fallow-process.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "sending SIGINT to the gate",
+  "source": "39a0e4a6 fix(fallow): forward termination signals to Fallow group and record measured timeout"
+}

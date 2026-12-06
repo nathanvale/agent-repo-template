@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-tag",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-tag.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-refusals.test.ts",
+  "title": "the identity of a tag, which is not a commit$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

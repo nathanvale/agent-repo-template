@@ -1,0 +1,7 @@
+{
+  "id": "06a5aa3-glossary-changeset-path-exempt",
+  "patch": "tests/planted-faults/patches/06a5aa3-glossary-changeset-path-exempt.patch",
+  "testFile": "tests/template/names-check/changesets-path.test.ts",
+  "title": "^hitsIn and unknownPathProblems exempt changeset markdown paths while still refusing declarations, README.md, and change-notes paths$",
+  "source": "06a5aa3 feat(changesets): switch template and generated repos to upstream Changesets"
+}

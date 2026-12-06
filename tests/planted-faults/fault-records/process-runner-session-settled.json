@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-session-settled",
+  "patch": "tests/planted-faults/patches/process-runner-session-settled.patch",
+  "testFile": "tests/template/process-runner/process-runner.test.ts",
+  "title": "^CE\\.f calling stop on a settled child session does not arm an escalation timer that keeps the process alive$",
+  "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+}

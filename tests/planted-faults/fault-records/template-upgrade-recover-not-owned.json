@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-recover-not-owned",
+  "patch": "tests/planted-faults/patches/template-upgrade-recover-not-owned.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recover-refusals.test.ts",
+  "title": "^refuses missing, prunable, unowned, foreign-locked, plain-entry, and symlinked worktrees without touching them$",
+  "source": "1890751 feat(template-upgrade): upgrade recover saves a failed run's edits and clears its worktree without force"
+}

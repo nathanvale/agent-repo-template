@@ -1,0 +1,7 @@
+{
+  "id": "glue-ts-rule-removed",
+  "patch": "tests/planted-faults/patches/glue-ts-rule-removed.patch",
+  "testFile": "tests/template/lint/glue.test.ts",
+  "title": "^a one-line import of the front door passes the rule, and glue longer than 20 lines fails$",
+  "source": "ticket 311: remove .ts from scripts-are-glue files in eslint.config.mjs"
+}

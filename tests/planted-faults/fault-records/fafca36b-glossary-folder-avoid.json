@@ -1,0 +1,7 @@
+{
+  "id": "fafca36b-glossary-folder-avoid",
+  "patch": "tests/planted-faults/patches/fafca36b-glossary-folder-avoid.patch",
+  "testFile": "tests/template/names-check/context-glossary.test.ts",
+  "title": "^CG\\.c an Avoid word",
+  "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+}

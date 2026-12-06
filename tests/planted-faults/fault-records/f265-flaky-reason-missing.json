@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-reason-missing",
+  "patch": "tests/planted-faults/patches/f265-flaky-reason-missing.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "lists a flaky test, refuses record without --reason, records with --reason, and passes once recorded",
+  "source": "ticket 265 AC-07: tests flaky record refuses a new flaky test without --reason"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "6e758d6-template-upgrade-recorded-hits-move-computed-name",
+  "patch": "tests/planted-faults/patches/6e758d6-template-upgrade-recorded-hits-move-computed-name.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
+  "title": "^refuses with recorded_hits_would_grow when the old file is deleted and a third tracked file defines the symbol as a computed method, commits nothing, and leaves every recorded-hits file byte-identical to the base$",
+  "source": "6e758d6 fix(template-upgrade): resolve computed property names in recorded-hits move check"
+}

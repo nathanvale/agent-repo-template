@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-message-limit",
+  "patch": "tests/planted-faults/patches/front-door-tasks-message-limit.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a failure with a long log keeps the message under 1,900 characters",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-bootstrap-state-home-unset",
+  "patch": "tests/planted-faults/patches/front-door-bootstrap-state-home-unset.patch",
+  "testFile": "tests/template/front-door/front-door.test.ts",
+  "title": "bootstrap and planted-fault add are changing commands that refuse a relative state home",
+  "source": "fix(front-door): make bootstrap a changing command with state transaction"
+}

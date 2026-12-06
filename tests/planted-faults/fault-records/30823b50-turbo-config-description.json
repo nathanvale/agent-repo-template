@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-config-description",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-config-description.patch",
+  "testFile": "tests/template/turbo/turbo-config.test.ts",
+  "title": "^a task with no description is refused$",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

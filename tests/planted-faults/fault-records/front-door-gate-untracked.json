@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-untracked",
+  "patch": "tests/planted-faults/patches/front-door-gate-untracked.patch",
+  "testFile": "tests/template/changesets/check-gated-paths.test.ts",
+  "title": "a changed changesets README is not a changeset",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

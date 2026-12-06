@@ -1,0 +1,7 @@
+{
+  "id": "95100e0-kernel-reader-whole-roots",
+  "patch": "tests/planted-faults/patches/95100e0-kernel-reader-whole-roots.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-bytes.test.ts",
+  "title": "a kernel root that holds an empty folder, which no list of files shows, is refused with its repair line$",
+  "source": "95100e0 fix(kernel-reader): answer the first review round of #113"
+}

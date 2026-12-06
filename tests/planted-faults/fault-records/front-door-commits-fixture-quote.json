@@ -1,0 +1,7 @@
+{
+  "id": "front-door-commits-fixture-quote",
+  "patch": "tests/planted-faults/patches/front-door-commits-fixture-quote.patch",
+  "testFile": "tests/template/test-helpers/check-commits-fixture.test.ts",
+  "title": "the commits script passes an entrypoint with a space or an apostrophe as one argument",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

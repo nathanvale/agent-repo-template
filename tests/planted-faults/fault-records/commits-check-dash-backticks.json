@@ -1,0 +1,7 @@
+{
+  "id": "commits-check-dash-backticks",
+  "patch": "tests/planted-faults/patches/commits-check-dash-backticks.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "an em dash or en dash inside backticks in subject or body passes",
+  "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+}

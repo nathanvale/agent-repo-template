@@ -1,0 +1,7 @@
+{
+  "id": "7e6536a-template-rules",
+  "patch": "tests/planted-faults/patches/7e6536a-template-rules.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "^no-comments tells the agent to name the platform or tool the fact belongs to",
+  "source": "7e6536a fix(lint): refuse a Platform: comment that names no platform or tool"
+}

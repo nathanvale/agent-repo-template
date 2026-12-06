@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-doctor-runs-turbo-telemetry",
+  "patch": "tests/planted-faults/patches/262337c3-doctor-runs-turbo-telemetry.patch",
+  "testFile": "tests/template/setup/setup.test.ts",
+  "title": "the doctor only reads: git status stays clean, a fixture home gains no file, and no turbo command runs",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

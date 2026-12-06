@@ -1,0 +1,7 @@
+{
+  "id": "doctor-language-server-plugin-path",
+  "patch": "tests/planted-faults/patches/doctor-language-server-plugin-path.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "^an installed plugin whose plugin\\.json lspServers points to a relative config file satisfies the language-server check$",
+  "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+}

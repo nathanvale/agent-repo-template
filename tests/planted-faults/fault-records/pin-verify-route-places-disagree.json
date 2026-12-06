@@ -1,0 +1,7 @@
+{
+  "id": "pin-verify-route-places-disagree",
+  "patch": "tests/planted-faults/patches/pin-verify-route-places-disagree.patch",
+  "testFile": "tests/template/pin-move/pin-cli.test.ts",
+  "title": "^cli front door pin routes pin verify refuses DOMAIN_PIN_PLACES_DISAGREE in an envelope when package\\.json disagrees with kernel-pin\\.json$",
+  "source": "a6547b18 feat(pin): pin verify, pin plan and pin move run behind the front door, and pin move writes both Pin places"
+}

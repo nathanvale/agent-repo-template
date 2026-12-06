@@ -1,0 +1,7 @@
+{
+  "id": "f8e7a3ba-pull-requests",
+  "patch": "tests/planted-faults/patches/f8e7a3ba-pull-requests.patch",
+  "testFile": "tests/template/standards/standards.test.ts",
+  "title": "^none of the repository-owner wording files contains Nathan outside a repository address",
+  "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+}

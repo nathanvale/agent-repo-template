@@ -1,0 +1,7 @@
+{
+  "id": "f62b3f30-health-sizes-lines",
+  "patch": "tests/planted-faults/patches/f62b3f30-health-sizes-lines.patch",
+  "testFile": "tests/template/toolchain/recorded-health-sizes-file-lines.test.ts",
+  "title": "reads a health list that Fallow 3.52.0 saved with file_lines_categories, and still refuses any other unknown key",
+  "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+}

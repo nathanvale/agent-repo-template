@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-unreachable",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-unreachable.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "refuses a commit after the carry-out that the pin's branch does not reach$",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

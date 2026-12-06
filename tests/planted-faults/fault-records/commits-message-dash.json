@@ -1,0 +1,7 @@
+{
+  "id": "commits-message-dash",
+  "patch": "tests/planted-faults/patches/commits-message-dash.patch",
+  "testFile": "tests/template/check-commits/commits-message.test.ts",
+  "title": "refuses an em dash or en dash outside backticks in title or body",
+  "source": "ticket 299: enforce the dash rule on squash commit titles and bodies"
+}

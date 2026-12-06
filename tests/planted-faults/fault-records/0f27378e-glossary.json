@@ -1,0 +1,7 @@
+{
+  "id": "0f27378e-glossary",
+  "patch": "tests/planted-faults/patches/0f27378e-glossary.patch",
+  "testFile": "tests/template/names-check/pre-commit.test.ts",
+  "title": "PC.f git commit <clean-path>",
+  "source": "0f27378e fix(names-check): respect GIT_INDEX_FILE in staged names check"
+}

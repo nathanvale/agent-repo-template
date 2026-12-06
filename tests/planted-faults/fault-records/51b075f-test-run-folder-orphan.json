@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-folder-orphan",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-folder-orphan.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^when the test run itself is killed, its bun test and their children stop within a second and its run folder is removed$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

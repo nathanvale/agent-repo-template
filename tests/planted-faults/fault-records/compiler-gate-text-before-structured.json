@@ -1,0 +1,7 @@
+{
+  "id": "compiler-gate-text-before-structured",
+  "patch": "tests/planted-faults/patches/compiler-gate-text-before-structured.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+  "title": "^structured path runs when tsc output does not match the text error pattern$",
+  "source": "fix(upgrade): run structured compiler reader before text fallback (#297)"
+}

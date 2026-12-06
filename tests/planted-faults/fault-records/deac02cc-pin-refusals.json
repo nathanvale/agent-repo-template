@@ -1,0 +1,7 @@
+{
+  "id": "deac02cc-pin-refusals",
+  "patch": "tests/planted-faults/patches/deac02cc-pin-refusals.patch",
+  "testFile": "tests/template/pin-move/pin-move-index-flags.test.ts",
+  "title": "refuses index flags",
+  "source": "deac02cc fix(pin): classify index flags as a pre-write refusal"
+}

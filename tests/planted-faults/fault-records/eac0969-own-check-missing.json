@@ -1,0 +1,7 @@
+{
+  "id": "eac0969-own-check-missing",
+  "patch": "tests/planted-faults/patches/eac0969-own-check-missing.patch",
+  "testFile": "tests/template/names-check/names-check-growth.test.ts",
+  "title": "^--tool-call in this repository with no GLOSSARY.md exits 2",
+  "source": "eac0969 fix(glossary): check a link by its own name, stop a call when this repository's check is broken, refuse list growth, read the map's owners"
+}

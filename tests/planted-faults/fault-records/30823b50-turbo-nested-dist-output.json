@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-nested-dist-output",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-nested-dist-output.patch",
+  "testFile": "tests/template/turbo/turbo-flags.test.ts",
+  "title": "restores a nested bundle from the cache in a second worktree",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

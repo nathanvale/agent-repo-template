@@ -1,0 +1,7 @@
+{
+  "id": "hosted-check-generated-concurrency",
+  "patch": "tests/planted-faults/patches/hosted-check-generated-concurrency.patch",
+  "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+  "title": "a repository Bootstrap generates holds a Hosted check workflow pinned to the template's actions and Bun version",
+  "source": "feat(hosted-check): cancel stale runs, time-limit jobs, and gate generated nightlies"
+}

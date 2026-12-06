@@ -1,0 +1,7 @@
+{
+  "id": "c61dd5cc-repo-settings",
+  "patch": "tests/planted-faults/patches/c61dd5cc-repo-settings.patch",
+  "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
+  "title": "Repair lines repeat --repo, --root and --fixtures in generated script and template CLI",
+  "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
+}

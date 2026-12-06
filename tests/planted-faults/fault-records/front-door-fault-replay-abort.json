@@ -1,0 +1,7 @@
+{
+  "id": "front-door-fault-replay-abort",
+  "patch": "tests/planted-faults/patches/front-door-fault-replay-abort.patch",
+  "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+  "title": "fault-replay preserves earlier fault reports and Repair lines when a later fault throws",
+  "source": "fix(fault-replay): preserve completed fault reports when a later fault throws"
+}

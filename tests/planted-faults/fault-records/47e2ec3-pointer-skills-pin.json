@@ -1,0 +1,7 @@
+{
+  "id": "47e2ec3-pointer-skills-pin",
+  "patch": "tests/planted-faults/patches/47e2ec3-pointer-skills-pin.patch",
+  "testFile": "tests/template/bootstrap/pointer-skill.test.ts",
+  "title": "fails naming package.json when its kernel dependency pins no full commit$",
+  "source": "47e2ec3 fix(bootstrap): settle Sol's standards review of \"Bootstrap offers the kernel\" (T4)"
+}

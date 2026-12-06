@@ -1,0 +1,7 @@
+{
+  "id": "61ce3e8-generated-hosted-check-pin",
+  "patch": "tests/planted-faults/patches/61ce3e8-generated-hosted-check-pin.patch",
+  "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+  "title": "^a repository Bootstrap generates holds a Hosted check workflow pinned to the template's actions and Bun version$",
+  "source": "61ce3e8 feat(bootstrap): generate a hosted check workflow in every new repository"
+}

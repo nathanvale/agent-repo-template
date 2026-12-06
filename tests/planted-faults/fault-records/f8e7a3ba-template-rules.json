@@ -1,0 +1,7 @@
+{
+  "id": "f8e7a3ba-template-rules",
+  "patch": "tests/planted-faults/patches/f8e7a3ba-template-rules.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "no-comments tells the agent to Accepted decision \\(repository owner,",
+  "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+}

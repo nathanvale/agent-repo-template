@@ -1,0 +1,7 @@
+{
+  "id": "319c6de-kernel-pin",
+  "patch": "tests/planted-faults/patches/319c6de-kernel-pin.patch",
+  "testFile": "tests/template/kernel-trial/kernel-cache.test.ts",
+  "title": "an empty cache is filled with a bare clone of the pin's remote that holds the pinned commit$",
+  "source": "319c6de feat(kernel-pin): fetch the kernel into the kernel cache when no clone is named or beside the template"
+}

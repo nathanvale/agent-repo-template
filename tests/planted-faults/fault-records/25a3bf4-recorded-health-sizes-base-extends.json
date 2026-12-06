@@ -1,0 +1,7 @@
+{
+  "id": "25a3bf4-recorded-health-sizes-base-extends",
+  "patch": "tests/planted-faults/patches/25a3bf4-recorded-health-sizes-base-extends.patch",
+  "testFile": "tests/template/toolchain/recorded-health-sizes-base-settings.test.ts",
+  "title": "^copies relative extends files from the base revision when measuring base and head, and refuses an extends path that leaves the repository$",
+  "source": "25a3bf4 fix(recorded-health-sizes): measure every recorded identity across thresholds, renames, and base extends"
+}

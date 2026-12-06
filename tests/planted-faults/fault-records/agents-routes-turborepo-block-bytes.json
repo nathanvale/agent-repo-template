@@ -1,0 +1,7 @@
+{
+  "id": "agents-routes-turborepo-block-bytes",
+  "patch": "tests/planted-faults/patches/agents-routes-turborepo-block-bytes.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "rewrites a changed block to the committed bytes",
+  "source": "a632da2a fix(agents): name bun check --no-script for the types only route"
+}

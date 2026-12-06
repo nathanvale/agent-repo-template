@@ -23,16 +23,17 @@ index c552e38a..be50e595 100644
  function uncoveredSourceProblem(
    location: string,
    example: string,
-@@ -176,13 +162,6 @@ function packageSurfaceProblems(
+@@ -176,14 +162,6 @@ function packageSurfaceProblems(
    ) {
      problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
    }
--  const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
--  if (
--    rootPaths.length > 0 &&
--    !rootPaths.some((path) => matchesSurface(path, covered))
--  ) {
--    problems.push(uncoveredSourceProblem(pkg, `${pkg}/*.ts`, rootPaths));
+-  const uncoveredRootPaths = tracked.filter(
+-    (path) => isPackageRootSource(pkg, path) && !matchesSurface(path, covered),
+-  );
+-  if (uncoveredRootPaths.length > 0) {
+-    problems.push(
+-      uncoveredSourceProblem(pkg, `${pkg}/*.ts`, uncoveredRootPaths),
+-    );
 -  }
    return problems;
  }

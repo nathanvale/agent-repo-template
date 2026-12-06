@@ -2,7 +2,7 @@ diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
 index c552e38a..99d88596 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -154,38 +154,6 @@ function isPackageRootSource(pkg: string, path: string): boolean {
+@@ -154,39 +154,6 @@ function isPackageRootSource(pkg: string, path: string): boolean {
    );
  }
  
@@ -28,12 +28,13 @@ index c552e38a..99d88596 100644
 -  ) {
 -    problems.push(uncoveredSourceProblem(`${pkg}/src`, `${pkg}/src/**/*.ts`));
 -  }
--  const rootPaths = tracked.filter((path) => isPackageRootSource(pkg, path));
--  if (
--    rootPaths.length > 0 &&
--    !rootPaths.some((path) => matchesSurface(path, covered))
--  ) {
--    problems.push(uncoveredSourceProblem(pkg, `${pkg}/*.ts`, rootPaths));
+-  const uncoveredRootPaths = tracked.filter(
+-    (path) => isPackageRootSource(pkg, path) && !matchesSurface(path, covered),
+-  );
+-  if (uncoveredRootPaths.length > 0) {
+-    problems.push(
+-      uncoveredSourceProblem(pkg, `${pkg}/*.ts`, uncoveredRootPaths),
+-    );
 -  }
 -  return problems;
 -}
@@ -41,7 +42,7 @@ index c552e38a..99d88596 100644
  export function workspacePackageProblems(
    root: string,
    staged: boolean,
-@@ -198,9 +166,19 @@ export function workspacePackageProblems(
+@@ -199,9 +166,19 @@ export function workspacePackageProblems(
    const tracked = trackedFiles(root, staged);
    const packages = repositoryWorkspacePackages(root, staged, tracked);
    if (!isWorkspaceRepository(packages)) return [];

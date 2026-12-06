@@ -175,7 +175,7 @@ test(
 );
 
 test(
-  "the file-size command refuses a recorded hit naming tests/template/names-check/recorded-hits.json",
+  "the file-size command refuses a recorded hit naming recorded-hits/names-check.json",
   async () => {
     const tree = await fixtureRepository();
     write(

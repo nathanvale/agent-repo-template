@@ -1,5 +1,4 @@
-export const publicSurfaceFile =
-  "tests/template/names-check/public-surface.json";
+export const publicSurfaceFile = "public-surface.json";
 
 export type PublicSurface = {
   readonly exports: readonly string[];

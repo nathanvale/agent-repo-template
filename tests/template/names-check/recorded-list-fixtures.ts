@@ -47,7 +47,7 @@ const otherFlaky = {
 
 export const plants = new Map<string, Plant>([
   [
-    "tests/template/names-check/recorded-hits.json",
+    "recorded-hits/names-check.json",
     {
       landed: { hits: [landedHit] },
       grown: [{ hits: [landedHit, { ...landedHit, path: "docs/proof.md" }] }],
@@ -58,7 +58,7 @@ export const plants = new Map<string, Plant>([
     },
   ],
   [
-    "tests/template/names-check/recorded-unused-terms.json",
+    "recorded-hits/unused-terms.json",
     {
       landed: { terms: [landedTerm] },
       grown: [{ terms: [landedTerm, { ...landedTerm, term: "Other term" }] }],

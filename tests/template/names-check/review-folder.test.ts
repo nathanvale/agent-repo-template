@@ -35,9 +35,9 @@ async function starterKitFixture(): Promise<string> {
     "biome.json",
     "names-plain-words.json",
     "recorded-hits/file-size.json",
-    "tests/template/names-check/public-surface.json",
-    "tests/template/names-check/recorded-hits.json",
-    "tests/template/names-check/recorded-unused-terms.json",
+    "public-surface.json",
+    "recorded-hits/names-check.json",
+    "recorded-hits/unused-terms.json",
   );
   git(root, "commit", "--quiet", "-m", "add starter kit ignore and checks");
   return root;

@@ -6279,6 +6279,13 @@
     "source": "743ee42f fix(setup): allow rerun to supersede unresolved setup cases when lease is free"
   },
   {
+    "id": "b32048f4-template-upgrade-apply",
+    "patch": "tests/planted-faults/patches/b32048f4-template-upgrade-apply.patch",
+    "testFile": "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts",
+    "title": "^upgrade plan lists repository script and JSON values naming moved paths, and excludes template-owned files and changesets$",
+    "source": "b32048f4 feat(upgrade): list repository files naming moved paths in upgrade plan (#341)"
+  },
+  {
     "id": "8ee02c30-template-upgrade-hosted-check",
     "patch": "tests/planted-faults/patches/8ee02c30-template-upgrade-hosted-check.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",

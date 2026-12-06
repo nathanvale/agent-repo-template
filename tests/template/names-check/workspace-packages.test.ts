@@ -257,3 +257,24 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "WP.e repositoryWorkspacePackages omits a workspace folder whose package.json has no string name in working tree and --staged",
+  async () => {
+    const root = await workspaceFixture([
+      "packages/*/src/**/*.ts",
+      "tools/*/src/**/*.ts",
+    ]);
+    write(root, "packages/unnamed/package.json", "{}\n");
+    await runFixtureGit(root, "add", "--", "packages/unnamed/package.json");
+    expect(repositoryWorkspacePackages(root, false)).toEqual([
+      "packages/demo",
+      "tools/helper",
+    ]);
+    expect(repositoryWorkspacePackages(root, true)).toEqual([
+      "packages/demo",
+      "tools/helper",
+    ]);
+  },
+  processWatchdog(2),
+);

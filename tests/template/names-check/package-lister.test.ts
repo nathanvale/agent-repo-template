@@ -243,3 +243,102 @@ test("PL.d property: generated workspaces shapes agree across array and object f
     expect(isWorkspaceRepository(fromArray)).toBe(true);
   }
 });
+
+test("PL.e !dir/** exclusion drops the excluded folder itself as Bun 1.4.5 bun.lock lists", () => {
+  const bunLockExpected = ["packages/a", "packages/b", "packages/la"];
+  const tracked = [
+    "package.json",
+    "packages/a/package.json",
+    "packages/b/package.json",
+    "packages/la/package.json",
+    "packages/legacy/package.json",
+  ];
+  expect(
+    listWorkspacePackages(
+      { workspaces: ["packages/*", "!packages/legacy/**"] },
+      tracked,
+    ),
+  ).toEqual(bunLockExpected);
+});
+
+test("PL.f wildcard globs skip dot-prefixed segments unless the pattern spells the dot segment out, matching Bun 1.4.5 bun.lock", () => {
+  const cases: readonly {
+    readonly workspaces: readonly string[];
+    readonly tracked: readonly string[];
+    readonly bunLockExpected: readonly string[];
+  }[] = [
+    {
+      workspaces: ["packages/*"],
+      tracked: [
+        "package.json",
+        "packages/a/package.json",
+        "packages/.dot/package.json",
+      ],
+      bunLockExpected: ["packages/a"],
+    },
+    {
+      workspaces: ["*/*"],
+      tracked: [
+        "package.json",
+        "packages/a/package.json",
+        ".hidden/z/package.json",
+      ],
+      bunLockExpected: ["packages/a"],
+    },
+    {
+      workspaces: ["**"],
+      tracked: [
+        "package.json",
+        "packages/a/package.json",
+        ".hidden/z/package.json",
+      ],
+      bunLockExpected: ["packages/a"],
+    },
+    {
+      workspaces: [".hidden/*", "packages/.dot"],
+      tracked: [
+        "package.json",
+        "packages/.dot/package.json",
+        ".hidden/z/package.json",
+        ".hidden/.inner/package.json",
+      ],
+      bunLockExpected: [".hidden/z", "packages/.dot"],
+    },
+  ];
+  for (const item of cases) {
+    expect(
+      listWorkspacePackages({ workspaces: item.workspaces }, item.tracked),
+    ).toEqual([...item.bunLockExpected]);
+  }
+});
+
+test("PL.g workspace folders whose package.json lacks a non-empty string name are omitted as Bun 1.4.5 bun.lock omits them", () => {
+  const bunLockExpected = ["packages/a"];
+  const manifests = new Map<string, unknown>([
+    ["packages/a/package.json", { name: "@t/a" }],
+    ["packages/empty/package.json", {}],
+    ["packages/blank-name/package.json", { name: "" }],
+    ["packages/num-name/package.json", { name: 123 }],
+  ]);
+  const tracked = [
+    "package.json",
+    "packages/a/package.json",
+    "packages/empty/package.json",
+    "packages/blank-name/package.json",
+    "packages/num-name/package.json",
+  ];
+  expect(
+    listWorkspacePackages(
+      { workspaces: ["packages/*"] },
+      tracked,
+      (path: string) => manifests.get(path),
+    ),
+  ).toEqual(bunLockExpected);
+  expect(
+    listWorkspacePackages(
+      { workspaces: ["packages/a", "packages/empty"] },
+      tracked,
+      (path: string) => manifests.get(path),
+    ),
+  ).toEqual(bunLockExpected);
+});

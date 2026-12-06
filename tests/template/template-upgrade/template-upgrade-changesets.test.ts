@@ -462,7 +462,12 @@ test(
       planOriginMain.stdout,
     ) as PlanWithChangesetsJson;
     expect(originMainJson.targetCommit).toBe(aheadTwo);
-    expect(originMainJson.templateHeadNotice).toBeUndefined();
+    expect(originMainJson.templateHeadNotice).toContain(headTarget);
+    expect(originMainJson.templateHeadNotice).toContain(aheadTwo);
+    expect(originMainJson.templateHeadNotice).toContain("Repair:");
+    expect(originMainJson.templateHeadNotice).not.toContain(
+      "behind origin/main",
+    );
 
     const applyText = await invokeTemplateUpgradeMain(
       stdout,

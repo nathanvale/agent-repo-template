@@ -215,7 +215,7 @@ describe("the hosted check", () => {
       10,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
       { "fetch-depth": 0 },
-      { version: "2026.11.10", cache: false },
+      { version: "2026.11.13", cache: false },
       true,
     ]);
   });
@@ -234,7 +234,7 @@ describe("the hosted check", () => {
     expect([
       job["timeout-minutes"],
       job.steps.find(({ uses }) => uses?.startsWith("jdx/mise-action"))?.with,
-    ]).toEqual([10, { version: "2026.11.10", cache: false }]);
+    ]).toEqual([10, { version: "2026.11.13", cache: false }]);
   });
 
   test("no workflow filters its pull requests or pushes by path, because a required check that a path filter skips never reports and blocks merging", () => {

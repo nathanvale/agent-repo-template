@@ -33,7 +33,7 @@ jobs:
       - id: mise-install
         uses: jdx/mise-action@v5
         with:
-          version: "2026.11.10"
+          version: "2026.11.13"
           cache: false
       - name: Report mise lock mismatch (D15)
         if: failure() && steps.mise-install.outcome == 'failure'
@@ -80,7 +80,7 @@ jobs:
       - id: mise-install
         uses: jdx/mise-action@v5
         with:
-          version: "2026.11.10"
+          version: "2026.11.13"
           cache: false
       - name: Report mise lock mismatch (D15)
         if: failure() && steps.mise-install.outcome == 'failure'
@@ -208,13 +208,13 @@ test.each<[string, string, string]>([
   ],
   [
     "a mise version older than the template's",
-    GENERATED_WORKFLOW.replace('version: "2026.11.10"', 'version: "2026.11.9"'),
-    'recipe .github/workflows/ci.yml job check step #2 sets mise version 2026.11.9, and the template pins 2026.11.10. Repair: set version: "2026.11.10" in generated-repository/hosted-check/ci.yml.',
+    GENERATED_WORKFLOW.replace('version: "2026.11.13"', 'version: "2026.11.9"'),
+    'recipe .github/workflows/ci.yml job check step #2 sets mise version 2026.11.9, and the template pins 2026.11.13. Repair: set version: "2026.11.13" in generated-repository/hosted-check/ci.yml.',
   ],
   [
     "a mise-action step without version",
-    GENERATED_WORKFLOW.replace('          version: "2026.11.10"\n', ""),
-    'recipe .github/workflows/ci.yml job check step #2 has no mise version. Repair: set version: "2026.11.10" in generated-repository/hosted-check/ci.yml.',
+    GENERATED_WORKFLOW.replace('          version: "2026.11.13"\n', ""),
+    'recipe .github/workflows/ci.yml job check step #2 has no mise version. Repair: set version: "2026.11.13" in generated-repository/hosted-check/ci.yml.',
   ],
   [
     "a mise-action step with cache: true",

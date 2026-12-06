@@ -45,7 +45,7 @@ const VALID_WORKFLOW: WorkflowFile = {
     "      - id: mise-install",
     "        uses: jdx/mise-action@v5",
     "        with:",
-    '          version: "2026.11.10"',
+    '          version: "2026.11.13"',
     "          cache: false",
     "      - name: Report mise lock mismatch (D15)",
     "        if: failure() && steps.mise-install.outcome == 'failure'",
@@ -59,7 +59,7 @@ const VALID_WORKFLOW: WorkflowFile = {
 describe("problem order, D2 skip pair, D25 timeout, and property-style semver class", () => {
   test("readToolchain reports problems in order: D23 before D21 before D22", () => {
     const brokenTomlAndBadBun = readToolchain({
-      miseToml: 'min_version = "2026.11.10"\n[tools\nbun = "latest"\n',
+      miseToml: 'min_version = "2026.11.13"\n[tools\nbun = "latest"\n',
     });
     expect(brokenTomlAndBadBun.ok).toBe(false);
     if (!brokenTomlAndBadBun.ok)
@@ -67,14 +67,14 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
 
     const extraToolAndBadBun = readToolchain({
       miseToml:
-        'min_version = "2026.11.10"\n\n[tools]\nbun = "latest"\njq = "1.7"\n',
+        'min_version = "2026.11.13"\n\n[tools]\nbun = "latest"\njq = "1.7"\n',
     });
     expect(extraToolAndBadBun.ok).toBe(false);
     if (!extraToolAndBadBun.ok)
       expect(extraToolAndBadBun.problem.id).toBe("D21");
   });
 
-  test("D2 skip pair: same broken lock gives D8 with current mise and only D2 with old mise (2026.9.0 < 2026.11.10)", async () => {
+  test("D2 skip pair: same broken lock gives D8 with current mise and only D2 with old mise (2026.9.0 < 2026.11.13)", async () => {
     const recording = loadMiseContractRecording();
     const dir = fixtureFolder({
       "mise.toml": readRealMiseToml(),
@@ -198,7 +198,7 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
         for (const patch of patches) {
           const version = `${String(major)}.${String(minor)}.${String(patch)}`;
           const valid = readToolchain({
-            miseToml: `min_version = "2026.11.10"\n\n[tools]\nbun = "${version}"\n`,
+            miseToml: `min_version = "2026.11.13"\n\n[tools]\nbun = "${version}"\n`,
           });
           expect(valid.ok).toBe(true);
           for (const bad of [
@@ -209,7 +209,7 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
             `${String(major)}.${String(minor)}`,
           ]) {
             const invalid = readToolchain({
-              miseToml: `min_version = "2026.11.10"\n\n[tools]\nbun = "${bad}"\n`,
+              miseToml: `min_version = "2026.11.13"\n\n[tools]\nbun = "${bad}"\n`,
             });
             expect(invalid.ok).toBe(false);
             if (!invalid.ok) expect(invalid.problem.id).toBe("D22");

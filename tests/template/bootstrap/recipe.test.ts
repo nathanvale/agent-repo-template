@@ -243,7 +243,7 @@ describe("the recipe", () => {
     expect(templateSteps[1]).toEqual({
       id: "mise-install",
       uses: "jdx/mise-action@v5",
-      with: { version: "2026.11.10", cache: false },
+      with: { version: "2026.11.13", cache: false },
     });
     expect(templateSteps[2]?.if).toBe(
       "failure() && steps.mise-install.outcome == 'failure'",

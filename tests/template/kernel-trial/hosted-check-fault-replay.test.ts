@@ -155,7 +155,7 @@ describe("the hosted check", () => {
       {
         id: "mise-install",
         uses: "jdx/mise-action@v5",
-        with: { version: "2026.11.10", cache: false },
+        with: { version: "2026.11.13", cache: false },
       },
       {
         name: "Report mise lock mismatch (D15)",

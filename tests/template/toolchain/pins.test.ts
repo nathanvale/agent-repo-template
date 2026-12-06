@@ -40,7 +40,7 @@ const VALID_MISE_STEPS = [
   "      - id: mise-install",
   "        uses: jdx/mise-action@v5",
   "        with:",
-  '          version: "2026.11.10"',
+  '          version: "2026.11.13"',
   "          cache: false",
   "      - name: Report mise lock mismatch (D15)",
   "        if: failure() && steps.mise-install.outcome == 'failure'",
@@ -54,7 +54,7 @@ test("every template workflow uses jdx/mise-action@v5 matching min_version with 
   expect(config.ok).toBe(true);
   if (!config.ok) return;
   expect<string>(config.pin).toBe("1.4.5");
-  expect<string>(config.minVersion).toBe("2026.11.10");
+  expect<string>(config.minVersion).toBe("2026.11.13");
 
   const findings = await checkToolchain({ root, mise: fakeMiseAdapter() });
   expect(findings).toEqual([]);
@@ -126,7 +126,7 @@ test("composite action using setup-bun fails D12", () => {
           "runs:\n  using: composite\n  steps:\n    - uses: oven-sh/setup-bun@v2\n      with:\n        bun-version: 1.4.5\n",
       },
     ],
-    miseVersionLiteral("2026.11.10"),
+    miseVersionLiteral("2026.11.13"),
   );
   expect(findings.some((finding) => finding.id === "D12")).toBe(true);
 });

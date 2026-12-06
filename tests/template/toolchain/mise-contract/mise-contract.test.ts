@@ -22,6 +22,7 @@ import {
   writeFixtureFiles,
 } from "../../../support/mise-fixture.ts";
 import { testFolder } from "../../../support/test-folder.ts";
+import { runWithMiseVersionGate } from "../../../support/mise-version-gate.ts";
 import { recordMiseContract } from "./record-mise-contract.ts";
 
 const folders: string[] = [];
@@ -92,15 +93,22 @@ describe("mise contract (real mise vs recorded fake)", () => {
     }
   });
 
-  test("real mise is installed and reports a parseable version matching the contract", () => {
+  test("real mise is installed and reports a parseable version matching the contract", async () => {
     const dir = fixtureFolder({ "mise.toml": realToml, "mise.lock": realLock });
-    const result = realMise.version({
-      cwd: dir,
-      env: isolatedMiseEnv(dir),
-    });
-    expect(result.kind).toBe("ok");
     const recordedVersion = parseMiseVersionOutput(recorded.versionOutput);
     expect(recordedVersion.ok).toBe(true);
+    await runWithMiseVersionGate(
+      {
+        mise: realMise,
+        cwd: dir,
+        env: isolatedMiseEnv(dir),
+        recordedVersionOutput: recorded.versionOutput,
+      },
+      (installedVersion) => {
+        if (recordedVersion.ok)
+          expect(installedVersion).toBe(recordedVersion.version);
+      },
+    );
   });
 
   const cases: readonly (readonly [
@@ -139,21 +147,8 @@ describe("mise contract (real mise vs recorded fake)", () => {
     async (_label, key, toml, lock, expectedIds) => {
       const dir = fixtureFolder({ "mise.toml": toml, "mise.lock": lock });
       const env = isolatedMiseEnv(dir);
-      const realCheck = realMise.checkLock({ cwd: dir, env });
-      expect(realCheck.kind).toBe("ok");
-      if (realCheck.kind !== "ok") return;
-      expect(summarizeEntries(realCheck.entries)).toEqual(
-        summarizeEntries(recorded.locks[key]),
-      );
-
       const fakeMise: MiseAdapter = fakeMiseAdapter({
         checkLock: { kind: "ok", entries: recorded.locks[key] },
-      });
-      const realFindings = await checkToolchain({
-        root: dir,
-        env,
-        mise: realMise,
-        includeWorkflows: false,
       });
       const fakeFindings = await checkToolchain({
         root: dir,
@@ -162,13 +157,36 @@ describe("mise contract (real mise vs recorded fake)", () => {
         includeWorkflows: false,
       });
       expect<readonly string[]>(
-        realFindings.map((finding) => finding.id),
+        fakeFindings.map((finding) => finding.id),
       ).toEqual(expectedIds);
-      expect(fakeFindings).toEqual(realFindings);
+
+      await runWithMiseVersionGate(
+        {
+          mise: realMise,
+          cwd: dir,
+          env,
+          recordedVersionOutput: recorded.versionOutput,
+        },
+        async () => {
+          const realCheck = realMise.checkLock({ cwd: dir, env });
+          expect(realCheck.kind).toBe("ok");
+          if (realCheck.kind !== "ok") return;
+          expect(summarizeEntries(realCheck.entries)).toEqual(
+            summarizeEntries(recorded.locks[key]),
+          );
+          const realFindings = await checkToolchain({
+            root: dir,
+            env,
+            mise: realMise,
+            includeWorkflows: false,
+          });
+          expect(fakeFindings).toEqual(realFindings);
+        },
+      );
     },
   );
 
-  test("bun run record:mise-contract re-records mise-contract-fixture.json with isolated MISE_* folders", () => {
+  test("bun run record:mise-contract re-records mise-contract-fixture.json with isolated MISE_* folders", async () => {
     const manifest: unknown = JSON.parse(
       readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
     );
@@ -184,9 +202,21 @@ describe("mise contract (real mise vs recorded fake)", () => {
     expect(String(command)).toContain("record-mise-contract.ts");
 
     const dir = fixtureFolder({});
-    const outPath = join(dir, "recorded.json");
-    const freshlyRecorded = recordMiseContract(outPath);
-    expect(freshlyRecorded.locks).toEqual(recorded.locks);
-    expect(JSON.parse(readFileSync(outPath, "utf8"))).toEqual(freshlyRecorded);
+    await runWithMiseVersionGate(
+      {
+        mise: realMise,
+        cwd: dir,
+        env: isolatedMiseEnv(dir),
+        recordedVersionOutput: recorded.versionOutput,
+      },
+      () => {
+        const outPath = join(dir, "recorded.json");
+        const freshlyRecorded = recordMiseContract(outPath);
+        expect(freshlyRecorded.locks).toEqual(recorded.locks);
+        expect(JSON.parse(readFileSync(outPath, "utf8"))).toEqual(
+          freshlyRecorded,
+        );
+      },
+    );
   });
 });

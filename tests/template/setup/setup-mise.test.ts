@@ -21,9 +21,11 @@ import { git } from "../../support/git-fixture.ts";
 import {
   fakeMiseAdapter,
   isolatedMiseEnv,
+  loadMiseContractRecording,
   readRealMiseToml,
   readRealToolchainPin,
 } from "../../support/mise-fixture.ts";
+import { runWithMiseVersionGate } from "../../support/mise-version-gate.ts";
 import { runInFixture, setupFixture } from "../../support/setup-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -170,17 +172,29 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       join(dir, "mise.toml"),
       `${readRealMiseToml()}\n[env]\nTRUST_PROBE = "1"\n`,
     );
-    const env = isolatedMiseEnv(dir, sessionFreeEnvironment());
-    delete env.CI;
-    const which = createMiseAdapter().whichBun({ cwd: dir, env });
-    expect(which.kind).toBe("untrusted");
+    const untrustedEnv = isolatedMiseEnv(dir, sessionFreeEnvironment());
+    delete untrustedEnv.CI;
 
     const findings = await checkToolchain({
       root: dir,
-      env,
+      env: untrustedEnv,
       includeWorkflows: false,
     });
     expect(findings.map((finding) => finding.id)).toEqual(["D10"]);
+
+    const realMise = createMiseAdapter();
+    await runWithMiseVersionGate(
+      {
+        mise: realMise,
+        cwd: dir,
+        env: isolatedMiseEnv(dir),
+        recordedVersionOutput: loadMiseContractRecording().versionOutput,
+      },
+      () => {
+        const which = realMise.whichBun({ cwd: dir, env: untrustedEnv });
+        expect(which.kind).toBe("untrusted");
+      },
+    );
   });
 
   test("setup stations cover installed, already-present, failed, and timed-out via injected mise adapter", async () => {

@@ -39,7 +39,7 @@ const VALID_WORKFLOW: WorkflowFile = {
     "      - id: mise-install",
     "        uses: jdx/mise-action@v5",
     "        with:",
-    '          version: "2026.11.10"',
+    '          version: "2026.11.13"',
     "          cache: false",
     "      - name: Report mise lock mismatch (D15)",
     "        if: failure() && steps.mise-install.outcome == 'failure'",
@@ -122,7 +122,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
                 "    steps:",
                 "      - uses: jdx/mise-action@v5",
                 "        with:",
-                '          version: "2026.11.10"',
+                '          version: "2026.11.13"',
                 "          cache: false",
               ].join("\n"),
             },
@@ -171,7 +171,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
 
   const expectedCauses: Readonly<Record<ToolchainDiagnosticId, string>> = {
     D1: "mise is not installed on PATH",
-    D2: "found mise 2026.9.0, required at least 2026.11.10",
+    D2: "found mise 2026.9.0, required at least 2026.11.13",
     D7: "mise.lock is missing",
     D8: "mise.lock does not lock bun@",
     D9: "mise.lock lacks a checksum for bun@1.4.5 on macos-arm64",
@@ -217,7 +217,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
 
 describe("one case per condition (D10, D12, D15, D21, D22)", () => {
   const realToml = readRealMiseToml();
-  const minVersion = miseVersionLiteral("2026.11.10");
+  const minVersion = miseVersionLiteral("2026.11.13");
 
   test.each([
     ["[env] in mise.toml", { miseToml: `${realToml}\n[env]\nFOO = "1"\n` }],
@@ -284,7 +284,7 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
     ],
     [
       "missing bun in mise.toml",
-      { miseToml: 'min_version = "2026.11.10"\n\n[tools]\n' },
+      { miseToml: 'min_version = "2026.11.13"\n\n[tools]\n' },
       "malformed",
     ],
     [
@@ -325,19 +325,19 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
   test.each([
     [
       "setup-bun step",
-      "jobs:\n  check:\n    steps:\n      - uses: oven-sh/setup-bun@v2\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.10\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - uses: oven-sh/setup-bun@v2\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.13\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
     ],
     [
       "bun-version input",
-      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.11.10\"\n          cache: false\n          bun-version: 1.4.5\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.11.13\"\n          cache: false\n          bun-version: 1.4.5\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
     ],
     [
       "bun-version-file input",
-      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.11.10\"\n          cache: false\n          bun-version-file: .bun-version\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.11.13\"\n          cache: false\n          bun-version-file: .bun-version\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
     ],
     [
       "wrong mise-action major tag",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v4\n        with:\n          version: \"2026.11.10\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v4\n        with:\n          version: \"2026.11.13\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
     ],
     [
       "unpinned mise-action version",
@@ -349,7 +349,7 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
     ],
     [
       "cache not false",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.10\"\n          cache: true\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.13\"\n          cache: true\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
     ],
     [
       "no mise-action step at all",
@@ -366,15 +366,15 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
   test.each([
     [
       "missing id on mise-action",
-      'jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        with:\n          version: "2026.11.10"\n          cache: false\n',
+      'jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        with:\n          version: "2026.11.13"\n          cache: false\n',
     ],
     [
       "missing failure step after mise-action",
-      'jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: "2026.11.10"\n          cache: false\n      - run: bun install --frozen-lockfile\n',
+      'jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: "2026.11.13"\n          cache: false\n      - run: bun install --frozen-lockfile\n',
     ],
     [
       "failure step missing D15 message",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.10\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo failed\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.13\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo failed\n",
     ],
   ])("D15 fails alone for %s", (_label, content) => {
     const findings = checkWorkflowFiles(

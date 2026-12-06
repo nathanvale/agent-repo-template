@@ -5,7 +5,7 @@ diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hos
        - id: mise-install
          uses: jdx/mise-action@v5
          with:
--          version: "2026.11.10"
+-          version: "2026.11.13"
 +          version: "2026.11.9"
            cache: false
        - name: Report mise lock mismatch (D15)

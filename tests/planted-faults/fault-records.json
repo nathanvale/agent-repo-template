@@ -6223,6 +6223,34 @@
     "source": "dd9b93e7 fix(upgrade): warn when template checkout HEAD differs from target"
   },
   {
+    "id": "0f27378e-glossary",
+    "patch": "tests/planted-faults/patches/0f27378e-glossary.patch",
+    "testFile": "tests/template/names-check/pre-commit.test.ts",
+    "title": "PC.f git commit <clean-path>",
+    "source": "0f27378e fix(names-check): respect GIT_INDEX_FILE in staged names check"
+  },
+  {
+    "id": "383a0b5b-pre-commit",
+    "patch": "tests/planted-faults/patches/383a0b5b-pre-commit.patch",
+    "testFile": "tests/template/names-check/pre-commit.test.ts",
+    "title": "PC.g generated-repository/settings/.githooks/pre-commit",
+    "source": "383a0b5b fix(pre-commit): restage auto-formatted paths into the real commit index"
+  },
+  {
+    "id": "0be3dbc9-check-fallow-gate",
+    "patch": "tests/planted-faults/patches/0be3dbc9-check-fallow-gate.patch",
+    "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+    "title": "a fake Fallow that never exits",
+    "source": "0be3dbc9 fix(fallow): add subprocess deadline and process-group cleanup to Fallow gate"
+  },
+  {
+    "id": "39a0e4a6-fallow-process",
+    "patch": "tests/planted-faults/patches/39a0e4a6-fallow-process.patch",
+    "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+    "title": "sending SIGINT to the gate",
+    "source": "39a0e4a6 fix(fallow): forward termination signals to Fallow group and record measured timeout"
+  },
+  {
     "id": "b32048f4-template-upgrade-apply",
     "patch": "tests/planted-faults/patches/b32048f4-template-upgrade-apply.patch",
     "testFile": "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts",
@@ -6277,6 +6305,13 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
     "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+  },
+  {
+    "id": "4acf1344-process-runner",
+    "patch": "tests/planted-faults/patches/4acf1344-process-runner.patch",
+    "testFile": "tests/template/process-runner/process-runner.test.ts",
+    "title": "^CE\\.i ",
+    "source": "4acf1344 fix(process-runner): keep gitHardening in gitStagedEnvironment"
   },
   {
     "id": "c61dd5cc-settings-definition",

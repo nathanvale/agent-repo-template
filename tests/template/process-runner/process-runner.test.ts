@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type Child,
   type Finished,
+  gitHardening,
+  gitStagedEnvironment,
   startChild,
   startChildSession,
 } from "../../../scripts/process-runner.ts";
@@ -333,6 +335,55 @@ await new Promise((resolve) => setTimeout(resolve, 50));`;
   },
   testTimeout,
 );
+
+test("CE.i gitStagedEnvironment keeps every gitHardening variable with and without GIT_INDEX_FILE", async () => {
+  const root = testFolder("process-runner-staged-");
+  try {
+    const init = await spawnBounded(["git", "init", "--quiet"], { cwd: root });
+    expect(init.exit).toBe(0);
+    const expectedHardening = {
+      GIT_OPTIONAL_LOCKS: "0",
+      GIT_NO_LAZY_FETCH: "1",
+      GIT_TERMINAL_PROMPT: "0",
+      GIT_NO_REPLACE_OBJECTS: "1",
+    };
+    expect(gitHardening).toEqual(expectedHardening);
+
+    const baseEnv = {
+      PATH: process.env.PATH,
+      GIT_DIR: "/other/.git",
+      GIT_OPTIONAL_LOCKS: "1",
+    };
+
+    const withoutIndex = gitStagedEnvironment(root, baseEnv);
+    expect(withoutIndex).toMatchObject(expectedHardening);
+    expect(withoutIndex.GIT_DIR).toBeUndefined();
+    expect(withoutIndex.GIT_INDEX_FILE).toBeUndefined();
+
+    const insideIndex = join(root, ".git", "next-index");
+    writeFileSync(insideIndex, "");
+    const withInsideIndex = gitStagedEnvironment(root, {
+      ...baseEnv,
+      GIT_INDEX_FILE: insideIndex,
+    });
+    expect(withInsideIndex).toMatchObject({
+      ...expectedHardening,
+      GIT_INDEX_FILE: realpathSync(insideIndex),
+    });
+    expect(withInsideIndex.GIT_DIR).toBeUndefined();
+
+    const outsideIndex = join(root, "outside-index");
+    writeFileSync(outsideIndex, "");
+    const withOutsideIndex = gitStagedEnvironment(root, {
+      ...baseEnv,
+      GIT_INDEX_FILE: outsideIndex,
+    });
+    expect(withOutsideIndex).toMatchObject(expectedHardening);
+    expect(withOutsideIndex.GIT_INDEX_FILE).toBeUndefined();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("the process runner imports only Node's own modules, so a fixture repository can copy it byte for byte", () => {
   const source = readFileSync(

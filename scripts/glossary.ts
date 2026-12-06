@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
-import { withoutRepositoryLocation } from "./process-runner.ts";
+import { gitStagedEnvironment } from "./process-runner.ts";
 
 export const recordedHitsFile = "recorded-hits/names-check.json";
 export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
@@ -447,7 +447,7 @@ function git(
 ) {
   const result = Bun.spawnSync(["git", ...command], {
     cwd: root,
-    env: withoutRepositoryLocation(env),
+    env: gitStagedEnvironment(root, env),
     stdout: "pipe",
     stderr: "pipe",
     timeout: gitMilliseconds,

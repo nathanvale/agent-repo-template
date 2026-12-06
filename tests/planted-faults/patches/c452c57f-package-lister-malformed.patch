@@ -1,0 +1,16 @@
+diff --git a/scripts/package-lister.ts b/scripts/package-lister.ts
+index 0fb9023d..95ccf127 100644
+--- a/scripts/package-lister.ts
++++ b/scripts/package-lister.ts
+@@ -133,10 +133,7 @@ function readWorkspacesValue(
+   if (workspaces === undefined) return undefined;
+   if (Array.isArray(workspaces))
+     return readPatternList(workspaces, "workspaces");
+-  if (!isPlainObject(workspaces))
+-    throw new Error(
+-      'package.json: workspaces must be an array or an object with a "packages" array. Repair: write workspaces as ["packages/*"] or { "packages": ["packages/*"] }.',
+-    );
++  if (!isPlainObject(workspaces)) return undefined;
+   const packages = new Map<string, unknown>(Object.entries(workspaces)).get(
+     "packages",
+   );

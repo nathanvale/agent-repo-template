@@ -1,0 +1,13 @@
+diff --git a/scripts/check-names.ts b/scripts/check-names.ts
+index 9b51eeed..adf9dd8d 100644
+--- a/scripts/check-names.ts
++++ b/scripts/check-names.ts
+@@ -74,8 +74,6 @@ function rootFolderProblem(
+   name: string,
+   nameSet: ReadonlySet<string>,
+ ): string | undefined {
+-  if (name === "src" || (name.startsWith("src/") && !nameSet.has("src")))
+-    return `${name} is under a root src/ folder in a Workspace repository, where source files live inside Workspace packages. Repair: move it under a Workspace package's src/ folder. Done when bun run check:names --staged passes.`;
+   if (
+     name === "tests" ||
+     (name.startsWith("tests/") &&

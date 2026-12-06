@@ -91,6 +91,7 @@ test(
     const inRootTests = await checkNames(covered, ["tests/loose.test.ts"]);
     expect(inRootTests.exit).toBe(1);
     expect(inRootTests.stderr).toContain("tests/loose.test.ts");
+    expect(inRootTests.stderr).toContain("root tests/ folder");
 
     const inRootSrc = await checkNames(covered, ["src/index.ts"]);
     expect(inRootSrc.exit).toBe(1);

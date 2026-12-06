@@ -6137,5 +6137,40 @@
     "testFile": "tests/template/names-check/package-lister.test.ts",
     "title": "^PL\\.a ",
     "source": "12cab320 feat(names): apply ! exclusions in Package lister"
+  },
+  {
+    "id": "d69ed3af-package-lister",
+    "patch": "tests/planted-faults/patches/d69ed3af-package-lister.patch",
+    "testFile": "tests/template/names-check/package-lister.test.ts",
+    "title": "^PL\\.e ",
+    "source": "d69ed3af fix(names): exclude !dir/** folder roots in Package lister"
+  },
+  {
+    "id": "c452c57f-check-names-root-src",
+    "patch": "tests/planted-faults/patches/c452c57f-check-names-root-src.patch",
+    "testFile": "tests/template/names-check/workspace-packages.test.ts",
+    "title": "^WP\\.a ",
+    "source": "c452c57f feat(names): add Package lister and workspace test placement"
+  },
+  {
+    "id": "c452c57f-check-names-root-tests",
+    "patch": "tests/planted-faults/patches/c452c57f-check-names-root-tests.patch",
+    "testFile": "tests/template/names-check/workspace-packages.test.ts",
+    "title": "^WP\\.a ",
+    "source": "c452c57f feat(names): add Package lister and workspace test placement"
+  },
+  {
+    "id": "c452c57f-check-names-package-tests",
+    "patch": "tests/planted-faults/patches/c452c57f-check-names-package-tests.patch",
+    "testFile": "tests/template/names-check/workspace-packages.test.ts",
+    "title": "^WP\\.a ",
+    "source": "c452c57f feat(names): add Package lister and workspace test placement"
+  },
+  {
+    "id": "c452c57f-package-lister-malformed",
+    "patch": "tests/planted-faults/patches/c452c57f-package-lister-malformed.patch",
+    "testFile": "tests/template/names-check/package-lister.test.ts",
+    "title": "^PL\\.c ",
+    "source": "c452c57f feat(names): add Package lister and workspace test placement"
   }
 ]

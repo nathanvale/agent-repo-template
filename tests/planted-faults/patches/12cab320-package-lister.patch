@@ -1,43 +1,16 @@
 diff --git a/scripts/package-lister.ts b/scripts/package-lister.ts
-index 4ec5abae..19bbc147 100644
+index 0fb9023d..507327b8 100644
 --- a/scripts/package-lister.ts
 +++ b/scripts/package-lister.ts
-@@ -3,7 +3,6 @@ const globMeta = /[*?[\]{}]/;
- type WorkspaceRules = {
-   readonly literalIncludes: ReadonlySet<string>;
-   readonly globIncludes: readonly Bun.Glob[];
--  readonly exclusions: readonly Bun.Glob[];
- };
- 
- function normalizePattern(raw: string): string {
-@@ -79,27 +78,20 @@ function trackedPackageFolders(trackedPaths: readonly string[]): Set<string> {
- function compileWorkspaceRules(patterns: readonly string[]): WorkspaceRules {
-   const literalIncludes = new Set<string>();
-   const globIncludes: Bun.Glob[] = [];
--  const exclusions: Bun.Glob[] = [];
- 
-   for (const raw of patterns) {
--    if (raw.startsWith("!")) {
--      const excluded = normalizePattern(raw.slice(1));
--      if (excluded !== "") exclusions.push(new Bun.Glob(excluded));
--      continue;
--    }
-+    if (raw.startsWith("!")) continue;
-     const included = normalizePattern(raw);
-     if (included === "" || included === ".") continue;
-     if (globMeta.test(included)) globIncludes.push(new Bun.Glob(included));
-     else literalIncludes.add(included);
-   }
--  return { literalIncludes, globIncludes, exclusions };
-+  return { literalIncludes, globIncludes };
- }
- 
- function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
-   if (rules.literalIncludes.has(folder)) return true;
--  const included = rules.globIncludes.some((glob) => glob.match(folder));
--  const excluded = rules.exclusions.some((glob) => glob.match(folder));
+@@ -194,10 +194,7 @@ function matchesWorkspaceRules(folder: string, rules: WorkspaceRules): boolean {
+   const included = rules.globIncludes.some((compiled) =>
+     matchesGlobInclude(compiled, folder),
+   );
+-  const excluded = rules.exclusions.some(
+-    (glob) => glob.match(folder) || glob.match(`${folder}/`),
+-  );
 -  return included && !excluded;
-+  return rules.globIncludes.some((glob) => glob.match(folder));
++  return included;
  }
  
- export function listWorkspacePackages(
+ function hasPackageName(manifest: unknown): boolean {

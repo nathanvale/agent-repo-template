@@ -239,6 +239,7 @@ export function readRecords(
     { readonly id: FaultId; readonly file: string }
   >();
   for (const entry of files.listFolder(folder)) {
+    if (entry.startsWith(".")) continue;
     const loaded = readOneRecord(root, entry, files);
     if (loaded.kind === "refused") return loaded;
     const lower = loaded.fault.id.toLowerCase();

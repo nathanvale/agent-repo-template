@@ -184,6 +184,39 @@ describe("readRecords folder contract", () => {
       expect(result.message).toContain(faultRecordsFolder);
     }
   });
+
+  test("skips dotfiles such as .DS_Store beside valid records while still refusing other non-json files", () => {
+    const ignored = readRecords(
+      "/virtual-root",
+      listingFor({
+        files: {
+          ".DS_Store": "junk",
+          "abc1234-limit.json": recordJson("abc1234-limit"),
+        },
+        order: [".DS_Store", "abc1234-limit.json"],
+        existingPaths: existing,
+      }),
+    );
+    expect(ignored.kind).toBe("records");
+    if (ignored.kind === "records") {
+      expect(ignored.records.map(({ id }) => String(id))).toEqual([
+        "abc1234-limit",
+      ]);
+    }
+
+    const refused = readRecords(
+      "/virtual-root",
+      listingFor({
+        files: {
+          "notes.txt": "junk",
+          "abc1234-limit.json": recordJson("abc1234-limit"),
+        },
+        order: ["notes.txt", "abc1234-limit.json"],
+        existingPaths: existing,
+      }),
+    );
+    expect(refused.kind).toBe("refused");
+  });
 });
 
 describe("one-to-one integrity between fault records and patches", () => {

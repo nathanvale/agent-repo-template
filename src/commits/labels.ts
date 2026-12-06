@@ -1,4 +1,4 @@
-import { gitEnvironment } from "../../scripts/process-runner.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 
 const testPathRules = {
   folders: ["tests", "test", "__tests__", "fixtures", "test-support"],

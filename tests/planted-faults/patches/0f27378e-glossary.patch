@@ -6,8 +6,8 @@ index ff15301d..3751d604 100644
  import { lstatSync, readFileSync } from "node:fs";
  import { basename, dirname, join } from "node:path";
  import { glossaryFilesFor } from "./glossary-map.ts";
--import { gitStagedEnvironment } from "./process-runner.ts";
-+import { withoutRepositoryLocation } from "./process-runner.ts";
+-import { gitStagedEnvironment } from "./git-environment.ts";
++import { withoutRepositoryLocation } from "./git-environment.ts";
  
  export const recordedHitsFile = "recorded-hits/names-check.json";
  export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";

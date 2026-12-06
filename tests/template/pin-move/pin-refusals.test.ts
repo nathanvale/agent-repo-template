@@ -537,14 +537,12 @@ await new Promise<void>((resolve) => {
     try {
       const reached = await Promise.race([
         started.reached.then(() => "started"),
-        child.finished.then(
-          (run) => `exited ${run.exitCode}: ${run.stdout}${run.stderr}`,
-        ),
+        child.finished.then((run) => `${run.kind}: ${run.stdout}${run.stderr}`),
       ]);
       expect(reached).toBe("started");
       child.signal("SIGTERM");
       const stopped = await child.finished;
-      expect(stopped.exitCode).toBe(143);
+      expect(stopped).toMatchObject({ kind: "exited", exitCode: 143 });
     } finally {
       started.stop();
       appendFileSync(release, "go\n");

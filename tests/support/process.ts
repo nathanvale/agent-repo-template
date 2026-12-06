@@ -1,6 +1,10 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
-import { type Child, startChild } from "../../scripts/process-runner.ts";
+import {
+  type Child,
+  startChild,
+  streamErrorMessage,
+} from "../../scripts/process-runner.ts";
 
 const exitBound = 20_000;
 const psMilliseconds = 10_000;
@@ -240,7 +244,18 @@ export async function spawnBounded(
         ),
         { name: timeoutErrorName },
       );
-    return { stdout: run.stdout, stderr: run.stderr, exit: run.exitCode };
+    switch (run.kind) {
+      case "exited":
+        return { stdout: run.stdout, stderr: run.stderr, exit: run.exitCode };
+      case "stream-error":
+        throw new Error(`${argv.join(" ")} ${streamErrorMessage(run)}`, {
+          cause: run.error,
+        });
+      default: {
+        const unhandled: never = run;
+        throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+      }
+    }
   } finally {
     clearTimeout(limit);
     watch?.stop();

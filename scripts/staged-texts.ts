@@ -1,5 +1,5 @@
 import { gitNames } from "./glossary.ts";
-import { gitStagedEnvironment } from "./process-runner.ts";
+import { gitStagedEnvironment } from "./git-environment.ts";
 
 type BlobEntry = { readonly object: string; readonly path: string };
 

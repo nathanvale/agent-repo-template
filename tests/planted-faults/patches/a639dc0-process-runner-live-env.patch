@@ -1,16 +1,16 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index 6a939aa..09f976e 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -38,6 +38,7 @@ function ownTools(
+@@ -50,6 +50,7 @@ function ownTools(
    };
  }
  
 +const loadedTools = ownTools(process.env);
  const defaultGraceMilliseconds = 2_000;
+ const defaultStreamCloseMilliseconds = 500;
  // Platform: The child's group has no live process to signal. ESRCH: every member is
- // reaped. EPERM: macOS answers it when every member left is a zombie.
-@@ -69,7 +70,7 @@ export function startChild(
+@@ -127,11 +128,11 @@ export type StartChildOptions = ChildOptions & {
+ export function startChild(
    argv: readonly string[],
    {
      cwd,
@@ -19,3 +19,6 @@ index 6a939aa..09f976e 100644
      ownGroup = true,
      limitMilliseconds,
      graceMilliseconds = defaultGraceMilliseconds,
+     streamCloseMilliseconds = defaultStreamCloseMilliseconds,
+     spawn,
+   }: StartChildOptions = {},

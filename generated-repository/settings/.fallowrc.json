@@ -28,6 +28,7 @@
     "scripts/staged-texts.ts",
     "scripts/package-lister.ts",
     "scripts/repository.ts",
+    "scripts/git-environment.ts",
     "scripts/process-runner.ts",
     "scripts/repo-settings.ts",
     "scripts/repository-settings/github-fixture-seam.ts",

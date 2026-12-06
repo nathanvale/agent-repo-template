@@ -1,4 +1,8 @@
-import { startChild } from "../scripts/process-runner.ts";
+import {
+  type SpawnChild,
+  startChild,
+  streamErrorMessage,
+} from "../scripts/process-runner.ts";
 import {
   dependencyAdvisoryResults,
   type DependencyAdvisoryResult,
@@ -22,16 +26,37 @@ export function runBun(
   {
     executable = process.execPath,
     limitMilliseconds = bunLimitMilliseconds,
-  }: { readonly executable?: string; readonly limitMilliseconds?: number } = {},
+    spawn,
+  }: {
+    readonly executable?: string;
+    readonly limitMilliseconds?: number;
+    readonly spawn?: SpawnChild | undefined;
+  } = {},
 ): BunRun {
   return async (args) => {
-    const { stdout, stderr, exitCode, timedOut } = await startChild(
-      [executable, ...args],
-      { cwd: root, limitMilliseconds },
-    ).finished;
-    return timedOut
-      ? { stdout: "", stderr: "", exitCode: null }
-      : { stdout, stderr, exitCode };
+    const finished = await startChild([executable, ...args], {
+      cwd: root,
+      limitMilliseconds,
+      spawn,
+    }).finished;
+    switch (finished.kind) {
+      case "exited":
+        return finished.timedOut
+          ? { stdout: "", stderr: "", exitCode: null }
+          : {
+              stdout: finished.stdout,
+              stderr: finished.stderr,
+              exitCode: finished.exitCode,
+            };
+      case "stream-error":
+        throw new Error(streamErrorMessage(finished), {
+          cause: finished.error,
+        });
+      default: {
+        const unhandled: never = finished;
+        throw new Error(`Unhandled child outcome: ${String(unhandled)}`);
+      }
+    }
   };
 }
 

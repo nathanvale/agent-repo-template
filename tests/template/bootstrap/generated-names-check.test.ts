@@ -70,6 +70,7 @@ test(
       "staged-texts.ts",
       "package-lister.ts",
       "repository.ts",
+      "git-environment.ts",
       "process-runner.ts",
     ]) {
       expect(await readFile(join(destination, "scripts", file), "utf8")).toBe(

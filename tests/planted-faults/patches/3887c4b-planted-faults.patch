@@ -1,8 +1,11 @@
 diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
 --- a/src/planted-faults/replay.ts
 +++ b/src/planted-faults/replay.ts
-@@ -273,6 +273,5 @@ async function removeWorktree(
-   const removed = await worktree(["remove", "--force", dir]);
+@@ -129,7 +129,6 @@ async function removeWorktree(
    rmSync(folder, { recursive: true, force: true });
--  if (removed.timedOut || removed.exitCode !== 0) await worktree(["prune"]);
- }
+   switch (removed.kind) {
+     case "exited":
+-      if (removed.timedOut || removed.exitCode !== 0) await worktree(["prune"]);
+       break;
+     case "stream-error":
+       await worktree(["prune"]);

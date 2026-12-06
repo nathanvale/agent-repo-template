@@ -6,7 +6,7 @@ import {
   trialStep,
   withStopSignals,
 } from "./kernel-trial.ts";
-import { withoutRepositoryLocation } from "../scripts/process-runner.ts";
+import { withoutRepositoryLocation } from "../scripts/git-environment.ts";
 import { CliError } from "./cli-error.ts";
 
 const repositoryGitMilliseconds = 20_000;

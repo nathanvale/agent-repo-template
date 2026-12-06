@@ -571,7 +571,7 @@ describe("cli front door pin routes", () => {
         const reached = await Promise.race([
           started.reached.then(() => "started"),
           first.finished.then(
-            (run) => `exited ${run.exitCode}: ${run.stdout}${run.stderr}`,
+            (run) => `${run.kind}: ${run.stdout}${run.stderr}`,
           ),
         ]);
         expect(reached).toBe("started");

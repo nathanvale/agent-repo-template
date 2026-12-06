@@ -6277,5 +6277,40 @@
     "testFile": "tests/template/check-commits/commit-labels.test.ts",
     "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
     "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+  },
+  {
+    "id": "97c599e9-glossary-additions",
+    "patch": "tests/planted-faults/patches/97c599e9-glossary-additions.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "^an unknown recordedLists id",
+    "source": "97c599e9 fix(names-check): refuse unknown recordedLists ids in public-surface.json"
+  },
+  {
+    "id": "267a2ba1-glossary-additions",
+    "patch": "tests/planted-faults/patches/267a2ba1-glossary-additions.patch",
+    "testFile": "tests/template/names-check/recorded-lists.test.ts",
+    "title": "^dropping a list from recordedLists",
+    "source": "267a2ba1 fix(names-check): enforce base recordedLists selection on growth checks"
+  },
+  {
+    "id": "461e3b74-public-surface",
+    "patch": "tests/planted-faults/patches/461e3b74-public-surface.patch",
+    "testFile": "tests/template/names-check/workspace-packages.test.ts",
+    "title": "^WP\\.f a Workspace package whose root index\\.ts",
+    "source": "461e3b74 fix(names-check): check Workspace package root source files for public surface coverage"
+  },
+  {
+    "id": "4cc53235-glossary",
+    "patch": "tests/planted-faults/patches/4cc53235-glossary.patch",
+    "testFile": "tests/template/names-check/names.test.ts",
+    "title": "^an Avoid acronym matches",
+    "source": "4cc53235 fix(names-check): split acronym boundaries in glossary word matching"
+  },
+  {
+    "id": "6b8a6c4c-glossary",
+    "patch": "tests/planted-faults/patches/6b8a6c4c-glossary.patch",
+    "testFile": "tests/template/names-check/names.test.ts",
+    "title": "^an Avoid entry",
+    "source": "6b8a6c4c fix(names-check): refuse Avoid entries with no ASCII letters or digits"
   }
 ]

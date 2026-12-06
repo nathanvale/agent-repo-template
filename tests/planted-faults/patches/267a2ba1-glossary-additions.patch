@@ -1,0 +1,178 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+index d8f4d361..2e57fa46 100644
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -24,6 +24,7 @@ import {
+   textAt,
+ } from "./glossary.ts";
+ import { plainWordsFile } from "./plain-words.ts";
++
+ type RecordedEntry = {
+   readonly identity: string;
+   readonly label: string;
+@@ -34,10 +35,12 @@ type RecordedEntry = {
+   readonly declaration?: string;
+   readonly lifetime?: "standing" | "temporary";
+ };
++
+ type BaseAdmitter = (
+   entry: RecordedEntry,
+   before: ReadonlyMap<string, RecordedEntry>,
+ ) => boolean;
++
+ type RecordedList = {
+   readonly file: string;
+   readonly gate: string;
+@@ -54,6 +57,7 @@ function refuse(file: string, shape: string): never {
+     `${file} is not ${shape}, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
+   );
+ }
++
+ function shaped(
+   value: unknown,
+   file: string,
+@@ -67,6 +71,7 @@ function shaped(
+     return refuse(file, shape);
+   return own;
+ }
++
+ function approvalOf(
+   own: ReadonlyMap<string, unknown>,
+   file: string,
+@@ -77,6 +82,15 @@ function approvalOf(
+     return refuse(file, shape);
+   return approved?.trim() === "" ? undefined : approved?.trim();
+ }
++
++function stringField(
++  own: ReadonlyMap<string, unknown>,
++  key: string,
++): string | undefined {
++  const value = own.get(key);
++  return typeof value === "string" && value !== "" ? value : undefined;
++}
++
+ function arrayEntries(
+   list: string,
+   identity: readonly string[],
+@@ -84,10 +98,6 @@ function arrayEntries(
+   label: (own: ReadonlyMap<string, unknown>) => string,
+ ): RecordedList["entries"] {
+   const shape = `{ "${list}": [{ ${[...identity, ...fields].join(", ")}, approved? }] }`;
+-  const textField = (own: ReadonlyMap<string, unknown>, key: string) => {
+-    const value = own.get(key);
+-    return typeof value === "string" && value !== "" ? { [key]: value } : {};
+-  };
+   return (file, text) => {
+     const entries = shaped(JSON.parse(text), file, shape, ["about", list]).get(
+       list,
+@@ -99,18 +109,22 @@ function arrayEntries(
+         ...fields,
+         "approved",
+       ]);
++      const path = stringField(own, "path");
++      const word = stringField(own, "word");
++      const declaration = stringField(own, "declaration");
+       return {
+         identity: JSON.stringify(identity.map((key) => own.get(key))),
+         label: label(own),
+         size: 1,
+         approved: approvalOf(own, file, shape),
+-        ...textField(own, "path"),
+-        ...textField(own, "word"),
+-        ...textField(own, "declaration"),
++        ...(path === undefined ? {} : { path }),
++        ...(word === undefined ? {} : { word }),
++        ...(declaration === undefined ? {} : { declaration }),
+       };
+     });
+   };
+ }
++
+ function countEntries(
+   file: string,
+   table: unknown,
+@@ -133,6 +147,7 @@ function countEntries(
+     }),
+   );
+ }
++
+ const healthFields = [
+   "kind",
+   "finding_counts",
+@@ -185,11 +200,14 @@ function healthEntries(file: string, text: string): RecordedEntry[] {
+     ...keys,
+   ];
+ }
++
+ function healthLabel(key: string, kind: string): string {
+   const [path = "", name] = key.split("\0");
+   return `a recorded ${kind} hit for ${path}${name === undefined ? "" : ` ${name}`}`;
+ }
++
+ const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
++
+ function readCommittedFileIfPresent(
+   root: string,
+   base: string,
+@@ -205,35 +223,17 @@ function readCommittedFileIfPresent(
+     );
+   return utf8Strict.decode(shown.stdout);
+ }
+-function baseSurfaceText(root: string, base: string): string | undefined {
+-  const legacy = "tests/template/names-check/public-surface.json";
+-  return (
+-    readCommittedFileIfPresent(root, base, publicSurfaceFile) ??
+-    readCommittedFileIfPresent(root, base, legacy)
+-  );
+-}
+-function isSelectedAtBase(
+-  root: string,
+-  base: string,
+-  file: string,
+-  movedFrom: string | undefined,
+-): boolean {
+-  const surface = baseSurfaceText(root, base);
+-  const atBase =
+-    surface === undefined
+-      ? undefined
+-      : readPublicSurface(surface).recordedLists;
+-  return (
+-    atBase === undefined ||
+-    atBase.includes(file) ||
+-    (movedFrom !== undefined && atBase.includes(movedFrom))
+-  );
+-}
++
+ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
+   const surfacePath = join(root, publicSurfaceFile);
+   const surfaceText = existsSync(surfacePath)
+     ? readFileSync(surfacePath, "utf8")
+-    : baseSurfaceText(root, base);
++    : (readCommittedFileIfPresent(root, base, publicSurfaceFile) ??
++      readCommittedFileIfPresent(
++        root,
++        base,
++        "tests/template/names-check/public-surface.json",
++      ));
+   if (surfaceText === undefined) return () => false;
+   const byDeclaration = indexDeclarationsByKey(
+     publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
+@@ -448,6 +448,7 @@ function widenings(
+     },
+   );
+ }
++
+ function baseText(
+   root: string,
+   base: string,
+@@ -483,8 +484,7 @@ export function recordedAdditionProblems(
+       ({ file, movedFrom }) =>
+         selected === undefined ||
+         selected.includes(file) ||
+-        (movedFrom !== undefined && selected.includes(movedFrom)) ||
+-        isSelectedAtBase(root, base, file, movedFrom),
++        (movedFrom !== undefined && selected.includes(movedFrom)),
+     )
+     .flatMap((recorded) =>
+       widenings(

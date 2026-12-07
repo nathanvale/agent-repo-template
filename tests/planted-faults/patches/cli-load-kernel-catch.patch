@@ -26,10 +26,10 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    import("./causes.ts"),
 -    import("./pin-commands.ts"),
 -    import("./front-door-commands.ts"),
--    import("./repository-settings/apply-command.ts"),
+-    import("./repository-settings/repository-settings.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
--    import("./flaky-tests/record.ts"),
+-    import("./flaky-tests/flaky-tests.ts"),
 -    import("./state-home.ts"),
 -  ]);
 -  return {
@@ -68,10 +68,10 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      import("./causes.ts"),
 +      import("./pin-commands.ts"),
 +      import("./front-door-commands.ts"),
-+      import("./repository-settings/apply-command.ts"),
++      import("./repository-settings/repository-settings.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
-+      import("./flaky-tests/record.ts"),
++      import("./flaky-tests/flaky-tests.ts"),
 +      import("./state-home.ts"),
 +    ]);
 +    return {

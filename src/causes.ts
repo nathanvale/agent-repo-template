@@ -247,6 +247,7 @@ const flakyTestsCauses = {
 } as const satisfies CauseTable;
 
 const sourceLayoutCauses = {
+  DOMAIN_PATHS_NAMING_INVALID_PATH: refusedNext,
   DOMAIN_PATHS_NAMING_GIT_FAILED: refusedNext,
   DOMAIN_MOVE_UNCHANGED_GIT_FAILED: refusedNext,
   DOMAIN_MOVE_UNCHANGED_CHANGED: { ...refusedNext, carriesData: true },

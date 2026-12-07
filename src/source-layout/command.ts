@@ -15,6 +15,8 @@ const succeeded =
 const pathsNamingIdentity = "bun-typescript-template.paths.naming";
 const moveUnchangedIdentity = "bun-typescript-template.move.unchanged";
 
+const pathsNamingInvalidPathRepair =
+  "pass a non-empty repository-relative path, then run bun run paths:naming <path> again.";
 const pathsNamingGitRepair =
   "pass a git checkout with --root and a valid path, then run bun run paths:naming <path> again.";
 const moveUnchangedGitRepair =
@@ -64,6 +66,18 @@ export function pathsNamingCommand(runGit?: GitCommandRunner) {
       station(cliCauses, {
         ...readOnlyDefaults,
         commandIdentity: pathsNamingIdentity,
+        causeCode: "DOMAIN_PATHS_NAMING_INVALID_PATH",
+        trigger: "The path argument normalised to an empty search needle.",
+        guidance: {
+          next: { kind: "instruction", text: pathsNamingInvalidPathRepair },
+        },
+        repairAction: `Repair: ${pathsNamingInvalidPathRepair}`,
+        independentObservable:
+          "Normalising the path argument leaves an empty string.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: pathsNamingIdentity,
         causeCode: "DOMAIN_PATHS_NAMING_GIT_FAILED",
         trigger: "git grep exited with an error.",
         guidance: { next: { kind: "instruction", text: pathsNamingGitRepair } },
@@ -74,31 +88,52 @@ export function pathsNamingCommand(runGit?: GitCommandRunner) {
     run: (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
       const outcome = findPathsNaming(root, input.path, runGit);
-      if (outcome.kind === "git-failed") {
-        return context.result(
-          {
-            commandIdentity: pathsNamingIdentity,
-            causeCode: "DOMAIN_PATHS_NAMING_GIT_FAILED",
-          },
-          {
-            message: `paths:naming could not search tracked files: ${outcome.detail}. Repair: ${pathsNamingGitRepair}`,
-            data: null,
-            effects: noChange,
-          },
-        );
+      switch (outcome.kind) {
+        case "invalid-path":
+          return context.result(
+            {
+              commandIdentity: pathsNamingIdentity,
+              causeCode: "DOMAIN_PATHS_NAMING_INVALID_PATH",
+            },
+            {
+              message: outcome.detail,
+              data: null,
+              effects: noChange,
+            },
+          );
+        case "git-failed":
+          return context.result(
+            {
+              commandIdentity: pathsNamingIdentity,
+              causeCode: "DOMAIN_PATHS_NAMING_GIT_FAILED",
+            },
+            {
+              message: `paths:naming could not search tracked files: ${outcome.detail}. Repair: ${pathsNamingGitRepair}`,
+              data: null,
+              effects: noChange,
+            },
+          );
+        case "ok": {
+          const message =
+            outcome.paths.length === 0
+              ? `No tracked file names ${outcome.needle}.`
+              : outcome.paths.join("\n");
+          return context.result(
+            { commandIdentity: pathsNamingIdentity, causeCode: succeeded },
+            {
+              message,
+              data: { needle: outcome.needle, paths: [...outcome.paths] },
+              effects: noChange,
+            },
+          );
+        }
+        default: {
+          const unhandled: never = outcome;
+          throw new Error(
+            `Unhandled paths:naming outcome: ${String(unhandled)}`,
+          );
+        }
       }
-      const message =
-        outcome.paths.length === 0
-          ? `No tracked file names ${outcome.needle}.`
-          : outcome.paths.join("\n");
-      return context.result(
-        { commandIdentity: pathsNamingIdentity, causeCode: succeeded },
-        {
-          message,
-          data: { needle: outcome.needle, paths: [...outcome.paths] },
-          effects: noChange,
-        },
-      );
     },
   });
 }

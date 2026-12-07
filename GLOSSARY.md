@@ -304,6 +304,21 @@ glossary may keep a linked pointer); and Avoid lines come from the nearest and
 root glossaries. It is a kind of Gate, and part of the Names check.
 _Avoid_: glossary rules (for the glossary contract)
 
+### Source layout
+
+**Subject folder**:
+A folder directly under `src/` that owns one subject, holding its Subject
+interface, its Subject command when it registers one, and its internal files.
+
+**Subject interface**:
+The file `<subject>.ts` inside a Subject folder, the only file other modules may
+import from that folder. It declares its own exports and never re-exports from
+other files.
+
+**Subject command**:
+The file `command.ts` inside a Subject folder, the only file the command registry
+may import from that folder.
+
 ### The kernel split
 
 **Kernel split**:

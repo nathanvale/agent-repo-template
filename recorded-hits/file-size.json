@@ -2,8 +2,14 @@
   "GLOSSARY.md": {
     "lifetime": "temporary",
     "reason": "The template keeps one root glossary until the Toolkit spec splits it into context glossaries; the proposal's 26 new entries and SPEC-1's two workspace entries took it over the limit.",
-    "tokens": 6342,
-    "approved": "SPEC-1 r6, accepted by Nathan 6 December 2026 12:26 AEDT, adds the terms Workspace repository and Package lister (issue #322). Raised to 6342 for SPEC-MISE toolchain words (Nathan, 6 December 2026 14:14: \"yes update the glossary asap\", issue #333)."
+    "tokens": 6456,
+    "approved": "SPEC-1 r6, accepted by Nathan 6 December 2026 12:26 AEDT, adds the terms Workspace repository and Package lister (issue #322). Raised to 6342 for SPEC-MISE toolchain words (Nathan, 6 December 2026 14:14: \"yes update the glossary asap\", issue #333). Raised to 6456 for SPEC-SRC r2 source-layout words Subject folder, Subject interface and Subject command (accepted by Nathan 7 December 2026 08:00, issue #362)."
+  },
+  "config/template-rules.mjs": {
+    "lifetime": "temporary",
+    "reason": "Moving no-loose-source-with-subjects and its exemptFiles option into the shipped config/template-rules.mjs added 56 lines (552 to 608) while keeping the existing rules readable.",
+    "tokens": 5434,
+    "approved": "Issue #362 (SPEC-SRC r2, ticket 1): adding no-loose-source-with-subjects and its exemptFiles option to config/template-rules.mjs took it from 552 to 608 lines (5434 tokens) without shortening existing rule names."
   },
   "recorded-hits/fallow-health.json": {
     "lifetime": "standing",

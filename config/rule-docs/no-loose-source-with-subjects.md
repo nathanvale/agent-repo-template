@@ -1,6 +1,6 @@
 # no-loose-source-with-subjects
 
-A source file placed directly in `src/` once subject folders exist (only `cli.ts` and `commands.ts` stay there).
+A source file placed directly in `src/` once subject folders exist (by default only `cli.ts` and `commands.ts` stay there; extra exempt names can be listed in the rule's `exemptFiles` option).
 
 ## Why
 

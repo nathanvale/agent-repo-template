@@ -6,7 +6,7 @@ index 05d8a432..8afe4f1e 100755
  }
  
  pinned_bun() {
--  bun "$1/src/toolchain-pin.ts" "$1/package.json" 2>/dev/null || true
+-  bun "$1/src/toolchain/pin.ts" "$1/package.json" 2>/dev/null || true
 +  sed -n '/"devEngines"/,/}/s/.*"version": *"\([^"+]*\).*/\1/p' "$1/package.json"
  }
  

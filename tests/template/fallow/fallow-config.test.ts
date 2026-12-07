@@ -107,19 +107,19 @@ describe.each(variants)(
   },
 );
 
-describe("fallow guard", () => {
-  function project(config: string, files: Record<string, string>): string {
-    const root = folder("fallow-guard-");
-    symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
-    cpSync(join(repository, config), join(root, ".fallowrc.json"));
-    writeFileSync(
-      join(root, "package.json"),
-      '{"name":"guard","private":true,"type":"module"}\n',
-    );
-    for (const [path, text] of Object.entries(files)) write(root, path, text);
-    return root;
-  }
+function project(config: string, files: Record<string, string>): string {
+  const root = folder("fallow-guard-");
+  symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
+  cpSync(join(repository, config), join(root, ".fallowrc.json"));
+  writeFileSync(
+    join(root, "package.json"),
+    '{"name":"guard","private":true,"type":"module"}\n',
+  );
+  for (const [path, text] of Object.entries(files)) write(root, path, text);
+  return root;
+}
 
+describe("fallow guard", () => {
   function zoneOf(root: string, path: string): string {
     const result = Bun.spawnSync(
       [
@@ -137,11 +137,18 @@ describe("fallow guard", () => {
     return String(section(section(files[0]).zone).name);
   }
 
-  test("names the template's cli zone for a path under src", () => {
+  test("names the template's flat zone for a loose file under src", () => {
     const root = project(".fallowrc.json", {
       "src/example.ts": "export const x = 1;\n",
     });
-    expect(zoneOf(root, "src/example.ts")).toBe("cli");
+    expect(zoneOf(root, "src/example.ts")).toBe("flat");
+  });
+
+  test("names the template's Subject folder zone for a file inside a Subject folder", () => {
+    const root = project(".fallowrc.json", {
+      "src/toolchain/toolchain.ts": "export const x = 1;\n",
+    });
+    expect(zoneOf(root, "src/toolchain/toolchain.ts")).toBe("toolchain");
   });
 
   test("names a generated repository's subject zone for a subject folder", () => {
@@ -149,6 +156,81 @@ describe("fallow guard", () => {
       "src/widgets/thing.ts": "export const x = 1;\n",
     });
     expect(zoneOf(root, "src/widgets/thing.ts")).toStartWith("subject");
+  });
+});
+
+describe("fallow architecture boundaries", () => {
+  function runBoundaries(root: string) {
+    const result = Bun.spawnSync(
+      [
+        join(root, "node_modules/.bin/fallow"),
+        "architecture",
+        "--boundaries",
+        "--format",
+        "json",
+        "--quiet",
+        "--fail-on-issues",
+        "--no-cache",
+        "--root",
+        root,
+      ],
+      { cwd: root, stdout: "pipe", stderr: "pipe" },
+    );
+    const report = section(JSON.parse(result.stdout.toString()));
+    return {
+      exitCode: result.exitCode,
+      coverageViolations: Array.isArray(report.boundary_coverage_violations)
+        ? report.boundary_coverage_violations.map((entry) => section(entry))
+        : [],
+      boundaryViolations: Array.isArray(report.boundary_violations)
+        ? report.boundary_violations.map((entry) => section(entry))
+        : [],
+    };
+  }
+
+  test("refuses an unzoned folder src/stray/x.ts under requireAllFiles while allowing a zoned Subject folder", () => {
+    const stray = project(".fallowrc.json", {
+      "src/stray/x.ts": "export const x = 1;\n",
+    });
+    const strayOutcome = runBoundaries(stray);
+    expect(strayOutcome.exitCode).toBe(1);
+    expect(strayOutcome.coverageViolations.map((item) => item.path)).toEqual([
+      "src/stray/x.ts",
+    ]);
+
+    const zoned = project(".fallowrc.json", {
+      "src/toolchain/x.ts": "export const x = 1;\n",
+    });
+    const zonedOutcome = runBoundaries(zoned);
+    expect(zonedOutcome.exitCode).toBe(0);
+    expect(zonedOutcome.coverageViolations).toEqual([]);
+  });
+
+  test("refuses src/pending/command.ts importing from src/commits/ while allowing an import from the flat zone", () => {
+    const forbidden = project(".fallowrc.json", {
+      "src/commits/labels.ts": "export const label = 'fix';\n",
+      "src/pending/command.ts":
+        'import { label } from "../commits/labels.ts";\nexport const pending = label;\n',
+    });
+    const forbiddenOutcome = runBoundaries(forbidden);
+    expect(forbiddenOutcome.exitCode).toBe(1);
+    expect(forbiddenOutcome.boundaryViolations).toMatchObject([
+      {
+        from_path: "src/pending/command.ts",
+        to_path: "src/commits/labels.ts",
+        from_zone: "pending",
+        to_zone: "commits",
+      },
+    ]);
+
+    const allowed = project(".fallowrc.json", {
+      "src/helper.ts": "export const helper = 1;\n",
+      "src/pending/command.ts":
+        'import { helper } from "../helper.ts";\nexport const pending = helper;\n',
+    });
+    const allowedOutcome = runBoundaries(allowed);
+    expect(allowedOutcome.exitCode).toBe(0);
+    expect(allowedOutcome.boundaryViolations).toEqual([]);
   });
 });
 

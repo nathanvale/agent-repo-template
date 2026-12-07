@@ -161,6 +161,16 @@ export default defineConfig(
   },
 
   {
+    files: ["src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+    plugins: { repository: localRules },
+    rules: {
+      "repository/no-loose-source-with-subjects": [
+        "error",
+        { exemptFiles: ["cli.ts", "commands.ts", "front-door-commands.ts"] },
+      ],
+    },
+  },
+  {
     files: ["src/**/*.ts", "scripts/**/*.ts"],
     plugins: { repository: localRules },
     rules: {

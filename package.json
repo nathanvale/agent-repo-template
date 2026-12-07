@@ -33,6 +33,8 @@
     "record:mise-contract": "bun --no-install tests/template/toolchain/mise-contract/record-mise-contract.ts && biome format --write tests/template/toolchain/mise-contract/mise-contract-fixture.json",
     "check:names": "bun run scripts/check-names.ts",
     "fault-replay": "bun src/cli.ts fault-replay run",
+    "move:unchanged": "bun src/cli.ts move unchanged",
+    "paths:naming": "bun src/cli.ts paths naming",
     "kernel-trial": "bun src/cli.ts kernel-trial",
     "planted-fault:add": "bun src/cli.ts planted-fault add",
     "pin:verify": "bun src/cli.ts pin verify",

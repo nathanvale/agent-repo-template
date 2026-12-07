@@ -20,8 +20,8 @@ import {
   type GitCommandResult,
   runGitCommand,
 } from "./template-upgrade-git.ts";
-import { readBunPin } from "./toolchain-pin.ts";
-import { resolveToolchain } from "./toolchain-resolution.ts";
+import { readBunPin } from "./toolchain/pin.ts";
+import { resolveToolchain } from "./toolchain/toolchain.ts";
 
 export type CheckResult = {
   readonly status: "ok" | "FAIL" | "WARN";

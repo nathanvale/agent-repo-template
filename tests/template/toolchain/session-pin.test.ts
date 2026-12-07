@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { testFolder } from "../../support/test-folder.ts";
 
 const root = join(import.meta.dir, "../../..");
@@ -14,11 +14,9 @@ afterAll(() => {
 function checkoutPinning(devEngines: unknown): string {
   const checkout = testFolder("session-pin-");
   folders.push(checkout);
-  mkdirSync(join(checkout, "src"));
-  copyFileSync(
-    join(root, "src/toolchain-pin.ts"),
-    join(checkout, "src/toolchain-pin.ts"),
-  );
+  const pinTarget = join(checkout, "src/toolchain/pin.ts");
+  mkdirSync(dirname(pinTarget), { recursive: true });
+  copyFileSync(join(root, "src/toolchain/pin.ts"), pinTarget);
   writeFileSync(
     join(checkout, "package.json"),
     JSON.stringify({ devEngines }, null, 2),

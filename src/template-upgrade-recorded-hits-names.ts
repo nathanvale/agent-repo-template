@@ -232,6 +232,7 @@ function recordBaseNameHits(request: BaseNameHitsRecordRequest): void {
 
 export interface BaseUpgradeHitsRequest {
   readonly worktree: string;
+  readonly templateRoot: string;
   readonly repository: string;
   readonly repositoryHead: string;
   readonly targetCommit: string;
@@ -242,7 +243,11 @@ export interface BaseUpgradeHitsRequest {
 }
 
 export function recordBaseUpgradeHits(request: BaseUpgradeHitsRequest): void {
-  const { fileSizeMarkPath, namesMarkPath, ...shared } = request;
-  recordBaseFileSizeHits({ ...shared, markPath: fileSizeMarkPath });
+  const { fileSizeMarkPath, namesMarkPath, templateRoot, ...shared } = request;
+  recordBaseFileSizeHits({
+    ...shared,
+    templateRoot,
+    markPath: fileSizeMarkPath,
+  });
   recordBaseNameHits({ ...shared, markPath: namesMarkPath });
 }

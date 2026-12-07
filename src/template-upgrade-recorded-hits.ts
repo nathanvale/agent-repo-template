@@ -508,6 +508,7 @@ export function runRecordedHitsStep(
   const recordBaseHits = () =>
     recordBaseUpgradeHits({
       worktree: request.worktree,
+      templateRoot: request.templateRoot,
       repository: request.repository,
       repositoryHead: request.repositoryHead,
       targetCommit: request.targetCommit,

@@ -15,6 +15,10 @@ import { pathBoundary } from "./programs.ts";
 import { releaseAgeWaitGateCommand } from "./release-age-wait/gate.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
 import { setupCommand } from "./setup/setup.ts";
+import {
+  moveUnchangedCommand,
+  pathsNamingCommand,
+} from "./source-layout/command.ts";
 import type { FrontDoorState } from "./state-home.ts";
 import { tasksRunCommand } from "./tasks/run.ts";
 import { testAreaCommand } from "./test-area/command.ts";
@@ -35,6 +39,8 @@ export function frontDoorCommands(
     faultReplayRunCommand(),
     flakyTestsCommand(frontDoorPaths.parse),
     kernelTrialCommand(),
+    moveUnchangedCommand(),
+    pathsNamingCommand(),
     pinReportCommand(),
     plantedFaultAddCommand(state, home),
     releaseAgeWaitGateCommand(frontDoorPaths.parse, process.env),

@@ -1,0 +1,11 @@
+diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
+--- a/config/subject-interface-imports.mjs
++++ b/config/subject-interface-imports.mjs
+@@ -68,7 +68,6 @@ function isPublicSubjectFile(target, subject, shippedSet) {
+   const within = target.segments.slice(1).join("/");
+   return (
+-    within === `${subject}.ts` ||
+     within === "command.ts" ||
+     shippedSet.has(`src/${target.rel}`)
+   );
+ }

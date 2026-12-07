@@ -1,0 +1,10 @@
+diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
+--- a/config/subject-interface-imports.mjs
++++ b/config/subject-interface-imports.mjs
+@@ -225,5 +225,6 @@ export default {
+           ExportAllDeclaration: (node) => checkSource(node.source),
+           CallExpression(node) {
++            return;
+             if (!state.checkDeclarations) return;
+             const callee = kernelCalleeName(
+               node.callee,

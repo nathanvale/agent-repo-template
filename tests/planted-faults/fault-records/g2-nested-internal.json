@@ -1,0 +1,7 @@
+{
+  "id": "g2-nested-internal",
+  "patch": "tests/planted-faults/patches/g2-nested-internal.patch",
+  "testFile": "tests/template/lint/subject-interface-imports-rule.test.ts",
+  "title": "refuses cross-folder import of a nested src/<subject>/sub/x.ts file",
+  "source": "issue #363 A8: G2 nested internal file condition"
+}

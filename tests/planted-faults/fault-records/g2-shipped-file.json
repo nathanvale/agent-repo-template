@@ -1,0 +1,7 @@
+{
+  "id": "g2-shipped-file",
+  "patch": "tests/planted-faults/patches/g2-shipped-file.patch",
+  "testFile": "tests/template/lint/subject-interface-imports-rule.test.ts",
+  "title": "allows cross-folder imports of a Subject interface",
+  "source": "issue #363 A8: G2 listed shipped file condition"
+}

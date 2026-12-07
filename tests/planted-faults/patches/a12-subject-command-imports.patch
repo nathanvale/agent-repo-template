@@ -1,0 +1,14 @@
+diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
+--- a/config/subject-interface-imports.mjs
++++ b/config/subject-interface-imports.mjs
+@@ -179,10 +179,6 @@ function reportSubjectCommandViolation(context, state, specifier, sourceNode) {
+ function reportSourceViolation(context, state, sourceNode) {
+   const specifier = staticModuleSpecifier(sourceNode);
+   if (specifier === undefined) return;
+-  if (state.enforcesCommandImports) {
+-    reportSubjectCommandViolation(context, state, specifier, sourceNode);
+-    return;
+-  }
+   const subject = reachThroughTarget(specifier, state);
+   if (subject !== undefined)
+     context.report({

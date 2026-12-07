@@ -1,0 +1,7 @@
+{
+  "id": "g1-no-subject-folder",
+  "patch": "tests/planted-faults/patches/g1-no-subject-folder.patch",
+  "testFile": "tests/template/lint/loose-source-layout-rule.test.ts",
+  "title": "allows loose files in src/ when no Subject folder exists",
+  "source": "issue #363 A8: G1 no Subject folder condition"
+}

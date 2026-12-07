@@ -1,0 +1,13 @@
+diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
+--- a/config/subject-interface-imports.mjs
++++ b/config/subject-interface-imports.mjs
+@@ -80,8 +80,9 @@ const isExemptSubject = (subject, state) =>
+ function reachThroughTarget(specifier, state) {
+   const target = resolveSrcTarget(specifier, state.absFile, state.srcRoot);
+   if (!target || isExemptSubject(target.segments[0], state)) return undefined;
++  if (target.segments.length > 2) return undefined;
+   const subject = target.segments[0];
+   return isPublicSubjectFile(target, subject, state.shippedSet)
+     ? undefined
+     : subject;
+ }

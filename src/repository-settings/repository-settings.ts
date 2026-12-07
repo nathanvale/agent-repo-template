@@ -1,5 +1,3 @@
-import type { stateAddon } from "agent-cli-kernel/addons/state";
-import { repoSettingsApplyCommand } from "./apply-command.ts";
 import {
   repositorySettingsDriftChecks,
   type SettingsDriftCheck,
@@ -13,10 +11,4 @@ export function checkRepositorySettingsDrift(
   options: RepositorySettingsDriftOptions = {},
 ): Promise<readonly SettingsDriftCheck[]> {
   return repositorySettingsDriftChecks(root, options);
-}
-
-export function createRepoSettingsApplyCommand(
-  state: ReturnType<typeof stateAddon>,
-) {
-  return repoSettingsApplyCommand(state);
 }

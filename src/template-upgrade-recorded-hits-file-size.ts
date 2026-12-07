@@ -35,6 +35,18 @@ function fileSizeRecordingDone(markPath: string): boolean {
   }
 }
 
+const TEMPLATE_FILE_SIZE_HITS_PATH = join(
+  import.meta.dir,
+  "../generated-repository/settings",
+  fileSizeRecordedHitsFile,
+);
+
+function readTemplateFileSizeHits(): Readonly<Record<string, unknown>> {
+  const bytes = readWorktreeFileBytes(TEMPLATE_FILE_SIZE_HITS_PATH);
+  if (bytes === undefined) return {};
+  return decodeJsonObjectBytes(bytes) ?? {};
+}
+
 export function recordBaseFileSizeHits(
   request: BaseFileSizeRecordRequest,
 ): void {
@@ -64,6 +76,15 @@ export function recordBaseFileSizeHits(
       reason: `over the limit before the template upgrade to ${targetShort}`,
       tokens,
     });
+    added = true;
+  }
+  for (const [path, hit] of Object.entries(readTemplateFileSizeHits()).sort(
+    (a, b) => comparePaths(a[0], b[0]),
+  )) {
+    if (entries.has(path)) continue;
+    if (readWorktreeFileBytes(join(request.worktree, path)) === undefined)
+      continue;
+    entries.set(path, hit);
     added = true;
   }
   if (!added) return;

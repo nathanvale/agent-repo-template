@@ -16,12 +16,12 @@ import {
 import { boundedMessage, failureWords } from "../turbo/rules.ts";
 import { runTurboTasks } from "../turbo/turbo.ts";
 import {
-  attemptsFile,
-  blockedAttemptLimit,
-  blockedAttemptsConfirmed,
-  blockedAttemptsSoFar,
-  writeBlockedAttempts,
-} from "./attempts.ts";
+  confirmStopHookBlockedAttempts as blockedAttemptsConfirmed,
+  readStopHookBlockedAttempts as blockedAttemptsSoFar,
+  resolveStopHookAttemptsFile as attemptsFile,
+  saveStopHookBlockedAttempts as writeBlockedAttempts,
+  stopHookAttemptLimit as blockedAttemptLimit,
+} from "./stop-hook.ts";
 
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.stop-hook";

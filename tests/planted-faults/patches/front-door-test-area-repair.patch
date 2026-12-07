@@ -1,7 +1,7 @@
 diff --git a/src/test-area/command.ts b/src/test-area/command.ts
 --- a/src/test-area/command.ts
 +++ b/src/test-area/command.ts
-@@ -12,10 +12,8 @@
+@@ -16,10 +16,8 @@ const identity = "bun-typescript-template.test.area";
  const outputLimit = 65_536;
  
  const repairFor = {
@@ -13,4 +13,4 @@ diff --git a/src/test-area/command.ts b/src/test-area/command.ts
 +  DOMAIN_TEST_AREA_SHARED: "rename an area in testAreas, or a subfolder.",
    DOMAIN_TEST_AREA_UNKNOWN:
      "pass one of the valid areas listed above, then run bun run test:area again.",
-   DOMAIN_TEST_AREA_NOT_READY:
+   DOMAIN_TEST_AREA_UNREADABLE:

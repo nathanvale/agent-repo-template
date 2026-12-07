@@ -49,10 +49,10 @@ async function loadKernel() {
     import("./causes.ts"),
     import("./pin-commands.ts"),
     import("./front-door-commands.ts"),
-    import("./repository-settings/apply-command.ts"),
+    import("./repository-settings/repository-settings.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
-    import("./flaky-tests/record.ts"),
+    import("./flaky-tests/flaky-tests.ts"),
     import("./state-home.ts"),
   ]);
   return {
@@ -88,10 +88,12 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     front: { frontDoorCommands, frontDoorPaths },
     causes: { cliCauses },
     pinCommands: { pinMoveCommand, pinPlanCommand, pinVerifyCommand },
-    repoSettingsApply: { repoSettingsApplyCommand },
+    repoSettingsApply: {
+      createRepoSettingsApplyCommand: repoSettingsApplyCommand,
+    },
     pending: { pendingCommand },
     stopHook: { stopHookCommand },
-    flakyRecord: { flakyTestsRecordCommand },
+    flakyRecord: { createFlakyTestsRecordCommand: flakyTestsRecordCommand },
     stateHome: { frontDoorStateRoot, pendingIdentity },
   } = loaded;
 

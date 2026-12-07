@@ -11,9 +11,9 @@ import {
 import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
 import {
-  repositorySettingsDriftChecks,
-  type SettingsDriftOptions,
-} from "./repository-settings/doctor-drift.ts";
+  checkRepositorySettingsDrift as repositorySettingsDriftChecks,
+  type RepositorySettingsDriftOptions as SettingsDriftOptions,
+} from "./repository-settings/repository-settings.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
   decodeUtf8Strict,

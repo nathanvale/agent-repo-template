@@ -3,9 +3,9 @@ import { changesetsGateCommand } from "./changesets/gate.ts";
 import { cliInventoryCheckCommand } from "./cli-inventory-command.ts";
 import {
   commitsCheckCommand,
+  commitsLabelsCommand,
   commitsMessageCommand,
 } from "./commits/command.ts";
-import { commitsLabelsCommand } from "./commits/labels-command.ts";
 import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
 import { kernelTrialCommand } from "./kernel-trial-command.ts";
 import { pinReportCommand } from "./pin-report-command.ts";

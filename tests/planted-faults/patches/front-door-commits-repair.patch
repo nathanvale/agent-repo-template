@@ -1,10 +1,10 @@
 diff --git a/src/commits/command.ts b/src/commits/command.ts
 --- a/src/commits/command.ts
 +++ b/src/commits/command.ts
-@@ -172,7 +172,7 @@
-             effects: noChange,
-           },
-         );
+@@ -171,7 +171,7 @@ export function commitsCheckCommand() {
+       const messageParts = parts.filter(
+         (part) => !part.text.startsWith("Repair: "),
+       );
 -      const repair = `\nRepair: ${repairFor[refusalFor[verdict]]}`;
 +      const repair = "";
        return context.result(

@@ -1,0 +1,142 @@
+import { resolve } from "node:path";
+import { readRepository } from "../../scripts/repository.ts";
+import { withStopSignals } from "../pin-move.ts";
+import { checkoutRoot } from "../programs.ts";
+import {
+  type Active,
+  checkRange,
+  type Run,
+  UnresolvedRevision,
+  type Verdict,
+} from "./check.ts";
+import {
+  formatLabelRefusal,
+  labelRefusals,
+  labelRepair,
+  pullRequestTitleRefusals,
+  rangeCommits,
+} from "./labels.ts";
+import { commitMessageFailures as checkCommitMessage } from "./message.ts";
+
+export type CommitCheckPart = { readonly text: string; readonly log: boolean };
+
+export type CommitRangeVerdict =
+  | Verdict
+  | "git-failed"
+  | "revision-missing"
+  | "stopped";
+
+export type CommitLabelRefusalSummary = {
+  readonly sha: string;
+  readonly short: string;
+  readonly subject: string;
+  readonly label: string;
+  readonly nonTestPaths: readonly string[];
+};
+
+export type CommitLabelsOutcome =
+  | {
+      readonly ok: true;
+      readonly checked: number;
+      readonly refusals: readonly CommitLabelRefusalSummary[];
+      readonly formatted: readonly string[];
+    }
+  | { readonly ok: false; readonly reason: string };
+
+export function resolveCommitRoot(rootOption: string | undefined): string {
+  return resolve(rootOption ?? checkoutRoot);
+}
+
+function bounded(text: string, room: number): string {
+  const flat = text.trimEnd();
+  return flat.length > room ? `...${flat.slice(flat.length - room + 3)}` : flat;
+}
+
+export function fittedCommitOutput(
+  parts: readonly CommitCheckPart[],
+  room: number,
+): string {
+  const logs = parts.filter((part) => part.log).length;
+  const fixed = parts.reduce(
+    (total, part) => total + (part.log ? 0 : part.text.length),
+    0,
+  );
+  const share = Math.max(0, Math.floor((room - fixed) / Math.max(logs, 1)) - 1);
+  const text = parts
+    .map((part) => (part.log ? `${bounded(part.text, share)}\n` : part.text))
+    .join("");
+  return bounded(text, room);
+}
+
+export async function runCommitRangeCheck(
+  root: string,
+  range: readonly string[],
+): Promise<{
+  readonly verdict: CommitRangeVerdict;
+  readonly parts: readonly CommitCheckPart[];
+}> {
+  const active: Active = {};
+  const parts: CommitCheckPart[] = [];
+  let verdict: CommitRangeVerdict;
+  try {
+    const run: Run = {
+      root,
+      fixedPoint:
+        process.env.CHECK_COMMITS_SINCE ||
+        readRepository(root).checkCommitsSince,
+      active,
+      write: (text) => parts.push({ text, log: false }),
+      writeLog: (text) => parts.push({ text, log: true }),
+    };
+    verdict = (await withStopSignals(active, () => checkRange(range, run)))
+      .verdict;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    parts.push({ text: `${reason}\n`, log: false });
+    verdict =
+      active.stoppedBy !== undefined
+        ? "stopped"
+        : error instanceof UnresolvedRevision
+          ? "revision-missing"
+          : "git-failed";
+  }
+  return { verdict, parts };
+}
+
+export function evaluateCommitMessage(subject: string, body: string) {
+  return checkCommitMessage(subject, body);
+}
+
+export function commitLabelRepairText(): string {
+  return labelRepair;
+}
+
+export function evaluateCommitLabels(
+  root: string,
+  base: string,
+  head: string,
+  title: string | undefined,
+): CommitLabelsOutcome {
+  let commits;
+  let titleRefusals;
+  try {
+    commits = rangeCommits(root, base, head);
+    titleRefusals = pullRequestTitleRefusals({ root, base, head, title });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { ok: false, reason };
+  }
+  const refusals = [...labelRefusals(commits), ...titleRefusals];
+  return {
+    ok: true,
+    checked: commits.length,
+    refusals: refusals.map(({ sha, short, subject, label, nonTestPaths }) => ({
+      sha,
+      short,
+      subject,
+      label,
+      nonTestPaths,
+    })),
+    formatted: refusals.map(formatLabelRefusal),
+  };
+}

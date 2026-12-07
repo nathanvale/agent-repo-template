@@ -194,7 +194,7 @@
     "src/template-upgrade-recorded-hits.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 1 line (606 to 607) for pull request #373 (issue #362): the upgrade passes templateRoot so shipped file-size hits are read at the target commit."
       }
     },
     "src/template-upgrade-recover-record.ts": {
@@ -674,7 +674,7 @@
     "src/template-upgrade-recorded-hits.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 1 line (606 to 607) for pull request #373 (issue #362): the upgrade passes templateRoot so shipped file-size hits are read at the target commit."
       }
     },
     "src/template-upgrade-recover-record.ts\u0000<file>": {

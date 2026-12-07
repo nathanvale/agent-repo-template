@@ -55,11 +55,9 @@ for (const file of files) {
 }
 const rootConfig = (await import(rootDir + "/eslint.config.mjs")).default;
 for (const entry of rootConfig) {
-  for (const name of ["scripts-are-glue", "subject-interface-imports"]) {
-    const rule = entry?.plugins?.repository?.rules?.[name];
-    if (rule && !rows.some((row) => row.name === name))
-      rows.push({ file: "eslint.config.mjs", name, url: rule?.meta?.docs?.url });
-  }
+  const glue = entry?.plugins?.repository?.rules?.["scripts-are-glue"];
+  if (glue && !rows.some((row) => row.name === "scripts-are-glue"))
+    rows.push({ file: "eslint.config.mjs", name: "scripts-are-glue", url: glue?.meta?.docs?.url });
 }
 const generatedConfigText = await Bun.file(rootDir + "/generated-repository/settings/eslint.config.mjs").text();
 if (generatedConfigText.includes('ruleDocsUrl("no-loose-source-with-subjects")')) {

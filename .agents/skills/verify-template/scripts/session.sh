@@ -14,7 +14,7 @@ fail() {
 }
 
 pinned_bun() {
-  bun "$1/src/toolchain-pin.ts" "$1/package.json" 2>/dev/null || true
+  bun "$1/src/toolchain/pin.ts" "$1/package.json" 2>/dev/null || true
 }
 
 require_pinned_bun() {

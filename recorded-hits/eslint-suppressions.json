@@ -449,18 +449,6 @@
       "approved": "Issue #362: loose src/ file on G1 ratchet day one."
     }
   },
-  "src/toolchain-pin.ts": {
-    "repository/no-loose-source-with-subjects": {
-      "count": 1,
-      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
-    }
-  },
-  "src/toolchain-resolution.ts": {
-    "repository/no-loose-source-with-subjects": {
-      "count": 1,
-      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
-    }
-  },
   "tests/template/toolchain/toolchain-resolution.test.ts": {
     "repository/tests-use-test-folder": {
       "count": 2

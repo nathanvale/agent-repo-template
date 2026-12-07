@@ -14,9 +14,9 @@ afterAll(() => {
 function checkoutPinning(devEngines: unknown): string {
   const checkout = testFolder("session-pin-");
   folders.push(checkout);
-  const pinTarget = join(checkout, "src/toolchain-pin.ts");
+  const pinTarget = join(checkout, "src/toolchain/pin.ts");
   mkdirSync(dirname(pinTarget), { recursive: true });
-  copyFileSync(join(root, "src/toolchain-pin.ts"), pinTarget);
+  copyFileSync(join(root, "src/toolchain/pin.ts"), pinTarget);
   writeFileSync(
     join(checkout, "package.json"),
     JSON.stringify({ devEngines }, null, 2),

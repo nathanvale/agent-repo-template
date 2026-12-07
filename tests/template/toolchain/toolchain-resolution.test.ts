@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { resolveToolchain } from "../../../src/toolchain-resolution.ts";
+import { resolveToolchain } from "../../../src/toolchain/toolchain.ts";
 
 const roots: string[] = [];
 const repository = resolve(import.meta.dir, "../../..");

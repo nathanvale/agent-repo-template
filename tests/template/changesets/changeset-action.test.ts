@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readChangesets } from "@changesets/read";
-import { readBunPin } from "../../../src/toolchain-pin.ts";
+import { readBunPin } from "../../../src/toolchain/pin.ts";
 import { bunPin } from "../../support/bun-pin.ts";
 import {
   formatChangesetLines,

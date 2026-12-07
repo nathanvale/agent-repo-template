@@ -1,4 +1,466 @@
 {
+  "src/advisory-runner.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/agents-routes.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/bootstrap-arguments.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/bootstrap-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/bootstrap-destination.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/bootstrap.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/causes.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/cli-error.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/cli-inventory-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/cli-inventory.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/command-words.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/dependency-advisory.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/doctor-agent.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/doctor.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/fallow-cache.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/git-identities.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/kernel-pin.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/kernel-reader.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/kernel-trial-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/kernel-trial.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-commands.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-move-branch.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-move-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-move-pointer-skills.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-move-report.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-move-repository.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-move.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-refusal-rows.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-refusals.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-report-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/pin-verification.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/programs.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/recipe.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/state-home.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-apply.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-arguments.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-bootstrap.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-changeset-write.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-changesets.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-compiler-gate.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-fallow-gate.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-fallow-ignore-read.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-fallow-ignore.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-gate-check.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-gate-output.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-gates.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-git.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-hosted-check.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-inputs.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-json-format.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-json-members.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-json-merge.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-kernel-pin.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-lint-output.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-merge.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-moved-paths.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-moved-recorded-hits.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-plain-file.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits-file-size.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits-growth.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits-health.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits-move.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits-names.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits-pending.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recorded-hits.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recover-record.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-recover.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-report.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-source-packet.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-standards-block.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-tree.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-worktree-lock.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade-worktree.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/template-upgrade.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/token-substitution.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/toolchain-pin.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
+  "src/toolchain-resolution.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "count": 1,
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one."
+    }
+  },
   "tests/template/toolchain/toolchain-resolution.test.ts": {
     "repository/tests-use-test-folder": {
       "count": 2

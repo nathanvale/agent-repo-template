@@ -1,7 +1,7 @@
 diff --git a/generated-repository/settings/eslint.config.mjs b/generated-repository/settings/eslint.config.mjs
 --- a/generated-repository/settings/eslint.config.mjs
 +++ b/generated-repository/settings/eslint.config.mjs
-@@ -100,7 +100,7 @@
+@@ -88,7 +88,7 @@
      files: ["src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
      plugins: { repository },
      rules: {

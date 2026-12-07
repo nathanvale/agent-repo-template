@@ -148,6 +148,13 @@ for (const item of fixes)
 
 const refused = [
   {
+    rule: "no-loose-source-with-subjects",
+    witness: "issue-362",
+    filePath: "src/programs.ts",
+    code: ["export const loose = 1;"],
+    lines: [1],
+  },
+  {
     rule: "no-locale-compare",
     witness: "b456208",
     filePath: "src/test-area/area.ts",

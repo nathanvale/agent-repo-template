@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { ESLint } from "eslint";
 
 export const root = resolve(import.meta.dir, "../..");
-export const templateSourceFile = "src/toolchain-resolution.ts";
+export const templateSourceFile = "src/setup/setup.ts";
 const eslint = new ESLint({
   cwd: root,
   overrideConfigFile: resolve(root, "eslint.config.mjs"),

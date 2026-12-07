@@ -28,6 +28,8 @@ test("the front door holds the template's own commands", () => {
     "fault-replay run",
     "tests flaky",
     "kernel-trial",
+    "move unchanged",
+    "paths naming",
     "pin report",
     "planted-fault add",
     "release-age-wait gate",

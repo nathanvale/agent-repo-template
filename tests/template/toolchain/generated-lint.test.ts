@@ -56,7 +56,7 @@ const TEST = [
   "repository/tests-use-test-folder",
 ];
 const TEMPLATE_LINT_RULES: [string, string[]][] = [
-  ["src/recipe.ts", SOURCE],
+  ["src/recipe.ts", [...SOURCE, "repository/no-loose-source-with-subjects"]],
   ["scripts/doctor.ts", [...SOURCE, "repository/scripts-are-glue"]],
   ["tests/template/doctor/doctor.test.ts", TEST],
   ["eslint.config.mjs", EVERY_FILE],

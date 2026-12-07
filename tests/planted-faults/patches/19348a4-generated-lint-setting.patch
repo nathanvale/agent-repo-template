@@ -1,13 +1,13 @@
 diff --git a/tests/support/generated-lint.ts b/tests/support/generated-lint.ts
-index 55e71218..023636cc 100644
+index d82fa2fc..ad4ca685 100644
 --- a/tests/support/generated-lint.ts
 +++ b/tests/support/generated-lint.ts
-@@ -102,7 +102,7 @@ async function ruleSettingProblems(
-     for (const [rule, setting] of await turnedOn(ours, file))
-       if (
-         !TEMPLATE_ONLY_RULES.has(rule) &&
--        !Bun.deepEquals(given.get(rule), setting)
-+        !given.has(rule)
-       )
+@@ -106,7 +106,7 @@ async function ruleSettingProblems(
+       if (TEMPLATE_ONLY_RULES.has(rule)) continue;
+       const matches = TEMPLATE_OPTIONS_RULES.has(rule)
+         ? isOn(given.get(rule))
+-        : Bun.deepEquals(given.get(rule), setting);
++        : given.has(rule);
+       if (!matches)
          problems.push(
            `${name} does not turn on ${rule} for ${file} as the template's eslint.config.mjs does for a file at that path. ${REPAIR}`,

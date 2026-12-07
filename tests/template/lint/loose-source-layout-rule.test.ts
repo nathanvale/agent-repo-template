@@ -1,10 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ESLint } from "eslint";
+import { ESLint, type Linter } from "eslint";
 import templateRules from "../../../config/template-rules.mjs";
+import { syntaxLintRuleHits } from "../../support/template-lint.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
+const REPOSITORY = join(import.meta.dir, "../../..");
 const RULE_ID = "repository/no-loose-source-with-subjects";
 const created: string[] = [];
 
@@ -22,7 +25,10 @@ async function makeWorkspace(): Promise<string> {
   return root;
 }
 
-function createLinter(cwd: string): ESLint {
+function createLinter(
+  cwd: string,
+  ruleEntry: Linter.RuleEntry = "error",
+): ESLint {
   return new ESLint({
     cwd,
     overrideConfigFile: true,
@@ -30,14 +36,18 @@ function createLinter(cwd: string): ESLint {
       {
         files: ["**/*.ts"],
         plugins: { repository: templateRules },
-        rules: { [RULE_ID]: "error" },
+        rules: { [RULE_ID]: ruleEntry },
       },
     ],
   });
 }
 
-async function lintRuleMessages(cwd: string, filePath: string) {
-  const linter = createLinter(cwd);
+async function lintRuleMessages(
+  cwd: string,
+  filePath: string,
+  ruleEntry: Linter.RuleEntry = "error",
+) {
+  const linter = createLinter(cwd, ruleEntry);
   const [result] = await linter.lintFiles([filePath]);
   return (result?.messages ?? []).filter((item) => item.ruleId === RULE_ID);
 }
@@ -54,8 +64,8 @@ test("refuses a loose file in src/ when a Subject folder exists, naming the file
   expect(found[0]?.message).toContain("Repair:");
 });
 
-test.each(["cli.ts", "commands.ts", "front-door-commands.ts"])(
-  "exempts %s at src/ root even when Subject folders exist",
+test.each(["cli.ts", "commands.ts"])(
+  "exempts %s at src/ root by default even when Subject folders exist",
   async (fileName) => {
     const root = await makeWorkspace();
     await mkdir(join(root, "src/alpha"), { recursive: true });
@@ -65,6 +75,43 @@ test.each(["cli.ts", "commands.ts", "front-door-commands.ts"])(
     expect(await lintRuleMessages(root, entryPath)).toEqual([]);
   },
 );
+
+test("generated config refuses src/front-door-commands.ts beside a Subject folder while template config exempts it", async () => {
+  const root = await makeWorkspace();
+  await mkdir(join(root, "src/alpha"), { recursive: true });
+  const frontDoorPath = join(root, "src/front-door-commands.ts");
+  await writeFile(frontDoorPath, "export const commands = [];\n");
+
+  const generatedConfigText = readFileSync(
+    join(REPOSITORY, "generated-repository/settings/eslint.config.mjs"),
+    "utf8",
+  );
+  expect(generatedConfigText).toContain(`"${RULE_ID}": "error",`);
+  const generatedHits = await lintRuleMessages(root, frontDoorPath, "error");
+  expect(generatedHits).toHaveLength(1);
+  expect(generatedHits[0]?.message).toContain("front-door-commands.ts");
+  expect(generatedHits[0]?.message).toContain(
+    "only src/cli.ts and src/commands.ts stay",
+  );
+
+  expect(
+    await syntaxLintRuleHits(
+      RULE_ID,
+      "src/front-door-commands.ts",
+      "export const commands = [];\n",
+    ),
+  ).toEqual([]);
+
+  const templateHits = await syntaxLintRuleHits(
+    RULE_ID,
+    "src/other.ts",
+    "export const other = 1;\n",
+  );
+  expect(templateHits).toHaveLength(1);
+  expect(templateHits[0]?.message).toContain(
+    "only src/cli.ts, src/commands.ts and src/front-door-commands.ts stay",
+  );
+});
 
 test("allows loose files in src/ when no Subject folder exists", async () => {
   const root = await makeWorkspace();

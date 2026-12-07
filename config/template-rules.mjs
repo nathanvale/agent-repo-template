@@ -1,10 +1,8 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { withRuleDocs } from "./rule-docs.mjs";
-const set = (s) => new Set(s.split(" "));
-const entrySourceFiles = set("cli.ts commands.ts front-door-commands.ts");
-const localeNames = set("localeCompare Collator");
-const folding = set("TemplateLiteral BinaryExpression");
+const localeNames = new Set(["localeCompare", "Collator"]);
+const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
 const comma = { type: "Literal", value: "," };
 const plainMarkers = ["Platform", "Interface"];
 const safetyMarker = "SAFETY";
@@ -74,217 +72,271 @@ const refusals = {
       "cite the decision by its id or ruling date right after the words (accepted decision N4a, or Accepted decision (repository owner, 19 November 2026, 12:08 AEDT), or Accepted decision (Command Contract 3 question 4)); if no ruling exists, ",
   },
 };
-const castOwners = set(
-  "ExpressionStatement PropertyDefinition ReturnStatement ThrowStatement VariableDeclaration",
-);
+const castOwners = new Set([
+  "ExpressionStatement",
+  "PropertyDefinition",
+  "ReturnStatement",
+  "ThrowStatement",
+  "VariableDeclaration",
+]);
 
-const rule = (messages, create) => ({
-  meta: { type: "problem", schema: [], messages },
-  create,
-});
-const throwRepair =
-  'Repair: pass the message or the cause that the test\'s name gives, as in .toThrow("Duplicate command identity.").';
-
-function constantText(c, n, d = 0) {
-  return n && d <= 8 ? folders[n.type]?.(c, n, d + 1) : undefined;
+function constantText(context, node, depth = 0) {
+  if (!node || depth > 8) return undefined;
+  return folders[node.type]?.(context, node, depth + 1);
 }
-function foldAll(c, ns, d) {
-  const parts = ns.map((n) => constantText(c, n, d));
+
+function foldAll(context, nodes, depth) {
+  const parts = nodes.map((node) => constantText(context, node, depth));
   return parts.includes(undefined) ? undefined : parts;
 }
 
+function findVariable(scope, name) {
+  for (let current = scope; current; current = current.upper) {
+    const variable = current.set.get(name);
+    if (variable) return variable;
+  }
+  return undefined;
+}
+
 const folders = {
-  Literal: (_, n) => (typeof n.value === "string" ? n.value : undefined),
-  TemplateLiteral: (c, n, d) =>
-    foldAll(c, n.expressions, d)
-      ?.map((p, i) => n.quasis[i].value.cooked + p)
-      .concat(n.quasis.at(-1).value.cooked)
-      .join(""),
-  BinaryExpression: (c, n, d) =>
-    n.operator === "+" ? foldAll(c, [n.left, n.right], d)?.join("") : undefined,
-  CallExpression(c, { callee, arguments: a }, d) {
-    const l = callee.property?.name === "join" ? callee.object : undefined;
-    if (l?.type !== "ArrayExpression") return undefined;
-    const p = foldAll(c, [...a, comma, ...l.elements], d);
-    return p?.slice(a.length + 1).join(p[0]);
+  Literal: (context, node) =>
+    typeof node.value === "string" ? node.value : undefined,
+  TemplateLiteral(context, node, depth) {
+    const parts = foldAll(context, node.expressions, depth);
+    return parts
+      ?.map((part, index) => node.quasis[index].value.cooked + part)
+      .concat(node.quasis.at(-1).value.cooked)
+      .join("");
   },
-  Identifier(c, n, d) {
-    const v = lookup(c, n)?.defs[0];
-    return v?.parent?.kind === "const" && v.node.id === v.name
-      ? constantText(c, v.node.init, d)
+  BinaryExpression(context, node, depth) {
+    if (node.operator !== "+") return undefined;
+    return foldAll(context, [node.left, node.right], depth)?.join("");
+  },
+  CallExpression(context, { callee, arguments: args }, depth) {
+    const list = callee.property?.name === "join" ? callee.object : undefined;
+    if (list?.type !== "ArrayExpression") return undefined;
+    const parts = foldAll(
+      context,
+      [...args, comma].concat(list.elements),
+      depth,
+    );
+    return parts?.slice(args.length + 1).join(parts[0]);
+  },
+  Identifier(context, node, depth) {
+    const definition = findVariable(
+      context.sourceCode.getScope(node),
+      node.name,
+    )?.defs[0];
+    const simple =
+      definition?.parent?.kind === "const" &&
+      definition.node.id === definition.name;
+    return simple
+      ? constantText(context, definition.node.init, depth)
       : undefined;
   },
 };
 
-const outermost = (c, n) =>
-  !folding.has(n.parent?.type) || constantText(c, n.parent) === undefined;
+function outermost(context, node) {
+  return (
+    !folding.has(node.parent?.type) ||
+    constantText(context, node.parent) === undefined
+  );
+}
 const testFolderOwner = "/tests/support/test-folder.ts";
-const folderCalls = set("tmpdir mkdtemp mkdtempSync");
-const timerPromises = set("node:timers/promises timers/promises");
-const bunSleeps = set("sleep sleepSync");
-const typeWrappers = set(
-  "TSAsExpression TSSatisfiesExpression TSNonNullExpression TSTypeAssertion TSInstantiationExpression",
-);
-const bare = (n) => (typeWrappers.has(n?.type) ? bare(n.expression) : n);
-const isUndefined = (n) =>
-  (n.type === "Identifier" && n.name === "undefined") ||
-  (n.type === "UnaryExpression" && n.operator === "void");
-const isFunction = (n) =>
-  n?.type === "ArrowFunctionExpression" || n?.type === "FunctionExpression";
-const onlyCall = ({ body: b }) => {
-  const e =
-    b.type === "BlockStatement"
-      ? b.body.length === 1 && b.body[0].expression
-      : b;
-  return e?.type === "CallExpression" ? e : undefined;
+const folderCalls = new Set(["tmpdir", "mkdtemp", "mkdtempSync"]);
+const timerPromises = new Set(["node:timers/promises", "timers/promises"]);
+const bunSleeps = new Set(["sleep", "sleepSync"]);
+const typeWrappers = new Set([
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "TSInstantiationExpression",
+]);
+const bare = (node) =>
+  typeWrappers.has(node?.type) ? bare(node.expression) : node;
+const isUndefined = (node) =>
+  (node.type === "Identifier" && node.name === "undefined") ||
+  (node.type === "UnaryExpression" && node.operator === "void");
+const isFunction = (node) =>
+  node?.type === "ArrowFunctionExpression" ||
+  node?.type === "FunctionExpression";
+const onlyCall = ({ body }) => {
+  const expression =
+    body.type === "BlockStatement"
+      ? body.body.length === 1 && body.body[0].expression
+      : body;
+  return expression?.type === "CallExpression" ? expression : undefined;
 };
-const propertyName = (n) =>
-  n.computed
-    ? typeof n.property.value === "string"
-      ? n.property.value
+const propertyName = (node) =>
+  node.computed
+    ? typeof node.property.value === "string"
+      ? node.property.value
       : undefined
-    : n.property.name;
-const lookup = (c, n) => {
-  for (let s = c.sourceCode.getScope(n); s; s = s.upper)
-    if (s.set.has(n.name)) return s.set.get(n.name);
+    : node.property.name;
+const lookup = (context, node) => {
+  for (
+    let scope = context.sourceCode.getScope(node);
+    scope;
+    scope = scope.upper
+  )
+    if (scope.set.has(node.name)) return scope.set.get(node.name);
 };
-const stripNode = (s) => s.replace(/^node:/, "");
-const moduleObject = (s) =>
-  typeof s?.value === "string" ? { module: stripNode(s.value) } : undefined;
-const memberOf = (b, name) =>
-  b?.module && b.name === undefined ? { module: b.module, name } : { name };
-const defTracers = {
-  ImportBinding: (d) => ({
-    module: stripNode(d.parent.source.value),
+const moduleObject = (source) =>
+  typeof source?.value === "string"
+    ? { module: source.value.replace(/^node:/, "") }
+    : undefined;
+const memberOf = (base, name) =>
+  base?.module && base.name === undefined
+    ? { module: base.module, name }
+    : { name };
+const definitionTracers = {
+  ImportBinding: (def) => ({
+    module: def.parent.source.value.replace(/^node:/, ""),
     name:
-      d.node.type === "ImportSpecifier"
-        ? (d.node.imported.name ?? d.node.imported.value)
+      def.node.type === "ImportSpecifier"
+        ? (def.node.imported.name ?? def.node.imported.value)
         : undefined,
   }),
-  Variable: (d, n, next) => {
-    const { id, init } = d.node;
-    if (id === d.name) return next(init) ?? { name: n.name };
-    const p = id.properties?.find(
+  Variable: (def, node, next) => {
+    const { id, init } = def.node;
+    if (id === def.name) return next(init) ?? { name: node.name };
+    const property = id.properties?.find(
       ({ type, value }) =>
-        type === "Property" && (value.left ?? value) === d.name,
+        type === "Property" && (value.left ?? value) === def.name,
     );
-    if (!p) return { name: n.name };
-    const { key, computed } = p;
+    if (!property) return { name: node.name };
+    const { key, computed } = property;
     return memberOf(
       next(init),
       key.type === "Literal" ? key.value : computed ? undefined : key.name,
     );
   },
 };
-const globalRoots = {
-  globalThis: { module: "global" },
-  Bun: { module: "bun" },
+const traceIdentifier = (node, next, context) => {
+  const def = lookup(context, node)?.defs[0];
+  if (!def)
+    return node.name === "globalThis"
+      ? { module: "global" }
+      : node.name === "Bun"
+        ? { module: "bun" }
+        : { module: "global", name: node.name };
+  return definitionTracers[def.type]?.(def, node, next) ?? { name: node.name };
 };
 const tracers = {
-  Identifier: (n, next, c) => {
-    const d = lookup(c, n)?.defs[0];
-    return d
-      ? (defTracers[d.type]?.(d, n, next) ?? { name: n.name })
-      : (globalRoots[n.name] ?? { module: "global", name: n.name });
-  },
-  MemberExpression: (n, next) => {
-    const name = propertyName(n);
+  Identifier: traceIdentifier,
+  MemberExpression: (node, next) => {
+    const name = propertyName(node);
     return typeof name === "string"
-      ? memberOf(next(n.object), name)
+      ? memberOf(next(node.object), name)
       : undefined;
   },
-  CallExpression: (n) =>
-    n.callee.type === "Identifier" && n.callee.name === "require"
-      ? moduleObject(n.arguments[0])
+  CallExpression: (node) =>
+    node.callee.type === "Identifier" && node.callee.name === "require"
+      ? moduleObject(node.arguments[0])
       : undefined,
-  ImportExpression: (n) => moduleObject(n.source),
-  AwaitExpression: (n, next) => next(n.argument),
-  ChainExpression: (n, next) => next(n.expression),
-  SequenceExpression: (n, next) => next(n.expressions.at(-1)),
+  ImportExpression: (node) => moduleObject(node.source),
+  AwaitExpression: (node, next) => next(node.argument),
+  ChainExpression: (node, next) => next(node.expression),
+  SequenceExpression: (node, next) => next(node.expressions.at(-1)),
 };
-const origin = (c, n, d = 0) => {
-  const inner = bare(n);
-  return inner && d < 8
-    ? tracers[inner.type]?.(inner, (x) => origin(c, x, d + 1), c)
+const origin = (context, node, depth = 0) => {
+  const inner = bare(node);
+  return inner && depth < 8
+    ? tracers[inner.type]?.(
+        inner,
+        (next) => origin(context, next, depth + 1),
+        context,
+      )
     : undefined;
 };
-const isTimer = (t, name) =>
-  t?.name === name && (t.module === "global" || t.module === "timers");
-const executorResolve = (c, n) =>
-  c.sourceCode
-    .getAncestors(n)
+const isTimer = (traced, name) =>
+  traced?.name === name &&
+  (traced.module === "global" || traced.module === "timers");
+const executorResolve = (context, node) =>
+  context.sourceCode
+    .getAncestors(node)
     .findLast(
-      (a) =>
-        isFunction(a) &&
-        a.parent.type === "NewExpression" &&
-        a.parent.callee.name === "Promise" &&
-        a.parent.arguments[0] === a,
+      (ancestor) =>
+        isFunction(ancestor) &&
+        ancestor.parent.type === "NewExpression" &&
+        ancestor.parent.callee.name === "Promise" &&
+        ancestor.parent.arguments[0] === ancestor,
     )?.params[0]?.name;
-const noValue = (v) => !v.length || (v.length === 1 && isUndefined(bare(v[0])));
-const resolves = ([w, , ...v], r) => {
-  const cb = bare(w);
-  if (cb?.type === "Identifier") return cb.name === r && noValue(v);
-  const call = isFunction(cb) ? onlyCall(cb) : undefined;
-  return call?.callee.name === r && noValue(call.arguments);
+const noValue = (values) =>
+  values.length === 0 || (values.length === 1 && isUndefined(bare(values[0])));
+const resolves = ([wrapped, , ...values], resolve) => {
+  const callback = bare(wrapped);
+  if (callback?.type === "Identifier")
+    return callback.name === resolve && noValue(values);
+  const call = isFunction(callback) ? onlyCall(callback) : undefined;
+  return call?.callee.name === resolve && noValue(call.arguments);
 };
-const delays = (c, n) => {
-  const r = executorResolve(c, n);
-  return r !== undefined && resolves(n.arguments, r);
+const delays = (context, node) => {
+  const resolve = executorResolve(context, node);
+  return resolve !== undefined && resolves(node.arguments, resolve);
 };
-const namesNothing = (w) => {
-  const n = bare(w);
+const namesNothing = (wrapped) => {
+  const node = bare(wrapped);
   return (
-    isUndefined(n) ||
-    (n.type === "Literal" && n.value === "") ||
-    (n.type === "TemplateLiteral" &&
-      !n.expressions.length &&
-      !n.quasis[0].value.cooked) ||
-    (n.regex !== undefined &&
-      new RegExp(n.regex.pattern, n.regex.flags).test("\0"))
+    isUndefined(node) ||
+    (node.type === "Literal" && node.value === "") ||
+    (node.type === "TemplateLiteral" &&
+      node.expressions.length === 0 &&
+      node.quasis[0].value.cooked === "") ||
+    (node.regex !== undefined &&
+      new RegExp(node.regex.pattern, node.regex.flags).test("\0"))
   );
 };
 
-function commentBlocks(s) {
+function commentBlocks(source) {
   const blocks = [];
-  for (const c of s.getAllComments()) {
-    const b = blocks.at(-1);
-    const l = b?.at(-1);
+  for (const comment of source.getAllComments()) {
+    const block = blocks.at(-1);
+    const last = block?.at(-1);
     if (
-      l?.type === "Line" &&
-      c.type === "Line" &&
-      c.loc.start.line === l.loc.end.line + 1
+      last?.type === "Line" &&
+      comment.type === "Line" &&
+      comment.loc.start.line === last.loc.end.line + 1
     )
-      b.push(c);
-    else blocks.push([c]);
+      block.push(comment);
+    else blocks.push([comment]);
   }
   return blocks;
 }
 
-const isConstAssertion = (n) =>
-  n.typeAnnotation.type === "TSTypeReference" &&
-  n.typeAnnotation.typeName.type === "Identifier" &&
-  n.typeAnnotation.typeName.name === "const";
-
-function commentAbove(s, n) {
-  const c = s.getCommentsBefore(n).at(-1);
-  return c?.loc.end.line === n.loc.start.line - 1 ? c : undefined;
+function isConstAssertion(node) {
+  return (
+    node.typeAnnotation.type === "TSTypeReference" &&
+    node.typeAnnotation.typeName.type === "Identifier" &&
+    node.typeAnnotation.typeName.name === "const"
+  );
 }
 
-function castPlacements(s, assertion) {
-  const out = [];
-  for (let n = assertion; n.parent; n = n.parent) {
-    out.push(commentAbove(s, n));
-    if (castOwners.has(n.type)) {
+function commentAbove(source, node) {
+  const comment = source.getCommentsBefore(node).at(-1);
+  return comment?.loc.end.line === node.loc.start.line - 1
+    ? comment
+    : undefined;
+}
+
+function castPlacements(source, assertion) {
+  const placements = [];
+  let node = assertion;
+  while (node.parent) {
+    placements.push(commentAbove(source, node));
+    if (castOwners.has(node.type)) {
       if (
-        n.parent.type === "ExportNamedDeclaration" &&
-        n.parent.declaration === n
+        node.parent.type === "ExportNamedDeclaration" &&
+        node.parent.declaration === node
       )
-        out.push(commentAbove(s, n.parent));
+        placements.push(commentAbove(source, node.parent));
       break;
     }
-    if (n.parent.type === "Program") break;
+    if (node.parent.type === "Program") break;
+    node = node.parent;
   }
-  return out;
+  return placements;
 }
 
 function directiveKind(source, comment) {
@@ -332,160 +384,225 @@ function labelRefusal(source, block, placed) {
 
 export default {
   rules: withRuleDocs({
-    "no-comments": rule(
-      {
-        comment:
-          "{{problem}} A comment stays only when it opens with Platform: and names the platform or tool it is about, opens with Interface: (a public contract the types cannot state), cites an accepted decision by its id or ruling date, is a TypeScript, Biome format or Fallow directive alone on its line with a reason in words, or opens with SAFETY: and a justification on its own lines directly above the statement that holds a type cast (as T, not as const). Repair: {{repair}}say this in code (a clearer name, a type, a test title, or a lint rule whose message states the constraint), then delete the comment.",
+    "no-comments": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          comment:
+            "{{problem}} A comment stays only when it opens with Platform: and names the platform or tool it is about, opens with Interface: (a public contract the types cannot state), cites an accepted decision by its id or ruling date, is a TypeScript, Biome format or Fallow directive alone on its line with a reason in words, or opens with SAFETY: and a justification on its own lines directly above the statement that holds a type cast (as T, not as const). Repair: {{repair}}say this in code (a clearer name, a type, a test title, or a lint rule whose message states the constraint), then delete the comment.",
+        },
       },
-      (c) => {
-        const s = c.sourceCode;
-        const p = new Set();
-        const add = (n) => {
-          if (!isConstAssertion(n))
-            for (const x of castPlacements(s, n)) p.add(x);
+      create(context) {
+        const source = context.sourceCode;
+        const placed = new Set();
+        const collect = (node) => {
+          if (!isConstAssertion(node))
+            for (const comment of castPlacements(source, node))
+              placed.add(comment);
         };
         return {
-          TSAsExpression: add,
-          TSTypeAssertion: add,
+          TSAsExpression: collect,
+          TSTypeAssertion: collect,
           "Program:exit"() {
-            for (const b of commentBlocks(s)) {
-              const data = refusalOf(s, b, p);
-              if (data)
-                c.report({
-                  loc: { start: b[0].loc.start, end: b.at(-1).loc.end },
-                  messageId: "comment",
-                  data,
-                });
+            for (const block of commentBlocks(source)) {
+              const refusal = refusalOf(source, block, placed);
+              if (!refusal) continue;
+              context.report({
+                loc: { start: block[0].loc.start, end: block.at(-1).loc.end },
+                messageId: "comment",
+                data: refusal,
+              });
             }
           },
         };
       },
-    ),
-    "no-locale-compare": rule(
-      {
-        locale:
-          "localeCompare and Intl.Collator tie distinct keys and follow the runtime collation. Repair: (a, b) => (a < b ? -1 : a > b ? 1 : 0)",
-      },
-      (c) => {
-        const rep = (node, name) => {
-          if (localeNames.has(name)) c.report({ node, messageId: "locale" });
-        };
-        const k = (n) => {
-          if (outermost(c, n)) rep(n, constantText(c, n));
-        };
-        return {
-          "MemberExpression[computed=false]": (n) =>
-            rep(n.property, n.property.name),
-          "ObjectPattern > Property[computed=false]": (n) =>
-            rep(n.key, n.key.name),
-          Literal: k,
-          TemplateLiteral: k,
-          "BinaryExpression[operator='+']": k,
-          "CallExpression[callee.property.name='join']": k,
-        };
-      },
-    ),
-    "require-to-throw-message": rule(
-      {
-        bare: `A bare {{name}}() passes whatever is thrown. ${throwRepair}`,
-        empty: `{{name}}({{argument}}) names no message, so it passes whatever is thrown. ${throwRepair}`,
-      },
-      (c) => ({
-        "CallExpression > MemberExpression.callee"(n) {
-          const name = propertyName(n);
-          if (
-            !/^toThrow(?:Error)?$/.test(name) ||
-            (n.object.type === "MemberExpression" &&
-              propertyName(n.object) === "not")
-          )
-            return;
-          const [arg] = n.parent.arguments;
-          if (arg && !namesNothing(arg)) return;
-          c.report({
-            node: n.property,
-            messageId: arg ? "empty" : "bare",
-            data: { name, argument: arg && c.sourceCode.getText(arg) },
-          });
+    },
+    "no-locale-compare": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          locale:
+            "localeCompare and Intl.Collator tie distinct keys and follow the runtime collation. Repair: (a, b) => (a < b ? -1 : a > b ? 1 : 0)",
         },
-      }),
-    ),
-    "tests-use-test-folder": rule(
-      {
-        folder:
-          "{{name}}() ignores STATE_TEST_DIR, so a run on a chosen filesystem misses this folder. Repair: make the test folder with testFolder(prefix) from tests/support/test-folder.ts.",
       },
-      (c) =>
-        c.filename.replaceAll("\\", "/").endsWith(testFolderOwner)
-          ? {}
-          : {
-              CallExpression({ callee }) {
-                const name = origin(c, callee)?.name;
-                if (folderCalls.has(name))
-                  c.report({
-                    node:
-                      callee.type === "MemberExpression"
-                        ? callee.property
-                        : callee,
-                    messageId: "folder",
-                    data: { name },
-                  });
-              },
-            },
-    ),
-    "tests-no-sleep": rule(
-      {
-        sleep:
-          "{{what}} waits on wall time, so the test passes on a fast machine and fails on a loaded one. Repair: wait on the event the test is about (a ready file, a ledger line, a barrier or the process exit). To bound a wait, race the event against a setTimeout that rejects or aborts.",
-      },
-      (c) => {
-        const rep = (node, what) =>
-          c.report({ node, messageId: "sleep", data: { what } });
-        const m = "The node:timers/promises module";
+      create(context) {
+        const report = (node, name) => {
+          if (localeNames.has(name))
+            context.report({ node, messageId: "locale" });
+        };
+        const constant = (node) => {
+          if (outermost(context, node))
+            report(node, constantText(context, node));
+        };
         return {
-          "MemberExpression, CallExpression > Identifier.callee"(n) {
-            const t = origin(c, n);
-            if (t?.module === "bun" && bunSleeps.has(t.name))
-              rep(n, `Bun.${t.name}`);
+          "MemberExpression[computed=false]"(node) {
+            report(node.property, node.property.name);
           },
-          "ImportSpecifier[imported.name='setTimeout']"(n) {
-            if (timerPromises.has(n.parent.source.value))
-              rep(n, "The node:timers/promises setTimeout");
+          "ObjectPattern > Property[computed=false]"(node) {
+            report(node.key, node.key.name);
           },
-          "ImportDefaultSpecifier, ImportNamespaceSpecifier"(n) {
-            if (timerPromises.has(n.parent.source.value)) rep(n, m);
-          },
-          "ImportExpression, CallExpression[callee.name='require']"(n) {
-            if (origin(c, n)?.module === "timers/promises") rep(n, m);
-          },
-          CallExpression(n) {
-            if (isTimer(origin(c, n.callee), "setTimeout") && delays(c, n))
-              rep(n, "A promise that setTimeout only resolves");
+          Literal: constant,
+          TemplateLiteral: constant,
+          "BinaryExpression[operator='+']": constant,
+          "CallExpression[callee.property.name='join']": constant,
+        };
+      },
+    },
+    "require-to-throw-message": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          bare: 'A bare {{name}}() passes whatever is thrown. Repair: pass the message or the cause that the test\'s name gives, as in .toThrow("Duplicate command identity.").',
+          empty:
+            '{{name}}({{argument}}) names no message, so it passes whatever is thrown. Repair: pass the message or the cause that the test\'s name gives, as in .toThrow("Duplicate command identity.").',
+        },
+      },
+      create(context) {
+        return {
+          "CallExpression > MemberExpression.callee"(node) {
+            const name = propertyName(node);
+            if (
+              !/^toThrow(?:Error)?$/.test(name) ||
+              (node.object.type === "MemberExpression" &&
+                propertyName(node.object) === "not")
+            )
+              return;
+            const [argument] = node.parent.arguments;
+            if (argument && !namesNothing(argument)) return;
+            context.report({
+              node: node.property,
+              messageId: argument ? "empty" : "bare",
+              data: {
+                name,
+                argument: argument && context.sourceCode.getText(argument),
+              },
+            });
           },
         };
       },
-    ),
-    "no-loose-source-with-subjects": rule(
-      {
-        looseSource:
-          "Source file {{name}} sits loose in src/ alongside subject folders. Repair: move it into a subject folder (src/<subject>/) or src/shared/; only src/cli.ts, src/commands.ts and src/front-door-commands.ts stay at src/ root once subject folders exist.",
+    },
+    "tests-use-test-folder": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          folder:
+            "{{name}}() ignores STATE_TEST_DIR, so a run on a chosen filesystem misses this folder. Repair: make the test folder with testFolder(prefix) from tests/support/test-folder.ts.",
+        },
       },
-      (c) => {
-        if (c.filename[0] === "<") return {};
-        const dir = dirname(c.filename);
-        const name = basename(c.filename);
-        if (
-          resolve(dir) !== resolve(c.cwd, "src") ||
-          entrySourceFiles.has(name) ||
-          !readdirSync(dir, { withFileTypes: true }).some(
-            (e) => e.isDirectory() && e.name[0] !== ".",
-          )
-        )
+      create(context) {
+        if (context.filename.replaceAll("\\", "/").endsWith(testFolderOwner))
           return {};
         return {
-          Program: (node) =>
-            c.report({ node, messageId: "looseSource", data: { name } }),
+          CallExpression({ callee }) {
+            const name = origin(context, callee)?.name;
+            if (folderCalls.has(name))
+              context.report({
+                node:
+                  callee.type === "MemberExpression" ? callee.property : callee,
+                messageId: "folder",
+                data: { name },
+              });
+          },
         };
       },
-    ),
+    },
+    "tests-no-sleep": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          sleep:
+            "{{what}} waits on wall time, so the test passes on a fast machine and fails on a loaded one. Repair: wait on the event the test is about (a ready file, a ledger line, a barrier or the process exit). To bound a wait, race the event against a setTimeout that rejects or aborts.",
+        },
+      },
+      create(context) {
+        const report = (node, what) =>
+          context.report({ node, messageId: "sleep", data: { what } });
+        return {
+          "MemberExpression, CallExpression > Identifier.callee"(node) {
+            const traced = origin(context, node);
+            if (traced?.module === "bun" && bunSleeps.has(traced.name))
+              report(node, `Bun.${traced.name}`);
+          },
+          "ImportSpecifier[imported.name='setTimeout']"(node) {
+            if (timerPromises.has(node.parent.source.value))
+              report(node, "The node:timers/promises setTimeout");
+          },
+          "ImportDefaultSpecifier, ImportNamespaceSpecifier"(node) {
+            if (timerPromises.has(node.parent.source.value))
+              report(node, "The node:timers/promises module");
+          },
+          "ImportExpression, CallExpression[callee.name='require']"(node) {
+            if (origin(context, node)?.module === "timers/promises")
+              report(node, "The node:timers/promises module");
+          },
+          CallExpression(node) {
+            if (
+              isTimer(origin(context, node.callee), "setTimeout") &&
+              delays(context, node)
+            )
+              report(node, "A promise that setTimeout only resolves");
+          },
+        };
+      },
+    },
+    "no-loose-source-with-subjects": {
+      meta: {
+        type: "problem",
+        schema: [
+          {
+            type: "object",
+            properties: {
+              exemptFiles: {
+                type: "array",
+                items: { type: "string" },
+              },
+            },
+            additionalProperties: false,
+          },
+        ],
+        messages: {
+          looseSource:
+            "Source file {{name}} sits loose in src/ alongside subject folders. Repair: move it into a subject folder (src/<subject>/) or src/shared/; only {{exempt}} stay at src/ root once subject folders exist.",
+        },
+      },
+      create(context) {
+        const file = context.filename;
+        if (file === "<input>" || file === "<text>") return {};
+        const folder = dirname(file);
+        if (resolve(folder) !== resolve(context.cwd, "src")) return {};
+        const name = basename(file);
+        const exemptList = context.options[0]?.exemptFiles ?? [
+          "cli.ts",
+          "commands.ts",
+        ];
+        if (new Set(exemptList).has(name)) return {};
+        const hasSubjectFolder = readdirSync(folder, {
+          withFileTypes: true,
+        }).some((entry) => entry.isDirectory() && !entry.name.startsWith("."));
+        if (!hasSubjectFolder) return {};
+        const exempt = formatExemptFiles(exemptList);
+        return {
+          Program(node) {
+            context.report({
+              node,
+              messageId: "looseSource",
+              data: { name, exempt },
+            });
+          },
+        };
+      },
+    },
   }),
 };
+
+function formatExemptFiles(files) {
+  const paths = files.map((entry) => `src/${entry}`);
+  if (paths.length === 0) return "no files";
+  if (paths.length === 1) return paths[0];
+  return `${paths.slice(0, -1).join(", ")} and ${paths.at(-1)}`;
+}

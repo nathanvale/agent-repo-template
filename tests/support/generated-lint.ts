@@ -23,7 +23,10 @@ const PROBES = [
   "tests/fixtures/probe.ts.txt",
 ] as const;
 
-const TEMPLATE_ONLY_RULES = new Set(["repository/scripts-are-glue"]);
+const TEMPLATE_ONLY_RULES = new Set([
+  "repository/scripts-are-glue",
+  "repository/subject-interface-imports",
+]);
 const TEMPLATE_OPTIONS_RULES = new Set([
   "repository/no-loose-source-with-subjects",
 ]);

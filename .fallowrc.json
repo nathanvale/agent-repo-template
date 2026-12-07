@@ -55,6 +55,10 @@
         "patterns": ["src/setup/**"]
       },
       {
+        "name": "source-layout",
+        "patterns": ["src/source-layout/**"]
+      },
+      {
         "name": "stop-hook",
         "patterns": ["src/stop-hook/**"]
       },
@@ -99,6 +103,7 @@
           "release-age-wait",
           "repository-settings",
           "setup",
+          "source-layout",
           "stop-hook",
           "tasks",
           "test-area",
@@ -140,6 +145,10 @@
         "allow": ["flat", "scripts"]
       },
       {
+        "from": "source-layout",
+        "allow": ["flat", "scripts"]
+      },
+      {
         "from": "stop-hook",
         "allow": ["flat", "scripts"]
       },
@@ -171,6 +180,7 @@
           "release-age-wait",
           "repository-settings",
           "setup",
+          "source-layout",
           "stop-hook",
           "tasks",
           "test-area",
@@ -190,6 +200,7 @@
           "release-age-wait",
           "repository-settings",
           "setup",
+          "source-layout",
           "stop-hook",
           "tasks",
           "test-area",

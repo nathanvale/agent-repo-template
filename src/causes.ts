@@ -246,6 +246,12 @@ const flakyTestsCauses = {
   },
 } as const satisfies CauseTable;
 
+const sourceLayoutCauses = {
+  DOMAIN_PATHS_NAMING_GIT_FAILED: refusedNext,
+  DOMAIN_MOVE_UNCHANGED_GIT_FAILED: refusedNext,
+  DOMAIN_MOVE_UNCHANGED_CHANGED: { ...refusedNext, carriesData: true },
+} as const satisfies CauseTable;
+
 export type PinCauseCode = keyof typeof pinCauses;
 
 export const cliCauses = {
@@ -255,6 +261,7 @@ export const cliCauses = {
   ...frontDoorCauses,
   ...stateCauses,
   ...flakyTestsCauses,
+  ...sourceLayoutCauses,
 } as const satisfies CauseTable;
 
 export function pinCauseCode(rawCode: string): PinCauseCode | undefined {

@@ -51,7 +51,14 @@
   "dev_dependencies_in_production": [
     "dev-dependency-in-production:package.json:tiktoken"
   ],
-  "boundary_violations": [],
+  "boundary_violations": [
+    "boundary-violation:src/setup/setup.ts:src/turbo/rules.ts",
+    "boundary-violation:src/setup/setup.ts:src/turbo/turbo.ts",
+    "boundary-violation:src/stop-hook/command.ts:src/turbo/rules.ts",
+    "boundary-violation:src/stop-hook/command.ts:src/turbo/turbo.ts",
+    "boundary-violation:src/tasks/run.ts:src/turbo/rules.ts",
+    "boundary-violation:src/tasks/run.ts:src/turbo/turbo.ts"
+  ],
   "boundary_coverage_violations": [],
   "boundary_call_violations": [],
   "policy_violations": [],

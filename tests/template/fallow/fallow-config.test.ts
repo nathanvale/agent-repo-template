@@ -137,11 +137,18 @@ describe("fallow guard", () => {
     return String(section(section(files[0]).zone).name);
   }
 
-  test("names the template's cli zone for a path under src", () => {
+  test("names the template's flat zone for a loose file under src", () => {
     const root = project(".fallowrc.json", {
       "src/example.ts": "export const x = 1;\n",
     });
-    expect(zoneOf(root, "src/example.ts")).toBe("cli");
+    expect(zoneOf(root, "src/example.ts")).toBe("flat");
+  });
+
+  test("names the template's Subject folder zone for a file inside a Subject folder", () => {
+    const root = project(".fallowrc.json", {
+      "src/toolchain/toolchain.ts": "export const x = 1;\n",
+    });
+    expect(zoneOf(root, "src/toolchain/toolchain.ts")).toBe("toolchain");
   });
 
   test("names a generated repository's subject zone for a subject folder", () => {

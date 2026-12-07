@@ -19,8 +19,60 @@
   "boundaries": {
     "zones": [
       {
-        "name": "cli",
-        "patterns": ["src/**"]
+        "name": "flat",
+        "patterns": ["src/*.ts"]
+      },
+      {
+        "name": "changesets",
+        "patterns": ["src/changesets/**"]
+      },
+      {
+        "name": "commits",
+        "patterns": ["src/commits/**"]
+      },
+      {
+        "name": "flaky-tests",
+        "patterns": ["src/flaky-tests/**"]
+      },
+      {
+        "name": "pending",
+        "patterns": ["src/pending/**"]
+      },
+      {
+        "name": "planted-faults",
+        "patterns": ["src/planted-faults/**"]
+      },
+      {
+        "name": "release-age-wait",
+        "patterns": ["src/release-age-wait/**"]
+      },
+      {
+        "name": "repository-settings",
+        "patterns": ["src/repository-settings/**"]
+      },
+      {
+        "name": "setup",
+        "patterns": ["src/setup/**"]
+      },
+      {
+        "name": "stop-hook",
+        "patterns": ["src/stop-hook/**"]
+      },
+      {
+        "name": "tasks",
+        "patterns": ["src/tasks/**"]
+      },
+      {
+        "name": "test-area",
+        "patterns": ["src/test-area/**"]
+      },
+      {
+        "name": "toolchain",
+        "patterns": ["src/toolchain/**"]
+      },
+      {
+        "name": "turbo",
+        "patterns": ["src/turbo/**"]
       },
       {
         "name": "scripts",
@@ -37,16 +89,115 @@
     ],
     "rules": [
       {
-        "from": "cli",
-        "allow": ["scripts"]
+        "from": "flat",
+        "allow": [
+          "changesets",
+          "commits",
+          "flaky-tests",
+          "pending",
+          "planted-faults",
+          "release-age-wait",
+          "repository-settings",
+          "setup",
+          "stop-hook",
+          "tasks",
+          "test-area",
+          "toolchain",
+          "turbo",
+          "scripts"
+        ]
+      },
+      {
+        "from": "changesets",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "commits",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "flaky-tests",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "pending",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "planted-faults",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "release-age-wait",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "repository-settings",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "setup",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "stop-hook",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "tasks",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "test-area",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "toolchain",
+        "allow": ["flat", "scripts"]
+      },
+      {
+        "from": "turbo",
+        "allow": ["flat", "scripts"]
       },
       {
         "from": "scripts",
-        "allow": ["cli"]
+        "allow": [
+          "flat",
+          "changesets",
+          "commits",
+          "flaky-tests",
+          "pending",
+          "planted-faults",
+          "release-age-wait",
+          "repository-settings",
+          "setup",
+          "stop-hook",
+          "tasks",
+          "test-area",
+          "toolchain",
+          "turbo"
+        ]
       },
       {
         "from": "tests",
-        "allow": ["cli", "scripts", "lint-config"]
+        "allow": [
+          "flat",
+          "changesets",
+          "commits",
+          "flaky-tests",
+          "pending",
+          "planted-faults",
+          "release-age-wait",
+          "repository-settings",
+          "setup",
+          "stop-hook",
+          "tasks",
+          "test-area",
+          "toolchain",
+          "turbo",
+          "scripts",
+          "lint-config"
+        ]
       },
       {
         "from": "lint-config",

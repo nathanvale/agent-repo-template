@@ -1,0 +1,7 @@
+{
+  "id": "47e2ec3-kernel-pin-git",
+  "patch": "tests/planted-faults/patches/47e2ec3-kernel-pin-git.patch",
+  "testFile": "tests/template/kernel-trial/kernel-sibling.test.ts",
+  "title": "refuses, naming git's words, a checkout git cannot read$",
+  "source": "47e2ec3 fix(bootstrap): settle Sol's standards review of \"Bootstrap offers the kernel\" (T4)"
+}

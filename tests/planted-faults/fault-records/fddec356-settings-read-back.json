@@ -1,0 +1,7 @@
+{
+  "id": "fddec356-settings-read-back",
+  "patch": "tests/planted-faults/patches/fddec356-settings-read-back.patch",
+  "testFile": "tests/template/repository-settings/repository-settings.test.ts",
+  "title": "apply fails on read-back mismatch when GitHub ignores a write",
+  "source": "fddec356 feat(repo-settings): add repository settings plan, apply, explain, and doctor drift check"
+}

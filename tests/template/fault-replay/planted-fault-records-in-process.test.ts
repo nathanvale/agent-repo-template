@@ -5,57 +5,90 @@ import { add } from "../../../src/planted-faults/add.ts";
 import {
   type Fault,
   readRecords,
+  readRecordsOrThrow,
+  recordFilePath,
 } from "../../../src/planted-faults/records.ts";
+import { write } from "../../support/fixture-files.ts";
+import { commit, gitOutput } from "../../support/git-fixture.ts";
 import {
   createPlantedFaultFixture,
+  faultId,
   guarded,
   limitTests,
-  recordsPath,
+  recordsFolder,
   rejection,
   sample,
   unguarded,
 } from "../../support/planted-fault-in-process-fixture.ts";
-import { write } from "../../support/fixture-files.ts";
-import { gitOutput, commit } from "../../support/git-fixture.ts";
 
 const { folder, isolated, repository } = createPlantedFaultFixture();
 
 describe("readRecords", () => {
-  function recordsIn(content: string | null, files: string[] = []): string {
+  function recordsIn(
+    entries: Readonly<Record<string, string>> | null,
+    files: string[] = [],
+  ): string {
     const root = folder("planted-faults-records-");
     for (const file of files) write(root, file, "");
-    if (content !== null) write(root, recordsPath, content);
+    if (entries !== null) {
+      for (const [name, content] of Object.entries(entries))
+        write(root, `${recordsFolder}/${name}`, content);
+    }
     return root;
   }
 
-  test("gives no records when the records file is absent", () => {
-    expect(readRecords(recordsIn(null))).toEqual([]);
+  test("gives no records when the records folder is absent", () => {
+    expect(readRecords(recordsIn(null))).toEqual({
+      kind: "records",
+      records: [],
+    });
   });
 
-  test("reads each record in file order, with every field", () => {
-    const other: Fault = { ...sample, id: "def5678-other" };
-    const root = recordsIn(JSON.stringify([sample, other]), [
-      "tests/limit.test.ts",
-    ]);
+  test("reads each record sorted by id, with every field", () => {
+    const other: Fault = { ...sample, id: faultId("def5678-other") };
+    const root = recordsIn(
+      {
+        [`${other.id}.json`]: JSON.stringify(other),
+        [`${sample.id}.json`]: JSON.stringify(sample),
+      },
+      ["tests/limit.test.ts"],
+    );
 
-    expect(readRecords(root)).toEqual([sample, other]);
+    expect(readRecords(root)).toEqual({
+      kind: "records",
+      records: [sample, other],
+    });
   });
 
   test("keeps only the named fields of a record", () => {
-    const root = recordsIn(JSON.stringify([{ ...sample, extra: "ignored" }]), [
-      "tests/limit.test.ts",
-    ]);
+    const root = recordsIn(
+      {
+        [`${sample.id}.json`]: JSON.stringify({ ...sample, extra: "ignored" }),
+      },
+      ["tests/limit.test.ts"],
+    );
 
-    expect(readRecords(root)).toEqual([sample]);
+    expect(readRecords(root)).toEqual({
+      kind: "records",
+      records: [sample],
+    });
   });
 
   test("reads removesBound true for a fault whose only symptom is a timeout", () => {
     const root = recordsIn(
-      JSON.stringify([{ ...sample, removesBound: true }]),
+      {
+        [`${sample.id}.json`]: JSON.stringify({
+          ...sample,
+          removesBound: true,
+        }),
+      },
       ["tests/limit.test.ts"],
     );
 
-    expect(readRecords(root)).toEqual([{ ...sample, removesBound: true }]);
+    expect(readRecords(root)).toEqual({
+      kind: "records",
+      records: [{ ...sample, removesBound: true }],
+    });
   });
 
   test.each([
@@ -63,37 +96,32 @@ describe("readRecords", () => {
     ['"yes"', "yes"],
   ])("refuses removesBound %s and gives its repair", (shown, value) => {
     const root = recordsIn(
-      JSON.stringify([{ ...sample, removesBound: value }]),
+      {
+        [`${sample.id}.json`]: JSON.stringify({
+          ...sample,
+          removesBound: value,
+        }),
+      },
       ["tests/limit.test.ts"],
     );
 
-    expect(() => readRecords(root)).toThrow(
-      `${recordsPath} record 0 has removesBound ${shown}. Repair: write true for a fault whose only symptom is a timeout, or leave it out.`,
-    );
-  });
-
-  test("refuses a file whose top level is not an array", () => {
-    const root = recordsIn(JSON.stringify({ id: "x" }));
-
-    expect(() => readRecords(root)).toThrow(
-      `${recordsPath} must hold an array of fault records. Repair: make its top level one JSON array.`,
-    );
+    expect(readRecords(root)).toEqual({
+      kind: "refused",
+      file: recordFilePath(sample.id),
+      message: `${recordFilePath(sample.id)} has removesBound ${shown}. Repair: write true for a fault whose only symptom is a timeout, or leave it out.`,
+    });
   });
 
   test("refuses a file that is not JSON", () => {
-    const root = recordsIn("not json");
+    const root = recordsIn({ [`${sample.id}.json`]: "not json" });
+    const result = readRecords(root);
 
-    expect(() => readRecords(root)).toThrow("JSON Parse error");
-  });
-
-  test("refuses an id listed twice and names it", () => {
-    const root = recordsIn(JSON.stringify([sample, sample]), [
-      "tests/limit.test.ts",
-    ]);
-
-    expect(() => readRecords(root)).toThrow(
-      `${recordsPath} lists abc1234-limit twice. Repair: remove one record, or give it another id.`,
-    );
+    expect(result.kind).toBe("refused");
+    if (result.kind === "refused") {
+      expect(result.file).toBe(recordFilePath(sample.id));
+      expect(result.message).toContain("is not valid JSON");
+      expect(result.message).toContain("Repair:");
+    }
   });
 
   test.each([
@@ -111,29 +139,35 @@ describe("readRecords", () => {
   ])("refuses a record with no %s and gives its repair", (field, repair) => {
     const record: Record<string, unknown> = { ...sample };
     delete record[field];
-    const root = recordsIn(JSON.stringify([sample, record]), [
+    const root = recordsIn({ [`${sample.id}.json`]: JSON.stringify(record) }, [
       "tests/limit.test.ts",
     ]);
 
-    expect(() => readRecords(root)).toThrow(
-      `${recordsPath} record 1 needs a non-empty string ${field}. Repair: ${repair}`,
-    );
+    expect(readRecords(root)).toEqual({
+      kind: "refused",
+      file: recordFilePath(sample.id),
+      message: `${recordFilePath(sample.id)} needs a non-empty string ${field}. Repair: ${repair}`,
+    });
   });
 
   test("refuses a record whose field is empty or not text", () => {
-    const empty = recordsIn(JSON.stringify([{ ...sample, title: "" }]), [
-      "tests/limit.test.ts",
-    ]);
-    const number = recordsIn(JSON.stringify([{ ...sample, patch: 3 }]), [
-      "tests/limit.test.ts",
-    ]);
+    const empty = recordsIn(
+      { [`${sample.id}.json`]: JSON.stringify({ ...sample, title: "" }) },
+      ["tests/limit.test.ts"],
+    );
+    const number = recordsIn(
+      { [`${sample.id}.json`]: JSON.stringify({ ...sample, patch: 3 }) },
+      ["tests/limit.test.ts"],
+    );
 
-    expect(() => readRecords(empty)).toThrow(
-      `${recordsPath} record 0 needs a non-empty string title.`,
-    );
-    expect(() => readRecords(number)).toThrow(
-      `${recordsPath} record 0 needs a non-empty string patch.`,
-    );
+    expect(readRecords(empty)).toMatchObject({
+      kind: "refused",
+      file: recordFilePath(sample.id),
+    });
+    expect(readRecords(number)).toMatchObject({
+      kind: "refused",
+      file: recordFilePath(sample.id),
+    });
   });
 
   test.each([
@@ -141,27 +175,35 @@ describe("readRecords", () => {
     ["a string", '"abc"'],
     ["a number", "7"],
   ])("refuses a record that is %s", (_name, entry) => {
-    const root = recordsIn(`[${entry}]`);
+    const root = recordsIn({ [`${sample.id}.json`]: entry });
+    const result = readRecords(root);
 
-    expect(() => readRecords(root)).toThrow(
-      `${recordsPath} record 0 needs a non-empty string id.`,
-    );
+    expect(result.kind).toBe("refused");
+    if (result.kind === "refused") {
+      expect(result.message).toContain(
+        `${recordFilePath(sample.id)} needs a non-empty string id.`,
+      );
+    }
   });
 
   test("refuses a record whose test file does not exist", () => {
-    const root = recordsIn(JSON.stringify([sample]));
+    const root = recordsIn({ [`${sample.id}.json`]: JSON.stringify(sample) });
 
-    expect(() => readRecords(root)).toThrow(
-      `${recordsPath} record 0 names testFile tests/limit.test.ts, which does not exist. Repair: name a test file relative to the repository root.`,
-    );
+    expect(readRecords(root)).toEqual({
+      kind: "refused",
+      file: recordFilePath(sample.id),
+      message: `${recordFilePath(sample.id)} names testFile tests/limit.test.ts, which does not exist. Repair: name a test file relative to the repository root.`,
+    });
   });
 
-  test("reads the file under the root it is given, not another", () => {
-    const left = recordsIn(JSON.stringify([sample]), ["tests/limit.test.ts"]);
+  test("reads the folder under the root it is given, not another", () => {
+    const left = recordsIn({ [`${sample.id}.json`]: JSON.stringify(sample) }, [
+      "tests/limit.test.ts",
+    ]);
     const right = recordsIn(null);
 
-    expect(readRecords(left)).toEqual([sample]);
-    expect(readRecords(right)).toEqual([]);
+    expect(readRecords(left)).toEqual({ kind: "records", records: [sample] });
+    expect(readRecords(right)).toEqual({ kind: "records", records: [] });
   });
 });
 
@@ -186,8 +228,8 @@ describe("add", () => {
     return isolated(() => add(root, args));
   }
 
-  function savedRecords(root: string): Fault[] {
-    return readRecords(root);
+  function savedRecords(root: string): readonly Fault[] {
+    return readRecordsOrThrow(root);
   }
 
   const args = (fix: string) => [
@@ -197,12 +239,12 @@ describe("add", () => {
     "^L\\.refuses ",
   ];
 
-  test("stores the fix's reverse hunk and a record naming it", async () => {
+  test("stores the fix's reverse hunk and a record file naming it", async () => {
     const { root, fix, full } = fixed();
 
     const run = await added(root, args(fix));
 
-    const id = `${fix}-limit`;
+    const id = faultId(`${fix}-limit`);
     expect(run.result).toBe(0);
     expect(run.stdout).toBe(
       `Added ${id}. Replay it: bun run fault-replay ${id}\n`,
@@ -223,7 +265,9 @@ describe("add", () => {
         "utf8",
       ),
     ).toBe(gitOutput(root, "diff", full, `${full}^`, "--", "src/limit.ts"));
-    expect(readFileSync(join(root, recordsPath), "utf8")).toEndWith("}\n]\n");
+    expect(readFileSync(join(root, recordFilePath(id)), "utf8")).toEndWith(
+      "}\n",
+    );
     expect(run.leftovers).toEqual([]);
   });
 
@@ -252,7 +296,7 @@ describe("add", () => {
     );
   });
 
-  test("adds to the records already there, in order", async () => {
+  test("adds to the records already there, sorted by id", async () => {
     const { root, fix } = fixed();
     const first = await added(root, args(fix));
     expect(first.result).toBe(0);
@@ -266,8 +310,8 @@ describe("add", () => {
 
     expect(second.result).toBe(0);
     expect(savedRecords(root).map(({ id, title }) => [id, title])).toEqual([
-      [`${fix}-limit`, "^L\\.refuses "],
-      [`${fix}-other`, "x"],
+      [faultId(`${fix}-limit`), "^L\\.refuses "],
+      [faultId(`${fix}-other`), "x"],
     ]);
   });
 
@@ -284,15 +328,17 @@ describe("add", () => {
     expect(plain.result).toBe(0);
     expect(dotted.result).toBe(0);
     expect(savedRecords(root).map(({ id }) => id)).toEqual([
-      `${short}-Makefile`,
-      `${short}-x.tar`,
+      faultId(`${short}-Makefile`),
+      faultId(`${short}-x.tar`),
     ]);
   });
 
   test("refuses an id already recorded and leaves the files as they were", async () => {
     const { root, fix } = fixed();
     await added(root, args(fix));
-    const records = readFileSync(join(root, recordsPath), "utf8");
+    const id = faultId(`${fix}-limit`);
+    const recordFile = join(root, recordFilePath(id));
+    const before = readFileSync(recordFile, "utf8");
     const patchPath = join(
       root,
       `tests/planted-faults/patches/${fix}-limit.patch`,
@@ -304,9 +350,9 @@ describe("add", () => {
     expect(run.result).toBe(2);
     expect(run.stdout).toBe("");
     expect(run.stderr).toBe(
-      `${recordsPath} already lists ${fix}-limit. Repair: plant it again by hand, run git diff -- 'src/limit.ts' > 'tests/planted-faults/patches/${fix}-limit.patch', then undo the planted edit; or add the new record by hand under another id.\n`,
+      `${recordsFolder} already lists ${fix}-limit. Repair: plant it again by hand, run git diff -- 'src/limit.ts' > 'tests/planted-faults/patches/${fix}-limit.patch', then undo the planted edit; or add the new record by hand under another id.\n`,
     );
-    expect(readFileSync(join(root, recordsPath), "utf8")).toBe(records);
+    expect(readFileSync(recordFile, "utf8")).toBe(before);
     expect(readFileSync(patchPath, "utf8")).toBe("edited by hand\n");
   });
 
@@ -326,7 +372,7 @@ describe("add", () => {
     expect(run.stderr).toBe(
       "Usage: bun run planted-fault:add <fix sha> <source path> <test file> <title>\n",
     );
-    expect(existsSync(join(root, recordsPath))).toBe(false);
+    expect(existsSync(join(root, recordsFolder))).toBe(false);
   });
 
   test("exits 2 and names the short sha when the fix leaves the source path alone", async () => {
@@ -343,7 +389,7 @@ describe("add", () => {
     expect(run.stderr).toBe(
       `${fix} does not change src/untouched.ts. Repair: pass a path that git diff --name-only ${fix}^ ${fix} lists.\n`,
     );
-    expect(existsSync(join(root, recordsPath))).toBe(false);
+    expect(existsSync(join(root, recordsFolder))).toBe(false);
     expect(existsSync(join(root, "tests/planted-faults"))).toBe(false);
   });
 
@@ -375,7 +421,7 @@ describe("add", () => {
     expect(await rejection(run)).toBe(
       "planted-fault:add names testFile tests/missing.test.ts, which does not exist. Repair: name a test file relative to the repository root.",
     );
-    expect(existsSync(join(root, recordsPath))).toBe(false);
+    expect(existsSync(join(root, recordsFolder))).toBe(false);
     expect(existsSync(join(root, "tests/planted-faults"))).toBe(false);
   });
 
@@ -387,9 +433,9 @@ describe("add", () => {
     const run = await added(root, args(fix));
 
     expect(run.result).toBe(0);
-    expect(existsSync(join(elsewhere, recordsPath))).toBe(false);
+    expect(existsSync(join(elsewhere, recordsFolder))).toBe(false);
     expect(readdirSync(join(root, "tests/planted-faults")).sort()).toEqual([
-      "fault-records.json",
+      "fault-records",
       "patches",
     ]);
   });

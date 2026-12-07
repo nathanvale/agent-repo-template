@@ -1,0 +1,7 @@
+{
+  "id": "doctor-language-server-missing",
+  "patch": "tests/planted-faults/patches/doctor-language-server-missing.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "an agent session without a TypeScript language server entry gives a finding with its Repair and fallback",
+  "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+}

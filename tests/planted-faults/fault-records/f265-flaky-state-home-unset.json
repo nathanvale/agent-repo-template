@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-state-home-unset",
+  "patch": "tests/planted-faults/patches/f265-flaky-state-home-unset.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "refuses while another record holds the flaky-tests file or state home is unusable",
+  "source": "ticket 265 AC-07: tests flaky record refuses when TEMPLATE_STATE_HOME is unset or relative"
+}

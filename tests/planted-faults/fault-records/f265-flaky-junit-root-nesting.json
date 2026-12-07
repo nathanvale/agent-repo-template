@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-junit-root-nesting",
+  "patch": "tests/planted-faults/patches/f265-flaky-junit-root-nesting.patch",
+  "testFile": "tests/template/flaky-tests/report.test.ts",
+  "title": "refuses multiple testsuites roots instead of returning no flaky tests",
+  "source": "PR 302 review PRRT_kwDOUWQWSM6_LkoE: enforce a single testsuites root and valid nesting in JUnit reports"
+}

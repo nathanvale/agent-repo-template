@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-quiet-flags",
+  "patch": "tests/planted-faults/patches/front-door-tasks-quiet-flags.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a failing run keeps the output of tasks that passed out of the refusal",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

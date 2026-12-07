@@ -1,0 +1,7 @@
+{
+  "id": "generated-names-check-initial",
+  "patch": "tests/planted-faults/patches/generated-names-check-initial.patch",
+  "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+  "title": "^the initial commit refuses",
+  "source": "d53008db fix(gates): check initial names and adopt empty recorded lists"
+}

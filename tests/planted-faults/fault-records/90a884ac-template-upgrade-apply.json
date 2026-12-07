@@ -1,0 +1,7 @@
+{
+  "id": "90a884ac-template-upgrade-apply",
+  "patch": "tests/planted-faults/patches/90a884ac-template-upgrade-apply.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check.test.ts",
+  "title": "upgrade plan names check steps the new hosted check will stop running with a Repair line",
+  "source": "90a884ac feat: name hosted check missing steps in upgrade plan"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-pointer-commit",
+  "patch": "tests/planted-faults/patches/front-door-pointer-commit.patch",
+  "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+  "title": "each pointer skill names the commit package.json pins",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

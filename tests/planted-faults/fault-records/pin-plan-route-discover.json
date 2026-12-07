@@ -1,0 +1,7 @@
+{
+  "id": "pin-plan-route-discover",
+  "patch": "tests/planted-faults/patches/pin-plan-route-discover.patch",
+  "testFile": "tests/template/pin-move/pin-cli.test.ts",
+  "title": "^cli front door pin routes --discover-all lists pin verify, pin plan, and pin move with their identities and effect classes, and each answers --help$",
+  "source": "a6547b18 feat(pin): pin verify, pin plan and pin move run behind the front door, and pin move writes both Pin places"
+}

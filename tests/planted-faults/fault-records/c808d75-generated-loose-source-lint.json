@@ -1,0 +1,7 @@
+{
+  "id": "c808d75-generated-loose-source-lint",
+  "patch": "tests/planted-faults/patches/c808d75-generated-loose-source-lint.patch",
+  "testFile": "tests/template/bootstrap/generated-source-layout-gate.test.ts",
+  "title": "^bootstrapped eslint\\.config\\.mjs refuses loose src files when subject folders exist$",
+  "source": "c808d75 feat(generated-repository): ship the source layout gate from day one"
+}

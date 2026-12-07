@@ -1,0 +1,7 @@
+{
+  "id": "9f026716-planted-faults-survived",
+  "patch": "tests/planted-faults/patches/9f026716-planted-faults-survived.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-replay-all-in-process.test.ts",
+  "title": "replays every record in order and exits 1 when one survives",
+  "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+}

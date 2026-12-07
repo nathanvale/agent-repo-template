@@ -1,0 +1,7 @@
+{
+  "id": "f267-routes-safe-autofix",
+  "patch": "tests/planted-faults/patches/f267-routes-safe-autofix.patch",
+  "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+  "title": "^check-routes block carries the safe ESLint autofix line in both variants$",
+  "source": "ticket 267: check-routes block names safe ESLint autofix route"
+}

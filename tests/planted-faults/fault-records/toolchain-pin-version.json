@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-pin-version",
+  "patch": "tests/planted-faults/patches/toolchain-pin-version.patch",
+  "testFile": "tests/template/doctor/doctor.test.ts",
+  "title": "^doctor a null-version pin fails with a repair$",
+  "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
+}

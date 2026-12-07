@@ -7,10 +7,9 @@ import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
 import { faultsTouchedSince } from "./changes.ts";
 import { gitOrThrow } from "./git.ts";
-import { readRecords } from "./records.ts";
+import { faultRecordsFolder, readRecordsOrThrow } from "./records.ts";
 import { type ReplayOutcome, runReplay, StoppedBySignal } from "./replay.ts";
 
-const recordsPath = "tests/planted-faults/fault-records.json";
 const succeeded =
   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
 const usageInvalid =
@@ -29,7 +28,7 @@ const idValue = {
 
 function idArgument<Name extends string>(
   name: Name,
-  summary = "Planted fault id from tests/planted-faults/fault-records.json.",
+  summary = `Planted fault id from ${faultRecordsFolder}.`,
 ) {
   return {
     name,
@@ -41,7 +40,7 @@ function idArgument<Name extends string>(
 
 const replayRepairs = {
   DOMAIN_FAULT_REPLAY_UNKNOWN_ID:
-    "pass an id that tests/planted-faults/fault-records.json lists.",
+    "pass an id that tests/planted-faults/fault-records lists.",
   DOMAIN_FAULT_REPLAY_EMPTY:
     "add a fault record with bun run planted-fault:add, or remove the fault-replay gate.",
   DOMAIN_FAULT_REPLAY_FAILED:
@@ -80,7 +79,7 @@ function selectFaultIds(
   | { readonly kind: "none"; readonly short: string }
   | { readonly kind: "ids"; readonly ids: readonly string[] } {
   if (changedSince === undefined) return { kind: "ids", ids };
-  if (readRecords(root).length === 0) return { kind: "ids", ids: [] };
+  if (readRecordsOrThrow(root).length === 0) return { kind: "ids", ids: [] };
   const touched = faultsTouchedSince(root, changedSince);
   if (touched.length > 0) return { kind: "ids", ids: touched };
   return {
@@ -93,13 +92,13 @@ function replayOutcomeFacts(outcome: ReplayOutcome) {
   if (outcome.kind === "unknown")
     return {
       causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID" as const,
-      message: `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.`,
+      message: `No fault record ${outcome.unknown.join(", ")} in ${faultRecordsFolder}. Repair: pass an id that folder lists.`,
       data: null,
     };
   if (outcome.kind === "empty")
     return {
       causeCode: "DOMAIN_FAULT_REPLAY_EMPTY" as const,
-      message: `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
+      message: `${faultRecordsFolder} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
       data: null,
     };
   if (outcome.kind === "aborted") {
@@ -139,15 +138,14 @@ export function faultReplayRunCommand() {
         idArgument("second-id"),
         idArgument(
           "third-id",
-          "Third positional planted fault id from tests/planted-faults/fault-records.json (use repeatable --id for more than three ids).",
+          `Third positional planted fault id from ${faultRecordsFolder} (use repeatable --id for more than three ids).`,
         ),
       ],
       options: [
         {
           name: "--id",
           aliases: [],
-          summary:
-            "Planted fault id from tests/planted-faults/fault-records.json (repeatable for any number of ids).",
+          summary: `Planted fault id from ${faultRecordsFolder} (repeatable for any number of ids).`,
           required: false,
           repeatable: true,
           value: idValue,
@@ -196,13 +194,13 @@ export function faultReplayRunCommand() {
       }),
       replayStation(
         "DOMAIN_FAULT_REPLAY_UNKNOWN_ID",
-        "At least one requested id is not in fault-records.json.",
-        "The id argument does not match any entry in tests/planted-faults/fault-records.json.",
+        "At least one requested id is not in tests/planted-faults/fault-records.",
+        "The id argument does not match any record in tests/planted-faults/fault-records.",
       ),
       replayStation(
         "DOMAIN_FAULT_REPLAY_EMPTY",
-        "fault-records.json has no fault record.",
-        "tests/planted-faults/fault-records.json is missing or empty.",
+        "tests/planted-faults/fault-records has no fault record.",
+        "tests/planted-faults/fault-records is missing or empty.",
       ),
       replayStation(
         "DOMAIN_FAULT_REPLAY_FAILED",
@@ -211,7 +209,7 @@ export function faultReplayRunCommand() {
       ),
       replayStation(
         "DOMAIN_FAULT_REPLAY_INVALID",
-        "fault-records.json, a patch file, --changed-since base, or FAULT_REPLAY_STEP_SECONDS is invalid.",
+        "tests/planted-faults/fault-records, a patch file, --changed-since base, or FAULT_REPLAY_STEP_SECONDS is invalid.",
         "Reading records, resolving the base commit, or running git failed.",
       ),
     ],

@@ -1,0 +1,7 @@
+{
+  "id": "5aa234c9-names-base-recording",
+  "patch": "tests/planted-faults/patches/5aa234c9-names-base-recording.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-names.test.ts",
+  "title": "^upgrade apply records predating public-declaration hits",
+  "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+}

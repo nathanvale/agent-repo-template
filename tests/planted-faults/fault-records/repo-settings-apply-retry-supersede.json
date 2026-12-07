@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-apply-retry-supersede",
+  "patch": "tests/planted-faults/patches/repo-settings-apply-retry-supersede.patch",
+  "testFile": "tests/template/repository-settings/settings-vulnerability-alerts.test.ts",
+  "title": "mid-apply write failure reads back remaining differences and a second apply resumes and finishes the rest",
+  "source": "PR 293 live trial fix: allow retry apply to supersede an earlier failed apply case"
+}

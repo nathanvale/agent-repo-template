@@ -1,0 +1,7 @@
+{
+  "id": "stop-hook-held-repair",
+  "patch": "tests/planted-faults/patches/stop-hook-held-repair.patch",
+  "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+  "title": "^a Stop hook for a checkout whose count another run is writing is refused as held and names pending",
+  "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+}

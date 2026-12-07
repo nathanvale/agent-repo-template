@@ -1,0 +1,7 @@
+{
+  "id": "51b549b-build-bundles-usage",
+  "patch": "tests/planted-faults/patches/51b549b-build-bundles-usage.patch",
+  "testFile": "tests/template/toolchain/build-bundles.test.ts",
+  "title": "^build-bundles refusals refuses any argument but a lone --check with the usage line, and writes nothing$",
+  "source": "51b549b test(bundles): cover the bundle builder's six untested refusals"
+}

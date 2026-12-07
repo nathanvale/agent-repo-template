@@ -1,0 +1,7 @@
+{
+  "id": "bcb9fd79-fallow-cache-round",
+  "patch": "tests/planted-faults/patches/bcb9fd79-fallow-cache-round.patch",
+  "testFile": "tests/template/fallow/fallow-cache.test.ts",
+  "title": "a cache never reads a size equal to the limit while above it",
+  "source": "bcb9fd79 feat(doctor): warn when the Fallow cache is large or unreadable"
+}

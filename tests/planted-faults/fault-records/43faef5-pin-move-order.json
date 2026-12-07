@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-order",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-order.patch",
+  "testFile": "tests/template/pin-move/pin-move.test.ts",
+  "title": "writes the changed kernel lockfile first and the pin last$",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

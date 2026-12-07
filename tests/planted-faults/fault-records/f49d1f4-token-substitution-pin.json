@@ -1,0 +1,7 @@
+{
+  "id": "f49d1f4-token-substitution-pin",
+  "patch": "tests/planted-faults/patches/f49d1f4-token-substitution-pin.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "with every token substituted$",
+  "source": "f49d1f4 feat(bootstrap): the kernel row names the kernel by its Pin, and stamping is removed"
+}

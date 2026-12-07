@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-junit-trailing-content",
+  "patch": "tests/planted-faults/patches/f265-flaky-junit-trailing-content.patch",
+  "testFile": "tests/template/flaky-tests/report.test.ts",
+  "title": "refuses trailing unrecognized tag instead of returning no flaky tests",
+  "source": "PR 302 review PRRT_kwDOUWQWSM6_Lkne: refuse unrecognized or trailing XML content in JUnit reports"
+}

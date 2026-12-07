@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-routes-fresh-worktree-generated",
+  "patch": "tests/planted-faults/patches/262337c3-routes-fresh-worktree-generated.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "only the template's check routes name the fresh worktree route, because a generated repository has no setup",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

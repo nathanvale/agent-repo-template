@@ -1,0 +1,7 @@
+{
+  "id": "885b9fc-template-upgrade-pending-snapshot-recovery",
+  "patch": "tests/planted-faults/patches/885b9fc-template-upgrade-pending-snapshot-recovery.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-retry.test.ts",
+  "title": "^recovers durable pre-record snapshots after an interrupted identity-only restoration or failed-recording rollback without absorbing new findings on retry$",
+  "source": "885b9fc fix(template-upgrade): harden snapshot recovery, gate classification, and operator wording"
+}

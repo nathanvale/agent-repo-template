@@ -1,0 +1,7 @@
+{
+  "id": "f8e7a3ba-GLOSSARY",
+  "patch": "tests/planted-faults/patches/f8e7a3ba-GLOSSARY.patch",
+  "testFile": "tests/template/standards/standards.test.ts",
+  "title": "^GLOSSARY\\.md Language section says for the repository owner's decision$",
+  "source": "f8e7a3ba fix(guidance): say the repository owner instead of a person's name"
+}

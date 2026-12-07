@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-inside",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-inside.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^insideFolder admits the folder and what it holds, and refuses a sibling with the same prefix$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

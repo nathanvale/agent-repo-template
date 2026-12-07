@@ -1,0 +1,8 @@
+{
+  "id": "commits-check-git-show-timeout",
+  "patch": "tests/planted-faults/patches/commits-check-git-show-timeout.patch",
+  "testFile": "tests/template/check-commits/check-commits-in-process.test.ts",
+  "title": "a stalled git show stops at its bound, names the limit, and leaves no worktree behind",
+  "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)",
+  "removesBound": true
+}

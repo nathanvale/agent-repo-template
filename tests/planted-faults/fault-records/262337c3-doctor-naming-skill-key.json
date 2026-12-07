@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-doctor-naming-skill-key",
+  "patch": "tests/planted-faults/patches/262337c3-doctor-naming-skill-key.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "a ready home and environment give no warning",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

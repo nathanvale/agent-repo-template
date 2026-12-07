@@ -1,0 +1,7 @@
+{
+  "id": "audit-step-hosted-check-generated",
+  "patch": "tests/planted-faults/patches/audit-step-hosted-check-generated.patch",
+  "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+  "title": "^a generated repository's Hosted check fails on a high or critical advisory, right after install$",
+  "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+}

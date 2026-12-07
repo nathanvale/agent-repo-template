@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-junit-properties",
+  "patch": "tests/planted-faults/patches/f265-flaky-junit-properties.patch",
+  "testFile": "tests/template/flaky-tests/report.test.ts",
+  "title": "accepts <properties> and <property> blocks inside testsuites, testsuite and testcase",
+  "source": "PR 302 CI failure: accept Bun JUnit <properties> and <property> elements inside testsuites, testsuite and testcase"
+}

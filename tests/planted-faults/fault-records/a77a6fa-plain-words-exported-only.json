@@ -1,0 +1,7 @@
+{
+  "id": "a77a6fa-plain-words-exported-only",
+  "patch": "tests/planted-faults/patches/a77a6fa-plain-words-exported-only.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.f parameters, object fields, type members and local names with a new word are not judged while a new exported symbol with the same word is$",
+  "source": "a77a6fa feat(names-check): lighter new-names scope with base words and Avoid/Qualify blocks"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-kernel-trial-lockfile-made",
+  "patch": "tests/planted-faults/patches/43faef5-kernel-trial-lockfile-made.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "is refused when its install makes no lockfile$",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "8d8f920-recorded-lists-strict",
+  "patch": "tests/planted-faults/patches/8d8f920-recorded-lists-strict.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^a recorded list in a form its reader does not know is refused",
+  "source": "8d8f920 fix(recorded-lists): read each recorded list strictly and refuse other Fallow config forms"
+}

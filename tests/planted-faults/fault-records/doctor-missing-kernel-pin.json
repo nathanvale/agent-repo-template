@@ -1,0 +1,7 @@
+{
+  "id": "doctor-missing-kernel-pin",
+  "patch": "tests/planted-faults/patches/doctor-missing-kernel-pin.patch",
+  "testFile": "tests/template/doctor/doctor-cli.test.ts",
+  "title": "^cli front door and doctor route toolchain result fails with readKernelPin's repair when kernel-pin\\.json is missing$",
+  "source": "360af6c fix(cli): report import failures and an unreadable Pin as themselves, not as a missing kernel"
+}

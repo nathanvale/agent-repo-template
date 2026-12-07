@@ -1,0 +1,7 @@
+{
+  "id": "26c4d94-eslint-config-inline",
+  "patch": "tests/planted-faults/patches/26c4d94-eslint-config-inline.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "^no-comments refuses \"/\\* eslint-disable \\*/.*clearer.* in src/toolchain-resolution\\.ts$",
+  "source": "26c4d94 fix(lint): switch ESLint inline configuration off in the template and in generated repositories"
+}

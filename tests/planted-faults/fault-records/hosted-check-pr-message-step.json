@@ -1,0 +1,7 @@
+{
+  "id": "hosted-check-pr-message-step",
+  "patch": "tests/planted-faults/patches/hosted-check-pr-message-step.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "the check job validates the pull request title and body via environment variables without shell interpolation",
+  "source": "ticket 299: validate pull request title and body in the hosted check job"
+}

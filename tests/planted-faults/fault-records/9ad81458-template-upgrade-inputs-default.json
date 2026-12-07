@@ -1,0 +1,7 @@
+{
+  "id": "9ad81458-template-upgrade-inputs-default",
+  "patch": "tests/planted-faults/patches/9ad81458-template-upgrade-inputs-default.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-check-command.test.ts",
+  "title": "defaults templateUpgrade.checkTimeoutSeconds to 900 seconds when absent and reads a positive integer",
+  "source": "9ad81458 feat(upgrade): read and validate templateUpgrade.checkTimeoutSeconds"
+}

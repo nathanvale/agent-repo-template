@@ -1,0 +1,7 @@
+{
+  "id": "f267-doctor-slow-lint",
+  "patch": "tests/planted-faults/patches/f267-doctor-slow-lint.patch",
+  "testFile": "tests/template/doctor/doctor-lint-timing.test.ts",
+  "title": "^doctor omits the slow-lint route by default and prints it when asked$",
+  "source": "ticket 267: Doctor prints the slow-lint timing route when asked"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-recorded-growth",
+  "patch": "tests/planted-faults/patches/f265-flaky-recorded-growth.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "every recorded list in this repository and in a generated repository has a shrink-only guard",
+  "source": "ticket 265 AC-07: Hosted check refuses a pull request that adds an entry to recorded-hits/flaky-tests.json"
+}

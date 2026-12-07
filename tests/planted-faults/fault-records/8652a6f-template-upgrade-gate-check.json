@@ -1,0 +1,7 @@
+{
+  "id": "8652a6f-template-upgrade-gate-check",
+  "patch": "tests/planted-faults/patches/8652a6f-template-upgrade-gate-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-format.test.ts",
+  "title": "^apply formats the \\.fallowrc\\.json its JSON key merge wrote, so a skills-shaped upgrade passes bun run check$",
+  "source": "8652a6f fix(template-upgrade): format the JSON files the key merge wrote before bun run check"
+}

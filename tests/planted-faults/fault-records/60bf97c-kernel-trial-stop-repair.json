@@ -1,0 +1,7 @@
+{
+  "id": "60bf97c-kernel-trial-stop-repair",
+  "patch": "tests/planted-faults/patches/60bf97c-kernel-trial-stop-repair.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "that its caller stops is stopped with its process, and refused as stopped$",
+  "source": "60bf97c fix(kernel-trial): a trial stopped by a signal says so, with its own repair"
+}

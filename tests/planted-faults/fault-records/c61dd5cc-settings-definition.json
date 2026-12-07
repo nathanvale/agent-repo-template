@@ -1,0 +1,7 @@
+{
+  "id": "c61dd5cc-settings-definition",
+  "patch": "tests/planted-faults/patches/c61dd5cc-settings-definition.patch",
+  "testFile": "tests/template/repository-settings/settings-definition-refusals.test.ts",
+  "title": "apply refuses \\[null\\] in bypass_actors before any write happens",
+  "source": "c61dd5cc fix(repo-settings): validate bypass_actors and ref_name, read 404 security fixes as off, keep target flags in repairs"
+}

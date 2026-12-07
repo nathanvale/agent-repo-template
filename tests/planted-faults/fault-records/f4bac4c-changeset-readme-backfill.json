@@ -1,0 +1,7 @@
+{
+  "id": "f4bac4c-changeset-readme-backfill",
+  "patch": "tests/planted-faults/patches/f4bac4c-changeset-readme-backfill.patch",
+  "testFile": "tests/template/changesets/changeset-version.test.ts",
+  "title": "^release step documentation Release backfill instructions name agent-gates changelog backfill in both the template README and pull-requests guide$",
+  "source": "f4bac4c fix(changeset): check pending changesets before version and rename backfill command"
+}

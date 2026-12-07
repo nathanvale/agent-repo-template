@@ -1,0 +1,7 @@
+{
+  "id": "77d30d8-template-upgrade-gate-check",
+  "patch": "tests/planted-faults/patches/77d30d8-template-upgrade-gate-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-move.test.ts",
+  "title": "an upgrade whose gate-adoption repair moves a recorded complex function records it again at its new path, so the push's Fallow audit passes, and a function added during the repair is not recorded$",
+  "source": "77d30d8 fix(template-upgrade): record hits again after a repair passes the check"
+}

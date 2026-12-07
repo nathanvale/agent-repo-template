@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-truncated-junit",
+  "patch": "tests/planted-faults/patches/f265-flaky-truncated-junit.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "treats a truncated JUnit report as a run failure, never as no flaky tests",
+  "source": "ticket 265 AC-07: an empty or truncated JUnit report is an error, never no flaky tests"
+}

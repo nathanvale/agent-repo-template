@@ -1,0 +1,7 @@
+{
+  "id": "f267-rule-docs-url",
+  "patch": "tests/planted-faults/patches/f267-rule-docs-url.patch",
+  "testFile": "tests/template/lint/rule-docs.test.ts",
+  "title": "^every custom ESLint rule has meta\\.docs\\.url pointing to its page with Why, Bad and Good sections$",
+  "source": "ticket 267: every custom ESLint rule carries meta.docs.url pointing to its docs page"
+}

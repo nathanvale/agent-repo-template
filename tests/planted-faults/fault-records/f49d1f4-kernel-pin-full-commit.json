@@ -1,0 +1,7 @@
+{
+  "id": "f49d1f4-kernel-pin-full-commit",
+  "patch": "tests/planted-faults/patches/f49d1f4-kernel-pin-full-commit.patch",
+  "testFile": "tests/template/kernel-pin/kernel-pin.test.ts",
+  "title": "the Pin a generated repository holds names the kernel pin's GitHub repository at the commit given, in full, whatever commit the kernel pin names$",
+  "source": "f49d1f4 feat(bootstrap): the kernel row names the kernel by its Pin, and stamping is removed"
+}

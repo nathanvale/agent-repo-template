@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-recover-patch-mismatch",
+  "patch": "tests/planted-faults/patches/template-upgrade-recover-patch-mismatch.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recover-retry.test.ts",
+  "title": "^refuses a mismatched or partial existing recovery patch file on retry and keeps the worktree$",
+  "source": "bf82cbc fix(template-upgrade): resume an interrupted recover from its recorded state, quote printed paths, keep saved effects on timeout"
+}

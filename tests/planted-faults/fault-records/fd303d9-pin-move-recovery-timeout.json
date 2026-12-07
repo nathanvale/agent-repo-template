@@ -1,0 +1,7 @@
+{
+  "id": "fd303d9-pin-move-recovery-timeout",
+  "patch": "tests/planted-faults/patches/fd303d9-pin-move-recovery-timeout.patch",
+  "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+  "title": "in process: when git branch -m times out during failed-attempt recovery, checkout still runs and the original failure and repair stay$",
+  "source": "fd303d9 fix(pin-move): handle git renames, literal pathspecs, recovery timeouts, and commit-failure repairs"
+}

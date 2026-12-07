@@ -1,0 +1,7 @@
+{
+  "id": "8ee02c30-template-upgrade-hosted-check",
+  "patch": "tests/planted-faults/patches/8ee02c30-template-upgrade-hosted-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts",
+  "title": "findHostedCheckMissingSteps reports smoke:node across every shell separator, wrapper, flag and short form",
+  "source": "8ee02c30 fix(upgrade): split single ampersand separator in hosted check steps"
+}

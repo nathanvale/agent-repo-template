@@ -1,0 +1,7 @@
+{
+  "id": "4cc53235-glossary",
+  "patch": "tests/planted-faults/patches/4cc53235-glossary.patch",
+  "testFile": "tests/template/names-check/names.test.ts",
+  "title": "^an Avoid acronym matches",
+  "source": "4cc53235 fix(names-check): split acronym boundaries in glossary word matching"
+}

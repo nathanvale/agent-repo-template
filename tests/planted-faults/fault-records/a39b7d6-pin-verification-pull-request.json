@@ -1,0 +1,7 @@
+{
+  "id": "a39b7d6-pin-verification-pull-request",
+  "patch": "tests/planted-faults/patches/a39b7d6-pin-verification-pull-request.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "the pin verification workflow runs on every pull request, on every push to main, by hand, and once a week$",
+  "source": "a39b7d6 ci(pin-verification): verify the template's pin on pull requests, pushes to main and weekly"
+}

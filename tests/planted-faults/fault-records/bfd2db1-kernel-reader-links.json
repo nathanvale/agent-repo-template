@@ -1,0 +1,7 @@
+{
+  "id": "bfd2db1-kernel-reader-links",
+  "patch": "tests/planted-faults/patches/bfd2db1-kernel-reader-links.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-refusals.test.ts",
+  "title": "with its repair line, that holds a symbolic link$",
+  "source": "bfd2db1 feat(kernel-reader): read the kernel from git objects at one commit"
+}

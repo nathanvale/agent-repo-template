@@ -1,0 +1,7 @@
+{
+  "id": "front-door-glue-length",
+  "patch": "tests/planted-faults/patches/front-door-glue-length.patch",
+  "testFile": "tests/template/lint/glue.test.ts",
+  "title": "glue longer than 20 lines fails",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "doctor-installed-kernel-pin",
+  "patch": "tests/planted-faults/patches/doctor-installed-kernel-pin.patch",
+  "testFile": "tests/template/doctor/doctor-cli.test.ts",
+  "title": "^cli front door and doctor route toolchain result fails when node_modules/agent-cli-kernel is not at the Pin commit$",
+  "source": "1535d65 feat(cli): the front door runs doctor through the kernel, with diagnostics; doctor moves to src/doctor.ts"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-source-input",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-source-input.patch",
+  "testFile": "tests/template/turbo/cache-inputs.test.ts",
+  "title": "input source changes the hash",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "5fea821d-doctor-push-timeout",
+  "patch": "tests/planted-faults/patches/5fea821d-doctor-push-timeout.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check warns within its bound when git does not answer$",
+  "source": "5fea821d fix(doctor): report failed git reads and guard git launch in push check"
+}

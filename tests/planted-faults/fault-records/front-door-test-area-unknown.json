@@ -1,0 +1,7 @@
+{
+  "id": "front-door-test-area-unknown",
+  "patch": "tests/planted-faults/patches/front-door-test-area-unknown.patch",
+  "testFile": "tests/template/front-door/front-door.test.ts",
+  "title": "verify-cli drives a scenario for each front-door command and every step is met",
+  "source": "feat: add test area front-door command"
+}

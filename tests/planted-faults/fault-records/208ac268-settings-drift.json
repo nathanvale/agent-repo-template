@@ -1,0 +1,7 @@
+{
+  "id": "208ac268-settings-drift",
+  "patch": "tests/planted-faults/patches/208ac268-settings-drift.patch",
+  "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+  "title": "plan keeps unknown ruleset rule records and adds a plan line naming the rule apply would remove",
+  "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+}

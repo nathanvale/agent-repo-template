@@ -1,0 +1,7 @@
+{
+  "id": "a685f40-template-upgrade-recorded-hits-move-barrel-alias",
+  "patch": "tests/planted-faults/patches/a685f40-template-upgrade-recorded-hits-move-barrel-alias.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
+  "title": "^passes when the old file is deleted and a third tracked file re-exports the moved symbol through an import-then-export barrel$",
+  "source": "a685f40 fix(template-upgrade): ignore imported export aliases and fallow-ignored files in move check"
+}

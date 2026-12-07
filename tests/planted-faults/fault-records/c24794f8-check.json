@@ -1,0 +1,7 @@
+{
+  "id": "c24794f8-check",
+  "patch": "tests/planted-faults/patches/c24794f8-check.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "the git calls the range makes run with locks, lazy fetch, prompts and replaced objects off",
+  "source": "c24794f8 fix(changesets): run every gate and commits check git call with the removed script's hardening"
+}

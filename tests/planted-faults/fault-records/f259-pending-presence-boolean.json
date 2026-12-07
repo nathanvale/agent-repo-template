@@ -1,0 +1,7 @@
+{
+  "id": "f259-pending-presence-boolean",
+  "patch": "tests/planted-faults/patches/f259-pending-presence-boolean.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+  "title": "readPendingSnapshots refuses non-boolean presence values with a repair action",
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6_BbO5: reject malformed non-boolean snapshot presence values before recovery"
+}

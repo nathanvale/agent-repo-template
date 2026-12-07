@@ -1,0 +1,7 @@
+{
+  "id": "test-output-turbo-coverage-cache",
+  "patch": "tests/planted-faults/patches/test-output-turbo-coverage-cache.patch",
+  "testFile": "tests/template/test-run/test-output.test.ts",
+  "title": "^\\.coverage/lcov\\.info is written without a coverage table and returns on a Turborepo cache hit$",
+  "source": "ticket 266: Turborepo test task caches .coverage/** and .test-results/**"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "commits-check-dash-body",
+  "patch": "tests/planted-faults/patches/commits-check-dash-body.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "an em dash or en dash in a commit body is refused with the dash repair",
+  "source": "feat(commits): refuse em and en dashes outside backticks in commit messages (#268)"
+}

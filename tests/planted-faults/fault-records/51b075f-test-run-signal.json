@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-signal",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-signal.patch",
+  "testFile": "tests/template/test-run/test-run-process.test.ts",
+  "title": "^when bun test traps SIGTERM, the test run escalates to SIGKILL after the grace window$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

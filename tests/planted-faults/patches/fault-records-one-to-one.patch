@@ -1,0 +1,17 @@
+diff --git a/src/planted-faults/records.ts b/src/planted-faults/records.ts
+index ff1c257d..b61965c7 100644
+--- a/src/planted-faults/records.ts
++++ b/src/planted-faults/records.ts
+@@ -300,12 +300,5 @@ export function checkRecordPatchIntegrity(
+       problems.push(
+         `${patch} is named by multiple fault records (${ids.join(", ")}). Repair: give each fault record its own patch file.`,
+       );
+-  for (const name of [...patchFiles].toSorted(byCodeUnit)) {
+-    const patch = `${patchFolder}/${name}`;
+-    if (!owners.has(patch))
+-      problems.push(
+-        `${patch} has no fault record in ${faultRecordsFolder}. Repair: add its record file or delete ${patch}.`,
+-      );
+-  }
+   return problems.length === 0 ? { kind: "ok" } : { kind: "refused", problems };
+ }

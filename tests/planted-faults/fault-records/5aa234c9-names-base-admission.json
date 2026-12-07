@@ -1,0 +1,7 @@
+{
+  "id": "5aa234c9-names-base-admission",
+  "patch": "tests/planted-faults/patches/5aa234c9-names-base-admission.patch",
+  "testFile": "tests/template/names-check/recorded-names.test.ts",
+  "title": "^refuses a hand-added recorded hit for a declaration that did not exist at base$",
+  "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+}

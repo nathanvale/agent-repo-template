@@ -1,0 +1,7 @@
+{
+  "id": "advisory-walk-one-level",
+  "patch": "tests/planted-faults/patches/advisory-walk-one-level.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "walks two levels, from which to cross-spawn to eslint",
+  "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory"
+}

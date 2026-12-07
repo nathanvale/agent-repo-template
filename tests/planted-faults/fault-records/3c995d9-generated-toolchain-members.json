@@ -1,0 +1,7 @@
+{
+  "id": "3c995d9-generated-toolchain-members",
+  "patch": "tests/planted-faults/patches/3c995d9-generated-toolchain-members.patch",
+  "testFile": "tests/template/toolchain/generated-toolchain.test.ts",
+  "title": "^a workspace member older than the template's fails, naming the member's package\\.json$",
+  "source": "3c995d9 test(toolchain): close the generated toolchain check's silent gaps"
+}

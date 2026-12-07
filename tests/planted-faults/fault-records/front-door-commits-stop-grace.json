@@ -1,0 +1,7 @@
+{
+  "id": "front-door-commits-stop-grace",
+  "patch": "tests/planted-faults/patches/front-door-commits-stop-grace.patch",
+  "testFile": "tests/template/check-commits/check-commits-worktrees.test.ts",
+  "title": "SIGTERM stops a step that ignores SIGTERM",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f259-hook-config-only-audit",
+  "patch": "tests/planted-faults/patches/f259-hook-config-only-audit.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "pre-commit hooks run the staged Fallow gate for config-only commits",
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6-_KqF and PRRT_kwDOUWQWSM6-_KrA: pre-commit hook runs staged Fallow gate for config-only commits"
+}

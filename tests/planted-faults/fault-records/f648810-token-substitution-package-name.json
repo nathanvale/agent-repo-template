@@ -1,0 +1,7 @@
+{
+  "id": "f648810-token-substitution-package-name",
+  "patch": "tests/planted-faults/patches/f648810-token-substitution-package-name.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changesets.test.ts",
+  "title": "^upgrade fills __PACKAGE_NAME__ from package\\.json in \\.changeset/README\\.md while keeping __REPOSITORY_NAME__ elsewhere$",
+  "source": "f648810 fix(changeset): fill __PACKAGE_NAME__ from package.json in generated changeset README"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "state-home-relative",
+  "patch": "tests/planted-faults/patches/state-home-relative.patch",
+  "testFile": "tests/template/pending/pending.test.ts",
+  "title": "^a relative TEMPLATE_STATE_HOME is not a state home",
+  "source": "03391b7f feat(stop-hook): block a stop while affected build and test fail, and list unfinished changes with pending"
+}

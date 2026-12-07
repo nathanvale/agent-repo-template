@@ -1,0 +1,7 @@
+{
+  "id": "5aa234c9-upgrade-keep-recorded-hits",
+  "patch": "tests/planted-faults/patches/5aa234c9-upgrade-keep-recorded-hits.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-names.test.ts",
+  "title": "^upgrade apply keeps existing owner recorded-hits\\.json entries and adds only missing predating hits$",
+  "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+}

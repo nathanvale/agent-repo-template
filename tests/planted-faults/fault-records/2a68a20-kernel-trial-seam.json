@@ -1,0 +1,7 @@
+{
+  "id": "2a68a20-kernel-trial-seam",
+  "patch": "tests/planted-faults/patches/2a68a20-kernel-trial-seam.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "records the commit it tried, and qualifies that commit's lockfile$",
+  "source": "2a68a20 fix(pin-move): read the trial and kernel row requests once, before their first wait"
+}

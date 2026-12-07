@@ -1,0 +1,7 @@
+{
+  "id": "a78af3f-test-run-folder",
+  "patch": "tests/planted-faults/patches/a78af3f-test-run-folder.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^when the runner is already gone and bun test exits before the watchdog interval, the preload removes the run folder on exit$",
+  "source": "a78af3f fix(test-run): remove the run folder in afterAll when the runner is gone"
+}

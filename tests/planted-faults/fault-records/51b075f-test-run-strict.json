@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-strict",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-strict.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^a strict test run fails and names an entry a test writes at a fixed path in the system temp folder$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "97c599e9-glossary-additions",
+  "patch": "tests/planted-faults/patches/97c599e9-glossary-additions.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^an unknown recordedLists id",
+  "source": "97c599e9 fix(names-check): refuse unknown recordedLists ids in public-surface.json"
+}

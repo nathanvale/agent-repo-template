@@ -1,0 +1,7 @@
+{
+  "id": "98a88fbc-generated-script-missing-option-value",
+  "patch": "tests/planted-faults/patches/98a88fbc-generated-script-missing-option-value.patch",
+  "testFile": "tests/template/repository-settings/settings-command.test.ts",
+  "title": "generated-repository repo-settings script refuses conflicting mode flags and missing option values",
+  "source": "98a88fbc fix(repo-settings): reject conflicting mode flags and missing option values in generated script"
+}

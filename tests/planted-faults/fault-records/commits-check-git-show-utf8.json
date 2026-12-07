@@ -1,0 +1,7 @@
+{
+  "id": "commits-check-git-show-utf8",
+  "patch": "tests/planted-faults/patches/commits-check-git-show-utf8.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "a commit message with an em dash is still refused when i18n\\.logOutputEncoding is CP1252",
+  "source": "fix(commits): bound git reads, fail closed on git show, parse fenced blocks and emit one repair line (#268)"
+}

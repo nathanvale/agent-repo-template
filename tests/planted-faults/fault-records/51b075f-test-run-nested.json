@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-nested",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-nested.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^leftoverFolders names none inside another test run, so a nested run leaves the system temp folder to the outer one$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

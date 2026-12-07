@@ -1,0 +1,7 @@
+{
+  "id": "front-door-commits-message-limit",
+  "patch": "tests/planted-faults/patches/front-door-commits-message-limit.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "a red commit with a huge log",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

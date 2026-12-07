@@ -1,0 +1,7 @@
+{
+  "id": "c7affc55-labels",
+  "patch": "tests/planted-faults/patches/c7affc55-labels.patch",
+  "testFile": "tests/template/check-commits/commit-labels.test.ts",
+  "title": "ignores inherited GIT_DIR and GIT_INDEX_FILE pointing at a different repository",
+  "source": "c7affc55 fix(commits): scrub git repository environment in Commit label gate"
+}

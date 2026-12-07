@@ -1,0 +1,7 @@
+{
+  "id": "f4bac4c-changeset-readme-exit-code",
+  "patch": "tests/planted-faults/patches/f4bac4c-changeset-readme-exit-code.patch",
+  "testFile": "tests/template/changesets/changeset-version.test.ts",
+  "title": "^release step documentation Release step 1 decides nothing to release from pending changesets before running changeset version and reports any non-zero exit as a failure$",
+  "source": "f4bac4c fix(changeset): check pending changesets before version and rename backfill command"
+}

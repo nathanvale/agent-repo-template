@@ -1,0 +1,7 @@
+{
+  "id": "misepin-trust-key",
+  "patch": "tests/planted-faults/patches/misepin-trust-key.patch",
+  "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+  "title": "D10 fails alone for \\[env\\] in mise\\.toml",
+  "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+}

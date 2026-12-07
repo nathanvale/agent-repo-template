@@ -1,0 +1,7 @@
+{
+  "id": "front-door-test-area-repair",
+  "patch": "tests/planted-faults/patches/front-door-test-area-repair.patch",
+  "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+  "title": "test area empty and shared refusals name the bun run test:area rerun command",
+  "source": "fix(test-area): include bun run test:area rerun command in empty and shared repairs"
+}

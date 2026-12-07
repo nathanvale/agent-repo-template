@@ -1,0 +1,7 @@
+{
+  "id": "stop-hook-task-timeout",
+  "patch": "tests/planted-faults/patches/stop-hook-task-timeout.patch",
+  "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+  "title": "^the Stop hook task timeout plus shutdown leaves headroom inside Claude's Stop hook timeout$",
+  "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+}

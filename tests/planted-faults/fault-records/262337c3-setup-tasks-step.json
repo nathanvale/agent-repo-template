@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-setup-tasks-step",
+  "patch": "tests/planted-faults/patches/262337c3-setup-tasks-step.patch",
+  "testFile": "tests/template/setup/setup.test.ts",
+  "title": "setup names the failing test step, its log and its Repair",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

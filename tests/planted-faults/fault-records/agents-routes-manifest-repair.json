@@ -1,0 +1,7 @@
+{
+  "id": "agents-routes-manifest-repair",
+  "patch": "tests/planted-faults/patches/agents-routes-manifest-repair.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "^languageServerPinMatches refuses an invalid or unreadable manifest with a manifest-specific Repair$",
+  "source": "fix(toolchain): address PR 296 CodeRabbit findings for process-runner, agents-routes, and Doctor"
+}

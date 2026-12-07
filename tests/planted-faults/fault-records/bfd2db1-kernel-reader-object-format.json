@@ -1,0 +1,7 @@
+{
+  "id": "bfd2db1-kernel-reader-object-format",
+  "patch": "tests/planted-faults/patches/bfd2db1-kernel-reader-object-format.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-refusals.test.ts",
+  "title": "a repository in the sha256 object format, given the first 40 characters of its commit$",
+  "source": "bfd2db1 feat(kernel-reader): read the kernel from git objects at one commit"
+}

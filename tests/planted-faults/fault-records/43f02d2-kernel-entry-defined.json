@@ -1,0 +1,7 @@
+{
+  "id": "43f02d2-kernel-entry-defined",
+  "patch": "tests/planted-faults/patches/43f02d2-kernel-entry-defined.patch",
+  "testFile": "tests/template/names-check/shared-tool-words.test.ts",
+  "title": "^SW\\.c ",
+  "source": "43f02d2 feat(glossary): leave the kernel's words to the kernel"
+}

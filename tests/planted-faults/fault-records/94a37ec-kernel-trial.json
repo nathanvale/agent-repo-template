@@ -1,0 +1,7 @@
+{
+  "id": "94a37ec-kernel-trial",
+  "patch": "tests/planted-faults/patches/94a37ec-kernel-trial.patch",
+  "testFile": "tests/template/test-run/test-run-folder.test.ts",
+  "title": "^a nested kernel-trial test run under CI ignores an unrelated entry created in the outer temp folder$",
+  "source": "94a37ec fix(test-run): isolate nested kernel-trial test runs from outer temp folders"
+}

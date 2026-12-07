@@ -1,0 +1,7 @@
+{
+  "id": "90ef4a0-pointer-skills-lockfile",
+  "patch": "tests/planted-faults/patches/90ef4a0-pointer-skills-lockfile.patch",
+  "testFile": "tests/template/bootstrap/pointer-skill.test.ts",
+  "title": "fails when bun.lock pins another commit than package.json, as after a pin move with no install$",
+  "source": "90ef4a0 fix(bootstrap): the pointer skill check holds bun.lock and the installed kernel to the Pin"
+}

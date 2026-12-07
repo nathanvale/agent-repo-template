@@ -1,0 +1,7 @@
+{
+  "id": "c452c57f-check-names-package-tests",
+  "patch": "tests/planted-faults/patches/c452c57f-check-names-package-tests.patch",
+  "testFile": "tests/template/names-check/workspace-packages.test.ts",
+  "title": "^WP\\.a ",
+  "source": "c452c57f feat(names): add Package lister and workspace test placement"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "66ec838-template-rules",
+  "patch": "tests/planted-faults/patches/66ec838-template-rules.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "^no-comments tells the agent to give the reason after the directive",
+  "source": "66ec838 fix(lint): refuse a suppression directive that gives no reason"
+}

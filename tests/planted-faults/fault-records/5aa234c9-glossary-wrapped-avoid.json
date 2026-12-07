@@ -1,0 +1,7 @@
+{
+  "id": "5aa234c9-glossary-wrapped-avoid",
+  "patch": "tests/planted-faults/patches/5aa234c9-glossary-wrapped-avoid.patch",
+  "testFile": "tests/template/names-check/names.test.ts",
+  "title": "^a wrapped Avoid note is parsed as one note without treating note words as avoided$",
+  "source": "5aa234c9 fix(upgrade): record predating public names and accept wrapped avoid notes"
+}

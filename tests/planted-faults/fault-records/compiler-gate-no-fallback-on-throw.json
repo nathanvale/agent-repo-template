@@ -1,0 +1,7 @@
+{
+  "id": "compiler-gate-no-fallback-on-throw",
+  "patch": "tests/planted-faults/patches/compiler-gate-no-fallback-on-throw.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts",
+  "title": "^fallback when API throws disposes resources and gives the same result as when unavailable$",
+  "source": "feat(upgrade): read structured compiler diagnostics with text fallback (#274)"
+}

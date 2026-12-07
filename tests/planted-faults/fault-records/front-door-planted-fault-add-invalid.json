@@ -1,0 +1,7 @@
+{
+  "id": "front-door-planted-fault-add-invalid",
+  "patch": "tests/planted-faults/patches/front-door-planted-fault-add-invalid.patch",
+  "testFile": "tests/template/front-door/front-door.test.ts",
+  "title": "verify-cli drives a scenario for each front-door command and every step is met",
+  "source": "feat: add planted-fault add front-door command"
+}

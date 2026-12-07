@@ -1,0 +1,7 @@
+{
+  "id": "bfd2db1-kernel-reader-declaration-version",
+  "patch": "tests/planted-faults/patches/bfd2db1-kernel-reader-declaration-version.patch",
+  "testFile": "tests/template/kernel-reader/kernel-declaration.test.ts",
+  "title": "a schema version the kernel reader does not read$",
+  "source": "bfd2db1 feat(kernel-reader): read the kernel from git objects at one commit"
+}

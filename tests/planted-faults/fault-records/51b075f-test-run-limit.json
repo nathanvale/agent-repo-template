@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-limit",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-limit.patch",
+  "testFile": "tests/template/test-run/test-run-process.test.ts",
+  "title": "^limitMilliseconds stops a hanging test run and its process group before the test finishes$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

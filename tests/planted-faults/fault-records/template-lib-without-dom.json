@@ -1,0 +1,7 @@
+{
+  "id": "template-lib-without-dom",
+  "patch": "tests/planted-faults/patches/template-lib-without-dom.patch",
+  "testFile": "tests/template/bootstrap/generated-strict-checks.test.ts",
+  "title": "^template tsconfig\\.base\\.json drops DOM so browser globals are type errors$",
+  "source": "feat(tsconfig): drop DOM from TypeScript lib so browser globals are type errors (#277)"
+}

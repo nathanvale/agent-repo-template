@@ -1,0 +1,7 @@
+{
+  "id": "bcb9fd79-fallow-cache-unreadable",
+  "patch": "tests/planted-faults/patches/bcb9fd79-fallow-cache-unreadable.patch",
+  "testFile": "tests/template/fallow/fallow-cache.test.ts",
+  "title": "an unreadable cache folder gives its own warning naming the folder, never a size of zero",
+  "source": "bcb9fd79 feat(doctor): warn when the Fallow cache is large or unreadable"
+}

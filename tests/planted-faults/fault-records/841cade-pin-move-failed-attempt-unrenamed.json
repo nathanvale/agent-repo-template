@@ -1,0 +1,7 @@
+{
+  "id": "841cade-pin-move-failed-attempt-unrenamed",
+  "patch": "tests/planted-faults/patches/841cade-pin-move-failed-attempt-unrenamed.patch",
+  "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
+  "title": "refuses when the regenerate step exits non-zero, keeps the attempt and its partial output on a renamed branch, and a rerun after the fix moves the Pin with no force$",
+  "source": "841cade fix(pin-move): run the regenerate step and keep a failed attempt on a renamed branch"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-incomplete-run",
+  "patch": "tests/planted-faults/patches/f265-flaky-incomplete-run.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "refuses a rerun whose output was truncated or whose termination was not confirmed",
+  "source": "PR 302 review PRRT_kwDOUWQWSM6_LkqC: refuse truncated output or unconfirmed termination before reading JUnit report"
+}

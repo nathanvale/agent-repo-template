@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-doctor-telemetry-on",
+  "patch": "tests/planted-faults/patches/262337c3-doctor-telemetry-on.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "telemetry left on gives a finding that repairs with turbo telemetry disable",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

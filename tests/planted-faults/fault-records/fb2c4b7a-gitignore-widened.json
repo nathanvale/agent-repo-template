@@ -1,0 +1,7 @@
+{
+  "id": "fb2c4b7a-gitignore-widened",
+  "patch": "tests/planted-faults/patches/fb2c4b7a-gitignore-widened.patch",
+  "testFile": "tests/template/names-check/review-folder.test.ts",
+  "title": "^refuses untracked review/, \\.reviews/, docs/\\.review-notes\\.md and docs/\\.review/ when they use unknown words$",
+  "source": "fb2c4b7a fix(ignore): skip .review/ in starter kit and generated repository gitignore and eslint"
+}

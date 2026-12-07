@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-lazy-fetch",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-lazy-fetch.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-clones.test.ts",
+  "title": "does not fetch them as plain git then does$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

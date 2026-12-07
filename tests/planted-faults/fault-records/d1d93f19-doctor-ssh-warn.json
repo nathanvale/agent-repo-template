@@ -1,0 +1,7 @@
+{
+  "id": "d1d93f19-doctor-ssh-warn",
+  "patch": "tests/planted-faults/patches/d1d93f19-doctor-ssh-warn.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check warns on an scp-form SSH origin URL and repairs to HTTPS without the user$",
+  "source": "d1d93f19 feat(doctor): warn when origin pushes over SSH"
+}

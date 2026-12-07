@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-limit-timer-clear",
+  "patch": "tests/planted-faults/patches/process-runner-limit-timer-clear.patch",
+  "testFile": "tests/template/process-runner/process-runner.test.ts",
+  "title": "^stopping a child with ownGroup false before its limit reports timedOut false even when the limit passes while draining open pipes$",
+  "source": "fix(process-runner): clear limit timer after child exits before stream drain"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fault-records-legacy-file",
+  "patch": "tests/planted-faults/patches/fault-records-legacy-file.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-records-folder.test.ts",
+  "title": "^readRecords folder contract refuses the old tests/planted-faults/fault-records\\.json if present, naming the file and Repair$",
+  "source": "feat(planted-faults): refuse returning fault-records.json"
+}

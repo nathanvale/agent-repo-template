@@ -1,0 +1,7 @@
+{
+  "id": "f265-flaky-dangling-symlink",
+  "patch": "tests/planted-faults/patches/f265-flaky-dangling-symlink.patch",
+  "testFile": "tests/template/flaky-tests/flaky-tests.test.ts",
+  "title": "refuses a symlink flaky-tests file and never writes through it",
+  "source": "PR 302 review PRRT_kwDOUWQWSM6_LkpH: refuse a dangling symlink at recorded-hits/flaky-tests.json via lstatSync"
+}

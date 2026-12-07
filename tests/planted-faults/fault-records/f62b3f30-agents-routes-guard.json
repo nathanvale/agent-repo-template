@@ -1,0 +1,7 @@
+{
+  "id": "f62b3f30-agents-routes-guard",
+  "patch": "tests/planted-faults/patches/f62b3f30-agents-routes-guard.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "the check routes name the Fallow audit, guard, Decision section and recorded hits lines",
+  "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+}

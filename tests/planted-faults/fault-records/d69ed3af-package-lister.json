@@ -1,0 +1,7 @@
+{
+  "id": "d69ed3af-package-lister",
+  "patch": "tests/planted-faults/patches/d69ed3af-package-lister.patch",
+  "testFile": "tests/template/names-check/package-lister.test.ts",
+  "title": "^PL\\.e ",
+  "source": "d69ed3af fix(names): exclude !dir/** folder roots in Package lister"
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { processWatchdog } from "../../support/process.ts";
 import {
@@ -16,7 +16,7 @@ import {
   testRunFolderVariable,
   testRunProcessVariable,
 } from "../../../scripts/test-run.ts";
-import { testRunFiles, write } from "../../support/fixture-files.ts";
+import { testRunFiles } from "../../support/fixture-files.ts";
 import { gitOutput, commit } from "../../support/git-fixture.ts";
 
 const { faultReplay, folder, repositoryWithFault } =
@@ -118,7 +118,7 @@ describe("bun run fault-replay", () => {
       const { root } = await repositoryWithFault({});
       const run = await faultReplay(root, ["missing"]);
       expect(run.stderr).toContain(
-        "No fault record missing in tests/planted-faults/fault-records.json. Repair: pass an id that file lists.",
+        "No fault record missing in tests/planted-faults/fault-records. Repair: pass an id that folder lists.",
       );
       expect(verdicts(run.lines)).toEqual([]);
       expect(run.exit).toBe(3);
@@ -130,10 +130,16 @@ describe("bun run fault-replay", () => {
     "FR.t an empty list of fault records replays nothing and fails, saying the gate checks nothing",
     async () => {
       const { root } = await repositoryWithFault({});
-      write(root, "tests/planted-faults/fault-records.json", "[]\n");
+      rmSync(join(root, "tests/planted-faults/fault-records"), {
+        recursive: true,
+        force: true,
+      });
+      mkdirSync(join(root, "tests/planted-faults/fault-records"), {
+        recursive: true,
+      });
       const run = await faultReplay(root, []);
       expect(run.stderr).toContain(
-        "tests/planted-faults/fault-records.json has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.",
+        "tests/planted-faults/fault-records has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.",
       );
       expect(verdicts(run.lines)).toEqual([]);
       expect(run.exit).toBe(3);
@@ -170,14 +176,18 @@ describe("bun run fault-replay", () => {
   test(
     "FR.w --changed-since with an empty list of fault records fails, saying the gate checks nothing",
     async () => {
-      const { root } = await repositoryWithFault({});
+      const { root, id } = await repositoryWithFault({});
       const base = gitOutput(root, "rev-parse", "HEAD").trim();
-      commit(root, "drop the records", {
-        "tests/planted-faults/fault-records.json": "[]\n",
-      });
+      gitOutput(
+        root,
+        "rm",
+        "--quiet",
+        `tests/planted-faults/fault-records/${id}.json`,
+      );
+      gitOutput(root, "commit", "--quiet", "-m", "drop the records");
       const run = await faultReplay(root, ["--changed-since", base]);
       expect(run.stderr).toContain(
-        "tests/planted-faults/fault-records.json has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.",
+        "tests/planted-faults/fault-records has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.",
       );
       expect(run.exit).toBe(3);
     },
@@ -241,22 +251,21 @@ describe("bun run fault-replay", () => {
   test(
     "FR.i planted-fault:add refuses a source path the fix does not change, and writes nothing",
     async () => {
-      const { root, fix } = await repositoryWithFault({});
-      const before = readFileSync(
-        join(root, "tests/planted-faults/fault-records.json"),
-        "utf8",
+      const { root, fix, id } = await repositoryWithFault({});
+      const recordPath = join(
+        root,
+        `tests/planted-faults/fault-records/${id}.json`,
       );
+      const before = readFileSync(recordPath, "utf8");
       const added = await addFault(root, fix, "package.json");
       expect(added.stderr).toContain(
         `${fix} does not change package.json. Repair: pass a path that git diff --name-only ${fix}^ ${fix} lists.`,
       );
       expect(added.exit).toBe(3);
+      expect(readFileSync(recordPath, "utf8")).toBe(before);
       expect(
-        readFileSync(
-          join(root, "tests/planted-faults/fault-records.json"),
-          "utf8",
-        ),
-      ).toBe(before);
+        readdirSync(join(root, "tests/planted-faults/fault-records")),
+      ).toEqual([`${id}.json`]);
       expect(readdirSync(join(root, "tests/planted-faults/patches"))).toEqual([
         `${fix}-limit.patch`,
       ]);
@@ -288,10 +297,11 @@ describe("bun run fault-replay", () => {
             refusalTest.replace("must be", "has to be"),
           ),
         });
-        const before = readFileSync(
-          join(root, "tests/planted-faults/fault-records.json"),
-          "utf8",
+        const recordPath = join(
+          root,
+          `tests/planted-faults/fault-records/${id}.json`,
         );
+        const before = readFileSync(recordPath, "utf8");
         const added = await addFault(
           root,
           reworded,
@@ -306,12 +316,10 @@ describe("bun run fault-replay", () => {
           expect(added.stderr).toContain(refusal);
           expect(added.exit).toBe(3);
         }
+        expect(readFileSync(recordPath, "utf8")).toBe(before);
         expect(
-          readFileSync(
-            join(root, "tests/planted-faults/fault-records.json"),
-            "utf8",
-          ),
-        ).toBe(before);
+          readdirSync(join(root, "tests/planted-faults/fault-records")),
+        ).toEqual([`${id}.json`]);
         expect(readdirSync(join(root, "tests/planted-faults/patches"))).toEqual(
           [`${id}.patch`],
         );

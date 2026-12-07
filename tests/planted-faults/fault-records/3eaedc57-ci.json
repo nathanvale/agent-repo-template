@@ -1,0 +1,7 @@
+{
+  "id": "3eaedc57-ci",
+  "patch": "tests/planted-faults/patches/3eaedc57-ci.patch",
+  "testFile": "tests/template/check-commits/commit-labels.test.ts",
+  "title": "both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels",
+  "source": "3eaedc57 fix(ci): rerun Hosted check on pull_request edited events"
+}

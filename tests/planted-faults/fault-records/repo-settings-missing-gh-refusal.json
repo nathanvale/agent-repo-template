@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-missing-gh-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-missing-gh-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+  "title": "missing gh on PATH returns a failed SeamResult, warns in Doctor with an install Repair, and refuses cleanly in generated repo-settings",
+  "source": "PR 293 review fix: catch missing gh start-up errors in commandSeam"
+}

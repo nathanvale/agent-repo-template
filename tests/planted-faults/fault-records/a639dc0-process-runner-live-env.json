@@ -1,0 +1,7 @@
+{
+  "id": "a639dc0-process-runner-live-env",
+  "patch": "tests/planted-faults/patches/a639dc0-process-runner-live-env.patch",
+  "testFile": "tests/template/process-runner/process-runner.test.ts",
+  "title": "sees a variable the caller set after the runner loaded$",
+  "source": "a639dc0 fix(pin-move): settle the Sol standards and spec reviews of T3"
+}

@@ -2,24 +2,80 @@ import { git, gitOrThrow, sourceAt } from "./git.ts";
 import { hunksOf, patchText, place } from "./patch.ts";
 import {
   type Fault,
-  faultRecordsPath as recordsPath,
-  readRecords,
+  faultRecordsFolder,
+  readRecordsOrThrow,
+  recordFilePath,
 } from "./records.ts";
 
-const recordFields = [
-  "id",
-  "patch",
-  "testFile",
-  "title",
-  "source",
-  "removesBound",
-] as const;
+const faultRecordsFile = "tests/planted-faults/fault-records.json";
 
-function recordKey(entry: unknown): string {
-  const own = new Map<string, unknown>(
-    typeof entry === "object" && entry !== null ? Object.entries(entry) : [],
+function parseJson(text: string | undefined): unknown {
+  if (text === undefined) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function sameFaultContent(current: Fault, previous: unknown): boolean {
+  if (
+    typeof previous !== "object" ||
+    previous === null ||
+    Array.isArray(previous)
+  )
+    return false;
+  const own = new Map(Object.entries(previous));
+  return (
+    own.get("id") === current.id &&
+    own.get("patch") === current.patch &&
+    own.get("testFile") === current.testFile &&
+    own.get("title") === current.title &&
+    own.get("source") === current.source &&
+    own.get("removesBound") === current.removesBound
   );
-  return JSON.stringify(recordFields.map((name) => own.get(name)));
+}
+
+function isEntryList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function fieldsOf(entry: object): ReadonlyMap<string, unknown> {
+  return new Map(Object.entries(entry));
+}
+
+function singleFileRecordsAt(
+  read: (path: string) => string | undefined,
+): ReadonlyMap<string, unknown> {
+  const parsed = parseJson(read(faultRecordsFile));
+  if (!isEntryList(parsed)) return new Map();
+  const byId = new Map<string, unknown>();
+  for (const entry of parsed) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+      continue;
+    const id = fieldsOf(entry).get("id");
+    if (typeof id === "string") byId.set(id, entry);
+  }
+  return byId;
+}
+
+function baseRecordLookup(
+  root: string,
+  base: string,
+  read: (path: string) => string | undefined,
+): (id: Fault["id"]) => unknown {
+  const folderType = git(root, [
+    "cat-file",
+    "-t",
+    `${base}:${faultRecordsFolder}`,
+  ]);
+  if (folderType.ok && folderType.stdout.trim() === "tree")
+    return (id) => parseJson(read(recordFilePath(id)));
+  let singleFile: ReadonlyMap<string, unknown> | undefined;
+  return (id) => {
+    singleFile ??= singleFileRecordsAt(read);
+    return singleFile.get(id);
+  };
 }
 
 export function faultsTouchedSince(root: string, base: string): string[] {
@@ -39,17 +95,13 @@ export function faultsTouchedSince(root: string, base: string): string[] {
       .split("\0")
       .filter((path) => path !== ""),
   );
-  const recordsChanged = changed.has(recordsPath);
-  const before = recordsChanged
-    ? git(root, ["show", `${base}:${recordsPath}`])
-    : undefined;
-  const earlier: unknown = before?.ok ? JSON.parse(before.stdout) : [];
-  const recordedBefore = new Set(
-    (Array.isArray(earlier) ? earlier : []).map(recordKey),
+  const atBase = sourceAt(root, base);
+  const baseRecordOf = baseRecordLookup(root, base, (path) =>
+    atBase.read(path),
   );
   const recordChanged = (fault: Fault): boolean =>
-    recordsChanged && !recordedBefore.has(recordKey(fault));
-  const atBase = sourceAt(root, base);
+    changed.has(recordFilePath(fault.id)) &&
+    !sameFaultContent(fault, baseRecordOf(fault.id));
   const patched = (fault: Fault): string[] => {
     const text = patchText(root, fault);
     const placement = place(fault.patch, text, atBase);
@@ -60,7 +112,7 @@ export function faultsTouchedSince(root: string, base: string): string[] {
         : placement.candidates),
     ];
   };
-  return readRecords(root)
+  return readRecordsOrThrow(root)
     .filter(
       (fault) =>
         recordChanged(fault) ||

@@ -1,0 +1,7 @@
+{
+  "id": "test-output-quick-loop",
+  "patch": "tests/planted-faults/patches/test-output-quick-loop.patch",
+  "testFile": "tests/template/test-run/test-output.test.ts",
+  "title": "^test:quick stops after 3 failures while full test runs all 5$",
+  "source": "ticket 266: test:quick stops after 3 failures with --bail=3"
+}

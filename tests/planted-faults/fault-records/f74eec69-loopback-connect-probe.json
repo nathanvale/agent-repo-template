@@ -1,0 +1,7 @@
+{
+  "id": "f74eec69-loopback-connect-probe",
+  "patch": "tests/planted-faults/patches/f74eec69-loopback-connect-probe.patch",
+  "testFile": "tests/template/test-helpers/loopback-connect-probe.test.ts",
+  "title": "skips and prints reason once when loopback connect is refused without CI, fails loudly under CI=true, and runs when allowed",
+  "source": "f74eec69 feat(support): implement needs-loopback gate and gate pin-verification loopback tests"
+}

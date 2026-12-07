@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-conflicts-dependency-diff",
+  "patch": "tests/planted-faults/patches/upgrade-conflicts-dependency-diff.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-conflict-report.test.ts",
+  "title": "package.json key conflicts report no false dependency removals",
+  "source": "f1351af fix(template-upgrade): conflicts arrive key by key and named, dependency changes come from the key merge, and AGENTS.md drops the template stamp"
+}

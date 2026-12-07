@@ -1,0 +1,7 @@
+{
+  "id": "267a2ba1-glossary-additions",
+  "patch": "tests/planted-faults/patches/267a2ba1-glossary-additions.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^dropping a list from recordedLists",
+  "source": "267a2ba1 fix(names-check): enforce base recordedLists selection on growth checks"
+}

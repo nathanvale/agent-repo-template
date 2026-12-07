@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-commit-missing",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-commit-missing.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-refusals.test.ts",
+  "title": "a commit that a clone lacks because no branch or tag reaches it$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

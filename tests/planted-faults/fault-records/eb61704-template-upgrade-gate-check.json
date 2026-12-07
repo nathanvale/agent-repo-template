@@ -1,0 +1,7 @@
+{
+  "id": "eb61704-template-upgrade-gate-check",
+  "patch": "tests/planted-faults/patches/eb61704-template-upgrade-gate-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-move.test.ts",
+  "title": "apply stops as check-failed with the audit's output when the push's Fallow audit fails after bun run check passed$",
+  "source": "eb61704 feat(template-upgrade): run the push's Fallow audit before apply commits the upgrade"
+}

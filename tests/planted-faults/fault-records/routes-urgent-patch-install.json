@@ -1,0 +1,7 @@
+{
+  "id": "routes-urgent-patch-install",
+  "patch": "tests/planted-faults/patches/routes-urgent-patch-install.patch",
+  "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+  "title": "^the check routes name why a package is installed, without --top, and the urgent patch$",
+  "source": "48ad3474 fix(deps): re-resolve in the urgent-patch route, qualify the wait, start the loopback registry only when it runs"
+}

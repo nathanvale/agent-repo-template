@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-scratch",
+  "patch": "tests/planted-faults/patches/front-door-gate-scratch.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+  "title": "a scratch folder that cannot be made is refused with its own Repair",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

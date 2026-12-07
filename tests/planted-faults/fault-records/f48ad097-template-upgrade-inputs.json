@@ -1,0 +1,7 @@
+{
+  "id": "f48ad097-template-upgrade-inputs",
+  "patch": "tests/planted-faults/patches/f48ad097-template-upgrade-inputs.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts",
+  "title": "^plan reads the kernel Pin through workspaces\\.catalog",
+  "source": "f48ad097 fix(upgrade): resolve kernel Pin through Bun workspaces catalogs"
+}

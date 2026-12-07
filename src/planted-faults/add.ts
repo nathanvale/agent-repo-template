@@ -1,13 +1,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { gitOrThrow } from "./git.ts";
 import { quoted } from "./patch.ts";
 import {
   type Fault,
-  faultRecordsPath as recordsPath,
+  faultRecordsFolder,
   parseFault,
   patchFolder,
-  readRecords,
+  readRecordsOrThrow,
+  recordFilePath,
 } from "./records.ts";
 
 export type PreparedPlantedFault =
@@ -74,9 +75,9 @@ function addPlantedFault(
 ) {
   const prepared = preparePlantedFault(root, sha, sourcePath, testFile, title);
   if (prepared.kind !== "ready") return prepared;
-  const faults = readRecords(root);
+  const faults = readRecordsOrThrow(root);
   const { fault, reverse } = prepared;
-  if (faults.some(({ id }) => id === fault.id))
+  if (faults.some(({ id }) => id.toLowerCase() === fault.id.toLowerCase()))
     return {
       kind: "duplicate" as const,
       id: fault.id,
@@ -85,10 +86,9 @@ function addPlantedFault(
     };
   mkdirSync(join(root, patchFolder), { recursive: true });
   writeFileSync(join(root, fault.patch), reverse);
-  writeFileSync(
-    join(root, recordsPath),
-    `${JSON.stringify([...faults, fault], null, 2)}\n`,
-  );
+  const recordFile = join(root, recordFilePath(fault.id));
+  mkdirSync(dirname(recordFile), { recursive: true });
+  writeFileSync(recordFile, `${JSON.stringify(fault, null, 2)}\n`);
   return { kind: "added" as const, fault };
 }
 
@@ -114,7 +114,7 @@ export function add(root: string, argv: readonly string[]): number {
   }
   if (outcome.kind === "duplicate") {
     process.stderr.write(
-      `${recordsPath} already lists ${outcome.id}. Repair: plant it again by hand, run git diff -- ${quoted(outcome.sourcePath)} > ${quoted(outcome.patch)}, then undo the planted edit; or add the new record by hand under another id.\n`,
+      `${faultRecordsFolder} already lists ${outcome.id}. Repair: plant it again by hand, run git diff -- ${quoted(outcome.sourcePath)} > ${quoted(outcome.patch)}, then undo the planted edit; or add the new record by hand under another id.\n`,
     );
     return 2;
   }

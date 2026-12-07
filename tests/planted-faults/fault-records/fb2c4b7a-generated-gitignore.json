@@ -1,0 +1,7 @@
+{
+  "id": "fb2c4b7a-generated-gitignore",
+  "patch": "tests/planted-faults/patches/fb2c4b7a-generated-gitignore.patch",
+  "testFile": "tests/template/bootstrap/bootstrap-review-folder.test.ts",
+  "title": "^generated repository ignores \\.review/ and skips it in lint and format checks$",
+  "source": "fb2c4b7a fix(ignore): skip .review/ in starter kit and generated repository gitignore and eslint"
+}

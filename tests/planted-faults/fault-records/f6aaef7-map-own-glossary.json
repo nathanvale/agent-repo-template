@@ -1,0 +1,7 @@
+{
+  "id": "f6aaef7-map-own-glossary",
+  "patch": "tests/planted-faults/patches/f6aaef7-map-own-glossary.patch",
+  "testFile": "tests/template/names-check/glossary-files.test.ts",
+  "title": "^GM.l a map that links no GLOSSARY.md of this repository fails",
+  "source": "f6aaef7 fix(glossary): refuse a map that links no GLOSSARY.md of its own repository"
+}

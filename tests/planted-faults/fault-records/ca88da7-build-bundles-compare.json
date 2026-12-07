@@ -1,0 +1,7 @@
+{
+  "id": "ca88da7-build-bundles-compare",
+  "patch": "tests/planted-faults/patches/ca88da7-build-bundles-compare.patch",
+  "testFile": "tests/template/toolchain/build-bundles.test.ts",
+  "title": "^check:bundles passes on fresh bundles and refuses bundle_stale naming the path after a one-byte edit$",
+  "source": "ca88da7 feat(bundles): ship one stamped bundle builder to generated repositories"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-output-bound-request",
+  "patch": "tests/planted-faults/patches/front-door-tasks-output-bound-request.patch",
+  "testFile": "tests/template/tasks/turbo-run.test.ts",
+  "title": "turbo runs for at most 30 minutes and 16 MB",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

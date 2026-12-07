@@ -1,0 +1,7 @@
+{
+  "id": "9348aa5-pin-move-repository-failed-attempt",
+  "patch": "tests/planted-faults/patches/9348aa5-pin-move-repository-failed-attempt.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses when the generated repository check fails after the move, keeps the failed attempt as one commit on the pin-move branch, and leaves main checked out and clean$",
+  "source": "9348aa5 fix(pin-move): leave the owner's checkout clean after a refused repository Pin move"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "stop-hook-missing-repair",
+  "patch": "tests/planted-faults/patches/stop-hook-missing-repair.patch",
+  "testFile": "tests/template/stop-hook/stop-hook.test.ts",
+  "title": "^when turbo is missing, the JSON repairAction tells the caller to install dependencies rather than fix failed tasks$",
+  "source": "26370c35 fix(stop-hook): address PR 285 review findings and hosted front-door timeout"
+}

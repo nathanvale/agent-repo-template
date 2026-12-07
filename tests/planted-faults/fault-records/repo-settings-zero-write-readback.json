@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-zero-write-readback",
+  "patch": "tests/planted-faults/patches/repo-settings-zero-write-readback.patch",
+  "testFile": "tests/template/repository-settings/settings-apply.test.ts",
+  "title": "apply uses the planned definition and check contexts across intervening disk edits and always runs read-back",
+  "source": "PR 293 review fix: read back settings even on zero-write apply"
+}

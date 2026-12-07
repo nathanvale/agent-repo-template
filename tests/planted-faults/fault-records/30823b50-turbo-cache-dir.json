@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-cache-dir",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-cache-dir.patch",
+  "testFile": "tests/template/turbo/worktree-cache.test.ts",
+  "title": "^a build cached in one git worktree is a cache hit in a second worktree",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

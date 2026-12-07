@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-doctor-skill-missing",
+  "patch": "tests/planted-faults/patches/262337c3-doctor-skill-missing.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "a home with no install record gives one finding for each skill",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

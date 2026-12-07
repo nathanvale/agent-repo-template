@@ -1,0 +1,7 @@
+{
+  "id": "b6e4a60-bootstrap-named-file",
+  "patch": "tests/planted-faults/patches/b6e4a60-bootstrap-named-file.patch",
+  "testFile": "tests/template/bootstrap/recipe.test.ts",
+  "title": "refuses a missing template source file before any file is copied$",
+  "source": "b6e4a60 refactor(starters): make starter code pass the template lint rules"
+}

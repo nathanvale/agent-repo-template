@@ -1,0 +1,7 @@
+{
+  "id": "f62b3f30-gate-merge-parents",
+  "patch": "tests/planted-faults/patches/f62b3f30-gate-merge-parents.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "a merge of origin/main is not blamed for main's own lines",
+  "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+}

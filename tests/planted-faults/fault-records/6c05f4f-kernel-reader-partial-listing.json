@@ -1,0 +1,7 @@
+{
+  "id": "6c05f4f-kernel-reader-partial-listing",
+  "patch": "tests/planted-faults/patches/6c05f4f-kernel-reader-partial-listing.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-clones.test.ts",
+  "title": "refuses one that lacks the commit's list of files$",
+  "source": "6c05f4f fix(kernel-reader): refuse what three reviews found it read wrong"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-planted-fault-add-lock",
+  "patch": "tests/planted-faults/patches/front-door-planted-fault-add-lock.patch",
+  "testFile": "tests/template/front-door/planted-fault-add.test.ts",
+  "title": "planted-fault add reads fault-records inside the transaction so concurrent adds keep both records",
+  "source": "fix(planted-faults): read fault-records.json inside the state transaction"
+}

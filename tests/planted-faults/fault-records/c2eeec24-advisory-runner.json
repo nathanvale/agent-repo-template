@@ -1,0 +1,7 @@
+{
+  "id": "c2eeec24-advisory-runner",
+  "patch": "tests/planted-faults/patches/c2eeec24-advisory-runner.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "turns a stream-error outcome with JSON stdout into an unread audit report instead of a clean pass",
+  "source": "c2eeec24 fix(advisory-runner): treat stream-error outcomes as unread"
+}

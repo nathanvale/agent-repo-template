@@ -1,0 +1,7 @@
+{
+  "id": "agents-routes-language-server-route",
+  "patch": "tests/planted-faults/patches/agents-routes-language-server-route.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "both variants name the edit-time language server route and its fallback when both pin the same native compiler",
+  "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+}

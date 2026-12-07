@@ -1,0 +1,7 @@
+{
+  "id": "a5e72a7f-rules",
+  "patch": "tests/planted-faults/patches/a5e72a7f-rules.patch",
+  "testFile": "tests/template/release-age-wait/release-age-wait-rules.test.ts",
+  "title": "judges exact release-age-wait boundary as allowed",
+  "source": "a5e72a7f fix(release-age-wait): allow versions published exactly at the release-age wait boundary"
+}

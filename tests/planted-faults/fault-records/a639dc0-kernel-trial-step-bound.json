@@ -1,0 +1,7 @@
+{
+  "id": "a639dc0-kernel-trial-step-bound",
+  "patch": "tests/planted-faults/patches/a639dc0-kernel-trial-step-bound.patch",
+  "testFile": "tests/template/kernel-trial/kernel-trial.test.ts",
+  "title": "that outlives its bound is stopped at the bound and refused$",
+  "source": "a639dc0 fix(pin-move): settle the Sol standards and spec reviews of T3"
+}

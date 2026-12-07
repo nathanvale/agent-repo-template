@@ -1,0 +1,7 @@
+{
+  "id": "fe86efe-pin-move",
+  "patch": "tests/planted-faults/patches/fe86efe-pin-move.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "fetches into a clone without starting git's automatic maintenance, which would run on in the clone after the fetch returns$",
+  "source": "fe86efe fix(pin-move): fetch the branch commit without starting git's automatic maintenance"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "a9bb2809-pin-move-repository",
+  "patch": "tests/planted-faults/patches/a9bb2809-pin-move-repository.patch",
+  "testFile": "tests/template/pin-move/pin-move-index-flags.test.ts",
+  "title": "refuses index flags",
+  "source": "a9bb2809 fix(pin): refuse index flags on written paths"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-unchanged-lockfile",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-unchanged-lockfile.patch",
+  "testFile": "tests/template/pin-move/pin-move.test.ts",
+  "title": "run twice with the same target, changes nothing the second time$",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

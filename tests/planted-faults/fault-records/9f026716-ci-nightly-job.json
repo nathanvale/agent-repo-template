@@ -1,0 +1,7 @@
+{
+  "id": "9f026716-ci-nightly-job",
+  "patch": "tests/planted-faults/patches/9f026716-ci-nightly-job.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "the workflow is named Hosted check and keeps reporting every required job context",
+  "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "5d611430-biome",
+  "patch": "tests/planted-faults/patches/5d611430-biome.patch",
+  "testFile": "tests/template/toolchain/agent-lint-format.test.ts",
+  "title": "^format:changed touches only branch files when local main is behind origin/main$",
+  "source": "5d611430 fix(format): compare format:changed against origin/main"
+}

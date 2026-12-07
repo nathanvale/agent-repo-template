@@ -1,0 +1,17 @@
+diff --git a/src/planted-faults/records.ts b/src/planted-faults/records.ts
+index ff1c257d..55bdc8f5 100644
+--- a/src/planted-faults/records.ts
++++ b/src/planted-faults/records.ts
+@@ -225,12 +225,6 @@ export function readRecords(
+   root: string,
+   files: RecordFileListing = defaultListing,
+ ): ReadRecordsResult {
+-  if (files.exists(join(root, legacyFaultRecordsPath)))
+-    return {
+-      kind: "refused",
+-      file: legacyFaultRecordsPath,
+-      message: `${legacyFaultRecordsPath} is the old single-file records store and is no longer read. Repair: move its records into ${faultRecordsFolder}/<id>.json and delete ${legacyFaultRecordsPath}.`,
+-    };
+   const folder = join(root, faultRecordsFolder);
+   if (!files.exists(folder)) return { kind: "records", records: [] };
+   const faults: Fault[] = [];

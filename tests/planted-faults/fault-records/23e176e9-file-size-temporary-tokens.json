@@ -1,0 +1,7 @@
+{
+  "id": "23e176e9-file-size-temporary-tokens",
+  "patch": "tests/planted-faults/patches/23e176e9-file-size-temporary-tokens.patch",
+  "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+  "title": "^a temporary entry without tokens is declined with a repair line naming tokens$",
+  "source": "23e176e9 fix(file-size): distinguish uncapped standing and capped temporary hits"
+}

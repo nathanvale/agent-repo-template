@@ -1,0 +1,7 @@
+{
+  "id": "566d5d51-template-upgrade-source-packet",
+  "patch": "tests/planted-faults/patches/566d5d51-template-upgrade-source-packet.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-source-packet.test.ts",
+  "title": "^source packet upgrade rewrites absolute home stamp without conflicts$",
+  "source": "566d5d51 fix(bootstrap): commit home-relative source packet paths"
+}

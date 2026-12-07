@@ -1,0 +1,7 @@
+{
+  "id": "e5caffab-template-upgrade-kernel-pin",
+  "patch": "tests/planted-faults/patches/e5caffab-template-upgrade-kernel-pin.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts",
+  "title": "^refuses missing entries in a declared workspaces catalog instead of falling back to top-level catalogs$",
+  "source": "e5caffab fix(upgrade): fail closed on malformed or declared workspaces catalogs"
+}

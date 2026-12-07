@@ -1,0 +1,7 @@
+{
+  "id": "front-door-gate-git-repair",
+  "patch": "tests/planted-faults/patches/front-door-gate-git-repair.patch",
+  "testFile": "tests/template/front-door/front-door.test.ts",
+  "title": "a refusal prints one JSON envelope with its cause, repair and next step",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

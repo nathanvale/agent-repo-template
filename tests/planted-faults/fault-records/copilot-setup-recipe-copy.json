@@ -1,0 +1,7 @@
+{
+  "id": "copilot-setup-recipe-copy",
+  "patch": "tests/planted-faults/patches/copilot-setup-recipe-copy.patch",
+  "testFile": "tests/template/bootstrap/recipe.test.ts",
+  "title": "^the recipe it copies the Hosted check and Copilot setup workflows into \\.github/workflows$",
+  "source": "feat(copilot): add Copilot review instructions, setup workflow and PR guidance (#283)"
+}

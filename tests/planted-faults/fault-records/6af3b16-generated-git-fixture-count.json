@@ -1,0 +1,7 @@
+{
+  "id": "6af3b16-generated-git-fixture-count",
+  "patch": "tests/planted-faults/patches/6af3b16-generated-git-fixture-count.patch",
+  "testFile": "tests/template/test-helpers/git-fixture.test.ts",
+  "title": "^the shipped git fixture test passes in a bootstrapped generated repository$",
+  "source": "6af3b16 feat(git-fixture): disable automatic git maintenance and ship gitFixture helper"
+}

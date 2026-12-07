@@ -1,0 +1,7 @@
+{
+  "id": "front-door-tasks-output-bound",
+  "patch": "tests/planted-faults/patches/front-door-tasks-output-bound.patch",
+  "testFile": "tests/template/tasks/tasks-run.test.ts",
+  "title": "a failing task whose log passes 16 MB",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

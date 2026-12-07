@@ -1,0 +1,7 @@
+{
+  "id": "release-age-bunfig-template",
+  "patch": "tests/planted-faults/patches/release-age-bunfig-template.patch",
+  "testFile": "tests/template/dependency-advisory/lockfiles.test.ts",
+  "title": "^the template holds new package versions back three days$",
+  "source": "54e56b05 feat(deps): hold new versions back 3 days, patch cross-spawn and audit in the Hosted check"
+}

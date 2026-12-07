@@ -1,0 +1,7 @@
+{
+  "id": "6227caf3-file-size-base-admission",
+  "patch": "tests/planted-faults/patches/6227caf3-file-size-base-admission.patch",
+  "testFile": "tests/template/names-check/recorded-file-size.test.ts",
+  "title": "^declines a hand-added temporary entry for a file that was not over the limit at base$",
+  "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+}

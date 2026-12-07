@@ -1,0 +1,7 @@
+{
+  "id": "6ce33a5-generated-lint-script-types",
+  "patch": "tests/planted-faults/patches/6ce33a5-generated-lint-script-types.patch",
+  "testFile": "tests/template/toolchain/generated-kernel-lint.test.ts",
+  "title": "^a repository Bootstrap generates refuses an unawaited promise, any, a non-null assertion and console in a script$",
+  "source": "6ce33a5 fix(generated-lint): keep every kernel lint rule in a generated repository"
+}

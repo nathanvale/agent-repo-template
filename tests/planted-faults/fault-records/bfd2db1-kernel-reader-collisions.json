@@ -1,0 +1,7 @@
+{
+  "id": "bfd2db1-kernel-reader-collisions",
+  "patch": "tests/planted-faults/patches/bfd2db1-kernel-reader-collisions.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-refusals.test.ts",
+  "title": "two paths that differ only in letter case$",
+  "source": "bfd2db1 feat(kernel-reader): read the kernel from git objects at one commit"
+}

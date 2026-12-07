@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-config-notifier",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-config-notifier.patch",
+  "testFile": "tests/template/turbo/turbo-config.test.ts",
+  "title": "^a turbo\\.json without noUpdateNotifier is refused$",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

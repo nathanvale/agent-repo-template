@@ -1,0 +1,7 @@
+{
+  "id": "6227caf3-file-size-base-recording",
+  "patch": "tests/planted-faults/patches/6227caf3-file-size-base-recording.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-file-size.test.ts",
+  "title": "^upgrade apply records a pre-existing 6001-token file",
+  "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+}

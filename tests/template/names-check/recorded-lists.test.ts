@@ -229,7 +229,11 @@ function configProblems(paths: readonly string[], root: string): string[] {
 
 function listsIn(paths: readonly string[], settings: string) {
   return new Set([
-    ...paths.filter((path) => listName.test(path)),
+    ...paths.filter(
+      (path) =>
+        !path.startsWith("tests/planted-faults/fault-records/") &&
+        listName.test(path),
+    ),
     `${settings}recorded-hits/eslint-suppressions.json`,
   ]);
 }

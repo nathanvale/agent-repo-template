@@ -1,0 +1,7 @@
+{
+  "id": "front-door-glue-logical",
+  "patch": "tests/planted-faults/patches/front-door-glue-logical.patch",
+  "testFile": "tests/template/lint/glue.test.ts",
+  "title": "a short-circuit branch in scripts/ fails lint as logic",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

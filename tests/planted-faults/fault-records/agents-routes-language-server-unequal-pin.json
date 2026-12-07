@@ -1,0 +1,7 @@
+{
+  "id": "agents-routes-language-server-unequal-pin",
+  "patch": "tests/planted-faults/patches/agents-routes-language-server-unequal-pin.patch",
+  "testFile": "tests/template/turbo/agents-routes.test.ts",
+  "title": "the generated check routes omit the language server route when the generated repository pins a different native compiler",
+  "source": "fix(toolchain): address PR 296 review findings for language server route and Doctor check"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "a39b7d6-pin-verification-sibling",
+  "patch": "tests/planted-faults/patches/a39b7d6-pin-verification-sibling.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "pin-verification.yml job pin-verification places the kernel repository beside the template after its checkout and before its tests$",
+  "source": "a39b7d6 ci(pin-verification): verify the template's pin on pull requests, pushes to main and weekly"
+}

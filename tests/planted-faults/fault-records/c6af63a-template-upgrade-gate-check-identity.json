@@ -1,0 +1,7 @@
+{
+  "id": "c6af63a-template-upgrade-gate-check-identity",
+  "patch": "tests/planted-faults/patches/c6af63a-template-upgrade-gate-check-identity.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-gate-links.test.ts",
+  "title": "^the gate check against HEAD stops as check-failed when a gate file it wrote became a hard link while the gate ran$",
+  "source": "c6af63a fix(template-upgrade): refuse a linked gate file before the gate check against HEAD copies it"
+}

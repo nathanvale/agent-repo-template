@@ -1,9 +1,12 @@
 diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+index 970945ea..fcfe1f7e 100644
 --- a/src/planted-faults/command.ts
 +++ b/src/planted-faults/command.ts
-@@ -88,7 +88,6 @@ function selectFaultIds(
+@@ -79,7 +79,6 @@ function selectFaultIds(
+   | { readonly kind: "none"; readonly short: string }
+   | { readonly kind: "ids"; readonly ids: readonly string[] } {
    if (changedSince === undefined) return { kind: "ids", ids };
--  if (readRecords(root).length === 0) return { kind: "ids", ids: [] };
+-  if (readRecordsOrThrow(root).length === 0) return { kind: "ids", ids: [] };
    const touched = faultsTouchedSince(root, changedSince);
    if (touched.length > 0) return { kind: "ids", ids: touched };
    return {

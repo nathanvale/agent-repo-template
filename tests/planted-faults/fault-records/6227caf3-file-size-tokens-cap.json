@@ -1,0 +1,7 @@
+{
+  "id": "6227caf3-file-size-tokens-cap",
+  "patch": "tests/planted-faults/patches/6227caf3-file-size-tokens-cap.patch",
+  "testFile": "tests/template/file-size/file-size-tokens.test.ts",
+  "title": "^a temporary recorded file that grows above its recorded tokens is declined",
+  "source": "6227caf3 fix(upgrade): record base file sizes and enforce token caps"
+}

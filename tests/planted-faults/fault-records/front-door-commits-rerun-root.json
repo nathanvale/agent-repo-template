@@ -1,0 +1,7 @@
+{
+  "id": "front-door-commits-rerun-root",
+  "patch": "tests/planted-faults/patches/front-door-commits-rerun-root.patch",
+  "testFile": "tests/template/check-commits/check-commits-main-in-process.test.ts",
+  "title": "a red commit is named with its failed step, its repair and its rerun",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

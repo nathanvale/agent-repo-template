@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-recover-no-check",
+  "patch": "tests/planted-faults/patches/template-upgrade-recover-no-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-arguments.test.ts",
+  "title": "^refuses --no-check on plan or recover and unknown arguments$",
+  "source": "1890751 feat(template-upgrade): upgrade recover saves a failed run's edits and clears its worktree without force"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "test-output-ci-junit",
+  "patch": "tests/planted-faults/patches/test-output-ci-junit.patch",
+  "testFile": "tests/template/test-run/test-output.test.ts",
+  "title": "^test-run writes a JUnit report under CI, skips it outside CI, and keeps a caller's --reporter-outfile$",
+  "source": "ticket 266: test-run writes a JUnit report under CI"
+}

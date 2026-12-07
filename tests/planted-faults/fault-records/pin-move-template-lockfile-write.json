@@ -1,0 +1,7 @@
+{
+  "id": "pin-move-template-lockfile-write",
+  "patch": "tests/planted-faults/patches/pin-move-template-lockfile-write.patch",
+  "testFile": "tests/template/pin-move/pin-move.test.ts",
+  "title": "^the pin move to a commit whose one dependency changed, writes the new lockfile and the new pin, and reports the changed file and the kernel's log line$",
+  "source": "a6547b18 feat(pin): pin verify, pin plan and pin move run behind the front door, and pin move writes both Pin places"
+}

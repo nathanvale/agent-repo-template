@@ -1,0 +1,7 @@
+{
+  "id": "f49d1f4-bootstrap-pin-commit",
+  "patch": "tests/planted-faults/patches/f49d1f4-bootstrap-pin-commit.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "names the kernel by its Pin: one dependency line, at the commit asked for in full$",
+  "source": "f49d1f4 feat(bootstrap): the kernel row names the kernel by its Pin, and stamping is removed"
+}

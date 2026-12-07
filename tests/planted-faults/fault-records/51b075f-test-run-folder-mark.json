@@ -1,0 +1,7 @@
+{
+  "id": "51b075f-test-run-folder-mark",
+  "patch": "tests/planted-faults/patches/51b075f-test-run-folder-mark.patch",
+  "testFile": "tests/template/test-run/test-run-process.test.ts",
+  "title": "^a strict test run fails and names leaked test-run-\\* files, folders, stale marks and links to live run folders$",
+  "source": "51b075f feat(test-run): run every test in one test run folder"
+}

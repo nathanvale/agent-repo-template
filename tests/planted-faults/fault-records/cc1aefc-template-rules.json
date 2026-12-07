@@ -1,0 +1,7 @@
+{
+  "id": "cc1aefc-template-rules",
+  "patch": "tests/planted-faults/patches/cc1aefc-template-rules.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "^no-comments refuses \"/\\* Platform: Bun supplies the types used here\\.\\\\n   @ts-expect-error",
+  "source": "cc1aefc fix(lint): judge every comment as a directive candidate on its own, in the one form its tool reads"
+}

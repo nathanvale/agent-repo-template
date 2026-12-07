@@ -1,0 +1,7 @@
+{
+  "id": "6b8a6c4c-glossary",
+  "patch": "tests/planted-faults/patches/6b8a6c4c-glossary.patch",
+  "testFile": "tests/template/names-check/names.test.ts",
+  "title": "^an Avoid entry",
+  "source": "6b8a6c4c fix(names-check): refuse Avoid entries with no ASCII letters or digits"
+}

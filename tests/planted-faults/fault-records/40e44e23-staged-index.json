@@ -1,0 +1,7 @@
+{
+  "id": "40e44e23-staged-index",
+  "patch": "tests/planted-faults/patches/40e44e23-staged-index.patch",
+  "testFile": "tests/template/names-check/context-glossary.test.ts",
+  "title": "^CG\\.l ",
+  "source": "40e44e23 fix(names): judge --staged by the index, resolve a pointer from its own glossary, accept CRLF block markers, and say where Avoid lines come from"
+}

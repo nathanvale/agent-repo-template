@@ -1,0 +1,7 @@
+{
+  "id": "885b9fc-template-upgrade-predated-gate-check",
+  "patch": "tests/planted-faults/patches/885b9fc-template-upgrade-predated-gate-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-gate-check.test.ts",
+  "title": "^refuses gate-adoption-required on timeout, crash after findings, unchanged template file failing a new gate, or unestablished predating findings$",
+  "source": "885b9fc fix(template-upgrade): harden snapshot recovery, gate classification, and operator wording"
+}

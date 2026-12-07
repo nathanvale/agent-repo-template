@@ -1,0 +1,7 @@
+{
+  "id": "39923ff-template-upgrade-recorded-hits-growth-throw-restore",
+  "patch": "tests/planted-faults/patches/39923ff-template-upgrade-recorded-hits-growth-throw-restore.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
+  "title": "^restores recorded-hits files byte-identical to the base when the growth check throws a read error after repair recording$",
+  "source": "39923ff fix(template-upgrade): restore recorded-hits snapshots when the growth check throws"
+}

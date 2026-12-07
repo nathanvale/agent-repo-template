@@ -1,0 +1,7 @@
+{
+  "id": "6d3e7162-public-surface",
+  "patch": "tests/planted-faults/patches/6d3e7162-public-surface.patch",
+  "testFile": "tests/template/names-check/workspace-packages.test.ts",
+  "title": "^WP\\.g a Workspace package with covered src/",
+  "source": "6d3e7162 fix(names-check): judge Workspace package src/ and root source coverage separately"
+}

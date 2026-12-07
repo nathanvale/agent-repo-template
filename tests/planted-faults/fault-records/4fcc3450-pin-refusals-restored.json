@@ -1,0 +1,7 @@
+{
+  "id": "4fcc3450-pin-refusals-restored",
+  "patch": "tests/planted-faults/patches/4fcc3450-pin-refusals-restored.patch",
+  "testFile": "tests/template/pin-move/pin-refusals.test.ts",
+  "title": "every PinRefusal and RepositoryPinRefusal code after writes with start restored yields a declared failed completed",
+  "source": "4fcc3450 fix(pin): classify pin refusals by code and phase and drop non-glossary export (GREEN)"
+}

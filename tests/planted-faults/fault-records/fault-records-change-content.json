@@ -1,0 +1,7 @@
+{
+  "id": "fault-records-change-content",
+  "patch": "tests/planted-faults/patches/fault-records-change-content.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-changes-in-process.test.ts",
+  "title": "^faultsTouchedSince selects no fault when moving identical records from legacy fault-records\\.json$",
+  "source": "fix(planted-faults): compare fault record content against base before selecting"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "9f026716-planted-faults-empty-selection",
+  "patch": "tests/planted-faults/patches/9f026716-planted-faults-empty-selection.patch",
+  "testFile": "tests/template/fault-replay/planted-faults.test.ts",
+  "title": "FR\\.u ",
+  "source": "9f026716 feat(fault-replay): replay changed faults on pull requests and all faults nightly"
+}

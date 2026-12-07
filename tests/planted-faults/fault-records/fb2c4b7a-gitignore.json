@@ -1,0 +1,7 @@
+{
+  "id": "fb2c4b7a-gitignore",
+  "patch": "tests/planted-faults/patches/fb2c4b7a-gitignore.patch",
+  "testFile": "tests/template/names-check/review-folder.test.ts",
+  "title": "^skips untracked \\.review/ files across tree-walking checks$",
+  "source": "fb2c4b7a fix(ignore): skip .review/ in starter kit and generated repository gitignore and eslint"
+}

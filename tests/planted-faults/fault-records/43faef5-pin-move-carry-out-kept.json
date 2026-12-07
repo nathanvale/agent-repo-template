@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-carry-out-kept",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-carry-out-kept.patch",
+  "testFile": "tests/template/pin-move/pin-move.test.ts",
+  "title": "never changes the carry-out identity$",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

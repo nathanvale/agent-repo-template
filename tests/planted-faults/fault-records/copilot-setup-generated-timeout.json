@@ -1,0 +1,7 @@
+{
+  "id": "copilot-setup-generated-timeout",
+  "patch": "tests/planted-faults/patches/copilot-setup-generated-timeout.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "every job in every hosted workflow sets a positive timeout-minutes bound",
+  "source": "feat(hosted-check): add copilot-setup-steps timeouts and move nightly opt-in doc"
+}

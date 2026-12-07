@@ -1,0 +1,7 @@
+{
+  "id": "262337c3-doctor-agent-env",
+  "patch": "tests/planted-faults/patches/262337c3-doctor-agent-env.patch",
+  "testFile": "tests/template/doctor/doctor-agent.test.ts",
+  "title": "an agent session without AGENT=1 or NO_COLOR=1 gives a finding that repairs both",
+  "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
+}

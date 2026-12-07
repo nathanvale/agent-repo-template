@@ -1,0 +1,7 @@
+{
+  "id": "51b549b-build-bundles-unreadable-json",
+  "patch": "tests/planted-faults/patches/51b549b-build-bundles-unreadable-json.patch",
+  "testFile": "tests/template/toolchain/build-bundles.test.ts",
+  "title": "^build-bundles refusals refuses a package\\.json that is not valid JSON or cannot be read$",
+  "source": "51b549b test(bundles): cover the bundle builder's six untested refusals"
+}

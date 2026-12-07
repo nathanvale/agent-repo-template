@@ -1,0 +1,7 @@
+{
+  "id": "43faef5-pin-move-carry-out",
+  "patch": "tests/planted-faults/patches/43faef5-pin-move-carry-out.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "refuses the template commit that holds slice S5",
+  "source": "43faef5 feat(pin-move): the kernel trial, the pin move and the pin move report"
+}

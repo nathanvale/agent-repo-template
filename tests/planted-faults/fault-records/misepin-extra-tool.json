@@ -1,0 +1,7 @@
+{
+  "id": "misepin-extra-tool",
+  "patch": "tests/planted-faults/patches/misepin-extra-tool.patch",
+  "testFile": "tests/template/toolchain/check-toolchain.test.ts",
+  "title": "D21 fails alone for second tool in mise\\.toml",
+  "source": "issue #333 feat(toolchain): pin Bun in mise.toml and mise.lock"
+}

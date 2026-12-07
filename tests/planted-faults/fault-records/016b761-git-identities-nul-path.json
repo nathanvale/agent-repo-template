@@ -1,0 +1,7 @@
+{
+  "id": "016b761-git-identities-nul-path",
+  "patch": "tests/planted-faults/patches/016b761-git-identities-nul-path.patch",
+  "testFile": "tests/template/kernel-reader/kernel-declaration.test.ts",
+  "title": "a kernel root that holds a NUL byte$",
+  "source": "016b761 fix(kernel-reader): answer the third review round of #113"
+}

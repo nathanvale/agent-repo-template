@@ -1,0 +1,7 @@
+{
+  "id": "language-server-empty-diagnostics",
+  "patch": "tests/planted-faults/patches/language-server-empty-diagnostics.patch",
+  "testFile": "tests/template/toolchain/language-server.test.ts",
+  "title": "pinned TypeScript language server reports a planted type error for an unsaved buffer within the bound",
+  "source": "feat(toolchain): prove TypeScript language server route and add Doctor check (#276)"
+}

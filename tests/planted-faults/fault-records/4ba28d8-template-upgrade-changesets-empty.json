@@ -1,0 +1,7 @@
+{
+  "id": "4ba28d8-template-upgrade-changesets-empty",
+  "patch": "tests/planted-faults/patches/4ba28d8-template-upgrade-changesets-empty.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-write.test.ts",
+  "title": "^does not let an empty changeset already on the branch suppress the upgrade changeset$",
+  "source": "4ba28d8 fix(changeset): count only package-bumping changesets when planning or writing"
+}

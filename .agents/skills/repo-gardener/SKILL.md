@@ -18,7 +18,7 @@ each pointer rather than a copy:
   [tests/template/lint/anti-slop-rules.test.ts](../../../tests/template/lint/anti-slop-rules.test.ts)
   for template rules: a failing and a passing snippet for each lint, each
   case naming its witness.
-- Planted faults: record one in `tests/planted-faults/fault-records.json`
+- Planted faults: record one in `tests/planted-faults/fault-records/`
   with `bun run planted-fault:add`.
 - [Recorded hits](../../../CODING_STANDARDS.md#overrides-of-the-smell-baseline):
   existing hits of a new lint stay until a fix removes them.

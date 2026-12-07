@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-lockfile-input",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-lockfile-input.patch",
+  "testFile": "tests/template/turbo/cache-inputs.test.ts",
+  "title": "input bun\\.lock changes the hash",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

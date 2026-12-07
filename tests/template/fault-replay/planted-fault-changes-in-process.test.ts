@@ -5,6 +5,7 @@ import { faultsTouchedSince } from "../../../src/planted-faults/changes.ts";
 import type { Fault } from "../../../src/planted-faults/records.ts";
 import {
   createPlantedFaultFixture,
+  faultId,
   guarded,
   headOf,
   limitTests,
@@ -18,7 +19,7 @@ const { folder, isolated, planted } = createPlantedFaultFixture();
 
 describe("faultsTouchedSince", () => {
   const other: Fault = {
-    id: "def5678-other",
+    id: faultId("def5678-other"),
     patch: "tests/planted-faults/patches/def5678-other.patch",
     testFile: "tests/limit.test.ts",
     title: "^L\\.weak ",
@@ -74,7 +75,7 @@ describe("faultsTouchedSince", () => {
       ),
     });
     const { result } = await isolated(() => faultsTouchedSince(root, base));
-    expect(result).toEqual([id, other.id]);
+    expect(result).toEqual([id, other.id].toSorted());
   });
 
   test("names a fault whose patched file was renamed away", async () => {
@@ -134,6 +135,89 @@ deleted file mode 100644
     const { result } = await isolated(() => faultsTouchedSince(root, base));
     expect(result).toEqual([id]);
   });
+
+  function legacyBaseRepository() {
+    const fixture = twoFaults();
+    rmSync(join(fixture.root, "tests/planted-faults/fault-records"), {
+      recursive: true,
+      force: true,
+    });
+    write(
+      fixture.root,
+      "tests/planted-faults/fault-records.json",
+      `${JSON.stringify([fixture.fault, other], null, 2)}\n`,
+    );
+    gitOutput(fixture.root, "add", "--all", "--", "tests/planted-faults");
+    gitOutput(fixture.root, "commit", "--quiet", "-m", "legacy single file");
+    const legacyBase = headOf(fixture.root);
+    rmSync(join(fixture.root, "tests/planted-faults/fault-records.json"));
+    return { ...fixture, legacyBase };
+  }
+
+  test("selects no fault when moving identical records from legacy fault-records.json", async () => {
+    const { root, fault, legacyBase } = legacyBaseRepository();
+    recorded(root, [fault, other]);
+    const { result } = await isolated(() =>
+      faultsTouchedSince(root, legacyBase),
+    );
+    expect(result).toEqual([]);
+  });
+
+  test("selects only the edited fault when moving from legacy fault-records.json", async () => {
+    const { root, id, fault, legacyBase } = legacyBaseRepository();
+    recorded(root, [{ ...fault, title: "^L\\.weak " }, other]);
+    const { result } = await isolated(() =>
+      faultsTouchedSince(root, legacyBase),
+    );
+    expect(result).toEqual([id]);
+  });
+
+  test("selects a new record added alongside records moved from legacy fault-records.json", async () => {
+    const { root, fault, legacyBase } = legacyBaseRepository();
+    const added: Fault = {
+      id: faultId("999aaaa-added"),
+      patch: "tests/planted-faults/patches/999aaaa-added.patch",
+      testFile: "tests/limit.test.ts",
+      title: "^L\\.weak ",
+      source: "999aaaa fix: added",
+    };
+    recorded(root, [fault, other, added]);
+    const { result } = await isolated(() =>
+      faultsTouchedSince(root, legacyBase),
+    );
+    expect(result).toEqual([added.id]);
+  });
+
+  test("selects nothing when a record is deleted during a move from legacy fault-records.json", async () => {
+    const { root, fault, legacyBase } = legacyBaseRepository();
+    recorded(root, [fault]);
+    const { result } = await isolated(() =>
+      faultsTouchedSince(root, legacyBase),
+    );
+    expect(result).toEqual([]);
+  });
+
+  test.each([
+    ["title", (fault: Fault): Fault => ({ ...fault, title: "^L\\.weak " })],
+    [
+      "source",
+      (fault: Fault): Fault => ({ ...fault, source: "edited source" }),
+    ],
+    [
+      "removesBound",
+      (fault: Fault): Fault => ({ ...fault, removesBound: true }),
+    ],
+  ])(
+    "property: editing %s alone against legacy fault-records.json selects only that fault",
+    async (_field, mutate) => {
+      const { root, id, fault, legacyBase } = legacyBaseRepository();
+      recorded(root, [mutate(fault), other]);
+      const { result } = await isolated(() =>
+        faultsTouchedSince(root, legacyBase),
+      );
+      expect(result).toEqual([id]);
+    },
+  );
 
   test("refuses a git read that outlasts its bound, naming the read", async () => {
     const { root, base } = twoFaults();

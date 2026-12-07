@@ -1,12 +1,22 @@
 import { spyOn } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Fault } from "../../src/planted-faults/replay.ts";
+import {
+  faultRecordsFolder,
+  isFaultId,
+  recordFilePath,
+} from "../../src/planted-faults/records.ts";
 import { repositoryLocation } from "../../scripts/git-environment.ts";
 import { ownedFolders, write } from "./fixture-files.ts";
 import { commit, gitEnv, gitOutput, initRepository } from "./git-fixture.ts";
 
-export const recordsPath = "tests/planted-faults/fault-records.json";
+export const recordsFolder = faultRecordsFolder;
+
+export function faultId(value: string): Fault["id"] {
+  if (!isFaultId(value)) throw new Error(`Invalid test fault id: ${value}`);
+  return value;
+}
 
 export const stepVariable = "FAULT_REPLAY_STEP_SECONDS";
 
@@ -48,11 +58,19 @@ export function headOf(root: string): string {
 }
 
 export function recorded(root: string, faults: readonly Fault[]): void {
-  for (const fault of faults)
+  const folderPath = join(root, recordsFolder);
+  if (existsSync(folderPath))
+    rmSync(folderPath, { recursive: true, force: true });
+  for (const fault of faults) {
     if (!existsSync(join(root, fault.patch)))
       write(root, fault.patch, "unused\n");
-  write(root, recordsPath, `${JSON.stringify(faults, null, 2)}\n`);
-  gitOutput(root, "add", "--", "tests/planted-faults");
+    write(
+      root,
+      recordFilePath(fault.id),
+      `${JSON.stringify(fault, null, 2)}\n`,
+    );
+  }
+  gitOutput(root, "add", "--all", "--", "tests/planted-faults");
   gitOutput(root, "commit", "--quiet", "-m", "record the faults");
 }
 
@@ -90,7 +108,7 @@ export async function rejection(run: Promise<unknown>): Promise<string> {
 }
 
 export const sample: Fault = {
-  id: "abc1234-limit",
+  id: faultId("abc1234-limit"),
   patch: "tests/planted-faults/patches/abc1234-limit.patch",
   testFile: "tests/limit.test.ts",
   title: "^L\\.refuses ",
@@ -128,7 +146,7 @@ export function createPlantedFaultFixture() {
         ? {}
         : { "tests/elsewhere.test.ts": options.elsewhere }),
     });
-    const id = `${fix}-limit`;
+    const id = faultId(`${fix}-limit`);
     const patch = gitOutput(
       root,
       "diff",

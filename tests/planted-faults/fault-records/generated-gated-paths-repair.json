@@ -1,0 +1,7 @@
+{
+  "id": "generated-gated-paths-repair",
+  "patch": "tests/planted-faults/patches/generated-gated-paths-repair.patch",
+  "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
+  "title": "^a never-pushed repository refuses both changeset entries with a push-first repair and admits an explicit base$",
+  "source": "f33272b5 fix(template): share generated pre-push gates for #215"
+}

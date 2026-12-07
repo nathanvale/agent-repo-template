@@ -1,0 +1,7 @@
+{
+  "id": "208ac268-settings-read",
+  "patch": "tests/planted-faults/patches/208ac268-settings-read.patch",
+  "testFile": "tests/template/repository-settings/settings-read-refusals.test.ts",
+  "title": "readLiveSettings refuses missing or non-boolean private instead of reading public",
+  "source": "208ac268 fix(repo-settings): refuse malformed GitHub fields and warn on unknown rules"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fafca36b-glossary-folder-avoid-property",
+  "patch": "tests/planted-faults/patches/fafca36b-glossary-folder-avoid-property.patch",
+  "testFile": "tests/template/names-check/glossary-contract.test.ts",
+  "title": "^GC\\.c ",
+  "source": "fafca36b feat(names): enforce the glossary contract inside the names check"
+}

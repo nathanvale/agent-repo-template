@@ -1,0 +1,7 @@
+{
+  "id": "generated-names-check-recipe",
+  "patch": "tests/planted-faults/patches/generated-names-check-recipe.patch",
+  "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+  "title": "^Bootstrap ships the names",
+  "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "2a68a20-bootstrap-seam",
+  "patch": "tests/planted-faults/patches/2a68a20-bootstrap-seam.patch",
+  "testFile": "tests/template/bootstrap/kernel-row-lockfile.test.ts",
+  "title": "a kernel seam the caller changes after the call leaves the Pin at the commit the kernel reader checked$",
+  "source": "2a68a20 fix(pin-move): read the trial and kernel row requests once, before their first wait"
+}

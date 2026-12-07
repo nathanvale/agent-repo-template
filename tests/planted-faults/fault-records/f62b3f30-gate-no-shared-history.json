@@ -1,0 +1,7 @@
+{
+  "id": "f62b3f30-gate-no-shared-history",
+  "patch": "tests/planted-faults/patches/f62b3f30-gate-no-shared-history.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "a history that shares nothing with origin/main exits 2 with a repair",
+  "source": "f62b3f30 feat(fallow): Fallow 3.52.0 with its diff rules in the Check command, the commit hook and one recorded-hits folder"
+}

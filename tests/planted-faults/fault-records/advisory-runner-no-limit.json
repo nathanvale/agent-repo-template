@@ -1,0 +1,8 @@
+{
+  "id": "advisory-runner-no-limit",
+  "patch": "tests/planted-faults/patches/advisory-runner-no-limit.patch",
+  "testFile": "tests/template/dependency-advisory/dependency-advisory.test.ts",
+  "title": "stops a bun that outlives its limit and reports it as stopped, not as an exit code",
+  "source": "c29e1956 feat(doctor): name the direct dependency behind each high or critical advisory",
+  "removesBound": true
+}

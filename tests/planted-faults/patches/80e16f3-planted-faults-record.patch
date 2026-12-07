@@ -1,9 +1,9 @@
-diff --git a/scripts/planted-faults.ts b/scripts/planted-faults.ts
-index 50b074d..fb57f88 100644
---- a/scripts/planted-faults.ts
-+++ b/scripts/planted-faults.ts
-@@ -358,7 +358,6 @@ export function faultsTouchedSince(root: string, base: string): string[] {
-   return readRecords(root)
+diff --git a/src/planted-faults/changes.ts b/src/planted-faults/changes.ts
+index 1a6704c9..01d10b32 100644
+--- a/src/planted-faults/changes.ts
++++ b/src/planted-faults/changes.ts
+@@ -115,7 +115,6 @@ export function faultsTouchedSince(root: string, base: string): string[] {
+   return readRecordsOrThrow(root)
      .filter(
        (fault) =>
 -        recordChanged(fault) ||

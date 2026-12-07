@@ -1,0 +1,7 @@
+{
+  "id": "f259-gate-git-location-scrub",
+  "patch": "tests/planted-faults/patches/f259-gate-git-location-scrub.patch",
+  "testFile": "tests/template/fallow/fallow-gate.test.ts",
+  "title": "scrubs caller GIT_DIR so another repository cannot redirect the gate",
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6-_Kqq: check-fallow-gate.ts scrubs repository location env vars on every git call"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "pin-verification-places",
+  "patch": "tests/planted-faults/patches/pin-verification-places.patch",
+  "testFile": "tests/template/pin-move/pin-verification-command.test.ts",
+  "title": "^the pin verification command refuses with pin_places_disagree without a kernel repository when package\\.json disagrees with kernel-pin\\.json$",
+  "source": "92db576 feat(pin): pin verification refuses when package.json or bun.lock pins another kernel commit than kernel-pin.json"
+}

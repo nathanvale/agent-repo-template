@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-turbo-cache-max-age",
+  "patch": "tests/planted-faults/patches/30823b50-turbo-cache-max-age.patch",
+  "testFile": "tests/template/turbo/worktree-cache.test.ts",
+  "title": "^turbo\\.json sets nonzero cacheMaxAge",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f267-agent-lint-format-url",
+  "patch": "tests/planted-faults/patches/f267-agent-lint-format-url.patch",
+  "testFile": "tests/template/lint/rule-docs.test.ts",
+  "title": "^agentLintFormat prints one line per finding with its docs url and nothing on a pass$",
+  "source": "ticket 267: ESLint agent formatter prints docs url on each finding"
+}

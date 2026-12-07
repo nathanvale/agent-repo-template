@@ -1,0 +1,7 @@
+{
+  "id": "016b761-kernel-reader-line-feed",
+  "patch": "tests/planted-faults/patches/016b761-kernel-reader-line-feed.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-bytes.test.ts",
+  "title": "a folder named with a line feed inside a working tree is refused as inside the repository above it$",
+  "source": "016b761 fix(kernel-reader): answer the third review round of #113"
+}

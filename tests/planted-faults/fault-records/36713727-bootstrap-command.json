@@ -1,0 +1,7 @@
+{
+  "id": "36713727-bootstrap-command",
+  "patch": "tests/planted-faults/patches/36713727-bootstrap-command.patch",
+  "testFile": "tests/template/bootstrap/bootstrap-front-door-refusals.test.ts",
+  "title": "refuses a read-only parent folder with the permission error, leaves no pending case, and bootstraps after fixing permissions",
+  "source": "36713727 fix(bootstrap): stage outside transaction record and report write failures"
+}

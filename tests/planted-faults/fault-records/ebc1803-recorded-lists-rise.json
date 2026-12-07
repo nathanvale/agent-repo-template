@@ -1,0 +1,7 @@
+{
+  "id": "ebc1803-recorded-lists-rise",
+  "patch": "tests/planted-faults/patches/ebc1803-recorded-lists-rise.patch",
+  "testFile": "tests/template/names-check/recorded-lists.test.ts",
+  "title": "^recorded-hits/eslint-suppressions.json refuses a planted addition or rise",
+  "source": "ebc1803 fix(recorded-lists): refuse growth in every recorded list under --against"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-conflicts-unparseable-package",
+  "patch": "tests/planted-faults/patches/upgrade-conflicts-unparseable-package.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-merge.test.ts",
+  "title": "readPackageChanges reports unavailable instead of removals when package.json cannot be parsed",
+  "source": "f1351af fix(template-upgrade): conflicts arrive key by key and named, dependency changes come from the key merge, and AGENTS.md drops the template stamp"
+}

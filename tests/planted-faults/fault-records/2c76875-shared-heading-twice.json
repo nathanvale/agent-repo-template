@@ -1,0 +1,7 @@
+{
+  "id": "2c76875-shared-heading-twice",
+  "patch": "tests/planted-faults/patches/2c76875-shared-heading-twice.patch",
+  "testFile": "tests/template/names-check/shared-tool-words.test.ts",
+  "title": "^SW\\.b ",
+  "source": "2c76875 feat(glossary): group the shared tool words, export them, and record the kernel transfer"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "2cbeeb0-test-run-leftover-owner",
+  "patch": "tests/planted-faults/patches/2cbeeb0-test-run-leftover-owner.patch",
+  "testFile": "tests/template/test-run/test-run-process.test.ts",
+  "title": "^a strict test run names only new entries owned by the user it runs as",
+  "source": "2cbeeb0 fix(test-run): report only leftovers owned by the user the tests run as"
+}

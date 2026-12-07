@@ -1,0 +1,7 @@
+{
+  "id": "03da5f1-pin-move-repository-restore-refusal",
+  "patch": "tests/planted-faults/patches/03da5f1-pin-move-repository-restore-refusal.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses when the generated repository check fails, and says the installed kernel was not restored when the starting branch's frozen install fails$",
+  "source": "03da5f1 fix(pin-move): reinstall the starting branch's kernel after a refused repository Pin move"
+}

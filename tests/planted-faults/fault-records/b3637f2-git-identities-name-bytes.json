@@ -1,0 +1,7 @@
+{
+  "id": "b3637f2-git-identities-name-bytes",
+  "patch": "tests/planted-faults/patches/b3637f2-git-identities-name-bytes.patch",
+  "testFile": "tests/template/kernel-reader/kernel-reader-entries.test.ts",
+  "title": "a file whose name is not UTF-8 text$",
+  "source": "b3637f2 fix(stamp-check): open each stamped file once"
+}

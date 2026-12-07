@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-glossary-owner",
+  "patch": "tests/planted-faults/patches/template-upgrade-glossary-owner.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-glossary.test.ts",
+  "title": "^upgrade adds absent starter glossaries",
+  "source": "60efa05d fix(upgrade): admit shipped paths and retain existing declarations"
+}

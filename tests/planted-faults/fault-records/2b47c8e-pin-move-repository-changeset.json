@@ -1,0 +1,7 @@
+{
+  "id": "2b47c8e-pin-move-repository-changeset",
+  "patch": "tests/planted-faults/patches/2b47c8e-pin-move-repository-changeset.patch",
+  "testFile": "tests/template/pin-move/pin-move-changeset.test.ts",
+  "title": "^pin-move --repository changeset writes one patch changeset on a Pin move so check:changesets passes, and a rerun leaves one$",
+  "source": "2b47c8e feat(pin-move): write a patch changeset on repository Pin moves"
+}

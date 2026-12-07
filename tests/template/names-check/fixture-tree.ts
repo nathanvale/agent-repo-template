@@ -34,7 +34,7 @@ _Qualify_: host, proof
 `;
 export const fileSizeRecordedHitsPath = "recorded-hits/file-size.json";
 export const fileSizeHits = {
-  standing: "tests/planted-faults/fault-records.json",
+  standing: "recorded-hits/fallow-health.json",
   glossary: "tests/template/glossary/glossary.test.ts",
   integration: "tests/template/integration/integration.test.ts",
 } as const;

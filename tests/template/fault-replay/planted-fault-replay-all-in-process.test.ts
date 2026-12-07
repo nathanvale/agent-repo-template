@@ -1,15 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Fault, replayAll } from "../../../src/planted-faults/replay.ts";
+import { recordFilePath } from "../../../src/planted-faults/records.ts";
 import {
   createPlantedFaultFixture,
+  faultId,
   guarded,
   headOf,
   limitTests,
   type Planted,
   recorded,
-  recordsPath,
+  recordsFolder,
   rejection,
   sample,
   stepVariable,
@@ -35,7 +37,7 @@ describe("replayAll", () => {
     const subject = planted();
     const survivor: Fault = {
       ...subject.fault,
-      id: "weak",
+      id: faultId("weak"),
       title: "^L\\.weak ",
     };
     recorded(subject.root, [subject.fault, survivor]);
@@ -121,7 +123,7 @@ describe("replayAll", () => {
     expect(run.result).toBe(2);
     expect(run.stdout).toBe("");
     expect(run.stderr).toBe(
-      `No fault record nope, gone in ${recordsPath}. Repair: pass an id that file lists.\n`,
+      `No fault record nope, gone in ${recordsFolder}. Repair: pass an id that folder lists.\n`,
     );
     expect(run.leftovers).toEqual([]);
   }, 60_000);
@@ -136,20 +138,21 @@ describe("replayAll", () => {
   }, 60_000);
 
   test.each([
-    ["no records file", null],
-    ["an empty records list", "[]"],
+    ["no records folder", false],
+    ["an empty records folder", true],
   ])(
     "exits 1 and says it checks nothing with %s",
-    async (_name, content) => {
+    async (_name, createEmpty) => {
       const root = repository("planted-faults-empty-");
       commit(root, "base", { "package.json": "{}" });
-      if (content !== null) write(root, recordsPath, content);
+      if (createEmpty)
+        mkdirSync(join(root, recordsFolder), { recursive: true });
 
       const run = await replayedAll(root);
 
       expect(run.result).toBe(1);
       expect(run.stdout).toBe(
-        `${recordsPath} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.\n`,
+        `${recordsFolder} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.\n`,
       );
       expect(run.stderr).toBe("");
     },
@@ -192,7 +195,7 @@ describe("replayAll", () => {
     });
     const fault: Fault = {
       ...sample,
-      id: "dirty-limit",
+      id: faultId("dirty-limit"),
       patch: "tests/planted-faults/patches/dirty-limit.patch",
     };
     write(root, "src/limit.ts", guarded);
@@ -202,7 +205,11 @@ describe("replayAll", () => {
       gitOutput(root, "diff", "-R", "--", "src/limit.ts"),
     );
     write(root, "tests/limit.test.ts", limitTests);
-    write(root, recordsPath, `${JSON.stringify([fault], null, 2)}\n`);
+    write(
+      root,
+      recordFilePath(fault.id),
+      `${JSON.stringify(fault, null, 2)}\n`,
+    );
     const head = headOf(root);
     const status = gitOutput(root, "status", "--porcelain");
 

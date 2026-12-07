@@ -1,0 +1,7 @@
+{
+  "id": "d557802-template-upgrade-merge-key-conflict",
+  "patch": "tests/planted-faults/patches/d557802-template-upgrade-merge-key-conflict.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts",
+  "title": "^a JSON key conflict beside a text conflict is written with member-level markers, so no member repeats outside the markers$",
+  "source": "d557802 fix(template-upgrade): mark the whole JSON file for any key conflict or repeated member"
+}

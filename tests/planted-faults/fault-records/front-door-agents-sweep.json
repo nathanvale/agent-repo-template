@@ -1,0 +1,7 @@
+{
+  "id": "front-door-agents-sweep",
+  "patch": "tests/planted-faults/patches/front-door-agents-sweep.patch",
+  "testFile": "tests/template/pointer-skills/pointer-skills.test.ts",
+  "title": "AGENTS.md sends agents to each pointer skill",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

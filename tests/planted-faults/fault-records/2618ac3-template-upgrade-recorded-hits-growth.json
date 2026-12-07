@@ -1,0 +1,7 @@
+{
+  "id": "2618ac3-template-upgrade-recorded-hits-growth",
+  "patch": "tests/planted-faults/patches/2618ac3-template-upgrade-recorded-hits-growth.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recorded-hits-growth.test.ts",
+  "title": "^refuses with recorded_hits_would_grow when the recording step adds keys to recorded-hits/fallow-health\\.json, commits nothing, and leaves the file byte-identical to the base$",
+  "source": "2618ac3 fix(template-upgrade): refuse recorded-hits growth during upgrade"
+}

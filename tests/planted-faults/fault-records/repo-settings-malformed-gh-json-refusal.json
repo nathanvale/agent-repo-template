@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-malformed-gh-json-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-malformed-gh-json-refusal.patch",
+  "testFile": "tests/template/repository-settings/settings-apply-refusals.test.ts",
+  "title": "review fixes: fail closed on unreadable admin, candidate ruleset detail, non-array rule suites, malformed gh JSON, write-failure read-back, and bad fixtures",
+  "source": "PR 293 review fix: refuse malformed JSON from gh api on exit 0"
+}

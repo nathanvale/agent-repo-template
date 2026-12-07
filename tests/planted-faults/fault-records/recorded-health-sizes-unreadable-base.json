@@ -1,0 +1,7 @@
+{
+  "id": "recorded-health-sizes-unreadable-base",
+  "patch": "tests/planted-faults/patches/recorded-health-sizes-unreadable-base.patch",
+  "testFile": "tests/template/toolchain/recorded-health-sizes.test.ts",
+  "title": "^fails closed with exit 2 on an unreadable base file, naming the file and git reason$",
+  "source": "9765d7a fix(recorded-health-sizes): refuse growth in a recorded health finding's size and in eslint-suppressions.json"
+}

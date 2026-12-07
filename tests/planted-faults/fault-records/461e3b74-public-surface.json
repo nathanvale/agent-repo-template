@@ -1,0 +1,7 @@
+{
+  "id": "461e3b74-public-surface",
+  "patch": "tests/planted-faults/patches/461e3b74-public-surface.patch",
+  "testFile": "tests/template/names-check/workspace-packages.test.ts",
+  "title": "^WP\\.f a Workspace package whose root index\\.ts",
+  "source": "461e3b74 fix(names-check): check Workspace package root source files for public surface coverage"
+}

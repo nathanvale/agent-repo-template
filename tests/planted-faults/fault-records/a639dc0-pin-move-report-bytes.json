@@ -1,0 +1,7 @@
+{
+  "id": "a639dc0-pin-move-report-bytes",
+  "patch": "tests/planted-faults/patches/a639dc0-pin-move-report-bytes.patch",
+  "testFile": "tests/template/pin-move/pin-move-report.test.ts",
+  "title": "tells apart two file names",
+  "source": "a639dc0 fix(pin-move): settle the Sol standards and spec reviews of T3"
+}

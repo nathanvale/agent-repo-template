@@ -1,0 +1,7 @@
+{
+  "id": "f267-bun-readers",
+  "patch": "tests/planted-faults/patches/f267-bun-readers.patch",
+  "testFile": "tests/template/lint/rule-docs.test.ts",
+  "title": "^lint refuses external YAML, TOML and JSONC readers and allows Bun's built-in readers$",
+  "source": "ticket 267: ESLint refuses external YAML, TOML and JSONC reader packages"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "bdf08d9-pin-move-repository-root",
+  "patch": "tests/planted-faults/patches/bdf08d9-pin-move-repository-root.patch",
+  "testFile": "tests/template/pin-move/pin-move-repository.test.ts",
+  "title": "refuses a non-root repository path, detached HEAD, or symlinked package\\.json before changing anything$",
+  "source": "bdf08d9 fix(pin-move): harden manifest edit, symlink guards, detached HEAD, and isolated commit"
+}

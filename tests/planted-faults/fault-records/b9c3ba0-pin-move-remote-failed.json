@@ -1,0 +1,7 @@
+{
+  "id": "b9c3ba0-pin-move-remote-failed",
+  "patch": "tests/planted-faults/patches/b9c3ba0-pin-move-remote-failed.patch",
+  "testFile": "tests/template/pin-move/pin-verification.test.ts",
+  "title": "refuses a remote git cannot read, naming git's exit$",
+  "source": "b9c3ba0 fix(pin-move): verify against the pin's own remote branch, and refuse unreadable history"
+}

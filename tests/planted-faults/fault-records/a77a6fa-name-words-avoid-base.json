@@ -1,0 +1,7 @@
+{
+  "id": "a77a6fa-name-words-avoid-base",
+  "patch": "tests/planted-faults/patches/a77a6fa-name-words-avoid-base.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.g base-branch words pass in new names while Avoid and Qualify words never leak from base$",
+  "source": "a77a6fa feat(names-check): lighter new-names scope with base words and Avoid/Qualify blocks"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "front-door-commits-none-cause",
+  "patch": "tests/planted-faults/patches/front-door-commits-none-cause.patch",
+  "testFile": "tests/template/check-commits/check-commits-command.test.ts",
+  "title": "a range with no commit is refused",
+  "source": "a hand-planted fault for ticket 261, One front door part 1"
+}

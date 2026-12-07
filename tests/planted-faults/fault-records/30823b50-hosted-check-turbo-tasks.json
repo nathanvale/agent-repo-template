@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-hosted-check-turbo-tasks",
+  "patch": "tests/planted-faults/patches/30823b50-hosted-check-turbo-tasks.patch",
+  "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+  "title": "a Turborepo step without the affected or force flag fails",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

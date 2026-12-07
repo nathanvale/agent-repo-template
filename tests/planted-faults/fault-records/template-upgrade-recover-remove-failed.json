@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-recover-remove-failed",
+  "patch": "tests/planted-faults/patches/template-upgrade-recover-remove-failed.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recover-refusals.test.ts",
+  "title": "^refuses with worktree_patch_failed, worktree_unlock_failed, and worktree_remove_failed without partial removal$",
+  "source": "1890751 feat(template-upgrade): upgrade recover saves a failed run's edits and clears its worktree without force"
+}

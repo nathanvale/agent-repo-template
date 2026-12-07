@@ -1,0 +1,7 @@
+{
+  "id": "front-door-cli-inventory-unreadable",
+  "patch": "tests/planted-faults/patches/front-door-cli-inventory-unreadable.patch",
+  "testFile": "tests/template/front-door/front-door.test.ts",
+  "title": "verify-cli drives a scenario for each front-door command and every step is met",
+  "source": "feat: add cli-inventory check front-door command"
+}

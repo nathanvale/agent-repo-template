@@ -1,0 +1,7 @@
+{
+  "id": "47e2ec3-pointer-skills-file",
+  "patch": "tests/planted-faults/patches/47e2ec3-pointer-skills-file.patch",
+  "testFile": "tests/template/bootstrap/pointer-skill.test.ts",
+  "title": "is a folder in the installed kernel, not a file$",
+  "source": "47e2ec3 fix(bootstrap): settle Sol's standards review of \"Bootstrap offers the kernel\" (T4)"
+}

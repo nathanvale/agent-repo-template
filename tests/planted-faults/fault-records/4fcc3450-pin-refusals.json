@@ -1,0 +1,7 @@
+{
+  "id": "4fcc3450-pin-refusals",
+  "patch": "tests/planted-faults/patches/4fcc3450-pin-refusals.patch",
+  "testFile": "tests/template/pin-move/pin-refusals.test.ts",
+  "title": "pin move refuses repository_git_failed before any write when .git/index is corrupt",
+  "source": "4fcc3450 fix(pin): classify pin refusals by code and phase and drop non-glossary export (GREEN)"
+}

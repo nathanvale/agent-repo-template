@@ -1,0 +1,7 @@
+{
+  "id": "23e59a0-template-upgrade-merge",
+  "patch": "tests/planted-faults/patches/23e59a0-template-upgrade-merge.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts",
+  "title": "^a JSON key conflict whose text merges cleanly is written with member-level markers, ours above new, that do not parse$",
+  "source": "23e59a0 fix(template-upgrade): mark a JSON key conflict whose text merges cleanly"
+}

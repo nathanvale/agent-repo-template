@@ -1,0 +1,7 @@
+{
+  "id": "30823b50-cache-inputs-invalidation",
+  "patch": "tests/planted-faults/patches/30823b50-cache-inputs-invalidation.patch",
+  "testFile": "tests/template/turbo/cache-inputs.test.ts",
+  "title": "removing the source input, warming the cache and changing a source file is refused",
+  "source": "30823b50 feat(turborepo): make the template and generated repositories Turborepo repositories with one package"
+}

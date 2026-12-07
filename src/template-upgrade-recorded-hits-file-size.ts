@@ -65,22 +65,19 @@ export function recordBaseFileSizeHits(
   const entries = new Map<string, unknown>(Object.entries(existing));
   const targetShort = request.targetCommit.slice(0, 7);
   let added = false;
-  for (const [path, tokens] of [...baseOversized.entries()].sort((a, b) =>
-    comparePaths(a[0], b[0]),
-  )) {
-    if (entries.has(path)) continue;
-    if (readWorktreeFileBytes(join(request.worktree, path)) === undefined)
-      continue;
-    entries.set(path, {
-      lifetime: "temporary",
-      reason: `over the limit before the template upgrade to ${targetShort}`,
-      tokens,
-    });
-    added = true;
-  }
-  for (const [path, hit] of Object.entries(readTemplateFileSizeHits()).sort(
-    (a, b) => comparePaths(a[0], b[0]),
-  )) {
+  const candidates: [string, unknown][] = [
+    ...[...baseOversized.entries()].map(([path, tokens]): [string, unknown] => [
+      path,
+      {
+        lifetime: "temporary",
+        reason: `over the limit before the template upgrade to ${targetShort}`,
+        tokens,
+      },
+    ]),
+    ...Object.entries(readTemplateFileSizeHits()),
+  ].sort((a, b) => comparePaths(a[0], b[0]));
+
+  for (const [path, hit] of candidates) {
     if (entries.has(path)) continue;
     if (readWorktreeFileBytes(join(request.worktree, path)) === undefined)
       continue;

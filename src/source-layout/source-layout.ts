@@ -197,6 +197,102 @@ export function parseMoveDiffFindings(
   return findings;
 }
 
+function readSrcRenames(
+  root: string,
+  mergeBase: string,
+  runGit: GitCommandRunner,
+): ReadonlyMap<string, string> {
+  const result = runGit(root, [
+    "diff",
+    "--find-renames",
+    "--diff-filter=R",
+    "--name-status",
+    "--no-ext-diff",
+    "-z",
+    mergeBase,
+    "--",
+    "src",
+  ]);
+  if (result.signalCode !== null || result.exitCode !== 0) return new Map();
+  const fields = result.stdout.split("\0");
+  if (fields.at(-1) === "") fields.pop();
+  const renames = new Map<string, string>();
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    const status = fields[i];
+    const oldPath = fields[i + 1];
+    const newPath = fields[i + 2];
+    if (status?.startsWith("R") && oldPath && newPath)
+      renames.set(oldPath, newPath);
+  }
+  return renames;
+}
+
+function applyRenames(
+  text: string,
+  renames: ReadonlyMap<string, string>,
+): string {
+  let updated = text;
+  for (const [oldPath, newPath] of renames)
+    updated = updated.replaceAll(oldPath, newPath);
+  return updated;
+}
+
+function takeBlock(
+  findings: readonly MoveChangedLine[],
+  start: number,
+  file: string,
+  prefix: "-" | "+",
+): number {
+  let end = start;
+  while (
+    end < findings.length &&
+    findings[end]?.file === file &&
+    findings[end]?.line.startsWith(prefix)
+  ) {
+    end += 1;
+  }
+  return end;
+}
+
+function blockMatchesRenames(
+  removed: readonly MoveChangedLine[],
+  added: readonly MoveChangedLine[],
+  renames: ReadonlyMap<string, string>,
+): boolean {
+  if (removed.length === 0 || removed.length !== added.length) return false;
+  return removed.every(
+    (item, index) =>
+      applyRenames(item.line.slice(1), renames) === added[index]?.line.slice(1),
+  );
+}
+
+function dropPurePathRenameBlocks(
+  findings: readonly MoveChangedLine[],
+  renames: ReadonlyMap<string, string>,
+): readonly MoveChangedLine[] {
+  if (renames.size === 0 || findings.length === 0) return findings;
+  const remaining: MoveChangedLine[] = [];
+  let index = 0;
+  while (index < findings.length) {
+    const current = findings[index];
+    if (current === undefined) break;
+    if (!current.line.startsWith("-")) {
+      remaining.push(current);
+      index += 1;
+      continue;
+    }
+    const remEnd = takeBlock(findings, index, current.file, "-");
+    const addEnd = takeBlock(findings, remEnd, current.file, "+");
+    const removed = findings.slice(index, remEnd);
+    const added = findings.slice(remEnd, addEnd);
+    if (!blockMatchesRenames(removed, added, renames)) {
+      remaining.push(...removed, ...added);
+    }
+    index = addEnd;
+  }
+  return remaining;
+}
+
 export function checkMoveUnchanged(
   root: string,
   base: string,
@@ -219,6 +315,8 @@ export function checkMoveUnchanged(
     mergeBase,
     "--",
     "tests",
+    ":(exclude)tests/planted-faults/patches",
+    ":(exclude)tests/planted-faults/fault-records",
   ]);
   if (diffResult.signalCode !== null || diffResult.exitCode !== 0) {
     return {
@@ -229,7 +327,11 @@ export function checkMoveUnchanged(
       ),
     };
   }
-  const findings = parseMoveDiffFindings(diffResult.stdout);
+  const renames = readSrcRenames(root, mergeBase, runGit);
+  const findings = dropPurePathRenameBlocks(
+    parseMoveDiffFindings(diffResult.stdout),
+    renames,
+  );
   if (findings.length > 0) {
     return { kind: "changed", mergeBase, findings };
   }

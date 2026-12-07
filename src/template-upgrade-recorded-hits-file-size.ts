@@ -4,14 +4,22 @@ import {
   fileSizeHitsAtCommit,
   fileSizeRecordedHitsFile,
 } from "../scripts/check-file-size.ts";
-import type { ProcessEnvMap } from "./template-upgrade-git.ts";
+import { CliError } from "./cli-error.ts";
+import { PIN_SETTINGS } from "./recipe.ts";
 import {
+  decodeUtf8Strict,
+  type ProcessEnvMap,
+  readCommittedBytesAt,
+} from "./template-upgrade-git.ts";
+import {
+  asRecord,
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
 } from "./template-upgrade-recorded-hits-growth.ts";
 
 export interface BaseFileSizeRecordRequest {
   readonly worktree: string;
+  readonly templateRoot: string;
   readonly repository: string;
   readonly repositoryHead: string;
   readonly targetCommit: string;
@@ -35,16 +43,45 @@ function fileSizeRecordingDone(markPath: string): boolean {
   }
 }
 
-const TEMPLATE_FILE_SIZE_HITS_PATH = join(
-  import.meta.dir,
-  "../generated-repository/settings",
-  fileSizeRecordedHitsFile,
-);
+const TEMPLATE_FILE_SIZE_HITS_PATH = `${PIN_SETTINGS.from}/${fileSizeRecordedHitsFile}`;
 
-function readTemplateFileSizeHits(): Readonly<Record<string, unknown>> {
-  const bytes = readWorktreeFileBytes(TEMPLATE_FILE_SIZE_HITS_PATH);
+function readTemplateFileSizeHits(
+  request: BaseFileSizeRecordRequest,
+): Readonly<Record<string, unknown>> {
+  const bytes = readCommittedBytesAt(
+    request.templateRoot,
+    request.targetCommit,
+    TEMPLATE_FILE_SIZE_HITS_PATH,
+    request.env,
+  );
   if (bytes === undefined) return {};
-  return decodeJsonObjectBytes(bytes) ?? {};
+  const targetShort = request.targetCommit.slice(0, 7);
+  const label = `${TEMPLATE_FILE_SIZE_HITS_PATH} at ${targetShort}`;
+  const repair = `fix ${TEMPLATE_FILE_SIZE_HITS_PATH} at template commit ${targetShort}, then rerun`;
+  const text = decodeUtf8Strict(bytes, label);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new CliError(
+      "template_file_size_hits_invalid",
+      `${label} is not valid JSON`,
+      repair,
+      1,
+      false,
+    );
+  }
+  const record = asRecord(parsed);
+  if (record === undefined) {
+    throw new CliError(
+      "template_file_size_hits_invalid",
+      `${label} must be a JSON object`,
+      repair,
+      1,
+      false,
+    );
+  }
+  return record;
 }
 
 export function recordBaseFileSizeHits(
@@ -54,6 +91,7 @@ export function recordBaseFileSizeHits(
   const listPath = join(request.worktree, fileSizeRecordedHitsFile);
   const existingBytes = readWorktreeFileBytes(listPath);
   if (existingBytes === undefined) return;
+  const templateHits = readTemplateFileSizeHits(request);
   const existing = decodeJsonObjectBytes(existingBytes);
   if (existing === undefined) return;
 
@@ -74,7 +112,7 @@ export function recordBaseFileSizeHits(
         tokens,
       },
     ]),
-    ...Object.entries(readTemplateFileSizeHits()),
+    ...Object.entries(templateHits),
   ].sort((a, b) => comparePaths(a[0], b[0]));
 
   for (const [path, hit] of candidates) {

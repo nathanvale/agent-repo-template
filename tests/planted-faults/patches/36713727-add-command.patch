@@ -1,8 +1,7 @@
-diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
-index 2f710d91..5ef70847 100644
---- a/src/planted-faults/add-command.ts
-+++ b/src/planted-faults/add-command.ts
-@@ -107,14 +107,14 @@ function addOutcomeCause(
+diff --git a/src/planted-faults/planted-faults.ts b/src/planted-faults/planted-faults.ts
+--- a/src/planted-faults/planted-faults.ts
++++ b/src/planted-faults/planted-faults.ts
+@@ -174,14 +174,14 @@ function addOutcomeCause(
    if (outcome.proof.transactionState === "partially-completed")
      return {
        causeCode: "DOMAIN_PLANTED_FAULT_PARTIAL" as const,

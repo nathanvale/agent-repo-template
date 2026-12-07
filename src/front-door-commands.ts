@@ -9,8 +9,10 @@ import {
 import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
 import { kernelTrialCommand } from "./kernel-trial-command.ts";
 import { pinReportCommand } from "./pin-report-command.ts";
-import { plantedFaultAddCommand } from "./planted-faults/add-command.ts";
-import { faultReplayRunCommand } from "./planted-faults/command.ts";
+import {
+  faultReplayRunCommand,
+  plantedFaultAddCommand,
+} from "./planted-faults/command.ts";
 import { pathBoundary } from "./programs.ts";
 import { releaseAgeWaitGateCommand } from "./release-age-wait/gate.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";

@@ -12,7 +12,7 @@ import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../../../src/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
-import { plantedFaultAddCommand } from "../../../src/planted-faults/add-command.ts";
+import { plantedFaultAddCommand } from "../../../src/planted-faults/command.ts";
 import { pendingIdentity } from "../../../src/state-home.ts";
 import { commit, initRepository } from "../../support/git-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";

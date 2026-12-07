@@ -1,7 +1,7 @@
-diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
---- a/src/planted-faults/add-command.ts
-+++ b/src/planted-faults/add-command.ts
-@@ -82,7 +82,7 @@
+diff --git a/src/planted-faults/planted-faults.ts b/src/planted-faults/planted-faults.ts
+--- a/src/planted-faults/planted-faults.ts
++++ b/src/planted-faults/planted-faults.ts
+@@ -161,7 +161,7 @@ function addOutcomeCause(
    if (outcome.kind !== "ran")
      return {
        causeCode: addStateCause(outcome.kind),

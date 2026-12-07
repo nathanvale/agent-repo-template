@@ -142,7 +142,7 @@
       },
       {
         "from": "setup",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "scripts", "turbo"]
       },
       {
         "from": "source-layout",
@@ -150,11 +150,11 @@
       },
       {
         "from": "stop-hook",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "scripts", "turbo"]
       },
       {
         "from": "tasks",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "scripts", "turbo"]
       },
       {
         "from": "test-area",

@@ -239,3 +239,131 @@ test("property: parseMoveDiffFindings drops every import/from line and catches e
     cases.map((entry) => ({ file: entry.file, line: entry.bodyChange })),
   );
 });
+
+test("parseMoveDiffFindings reports removed --flag and added ++x inside a hunk while skipping file headers", () => {
+  const diff = [
+    "diff --git a/tests/flags.test.ts b/tests/flags.test.ts",
+    "index 1111111..2222222 100644",
+    "--- a/tests/flags.test.ts",
+    "+++ b/tests/flags.test.ts",
+    "@@ -4,2 +4,2 @@",
+    "---flag",
+    "+++x",
+  ].join("\n");
+
+  expect(parseMoveDiffFindings(diff)).toEqual([
+    { file: "tests/flags.test.ts", line: "---flag" },
+    { file: "tests/flags.test.ts", line: "+++x" },
+  ]);
+});
+
+test("checkMoveUnchanged allows a pure src path rename in test lines", async () => {
+  const root = await initRepo();
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    'import { expect, test } from "bun:test";\n\ntest("names file", () => {\n  const target = "src/old-thing.ts";\n  expect(target.length).toBeGreaterThan(0);\n});\n',
+  );
+  git(root, ["add", "tests/path-ref.test.ts"]);
+  git(root, ["commit", "-m", "test: add path reference fixture"]);
+  const base = git(root, ["rev-parse", "HEAD"]);
+  git(root, ["checkout", "-b", "rename-branch"]);
+
+  await mkdir(join(root, "src/thing"), { recursive: true });
+  await rm(join(root, "src/old-thing.ts"));
+  await writeFile(
+    join(root, "src/thing/thing.ts"),
+    "export const value = 1;\n",
+  );
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    'import { expect, test } from "bun:test";\n\ntest("names file", () => {\n  const target = "src/thing/thing.ts";\n  expect(target.length).toBeGreaterThan(0);\n});\n',
+  );
+  git(root, [
+    "add",
+    "src/old-thing.ts",
+    "src/thing/thing.ts",
+    "tests/path-ref.test.ts",
+  ]);
+  git(root, [
+    "commit",
+    "-m",
+    "refactor: rename old-thing and update test path",
+  ]);
+
+  expect(checkMoveUnchanged(root, base)).toEqual({
+    kind: "unchanged",
+    mergeBase: base,
+  });
+});
+
+test("checkMoveUnchanged reports a src path rename plus one edited line in a test", async () => {
+  const root = await initRepo();
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    'import { expect, test } from "bun:test";\n\ntest("names file", () => {\n  const target = "src/old-thing.ts";\n  const expected = 16;\n  expect(target.length).toBe(expected);\n});\n',
+  );
+  git(root, ["add", "tests/path-ref.test.ts"]);
+  git(root, ["commit", "-m", "test: add path reference fixture"]);
+  const base = git(root, ["rev-parse", "HEAD"]);
+  git(root, ["checkout", "-b", "rename-plus-edit"]);
+
+  await mkdir(join(root, "src/thing"), { recursive: true });
+  await rm(join(root, "src/old-thing.ts"));
+  await writeFile(
+    join(root, "src/thing/thing.ts"),
+    "export const value = 1;\n",
+  );
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    'import { expect, test } from "bun:test";\n\ntest("names file", () => {\n  const target = "src/thing/thing.ts";\n  const expected = 16;\n  expect(target.length).toBe(99);\n});\n',
+  );
+  git(root, [
+    "add",
+    "src/old-thing.ts",
+    "src/thing/thing.ts",
+    "tests/path-ref.test.ts",
+  ]);
+  git(root, ["commit", "-m", "refactor: rename old-thing and edit assertion"]);
+
+  expect(checkMoveUnchanged(root, base)).toEqual({
+    kind: "changed",
+    mergeBase: base,
+    findings: [
+      {
+        file: "tests/path-ref.test.ts",
+        line: "-  expect(target.length).toBe(expected);",
+      },
+      {
+        file: "tests/path-ref.test.ts",
+        line: "+  expect(target.length).toBe(99);",
+      },
+    ],
+  });
+});
+
+test("checkMoveUnchanged returns a git-failed refusal when reading src renames fails", () => {
+  const failed = checkMoveUnchanged("/fake-root", "main", (_cwd, args) => {
+    if (args[0] === "merge-base") {
+      return {
+        exitCode: 0,
+        signalCode: null,
+        stdout: "abc1234\n",
+        stderr: "",
+      };
+    }
+    if (args.includes("src")) {
+      return {
+        exitCode: 128,
+        signalCode: null,
+        stdout: "",
+        stderr: "fatal: bad src diff",
+      };
+    }
+    return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+  });
+
+  expect(failed).toEqual({
+    kind: "git-failed",
+    detail: "fatal: bad src diff",
+  });
+});

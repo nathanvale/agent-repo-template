@@ -126,6 +126,7 @@ function parseDiffHeaderPath(line: string, prefix: string): string | undefined {
 interface DiffScanState {
   currentFile: string;
   removedFile: string;
+  inHeader: boolean;
   inAddedImport: boolean;
   inRemovedImport: boolean;
 }
@@ -139,20 +140,32 @@ function consumeDiffHeader(rawLine: string, state: DiffScanState): boolean {
   if (rawLine.startsWith("diff --git ")) {
     state.currentFile = "";
     state.removedFile = "";
+    state.inHeader = true;
     resetImportState(state);
     return true;
   }
-  const oldPath = parseDiffHeaderPath(rawLine, "--- a/");
-  if (oldPath !== undefined) {
-    state.removedFile = oldPath;
+  if (rawLine.startsWith("@@")) {
+    state.inHeader = false;
+    resetImportState(state);
     return true;
   }
-  const newPath = parseDiffHeaderPath(rawLine, "+++ b/");
-  if (newPath !== undefined) {
-    state.currentFile = newPath;
+  if (state.inHeader) {
+    const oldPath = parseDiffHeaderPath(rawLine, "--- a/");
+    if (oldPath !== undefined) {
+      state.removedFile = oldPath;
+      return true;
+    }
+    const newPath = parseDiffHeaderPath(rawLine, "+++ b/");
+    if (newPath !== undefined) {
+      state.currentFile = newPath;
+      return true;
+    }
+    if (rawLine.startsWith("---") || rawLine.startsWith("+++")) {
+      resetImportState(state);
+    }
     return true;
   }
-  if (/^(?:---|[+]{3}|@@|\\)/.test(rawLine)) {
+  if (rawLine.startsWith("\\")) {
     resetImportState(state);
     return true;
   }
@@ -181,6 +194,7 @@ export function parseMoveDiffFindings(
   const state: DiffScanState = {
     currentFile: "",
     removedFile: "",
+    inHeader: true,
     inAddedImport: false,
     inRemovedImport: false,
   };
@@ -197,11 +211,21 @@ export function parseMoveDiffFindings(
   return findings;
 }
 
+type SrcRenamesResult =
+  | {
+      readonly kind: "ok";
+      readonly renames: ReadonlyMap<string, string>;
+    }
+  | {
+      readonly kind: "git-failed";
+      readonly detail: string;
+    };
+
 function readSrcRenames(
   root: string,
   mergeBase: string,
   runGit: GitCommandRunner,
-): ReadonlyMap<string, string> {
+): SrcRenamesResult {
   const result = runGit(root, [
     "diff",
     "--find-renames",
@@ -213,7 +237,12 @@ function readSrcRenames(
     "--",
     "src",
   ]);
-  if (result.signalCode !== null || result.exitCode !== 0) return new Map();
+  if (result.signalCode !== null || result.exitCode !== 0) {
+    return {
+      kind: "git-failed",
+      detail: failureDetail(result, `git diff ${mergeBase} -- src failed`),
+    };
+  }
   const fields = result.stdout.split("\0");
   if (fields.at(-1) === "") fields.pop();
   const renames = new Map<string, string>();
@@ -224,7 +253,7 @@ function readSrcRenames(
     if (status?.startsWith("R") && oldPath && newPath)
       renames.set(oldPath, newPath);
   }
-  return renames;
+  return { kind: "ok", renames };
 }
 
 function applyRenames(
@@ -327,10 +356,11 @@ export function checkMoveUnchanged(
       ),
     };
   }
-  const renames = readSrcRenames(root, mergeBase, runGit);
+  const renamesResult = readSrcRenames(root, mergeBase, runGit);
+  if (renamesResult.kind === "git-failed") return renamesResult;
   const findings = dropPurePathRenameBlocks(
     parseMoveDiffFindings(diffResult.stdout),
-    renames,
+    renamesResult.renames,
   );
   if (findings.length > 0) {
     return { kind: "changed", mergeBase, findings };

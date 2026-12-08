@@ -32,7 +32,7 @@
     "config/template-rules.mjs": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 56 lines (552 to 608) for issue #362 (moving no-loose-source-with-subjects and its exemptFiles option into config/template-rules.mjs)."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 56 lines (552 to 608) for issue #362 (moving no-loose-source-with-subjects and its exemptFiles option into config/template-rules.mjs). Raised by 8 lines (608 to 616) for issue #364 (pull request #378: moving the expression-origin resolver back into config/template-rules.mjs so tests-no-sleep and process-runner-only share one resolver, with the Platform comment vocabulary moved out to config/platform-rules.mjs)."
       }
     },
     "scripts/check-file-size.ts": {
@@ -464,7 +464,7 @@
     "config/template-rules.mjs\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 56 lines (552 to 608) for issue #362 (moving no-loose-source-with-subjects and its exemptFiles option into config/template-rules.mjs)."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 56 lines (552 to 608) for issue #362 (moving no-loose-source-with-subjects and its exemptFiles option into config/template-rules.mjs). Raised by 8 lines (608 to 616) for issue #364 (pull request #378: moving the expression-origin resolver back into config/template-rules.mjs so tests-no-sleep and process-runner-only share one resolver, with the Platform comment vocabulary moved out to config/platform-rules.mjs)."
       }
     },
     "scripts/check-file-size.ts\u0000commitBlobEntries": {

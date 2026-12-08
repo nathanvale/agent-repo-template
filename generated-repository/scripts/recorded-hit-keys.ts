@@ -1,3 +1,10 @@
+import {
+  asPlainObject as asOwnMap,
+  byCodeUnit,
+  parseJsonRecord,
+  parseRecordedTextList,
+} from "./recorded-health-growth.ts";
+
 export type CommittedText =
   | { readonly kind: "absent" }
   | { readonly kind: "present"; readonly text: string };
@@ -7,22 +14,16 @@ export type RecordedHitTexts = {
   readonly approvals: CommittedText;
 };
 export type RecordedHitKind = "dead-code" | "dupes";
-export type Refusal =
-  | {
-      readonly kind: "new-key";
-      readonly file: RecordedHitKind;
-      readonly key: string;
-    }
-  | {
-      readonly kind: "orphan-approval";
-      readonly file: RecordedHitKind;
-      readonly key: string;
-    }
-  | {
-      readonly kind: "missing-approvals-file";
-      readonly file: RecordedHitKind;
-      readonly key: string;
-    };
+export type RefusalKind =
+  | "new-key"
+  | "orphan-approval"
+  | "missing-approvals-file"
+  | "approval-removed";
+export type Refusal = {
+  readonly kind: RefusalKind;
+  readonly file: RecordedHitKind;
+  readonly key: string;
+};
 export type RecordedHitKeyResult =
   | { readonly kind: "admitted" }
   | {
@@ -40,9 +41,11 @@ type RecordedHitApproval = {
   readonly reason: string;
   readonly owner: string;
 };
+type ApprovalMap = ReadonlyMap<RecordedHitKey, RecordedHitApproval>;
+type RenameMap = ReadonlyMap<string, string>;
 type ParsedApprovals = {
-  readonly deadCode: ReadonlyMap<RecordedHitKey, RecordedHitApproval>;
-  readonly dupes: ReadonlyMap<RecordedHitKey, RecordedHitApproval>;
+  readonly deadCode: ApprovalMap;
+  readonly dupes: ApprovalMap;
 };
 type ParsedDupes = {
   readonly cloneGroups: readonly RecordedHitKey[];
@@ -59,74 +62,43 @@ const DEAD_CODE_FILE = "recorded-hits/fallow-dead-code.json";
 const DUPES_FILE = "recorded-hits/fallow-duplicates.json";
 const APPROVALS_FILE = "recorded-hits/fallow-approvals.json";
 const APPROVAL_FIELDS = new Set(["ticket", "reason", "owner"]);
-const DUPES_FIELDS = new Set([
-  "kind",
-  "clone_groups",
-  "clone_fingerprints",
-  "normalized_clone_fingerprints",
-]);
+const DUPES_FIELDS = new Set(
+  "kind clone_groups clone_fingerprints normalized_clone_fingerprints".split(
+    " ",
+  ),
+);
 
-const byCodeUnit = (a: string, b: string): number =>
-  a < b ? -1 : a > b ? 1 : 0;
 function isRecordedHitKey(value: string): value is RecordedHitKey {
   return value.length > 0;
 }
-function asOwnMap(value: unknown): ReadonlyMap<string, unknown> | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return undefined;
-  return new Map<string, unknown>(Object.entries(value));
+
+function parseJsonObject(
+  source: CommittedText,
+  file: string,
+  label: string,
+  shape: string,
+  problems: string[],
+) {
+  if (source.kind === "absent") return undefined;
+  const where = `${file} (${label})`;
+  const own = parseJsonRecord(source.text, where, shape, problems);
+  return own === undefined ? undefined : { where, own };
 }
 
-function parseJsonValue(
-  text: string,
-  where: string,
-  problems: string[],
-): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error) {
-    problems.push(
-      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return undefined;
-  }
-}
-
-function parseStringArray(
-  value: unknown,
-  where: string,
-  field: string,
-  problems: string[],
-): readonly RecordedHitKey[] {
-  if (!Array.isArray(value)) {
-    problems.push(`${where}: field "${field}" must be an array of strings`);
-    return [];
-  }
-  const keys: RecordedHitKey[] = [];
-  for (const item of value) {
-    if (typeof item !== "string" || !isRecordedHitKey(item)) {
-      problems.push(
-        `${where}: field "${field}" must contain only non-empty strings`,
-      );
-      return [];
-    }
-    keys.push(item);
-  }
-  return keys;
-}
+const parseKeys = (v: unknown, w: string, f: string, p: string[]) =>
+  parseRecordedTextList(v, w, f, p).filter(isRecordedHitKey);
 
 function parseDeadCode(
   source: CommittedText,
   label: string,
   problems: string[],
 ): readonly RecordedHitKey[] {
-  if (source.kind === "absent") return [];
-  const where = `${DEAD_CODE_FILE} (${label})`;
-  const parsed = parseJsonValue(source.text, where, problems);
-  if (parsed === undefined) return [];
-  const own = asOwnMap(parsed);
-  if (own === undefined || own.get("kind") !== "dead-code") {
-    problems.push(`${where} must be a JSON object with "kind": "dead-code"`);
+  const shape = 'a JSON object with "kind": "dead-code"';
+  const obj = parseJsonObject(source, DEAD_CODE_FILE, label, shape, problems);
+  if (obj === undefined) return [];
+  const { where, own } = obj;
+  if (own.get("kind") !== "dead-code") {
+    problems.push(`${where} must be ${shape}`);
     return [];
   }
   const keys: RecordedHitKey[] = [];
@@ -135,55 +107,48 @@ function parseDeadCode(
     if (field === "identity") {
       if (typeof value !== "string")
         problems.push(`${where}: field "identity" must be a string`);
-      continue;
-    }
-    if (field === "analysis_identity") {
+    } else if (field === "analysis_identity") {
       if (asOwnMap(value) === undefined)
         problems.push(`${where}: field "analysis_identity" must be an object`);
-      continue;
+    } else {
+      keys.push(...parseKeys(value, where, field, problems));
     }
-    keys.push(...parseStringArray(value, where, field, problems));
   }
   return keys;
 }
+
+const EMPTY_DUPES: ParsedDupes = {
+  cloneGroups: [],
+  cloneFingerprints: [],
+  normalizedCloneFingerprints: [],
+};
 
 function parseDupes(
   source: CommittedText,
   label: string,
   problems: string[],
 ): ParsedDupes {
-  const empty: ParsedDupes = {
-    cloneGroups: [],
-    cloneFingerprints: [],
-    normalizedCloneFingerprints: [],
-  };
-  if (source.kind === "absent") return empty;
-  const where = `${DUPES_FILE} (${label})`;
-  const parsed = parseJsonValue(source.text, where, problems);
-  if (parsed === undefined) return empty;
-  const own = asOwnMap(parsed);
-  if (own === undefined || own.get("kind") !== "dupes") {
-    problems.push(`${where} must be a JSON object with "kind": "dupes"`);
-    return empty;
+  const shape = 'a JSON object with "kind": "dupes"';
+  const obj = parseJsonObject(source, DUPES_FILE, label, shape, problems);
+  if (obj === undefined) return EMPTY_DUPES;
+  const { where, own } = obj;
+  if (own.get("kind") !== "dupes") {
+    problems.push(`${where} must be ${shape}`);
+    return EMPTY_DUPES;
   }
   for (const field of own.keys())
     if (!DUPES_FIELDS.has(field))
       problems.push(`${where}: unexpected field "${field}"`);
-  const optionalList = (field: string): readonly RecordedHitKey[] => {
+  const list = (field: string, required: boolean) => {
     const raw = own.get(field);
-    return raw === undefined
+    return !required && raw === undefined
       ? []
-      : parseStringArray(raw, where, field, problems);
+      : parseKeys(raw, where, field, problems);
   };
   return {
-    cloneGroups: parseStringArray(
-      own.get("clone_groups"),
-      where,
-      "clone_groups",
-      problems,
-    ),
-    cloneFingerprints: optionalList("clone_fingerprints"),
-    normalizedCloneFingerprints: optionalList("normalized_clone_fingerprints"),
+    cloneGroups: list("clone_groups", true),
+    cloneFingerprints: list("clone_fingerprints", false),
+    normalizedCloneFingerprints: list("normalized_clone_fingerprints", false),
   };
 }
 
@@ -249,7 +214,7 @@ function parseApprovalSection(
   section: RecordedHitKind,
   value: unknown,
   problems: string[],
-): ReadonlyMap<RecordedHitKey, RecordedHitApproval> {
+): ApprovalMap {
   const map = new Map<RecordedHitKey, RecordedHitApproval>();
   const own = asOwnMap(value);
   if (own === undefined) {
@@ -272,17 +237,10 @@ function parseApprovals(
   label: string,
   problems: string[],
 ): ParsedApprovals | undefined {
-  if (source.kind === "absent") return undefined;
-  const where = `${APPROVALS_FILE} (${label})`;
-  const parsed = parseJsonValue(source.text, where, problems);
-  if (parsed === undefined) return undefined;
-  const own = asOwnMap(parsed);
-  if (own === undefined) {
-    problems.push(
-      `${where} must be a JSON object with "dead-code" and "dupes" fields`,
-    );
-    return undefined;
-  }
+  const shape = 'a JSON object with "dead-code" and "dupes" fields';
+  const obj = parseJsonObject(source, APPROVALS_FILE, label, shape, problems);
+  if (obj === undefined) return undefined;
+  const { where, own } = obj;
   for (const field of own.keys())
     if (field !== "dead-code" && field !== "dupes")
       problems.push(`${where}: unexpected top-level field "${field}"`);
@@ -297,38 +255,48 @@ function parseApprovals(
   };
 }
 
-function mapKeyPaths(
-  key: RecordedHitKey,
-  renames: ReadonlyMap<string, string>,
-): RecordedHitKey {
+function mapPipeParts(
+  segment: string,
+  renames: RenameMap,
+  stripRange: boolean,
+): string {
+  return segment
+    .split("|")
+    .map((part) => {
+      const bare = stripRange ? part.replace(/:\d+-\d+$/, "") : part;
+      return renames.get(bare) ?? bare;
+    })
+    .toSorted(byCodeUnit)
+    .join("|");
+}
+
+function mapKeyPaths(key: RecordedHitKey, renames: RenameMap): RecordedHitKey {
   if (renames.size === 0) return key;
-  const mapped = key.replace(/[^:|]+/g, (s) => renames.get(s) ?? s);
+  const mapped = key
+    .split(":")
+    .map((s) =>
+      s.includes("|") ? mapPipeParts(s, renames, false) : (renames.get(s) ?? s),
+    )
+    .join(":");
   return isRecordedHitKey(mapped) ? mapped : key;
 }
 
 function cloneGroupPathPair(
   group: RecordedHitKey,
-  renames: ReadonlyMap<string, string>,
+  renames: RenameMap,
 ): RecordedHitKey {
-  const pair = group
-    .split("|")
-    .map((part) => {
-      const stripped = part.replace(/:\d+-\d+$/, "");
-      return renames.get(stripped) ?? stripped;
-    })
-    .toSorted(byCodeUnit)
-    .join("|");
+  const pair = mapPipeParts(group, renames, true);
   return isRecordedHitKey(pair) ? pair : group;
 }
 
-function countPairs(
-  groups: readonly RecordedHitKey[],
-  renames: ReadonlyMap<string, string>,
+function countKeys(
+  keys: readonly RecordedHitKey[],
+  normalize: (key: RecordedHitKey) => RecordedHitKey,
 ): ReadonlyMap<RecordedHitKey, number> {
   const counts = new Map<RecordedHitKey, number>();
-  for (const group of groups) {
-    const pair = cloneGroupPathPair(group, renames);
-    counts.set(pair, (counts.get(pair) ?? 0) + 1);
+  for (const key of keys) {
+    const normalized = normalize(key);
+    counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
   }
   return counts;
 }
@@ -337,7 +305,7 @@ function judgeHeadKey(
   file: RecordedHitKind,
   key: RecordedHitKey,
   admittedByBase: boolean,
-  approvals: ReadonlyMap<RecordedHitKey, RecordedHitApproval> | undefined,
+  approvals: ApprovalMap | undefined,
 ): KeyOutcome {
   if (admittedByBase) return { kind: "admitted-by-base" };
   if (approvals === undefined)
@@ -347,6 +315,18 @@ function judgeHeadKey(
     };
   if (approvals.has(key)) return { kind: "admitted-by-approval" };
   return { kind: "refused", refusal: { kind: "new-key", file, key } };
+}
+
+function judgeSet(
+  file: RecordedHitKind,
+  base: readonly RecordedHitKey[],
+  head: readonly RecordedHitKey[],
+  approvals: ApprovalMap | undefined,
+): readonly KeyOutcome[] {
+  const baseSet = new Set(base);
+  return [...new Set(head)]
+    .toSorted(byCodeUnit)
+    .map((key) => judgeHeadKey(file, key, baseSet.has(key), approvals));
 }
 
 function collectOutcomes(
@@ -372,51 +352,84 @@ function collectOutcomes(
 
 function collectOrphans(
   file: RecordedHitKind,
-  approvals: ReadonlyMap<RecordedHitKey, RecordedHitApproval> | undefined,
+  approvals: ApprovalMap | undefined,
   headKeys: ReadonlySet<RecordedHitKey>,
 ): readonly KeyOutcome[] {
   if (approvals === undefined) return [];
-  const outcomes: KeyOutcome[] = [];
-  for (const key of [...approvals.keys()].toSorted(byCodeUnit))
-    if (!headKeys.has(key))
-      outcomes.push({
-        kind: "orphan-approval",
-        refusal: { kind: "orphan-approval", file, key },
-      });
-  return outcomes;
+  return [...approvals.keys()]
+    .toSorted(byCodeUnit)
+    .filter((key) => !headKeys.has(key))
+    .map((key) => ({
+      kind: "orphan-approval",
+      refusal: { kind: "orphan-approval", file, key },
+    }));
+}
+
+function collectRemovedApprovals(
+  file: RecordedHitKind,
+  baseApprovals: ApprovalMap | undefined,
+  headApprovals: ApprovalMap | undefined,
+  headKeys: ReadonlySet<RecordedHitKey>,
+  renames: RenameMap,
+): readonly KeyOutcome[] {
+  if (baseApprovals === undefined) return [];
+  const mapped = new Set(
+    [...baseApprovals.keys()].map((key) => mapKeyPaths(key, renames)),
+  );
+  return [...mapped]
+    .toSorted(byCodeUnit)
+    .filter((key) => headKeys.has(key) && !headApprovals?.has(key))
+    .map((key) => ({
+      kind: "refused",
+      refusal: { kind: "approval-removed", file, key },
+    }));
 }
 
 function compareDeadCode(
   baseKeys: readonly RecordedHitKey[],
   headKeys: readonly RecordedHitKey[],
-  renames: ReadonlyMap<string, string>,
-  approvals: ReadonlyMap<RecordedHitKey, RecordedHitApproval> | undefined,
+  renames: RenameMap,
+  baseApp: ApprovalMap | undefined,
+  headApp: ApprovalMap | undefined,
 ): readonly KeyOutcome[] {
-  const mappedBase = new Set(baseKeys.map((key) => mapKeyPaths(key, renames)));
-  const headSet = new Set(headKeys);
+  const baseCounts = countKeys(baseKeys, (key) => mapKeyPaths(key, renames));
+  const headCounts = countKeys(headKeys, (key) => key);
+  const headSet = new Set(headCounts.keys());
   return [
     ...[...headSet]
       .toSorted(byCodeUnit)
       .map((key) =>
-        judgeHeadKey("dead-code", key, mappedBase.has(key), approvals),
+        judgeHeadKey(
+          "dead-code",
+          key,
+          (headCounts.get(key) ?? 0) <= (baseCounts.get(key) ?? 0),
+          headApp,
+        ),
       ),
-    ...collectOrphans("dead-code", approvals, headSet),
+    ...collectOrphans("dead-code", headApp, headSet),
+    ...collectRemovedApprovals("dead-code", baseApp, headApp, headSet, renames),
   ];
 }
 
 function compareDupes(
-  baseDupes: ParsedDupes,
-  headDupes: ParsedDupes,
-  renames: ReadonlyMap<string, string>,
-  approvals: ReadonlyMap<RecordedHitKey, RecordedHitApproval> | undefined,
+  base: ParsedDupes,
+  head: ParsedDupes,
+  renames: RenameMap,
+  baseApp: ApprovalMap | undefined,
+  headApp: ApprovalMap | undefined,
 ): readonly KeyOutcome[] {
-  const basePairs = countPairs(baseDupes.cloneGroups, renames);
-  const headPairs = countPairs(headDupes.cloneGroups, new Map());
-  const baseFp = new Set(baseDupes.cloneFingerprints);
-  const headFp = new Set(headDupes.cloneFingerprints);
-  const baseNorm = new Set(baseDupes.normalizedCloneFingerprints);
-  const headNorm = new Set(headDupes.normalizedCloneFingerprints);
-  const outcomes: KeyOutcome[] = [
+  const basePairs = countKeys(base.cloneGroups, (g) =>
+    cloneGroupPathPair(g, renames),
+  );
+  const headPairs = countKeys(head.cloneGroups, (g) =>
+    cloneGroupPathPair(g, new Map()),
+  );
+  const headAll = new Set<RecordedHitKey>([
+    ...headPairs.keys(),
+    ...head.cloneFingerprints,
+    ...head.normalizedCloneFingerprints,
+  ]);
+  return [
     ...[...headPairs.keys()]
       .toSorted(byCodeUnit)
       .map((pair) =>
@@ -424,40 +437,39 @@ function compareDupes(
           "dupes",
           pair,
           (headPairs.get(pair) ?? 0) <= (basePairs.get(pair) ?? 0),
-          approvals,
+          headApp,
         ),
       ),
-    ...[...headFp]
-      .toSorted(byCodeUnit)
-      .map((fp) => judgeHeadKey("dupes", fp, baseFp.has(fp), approvals)),
-    ...[...headNorm]
-      .toSorted(byCodeUnit)
-      .map((fp) => judgeHeadKey("dupes", fp, baseNorm.has(fp), approvals)),
-    ...collectOrphans(
+    ...judgeSet(
       "dupes",
-      approvals,
-      new Set<RecordedHitKey>([...headPairs.keys(), ...headFp, ...headNorm]),
+      base.cloneFingerprints,
+      head.cloneFingerprints,
+      headApp,
     ),
+    ...judgeSet(
+      "dupes",
+      base.normalizedCloneFingerprints,
+      head.normalizedCloneFingerprints,
+      headApp,
+    ),
+    ...collectOrphans("dupes", headApp, headAll),
+    ...collectRemovedApprovals("dupes", baseApp, headApp, headAll, renames),
   ];
-  return outcomes;
 }
 
 export function compareRecordedHitKeys(options: {
-  readonly renames: ReadonlyMap<string, string>;
+  readonly renames: RenameMap;
   readonly base: RecordedHitTexts;
   readonly head: RecordedHitTexts;
 }): RecordedHitKeyResult {
+  const { renames, base, head } = options;
   const problems: string[] = [];
-  const baseDeadCode = parseDeadCode(options.base.deadCode, "base", problems);
-  const headDeadCode = parseDeadCode(options.head.deadCode, "head", problems);
-  const baseDupes = parseDupes(options.base.dupes, "base", problems);
-  const headDupes = parseDupes(options.head.dupes, "head", problems);
-  parseApprovals(options.base.approvals, "base", problems);
-  const headApprovals = parseApprovals(
-    options.head.approvals,
-    "head",
-    problems,
-  );
+  const baseDead = parseDeadCode(base.deadCode, "base", problems);
+  const headDead = parseDeadCode(head.deadCode, "head", problems);
+  const baseDupes = parseDupes(base.dupes, "base", problems);
+  const headDupes = parseDupes(head.dupes, "head", problems);
+  const baseApp = parseApprovals(base.approvals, "base", problems);
+  const headApp = parseApprovals(head.approvals, "head", problems);
 
   const [firstProblem, ...restProblems] = problems;
   if (firstProblem !== undefined)
@@ -466,15 +478,16 @@ export function compareRecordedHitKeys(options: {
   const refusals: Refusal[] = [];
   collectOutcomes(
     compareDeadCode(
-      baseDeadCode,
-      headDeadCode,
-      options.renames,
-      headApprovals?.deadCode,
+      baseDead,
+      headDead,
+      renames,
+      baseApp?.deadCode,
+      headApp?.deadCode,
     ),
     refusals,
   );
   collectOutcomes(
-    compareDupes(baseDupes, headDupes, options.renames, headApprovals?.dupes),
+    compareDupes(baseDupes, headDupes, renames, baseApp?.dupes, headApp?.dupes),
     refusals,
   );
   const [firstRefusal, ...restRefusals] = refusals;

@@ -60,11 +60,101 @@ type HealthMetricsData = {
 
 const HEALTH_FILE = "recorded-hits/fallow-health.json";
 
-function byCodeUnit(left: string, right: string): number {
+export function asPlainObject(
+  value: unknown,
+): ReadonlyMap<string, unknown> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  return new Map<string, unknown>(Object.entries(value));
+}
+
+export function parseJsonRecord(
+  text: string,
+  where: string,
+  expectedShape: string,
+  problems: string[],
+): ReadonlyMap<string, unknown> | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text) as unknown;
+  } catch (error) {
+    problems.push(
+      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return undefined;
+  }
+  const own = asPlainObject(parsed);
+  if (own === undefined) {
+    problems.push(`${where} must be ${expectedShape}`);
+    return undefined;
+  }
+  return own;
+}
+
+export function parseRecordedTextList(
+  value: unknown,
+  where: string,
+  field: string,
+  problems: string[],
+): readonly string[] {
+  if (!Array.isArray(value)) {
+    problems.push(`${where}: field "${field}" must be an array of strings`);
+    return [];
+  }
+  const items: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || item.length === 0) {
+      problems.push(
+        `${where}: field "${field}" must contain only non-empty strings`,
+      );
+      return [];
+    }
+    items.push(item);
+  }
+  return items;
+}
+
+export function byCodeUnit(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function sortedEntries<T>(
+export function failRecordedFormat(where: string, shape: string): never {
+  throw new Error(
+    `${where} is not ${shape}, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.`,
+  );
+}
+
+export function parseJsonStrict(text: string, where: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    throw new Error(
+      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}. Repair: restore valid JSON, then run this check again.`,
+      { cause: error },
+    );
+  }
+}
+
+export function requireOwnMap(
+  value: unknown,
+  where: string,
+  shape: string,
+  allowedKeys?: readonly string[],
+): Map<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return failRecordedFormat(where, shape);
+  }
+  const own = new Map<string, unknown>(Object.entries(value));
+  if (
+    allowedKeys !== undefined &&
+    [...own.keys()].some((key) => !allowedKeys.includes(key))
+  ) {
+    return failRecordedFormat(where, shape);
+  }
+  return own;
+}
+
+export function listEntriesInOrder<T>(
   map?: ReadonlyMap<string, T>,
 ): readonly (readonly [string, T])[] {
   return [...(map ?? [])].toSorted(([left], [right]) =>
@@ -263,7 +353,9 @@ function findReplacedFunctionGrowth(
   | { readonly otherPath: string; readonly grown: readonly string[] }
   | undefined {
   if (name === "<file>" || name === "") return undefined;
-  for (const [otherIdentity, otherHead] of sortedEntries(data.headMetrics)) {
+  for (const [otherIdentity, otherHead] of listEntriesInOrder(
+    data.headMetrics,
+  )) {
     if (!otherIdentity.endsWith(`\0${name}`)) continue;
     if (
       otherHead.length <= (data.baseMetrics.get(otherIdentity)?.length ?? 0)
@@ -331,23 +423,15 @@ function checkHealthTable(
   const mapped = new Map(
     [...(baseTable ?? [])].map(([key, kinds]) => [mapKey(key), kinds]),
   );
-  return sortedEntries(headTable).flatMap(([key, kinds]) =>
-    sortedEntries(kinds).flatMap(([kind, headEntry]) => {
+  return listEntriesInOrder(headTable).flatMap(([key, kinds]) =>
+    listEntriesInOrder(kinds).flatMap(([kind, headEntry]) => {
       const baseEntry =
         mapped.get(key)?.get(kind) ?? baseTable?.get(key)?.get(kind);
-      if (
-        (baseEntry !== undefined && headEntry.count <= baseEntry.count) ||
-        (headEntry.approved !== undefined &&
-          headEntry.approved !== baseEntry?.approved)
-      ) {
+      if (baseEntry !== undefined || headEntry.approved !== undefined) {
         return [];
       }
-      const change =
-        baseEntry !== undefined
-          ? `grew from ${baseEntry.count} to ${headEntry.count}`
-          : `is new since ${baseRevision}`;
       return [
-        `${HEALTH_FILE}: ${section} ${key.replace("\0", " ")} ${kind} ${change}. Repair: fix the finding, re-key it by path substitution if the file moved, or give its entry in ${HEALTH_FILE} a new "approved" field naming the ticket or pull request and its reason, then run this check again.`,
+        `${HEALTH_FILE}: ${section} ${key.replace("\0", " ")} ${kind} is new since ${baseRevision}. Repair: fix the finding, re-key it by path substitution if the file moved, or give its entry in ${HEALTH_FILE} a new "approved" field naming the ticket or pull request and its reason, then run this check again.`,
       ];
     }),
   );

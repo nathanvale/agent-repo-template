@@ -1,12 +1,13 @@
 import { join, resolve } from "node:path";
-import {
-  runFallowHealthAtBaseSettings,
-  runGit,
-} from "./fallow-health-at-base-settings.ts";
+import { runFallowHealthAtBaseSettings } from "./fallow-health-at-base-settings.ts";
 import {
   compareRecordedHealthGrowth,
+  failRecordedFormat as refuseShape,
   type HealthCountEntry,
+  listEntriesInOrder as sortedEntries,
+  parseJsonStrict,
   type RecordedHealthHits,
+  requireOwnMap as asOwnMap,
 } from "./recorded-health-growth.ts";
 import {
   type CommittedText,
@@ -37,42 +38,72 @@ const HEALTH_KEYS = [
 ] as const;
 const UNREAD_HEALTH_KEYS = new Set(["approved", "file_lines_categories"]);
 const KNOWN_FLAGS = new Set(["--base", "--head", "--root", "--fallow"]);
-
-function byCodeUnit(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
-function sortedEntries<T>(
-  map?: ReadonlyMap<string, T>,
-): readonly (readonly [string, T])[] {
-  return [...(map ?? [])].toSorted(([left], [right]) =>
-    byCodeUnit(left, right),
-  );
-}
+const GIT_MS = 15_000;
+const GIT_LOC_VARS = new Set(
+  "GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_PREFIX GIT_SUPER_PREFIX GIT_QUARANTINE_PATH".split(
+    " ",
+  ),
+);
+const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 function fail(message: string): never {
   throw new Error(message);
 }
 
-function refuseShape(where: string, shape: string): never {
-  fail(
-    `${where} is not ${shape}, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.`,
-  );
+function decodeUtf8(bytes: Uint8Array, where: string, repair: string): string {
+  try {
+    return UTF8.decode(bytes);
+  } catch (error) {
+    fail(
+      `${where} is not valid UTF-8: ${error instanceof Error ? error.message : String(error)}. Repair: ${repair}, then run this check again.`,
+    );
+  }
+}
+
+function runGitBytes(root: string, args: readonly string[]) {
+  const env: Record<string, string | undefined> = {
+    GIT_OPTIONAL_LOCKS: "0",
+    GIT_NO_LAZY_FETCH: "1",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_NO_REPLACE_OBJECTS: "1",
+  };
+  for (const [k, v] of Object.entries(process.env))
+    if (!GIT_LOC_VARS.has(k) && !Object.hasOwn(env, k)) env[k] = v;
+  const run = Bun.spawnSync(["git", ...args], {
+    cwd: root,
+    env,
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: GIT_MS,
+    killSignal: "SIGKILL",
+  });
+  if (run.exitedDueToTimeout)
+    fail(
+      `git ${args.join(" ")} did not finish within ${GIT_MS} ms. Repair: resolve the git lock or slow disk, then run this check again.`,
+    );
+  return {
+    exitCode: run.exitCode,
+    stdout: run.stdout,
+    stderr: run.stderr.toString(),
+  };
 }
 
 function resolveCommit(root: string, revision: string): string {
-  const result = runGit(root, [
+  const result = runGitBytes(root, [
     "rev-parse",
     "--verify",
     "--quiet",
     `${revision}^{commit}`,
   ]);
-  if (result.exitCode !== 0) {
+  if (result.exitCode !== 0)
     fail(
       `git cannot resolve commit ${revision}: ${result.stderr.trim() || `exit ${result.exitCode}`}. Repair: fetch ${revision} with full history, then run this check again.`,
     );
-  }
-  return result.stdout.trim();
+  return decodeUtf8(
+    result.stdout,
+    `git rev-parse output for ${revision}`,
+    `fetch ${revision} with full history`,
+  ).trim();
 }
 
 function readCommittedFile(
@@ -80,9 +111,9 @@ function readCommittedFile(
   revision: string,
   file: string,
 ): string | undefined {
-  const listed = runGit(root, ["ls-tree", revision, "--", file]);
-  if (listed.exitCode === 0 && listed.stdout === "") return undefined;
-  const shown = runGit(root, ["show", `${revision}:${file}`]);
+  const listed = runGitBytes(root, ["ls-tree", revision, "--", file]);
+  if (listed.exitCode === 0 && listed.stdout.length === 0) return undefined;
+  const shown = runGitBytes(root, ["show", `${revision}:${file}`]);
   if (listed.exitCode !== 0 || shown.exitCode !== 0) {
     const reason = [listed.stderr.trim(), shown.stderr.trim()]
       .filter(Boolean)
@@ -91,7 +122,11 @@ function readCommittedFile(
       `git cannot read ${file} at ${revision}: ${reason || `exit ${shown.exitCode}`}. Repair: run git fsck, or fetch ${revision} with full history, then run this check again.`,
     );
   }
-  return shown.stdout;
+  return decodeUtf8(
+    shown.stdout,
+    `${file} at ${revision}`,
+    `commit ${file} as valid UTF-8`,
+  );
 }
 
 function readCommittedWithFallback(
@@ -112,35 +147,6 @@ function toCommittedText(raw: string | undefined): CommittedText {
   return raw === undefined
     ? { kind: "absent" }
     : { kind: "present", text: raw };
-}
-
-function asOwnMap(
-  value: unknown,
-  where: string,
-  shape: string,
-  allowedKeys?: readonly string[],
-): Map<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return refuseShape(where, shape);
-  }
-  const own = new Map<string, unknown>(Object.entries(value));
-  if (
-    allowedKeys !== undefined &&
-    [...own.keys()].some((key) => !allowedKeys.includes(key))
-  ) {
-    return refuseShape(where, shape);
-  }
-  return own;
-}
-
-function parseJson(text: string, where: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error) {
-    fail(
-      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}. Repair: restore valid JSON, then run this check again.`,
-    );
-  }
 }
 
 function parseCountEntry(
@@ -183,7 +189,7 @@ function parseHealthHits(text: string, revision: string): RecordedHealthHits {
     UNREAD_HEALTH_KEYS.has(key) ? `${key}?` : key,
   ).join(", ");
   const shape = `{ ${keyList} } as fallow health --baseline-mode identity --save-baseline writes it`;
-  const own = asOwnMap(parseJson(text, where), where, shape, HEALTH_KEYS);
+  const own = asOwnMap(parseJsonStrict(text, where), where, shape, HEALTH_KEYS);
   if (own.get("kind") !== "health") return refuseShape(where, shape);
   const rawCounts = own.get("finding_counts");
   const findingCounts =
@@ -214,31 +220,28 @@ function readRenames(
   baseSha: string,
   headSha: string,
 ): ReadonlyMap<string, string> {
-  const result = runGit(root, [
-    "diff",
-    "--find-renames",
-    "--diff-filter=R",
-    "--name-status",
-    "--no-ext-diff",
-    "--no-textconv",
-    "--no-relative",
-    "-z",
+  const result = runGitBytes(root, [
+    ..."diff --find-renames --diff-filter=R --name-status --no-ext-diff --no-textconv --no-relative -z".split(
+      " ",
+    ),
     baseSha,
     headSha,
     "--",
   ]);
-  if (result.exitCode !== 0) {
+  if (result.exitCode !== 0)
     fail(
       `git diff --find-renames failed: ${result.stderr.trim() || `exit ${result.exitCode}`}. Repair: fetch ${baseSha} and ${headSha} with full history, then run this check again.`,
     );
-  }
-  const fields = result.stdout.split("\0");
+  const fields = decodeUtf8(
+    result.stdout,
+    `git diff --find-renames between ${baseSha} and ${headSha}`,
+    "use UTF-8 file paths in git",
+  ).split("\0");
   const renames = new Map<string, string>();
   for (let index = 0; index + 2 < fields.length; index += 3) {
     const [status, oldPath, newPath] = fields.slice(index, index + 3);
-    if (status?.startsWith("R") && oldPath && newPath) {
+    if (status?.startsWith("R") && oldPath && newPath)
       renames.set(oldPath, newPath);
-    }
   }
   return renames;
 }
@@ -267,23 +270,20 @@ function compareHealthSizes(
   const identities = sortedEntries(baseHealth?.identities)
     .filter(([, kinds]) => [...kinds.values()].some((entry) => entry.count > 0))
     .map(([identity]) => identity);
-  const outputs =
+  const measured =
     baseHealth === undefined || identities.length === 0
       ? undefined
-      : (() => {
-          const output = runFallowHealthAtBaseSettings(
-            options,
-            baseSha,
-            headSha,
-          );
-          return {
-            baseSha,
-            headSha,
-            baseOutput: output.base,
-            headOutput: output.head,
-            identities,
-          };
-        })();
+      : runFallowHealthAtBaseSettings(options, baseSha, headSha);
+  const outputs =
+    measured === undefined
+      ? undefined
+      : {
+          baseSha,
+          headSha,
+          baseOutput: measured.base,
+          headOutput: measured.head,
+          identities,
+        };
   const growth = compareRecordedHealthGrowth({
     baseRevision: options.base,
     headRevision: options.head,
@@ -310,25 +310,21 @@ function compareFallowKeys(
   options: Options,
   renames: ReadonlyMap<string, string>,
 ): readonly string[] {
-  const readSet = (revision: string, useLegacy: boolean) => ({
-    deadCode: toCommittedText(
-      readCommittedWithFallback(
-        options.root,
-        revision,
-        DEAD_CODE_FILE,
-        useLegacy ? "fallow-dead-code-recorded-hits.json" : undefined,
-      ),
+  const readOne = (rev: string, file: string, legacy?: string): CommittedText =>
+    toCommittedText(readCommittedWithFallback(options.root, rev, file, legacy));
+  const readSet = (rev: string, legacy: boolean) => ({
+    deadCode: readOne(
+      rev,
+      DEAD_CODE_FILE,
+      legacy ? "fallow-dead-code-recorded-hits.json" : undefined,
     ),
-    dupes: toCommittedText(
-      readCommittedWithFallback(
-        options.root,
-        revision,
-        DUPES_FILE,
-        useLegacy ? "fallow-duplicates-recorded-hits.json" : undefined,
-      ),
+    dupes: readOne(
+      rev,
+      DUPES_FILE,
+      legacy ? "fallow-duplicates-recorded-hits.json" : undefined,
     ),
     approvals: toCommittedText(
-      readCommittedFile(options.root, revision, APPROVALS_FILE),
+      readCommittedFile(options.root, rev, APPROVALS_FILE),
     ),
   });
   const result = compareRecordedHitKeys({
@@ -337,11 +333,10 @@ function compareFallowKeys(
     head: readSet(options.head, false),
   });
   if (result.kind === "admitted") return [];
-  if (result.kind === "malformed") {
+  if (result.kind === "malformed")
     fail(
       `${result.problems.join("; ")}. Repair: fix each reported JSON or field error above, then run this check again.`,
     );
-  }
   const missingApprovalKeys: string[] = [];
   const messages: string[] = [];
   for (const refusal of result.refusals) {
@@ -360,8 +355,13 @@ function compareFallowKeys(
           `${APPROVALS_FILE}: ${refusal.file} approval "${refusal.key}" is an orphan because that key is not in the head recorded hits. Repair: remove "${refusal.key}" from ${APPROVALS_FILE}, then run this check again.`,
         );
         break;
+      case "approval-removed":
+        messages.push(
+          `${APPROVALS_FILE}: ${refusal.file} approval "${refusal.key}" was removed while its recorded hit is still present. Repair: restore the Recorded-hit approval for "${refusal.key}" under "${refusal.file}" in ${APPROVALS_FILE}, or fix the finding and remove its key from ${file}, then run this check again.`,
+        );
+        break;
       default: {
-        const unhandled: never = refusal;
+        const unhandled: never = refusal.kind;
         return unhandled;
       }
     }
@@ -404,7 +404,7 @@ function compareEslintSuppressions(
   if (headText === undefined) return [];
   const load = (text: string, revision: string): CountTable =>
     parseCountTable(
-      parseJson(text, `${ESLINT_FILE} at ${revision}`),
+      parseJsonStrict(text, `${ESLINT_FILE} at ${revision}`),
       `${ESLINT_FILE} at ${revision}`,
       '{ "<path>": { "<rule>": { count, approved? } } }',
     );

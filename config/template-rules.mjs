@@ -121,7 +121,7 @@ const typeWrappers = new Set([
   "TSTypeAssertion",
   "TSInstantiationExpression",
 ]);
-export const bare = (node) =>
+const bare = (node) =>
   typeWrappers.has(node?.type) ? bare(node.expression) : node;
 export const bareParent = (node) => {
   let current = node;
@@ -142,11 +142,11 @@ const onlyCall = ({ body }) => {
       : body;
   return expression?.type === "CallExpression" ? expression : undefined;
 };
-const globalModules = {
-  globalThis: { module: "global" },
-  Bun: { module: "bun" },
-  process: { module: "process" },
-};
+const globalModules = new Map([
+  ["globalThis", { module: "global" }],
+  ["Bun", { module: "bun" }],
+  ["process", { module: "process" }],
+]);
 const staticString = (node) => {
   if (!node) return undefined;
   if (node.type === "Literal")
@@ -177,7 +177,7 @@ const moduleObject = (source) => {
     : { module: specifier.replace(/^node:/, "") };
 };
 const unboundGlobal = (name) =>
-  globalModules[name] ?? { module: "global", name };
+  globalModules.get(name) ?? { module: "global", name };
 const memberOf = (base, name) => {
   if (!base?.module || base.name !== undefined) return { name };
   return base.module === "global"
@@ -242,9 +242,9 @@ const tracers = {
       ? memberOf(next(node.object), name)
       : undefined;
   },
-  CallExpression: (node) =>
-    node.callee.type === "Identifier" && node.callee.name === "require"
-      ? moduleObject(node.arguments[0])
+  CallExpression: ({ callee, arguments: args }, _next, context) =>
+    callee.name === "require" && !lookup(context, callee)?.defs.length
+      ? moduleObject(args[0])
       : undefined,
   ImportExpression: (node) => moduleObject(node.source),
   AwaitExpression: (node, next) => next(node.argument),

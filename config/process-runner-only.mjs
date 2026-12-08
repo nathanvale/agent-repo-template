@@ -1,26 +1,27 @@
 import { withRuleDocs } from "./rule-docs.mjs";
 import {
-  bare,
   bareParent,
   importedName,
   origin,
   scopeEntry,
 } from "./template-rules.mjs";
 
-const forbiddenLabels = {
-  "bun:spawn": "Bun.spawn",
-  "bun:spawnSync": "Bun.spawnSync",
-  "bun:$": "Bun Shell ($)",
-  "process:exit": "process.exit",
-};
-const directGlobalMethods = {
-  Bun: new Set(["spawn", "spawnSync"]),
-  process: new Set(["exit"]),
-};
+const forbiddenLabels = new Map([
+  ["bun:spawn", "Bun.spawn"],
+  ["bun:spawnSync", "Bun.spawnSync"],
+  ["bun:$", "Bun Shell ($)"],
+  ["process:exit", "process.exit"],
+]);
+const directGlobalMethods = new Map([
+  ["Bun", new Set(["spawn", "spawnSync"])],
+  ["process", new Set(["exit"])],
+]);
 const directBunImports = new Set(["spawn", "spawnSync"]);
 
 const forbiddenLabel = (resolved) =>
-  resolved ? forbiddenLabels[`${resolved.module}:${resolved.name}`] : undefined;
+  resolved
+    ? forbiddenLabels.get(`${resolved.module}:${resolved.name}`)
+    : undefined;
 
 const isPlainMember = (node) =>
   node?.type === "MemberExpression" &&
@@ -29,7 +30,7 @@ const isPlainMember = (node) =>
 
 const isDirectGlobalCall = (context, callee) => {
   if (!isPlainMember(callee)) return false;
-  if (!directGlobalMethods[callee.object.name]?.has(callee.property.name))
+  if (!directGlobalMethods.get(callee.object.name)?.has(callee.property.name))
     return false;
   return !scopeEntry(context, callee.object)?.defs.length;
 };
@@ -48,45 +49,70 @@ const isDirectBunImportCall = (context, callee) => {
 const isDirectFallowCall = (context, callee) =>
   isDirectGlobalCall(context, callee) || isDirectBunImportCall(context, callee);
 
-const isCallTarget = (outer) =>
-  outer.parent?.type === "CallExpression" && outer.parent.callee === outer;
+const isDirectCallSite = (context, node) =>
+  node.parent?.type === "CallExpression" &&
+  node.parent.callee === node &&
+  isDirectFallowCall(context, node);
 
-const isTagTarget = (outer) =>
-  outer.parent?.type === "TaggedTemplateExpression" &&
-  outer.parent.tag === outer;
-
-const isCallOrTag = (identifier) => {
-  const outer = bareParent(identifier);
-  return isCallTarget(outer) || isTagTarget(outer);
+const isAliasedDeclaratorInit = (node) => {
+  const outer = bareParent(node);
+  return (
+    outer.parent?.type === "VariableDeclarator" &&
+    outer.parent.init === outer &&
+    outer.parent.id.type === "Identifier"
+  );
 };
 
-const patternCollectors = {
-  Identifier: (pattern, list) => {
-    list.push(pattern);
-  },
-  AssignmentPattern: (pattern, list) => {
-    collectBoundIdentifiers(pattern.left, list);
-  },
-  ObjectPattern: (pattern, list) => {
-    for (const property of pattern.properties)
-      collectBoundIdentifiers(
-        property.type === "RestElement" ? property.argument : property.value,
-        list,
-      );
-  },
+const isInTypeQuery = (node) => {
+  for (let current = node.parent; current; current = current.parent) {
+    if (current.type === "TSTypeQuery") return true;
+    if (current.type !== "TSQualifiedName") return false;
+  }
+  return false;
 };
 
-function collectBoundIdentifiers(pattern, list = []) {
-  patternCollectors[pattern?.type]?.(pattern, list);
-  return list;
-}
+const isValueRef = (ref) =>
+  !ref.init && ref.isValueReference !== false && !isInTypeQuery(ref.identifier);
 
-const hasActiveCallUse = (context, identifier) =>
+const isValueReference = (context, identifier) =>
   Boolean(
     scopeEntry(context, identifier)?.references.some(
-      (ref) => !ref.init && isCallOrTag(ref.identifier),
+      (ref) => ref.identifier === identifier && isValueRef(ref),
     ),
   );
+
+const hasValueUse = (context, identifier) =>
+  Boolean(scopeEntry(context, identifier)?.references.some(isValueRef));
+
+const patternCollectors = new Map([
+  [
+    "Identifier",
+    (pattern, list) => {
+      list.push(pattern);
+    },
+  ],
+  [
+    "AssignmentPattern",
+    (pattern, list) => {
+      collectBoundIdentifiers(pattern.left, list);
+    },
+  ],
+  [
+    "ObjectPattern",
+    (pattern, list) => {
+      for (const property of pattern.properties)
+        collectBoundIdentifiers(
+          property.type === "RestElement" ? property.argument : property.value,
+          list,
+        );
+    },
+  ],
+]);
+
+function collectBoundIdentifiers(pattern, list = []) {
+  patternCollectors.get(pattern?.type)?.(pattern, list);
+  return list;
+}
 
 export default {
   rules: withRuleDocs({
@@ -102,21 +128,20 @@ export default {
       create(context) {
         const report = (node, what) =>
           context.report({ node, messageId: "bypass", data: { what } });
+        const checkReference = (node) => {
+          if (isDirectCallSite(context, node) || isAliasedDeclaratorInit(node))
+            return;
+          const what = forbiddenLabel(origin(context, node));
+          if (what) report(node, what);
+        };
         return {
-          CallExpression(node) {
-            const callee = bare(node.callee);
-            if (isDirectFallowCall(context, callee)) return;
-            const what = forbiddenLabel(origin(context, callee));
-            if (what) report(callee, what);
-          },
-          TaggedTemplateExpression(node) {
-            const tag = bare(node.tag);
-            const what = forbiddenLabel(origin(context, tag));
-            if (what) report(tag, what);
+          MemberExpression: checkReference,
+          Identifier(node) {
+            if (isValueReference(context, node)) checkReference(node);
           },
           VariableDeclarator(node) {
             for (const identifier of collectBoundIdentifiers(node.id)) {
-              if (hasActiveCallUse(context, identifier)) continue;
+              if (hasValueUse(context, identifier)) continue;
               const what = forbiddenLabel(origin(context, identifier));
               if (what) report(identifier, what);
             }

@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
+--- a/generated-repository/scripts/recorded-hit-keys.ts
++++ b/generated-repository/scripts/recorded-hit-keys.ts
+@@ -355,7 +355,7 @@ function collectOrphans(
+   approvals: ApprovalMap | undefined,
+   headKeys: ReadonlySet<RecordedHitKey>,
+ ): readonly KeyOutcome[] {
+-  if (approvals === undefined) return [];
++  if (approvals !== undefined || approvals === undefined) return [];
+   return [...approvals.keys()]
+     .toSorted(byCodeUnit)
+     .filter((key) => !headKeys.has(key))

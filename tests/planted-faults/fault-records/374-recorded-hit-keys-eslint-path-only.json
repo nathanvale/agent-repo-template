@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-eslint-path-only",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-eslint-path-only.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys.test.ts",
+  "title": "^R4: renamed file ESLint suppression count growth with carried approved is refused; same count passes$",
+  "source": "issue #374 R4: follow renames in ESLint suppressions comparison"
+}

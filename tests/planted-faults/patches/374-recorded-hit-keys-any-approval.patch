@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
+--- a/generated-repository/scripts/recorded-hit-keys.ts
++++ b/generated-repository/scripts/recorded-hit-keys.ts
+@@ -345,7 +345,7 @@
+       kind: "refused",
+       refusal: { kind: "missing-approvals-file", file, key },
+     };
+-  if (approvals.has(key)) return { kind: "admitted-by-approval" };
++  if (approvals.size > 0) return { kind: "admitted-by-approval" };
+   return { kind: "refused", refusal: { kind: "new-key", file, key } };
+ }
+ 

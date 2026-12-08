@@ -10,6 +10,7 @@ import {
   decodeUtf8Strict,
   type ProcessEnvMap,
   readCommittedBytesAt,
+  runGitText,
 } from "./template-upgrade-git.ts";
 import {
   asRecord,
@@ -43,28 +44,37 @@ function fileSizeRecordingDone(markPath: string): boolean {
   }
 }
 
+const TEMPLATE_RECORDED_HITS_DIR = `${PIN_SETTINGS.from}/recorded-hits`;
 const TEMPLATE_FILE_SIZE_HITS_PATH = `${PIN_SETTINGS.from}/${fileSizeRecordedHitsFile}`;
 
-function readTemplateFileSizeHits(
-  request: BaseFileSizeRecordRequest,
+export interface TemplateRecordedHitsSource {
+  readonly templateRoot: string;
+  readonly targetCommit: string;
+  readonly env: ProcessEnvMap;
+}
+
+function readTemplateRecordedHitsObject(
+  request: TemplateRecordedHitsSource,
+  shippedPath: string,
+  errorCode: string,
 ): Readonly<Record<string, unknown>> {
   const bytes = readCommittedBytesAt(
     request.templateRoot,
     request.targetCommit,
-    TEMPLATE_FILE_SIZE_HITS_PATH,
+    shippedPath,
     request.env,
   );
   if (bytes === undefined) return {};
   const targetShort = request.targetCommit.slice(0, 7);
-  const label = `${TEMPLATE_FILE_SIZE_HITS_PATH} at ${targetShort}`;
-  const repair = `fix ${TEMPLATE_FILE_SIZE_HITS_PATH} at template commit ${targetShort}, then rerun`;
+  const label = `${shippedPath} at ${targetShort}`;
+  const repair = `fix ${shippedPath} at template commit ${targetShort}, then rerun`;
   const text = decodeUtf8Strict(bytes, label);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
     throw new CliError(
-      "template_file_size_hits_invalid",
+      errorCode,
       `${label} is not valid JSON`,
       repair,
       1,
@@ -74,7 +84,7 @@ function readTemplateFileSizeHits(
   const record = asRecord(parsed);
   if (record === undefined) {
     throw new CliError(
-      "template_file_size_hits_invalid",
+      errorCode,
       `${label} must be a JSON object`,
       repair,
       1,
@@ -82,6 +92,53 @@ function readTemplateFileSizeHits(
     );
   }
   return record;
+}
+
+function listShippedRecordedHitsPaths(
+  request: TemplateRecordedHitsSource,
+): readonly string[] {
+  const targetShort = request.targetCommit.slice(0, 7);
+  const listed = runGitText(
+    request.templateRoot,
+    [
+      "ls-tree",
+      "-r",
+      "--name-only",
+      request.targetCommit,
+      "--",
+      TEMPLATE_RECORDED_HITS_DIR,
+    ],
+    {
+      code: "template_recorded_hits_list_failed",
+      message: `cannot list ${TEMPLATE_RECORDED_HITS_DIR} at ${targetShort}`,
+      repair: `check template commit ${targetShort} in ${request.templateRoot}, then rerun`,
+    },
+    { env: request.env },
+  );
+  if (listed === "") return [];
+  return listed.split("\n").filter((entry) => entry.endsWith(".json"));
+}
+
+export function checkTemplateRecordedHits(
+  request: TemplateRecordedHitsSource,
+): void {
+  for (const shippedPath of listShippedRecordedHitsPaths(request)) {
+    const errorCode =
+      shippedPath === TEMPLATE_FILE_SIZE_HITS_PATH
+        ? "template_file_size_hits_invalid"
+        : "template_recorded_hits_invalid";
+    readTemplateRecordedHitsObject(request, shippedPath, errorCode);
+  }
+}
+
+function readTemplateFileSizeHits(
+  request: BaseFileSizeRecordRequest,
+): Readonly<Record<string, unknown>> {
+  return readTemplateRecordedHitsObject(
+    request,
+    TEMPLATE_FILE_SIZE_HITS_PATH,
+    "template_file_size_hits_invalid",
+  );
 }
 
 export function recordBaseFileSizeHits(

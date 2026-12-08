@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-health-approved",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-health-approved.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys-approvals.test.ts",
+  "title": "^R10: new health key passes with approved text and is refused without it$",
+  "source": "issue #374 R10: require approved text on new health keys"
+}

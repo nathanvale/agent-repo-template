@@ -2,6 +2,6 @@
   "id": "generated-recorded-list-policy",
   "patch": "tests/planted-faults/patches/generated-recorded-list-policy.patch",
   "testFile": "tests/template/toolchain/generated-hosted-check-recorded-hits.test.ts",
-  "title": "^passes when base commit has no recorded-hits files and head adds them with existing findings$",
+  "title": "^refuses unapproved findings when base commit has no recorded-hits files and head adds them$",
   "source": "e2c3bb46 fix(gates): keep generated health records with their existing guards"
 }

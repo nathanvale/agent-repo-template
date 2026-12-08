@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-empty-renames",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-empty-renames.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys.test.ts",
+  "title": "^R1 and R2: renamed file re-keyed by path substitution passes, and an extra key on the renamed path is refused naming only that key$",
+  "source": "issue #374 R1: follow renames in recorded-hits growth checks"
+}

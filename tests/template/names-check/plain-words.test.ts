@@ -387,7 +387,7 @@ test("NW.i unknown-word, Avoid and Qualify refusals start their repair line with
   const allowlist = await check(repository, ["src/allowlist.ts"]);
   expect(allowlist.code).toBe(1);
   expect(allowlist.stderr).toContain(
-    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit", "Plain word", "Layout rule". Repair: Look in the glossary first; rename it with "Recorded hit", "Plain word", "Layout rule".',
+    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded-hit approval". Repair: Look in the glossary first; rename it with "Recorded-hit approval".',
   );
   expect(await check(repository, ["src/ci.ts"])).toEqual({
     code: 1,

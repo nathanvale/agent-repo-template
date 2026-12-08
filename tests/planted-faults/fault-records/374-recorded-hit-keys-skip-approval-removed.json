@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-skip-approval-removed",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-skip-approval-removed.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys-approvals.test.ts",
+  "title": "^R9: re-keyed approval passes on rename; approval left on old path is refused as an orphan$",
+  "source": "issue #374 Amendment 2: an approval lives as long as its key"
+}

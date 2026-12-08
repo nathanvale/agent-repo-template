@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
+  RECORDED_HITS_FILES,
   REPOSITORY_CHECK_FILES,
   REPOSITORY_SETTINGS_FILES,
   copiesOf,
@@ -65,9 +66,7 @@ const ownFiles = [
   "eslint.config.mjs",
   "recorded-hits/eslint-suppressions.json",
   "recorded-hits/fallow-approvals.json",
-  "recorded-hits/fallow-dead-code.json",
-  "recorded-hits/fallow-duplicates.json",
-  "recorded-hits/fallow-health.json",
+  ...RECORDED_HITS_FILES,
   "mise.lock",
   "mise.toml",
   "package.json",

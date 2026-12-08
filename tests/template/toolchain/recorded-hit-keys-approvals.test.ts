@@ -68,226 +68,224 @@ function withHealthKey(
   return jsonText(parsed);
 }
 
-describe("recorded-hit approvals integration (R7-R10)", () => {
-  test(
-    "R7: new dead-code key and duplicates group pass with exact approval and are refused without it",
-    async () => {
-      const { repo, recordedHits } = await createFixture();
-      const { sha: baseSha } = commitIn(repo, "seed approvals file", {
-        [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
-      });
-      const key = "boundary-call-violation:src/commands.ts:Bun.spawn";
-      const otherKey = "boundary-call-violation:src/long.ts:Bun.spawn";
+test(
+  "R7: new dead-code key and duplicates group pass with exact approval and are refused without it",
+  async () => {
+    const { repo, recordedHits } = await createFixture();
+    const { sha: baseSha } = commitIn(repo, "seed approvals file", {
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+    const key = "boundary-call-violation:src/commands.ts:Bun.spawn";
+    const otherKey = "boundary-call-violation:src/long.ts:Bun.spawn";
 
-      commitIn(repo, "approve new dead-code key", {
+    commitIn(repo, "approve new dead-code key", {
+      [DEAD_CODE_FILE]: withDeadCodeKey(
+        recordedHits[DEAD_CODE_FILE] ?? "",
+        key,
+      ),
+      [APPROVALS_FILE]: jsonText({
+        "dead-code": {
+          [key]: { ticket: 364, reason: "day-one G4 hit", owner: "nathan" },
+        },
+        dupes: {},
+      }),
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
+
+    commitIn(repo, "add unapproved second key", {
+      [DEAD_CODE_FILE]: withDeadCodeKey(
+        withDeadCodeKey(recordedHits[DEAD_CODE_FILE] ?? "", key),
+        otherKey,
+      ),
+    });
+    const unapproved = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(unapproved.exit).toBe(1);
+    expect(unapproved.stderr).toContain(otherKey);
+    expect(unapproved.stderr).not.toContain(key);
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "approve new dupes group", {
+      [DUPES_FILE]: jsonText({
+        kind: "dupes",
+        clone_groups: ["src/commands.ts:1-8|src/long.ts:1-8"],
+        clone_fingerprints: [],
+        normalized_clone_fingerprints: [],
+      }),
+      [APPROVALS_FILE]: jsonText({
+        "dead-code": {},
+        dupes: {
+          "src/commands.ts|src/long.ts": {
+            ticket: 364,
+            reason: "recorded duplicate",
+            owner: "nathan",
+          },
+        },
+      }),
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
+  },
+  processWatchdog(10),
+);
+
+test(
+  "R8: malformed approvals are refused naming file, key, and field",
+  async () => {
+    const { repo, recordedHits } = await createFixture();
+    const { sha: baseSha } = commitIn(repo, "seed approvals file", {
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+    const key = "boundary-call-violation:src/commands.ts:Bun.spawn";
+    const badCases: readonly {
+      readonly name: string;
+      readonly entry: Record<string, unknown>;
+      readonly expectedField: string;
+    }[] = [
+      {
+        name: "missing ticket",
+        entry: { reason: "why", owner: "nathan" },
+        expectedField: "ticket",
+      },
+      {
+        name: "non-integer ticket",
+        entry: { ticket: 3.5, reason: "why", owner: "nathan" },
+        expectedField: "ticket",
+      },
+      {
+        name: "zero ticket",
+        entry: { ticket: 0, reason: "why", owner: "nathan" },
+        expectedField: "ticket",
+      },
+      {
+        name: "empty reason",
+        entry: { ticket: 364, reason: "   ", owner: "nathan" },
+        expectedField: "reason",
+      },
+      {
+        name: "missing owner",
+        entry: { ticket: 364, reason: "why" },
+        expectedField: "owner",
+      },
+      {
+        name: "extra field",
+        entry: { ticket: 364, reason: "why", owner: "nathan", extra: true },
+        expectedField: "extra",
+      },
+    ];
+
+    for (const bad of badCases) {
+      git(repo, "checkout", "--quiet", "--detach", baseSha);
+      commitIn(repo, `R8: ${bad.name}`, {
         [DEAD_CODE_FILE]: withDeadCodeKey(
           recordedHits[DEAD_CODE_FILE] ?? "",
           key,
         ),
         [APPROVALS_FILE]: jsonText({
-          "dead-code": {
-            [key]: { ticket: 364, reason: "day-one G4 hit", owner: "nathan" },
-          },
+          "dead-code": { [key]: bad.entry },
           dupes: {},
         }),
       });
-      expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
-        exit: 0,
-        stderr: "",
-      });
+      const res = await runScriptDirect(repo, ["--base", baseSha]);
+      expect(res.exit).toBe(2);
+      expect(res.stderr).toContain(APPROVALS_FILE);
+      expect(res.stderr).toContain(key);
+      expect(res.stderr).toContain(bad.expectedField);
+    }
+  },
+  processWatchdog(10),
+);
 
-      commitIn(repo, "add unapproved second key", {
-        [DEAD_CODE_FILE]: withDeadCodeKey(
-          withDeadCodeKey(recordedHits[DEAD_CODE_FILE] ?? "", key),
-          otherKey,
-        ),
-      });
-      const unapproved = await runScriptDirect(repo, ["--base", baseSha]);
-      expect(unapproved.exit).toBe(1);
-      expect(unapproved.stderr).toContain(otherKey);
-      expect(unapproved.stderr).not.toContain(key);
+test(
+  "R9: re-keyed approval passes on rename; approval left on old path is refused as an orphan",
+  async () => {
+    const { repo, recordedHits } = await createFixture();
+    const oldPath = "src/commands.ts";
+    const newPath = "src/sub/commands.ts";
+    const oldKey = `boundary-call-violation:${oldPath}:Bun.spawnSync`;
+    const newKey = `boundary-call-violation:${newPath}:Bun.spawnSync`;
+    const approval = {
+      ticket: 364,
+      reason: "day-one G4 hit",
+      owner: "nathan",
+    };
+    const baseDeadCode = withDeadCodeKey(
+      recordedHits[DEAD_CODE_FILE] ?? "",
+      oldKey,
+    );
+    const { sha: baseSha } = commitIn(repo, "seed hit with approval", {
+      [DEAD_CODE_FILE]: baseDeadCode,
+      [APPROVALS_FILE]: jsonText({
+        "dead-code": { [oldKey]: approval },
+        dupes: {},
+      }),
+    });
 
-      git(repo, "checkout", "--quiet", "--detach", baseSha);
-      commitIn(repo, "approve new dupes group", {
-        [DUPES_FILE]: jsonText({
-          kind: "dupes",
-          clone_groups: ["src/commands.ts:1-8|src/long.ts:1-8"],
-          clone_fingerprints: [],
-          normalized_clone_fingerprints: [],
-        }),
-        [APPROVALS_FILE]: jsonText({
-          "dead-code": {},
-          dupes: {
-            "src/commands.ts|src/long.ts": {
-              ticket: 364,
-              reason: "recorded duplicate",
-              owner: "nathan",
-            },
-          },
-        }),
-      });
-      expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
-        exit: 0,
-        stderr: "",
-      });
-    },
-    processWatchdog(10),
-  );
+    mkdirSync(join(repo, "src/sub"), { recursive: true });
+    git(repo, "mv", oldPath, newPath);
+    commitIn(repo, "move file and re-key approval", {
+      [HEALTH_FILE]: (recordedHits[HEALTH_FILE] ?? "").replaceAll(
+        oldPath,
+        newPath,
+      ),
+      [DEAD_CODE_FILE]: baseDeadCode.replaceAll(oldPath, newPath),
+      [APPROVALS_FILE]: jsonText({
+        "dead-code": { [newKey]: approval },
+        dupes: {},
+      }),
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
 
-  test(
-    "R8: malformed approvals are refused naming file, key, and field",
-    async () => {
-      const { repo, recordedHits } = await createFixture();
-      const { sha: baseSha } = commitIn(repo, "seed approvals file", {
-        [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
-      });
-      const key = "boundary-call-violation:src/commands.ts:Bun.spawn";
-      const badCases: readonly {
-        readonly name: string;
-        readonly entry: Record<string, unknown>;
-        readonly expectedField: string;
-      }[] = [
-        {
-          name: "missing ticket",
-          entry: { reason: "why", owner: "nathan" },
-          expectedField: "ticket",
-        },
-        {
-          name: "non-integer ticket",
-          entry: { ticket: 3.5, reason: "why", owner: "nathan" },
-          expectedField: "ticket",
-        },
-        {
-          name: "zero ticket",
-          entry: { ticket: 0, reason: "why", owner: "nathan" },
-          expectedField: "ticket",
-        },
-        {
-          name: "empty reason",
-          entry: { ticket: 364, reason: "   ", owner: "nathan" },
-          expectedField: "reason",
-        },
-        {
-          name: "missing owner",
-          entry: { ticket: 364, reason: "why" },
-          expectedField: "owner",
-        },
-        {
-          name: "extra field",
-          entry: { ticket: 364, reason: "why", owner: "nathan", extra: true },
-          expectedField: "extra",
-        },
-      ];
+    commitIn(repo, "leave approval on old path", {
+      [APPROVALS_FILE]: jsonText({
+        "dead-code": { [oldKey]: approval },
+        dupes: {},
+      }),
+    });
+    const orphan = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(orphan.exit).toBe(1);
+    expect(orphan.stderr).toContain(oldKey);
+    expect(orphan.stderr).toContain("orphan");
+    expect(orphan.stderr).toContain("Repair:");
+  },
+  processWatchdog(10),
+);
 
-      for (const bad of badCases) {
-        git(repo, "checkout", "--quiet", "--detach", baseSha);
-        commitIn(repo, `R8: ${bad.name}`, {
-          [DEAD_CODE_FILE]: withDeadCodeKey(
-            recordedHits[DEAD_CODE_FILE] ?? "",
-            key,
-          ),
-          [APPROVALS_FILE]: jsonText({
-            "dead-code": { [key]: bad.entry },
-            dupes: {},
-          }),
-        });
-        const res = await runScriptDirect(repo, ["--base", baseSha]);
-        expect(res.exit).toBe(2);
-        expect(res.stderr).toContain(APPROVALS_FILE);
-        expect(res.stderr).toContain(key);
-        expect(res.stderr).toContain(bad.expectedField);
-      }
-    },
-    processWatchdog(10),
-  );
+test(
+  "R10: new health key passes with approved text and is refused without it",
+  async () => {
+    const { repo, baseSha, recordedHits } = await createFixture();
+    commitIn(repo, "R10: new unapproved health key", {
+      [HEALTH_FILE]: withHealthKey(
+        recordedHits[HEALTH_FILE] ?? "",
+        "src/commands.ts\u0000addedFn",
+      ),
+    });
+    const refused = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(refused.exit).toBe(1);
+    expect(refused.stderr).toContain("addedFn");
+    expect(refused.stderr).toContain("Repair:");
 
-  test(
-    "R9: re-keyed approval passes on rename; approval left on old path is refused as an orphan",
-    async () => {
-      const { repo, recordedHits } = await createFixture();
-      const oldPath = "src/commands.ts";
-      const newPath = "src/sub/commands.ts";
-      const oldKey = `boundary-call-violation:${oldPath}:Bun.spawnSync`;
-      const newKey = `boundary-call-violation:${newPath}:Bun.spawnSync`;
-      const approval = {
-        ticket: 364,
-        reason: "day-one G4 hit",
-        owner: "nathan",
-      };
-      const baseDeadCode = withDeadCodeKey(
-        recordedHits[DEAD_CODE_FILE] ?? "",
-        oldKey,
-      );
-      const { sha: baseSha } = commitIn(repo, "seed hit with approval", {
-        [DEAD_CODE_FILE]: baseDeadCode,
-        [APPROVALS_FILE]: jsonText({
-          "dead-code": { [oldKey]: approval },
-          dupes: {},
-        }),
-      });
-
-      mkdirSync(join(repo, "src/sub"), { recursive: true });
-      git(repo, "mv", oldPath, newPath);
-      commitIn(repo, "move file and re-key approval", {
-        [HEALTH_FILE]: (recordedHits[HEALTH_FILE] ?? "").replaceAll(
-          oldPath,
-          newPath,
-        ),
-        [DEAD_CODE_FILE]: baseDeadCode.replaceAll(oldPath, newPath),
-        [APPROVALS_FILE]: jsonText({
-          "dead-code": { [newKey]: approval },
-          dupes: {},
-        }),
-      });
-      expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
-        exit: 0,
-        stderr: "",
-      });
-
-      commitIn(repo, "leave approval on old path", {
-        [APPROVALS_FILE]: jsonText({
-          "dead-code": { [oldKey]: approval },
-          dupes: {},
-        }),
-      });
-      const orphan = await runScriptDirect(repo, ["--base", baseSha]);
-      expect(orphan.exit).toBe(1);
-      expect(orphan.stderr).toContain(oldKey);
-      expect(orphan.stderr).toContain("orphan");
-      expect(orphan.stderr).toContain("Repair:");
-    },
-    processWatchdog(10),
-  );
-
-  test(
-    "R10: new health key passes with approved text and is refused without it",
-    async () => {
-      const { repo, baseSha, recordedHits } = await createFixture();
-      commitIn(repo, "R10: new unapproved health key", {
-        [HEALTH_FILE]: withHealthKey(
-          recordedHits[HEALTH_FILE] ?? "",
-          "src/commands.ts\u0000addedFn",
-        ),
-      });
-      const refused = await runScriptDirect(repo, ["--base", baseSha]);
-      expect(refused.exit).toBe(1);
-      expect(refused.stderr).toContain("addedFn");
-      expect(refused.stderr).toContain("Repair:");
-
-      git(repo, "checkout", "--quiet", "--detach", baseSha);
-      commitIn(repo, "R10: new approved health key", {
-        [HEALTH_FILE]: withHealthKey(
-          recordedHits[HEALTH_FILE] ?? "",
-          "src/commands.ts\u0000addedFn",
-          "Ticket #374: approved new health hit",
-        ),
-      });
-      const admitted = await runScriptDirect(repo, ["--base", baseSha]);
-      expect(admitted).toMatchObject({ exit: 0, stderr: "" });
-    },
-    processWatchdog(10),
-  );
-});
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "R10: new approved health key", {
+      [HEALTH_FILE]: withHealthKey(
+        recordedHits[HEALTH_FILE] ?? "",
+        "src/commands.ts\u0000addedFn",
+        "Ticket #374: approved new health hit",
+      ),
+    });
+    const admitted = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(admitted).toMatchObject({ exit: 0, stderr: "" });
+  },
+  processWatchdog(10),
+);
 
 describe("compareRecordedHitKeys property-style class tests", () => {
   test("whole-path substitution respects start, end, colon, and pipe boundaries and never double-substitutes", () => {

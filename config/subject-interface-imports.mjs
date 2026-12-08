@@ -180,6 +180,30 @@ function reportSourceViolation(context, state, sourceNode) {
     });
 }
 
+const destructuredKernelName = (prop) =>
+  prop.type === "Property" && !prop.computed && prop.key.type === "Identifier"
+    ? prop.key.name
+    : undefined;
+
+function collectDestructuredKernelBinding(prop, bindings) {
+  if (
+    kernelCommandCallees.has(destructuredKernelName(prop)) &&
+    prop.value.type === "Identifier"
+  )
+    bindings.add(prop.value.name);
+}
+
+function reportDynamicKernelCalls(context, state, candidateCalls, bindings) {
+  for (const call of candidateCalls) {
+    if (bindings.has(call.callee.name))
+      context.report({
+        node: call.callee,
+        messageId: "commandDeclaration",
+        data: { callee: call.callee.name, file: state.relFromCwd },
+      });
+  }
+}
+
 function reportExportSource(context, state, sourceNode) {
   if (state.isSubjectInterface) {
     const specifier = staticModuleSpecifier(sourceNode);
@@ -234,6 +258,9 @@ export default {
         const state = buildSubjectRuleState(context);
         const kernelCommandNames = new Set();
         const kernelNamespaces = new Set();
+        const dynamicKernelBindings = new Set();
+        const candidateCalls = [];
+        let hasDynamicKernelImport = false;
         const checkSource = (sourceNode) =>
           reportSourceViolation(context, state, sourceNode);
         const checkExportSource = (sourceNode) =>
@@ -244,7 +271,19 @@ export default {
               collectKernelBindings(node, kernelCommandNames, kernelNamespaces);
             checkSource(node.source);
           },
-          ImportExpression: (node) => checkSource(node.source),
+          ImportExpression(node) {
+            if (
+              state.checkDeclarations &&
+              staticModuleSpecifier(node.source) === "agent-cli-kernel"
+            )
+              hasDynamicKernelImport = true;
+            checkSource(node.source);
+          },
+          ObjectPattern(node) {
+            if (!state.checkDeclarations) return;
+            for (const prop of node.properties)
+              collectDestructuredKernelBinding(prop, dynamicKernelBindings);
+          },
           ExportNamedDeclaration: (node) => {
             if (node.source) checkExportSource(node.source);
           },
@@ -256,12 +295,24 @@ export default {
               kernelCommandNames,
               kernelNamespaces,
             );
-            if (callee !== undefined)
+            if (callee !== undefined) {
               context.report({
                 node: node.callee,
                 messageId: "commandDeclaration",
                 data: { callee, file: state.relFromCwd },
               });
+              return;
+            }
+            if (node.callee.type === "Identifier") candidateCalls.push(node);
+          },
+          "Program:exit"() {
+            if (state.checkDeclarations && hasDynamicKernelImport)
+              reportDynamicKernelCalls(
+                context,
+                state,
+                candidateCalls,
+                dynamicKernelBindings,
+              );
           },
         };
       },

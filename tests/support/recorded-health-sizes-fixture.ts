@@ -20,6 +20,7 @@ const SHIPPED_WORKFLOW_PATH = join(
 export const SHIPPED_SETTINGS_DIR = join(ROOT, "generated-repository/settings");
 const SHIPPED_SCRIPTS = [
   "check-recorded-health-sizes.ts",
+  "recorded-health-growth.ts",
   "recorded-hit-keys.ts",
   "fallow-health-at-base-settings.ts",
   "check-commit-labels.ts",

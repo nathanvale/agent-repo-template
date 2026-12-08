@@ -77,6 +77,7 @@ const ownFiles = [
   "scripts/fallow-process.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
+  "scripts/recorded-health-growth.ts",
   "scripts/recorded-hit-keys.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",

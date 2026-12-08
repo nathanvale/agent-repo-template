@@ -320,6 +320,12 @@ describe("fallow architecture boundaries", () => {
       pattern: "bun.spawn",
     },
     {
+      form: 'import { spawn as go } from "bun"',
+      code: 'import { spawn as go } from "bun";\ngo(["true"]);\n',
+      callee: "go",
+      pattern: "bun.spawn",
+    },
+    {
       form: "process.exit",
       code: "process.exit(1);\n",
       callee: "process.exit",

@@ -23,7 +23,6 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
     "config/rule-docs.mjs",
-    "config/template-rule-origin.mjs",
     "config/template-rules.mjs",
     "scripts/check-recorded-health-sizes.ts",
     "scripts/recorded-health-growth.ts",

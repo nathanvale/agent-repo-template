@@ -11,7 +11,6 @@ import { dirname, join, resolve } from "node:path";
 import agentGatesPackage from "agent-gates/package.json" with { type: "json" };
 import { checkRoutesBlock } from "../../../src/agents-routes.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
-import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -376,9 +375,16 @@ test(
       "public-surface.json",
       "recorded-hits/names-check.json",
       "recorded-hits/unused-terms.json",
-      ...EXPECTED_RULE_FILES,
+      "config/agent-lint-format.mjs",
+      "config/anti-slop-bindings.mjs",
+      "config/anti-slop-rules.mjs",
+      "config/anti-slop-type-rules.mjs",
+      "config/payload-rules.mjs",
+      "config/platform-rules.mjs",
       "config/process-runner-only.mjs",
+      "config/rule-docs.mjs",
       "config/subject-interface-imports.mjs",
+      "config/template-rules.mjs",
       "scripts/check-names.ts",
       "scripts/check-file-size.ts",
       "scripts/glossary.ts",

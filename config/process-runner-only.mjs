@@ -5,7 +5,7 @@ import {
   importedName,
   origin,
   scopeEntry,
-} from "./template-rule-origin.mjs";
+} from "./template-rules.mjs";
 
 const forbiddenLabels = {
   "bun:spawn": "Bun.spawn",

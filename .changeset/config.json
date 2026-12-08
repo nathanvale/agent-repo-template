@@ -18,7 +18,6 @@
     "config/anti-slop-type-rules.mjs",
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
-    "config/template-rule-origin.mjs",
     "config/template-rules.mjs",
     "tests/support/loopback-connect-probe.ts",
     "tests/support/test-folder.ts",

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
+import { platformForms } from "./platform-rules.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
-import { bare, origin, propertyName } from "./template-rule-origin.mjs";
 const localeNames = new Set(["localeCompare", "Collator"]);
 const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
 const comma = { type: "Literal", value: "," };
@@ -15,27 +15,6 @@ const rulingDate = String.raw`\b\d{1,2}\s+(?:January|February|March|April|May|Ju
 const decisionCitation = new RegExp(
   String.raw`[Aa]ccepted\s+decisions?\s+(?:${decisionId}|\([^)]*?(?:${decisionId}|${rulingDate}|\bquestion\s+\d+\b))`,
 );
-const platformNames =
-  "APFS Biome Bun bun bun-types Darwin ESLint ext4 Fallow git Git GitHub JavaScript launchd libc Linux LogTape macOS Node npm POSIX systemd tsc tsgo TypeScript Ubuntu Unix V8 Windows AbortController AbortSignal ArrayBuffer instanceof Map Proxy queueMicrotask ReadableStream setImmediate setInterval setTimeout structuredClone TextDecoder TextEncoder typeof Uint8Array WeakMap WeakRef".split(
-    " ",
-  );
-const platformMechanisms =
-  "compiler, decoder, event loop, file system, filesystem, fsync, hard link, promise, rename, runner, runtime, symbolic link".split(
-    ", ",
-  );
-const escaped = (text) => text.replace(/[.+-]/g, "\\$&");
-const platformForms = [
-  new RegExp(
-    String.raw`(?<![\w.-])(?:${platformNames.map(escaped).join("|")})(?![\w-])`,
-  ),
-  new RegExp(String.raw`\b(?:${platformMechanisms.join("|")})s?\b`, "i"),
-  /<[\w/]+\.h>/,
-  /\b(?:E[A-Z]{3,}|SIG[A-Z]{2,}|O_[A-Z]+|errno)\b/,
-  /\b[a-z_]+\(\d\)/,
-  /\/proc\b|\/dev\//,
-  /\b(?:Object|Function|Array|Math|Date|JSON|Reflect|Promise|Symbol|Intl|Number|String)\.\w/,
-  /\bnode:[a-z_/]+|\b[a-z]+Sync\b|\bprocess\.[a-z]+/,
-];
 const directives = [
   [/^@ts-check$/, /^/],
   [/^@ts-(?:expect-error|ignore|nocheck)/, /^@ts-[\w-]+(?![\w-]).*\p{L}/u],
@@ -91,17 +70,8 @@ function foldAll(context, nodes, depth) {
   return parts.includes(undefined) ? undefined : parts;
 }
 
-function findVariable(scope, name) {
-  for (let current = scope; current; current = current.upper) {
-    const variable = current.set.get(name);
-    if (variable) return variable;
-  }
-  return undefined;
-}
-
 const folders = {
-  Literal: (context, node) =>
-    typeof node.value === "string" ? node.value : undefined,
+  Literal: (context, node) => staticString(node),
   TemplateLiteral(context, node, depth) {
     const parts = foldAll(context, node.expressions, depth);
     return parts
@@ -124,10 +94,7 @@ const folders = {
     return parts?.slice(args.length + 1).join(parts[0]);
   },
   Identifier(context, node, depth) {
-    const definition = findVariable(
-      context.sourceCode.getScope(node),
-      node.name,
-    )?.defs[0];
+    const definition = lookup(context, node)?.defs[0];
     const simple =
       definition?.parent?.kind === "const" &&
       definition.node.id === definition.name;
@@ -147,6 +114,21 @@ const testFolderOwner = "/tests/support/test-folder.ts";
 const folderCalls = new Set(["tmpdir", "mkdtemp", "mkdtempSync"]);
 const timerPromises = new Set(["node:timers/promises", "timers/promises"]);
 const bunSleeps = new Set(["sleep", "sleepSync"]);
+const typeWrappers = new Set([
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "TSInstantiationExpression",
+]);
+export const bare = (node) =>
+  typeWrappers.has(node?.type) ? bare(node.expression) : node;
+export const bareParent = (node) => {
+  let current = node;
+  while (current.parent && typeWrappers.has(current.parent.type))
+    current = current.parent;
+  return current;
+};
 const isUndefined = (node) =>
   (node.type === "Identifier" && node.name === "undefined") ||
   (node.type === "UnaryExpression" && node.operator === "void");
@@ -159,6 +141,125 @@ const onlyCall = ({ body }) => {
       ? body.body.length === 1 && body.body[0].expression
       : body;
   return expression?.type === "CallExpression" ? expression : undefined;
+};
+const globalModules = {
+  globalThis: { module: "global" },
+  Bun: { module: "bun" },
+  process: { module: "process" },
+};
+const staticString = (node) => {
+  if (!node) return undefined;
+  if (node.type === "Literal")
+    return typeof node.value === "string" ? node.value : undefined;
+  return node.type === "TemplateLiteral" && node.expressions.length === 0
+    ? node.quasis[0].value.cooked
+    : undefined;
+};
+const propertyName = (node) =>
+  node.computed ? staticString(node.property) : node.property.name;
+const patternPropertyName = (property) =>
+  property.computed
+    ? staticString(property.key)
+    : (staticString(property.key) ?? property.key.name);
+const lookup = (context, node) => {
+  for (
+    let scope = context.sourceCode.getScope(node);
+    scope;
+    scope = scope.upper
+  )
+    if (scope.set.has(node.name)) return scope.set.get(node.name);
+};
+export const scopeEntry = lookup;
+const moduleObject = (source) => {
+  const specifier = staticString(source);
+  return specifier === undefined
+    ? undefined
+    : { module: specifier.replace(/^node:/, "") };
+};
+const unboundGlobal = (name) =>
+  globalModules[name] ?? { module: "global", name };
+const memberOf = (base, name) => {
+  if (!base?.module || base.name !== undefined) return { name };
+  return base.module === "global"
+    ? unboundGlobal(name)
+    : { module: base.module, name };
+};
+const isOwnedProperty = (parent, node) =>
+  parent?.type === "Property" &&
+  (parent.value === node || parent.value?.left === node);
+const nextPatternParent = (node) => {
+  const parent = node.parent;
+  if (parent?.type === "ObjectPattern") return parent;
+  return parent?.type === "AssignmentPattern" && parent.left === node
+    ? parent
+    : undefined;
+};
+const stepPattern = (current, keys) => {
+  if (!isOwnedProperty(current.parent, current))
+    return { next: nextPatternParent(current), failed: false };
+  const key = patternPropertyName(current.parent);
+  if (key === undefined) return { next: undefined, failed: true };
+  keys.push(key);
+  return { next: current.parent.parent, failed: false };
+};
+const patternKeys = (declarator, identifier) => {
+  const keys = [];
+  let current = identifier;
+  while (current && current !== declarator) {
+    const step = stepPattern(current, keys);
+    if (step.failed) return undefined;
+    current = step.next;
+  }
+  return keys.length > 0 ? keys.reverse() : undefined;
+};
+export const importedName = (specifier) =>
+  specifier.type === "ImportSpecifier"
+    ? (specifier.imported.name ?? specifier.imported.value)
+    : undefined;
+const definitionTracers = {
+  ImportBinding: (def) => ({
+    ...moduleObject(def.parent.source),
+    name: importedName(def.node),
+  }),
+  Variable: (def, node, next) => {
+    const { id, init } = def.node;
+    if (id === def.name) return next(init) ?? { name: node.name };
+    const keys = patternKeys(def.node, def.name);
+    if (!keys) return { name: node.name };
+    return keys.reduce(memberOf, next(init));
+  },
+};
+const traceIdentifier = (node, next, context) => {
+  const def = lookup(context, node)?.defs[0];
+  if (!def) return unboundGlobal(node.name);
+  return definitionTracers[def.type]?.(def, node, next) ?? { name: node.name };
+};
+const tracers = {
+  Identifier: traceIdentifier,
+  MemberExpression: (node, next) => {
+    const name = propertyName(node);
+    return typeof name === "string"
+      ? memberOf(next(node.object), name)
+      : undefined;
+  },
+  CallExpression: (node) =>
+    node.callee.type === "Identifier" && node.callee.name === "require"
+      ? moduleObject(node.arguments[0])
+      : undefined,
+  ImportExpression: (node) => moduleObject(node.source),
+  AwaitExpression: (node, next) => next(node.argument),
+  ChainExpression: (node, next) => next(node.expression),
+  SequenceExpression: (node, next) => next(node.expressions.at(-1)),
+};
+export const origin = (context, node, depth = 0) => {
+  const inner = bare(node);
+  return inner && depth < 8
+    ? tracers[inner.type]?.(
+        inner,
+        (next) => origin(context, next, depth + 1),
+        context,
+      )
+    : undefined;
 };
 const isTimer = (traced, name) =>
   traced?.name === name &&
@@ -190,10 +291,7 @@ const namesNothing = (wrapped) => {
   const node = bare(wrapped);
   return (
     isUndefined(node) ||
-    (node.type === "Literal" && node.value === "") ||
-    (node.type === "TemplateLiteral" &&
-      node.expressions.length === 0 &&
-      node.quasis[0].value.cooked === "") ||
+    staticString(node) === "" ||
     (node.regex !== undefined &&
       new RegExp(node.regex.pattern, node.regex.flags).test("\0"))
   );

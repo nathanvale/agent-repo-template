@@ -6,6 +6,5 @@ export const EXPECTED_RULE_FILES = [
   "config/payload-rules.mjs",
   "config/platform-rules.mjs",
   "config/rule-docs.mjs",
-  "config/template-rule-origin.mjs",
   "config/template-rules.mjs",
 ] as const;

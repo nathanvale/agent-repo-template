@@ -103,6 +103,7 @@ describe("changedFilePatterns and script predicate parity", () => {
       "config/anti-slop-type-rules.mjs",
       "config/payload-rules.mjs",
       "config/platform-rules.mjs",
+      "config/template-rule-origin.mjs",
       "config/template-rules.mjs",
       "tests/support/test-folder.ts",
       "src/bootstrap.ts",

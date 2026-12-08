@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { withRuleDocs } from "./rule-docs.mjs";
+import { bare, origin, propertyName } from "./template-rule-origin.mjs";
 const localeNames = new Set(["localeCompare", "Collator"]);
 const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
 const comma = { type: "Literal", value: "," };
@@ -146,15 +147,6 @@ const testFolderOwner = "/tests/support/test-folder.ts";
 const folderCalls = new Set(["tmpdir", "mkdtemp", "mkdtempSync"]);
 const timerPromises = new Set(["node:timers/promises", "timers/promises"]);
 const bunSleeps = new Set(["sleep", "sleepSync"]);
-const typeWrappers = new Set([
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "TSTypeAssertion",
-  "TSInstantiationExpression",
-]);
-const bare = (node) =>
-  typeWrappers.has(node?.type) ? bare(node.expression) : node;
 const isUndefined = (node) =>
   (node.type === "Identifier" && node.name === "undefined") ||
   (node.type === "UnaryExpression" && node.operator === "void");
@@ -167,88 +159,6 @@ const onlyCall = ({ body }) => {
       ? body.body.length === 1 && body.body[0].expression
       : body;
   return expression?.type === "CallExpression" ? expression : undefined;
-};
-const propertyName = (node) =>
-  node.computed
-    ? typeof node.property.value === "string"
-      ? node.property.value
-      : undefined
-    : node.property.name;
-const lookup = (context, node) => {
-  for (
-    let scope = context.sourceCode.getScope(node);
-    scope;
-    scope = scope.upper
-  )
-    if (scope.set.has(node.name)) return scope.set.get(node.name);
-};
-const moduleObject = (source) =>
-  typeof source?.value === "string"
-    ? { module: source.value.replace(/^node:/, "") }
-    : undefined;
-const memberOf = (base, name) =>
-  base?.module && base.name === undefined
-    ? { module: base.module, name }
-    : { name };
-const definitionTracers = {
-  ImportBinding: (def) => ({
-    module: def.parent.source.value.replace(/^node:/, ""),
-    name:
-      def.node.type === "ImportSpecifier"
-        ? (def.node.imported.name ?? def.node.imported.value)
-        : undefined,
-  }),
-  Variable: (def, node, next) => {
-    const { id, init } = def.node;
-    if (id === def.name) return next(init) ?? { name: node.name };
-    const property = id.properties?.find(
-      ({ type, value }) =>
-        type === "Property" && (value.left ?? value) === def.name,
-    );
-    if (!property) return { name: node.name };
-    const { key, computed } = property;
-    return memberOf(
-      next(init),
-      key.type === "Literal" ? key.value : computed ? undefined : key.name,
-    );
-  },
-};
-const traceIdentifier = (node, next, context) => {
-  const def = lookup(context, node)?.defs[0];
-  if (!def)
-    return node.name === "globalThis"
-      ? { module: "global" }
-      : node.name === "Bun"
-        ? { module: "bun" }
-        : { module: "global", name: node.name };
-  return definitionTracers[def.type]?.(def, node, next) ?? { name: node.name };
-};
-const tracers = {
-  Identifier: traceIdentifier,
-  MemberExpression: (node, next) => {
-    const name = propertyName(node);
-    return typeof name === "string"
-      ? memberOf(next(node.object), name)
-      : undefined;
-  },
-  CallExpression: (node) =>
-    node.callee.type === "Identifier" && node.callee.name === "require"
-      ? moduleObject(node.arguments[0])
-      : undefined,
-  ImportExpression: (node) => moduleObject(node.source),
-  AwaitExpression: (node, next) => next(node.argument),
-  ChainExpression: (node, next) => next(node.expression),
-  SequenceExpression: (node, next) => next(node.expressions.at(-1)),
-};
-const origin = (context, node, depth = 0) => {
-  const inner = bare(node);
-  return inner && depth < 8
-    ? tracers[inner.type]?.(
-        inner,
-        (next) => origin(context, next, depth + 1),
-        context,
-      )
-    : undefined;
 };
 const isTimer = (traced, name) =>
   traced?.name === name &&

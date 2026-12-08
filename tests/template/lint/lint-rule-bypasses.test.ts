@@ -198,6 +198,13 @@ const bypasses = [
     undefined,
   ],
   ["tests-no-sleep", 'await Bun["sleep"](5);', "Bun.sleep waits"],
+  ["tests-no-sleep", "await Bun[`sleep`](5);", "Bun.sleep waits"],
+  ["tests-no-sleep", "await globalThis.Bun.sleep(5);", "Bun.sleep waits"],
+  [
+    "tests-no-sleep",
+    "const { Bun: { sleep } } = globalThis;\nawait sleep(5);",
+    "Bun.sleep waits",
+  ],
   [
     "tests-no-sleep",
     "const { sleep } = Bun;\nawait sleep(5);",

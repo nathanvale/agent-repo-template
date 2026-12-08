@@ -42,6 +42,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "payload-rules.mjs",
   "platform-rules.mjs",
   "rule-docs.mjs",
+  "template-rule-origin.mjs",
   "template-rules.mjs",
 ];
 

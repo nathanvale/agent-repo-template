@@ -1,7 +1,7 @@
-diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
---- a/src/planted-faults/add-command.ts
-+++ b/src/planted-faults/add-command.ts
-@@ -299,13 +299,6 @@ export function plantedFaultAddCommand(
+diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
+--- a/src/planted-faults/command.ts
++++ b/src/planted-faults/command.ts
+@@ -395,12 +395,4 @@ export function plantedFaultAddCommand(
      run: async (input, context) => {
 -      if (home === undefined)
 -        return context.result(
@@ -11,6 +11,6 @@ diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.
 -          },
 -          { message: missingStateHomeMessage, data: null, effects: noChange },
 -        );
-       const root = resolve(input["--root"] ?? checkoutRoot);
-       let prepared: ReturnType<typeof preparePlantedFault>;
-       try {
+       const outcome = await executePlantedFaultAdd({
+         addIdentity,
+         root: resolvePlantedFaultRoot(input["--root"]),

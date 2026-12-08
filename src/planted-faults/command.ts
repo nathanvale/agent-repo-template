@@ -1,20 +1,39 @@
-import { constants } from "node:os";
-import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
-import { command, station } from "agent-cli-kernel";
+import { changing, command, station } from "agent-cli-kernel";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
-import { checkoutRoot } from "../programs.ts";
-import { faultsTouchedSince } from "./changes.ts";
-import { gitOrThrow } from "./git.ts";
-import { faultRecordsFolder, readRecordsOrThrow } from "./records.ts";
-import { type ReplayOutcome, runReplay, StoppedBySignal } from "./replay.ts";
+import {
+  type FrontDoorState,
+  missingStateHomeMessage,
+  missingStateHomeRow,
+  pendingStep,
+} from "../state-home.ts";
+import {
+  addHeldRepair,
+  addInvalidRepair,
+  addPartialRepair,
+  addUnavailableRepair,
+  addUnconfirmedRepair,
+  addUnresolvedRepair,
+  executePlantedFaultAdd,
+  formatPlantedFaultError,
+  plantedFaultRecordsDir,
+  replayInvalidRepair,
+  replayOutcomeFacts,
+  resolvePlantedFaultRoot,
+  runPlantedFaultReplay,
+  selectFaultIds,
+  stoppedBySignalExit,
+} from "./planted-faults.ts";
 
 const succeeded =
   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
+const completed =
+  "SUCCESS_COMPLETED" as const satisfies keyof typeof commonCauses;
 const usageInvalid =
   "USAGE_INVALID_INVOCATION" as const satisfies keyof typeof commonCauses;
 const replayIdentity = "bun-typescript-template.fault-replay.run";
+const addIdentity = "bun-typescript-template.planted-fault.add";
 const usageRepair =
   "pass up to three positional ids, or repeat --id for more (for example: bun run fault-replay --id a --id b --id c --id d). Run bun run fault-replay --help to see every option.";
 
@@ -28,14 +47,9 @@ const idValue = {
 
 function idArgument<Name extends string>(
   name: Name,
-  summary = `Planted fault id from ${faultRecordsFolder}.`,
+  summary = `Planted fault id from ${plantedFaultRecordsDir}.`,
 ) {
-  return {
-    name,
-    summary,
-    required: false,
-    value: idValue,
-  } as const;
+  return { name, summary, required: false, value: idValue } as const;
 }
 
 const replayRepairs = {
@@ -45,8 +59,7 @@ const replayRepairs = {
     "add a fault record with bun run planted-fault:add, or remove the fault-replay gate.",
   DOMAIN_FAULT_REPLAY_FAILED:
     "follow each SURVIVED, STALE, BROKEN or TIMEOUT Repair line above, then run bun run fault-replay again.",
-  DOMAIN_FAULT_REPLAY_INVALID:
-    "fix the fault record, patch file, base commit or environment setting the message names, then run bun run fault-replay again.",
+  DOMAIN_FAULT_REPLAY_INVALID: replayInvalidRepair,
 } as const;
 
 function replayStation(
@@ -66,66 +79,6 @@ function replayStation(
   });
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  return raw.includes("Repair:") ? raw : `${raw} Repair: ${fallback}`;
-}
-
-function selectFaultIds(
-  root: string,
-  ids: readonly string[],
-  changedSince: string | undefined,
-):
-  | { readonly kind: "none"; readonly short: string }
-  | { readonly kind: "ids"; readonly ids: readonly string[] } {
-  if (changedSince === undefined) return { kind: "ids", ids };
-  if (readRecordsOrThrow(root).length === 0) return { kind: "ids", ids: [] };
-  const touched = faultsTouchedSince(root, changedSince);
-  if (touched.length > 0) return { kind: "ids", ids: touched };
-  return {
-    kind: "none",
-    short: gitOrThrow(root, ["rev-parse", "--short", changedSince]).trim(),
-  };
-}
-
-function replayOutcomeFacts(outcome: ReplayOutcome) {
-  if (outcome.kind === "unknown")
-    return {
-      causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID" as const,
-      message: `No fault record ${outcome.unknown.join(", ")} in ${faultRecordsFolder}. Repair: pass an id that folder lists.`,
-      data: null,
-    };
-  if (outcome.kind === "empty")
-    return {
-      causeCode: "DOMAIN_FAULT_REPLAY_EMPTY" as const,
-      message: `${faultRecordsFolder} has no fault record, so this gate checks nothing. Repair: add one with bun run planted-fault:add, or remove the fault-replay gate.`,
-      data: null,
-    };
-  if (outcome.kind === "aborted") {
-    const failure = errorMessage(
-      outcome.error,
-      replayRepairs.DOMAIN_FAULT_REPLAY_INVALID,
-    );
-    const prior = outcome.output.trimEnd();
-    return {
-      causeCode: "DOMAIN_FAULT_REPLAY_INVALID" as const,
-      message: prior === "" ? failure : `${prior}\n${failure}`,
-      data: null,
-    };
-  }
-  return {
-    causeCode: outcome.passed
-      ? succeeded
-      : ("DOMAIN_FAULT_REPLAY_FAILED" as const),
-    message: outcome.output.trimEnd(),
-    data: {
-      killed: outcome.killed,
-      total: outcome.total,
-      verdicts: outcome.verdicts.map((entry) => ({ ...entry })),
-    },
-  };
-}
-
 export function faultReplayRunCommand() {
   return command({
     identity: replayIdentity,
@@ -138,14 +91,14 @@ export function faultReplayRunCommand() {
         idArgument("second-id"),
         idArgument(
           "third-id",
-          `Third positional planted fault id from ${faultRecordsFolder} (use repeatable --id for more than three ids).`,
+          `Third positional planted fault id from ${plantedFaultRecordsDir} (use repeatable --id for more than three ids).`,
         ),
       ],
       options: [
         {
           name: "--id",
           aliases: [],
-          summary: `Planted fault id from ${faultRecordsFolder} (repeatable for any number of ids).`,
+          summary: `Planted fault id from ${plantedFaultRecordsDir} (repeatable for any number of ids).`,
           required: false,
           repeatable: true,
           value: idValue,
@@ -214,7 +167,7 @@ export function faultReplayRunCommand() {
       ),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
+      const root = resolvePlantedFaultRoot(input["--root"]);
       const ids = [
         input.id,
         input["second-id"],
@@ -232,16 +185,21 @@ export function faultReplayRunCommand() {
               effects: noChange,
             },
           );
-        const outcome = await runReplay(root, selection.ids, process.env);
+        const outcome = await runPlantedFaultReplay(
+          root,
+          selection.ids,
+          process.env,
+        );
         const { causeCode, message, data } = replayOutcomeFacts(outcome);
         return context.result(
           { commandIdentity: replayIdentity, causeCode },
           { message, data, effects: noChange },
         );
       } catch (error) {
-        if (error instanceof StoppedBySignal) {
-          process.stderr.write(`${error.message}\n`);
-          process.exit(128 + constants.signals[error.signal]);
+        const stopped = stoppedBySignalExit(error);
+        if (stopped !== undefined) {
+          process.stderr.write(`${stopped.message}\n`);
+          process.exit(stopped.exitCode);
         }
         return context.result(
           {
@@ -249,7 +207,7 @@ export function faultReplayRunCommand() {
             causeCode: "DOMAIN_FAULT_REPLAY_INVALID",
           },
           {
-            message: errorMessage(
+            message: formatPlantedFaultError(
               error,
               replayRepairs.DOMAIN_FAULT_REPLAY_INVALID,
             ),
@@ -258,6 +216,234 @@ export function faultReplayRunCommand() {
           },
         );
       }
+    },
+  });
+}
+
+const addRepairs = {
+  DOMAIN_PLANTED_FAULT_UNCHANGED:
+    "pass a source path that the fix commit actually changes.",
+  DOMAIN_PLANTED_FAULT_DUPLICATE:
+    "plant the fault again by hand to update its patch, or add a new record under another id.",
+  DOMAIN_PLANTED_FAULT_INVALID: addInvalidRepair,
+} as const;
+
+const pathValue = {
+  kind: "string",
+  minLength: 1,
+  maxLength: 4096,
+  choices: null,
+  pattern: null,
+} as const;
+
+function handoff(reason: string) {
+  return {
+    handoff: { owner: "human", reason, inspect: [pendingStep] },
+  } as const;
+}
+
+function addInstructionStation(
+  causeCode: keyof typeof addRepairs,
+  trigger: string,
+  independentObservable: string,
+) {
+  const repair: string = addRepairs[causeCode];
+  return station(cliCauses, {
+    ...readOnlyDefaults,
+    commandIdentity: addIdentity,
+    causeCode,
+    trigger,
+    guidance: { next: { kind: "instruction", text: repair } },
+    repairAction: `Repair: ${repair}`,
+    independentObservable,
+  });
+}
+
+function addHandoffStation(
+  causeCode:
+    | "DOMAIN_PLANTED_FAULT_HELD"
+    | "DOMAIN_PLANTED_FAULT_UNRESOLVED"
+    | "DOMAIN_PLANTED_FAULT_UNAVAILABLE"
+    | "DOMAIN_PLANTED_FAULT_PARTIAL"
+    | "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
+  trigger: string,
+  reason: string,
+  repairAction: string,
+  independentObservable: string,
+) {
+  return station(cliCauses, {
+    ...readOnlyDefaults,
+    commandIdentity: addIdentity,
+    causeCode,
+    trigger,
+    guidance: handoff(reason),
+    repairAction,
+    independentObservable,
+  });
+}
+
+export function plantedFaultAddCommand(
+  state: FrontDoorState,
+  home: string | undefined,
+) {
+  return changing({
+    identity: addIdentity,
+    route: ["planted-fault", "add"],
+    summary:
+      "Record a new planted fault patch and record file in tests/planted-faults/fault-records from a fix commit.",
+    input: {
+      arguments: [
+        {
+          name: "sha",
+          summary: "Git commit sha of the fix.",
+          required: true,
+          value: idValue,
+        },
+        {
+          name: "source-path",
+          summary:
+            "Repository-relative path of the source file changed by the fix.",
+          required: true,
+          value: pathValue,
+        },
+        {
+          name: "test-file",
+          summary:
+            "Repository-relative path of the test file that kills the fault.",
+          required: true,
+          value: pathValue,
+        },
+        {
+          name: "title",
+          summary:
+            "bun test -t pattern selecting the test that kills the fault.",
+          required: true,
+          value: {
+            kind: "string",
+            minLength: 1,
+            maxLength: 1024,
+            choices: null,
+            pattern: null,
+          },
+        },
+      ],
+      options: [rootOption],
+      constraints: [],
+      deadlineSupported: false,
+      additionalArguments: false,
+      additionalOptions: false,
+    },
+    capabilities: {},
+    effectClass: "repository-local",
+    effects: ["planted-fault.patch", "planted-fault.records"],
+    ifNoResult: state.descriptor.ifNoResult,
+    heldLockCause: "DOMAIN_PLANTED_FAULT_HELD",
+    unresolvedCaseCause: "DOMAIN_PLANTED_FAULT_UNRESOLVED",
+    stations: [
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: addIdentity,
+        causeCode: completed,
+        trigger:
+          "The reverse patch was written and recorded in tests/planted-faults/fault-records.",
+        guidance: { next: { kind: "done" } },
+        repairAction: null,
+        independentObservable:
+          "The patch file exists and tests/planted-faults/fault-records holds the new record file.",
+      }),
+      addInstructionStation(
+        "DOMAIN_PLANTED_FAULT_UNCHANGED",
+        "The fix commit does not change the named source path.",
+        "git diff <sha> <sha>^ -- <source-path> is empty.",
+      ),
+      addInstructionStation(
+        "DOMAIN_PLANTED_FAULT_DUPLICATE",
+        "tests/planted-faults/fault-records already lists a fault with the same id.",
+        "A record file for <short-sha>-<basename> already exists in tests/planted-faults/fault-records.",
+      ),
+      addInstructionStation(
+        "DOMAIN_PLANTED_FAULT_INVALID",
+        "The commit, test file, or existing fault records folder is invalid.",
+        "git rev-parse failed, test-file does not exist, or tests/planted-faults/fault-records could not be read.",
+      ),
+      addHandoffStation(
+        "DOMAIN_PLANTED_FAULT_HELD",
+        "Another planted-fault add for this repository is running.",
+        "Another planted-fault add for this repository is running.",
+        addHeldRepair,
+        "The state add-on refused with held-lock.",
+      ),
+      addHandoffStation(
+        "DOMAIN_PLANTED_FAULT_UNRESOLVED",
+        "An earlier planted-fault add for this repository never finished.",
+        "An earlier planted-fault add for this repository never finished.",
+        addUnresolvedRepair,
+        "The state add-on refused with unresolved-case.",
+      ),
+      addHandoffStation(
+        "DOMAIN_PLANTED_FAULT_UNAVAILABLE",
+        "The state folder cannot take a change.",
+        "The state folder cannot take a change.",
+        addUnavailableRepair,
+        "The state add-on refused the transaction.",
+      ),
+      addHandoffStation(
+        "DOMAIN_PLANTED_FAULT_PARTIAL",
+        "The patch file was confirmed, and writing the fault record file did not start.",
+        "The patch file was written, and the fault record file was not written.",
+        addPartialRepair,
+        "The planted-fault.patch effect confirmed while planted-fault.records remained.",
+      ),
+      addHandoffStation(
+        "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
+        "Writing the patch file or fault record file failed or could not be read back.",
+        "The patch file or fault record file write is not confirmed.",
+        addUnconfirmedRepair,
+        "A planted-fault write read-back returned false or threw.",
+      ),
+      missingStateHomeRow(addIdentity),
+    ],
+    run: async (input, context) => {
+      if (home === undefined)
+        return context.result(
+          {
+            commandIdentity: addIdentity,
+            causeCode: "DOMAIN_STATE_HOME_UNSET",
+          },
+          { message: missingStateHomeMessage, data: null, effects: noChange },
+        );
+      const outcome = await executePlantedFaultAdd({
+        addIdentity,
+        root: resolvePlantedFaultRoot(input["--root"]),
+        sha: input.sha,
+        sourcePath: input["source-path"],
+        testFile: input["test-file"],
+        title: input.title,
+        state,
+        stateContext: context.state,
+      });
+      if (outcome.kind === "unchanged")
+        return context.result(
+          { commandIdentity: addIdentity, causeCode: outcome.causeCode },
+          { message: outcome.message, data: null, effects: noChange },
+        );
+      if (outcome.kind === "completed")
+        return context.result(
+          { commandIdentity: addIdentity, causeCode: completed },
+          {
+            message: outcome.message,
+            data: { ...outcome.fault },
+            transaction: outcome.proof,
+          },
+        );
+      return context.result(
+        { commandIdentity: addIdentity, causeCode: outcome.causeCode },
+        {
+          message: outcome.message,
+          data: null,
+          transaction: outcome.proof,
+        },
+      );
     },
   });
 }

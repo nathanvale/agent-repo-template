@@ -13,7 +13,7 @@ import { fallowCache } from "./fallow-cache.ts";
 import {
   repositorySettingsDriftChecks,
   type SettingsDriftOptions,
-} from "./repository-settings/doctor-drift.ts";
+} from "./repository-settings/repository-settings.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
 import {
   decodeUtf8Strict,

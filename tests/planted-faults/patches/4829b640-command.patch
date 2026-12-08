@@ -10,8 +10,8 @@ index 9d61f4ac..60def2f9 100644
 -  RepositoryUnreadableError,
 -  runTestArea,
 -  type TestAreaOutcome,
--} from "./area.ts";
-+import { runTestArea, type TestAreaOutcome } from "./area.ts";
+-} from "./test-area.ts";
++import { runTestArea, type TestAreaOutcome } from "./test-area.ts";
  
  const succeeded =
    "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;

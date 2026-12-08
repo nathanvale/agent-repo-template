@@ -1,6 +1,6 @@
-diff --git a/src/stop-hook/attempts.ts b/src/stop-hook/attempts.ts
---- a/src/stop-hook/attempts.ts
-+++ b/src/stop-hook/attempts.ts
+diff --git a/src/stop-hook/stop-hook.ts b/src/stop-hook/stop-hook.ts
+--- a/src/stop-hook/stop-hook.ts
++++ b/src/stop-hook/stop-hook.ts
 @@ -39,17 +39,7 @@
  ): Promise<void> {
    const folder = dirname(file);

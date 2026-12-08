@@ -8,21 +8,11 @@ import {
   missingStateHomeMessage,
   missingStateHomeRow,
 } from "../state-home.ts";
+import { readPendingChanges } from "./pending.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const unreadable =
   "DOMAIN_PRECONDITION_UNMET" satisfies keyof typeof commonCauses;
-
-function scopeKeys(
-  resources: readonly {
-    readonly resource: string;
-    readonly keys: readonly string[];
-  }[],
-): string[] {
-  return resources.flatMap(({ resource, keys }) =>
-    keys.map((key) => `${resource} ${key.replace(/^key:/, "")}`),
-  );
-}
 
 export function pendingCommand(
   state: FrontDoorState,
@@ -84,31 +74,21 @@ export function pendingCommand(
           },
           { message: missingStateHomeMessage, data: null, effects: noChange },
         );
-      const report = state.report();
-      if (!report.ok && report.reason !== "missing")
+      const outcome = await readPendingChanges(state);
+      if (!outcome.ok)
         return context.result(
           { commandIdentity: pendingIdentity, causeCode: unreadable },
           {
-            message: `The state folder ${home} is ${report.reason}. Repair: check its permissions and contents, then run pending again.`,
+            message: `The state folder ${home} is ${outcome.reason}. Repair: check its permissions and contents, then run pending again.`,
             data: null,
             effects: noChange,
           },
         );
-      const unfinished = report.ok
-        ? await Promise.all(
-            report.unfinished.map(async (entry) => {
-              const record = await state.history(entry.operationId);
-              return {
-                operationId: entry.operationId,
-                commandIdentity: entry.commandIdentity,
-                effects: entry.effects,
-                scope: record.ok
-                  ? scopeKeys(record.history.scope.resources)
-                  : [],
-              };
-            }),
-          )
-        : [];
+      const unfinished = outcome.unfinished.map((entry) => ({
+        ...entry,
+        effects: [...entry.effects],
+        scope: [...entry.scope],
+      }));
       return context.result(
         { commandIdentity: pendingIdentity, causeCode: succeeded },
         {

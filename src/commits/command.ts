@@ -1,19 +1,16 @@
-import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import { readRepository } from "../../scripts/repository.ts";
 import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
-import { checkoutRoot } from "../programs.ts";
-import { withStopSignals } from "../pin-move.ts";
 import {
-  type Active,
-  checkRange,
-  type Run,
-  UnresolvedRevision,
-  type Verdict,
-} from "./check.ts";
-import { commitMessageFailures } from "./message.ts";
+  type CommitRangeVerdict,
+  commitLabelRepairText,
+  evaluateCommitLabels,
+  evaluateCommitMessage,
+  fittedCommitOutput,
+  resolveCommitRoot,
+  runCommitRangeCheck,
+} from "./commits.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.commits.check";
@@ -29,7 +26,7 @@ const refusalFor = {
   "revision-missing": "DOMAIN_COMMITS_REVISION_MISSING",
   stopped: "DOMAIN_COMMITS_STOPPED",
 } as const satisfies Record<
-  Exclude<Verdict, "green"> | "git-failed" | "revision-missing" | "stopped",
+  Exclude<CommitRangeVerdict, "green">,
   keyof typeof repairFor
 >;
 
@@ -54,26 +51,6 @@ const headArgument = {
   required: false,
   value: revisionValue,
 } as const;
-
-function bounded(text: string, room: number): string {
-  const flat = text.trimEnd();
-  return flat.length > room ? `...${flat.slice(flat.length - room + 3)}` : flat;
-}
-
-type Part = { readonly text: string; readonly log: boolean };
-
-function fitted(parts: readonly Part[], room: number): string {
-  const logs = parts.filter((part) => part.log).length;
-  const fixed = parts.reduce(
-    (total, part) => total + (part.log ? 0 : part.text.length),
-    0,
-  );
-  const share = Math.max(0, Math.floor((room - fixed) / Math.max(logs, 1)) - 1);
-  const text = parts
-    .map((part) => (part.log ? `${bounded(part.text, share)}\n` : part.text))
-    .join("");
-  return bounded(text, room);
-}
 
 const repairFor = {
   DOMAIN_COMMITS_RED:
@@ -172,45 +149,21 @@ export function commitsCheckCommand() {
       ),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
-      const active: Active = {};
-      const parts: Part[] = [];
+      const root = resolveCommitRoot(input["--root"]);
       const range = [
         input.base,
         ...(input.head === undefined ? [] : [input.head]),
       ];
-      let verdict: Verdict | "git-failed" | "revision-missing" | "stopped";
-      try {
-        const run: Run = {
-          root,
-          fixedPoint:
-            process.env.CHECK_COMMITS_SINCE ||
-            readRepository(root).checkCommitsSince,
-          active,
-          write: (text) => parts.push({ text, log: false }),
-          writeLog: (text) => parts.push({ text, log: true }),
-        };
-        verdict = (await withStopSignals(active, () => checkRange(range, run)))
-          .verdict;
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        parts.push({ text: `${reason}\n`, log: false });
-        verdict =
-          active.stoppedBy !== undefined
-            ? "stopped"
-            : error instanceof UnresolvedRevision
-              ? "revision-missing"
-              : "git-failed";
-      }
+      const { verdict, parts } = await runCommitRangeCheck(root, range);
       const data = {
         base: input.base,
-        transcript: fitted(parts, transcriptLimit),
+        transcript: fittedCommitOutput(parts, transcriptLimit),
       };
       if (verdict === "green")
         return context.result(
           { commandIdentity: identity, causeCode: succeeded },
           {
-            message: fitted(parts, messageLimit),
+            message: fittedCommitOutput(parts, messageLimit),
             data,
             effects: noChange,
           },
@@ -222,7 +175,7 @@ export function commitsCheckCommand() {
       return context.result(
         { commandIdentity: identity, causeCode: refusalFor[verdict] },
         {
-          message: `${fitted(messageParts, messageLimit - repair.length)}${repair}`,
+          message: `${fittedCommitOutput(messageParts, messageLimit - repair.length)}${repair}`,
           data,
           effects: noChange,
         },
@@ -351,7 +304,7 @@ export function commitsMessageCommand(
           },
         );
       }
-      const failures = commitMessageFailures(subject, body);
+      const failures = evaluateCommitMessage(subject, body);
       if (failures.length === 0) {
         return context.result(
           { commandIdentity: messageIdentity, causeCode: succeeded },
@@ -377,6 +330,132 @@ export function commitsMessageCommand(
               rule,
               detail: text,
               repair: fix,
+            })),
+          },
+          effects: noChange,
+        },
+      );
+    },
+  });
+}
+
+const labelsIdentity = "bun-typescript-template.commits.labels";
+const labelsGitRepair =
+  "fetch the base with full history (for example git fetch origin main) and correct the revision the message names, then run commits labels again.";
+const labelsBaseOption = {
+  name: "--base",
+  aliases: [],
+  summary:
+    "Git revision the range starts after (default origin/main); commits reachable from it are not judged.",
+  required: false,
+  repeatable: false,
+  value: revisionValue,
+} as const;
+const labelsHeadOption = {
+  name: "--head",
+  aliases: [],
+  summary: "Git revision the range ends at (default HEAD).",
+  required: false,
+  repeatable: false,
+  value: revisionValue,
+} as const;
+
+export function commitsLabelsCommand(
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  const repair = commitLabelRepairText();
+  return command({
+    identity: labelsIdentity,
+    route: ["commits", "labels"],
+    summary:
+      "Refuse any commit in base..head whose conventional commit type (test) promises test paths only but which changes a non-test path, naming the commit and each offending path.",
+    input: {
+      arguments: [],
+      options: [labelsBaseOption, labelsHeadOption, rootOption],
+      constraints: [],
+      deadlineSupported: false,
+      additionalArguments: false,
+      additionalOptions: false,
+    },
+    capabilities: {},
+    stations: [
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: labelsIdentity,
+        causeCode: succeeded,
+        trigger:
+          "Every test-labelled commit in the range changes test paths only.",
+        guidance: { next: { kind: "done" } },
+        repairAction: null,
+        independentObservable:
+          "git diff-tree lists only test paths for each commit whose subject starts with test: or test(scope):.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: labelsIdentity,
+        causeCode: "DOMAIN_COMMIT_LABELS_BROKEN",
+        trigger:
+          "A test-labelled commit in the range changes at least one non-test path.",
+        guidance: { next: { kind: "instruction", text: `${repair}.` } },
+        repairAction: `Repair: ${repair}.`,
+        independentObservable:
+          "git diff-tree lists a non-test path for a commit whose subject starts with test: or test(scope):.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: labelsIdentity,
+        causeCode: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
+        trigger: "git could not list the range or a commit's paths.",
+        guidance: { next: { kind: "instruction", text: labelsGitRepair } },
+        repairAction: `Repair: ${labelsGitRepair}`,
+        independentObservable: "A git command the gate runs exited non-zero.",
+      }),
+    ],
+    run: (input, context) => {
+      const root = resolveCommitRoot(input["--root"]);
+      const base = input["--base"] ?? "origin/main";
+      const head = input["--head"] ?? "HEAD";
+      const outcome = evaluateCommitLabels(
+        root,
+        base,
+        head,
+        environment["PR_TITLE"],
+      );
+      if (!outcome.ok)
+        return context.result(
+          {
+            commandIdentity: labelsIdentity,
+            causeCode: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
+          },
+          {
+            message: `${outcome.reason}\nRepair: ${labelsGitRepair}`,
+            data: null,
+            effects: noChange,
+          },
+        );
+      if (outcome.refusals.length === 0)
+        return context.result(
+          { commandIdentity: labelsIdentity, causeCode: succeeded },
+          {
+            message: `Checked ${String(outcome.checked)} commits in ${base}..${head}: every test-labelled commit changes test paths only.`,
+            data: { base, head, checked: outcome.checked, refusals: [] },
+            effects: noChange,
+          },
+        );
+      return context.result(
+        {
+          commandIdentity: labelsIdentity,
+          causeCode: "DOMAIN_COMMIT_LABELS_BROKEN",
+        },
+        {
+          message: `${outcome.formatted.join("\n")}\nRepair: ${repair}.`,
+          data: {
+            base,
+            head,
+            checked: outcome.checked,
+            refusals: outcome.refusals.map((refusal) => ({
+              ...refusal,
+              nonTestPaths: [...refusal.nonTestPaths],
             })),
           },
           effects: noChange,

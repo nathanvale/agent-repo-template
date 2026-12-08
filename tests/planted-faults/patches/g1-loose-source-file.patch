@@ -1,0 +1,15 @@
+diff --git a/config/template-rules.mjs b/config/template-rules.mjs
+--- a/config/template-rules.mjs
++++ b/config/template-rules.mjs
+@@ -589,10 +589,6 @@ export default {
+         return {
+           Program(node) {
+-            context.report({
+-              node,
+-              messageId: "looseSource",
+-              data: { name, exempt },
+-            });
++            void node;
+           },
+         };
+       },

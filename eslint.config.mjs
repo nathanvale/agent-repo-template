@@ -5,10 +5,24 @@ import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
 import { ruleDocsUrl } from "./config/rule-docs.mjs";
+import subjectInterfaceRules from "./config/subject-interface-imports.mjs";
 import templateRules from "./config/template-rules.mjs";
 import tseslint from "typescript-eslint";
 
 const glueDocs = ruleDocsUrl("scripts-are-glue");
+const shippedSubjectFiles = [
+  "src/commits/labels.ts",
+  "src/repository-settings/github-fixture-seam.ts",
+  "src/repository-settings/github-seam.ts",
+  "src/repository-settings/ruleset-read.ts",
+  "src/repository-settings/ruleset-record.ts",
+  "src/repository-settings/settings-apply.ts",
+  "src/repository-settings/settings-definition.ts",
+  "src/repository-settings/settings-drift.ts",
+  "src/repository-settings/settings-read.ts",
+  "src/repository-settings/settings-refusal.ts",
+  "src/repository-settings/workflow-checks.ts",
+];
 const bunBuiltInReaders = [
   "yaml",
   "js-yaml",
@@ -96,6 +110,7 @@ const localRules = {
     ...templateRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
+    ...subjectInterfaceRules.rules,
     "scripts-are-glue": scriptsAreGlue,
   },
 };
@@ -167,6 +182,26 @@ export default defineConfig(
       "repository/no-loose-source-with-subjects": [
         "error",
         { exemptFiles: ["cli.ts", "commands.ts", "front-door-commands.ts"] },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    plugins: { repository: localRules },
+    rules: {
+      "repository/subject-interface-imports": [
+        "error",
+        {
+          shippedFiles: shippedSubjectFiles,
+          sharedFolders: ["shared"],
+          restrictSubjectCommandImports: true,
+          restrictCommandDeclarations: true,
+          commandRegistryFiles: ["src/front-door-commands.ts"],
+        },
       ],
     },
   },

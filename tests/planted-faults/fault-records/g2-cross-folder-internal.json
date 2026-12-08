@@ -1,0 +1,7 @@
+{
+  "id": "g2-cross-folder-internal",
+  "patch": "tests/planted-faults/patches/g2-cross-folder-internal.patch",
+  "testFile": "tests/template/lint/subject-interface-imports-rule.test.ts",
+  "title": "refuses cross-folder static import of an internal file naming its Subject interface",
+  "source": "issue #363 A8: G2 cross-folder internal import condition"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "g1-loose-source-file",
+  "patch": "tests/planted-faults/patches/g1-loose-source-file.patch",
+  "testFile": "tests/template/lint/loose-source-layout-rule.test.ts",
+  "title": "refuses a loose file in src/ when a Subject folder exists",
+  "source": "issue #363 A8: G1 loose file condition"
+}

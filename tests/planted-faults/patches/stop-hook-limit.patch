@@ -1,7 +1,7 @@
-diff --git a/src/stop-hook/attempts.ts b/src/stop-hook/attempts.ts
+diff --git a/src/stop-hook/stop-hook.ts b/src/stop-hook/stop-hook.ts
 index f8d391e3..29237b47 100644
---- a/src/stop-hook/attempts.ts
-+++ b/src/stop-hook/attempts.ts
+--- a/src/stop-hook/stop-hook.ts
++++ b/src/stop-hook/stop-hook.ts
 @@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
  import { mkdir, readFile, writeFile } from "node:fs/promises";
  import { join } from "node:path";

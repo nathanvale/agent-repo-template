@@ -1,0 +1,7 @@
+{
+  "id": "a12-subject-command-imports",
+  "patch": "tests/planted-faults/patches/a12-subject-command-imports.patch",
+  "testFile": "tests/template/lint/subject-interface-imports-rule.test.ts",
+  "title": "negative control A12: src/pending/command.ts importing ./rows.ts fails lint naming ./pending.ts",
+  "source": "issue #363 A8/A12: Subject command imports restriction"
+}

@@ -1,8 +1,7 @@
-diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
-index 970945ea..fcfe1f7e 100644
---- a/src/planted-faults/command.ts
-+++ b/src/planted-faults/command.ts
-@@ -79,7 +79,6 @@ function selectFaultIds(
+diff --git a/src/planted-faults/planted-faults.ts b/src/planted-faults/planted-faults.ts
+--- a/src/planted-faults/planted-faults.ts
++++ b/src/planted-faults/planted-faults.ts
+@@ -72,7 +72,6 @@ export function selectFaultIds(
    | { readonly kind: "none"; readonly short: string }
    | { readonly kind: "ids"; readonly ids: readonly string[] } {
    if (changedSince === undefined) return { kind: "ids", ids };

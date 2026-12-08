@@ -27,6 +27,7 @@ const expectedCustomRules = [
   "no-widen-then-assert",
   "require-to-throw-message",
   "scripts-are-glue",
+  "subject-interface-imports",
   "tests-no-sleep",
   "tests-use-test-folder",
 ];

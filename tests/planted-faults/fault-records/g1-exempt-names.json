@@ -1,0 +1,7 @@
+{
+  "id": "g1-exempt-names",
+  "patch": "tests/planted-faults/patches/g1-exempt-names.patch",
+  "testFile": "tests/template/lint/loose-source-layout-rule.test.ts",
+  "title": "exempts cli.ts at src/ root by default even when Subject folders exist",
+  "source": "issue #363 A8: G1 exempt names condition"
+}

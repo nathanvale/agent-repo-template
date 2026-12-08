@@ -21,7 +21,7 @@ import {
   blockedAttemptsConfirmed,
   blockedAttemptsSoFar,
   writeBlockedAttempts,
-} from "./attempts.ts";
+} from "./stop-hook.ts";
 
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.stop-hook";

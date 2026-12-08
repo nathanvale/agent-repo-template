@@ -1,0 +1,7 @@
+{
+  "id": "a13-command-scope",
+  "patch": "tests/planted-faults/patches/a13-command-scope.patch",
+  "testFile": "tests/template/lint/subject-interface-imports-rule.test.ts",
+  "title": "^allows a parameter named command\\(\\) that shadows a static agent-cli-kernel import$",
+  "source": "issue #363 PR #376 Copilot review: resolve kernel command bindings through scope instead of identifier name"
+}

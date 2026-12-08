@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { doctor } from "../../../src/doctor.ts";
 import { REPOSITORY_SETTINGS_FILES } from "../../../src/recipe.ts";
-import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
+import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
   commandSeam,
   type SettingsSeam,

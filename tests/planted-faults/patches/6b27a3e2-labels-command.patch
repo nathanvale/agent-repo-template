@@ -1,48 +1,18 @@
-diff --git a/src/commits/labels-command.ts b/src/commits/labels-command.ts
-index 84688e8a..947f92e4 100644
---- a/src/commits/labels-command.ts
-+++ b/src/commits/labels-command.ts
-@@ -8,7 +8,6 @@ import {
-   formatLabelRefusal,
-   labelRefusals,
-   labelRepair,
--  pullRequestTitleRefusals,
-   rangeCommits,
- } from "./labels.ts";
- 
-@@ -44,9 +43,7 @@ const headOption = {
-   value: revisionValue,
- } as const;
- 
--export function commitsLabelsCommand(
--  environment: Readonly<Record<string, string | undefined>> = process.env,
--) {
-+export function commitsLabelsCommand() {
-   return command({
-     identity,
-     route: ["commits", "labels"],
-@@ -101,15 +98,8 @@ export function commitsLabelsCommand(
-       const base = input["--base"] ?? "origin/main";
-       const head = input["--head"] ?? "HEAD";
-       let commits;
--      let titleRefusals;
-       try {
-         commits = rangeCommits(root, base, head);
--        titleRefusals = pullRequestTitleRefusals({
--          root,
--          base,
--          head,
--          title: environment["PR_TITLE"],
--        });
-       } catch (error) {
-         const reason = error instanceof Error ? error.message : String(error);
-         return context.result(
-@@ -124,7 +114,7 @@ export function commitsLabelsCommand(
-           },
-         );
-       }
--      const refusals = [...labelRefusals(commits), ...titleRefusals];
-+      const refusals = labelRefusals(commits);
-       if (refusals.length === 0)
-         return context.result(
-           { commandIdentity: identity, causeCode: succeeded },
+diff --git a/src/commits/commits.ts b/src/commits/commits.ts
+--- a/src/commits/commits.ts
++++ b/src/commits/commits.ts
+@@ -120,13 +120,11 @@ export function evaluateCommitLabels(
+   let commits;
+-  let titleRefusals;
+   try {
+     commits = rangeCommits(root, base, head);
+-    titleRefusals = pullRequestTitleRefusals({ root, base, head, title });
+   } catch (error) {
+     const reason = error instanceof Error ? error.message : String(error);
+     return { ok: false, reason };
+   }
+-  const refusals = [...labelRefusals(commits), ...titleRefusals];
++  const refusals = labelRefusals(commits);
+   return {
+     ok: true,
+     checked: commits.length,

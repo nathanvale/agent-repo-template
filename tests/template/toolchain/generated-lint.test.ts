@@ -56,9 +56,26 @@ const TEST = [
   "repository/tests-use-test-folder",
 ];
 const TEMPLATE_LINT_RULES: [string, string[]][] = [
-  ["src/recipe.ts", [...SOURCE, "repository/no-loose-source-with-subjects"]],
-  ["scripts/doctor.ts", [...SOURCE, "repository/scripts-are-glue"]],
-  ["tests/template/doctor/doctor.test.ts", TEST],
+  [
+    "src/recipe.ts",
+    [
+      ...SOURCE,
+      "repository/no-loose-source-with-subjects",
+      "repository/subject-interface-imports",
+    ],
+  ],
+  [
+    "scripts/doctor.ts",
+    [
+      ...SOURCE,
+      "repository/scripts-are-glue",
+      "repository/subject-interface-imports",
+    ],
+  ],
+  [
+    "tests/template/doctor/doctor.test.ts",
+    [...TEST, "repository/subject-interface-imports"],
+  ],
   ["eslint.config.mjs", EVERY_FILE],
 ];
 const TURN_ON =

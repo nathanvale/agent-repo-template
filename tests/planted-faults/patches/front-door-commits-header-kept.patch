@@ -1,7 +1,7 @@
-diff --git a/src/commits/command.ts b/src/commits/command.ts
---- a/src/commits/command.ts
-+++ b/src/commits/command.ts
-@@ -68,7 +68,7 @@
+diff --git a/src/commits/commits.ts b/src/commits/commits.ts
+--- a/src/commits/commits.ts
++++ b/src/commits/commits.ts
+@@ -63,7 +63,7 @@ export function fittedCommitOutput(
    );
    const share = Math.max(0, Math.floor((room - fixed) / Math.max(logs, 1)) - 1);
    const text = parts

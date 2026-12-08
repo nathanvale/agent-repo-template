@@ -1,11 +1,11 @@
-diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
---- a/src/planted-faults/command.ts
-+++ b/src/planted-faults/command.ts
-@@ -88,8 +88,8 @@ function replayOutcomeFacts(outcome: ReplayOutcome) {
+diff --git a/src/planted-faults/planted-faults.ts b/src/planted-faults/planted-faults.ts
+--- a/src/planted-faults/planted-faults.ts
++++ b/src/planted-faults/planted-faults.ts
+@@ -100,6 +100,6 @@ export function replayOutcomeFacts(outcome: ReplayOutcome) {
    if (outcome.kind === "unknown")
      return {
 -      causeCode: "DOMAIN_FAULT_REPLAY_UNKNOWN_ID" as const,
 +      causeCode: succeeded,
-       message: `No fault record ${outcome.unknown.join(", ")} in ${recordsPath}. Repair: pass an id that file lists.`,
+       message: `No fault record ${outcome.unknown.join(", ")} in ${faultRecordsFolder}. Repair: pass an id that folder lists.`,
        data: null,
      };

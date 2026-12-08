@@ -1,0 +1,7 @@
+{
+  "id": "g2-dynamic-import",
+  "patch": "tests/planted-faults/patches/g2-dynamic-import.patch",
+  "testFile": "tests/template/lint/subject-interface-imports-rule.test.ts",
+  "title": "refuses cross-folder dynamic import",
+  "source": "issue #363 A8: G2 dynamic import() condition"
+}

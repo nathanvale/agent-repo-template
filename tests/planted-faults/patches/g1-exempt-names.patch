@@ -1,0 +1,11 @@
+diff --git a/config/template-rules.mjs b/config/template-rules.mjs
+--- a/config/template-rules.mjs
++++ b/config/template-rules.mjs
+@@ -580,7 +580,6 @@ export default {
+           "cli.ts",
+           "commands.ts",
+         ];
+-        if (new Set(exemptList).has(name)) return {};
+         const hasSubjectFolder = readdirSync(folder, {
+           withFileTypes: true,
+         }).some((entry) => entry.isDirectory() && !entry.name.startsWith("."));

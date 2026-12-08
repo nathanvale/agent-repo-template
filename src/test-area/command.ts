@@ -8,7 +8,7 @@ import {
   RepositoryUnreadableError,
   runTestArea,
   type TestAreaOutcome,
-} from "./area.ts";
+} from "./test-area.ts";
 
 const succeeded =
   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;

@@ -382,6 +382,7 @@ test(
       "config/payload-rules.mjs",
       "config/platform-rules.mjs",
       "config/rule-docs.mjs",
+      "config/subject-interface-imports.mjs",
       "config/template-rules.mjs",
       "scripts/check-names.ts",
       "scripts/check-file-size.ts",

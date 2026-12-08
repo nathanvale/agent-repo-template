@@ -1,20 +1,18 @@
-diff --git a/src/planted-faults/add-command.ts b/src/planted-faults/add-command.ts
-index 2f710d91..4ae4fd09 100644
---- a/src/planted-faults/add-command.ts
-+++ b/src/planted-faults/add-command.ts
-@@ -381,15 +381,6 @@ export function plantedFaultAddCommand(
-             lockedInvalid = new Error(loaded.message);
-             return;
-           }
--          if (
--            loaded.records.some(
--              (each) =>
--                each.id.toLowerCase() === prepared.fault.id.toLowerCase(),
--            )
--          ) {
--            lockedDuplicate = true;
--            return;
--          }
-           const nextRecord = `${JSON.stringify(prepared.fault, null, 2)}\n`;
-           let patchConfirmed = false;
-           await transaction.record(
+diff --git a/src/planted-faults/planted-faults.ts b/src/planted-faults/planted-faults.ts
+--- a/src/planted-faults/planted-faults.ts
++++ b/src/planted-faults/planted-faults.ts
+@@ -282,14 +282,6 @@ export async function executePlantedFaultAdd(params: {
+         lockedInvalid = new Error(loaded.message);
+         return;
+       }
+-      if (
+-        loaded.records.some(
+-          (each) => each.id.toLowerCase() === prepared.fault.id.toLowerCase(),
+-        )
+-      ) {
+-        lockedDuplicate = true;
+-        return;
+-      }
+       const nextRecord = `${JSON.stringify(prepared.fault, null, 2)}\n`;
+       let patchConfirmed = false;
+       await transaction.record(

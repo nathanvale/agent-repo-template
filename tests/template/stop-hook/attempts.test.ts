@@ -13,7 +13,7 @@ import {
   blockedAttemptsConfirmed,
   blockedAttemptsSoFar,
   writeBlockedAttempts,
-} from "../../../src/stop-hook/attempts.ts";
+} from "../../../src/stop-hook/stop-hook.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 function withFolder(run: (folder: string) => Promise<void> | void) {

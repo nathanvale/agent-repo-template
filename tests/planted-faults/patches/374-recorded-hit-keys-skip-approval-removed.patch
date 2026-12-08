@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
+--- a/generated-repository/scripts/recorded-hit-keys.ts
++++ b/generated-repository/scripts/recorded-hit-keys.ts
+@@ -372,7 +372,7 @@ function collectRemovedApprovals(
+   headKeys: ReadonlySet<RecordedHitKey>,
+   renames: RenameMap,
+ ): readonly KeyOutcome[] {
+-  if (baseApprovals === undefined) return [];
++  if (baseApprovals !== undefined || baseApprovals === undefined) return [];
+   const mapped = new Set(
+     [...baseApprovals.keys()].map((key) => mapKeyPaths(key, renames)),
+   );

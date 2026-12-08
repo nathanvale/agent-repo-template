@@ -254,6 +254,43 @@ test(
     expect(orphan.stderr).toContain(oldKey);
     expect(orphan.stderr).toContain("orphan");
     expect(orphan.stderr).toContain("Repair:");
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "delete approval without rename while keeping hit", {
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+    const removedSamePath = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(removedSamePath.exit).toBe(1);
+    expect(removedSamePath.stderr).toContain(oldKey);
+    expect(removedSamePath.stderr).toContain("removed");
+    expect(removedSamePath.stderr).toContain("Repair:");
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    mkdirSync(join(repo, "src/sub"), { recursive: true });
+    git(repo, "mv", oldPath, newPath);
+    commitIn(repo, "move file, re-key hit, and drop approval", {
+      [HEALTH_FILE]: (recordedHits[HEALTH_FILE] ?? "").replaceAll(
+        oldPath,
+        newPath,
+      ),
+      [DEAD_CODE_FILE]: baseDeadCode.replaceAll(oldPath, newPath),
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+    const removedAfterRename = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(removedAfterRename.exit).toBe(1);
+    expect(removedAfterRename.stderr).toContain(newKey);
+    expect(removedAfterRename.stderr).toContain("removed");
+    expect(removedAfterRename.stderr).toContain("Repair:");
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "remove hit and its approval together", {
+      [DEAD_CODE_FILE]: recordedHits[DEAD_CODE_FILE] ?? "",
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
   },
   processWatchdog(10),
 );
@@ -305,11 +342,11 @@ describe("compareRecordedHitKeys property-style class tests", () => {
       },
       {
         baseKey: "duplicate-export:x:src/foo.ts|src/other.ts",
-        expectedHeadKey: "duplicate-export:x:src/sub/foo.ts|src/other.ts",
+        expectedHeadKey: "duplicate-export:x:src/other.ts|src/sub/foo.ts",
       },
       {
         baseKey: "duplicate-export:swap:src/a.ts|src/b.ts",
-        expectedHeadKey: "duplicate-export:swap:src/b.ts|src/a.ts",
+        expectedHeadKey: "duplicate-export:swap:src/a.ts|src/b.ts",
       },
       {
         baseKey: "unused-file:other/src/foo.ts",

@@ -1,13 +1,11 @@
 diff --git a/generated-repository/scripts/recorded-health-growth.ts b/generated-repository/scripts/recorded-health-growth.ts
 --- a/generated-repository/scripts/recorded-health-growth.ts
 +++ b/generated-repository/scripts/recorded-health-growth.ts
-@@ -336,7 +336,8 @@ function checkHealthTable(
+@@ -421,6 +421,6 @@ function checkHealthTable(
        const baseEntry =
          mapped.get(key)?.get(kind) ?? baseTable?.get(key)?.get(kind);
-       if (
--        (baseEntry !== undefined && headEntry.count <= baseEntry.count) ||
-+        baseEntry === undefined ||
-+        headEntry.count <= baseEntry.count ||
-         (headEntry.approved !== undefined &&
-           headEntry.approved !== baseEntry?.approved)
-       ) {
+-      if (baseEntry !== undefined || headEntry.approved !== undefined) {
++      if (baseEntry === undefined || headEntry.approved !== undefined) {
+         return [];
+       }
+       return [

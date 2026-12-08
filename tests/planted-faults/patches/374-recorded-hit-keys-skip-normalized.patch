@@ -1,13 +1,16 @@
 diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
 --- a/generated-repository/scripts/recorded-hit-keys.ts
 +++ b/generated-repository/scripts/recorded-hit-keys.ts
-@@ -430,9 +430,6 @@
-     ...[...headFp]
-       .toSorted(byCodeUnit)
-       .map((fp) => judgeHeadKey("dupes", fp, baseFp.has(fp), approvals)),
--    ...[...headNorm]
--      .toSorted(byCodeUnit)
--      .map((fp) => judgeHeadKey("dupes", fp, baseNorm.has(fp), approvals)),
-     ...collectOrphans(
-       "dupes",
-       approvals,
+@@ -446,12 +446,6 @@ function compareDupes(
+       head.cloneFingerprints,
+       headApp,
+     ),
+-    ...judgeSet(
+-      "dupes",
+-      base.normalizedCloneFingerprints,
+-      head.normalizedCloneFingerprints,
+-      headApp,
+-    ),
+     ...collectOrphans("dupes", headApp, headAll),
+     ...collectRemovedApprovals("dupes", baseApp, headApp, headAll, renames),
+   ];

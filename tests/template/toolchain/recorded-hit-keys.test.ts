@@ -267,6 +267,84 @@ test(
         ...entry.expectedExtraKeys,
       ]);
     }
+
+    git(repo, "checkout", "--quiet", "--detach", cleanBase);
+    commitIn(repo, "R3 repeated-key: seed one forbidden call", {
+      ".fallowrc.json": jsonText({
+        entry: ["src/cli.ts"],
+        boundaries: {
+          zones: [{ name: "app", patterns: ["src/**"] }],
+          rules: [{ from: "app", allow: ["app"] }],
+          calls: { forbidden: [{ from: "app", callee: "Bun.spawnSync" }] },
+        },
+      }),
+      "src/cli.ts":
+        'export function runOne() { return Bun.spawnSync(["echo", "1"]); }\nrunOne();\n',
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+    const recordDeadCode = () =>
+      spawnBounded(
+        [
+          FALLOW_BIN,
+          "--root",
+          repo,
+          "--quiet",
+          "--save-baseline",
+          join(repo, DEAD_CODE_FILE),
+        ],
+        { cwd: repo, env: { ...inherited(), ...gitEnv }, processGroup: true },
+      );
+    await recordDeadCode();
+    git(repo, "add", DEAD_CODE_FILE);
+    git(repo, "commit", "-q", "-m", "R3 repeated-key: record base key");
+    const repeatedBase = git(repo, "rev-parse", "HEAD");
+
+    commitIn(repo, "R3 repeated-key: add second identical call", {
+      "src/cli.ts":
+        'export function runOne() { return Bun.spawnSync(["echo", "1"]); }\nexport function runTwo() { return Bun.spawnSync(["echo", "2"]); }\nrunOne();\nrunTwo();\n',
+    });
+    await recordDeadCode();
+    git(repo, "add", DEAD_CODE_FILE);
+    git(
+      repo,
+      "commit",
+      "-q",
+      "-m",
+      "R3 repeated-key: record two identical keys",
+    );
+
+    const repeatedScript = await runScriptDirect(repo, [
+      "--base",
+      repeatedBase,
+    ]);
+    const repeatedOracle = await runOracle(repeatedBase);
+    expect(repeatedOracle.exit, "repeated-key oracle").not.toBe(0);
+    expect(repeatedScript.exit, "repeated-key script").toBe(1);
+    const repeatedFallowKeys = parseFallowRefusedKeys(repeatedOracle.stderr);
+    const repeatedScriptKeys = parseScriptRefusedKeys(repeatedScript.stderr);
+    expect(repeatedFallowKeys).toEqual([
+      "boundary-call-violation:src/cli.ts:Bun.spawnSync",
+    ]);
+    expect(repeatedScriptKeys).toEqual(repeatedFallowKeys);
+
+    commitIn(repo, "R3 repeated-key: approve repeated key", {
+      [APPROVALS_FILE]: jsonText({
+        "dead-code": {
+          "boundary-call-violation:src/cli.ts:Bun.spawnSync": {
+            ticket: 374,
+            reason: "approved repeated call",
+            owner: "nathan",
+          },
+        },
+        dupes: {},
+      }),
+    });
+    expect(await runScriptDirect(repo, ["--base", repeatedBase])).toMatchObject(
+      {
+        exit: 0,
+        stderr: "",
+      },
+    );
   },
   processWatchdog(10),
 );

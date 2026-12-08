@@ -1,17 +1,13 @@
 diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
 --- a/generated-repository/scripts/recorded-hit-keys.ts
 +++ b/generated-repository/scripts/recorded-hit-keys.ts
-@@ -398,7 +398,12 @@
-     ...[...headSet]
-       .toSorted(byCodeUnit)
-       .map((key) =>
--        judgeHeadKey("dead-code", key, mappedBase.has(key), approvals),
-+        judgeHeadKey(
-+          "dead-code",
-+          key,
-+          mappedBase.has(key) || [...renames.values()].some((p) => key.includes(p)),
-+          approvals,
-+        ),
+@@ -402,7 +402,8 @@ function compareDeadCode(
+         judgeHeadKey(
+           "dead-code",
+           key,
+-          (headCounts.get(key) ?? 0) <= (baseCounts.get(key) ?? 0),
++          (headCounts.get(key) ?? 0) <= (baseCounts.get(key) ?? 0) ||
++            [...renames.values()].some((p) => key.includes(p)),
+           headApp,
+         ),
        ),
-     ...collectOrphans("dead-code", approvals, headSet),
-   ];

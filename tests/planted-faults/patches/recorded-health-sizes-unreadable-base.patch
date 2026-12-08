@@ -1,9 +1,9 @@
 diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
 --- a/generated-repository/scripts/check-recorded-health-sizes.ts
 +++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -84,12 +84,7 @@ function readCommittedFile(
-   if (listed.exitCode === 0 && listed.stdout === "") return undefined;
-   const shown = runGit(root, ["show", `${revision}:${file}`]);
+@@ -102,12 +102,7 @@ function readCommittedFile(
+   if (listed.exitCode === 0 && listed.stdout.length === 0) return undefined;
+   const shown = runGitBytes(root, ["show", `${revision}:${file}`]);
    if (listed.exitCode !== 0 || shown.exitCode !== 0) {
 -    const reason = [listed.stderr.trim(), shown.stderr.trim()]
 -      .filter(Boolean)
@@ -13,5 +13,5 @@ diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/gener
 -    );
 +    return undefined;
    }
-   return shown.stdout;
- }
+   return decodeUtf8(
+     shown.stdout,

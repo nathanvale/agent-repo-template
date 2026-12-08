@@ -298,7 +298,7 @@ function compareHealthSizes(
     case "refused":
       return growth.refusals;
     case "malformed":
-      fail(growth.message);
+      return fail(growth.message);
     default: {
       const unhandled: never = growth;
       return unhandled;

@@ -433,7 +433,7 @@ export function plantedFaultAddCommand(
           {
             message: outcome.message,
             data: { ...outcome.fault },
-            transaction: outcome.proof,
+            transaction: outcome.transactionProof,
           },
         );
       return context.result(
@@ -441,7 +441,7 @@ export function plantedFaultAddCommand(
         {
           message: outcome.message,
           data: null,
-          transaction: outcome.proof,
+          transaction: outcome.transactionProof,
         },
       );
     },

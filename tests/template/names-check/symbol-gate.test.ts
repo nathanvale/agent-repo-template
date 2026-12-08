@@ -527,7 +527,7 @@ test(
 
 test("the template public surface follows Bootstrap's copied code and consumed src exports", () => {
   const { surface: actual, texts } = surfaceTexts(repository, false);
-  expect(actual.consumedExports).toEqual(["src/*.ts"]);
+  expect(actual.consumedExports).toEqual(["src/**/*.ts"]);
   expect(actual.importers).toEqual([
     "src/**/*.ts",
     "scripts/**/*.ts",

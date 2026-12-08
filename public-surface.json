@@ -51,6 +51,6 @@
     "src/repository-settings/settings-refusal.ts",
     "src/repository-settings/workflow-checks.ts"
   ],
-  "consumedExports": ["src/*.ts"],
+  "consumedExports": ["src/**/*.ts"],
   "importers": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
 }

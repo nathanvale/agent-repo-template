@@ -33,13 +33,13 @@ export function testWords(key: TestKey): string {
 }
 
 export function observedTests(
-  owner: string,
+  packageName: string,
   runs: readonly TestCaseRun[],
 ): ObservedTest[] {
   const counts = new Map<string, ObservedTest>();
   for (const run of runs) {
     if (run.outcome === "skipped") continue;
-    const key = { package: owner, file: run.file, name: run.name };
+    const key = { package: packageName, file: run.file, name: run.name };
     const seen = counts.get(keyText(key)) ?? { ...key, passed: 0, failed: 0 };
     counts.set(keyText(key), {
       ...seen,

@@ -20,18 +20,42 @@ test("allows an importer inside a Subject folder to import internal and nested f
   ).toEqual([]);
 });
 
-test("allows cross-folder imports of a Subject interface, Subject command, listed shipped files and src/shared", async () => {
+test("allows cross-folder import of a Subject interface", async () => {
+  expect(
+    await ruleHits(
+      "src/beta/consumer.ts",
+      'import { alpha } from "../alpha/alpha.ts";\nexport const used = alpha;\n',
+    ),
+  ).toEqual([]);
+});
+
+test("allows cross-folder import of a Subject command", async () => {
+  expect(
+    await ruleHits(
+      "src/beta/consumer.ts",
+      'import { alphaCommand } from "../alpha/command.ts";\nexport const used = alphaCommand;\n',
+    ),
+  ).toEqual([]);
+});
+
+test("allows cross-folder import of a listed shipped file", async () => {
   expect(
     await ruleHits(
       "src/beta/consumer.ts",
       [
-        'import { alpha } from "../alpha/alpha.ts";',
-        'import { alphaCommand } from "../alpha/command.ts";',
         'import { labelRepair } from "../commits/labels.ts";',
         'import { HOSTED_CHECK_WORKFLOW_FILE } from "../repository-settings/workflow-checks.ts";',
-        'import { cliCauses } from "../shared/causes.ts";',
-        "export const used = [alpha, alphaCommand, labelRepair, HOSTED_CHECK_WORKFLOW_FILE, cliCauses];",
+        "export const used = [labelRepair, HOSTED_CHECK_WORKFLOW_FILE];",
       ].join("\n"),
+    ),
+  ).toEqual([]);
+});
+
+test("allows cross-folder import of src/shared", async () => {
+  expect(
+    await ruleHits(
+      "src/beta/consumer.ts",
+      'import { cliCauses } from "../shared/causes.ts";\nexport const used = cliCauses;\n',
     ),
   ).toEqual([]);
 });
@@ -151,7 +175,6 @@ test("allows kernel command() and changing() declarations in command.ts and the 
     'import { changing, command } from "agent-cli-kernel";\nexport const a = command({});\nexport const b = changing({});\n';
   expect(await ruleHits("src/pending/command.ts", declaration)).toEqual([]);
   expect(await ruleHits("src/front-door-commands.ts", declaration)).toEqual([]);
-  expect(await ruleHits("src/cli.ts", declaration)).toEqual([]);
 });
 
 test("negative control A13: a command({...}) call in src/pending/pending.ts fails lint", async () => {
@@ -163,6 +186,17 @@ test("negative control A13: a command({...}) call in src/pending/pending.ts fail
   expect(hits[0]?.message).toContain("command(...)");
   expect(hits[0]?.message).toContain("src/pending/pending.ts");
   expect(hits[0]?.message).toContain("Repair:");
+});
+
+test("negative control A13: a command({...}) call in src/cli.ts fails lint", async () => {
+  const hits = await ruleHits(
+    "src/cli.ts",
+    'import { command } from "agent-cli-kernel";\nexport const x = command({});\n',
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toBe(
+    "Kernel command(...) declaration in src/cli.ts belongs in a Subject command file. Repair: move this command declaration into src/<subject>/command.ts and import only its Subject interface there.",
+  );
 });
 
 test("refuses changing(), aliased and namespace kernel command declarations outside command.ts", async () => {
@@ -191,6 +225,43 @@ test("refuses changing(), aliased and namespace kernel command declarations outs
     await ruleHits(
       "src/pending/pending.ts",
       "function command() { return 1; }\nexport const x = command();\n",
+    ),
+  ).toEqual([]);
+});
+
+test("refuses export * from inside a Subject interface file", async () => {
+  const hits = await ruleHits(
+    "src/pending/pending.ts",
+    'export * from "./rows.ts";\n',
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toContain("src/pending/pending.ts");
+  expect(hits[0]?.message).toContain("./rows.ts");
+  expect(hits[0]?.message).toContain("Repair:");
+});
+
+test("refuses export { x } from inside a Subject interface file", async () => {
+  const hits = await ruleHits(
+    "src/pending/pending.ts",
+    'export { rows } from "./rows.ts";\n',
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toContain("src/pending/pending.ts");
+  expect(hits[0]?.message).toContain("./rows.ts");
+  expect(hits[0]?.message).toContain("Repair:");
+});
+
+test("allows plain export function and export const in a Subject interface file", async () => {
+  expect(
+    await ruleHits(
+      "src/pending/pending.ts",
+      [
+        'import { rows } from "./rows.ts";',
+        "export const pendingLimit = 5;",
+        "export function readPending() {",
+        "  return rows;",
+        "}",
+      ].join("\n"),
     ),
   ).toEqual([]);
 });

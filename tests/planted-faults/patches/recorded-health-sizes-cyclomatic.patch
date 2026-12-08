@@ -1,11 +1,11 @@
-diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
---- a/generated-repository/scripts/check-recorded-health-sizes.ts
-+++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -317,7 +317,6 @@ function grownMetricsFor(
-       ? [["file lines", (m) => m.lineCount]]
+diff --git a/generated-repository/scripts/recorded-health-growth.ts b/generated-repository/scripts/recorded-health-growth.ts
+--- a/generated-repository/scripts/recorded-health-growth.ts
++++ b/generated-repository/scripts/recorded-health-growth.ts
+@@ -233,7 +233,6 @@ function grownMetricsFor(
+       ? [["file lines", (metric) => metric.lineCount]]
        : [
-           ["function lines", (m) => m.lineCount],
--          ["cyclomatic complexity", (m) => m.cyclomatic],
-           ["cognitive complexity", (m) => m.cognitive],
+           ["function lines", (metric) => metric.lineCount],
+-          ["cyclomatic complexity", (metric) => metric.cyclomatic],
+           ["cognitive complexity", (metric) => metric.cognitive],
          ];
    return checks.flatMap(([label, read]) => {

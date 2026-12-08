@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
+  RECORDED_HITS_FILES,
   REPOSITORY_CHECK_FILES,
   REPOSITORY_SETTINGS_FILES,
   copiesOf,
@@ -64,9 +65,8 @@ const ownFiles = [
   ...LINT_RULE_FILES.map((file) => `config/${file}`),
   "eslint.config.mjs",
   "recorded-hits/eslint-suppressions.json",
-  "recorded-hits/fallow-dead-code.json",
-  "recorded-hits/fallow-duplicates.json",
-  "recorded-hits/fallow-health.json",
+  "recorded-hits/fallow-approvals.json",
+  ...RECORDED_HITS_FILES,
   "mise.lock",
   "mise.toml",
   "package.json",
@@ -77,6 +77,10 @@ const ownFiles = [
   "scripts/fallow-process.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
+  "scripts/recorded-health-growth.ts",
+  "scripts/recorded-hit-keys.ts",
+  "scripts/recorded-hits-git.ts",
+  "scripts/recorded-hits-json.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
   "scripts/commit-labels/labels.ts",
@@ -99,11 +103,8 @@ const ownFiles = [
   "turbo.json",
 ].sort();
 
-function importsOf(source: string): string[] {
-  return [...source.matchAll(/\bfrom\s+"([^"]+)"/g)].map(
-    ([, from = ""]) => from,
-  );
-}
+const importsOf = (source: string) =>
+  [...source.matchAll(/\bfrom\s+"([^"]+)"/g)].map(([, from = ""]) => from);
 
 describe("the kernel row", () => {
   test("copies folders that exist, and writes its own Template provenance values, which name no kernel commit", async () => {
@@ -454,11 +455,7 @@ describe("the kernel row", () => {
         processGroup: true,
       });
       const after = readMarkdown();
-      expect({
-        checkExit: check.exit,
-        writeExit: write.exit,
-        after,
-      }).toEqual({
+      expect({ checkExit: check.exit, writeExit: write.exit, after }).toEqual({
         checkExit: 0,
         writeExit: 0,
         after: before,

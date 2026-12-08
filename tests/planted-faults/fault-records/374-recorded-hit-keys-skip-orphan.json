@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-skip-orphan",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-skip-orphan.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys-approvals.test.ts",
+  "title": "^R9: re-keyed approval passes on rename; approval left on old path is refused as an orphan$",
+  "source": "issue #374 R9: refuse orphan Recorded-hit approvals"
+}

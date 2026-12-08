@@ -67,9 +67,15 @@ A violation that already existed when its gate landed. The record gives its
 reason and lets the gate pass until a change fixes it. Every recorded hit lives
 in the repository's one recorded-hits folder. Each list of recorded hits is a
 ratchet: a change may only remove entries, and only the gate or hunt that finds
-a violation adds one, unless a reviewed change records an approval naming its
-ticket and reason. A Flaky test is a kind of recorded hit.
+a violation adds one, unless a reviewed change records a Recorded-hit approval
+naming its ticket and reason. A Flaky test is a kind of recorded hit.
 _Avoid_: known hit, allowlist, baseline (for a recorded hit)
+
+**Recorded-hit approval**:
+The part of a Recorded hit that admits it after its gate landed, naming its
+ticket, reason and owner. It is removed with its hit. Approvals are re-keyed
+with their file when it moves.
+_Avoid_: allowlist, waiver, exception
 
 **Refusal**:
 A tool declining to act before it changes anything. Its message names the

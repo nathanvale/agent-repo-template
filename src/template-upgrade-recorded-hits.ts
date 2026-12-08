@@ -26,6 +26,7 @@ import {
 } from "./template-upgrade-git.ts";
 import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
 import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+import { checkTemplateRecordedHits } from "./template-upgrade-recorded-hits-file-size.ts";
 import { recordBaseUpgradeHits } from "./template-upgrade-recorded-hits-names.ts";
 import {
   readWorktreeSnapshots,
@@ -155,10 +156,6 @@ function gitWorktreePath(options: RecordedHitsRequest, name: string): string {
 
 function recordingDoneMarkPath(options: RecordedHitsRequest): string {
   return gitWorktreePath(options, RECORDING_DONE_MARK);
-}
-
-function recordingPendingDirPath(options: RecordedHitsRequest): string {
-  return gitWorktreePath(options, RECORDING_PENDING_DIR);
 }
 
 function recordingDone(options: RecordedHitsRequest): boolean {
@@ -523,12 +520,13 @@ export function runRecordedHitsStep(
           request.env,
         ),
     });
-  const pendingDir = recordingPendingDirPath(request);
+  const pendingDir = gitWorktreePath(request, RECORDING_PENDING_DIR);
   if (recordingDone(request)) {
     rmSync(pendingDir, { force: true, recursive: true });
     recordBaseHits();
     return { ok: true, steps: [] };
   }
+  checkTemplateRecordedHits(request);
   const pending = preparePendingRecording(request, pendingDir);
   if (pending === undefined) {
     recordBaseHits();

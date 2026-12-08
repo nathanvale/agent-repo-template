@@ -128,15 +128,16 @@ function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
       if (key !== "rules") yield* walk(child, inner);
 }
 
-const templateGuarded = new Set(
-  (fallowRuns.get("package.json")?.[2] ?? "")
+const templateGuarded = new Set([
+  "recorded-hits/fallow-approvals.json",
+  ...(fallowRuns.get("package.json")?.[2] ?? "")
     .split(" ")
     .filter(
       (word) =>
         word.startsWith("recorded-hits/") &&
         !word.endsWith("fallow-health.json"),
     ),
-);
+]);
 
 const generatedGuarded = new Set([
   "generated-repository/settings/names-plain-words.json",
@@ -144,6 +145,7 @@ const generatedGuarded = new Set([
   "generated-repository/settings/recorded-hits/unused-terms.json",
   "generated-repository/settings/recorded-hits/file-size.json",
   "generated-repository/settings/recorded-hits/eslint-suppressions.json",
+  "generated-repository/settings/recorded-hits/fallow-approvals.json",
   ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
     .split(" ")
     .filter((word) => word.endsWith(".json"))
@@ -302,7 +304,6 @@ test("every recorded list in this repository and in a generated repository has a
 });
 
 const ciBase = "bun run --silent quality:fallow\n";
-const growth = "--fail-on-baseline-growth";
 const auditScript = "--fail-on-issues --baseline-mode identity";
 const dodgedRuns: readonly (readonly [string, string, string])[] = [
   [
@@ -322,8 +323,8 @@ const dodgedRuns: readonly (readonly [string, string, string])[] = [
   ],
   [
     `${generatedSettings}package.json`,
-    growth,
-    `${growth} --health-baseline extra-exemptions.json`,
+    auditScript,
+    `${auditScript} --health-baseline extra-exemptions.json`,
   ],
   ["package.json", auditScript, `${auditScript} -cextra-fallow.json`],
   [

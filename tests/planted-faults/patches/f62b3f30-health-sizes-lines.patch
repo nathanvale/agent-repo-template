@@ -1,13 +1,11 @@
 diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
-index 7a752e15..7f8ae24f 100644
 --- a/generated-repository/scripts/check-recorded-health-sizes.ts
 +++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -32,7 +32,7 @@ type HealthData = {
- const HEALTH_FILE = "recorded-hits/fallow-health.json";
- const ESLINT_FILE = "eslint-suppressions.json";
- const HEALTH_KEYS =
--  "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved file_lines_categories".split(
-+  "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved".split(
-     " ",
-   );
+@@ -33,7 +33,6 @@ const HEALTH_KEYS = [
+   "runtime_coverage_findings",
+   "target_keys",
+   "approved",
+-  "file_lines_categories",
+ ] as const;
  const UNREAD_HEALTH_KEYS = new Set(["approved", "file_lines_categories"]);
+ const KNOWN_FLAGS = new Set(["--base", "--head", "--root", "--fallow"]);

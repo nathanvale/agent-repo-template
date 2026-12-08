@@ -24,6 +24,7 @@ const PROBES = [
 ] as const;
 
 const TEMPLATE_ONLY_RULES = new Set([
+  "repository/process-runner-only",
   "repository/scripts-are-glue",
   "repository/subject-interface-imports",
 ]);

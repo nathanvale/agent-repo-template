@@ -27,6 +27,7 @@ const bypasses = [
     "expect(fn).toThrowError(``);",
     "toThrowError(``) names no message",
   ],
+  ["require-to-throw-message", "expect(fn).toThrow(`limit`);", undefined],
   [
     "require-to-throw-message",
     "expect(fn).toThrow(/.*/);",
@@ -194,6 +195,13 @@ const bypasses = [
     undefined,
   ],
   ["tests-no-sleep", 'await Bun["sleep"](5);', "Bun.sleep waits"],
+  ["tests-no-sleep", "await Bun[`sleep`](5);", "Bun.sleep waits"],
+  ["tests-no-sleep", "await globalThis.Bun.sleep(5);", "Bun.sleep waits"],
+  [
+    "tests-no-sleep",
+    "const { Bun: { sleep } } = globalThis;\nawait sleep(5);",
+    "Bun.sleep waits",
+  ],
   [
     "tests-no-sleep",
     "const { sleep } = Bun;\nawait sleep(5);",

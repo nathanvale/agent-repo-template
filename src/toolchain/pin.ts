@@ -24,6 +24,6 @@ export function readBunPin(packageJson: unknown): string | undefined {
 
 if (import.meta.main) {
   const pin = readBunPin(await Bun.file(Bun.argv[2] ?? "package.json").json());
-  if (pin === undefined) process.exit(1);
-  process.stdout.write(`${pin}\n`);
+  if (pin === undefined) process.exitCode = 1;
+  else process.stdout.write(`${pin}\n`);
 }

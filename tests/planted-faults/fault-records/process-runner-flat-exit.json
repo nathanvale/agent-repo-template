@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-flat-exit",
+  "patch": "tests/planted-faults/patches/process-runner-flat-exit.patch",
+  "testFile": "tests/template/fallow/fallow-config.test.ts",
+  "title": "forbids the full G4 callee list in every zone except process-runner, tests and lint-config$",
+  "source": "issue #364: flat zone must forbid process.exit"
+}

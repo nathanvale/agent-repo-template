@@ -4,6 +4,7 @@ import { defineConfig } from "eslint/config";
 import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
+import processRunnerOnlyRules from "./config/process-runner-only.mjs";
 import { ruleDocsUrl } from "./config/rule-docs.mjs";
 import subjectInterfaceRules from "./config/subject-interface-imports.mjs";
 import templateRules from "./config/template-rules.mjs";
@@ -110,6 +111,7 @@ const localRules = {
     ...templateRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
+    ...processRunnerOnlyRules.rules,
     ...subjectInterfaceRules.rules,
     "scripts-are-glue": scriptsAreGlue,
   },
@@ -203,6 +205,17 @@ export default defineConfig(
           commandRegistryFiles: ["src/front-door-commands.ts"],
         },
       ],
+    },
+  },
+  {
+    files: [
+      "src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    ignores: ["scripts/process-runner.ts"],
+    plugins: { repository: localRules },
+    rules: {
+      "repository/process-runner-only": "error",
     },
   },
   {

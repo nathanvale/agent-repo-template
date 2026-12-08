@@ -2,7 +2,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 index 6190e993..fb940edd 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -54,11 +54,15 @@ async function loadKernel() {
+@@ -71,12 +71,16 @@ async function loadKernel() {
    };
  }
  
@@ -17,5 +17,6 @@ index 6190e993..fb940edd 100644
 -      `${cliName}: node_modules/agent-cli-kernel is missing. Repair: ${installRepair}.\n`,
 +      missingKernelLine(),
      );
-     process.exit(1);
+     process.exitCode = 1;
+     return;
    }

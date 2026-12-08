@@ -186,8 +186,12 @@ const refused = [
       'export const third = Reflect.get(Intl, "Coll" + "ator");',
       "export const fourth = new Collator();",
       'export const fifth = Reflect.get(Intl, ["Coll", "ator"].join(""));',
+      'const part = "Coll";',
+      'export const sixth = Reflect.get(Intl, part + "ator");',
+      'let other = "Coll";',
+      'export const seventh = Reflect.get(Intl, other + "ator");',
     ],
-    lines: [1, 2, 3, 5, 7],
+    lines: [1, 2, 3, 5, 7, 9],
   },
   {
     rule: "no-host-path-literal",

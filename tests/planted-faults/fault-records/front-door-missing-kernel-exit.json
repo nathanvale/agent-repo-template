@@ -1,0 +1,7 @@
+{
+  "id": "front-door-missing-kernel-exit",
+  "patch": "tests/planted-faults/patches/front-door-missing-kernel-exit.patch",
+  "testFile": "tests/template/doctor/doctor-cli.test.ts",
+  "title": "missing node_modules/agent-cli-kernel with other node_modules present prints one missing-kernel line and exits 1$",
+  "source": "issue #364: src/cli.ts sets process.exitCode = 1 when kernel is missing"
+}

@@ -25,6 +25,7 @@ const expectedCustomRules = [
   "no-reduce-accumulator-copy",
   "no-unknown-type-aliases",
   "no-widen-then-assert",
+  "process-runner-only",
   "require-to-throw-message",
   "scripts-are-glue",
   "subject-interface-imports",

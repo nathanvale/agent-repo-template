@@ -237,17 +237,30 @@ test(
 test(
   "upgrade apply to a target whose shipped file-size hits lack an entry adds no such entry even when the running checkout has it",
   async () => {
+    const { templateClone } = cloneTemplateAtHead(folder);
+    commitIn(templateClone, "add running-checkout shipped file-size hit", {
+      [`generated-repository/settings/${fileSizeList}`]: `${JSON.stringify(
+        {
+          "config/template-rules.mjs": {
+            lifetime: "temporary",
+            reason: "fixture running-checkout hit",
+            tokens: 5434,
+            approved: "fixture approval",
+          },
+        },
+        null,
+        2,
+      )}\n`,
+    });
     const runningCheckoutHits = JSON.parse(
       readFileSync(
-        join(ROOT, "generated-repository/settings", fileSizeList),
+        join(templateClone, "generated-repository/settings", fileSizeList),
         "utf8",
       ),
     ) as Record<string, unknown>;
     expect(
       Object.hasOwn(runningCheckoutHits, "config/template-rules.mjs"),
     ).toBe(true);
-
-    const { templateClone } = cloneTemplateAtHead(folder);
     const baseCommit = git(templateClone, "rev-parse", "0ae08dce");
     const targetCommit = git(templateClone, "rev-parse", "f864c074");
     const targetShippedText = gitOutput(

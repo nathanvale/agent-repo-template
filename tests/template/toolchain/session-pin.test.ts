@@ -55,3 +55,35 @@ test("the session helper refuses a Bun entry with no version as having no Bun pi
     "package.json has no Bun pin. Repair: add",
   );
 });
+
+test("running src/toolchain/pin.ts exits 0 with the pinned version and exits 1 with no output when unpinned", () => {
+  const validCheckout = checkoutPinning({
+    packageManager: { name: "bun", version: "1.4.5", onFail: "error" },
+  });
+  const ok = Bun.spawnSync(
+    [
+      process.execPath,
+      join(root, "src/toolchain/pin.ts"),
+      join(validCheckout, "package.json"),
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  expect(ok.exitCode).toBe(0);
+  expect(ok.stdout.toString()).toBe("1.4.5\n");
+  expect(ok.stderr.toString()).toBe("");
+
+  const unpinnedCheckout = checkoutPinning({
+    packageManager: { name: "bun", onFail: "error" },
+  });
+  const missing = Bun.spawnSync(
+    [
+      process.execPath,
+      join(root, "src/toolchain/pin.ts"),
+      join(unpinnedCheckout, "package.json"),
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  expect(missing.exitCode).toBe(1);
+  expect(missing.stdout.toString()).toBe("");
+  expect(missing.stderr.toString()).toBe("");
+});

@@ -77,7 +77,8 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     process.stderr.write(
       `${cliName}: node_modules/agent-cli-kernel is missing. Repair: ${installRepair}.\n`,
     );
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   const {

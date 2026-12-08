@@ -1,0 +1,22 @@
+diff --git a/.fallowrc.json b/.fallowrc.json
+--- a/.fallowrc.json
++++ b/.fallowrc.json
+@@ -395,19 +395,7 @@
+             "child_process.*",
+             "process.exit"
+           ]
+-        },
+-        {
+-          "from": "scripts",
+-          "callee": [
+-            "Bun.spawnSync",
+-            "Bun.spawn",
+-            "bun.spawn",
+-            "bun.spawnSync",
+-            "child_process.*",
+-            "process.exit"
+-          ]
+         }
+       ]
+     }
+   },

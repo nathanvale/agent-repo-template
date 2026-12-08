@@ -1,4 +1,125 @@
 {
-  "dead-code": {},
+  "dead-code": {
+    "boundary-call-violation:scripts/check-file-size.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:scripts/git-environment.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:scripts/glossary.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:scripts/mise-adapter.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:scripts/staged-texts.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:scripts/test-run.ts:Bun.spawn": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:scripts/test-run.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/bootstrap.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/commits/check.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/commits/labels.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/doctor.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/kernel-pin.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/kernel-reader.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/pin-move-branch.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/pin-move.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/planted-faults/command.ts:process.exit": {
+      "ticket": 364,
+      "reason": "a command stopped by a signal needs a kernel exit route, including SIGHUP",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/planted-faults/git.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/repository-settings/github-seam.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/source-layout/source-layout.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/template-upgrade-bootstrap.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/template-upgrade-git.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/template-upgrade-recorded-hits.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/template-upgrade-worktree.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    },
+    "boundary-call-violation:src/toolchain/toolchain.ts:Bun.spawnSync": {
+      "ticket": 364,
+      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
+      "owner": "the Process runner spec"
+    }
+  },
   "dupes": {}
 }

@@ -171,7 +171,7 @@ function parseScriptRefusedKeys(stderr: string): readonly string[] {
   for (const line of stderr.split("\n")) {
     if (line.trim() === "") continue;
     const match = /^recorded-hits\/[^:]+: (.+?) is new since /.exec(line);
-    if (match?.[1] !== undefined) keys.push(match[1]);
+    keys.push(match?.[1] ?? line);
   }
   return keys.toSorted();
 }

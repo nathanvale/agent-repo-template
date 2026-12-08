@@ -144,6 +144,39 @@ test(
     expect(eslintResult.stderr).toBe(
       `${ESLINT_FILE}: src/commands.ts rule repository/no-foo suppression count grew from 2 at ${baseSha} to 3 at HEAD. Repair: fix the lint error to shrink the count to 2 or fewer, or make a reviewed change that gives its entry in ${ESLINT_FILE} a new "approved" field naming the ticket or pull request and its reason, then run this check again.\n`,
     );
+
+    const usageResult = await runScriptDirect(repo, []);
+    expect(usageResult.exit).toBe(2);
+    expect(usageResult.stderr).toBe(
+      "Usage: bun scripts/check-recorded-health-sizes.ts --base <revision> [--head <revision>] [--root <folder>] [--fallow <path>]. Repair: pass --base <revision>, then run this check again.\n",
+    );
+
+    const badBaseResult = await runScriptDirect(repo, [
+      "--base",
+      "no-such-revision-xyz",
+    ]);
+    expect(badBaseResult.exit).toBe(2);
+    expect(badBaseResult.stderr).toMatch(
+      /^check-recorded-health-sizes: git cannot resolve commit no-such-revision-xyz: .+\. Repair: fetch no-such-revision-xyz with full history, then run this check again\.\n$/,
+    );
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "malformed health JSON", { [HEALTH_FILE]: "{bad json\n" });
+    const badJsonResult = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(badJsonResult.exit).toBe(2);
+    expect(badJsonResult.stderr).toMatch(
+      /^check-recorded-health-sizes: recorded-hits\/fallow-health\.json at HEAD is not valid JSON: .+\. Repair: restore valid JSON, then run this check again\.\n$/,
+    );
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "malformed health shape", {
+      [HEALTH_FILE]: jsonText({ kind: "wrong" }),
+    });
+    const badShapeResult = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(badShapeResult.exit).toBe(2);
+    expect(badShapeResult.stderr).toBe(
+      `check-recorded-health-sizes: ${HEALTH_FILE} at HEAD is not { kind, finding_counts, identity_finding_counts, runtime_coverage_findings, target_keys, approved?, file_lines_categories? } as fallow health --baseline-mode identity --save-baseline writes it, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.\n`,
+    );
   },
   processWatchdog(10),
 );

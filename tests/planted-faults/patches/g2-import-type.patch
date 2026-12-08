@@ -1,11 +1,12 @@
 diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
 --- a/config/subject-interface-imports.mjs
 +++ b/config/subject-interface-imports.mjs
-@@ -216,6 +216,6 @@ export default {
-           ImportDeclaration(node) {
-             if (state.checkDeclarations)
-               collectKernelBindings(node, kernelCommandNames, kernelNamespaces);
--            checkSource(node.source);
+@@ -472,5 +472,7 @@ export default {
+         return {
+-          ImportDeclaration: (node) => checkSource(node.source),
++          ImportDeclaration: (node) => {
 +            if (node.importKind !== "type") checkSource(node.source);
-           },
++          },
            ImportExpression: (node) => checkSource(node.source),
+           ExportNamedDeclaration: (node) => {
+             if (node.source) checkExportSource(node.source);

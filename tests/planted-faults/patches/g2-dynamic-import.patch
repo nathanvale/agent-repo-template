@@ -1,16 +1,11 @@
 diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
 --- a/config/subject-interface-imports.mjs
 +++ b/config/subject-interface-imports.mjs
-@@ -240,12 +240,7 @@ export default {
-             checkSource(node.source);
-           },
--          ImportExpression(node) {
--            if (
--              state.checkDeclarations &&
--              staticModuleSpecifier(node.source) === "agent-cli-kernel"
--            )
--              hasDynamicKernelImport = true;
--            checkSource(node.source);
--          },
+@@ -472,6 +472,6 @@ export default {
+         return {
+           ImportDeclaration: (node) => checkSource(node.source),
+-          ImportExpression: (node) => checkSource(node.source),
 +          ImportExpression: () => undefined,
-           ObjectPattern(node) {
+           ExportNamedDeclaration: (node) => {
+             if (node.source) checkExportSource(node.source);
+           },

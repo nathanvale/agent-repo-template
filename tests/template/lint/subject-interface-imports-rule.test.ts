@@ -238,6 +238,78 @@ test("refuses changing(), aliased and namespace kernel command declarations outs
   ).toEqual([]);
 });
 
+test("allows an unrelated destructured command() call in a file that dynamically imports agent-cli-kernel", async () => {
+  expect(
+    await ruleHits(
+      "src/pending/pending.ts",
+      [
+        "export async function run(options: { command: () => number }) {",
+        '  const kernel = await import("agent-cli-kernel");',
+        "  const { command } = options;",
+        "  return [kernel, command()];",
+        "}",
+      ].join("\n"),
+    ),
+  ).toEqual([]);
+});
+
+test("allows a parameter named command() that shadows a static agent-cli-kernel import", async () => {
+  expect(
+    await ruleHits(
+      "src/pending/pending.ts",
+      [
+        'import { command } from "agent-cli-kernel";',
+        "export const imported = command;",
+        "export function run(command: (arg: Record<string, never>) => unknown) {",
+        "  return command({});",
+        "}",
+      ].join("\n"),
+    ),
+  ).toEqual([]);
+});
+
+test("allows a block-scoped command() binding beside an outer agent-cli-kernel import", async () => {
+  expect(
+    await ruleHits(
+      "src/pending/pending.ts",
+      [
+        'import { command } from "agent-cli-kernel";',
+        "export const imported = command;",
+        "{",
+        "  const command = () => 1;",
+        "  command();",
+        "}",
+      ].join("\n"),
+    ),
+  ).toEqual([]);
+});
+
+test("allows a shadowed namespace parameter calling command() beside an outer agent-cli-kernel namespace import", async () => {
+  expect(
+    await ruleHits(
+      "src/pending/pending.ts",
+      [
+        'import * as kernel from "agent-cli-kernel";',
+        "export const imported = kernel;",
+        "export function run(kernel: { command: (arg: Record<string, never>) => unknown }) {",
+        "  return kernel.command({});",
+        "}",
+      ].join("\n"),
+    ),
+  ).toEqual([]);
+});
+
+test("refuses direct dynamic destructuring of await import('agent-cli-kernel') outside command.ts", async () => {
+  const hits = await ruleHits(
+    "src/pending/pending.ts",
+    'export async function run() { const { command } = await import("agent-cli-kernel"); return command({}); }\n',
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toContain("command(...)");
+  expect(hits[0]?.message).toContain("src/pending/pending.ts");
+  expect(hits[0]?.message).toContain("Repair:");
+});
+
 test("refuses export * from inside a Subject interface file", async () => {
   const hits = await ruleHits(
     "src/pending/pending.ts",

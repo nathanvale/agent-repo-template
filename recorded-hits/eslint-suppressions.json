@@ -1,125 +1,723 @@
 {
-"src/advisory-runner.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/agents-routes.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/bootstrap-arguments.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/bootstrap-command.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #368","count":1}},
-"src/bootstrap-destination.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/bootstrap.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/causes.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/changesets/gate.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/cli-error.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/cli-inventory-command.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #369","count":1}},
-"src/cli-inventory.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/cli.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 and A13; owner #375","count":3}},
-"src/command-words.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/commits/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #369","count":2}},
-"src/dependency-advisory.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/doctor-agent.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/doctor.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: G2; owner #375","count":1}},
-"src/fallow-cache.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/flaky-tests/flaky.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/flaky-tests/record.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/front-door-commands.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2; owner #375","count":4}},
-"src/git-identities.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/kernel-pin.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/kernel-reader.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/kernel-trial-command.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #368","count":1}},
-"src/kernel-trial.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pending/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #369","count":3}},
-"src/pin-commands.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #367","count":2}},
-"src/pin-move-branch.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-move-command.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #367","count":1}},
-"src/pin-move-pointer-skills.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-move-report.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-move-repository.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-move.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-refusal-rows.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-refusals.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/pin-report-command.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #367","count":1}},
-"src/pin-verification.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/planted-faults/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #369","count":3}},
-"src/programs.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/recipe.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/release-age-wait/gate.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/repository-settings/apply-command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/repository-settings/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":10}},
-"src/setup/setup.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 and A13; owner #375","count":2}},
-"src/source-layout/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":4}},
-"src/state-home.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/stop-hook/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":8}},
-"src/tasks/run.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 and A13; owner #375","count":2}},
-"src/template-upgrade-apply.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":4}},
-"src/template-upgrade-arguments.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-bootstrap.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-changeset-write.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-changesets.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-fallow-ignore-read.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"src/template-upgrade-git.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-hosted-check.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"src/template-upgrade-inputs.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-kernel-pin.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-moved-paths.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"src/template-upgrade-moved-recorded-hits.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-plain-file.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits-file-size.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits-growth.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits-health.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits-move.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits-names.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits-pending.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recorded-hits.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":3}},
-"src/template-upgrade-recover-record.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-recover.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-report.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":3}},
-"src/template-upgrade-source-packet.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-standards-block.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-tree.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-worktree-lock.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"src/template-upgrade-worktree.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"src/template-upgrade.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1},"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":3}},
-"src/test-area/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":4}},
-"src/token-substitution.ts":{"repository/no-loose-source-with-subjects":{"approved":"Issue #362: loose src/ file on G1 ratchet day one.","count":1}},
-"tests/support/check-commits-in-process-fixture.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/support/generated-hosted-check.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/support/generated-toolchain.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/support/git-fixture.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/support/planted-fault-in-process-fixture.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/support/process.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/changesets/changeset-action.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/changesets/check-gated-paths.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/check-commits/check-commits-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/check-commits/check-commits-main-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/fault-replay/planted-fault-changes-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/fault-replay/planted-fault-records-folder.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/fault-replay/planted-fault-records-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/fault-replay/planted-fault-replay-all-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/fault-replay/planted-fault-report-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/fault-replay/planted-fault-verdict-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/fault-replay/planted-faults-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/flaky-tests/flaky-tests.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/flaky-tests/report.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/lint/rule-docs.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/release-age-wait/release-age-wait-rules.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-"tests/template/repository-settings/settings-apply-refusals.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/repository-settings/settings-command.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/repository-settings/settings-definition-refusals.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/repository-settings/settings-vulnerability-alerts.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/tasks/turbo-rules.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-"tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":2}},
-"tests/template/template-upgrade/template-upgrade-conflicts.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":2}},
-"tests/template/template-upgrade/template-upgrade-gate-check.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-glossary.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":2}},
-"tests/template/template-upgrade/template-upgrade-json-format.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-json-merge.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-json.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-merge.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-moved-paths.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-recorded-hits-move.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-standards-block.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/template-upgrade/template-upgrade-worktrees.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-"tests/template/toolchain/toolchain-resolution.test.ts":{"repository/tests-use-test-folder":{"count":2}}
+  "scripts/template-upgrade-gate.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket"
+    }
+  },
+  "src/advisory-runner.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/agents-routes.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/bootstrap-arguments.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/bootstrap-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #368"
+    }
+  },
+  "src/bootstrap-destination.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/bootstrap.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket"
+    }
+  },
+  "src/causes.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/changesets/gate.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #375"
+    }
+  },
+  "src/cli-error.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/cli-inventory-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #369"
+    }
+  },
+  "src/cli-inventory.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/cli.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #363: G2 and A13; owner #375"
+    }
+  },
+  "src/command-words.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/commits/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: A12; owner #369"
+    }
+  },
+  "src/dependency-advisory.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/doctor-agent.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/doctor.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2; owner #375 Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket"
+    }
+  },
+  "src/fallow-cache.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/flaky-tests/flaky.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #375"
+    }
+  },
+  "src/flaky-tests/record.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #375"
+    }
+  },
+  "src/front-door-commands.ts": {
+    "repository/subject-interface-imports": {
+      "count": 4,
+      "approved": "Issue #363: G2; owner #375"
+    }
+  },
+  "src/git-identities.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/kernel-pin.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket"
+    }
+  },
+  "src/kernel-reader.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/kernel-trial-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #368"
+    }
+  },
+  "src/kernel-trial.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/pending/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #363: A12; owner #369"
+    }
+  },
+  "src/pin-commands.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: A13; owner #367"
+    }
+  },
+  "src/pin-move-branch.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/pin-move-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #367"
+    }
+  },
+  "src/pin-move-pointer-skills.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/pin-move-report.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket"
+    }
+  },
+  "src/pin-move-repository.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket"
+    }
+  },
+  "src/pin-move.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/pin-refusal-rows.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/pin-refusals.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/pin-report-command.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #367"
+    }
+  },
+  "src/pin-verification.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/planted-faults/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #363: A12; owner #369"
+    }
+  },
+  "src/programs.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/recipe.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/release-age-wait/gate.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #375"
+    }
+  },
+  "src/repository-settings/apply-command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: A13; owner #375"
+    }
+  },
+  "src/repository-settings/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 10,
+      "approved": "Issue #363: A12; owner #375"
+    }
+  },
+  "src/setup/setup.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 and A13; owner #375"
+    }
+  },
+  "src/source-layout/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 4,
+      "approved": "Issue #363: A12; owner #375"
+    }
+  },
+  "src/state-home.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "src/stop-hook/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 8,
+      "approved": "Issue #363: A12; owner #375"
+    }
+  },
+  "src/tasks/run.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 and A13; owner #375"
+    }
+  },
+  "src/template-upgrade/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #366: A12 Subject command imports node:path and ../cli-error.ts moved from the loose arguments module; owner: source clean-up ticket"
+    }
+  },
+  "src/test-area/command.ts": {
+    "repository/subject-interface-imports": {
+      "count": 4,
+      "approved": "Issue #363: A12; owner #375"
+    }
+  },
+  "src/token-substitution.ts": {
+    "repository/no-loose-source-with-subjects": {
+      "approved": "Issue #362: loose src/ file on G1 ratchet day one.",
+      "count": 1
+    }
+  },
+  "tests/support/check-commits-in-process-fixture.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/support/generated-hosted-check.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/support/generated-toolchain.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/support/git-fixture.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/support/planted-fault-in-process-fixture.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/support/process.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/changesets/changeset-action.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370 Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/changesets/check-gated-paths.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/check-commits/check-commits-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/check-commits/check-commits-main-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-fault-changes-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-fault-records-folder.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-fault-records-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-fault-replay-all-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-fault-report-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-fault-verdict-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/fault-replay/planted-faults-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/flaky-tests/flaky-tests.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/flaky-tests/report.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/lint/rule-docs.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/pin-move/pin-refusals.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/release-age-wait/release-age-wait-rules.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/repository-settings/settings-apply-refusals.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/repository-settings/settings-command.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/repository-settings/settings-definition-refusals.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/repository-settings/settings-vulnerability-alerts.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/tasks/turbo-rules.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #363: G2 reach-through; owner #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-changesets.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-check-command.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-conflicts.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 4,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-file-size.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-gate-check.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-gate-links.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-gate.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-glossary.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-head-notice.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-inputs.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 6,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json-format.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json-merge.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 4,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-kernel-pin.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-merge.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-clone.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-move.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-retry.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recover-refusals.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recover.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 3,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-standards-block.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-worktree-lock.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 1,
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-worktrees.test.ts": {
+    "repository/subject-interface-imports": {
+      "count": 2,
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests) Issue #366: G2 reach-through to a template-upgrade internal; owner: #370"
+    }
+  },
+  "tests/template/toolchain/toolchain-resolution.test.ts": {
+    "repository/tests-use-test-folder": {
+      "count": 2
+    }
+  }
 }

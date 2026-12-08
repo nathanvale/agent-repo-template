@@ -4,7 +4,7 @@ import { CliError } from "../../../src/cli-error.ts";
 import {
   parseTemplateUpgradeArgs,
   TEMPLATE_UPGRADE_HELP,
-} from "../../../src/template-upgrade-arguments.ts";
+} from "../../../src/template-upgrade/command.ts";
 
 function captureCliError(run: () => unknown): CliError {
   try {

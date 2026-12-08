@@ -1,12 +1,12 @@
-import { publicSurfaceFile } from "../scripts/surface-match.ts";
-import { OLD_RECORDED_HITS_FILES } from "./recipe.ts";
+import { publicSurfaceFile } from "../../../scripts/surface-match.ts";
+import { OLD_RECORDED_HITS_FILES } from "../../recipe.ts";
 import {
   deleteTreeEntry,
   entriesEqual,
   readTreeEntry,
   type TreeEntry,
   writeTreeEntry,
-} from "./template-upgrade-tree.ts";
+} from "../tree.ts";
 
 export type MovedRecordedHitsResolution =
   | {

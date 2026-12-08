@@ -197,6 +197,17 @@ function consumeImportDiffLine(
   return false;
 }
 
+function importCandidateLine(file: string, rawLine: string): string {
+  const diffBody = rawLine.slice(1);
+  if (
+    file.endsWith(".patch") &&
+    (diffBody.startsWith("-") || diffBody.startsWith("+"))
+  ) {
+    return diffBody.slice(1);
+  }
+  return diffBody;
+}
+
 export function parseMoveDiffEntries(diffText: string): readonly DiffFinding[] {
   const findings: DiffFinding[] = [];
   const state: DiffScanState = {
@@ -215,7 +226,13 @@ export function parseMoveDiffEntries(diffText: string): readonly DiffFinding[] {
       breakBlock(state);
       continue;
     }
-    if (consumeImportDiffLine(isAdded, rawLine.slice(1), state)) {
+    if (
+      consumeImportDiffLine(
+        isAdded,
+        importCandidateLine(state.currentFile, rawLine),
+        state,
+      )
+    ) {
       breakBlock(state);
       continue;
     }
@@ -315,20 +332,38 @@ function takeBlock(
   return end;
 }
 
+function normalizeFormattedBlock(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .replace(/([([{])\s+/g, "$1")
+    .replace(/,?\s*([)\]}])/g, "$1")
+    .trim();
+}
+
 function blockMatchesRenames(
   removed: readonly DiffFinding[],
   added: readonly DiffFinding[],
   renames: ReadonlyMap<string, string>,
 ): boolean {
-  if (removed.length === 0 || removed.length !== added.length) return false;
-  return removed.every((item, index) => {
-    const oldContent = item.line.slice(1);
-    const newContent = added[index]?.line.slice(1);
-    return (
-      oldContent !== newContent &&
-      applyRenames(oldContent, renames) === newContent
-    );
-  });
+  if (removed.length === 0 || added.length === 0) return false;
+  if (removed.length === added.length) {
+    const exactMatch = removed.every((item, index) => {
+      const oldContent = item.line.slice(1);
+      const newContent = added[index]?.line.slice(1);
+      return (
+        oldContent !== newContent &&
+        applyRenames(oldContent, renames) === newContent
+      );
+    });
+    if (exactMatch) return true;
+  }
+  const oldJoined = removed.map((item) => item.line.slice(1)).join("\n");
+  const newJoined = added.map((item) => item.line.slice(1)).join("\n");
+  const renamed = applyRenames(oldJoined, renames);
+  return (
+    renamed !== oldJoined &&
+    normalizeFormattedBlock(renamed) === normalizeFormattedBlock(newJoined)
+  );
 }
 
 export function dropPurePathRenameBlocks(

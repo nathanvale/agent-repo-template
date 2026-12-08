@@ -5,8 +5,8 @@ import { CliError } from "../../../src/cli-error.ts";
 import {
   templateUpgradeApply,
   templateUpgradePlan,
-} from "../../../src/template-upgrade-apply.ts";
-import { withTemplateUpgradeTrees } from "../../../src/template-upgrade-bootstrap.ts";
+} from "../../../src/template-upgrade/apply.ts";
+import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
 import {
   decodeUtf8Strict,
   gitCommitIdentityArgs,
@@ -23,16 +23,16 @@ import {
   verifyGitRepository,
   verifyTemplateAncestry,
   withoutGitLocation,
-} from "../../../src/template-upgrade-git.ts";
-import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade-inputs.ts";
-import { removeTemplateUpgradeWorktree } from "../../../src/template-upgrade-worktree-lock.ts";
+} from "../../../src/template-upgrade/git.ts";
+import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inputs.ts";
+import { removeTemplateUpgradeWorktree } from "../../../src/template-upgrade/worktree-lock.ts";
 import {
   findConflictMarkerFiles,
   templateUpgradeBranchName,
   templateUpgradeCommitMessage,
   treesEqual,
-} from "../../../src/template-upgrade-worktree.ts";
-import { main } from "../../../src/template-upgrade.ts";
+} from "../../../src/template-upgrade/worktree.ts";
+import { main } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {

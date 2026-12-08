@@ -1,41 +1,35 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { TemplateUpgradeChangesetPlan } from "./template-upgrade-changeset-write.ts";
+import type { TemplateUpgradeChangesetPlan } from "./changesets/changeset-write.ts";
 import {
   formatChangesetLines,
   type TemplateChangesetEntry,
-} from "./template-upgrade-changesets.ts";
-import { formatAddedFallowIgnorePatternLine } from "./template-upgrade/gates/fallow-gate.ts";
-import { writeCliError } from "./cli-error.ts";
-import {
-  templateUpgradeApply,
-  templateUpgradePlan,
-} from "./template-upgrade-apply.ts";
-import {
-  parseTemplateUpgradeArgs,
-  TEMPLATE_UPGRADE_HELP,
-} from "./template-upgrade-arguments.ts";
-import { formatTemplateUpgradeCommand } from "./template-upgrade-git.ts";
-import { resolveTemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
+} from "./changesets/changesets.ts";
+import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
+import { writeCliError } from "../cli-error.ts";
+import { templateUpgradeApply, templateUpgradePlan } from "./apply.ts";
+import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
+import { formatTemplateUpgradeCommand } from "./git.ts";
+import { resolveTemplateUpgradeInputs } from "./inputs.ts";
 import type {
   JsonKeyConflict,
   JsonValue,
   PackageDependencyChange,
-} from "./template-upgrade/merge/json-merge.ts";
+} from "./merge/json-merge.ts";
 import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
-} from "./template-upgrade/merge/merge.ts";
-import { templateUpgradeRecover } from "./template-upgrade-recover.ts";
+} from "./merge/merge.ts";
+import { templateUpgradeRecover } from "./recover/recover.ts";
 import {
   formatPlanNoticeSections,
   type TemplateUpgradeApplyResult,
   type TemplateUpgradeApplyStep,
   type TemplateUpgradePlanResult,
   type TemplateUpgradeRecoverResult,
-} from "./template-upgrade-report.ts";
+} from "./report.ts";
 
-const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
 export interface TemplateUpgradeRuntime {
   readonly templateRoot?: string;

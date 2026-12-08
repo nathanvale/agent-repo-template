@@ -1,15 +1,15 @@
-diff --git b/src/template-upgrade-inputs.ts a/src/template-upgrade-inputs.ts
+diff --git b/src/template-upgrade/inputs.ts a/src/template-upgrade/inputs.ts
 index 4b870cf2..6217778a 100644
---- b/src/template-upgrade-inputs.ts
-+++ a/src/template-upgrade-inputs.ts
+--- b/src/template-upgrade/inputs.ts
++++ a/src/template-upgrade/inputs.ts
 @@ -10,10 +10,6 @@ import {
    verifyGitRepository,
    verifyTemplateAncestry,
- } from "./template-upgrade-git.ts";
+ } from "./git.ts";
 -import {
 -  type KernelPinSource,
 -  resolveKernelPin,
--} from "./template-upgrade-kernel-pin.ts";
+-} from "./kernel-pin.ts";
  
  export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
  const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;

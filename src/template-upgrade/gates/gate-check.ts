@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { TemplateChangesetEntry } from "../../template-upgrade-changesets.ts";
+import type { TemplateChangesetEntry } from "../changesets/changesets.ts";
 import { RECORDED_HITS_FILES } from "../../recipe.ts";
 import {
   isStaleRecordedHitWeedFailure,
@@ -27,11 +27,8 @@ import {
   type TemplateUpgradeGateProblem,
   type TemplateUpgradeGateResult,
 } from "./gates.ts";
-import {
-  type ProcessEnvMap,
-  runGitCommand,
-} from "../../template-upgrade-git.ts";
-import type { TemplateUpgradeInputs } from "../../template-upgrade-inputs.ts";
+import { type ProcessEnvMap, runGitCommand } from "../git.ts";
+import type { TemplateUpgradeInputs } from "../inputs.ts";
 import {
   bunInstallArgs,
   JSON_FORMAT_STEP,
@@ -43,29 +40,26 @@ import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
 } from "../merge/merge.ts";
-import {
-  plainFileIdentityChange,
-  plainFileEntry,
-} from "../../template-upgrade-plain-file.ts";
+import { plainFileIdentityChange, plainFileEntry } from "../plain-file.ts";
 import {
   createTemplateUpgradeApplyRun,
   createTemplateUpgradeApplyStep,
   type TemplateUpgradeApplyRun,
   type TemplateUpgradeApplyStep,
   type TemplateUpgradeStepCommand,
-} from "../../template-upgrade-report.ts";
+} from "../report.ts";
 import {
   RECORDED_HITS_STEP,
   recordedHitsRecordedBeforeRepair,
   recordedHitsRequestFor,
   runRecordedHitsRepairStep,
   runRecordedHitsStep,
-} from "../../template-upgrade-recorded-hits.ts";
+} from "../recorded-hits/recorded-hits.ts";
 import {
   runBunStep,
   runWorktreeStep,
   type TemplateUpgradeBunResult,
-} from "../../template-upgrade-worktree.ts";
+} from "../worktree.ts";
 
 const FALLOW_AUDIT_STEP = "fallow audit";
 const FALLOW_BIN = "node_modules/.bin/fallow";

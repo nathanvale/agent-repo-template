@@ -1,13 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { CHANGESET_FOLDER, OLD_RECORDED_HITS_FILES } from "./recipe.ts";
-import {
-  lstatIfPresent,
-  type ProcessEnvMap,
-  runGitText,
-} from "./template-upgrade-git.ts";
-import type { TemplateUpgradeRow } from "./template-upgrade/merge/merge.ts";
-import { compareCodeUnits } from "./template-upgrade-worktree.ts";
+import { CHANGESET_FOLDER, OLD_RECORDED_HITS_FILES } from "../recipe.ts";
+import { lstatIfPresent, type ProcessEnvMap, runGitText } from "./git.ts";
+import type { TemplateUpgradeRow } from "./merge/merge.ts";
+import { compareCodeUnits } from "./worktree.ts";
 
 const MAX_SCANNED_FILE_BYTES = 10 * 1024 * 1024;
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

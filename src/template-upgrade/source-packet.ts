@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { decodeUtf8Strict } from "./template-upgrade-git.ts";
+import { decodeUtf8Strict } from "./git.ts";
 
 export async function mergeReadmeSourcePacket(
   targetFolder: string,

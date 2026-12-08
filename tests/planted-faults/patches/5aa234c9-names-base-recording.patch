@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits-names.ts b/src/template-upgrade-recorded-hits-names.ts
---- a/src/template-upgrade-recorded-hits-names.ts
-+++ b/src/template-upgrade-recorded-hits-names.ts
+diff --git a/src/template-upgrade/recorded-hits/names.ts b/src/template-upgrade/recorded-hits/names.ts
+--- a/src/template-upgrade/recorded-hits/names.ts
++++ b/src/template-upgrade/recorded-hits/names.ts
 @@ -136,7 +136,7 @@ function predatingDeclarationHits(
  }
  

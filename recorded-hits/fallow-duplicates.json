@@ -3,8 +3,8 @@
   "clone_groups": [
     "src/pin-move-repository.ts:592-604|src/pin-move-repository.ts:620-632",
     "src/pin-move-command.ts:444-455|src/pin-move-command.ts:459-470",
-    "src/template-upgrade-changeset-write.ts:192-198|src/template-upgrade-changesets.ts:67-73",
-    "src/template-upgrade-recorded-hits-growth.ts:62-67|src/template-upgrade-recorded-hits-move.ts:276-281"
+    "src/template-upgrade/changesets/changeset-write.ts:192-198|src/template-upgrade/changesets/changesets.ts:67-73",
+    "src/template-upgrade/recorded-hits/growth.ts:62-67|src/template-upgrade/recorded-hits/move.ts:276-281"
   ],
   "clone_fingerprints": [
     "dup:0d0a0068:2",

@@ -1,12 +1,12 @@
-diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
+diff --git a/src/template-upgrade/apply.ts b/src/template-upgrade/apply.ts
 index f07675e7..3e6a7a8a 100644
---- a/src/template-upgrade-apply.ts
-+++ b/src/template-upgrade-apply.ts
+--- a/src/template-upgrade/apply.ts
++++ b/src/template-upgrade/apply.ts
 @@ -31,7 +31,6 @@ import {
    type TemplateUpgradeCopyChange,
    type TemplateUpgradeRow,
  } from "./template-upgrade/merge/merge.ts";
--import { findMovedPathReaders } from "./template-upgrade-moved-paths.ts";
+-import { findMovedPathReaders } from "./moved-paths.ts";
  import {
    noCheckTemplateUpgradeSteps,
    recordedHitsRequestFor,

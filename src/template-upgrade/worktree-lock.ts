@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { CliError } from "./cli-error.ts";
+import { CliError } from "../cli-error.ts";
 import {
   decodeUtf8Strict,
   formatCommandPath,
@@ -10,12 +10,12 @@ import {
   type ProcessEnvMap,
   runGitCommand,
   runGitText,
-} from "./template-upgrade-git.ts";
+} from "./git.ts";
 import {
   assertNotSymlinkPath,
   readGitOutput,
   readWorktreeOwnHead,
-} from "./template-upgrade-worktree.ts";
+} from "./worktree.ts";
 
 const WORKTREE_TIMEOUT_MS = 30_000;
 const UTF8 = new TextDecoder("utf-8");

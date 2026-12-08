@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-worktree.ts b/src/template-upgrade-worktree.ts
+diff --git a/src/template-upgrade/worktree.ts b/src/template-upgrade/worktree.ts
 index 8b78b952..d15bb4b2 100644
---- a/src/template-upgrade-worktree.ts
-+++ b/src/template-upgrade-worktree.ts
+--- a/src/template-upgrade/worktree.ts
++++ b/src/template-upgrade/worktree.ts
 @@ -76,28 +76,12 @@ export async function assertNoSymlinkAncestors(
    }
  }

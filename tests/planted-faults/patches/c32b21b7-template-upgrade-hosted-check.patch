@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-hosted-check.ts b/src/template-upgrade-hosted-check.ts
+diff --git a/src/template-upgrade/hosted-check.ts b/src/template-upgrade/hosted-check.ts
 index df21cf4c..9cd3e934 100644
---- a/src/template-upgrade-hosted-check.ts
-+++ b/src/template-upgrade-hosted-check.ts
+--- a/src/template-upgrade/hosted-check.ts
++++ b/src/template-upgrade/hosted-check.ts
 @@ -63,9 +63,12 @@ const BUN_BOOLEAN_FLAGS = new Set([
  ]);
  

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { HOSTED_CHECK_WORKFLOW_FILE } from "../../../src/repository-settings/workflow-checks.ts";
-import { findHostedCheckMissingSteps } from "../../../src/template-upgrade-hosted-check.ts";
+import { findHostedCheckMissingSteps } from "../../../src/template-upgrade/hosted-check.ts";
 import type {
   TemplateUpgradeOutcome,
   TemplateUpgradeRow,

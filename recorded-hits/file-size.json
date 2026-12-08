@@ -13,9 +13,9 @@
   },
   "recorded-hits/eslint-suppressions.json": {
     "lifetime": "temporary",
-    "reason": "Recording the 25 G2 reach-through files from the template-upgrade half-move (issue #365, F4) pushed the ESLint suppressions file over 5000 tokens; #366 and #370 shrink it back below the limit.",
-    "tokens": 5738,
-    "approved": "Issue #365 (SPEC-SRC r2, ticket 4a, F4): adding the 25 approved G2 reach-through entries for loose importers (#366) and tests (#370) took recorded-hits/eslint-suppressions.json from 4792 to 5738 tokens."
+    "reason": "Recording the G2 reach-through files and command.ts A12 hits from the template-upgrade moves (issues #365 and #366) pushed the ESLint suppressions file over 5000 tokens; #370 and the source clean-up ticket shrink it back below the limit.",
+    "tokens": 7236,
+    "approved": "Issue #365 (SPEC-SRC r2, ticket 4a, F4): adding the 25 approved G2 reach-through entries for loose importers (#366) and tests (#370) took recorded-hits/eslint-suppressions.json from 4792 to 5738 tokens. Raised for issue #366 (SPEC-SRC r2, ticket 4b, P1-5): removing 29 G1 and 8 #365 G2 entries and adding 53 approved G2 and A12 hits across 35 files took recorded-hits/eslint-suppressions.json from 5738 to 7236 tokens."
   },
   "recorded-hits/fallow-health.json": {
     "lifetime": "standing",

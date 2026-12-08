@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recover.ts b/src/template-upgrade-recover.ts
---- a/src/template-upgrade-recover.ts
-+++ b/src/template-upgrade-recover.ts
+diff --git a/src/template-upgrade/recover/recover.ts b/src/template-upgrade/recover/recover.ts
+--- a/src/template-upgrade/recover/recover.ts
++++ b/src/template-upgrade/recover/recover.ts
 @@ -577,18 +577,11 @@ async function unlockAndRemoveWorktree(
    const statePath = join(worktreeGitDir, RECOVER_RECORD_FILE);
    const unlockState = await writeRecoverStep(statePath, record, "unlock");

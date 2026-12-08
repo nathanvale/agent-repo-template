@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { runJsonFormatStep } from "../../../src/template-upgrade/merge/json-format.ts";
-import type { TemplateUpgradeApplyResult } from "../../../src/template-upgrade-report.ts";
+import type { TemplateUpgradeApplyResult } from "../../../src/template-upgrade/report.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";

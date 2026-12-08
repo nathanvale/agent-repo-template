@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits.ts b/src/template-upgrade-recorded-hits.ts
---- a/src/template-upgrade-recorded-hits.ts
-+++ b/src/template-upgrade-recorded-hits.ts
+diff --git a/src/template-upgrade/recorded-hits/recorded-hits.ts b/src/template-upgrade/recorded-hits/recorded-hits.ts
+--- a/src/template-upgrade/recorded-hits/recorded-hits.ts
++++ b/src/template-upgrade/recorded-hits/recorded-hits.ts
 @@ -524,11 +524,6 @@ function preparePendingRecording(
    request: RecordedHitsRequest,
    pendingDir: string,

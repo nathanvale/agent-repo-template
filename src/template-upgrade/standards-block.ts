@@ -1,9 +1,12 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { markedBlockOf, replaceMarkedBlock } from "../scripts/marked-block.ts";
-import { STANDARDS_BLOCK, STANDARDS_FILE } from "./recipe.ts";
-import { decodeUtf8Strict } from "./template-upgrade-git.ts";
-import type { TreeEntry } from "./template-upgrade-tree.ts";
+import {
+  markedBlockOf,
+  replaceMarkedBlock,
+} from "../../scripts/marked-block.ts";
+import { STANDARDS_BLOCK, STANDARDS_FILE } from "../recipe.ts";
+import { decodeUtf8Strict } from "./git.ts";
+import type { TreeEntry } from "./tree.ts";
 
 function blockOf(entry: TreeEntry): string | undefined {
   if (entry.kind !== "file") return undefined;

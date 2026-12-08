@@ -6,36 +6,33 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "./cli-error.ts";
+import { CliError } from "../../cli-error.ts";
 import {
   PIN_SETTINGS,
   RECORDED_HITS_FILES,
   recordedHitsPaths,
   RECORDED_HITS_SCRIPT,
-} from "./recipe.ts";
-import {
-  fallowPackageChange,
-  isFallowGatePath,
-} from "./template-upgrade/gates/gates.ts";
+} from "../../recipe.ts";
+import { fallowPackageChange, isFallowGatePath } from "../gates/gates.ts";
 import {
   type ProcessEnvMap,
   readCommittedBytes,
   readCommittedBytesAt,
   runGitText,
   toolchainEnvironment,
-} from "./template-upgrade-git.ts";
-import type { PackageDependencyChange } from "./template-upgrade/merge/json-merge.ts";
-import type { TemplateUpgradeRow } from "./template-upgrade/merge/merge.ts";
-import { checkTemplateRecordedHits } from "./template-upgrade-recorded-hits-file-size.ts";
-import { recordBaseUpgradeHits } from "./template-upgrade-recorded-hits-names.ts";
+} from "../git.ts";
+import type { PackageDependencyChange } from "../merge/json-merge.ts";
+import type { TemplateUpgradeRow } from "../merge/merge.ts";
+import { checkTemplateRecordedHits } from "./file-size.ts";
+import { recordBaseUpgradeHits } from "./names.ts";
 import {
   readWorktreeSnapshots,
   type PendingAction,
   type PendingSnapshotState,
   writePendingSnapshots,
   readPendingSnapshots,
-} from "./template-upgrade-recorded-hits-pending.ts";
-import { keepBaseHealthKeys } from "./template-upgrade-recorded-hits-health.ts";
+} from "./pending.ts";
+import { keepBaseHealthKeys } from "./health.ts";
 import {
   asRecord,
   decodeJsonObjectBytes,
@@ -43,16 +40,13 @@ import {
   parseJsonObjectText,
   type RecordedHitsFileGrowth,
   readWorktreeFileBytes,
-} from "./template-upgrade-recorded-hits-growth.ts";
+} from "./growth.ts";
 import {
   createTemplateUpgradeApplyStep,
   skipTemplateUpgradeSteps,
   type TemplateUpgradeApplyStep,
-} from "./template-upgrade-report.ts";
-import {
-  resolveRefIfPresent,
-  runBunStep,
-} from "./template-upgrade-worktree.ts";
+} from "../report.ts";
+import { resolveRefIfPresent, runBunStep } from "../worktree.ts";
 
 export const RECORDED_HITS_STEP = `bun run ${RECORDED_HITS_SCRIPT}` as const;
 

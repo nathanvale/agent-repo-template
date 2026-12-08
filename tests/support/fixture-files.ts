@@ -48,7 +48,7 @@ export const doctorSources: readonly string[] = [
   "src/git-identities.ts",
   "src/kernel-pin.ts",
   "src/kernel-reader.ts",
-  "src/template-upgrade-git.ts",
+  "src/template-upgrade/git.ts",
   "src/toolchain/pin.ts",
   "src/toolchain/toolchain.ts",
   kernelPinFile,

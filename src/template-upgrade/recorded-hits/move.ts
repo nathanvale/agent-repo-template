@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute, resolve, sep } from "node:path";
 import ts from "typescript";
-import { runGitCommand } from "./template-upgrade-git.ts";
+import { runGitCommand } from "../git.ts";
 
 const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true });
 const SOURCE_FILE_PATTERN = /\.(?:[cm]?[jt]s|[jt]sx)$/i;

@@ -3,20 +3,20 @@ import { join } from "node:path";
 import {
   fileSizeHitsAtCommit,
   fileSizeRecordedHitsFile,
-} from "../scripts/check-file-size.ts";
-import { CliError } from "./cli-error.ts";
-import { PIN_SETTINGS } from "./recipe.ts";
+} from "../../../scripts/check-file-size.ts";
+import { CliError } from "../../cli-error.ts";
+import { PIN_SETTINGS } from "../../recipe.ts";
 import {
   decodeUtf8Strict,
   type ProcessEnvMap,
   readCommittedBytesAt,
   runGitText,
-} from "./template-upgrade-git.ts";
+} from "../git.ts";
 import {
   asRecord,
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
-} from "./template-upgrade-recorded-hits-growth.ts";
+} from "./growth.ts";
 
 export interface BaseFileSizeRecordRequest {
   readonly worktree: string;

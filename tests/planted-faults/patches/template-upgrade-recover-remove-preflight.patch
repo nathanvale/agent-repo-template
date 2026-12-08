@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recover.ts b/src/template-upgrade-recover.ts
---- a/src/template-upgrade-recover.ts
-+++ b/src/template-upgrade-recover.ts
+diff --git a/src/template-upgrade/recover/recover.ts b/src/template-upgrade/recover/recover.ts
+--- a/src/template-upgrade/recover/recover.ts
++++ b/src/template-upgrade/recover/recover.ts
 @@ -480,7 +480,6 @@ async function unlockAndRemoveWorktree(
    );
    const savedEffects = `saved edits on branch ${committed.branch} at ${committed.commitSha.slice(0, 7)} and patch ${committed.patchPath}`;

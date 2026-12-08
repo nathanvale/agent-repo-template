@@ -4,7 +4,7 @@ import {
   formatChangesetLines,
   readRepositoryChangesets,
   type TemplateChangesetEntry,
-} from "./template-upgrade-changesets.ts";
+} from "./template-upgrade/changesets/changesets.ts";
 
 export type PinMoveReport = {
   readonly from: string;

@@ -6,7 +6,7 @@ import {
   formatMovedPathReaderLine,
   formatMovedPathReadersSection,
   type TemplateUpgradeMovedPathReader,
-} from "../../../src/template-upgrade-moved-paths.ts";
+} from "../../../src/template-upgrade/moved-paths.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, initRepository } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";

@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-git.ts b/src/template-upgrade-git.ts
---- a/src/template-upgrade-git.ts
-+++ b/src/template-upgrade-git.ts
+diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
+--- a/src/template-upgrade/git.ts
++++ b/src/template-upgrade/git.ts
 @@ -409,25 +409,6 @@ export function assertTemplateCommits(
        true,
      );

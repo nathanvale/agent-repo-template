@@ -18,7 +18,7 @@ import {
   removeTemplateUpgradeWorktree,
   TEMPLATE_UPGRADE_LOCK_PREFIX,
   templateUpgradeLockReason,
-} from "../../../src/template-upgrade-worktree-lock.ts";
+} from "../../../src/template-upgrade/worktree-lock.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,

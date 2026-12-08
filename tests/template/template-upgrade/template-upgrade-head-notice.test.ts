@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade-inputs.ts";
+import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inputs.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,

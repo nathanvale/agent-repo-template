@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-changesets.ts b/src/template-upgrade-changesets.ts
---- a/src/template-upgrade-changesets.ts
-+++ b/src/template-upgrade-changesets.ts
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
 @@ -174,7 +174,10 @@ export function changesetPackageLevel(
    packageName: string,
  ): boolean {

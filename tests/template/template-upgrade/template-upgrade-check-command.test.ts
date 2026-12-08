@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/cli-error.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade-git.ts";
-import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade-inputs.ts";
-import { main } from "../../../src/template-upgrade.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
+import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inputs.ts";
+import { main } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -350,10 +350,15 @@ exit 0
 );
 
 test(
-  "production entry src/template-upgrade.ts runs as a CLI process for --help and refusals",
+  "production entry src/template-upgrade/template-upgrade.ts runs as a CLI process for --help and refusals",
   async () => {
     const help = await spawnBounded(
-      [process.execPath, "run", "src/template-upgrade.ts", "--help"],
+      [
+        process.execPath,
+        "run",
+        "src/template-upgrade/template-upgrade.ts",
+        "--help",
+      ],
       { cwd: ROOT, processGroup: true },
     );
     expect(help.exit).toBe(0);
@@ -364,7 +369,7 @@ test(
       [
         process.execPath,
         "run",
-        "src/template-upgrade.ts",
+        "src/template-upgrade/template-upgrade.ts",
         "plan",
         "--repository",
         nonRepo,

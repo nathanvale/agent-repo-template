@@ -3,40 +3,40 @@ import { join } from "node:path";
 import {
   planTemplateUpgradeChangeset,
   writeTemplateUpgradeChangeset,
-} from "./template-upgrade-changeset-write.ts";
+} from "./changesets/changeset-write.ts";
 import {
   readTemplateUpgradeChangesets,
   type TemplateChangesetEntry,
-} from "./template-upgrade-changesets.ts";
-import { CliError } from "./cli-error.ts";
-import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
-import { readAddedFallowIgnorePatterns } from "./template-upgrade-fallow-ignore-read.ts";
-import { runTemplateUpgradeCheckSteps } from "./template-upgrade/gates/gate-check.ts";
-import { skipJsonFormatSteps } from "./template-upgrade/merge/json-format.ts";
+} from "./changesets/changesets.ts";
+import { CliError } from "../cli-error.ts";
+import { withTemplateUpgradeTrees } from "./bootstrap.ts";
+import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
+import { runTemplateUpgradeCheckSteps } from "./gates/gate-check.ts";
+import { skipJsonFormatSteps } from "./merge/json-format.ts";
 import {
   formatCommandPath,
   lstatIfPresent,
   type ProcessEnvMap,
   runGitText,
-} from "./template-upgrade-git.ts";
-import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
+} from "./git.ts";
+import type { TemplateUpgradeInputs } from "./inputs.ts";
 import {
   type PackageDependencyChange,
   readPackageChanges,
-} from "./template-upgrade/merge/json-merge.ts";
+} from "./merge/json-merge.ts";
 import {
   diffTemplateUpgradeCopyChanges,
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
   type TemplateUpgradeCopyChange,
   type TemplateUpgradeRow,
-} from "./template-upgrade/merge/merge.ts";
-import { findMovedPathReaders } from "./template-upgrade-moved-paths.ts";
+} from "./merge/merge.ts";
+import { findMovedPathReaders } from "./moved-paths.ts";
 import {
   noCheckTemplateUpgradeSteps,
   recordedHitsRequestFor,
-} from "./template-upgrade-recorded-hits.ts";
-import { planGlossaryContractRefusals } from "./template-upgrade-recorded-hits-names.ts";
+} from "./recorded-hits/recorded-hits.ts";
+import { planGlossaryContractRefusals } from "./recorded-hits/names.ts";
 import {
   createTemplateUpgradeApplyRun,
   createTemplateUpgradePlanResult,
@@ -44,7 +44,7 @@ import {
   type TemplateUpgradeApplyRun,
   type TemplateUpgradeApplyStep,
   type TemplateUpgradePlanResult,
-} from "./template-upgrade-report.ts";
+} from "./report.ts";
 import {
   assertTargetWorktreeMatchesHead,
   assertWorktreePathAvailableForTemplateUpgrade,
@@ -53,7 +53,7 @@ import {
   moveLockedTemplateUpgradeWorktree,
   removeTemplateUpgradeLeftoverWorktree,
   removeTemplateUpgradeWorktree,
-} from "./template-upgrade-worktree-lock.ts";
+} from "./worktree-lock.ts";
 import {
   assertNotSymlinkPath,
   compareCodeUnits,
@@ -67,7 +67,7 @@ import {
   templateUpgradeCommitMessage,
   templateUpgradeWorktreePaths,
   treesEqual,
-} from "./template-upgrade-worktree.ts";
+} from "./worktree.ts";
 
 interface ApplySession {
   readonly inputs: TemplateUpgradeInputs;

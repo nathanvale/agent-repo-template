@@ -39,7 +39,7 @@ import {
 import {
   repositoryChangesetPlanErrorCodes,
   repositoryChangesetWriteErrorCodes,
-} from "../../../src/template-upgrade-changeset-write.ts";
+} from "../../../src/template-upgrade/changesets/changeset-write.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -158,8 +158,8 @@ describe("pin refusal classification across phases", () => {
       "changeset_predates_switchover",
     ]);
     for (const file of [
-      "src/template-upgrade-changeset-write.ts",
-      "src/template-upgrade-changesets.ts",
+      "src/template-upgrade/changesets/changeset-write.ts",
+      "src/template-upgrade/changesets/changesets.ts",
     ]) {
       for (const code of cliErrorCodesInSource(file)) {
         expect(listed.has(code), `${file}: ${code}`).toBe(true);

@@ -4,25 +4,28 @@ import {
   declarationHits,
   type Glossary,
   recordedHitsFile,
-} from "../scripts/glossary.ts";
-import { mapFile } from "../scripts/glossary-map.ts";
-import { readGlossaryFrom } from "../scripts/repository-glossary.ts";
+} from "../../../scripts/glossary.ts";
+import { mapFile } from "../../../scripts/glossary-map.ts";
+import { readGlossaryFrom } from "../../../scripts/repository-glossary.ts";
 import {
   declarationMatchesWord,
   followReexports,
   indexDeclarationsByKey,
   publicDeclarations,
   publicDeclarationsAtCommit,
-} from "../scripts/public-declarations.ts";
-import { publicSurfaceFile, surfaceTexts } from "../scripts/public-surface.ts";
-import type { ProcessEnvMap } from "./template-upgrade-git.ts";
-import { recordBaseFileSizeHits } from "./template-upgrade-recorded-hits-file-size.ts";
+} from "../../../scripts/public-declarations.ts";
+import {
+  publicSurfaceFile,
+  surfaceTexts,
+} from "../../../scripts/public-surface.ts";
+import type { ProcessEnvMap } from "../git.ts";
+import { recordBaseFileSizeHits } from "./file-size.ts";
 import {
   asRecord,
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
-} from "./template-upgrade-recorded-hits-growth.ts";
-import type { TemplateUpgradePlanRefusal } from "./template-upgrade-report.ts";
+} from "./growth.ts";
+import type { TemplateUpgradePlanRefusal } from "../report.ts";
 
 const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 

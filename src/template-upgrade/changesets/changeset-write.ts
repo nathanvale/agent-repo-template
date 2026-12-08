@@ -1,19 +1,19 @@
 import { readdir, rename } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { CliError } from "./cli-error.ts";
-import { parseGitTreeEntries } from "./git-identities.ts";
-import { CHANGESET_FOLDER } from "./recipe.ts";
+import { CliError } from "../../cli-error.ts";
+import { parseGitTreeEntries } from "../../git-identities.ts";
+import { CHANGESET_FOLDER } from "../../recipe.ts";
 import {
   changesetPackageLevel,
   repositoryChangesetReadErrorCodes,
   repositoryPackageChangeset,
-} from "./template-upgrade-changesets.ts";
+} from "./changesets.ts";
 import {
   formatCommandPath,
   lstatIfPresent,
   type ProcessEnvMap,
   runGitCommand,
-} from "./template-upgrade-git.ts";
+} from "../git.ts";
 import {
   assertNotSymlinkPath,
   compareCodeUnits,
@@ -22,7 +22,7 @@ import {
   readWorktreePaths,
   resolveRefIfPresent,
   runBunStep,
-} from "./template-upgrade-worktree.ts";
+} from "../worktree.ts";
 
 const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const CHANGESET_CONFIG_FILE = "config.json";

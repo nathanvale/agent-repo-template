@@ -115,13 +115,13 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-apply.ts": {
+    "src/template-upgrade/apply.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-changeset-write.ts": {
+    "src/template-upgrade/changesets/changeset-write.ts": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -143,13 +143,13 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 3 lines (689 to 692) for issue #365 (moving the file into src/template-upgrade/gates/ lengthened two import paths, which the formatter wraps; no code added)."
       }
     },
-    "src/template-upgrade-git.ts": {
+    "src/template-upgrade/git.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-inputs.ts": {
+    "src/template-upgrade/inputs.ts": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -175,7 +175,7 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-growth.ts": {
+    "src/template-upgrade/recorded-hits/growth.ts": {
       "crap_moderate": {
         "count": 3,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -185,37 +185,37 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-move.ts": {
+    "src/template-upgrade/recorded-hits/move.ts": {
       "crap_moderate": {
         "count": 3,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits.ts": {
+    "src/template-upgrade/recorded-hits/recorded-hits.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 1 line (606 to 607) for pull request #373 (issue #362): the upgrade passes templateRoot so shipped file-size hits are read at the target commit."
       }
     },
-    "src/template-upgrade-recover-record.ts": {
+    "src/template-upgrade/recover/recover-record.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recover.ts": {
+    "src/template-upgrade/recover/recover.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-worktree-lock.ts": {
+    "src/template-upgrade/worktree-lock.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-worktree.ts": {
+    "src/template-upgrade/worktree.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -563,19 +563,19 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-apply.ts\u0000<file>": {
+    "src/template-upgrade/apply.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-changeset-write.ts\u0000<file>": {
+    "src/template-upgrade/changesets/changeset-write.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-changeset-write.ts\u0000parseChangesetConfig": {
+    "src/template-upgrade/changesets/changeset-write.ts\u0000parseChangesetConfig": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -593,13 +593,13 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 3 lines (689 to 692) for issue #365 (moving the file into src/template-upgrade/gates/ lengthened two import paths, which the formatter wraps; no code added)."
       }
     },
-    "src/template-upgrade-git.ts\u0000<file>": {
+    "src/template-upgrade/git.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-inputs.ts\u0000readTemplateUpgradeCheckLimitSeconds": {
+    "src/template-upgrade/inputs.ts\u0000readTemplateUpgradeCheckLimitSeconds": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -629,73 +629,73 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-growth.ts\u0000<file>": {
+    "src/template-upgrade/recorded-hits/growth.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-growth.ts\u0000arrayGrowthEntries": {
+    "src/template-upgrade/recorded-hits/growth.ts\u0000arrayGrowthEntries": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-growth.ts\u0000fileGrowthEntries": {
+    "src/template-upgrade/recorded-hits/growth.ts\u0000fileGrowthEntries": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-growth.ts\u0000takeMovedArrayCounterpart": {
+    "src/template-upgrade/recorded-hits/growth.ts\u0000takeMovedArrayCounterpart": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-move.ts\u0000addTypeOrExportName": {
+    "src/template-upgrade/recorded-hits/move.ts\u0000addTypeOrExportName": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-move.ts\u0000isSoleSymbolDefinition": {
+    "src/template-upgrade/recorded-hits/move.ts\u0000isSoleSymbolDefinition": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits-move.ts\u0000loadTrackedSourceFiles": {
+    "src/template-upgrade/recorded-hits/move.ts\u0000loadTrackedSourceFiles": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recorded-hits.ts\u0000<file>": {
+    "src/template-upgrade/recorded-hits/recorded-hits.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 1 line (606 to 607) for pull request #373 (issue #362): the upgrade passes templateRoot so shipped file-size hits are read at the target commit."
       }
     },
-    "src/template-upgrade-recover-record.ts\u0000<file>": {
+    "src/template-upgrade/recover/recover-record.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-recover.ts\u0000<file>": {
+    "src/template-upgrade/recover/recover.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-worktree-lock.ts\u0000<file>": {
+    "src/template-upgrade/worktree-lock.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade-worktree.ts\u0000<file>": {
+    "src/template-upgrade/worktree.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."

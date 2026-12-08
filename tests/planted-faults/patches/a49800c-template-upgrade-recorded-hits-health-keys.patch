@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits-health.ts b/src/template-upgrade-recorded-hits-health.ts
---- a/src/template-upgrade-recorded-hits-health.ts
-+++ b/src/template-upgrade-recorded-hits-health.ts
+diff --git a/src/template-upgrade/recorded-hits/health.ts b/src/template-upgrade/recorded-hits/health.ts
+--- a/src/template-upgrade/recorded-hits/health.ts
++++ b/src/template-upgrade/recorded-hits/health.ts
 @@ -28,7 +28,7 @@
  export function isOptionalHealthKey(value: unknown): boolean {
    if (typeof value !== "string") return false;

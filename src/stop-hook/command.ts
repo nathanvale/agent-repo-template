@@ -16,11 +16,11 @@ import {
 import { boundedMessage, failureWords } from "../turbo/rules.ts";
 import { runTurboTasks } from "../turbo/turbo.ts";
 import {
-  confirmStopHookBlockedAttempts as blockedAttemptsConfirmed,
-  readStopHookBlockedAttempts as blockedAttemptsSoFar,
-  resolveStopHookAttemptsFile as attemptsFile,
-  saveStopHookBlockedAttempts as writeBlockedAttempts,
-  stopHookAttemptLimit as blockedAttemptLimit,
+  attemptsFile,
+  blockedAttemptLimit,
+  blockedAttemptsConfirmed,
+  blockedAttemptsSoFar,
+  writeBlockedAttempts,
 } from "./stop-hook.ts";
 
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;

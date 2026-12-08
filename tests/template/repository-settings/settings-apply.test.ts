@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { REPOSITORY_SETTINGS_FILES } from "../../../src/recipe.ts";
-import { repositorySettingsDriftChecks } from "../../../src/repository-settings/doctor-drift.ts";
+import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
   createFixtureSeam,
   type FixtureState,

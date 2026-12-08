@@ -52,7 +52,7 @@ async function loadKernel() {
     import("./repository-settings/apply-command.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
-    import("./flaky-tests/flaky-tests.ts"),
+    import("./flaky-tests/record.ts"),
     import("./state-home.ts"),
   ]);
   return {
@@ -91,7 +91,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
     repoSettingsApply: { repoSettingsApplyCommand },
     pending: { pendingCommand },
     stopHook: { stopHookCommand },
-    flakyRecord: { createFlakyTestsRecordCommand: flakyTestsRecordCommand },
+    flakyRecord: { flakyTestsRecordCommand },
     stateHome: { frontDoorStateRoot, pendingIdentity },
   } = loaded;
 

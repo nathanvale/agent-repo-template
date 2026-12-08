@@ -1,12 +1,12 @@
 import { bootstrapCommand } from "./bootstrap-command.ts";
-import { createChangesetsGateCommand as changesetsGateCommand } from "./changesets/changesets.ts";
+import { changesetsGateCommand } from "./changesets/gate.ts";
 import { cliInventoryCheckCommand } from "./cli-inventory-command.ts";
 import {
   commitsCheckCommand,
   commitsLabelsCommand,
   commitsMessageCommand,
 } from "./commits/command.ts";
-import { createFlakyTestsCommand as flakyTestsCommand } from "./flaky-tests/flaky-tests.ts";
+import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
 import { kernelTrialCommand } from "./kernel-trial-command.ts";
 import { pinReportCommand } from "./pin-report-command.ts";
 import {
@@ -14,7 +14,7 @@ import {
   plantedFaultAddCommand,
 } from "./planted-faults/command.ts";
 import { pathBoundary } from "./programs.ts";
-import { createReleaseAgeWaitGateCommand as releaseAgeWaitGateCommand } from "./release-age-wait/release-age-wait.ts";
+import { releaseAgeWaitGateCommand } from "./release-age-wait/gate.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
 import { setupCommand } from "./setup/setup.ts";
 import {
@@ -22,7 +22,7 @@ import {
   pathsNamingCommand,
 } from "./source-layout/command.ts";
 import type { FrontDoorState } from "./state-home.ts";
-import { createTasksRunCommand as tasksRunCommand } from "./tasks/tasks.ts";
+import { tasksRunCommand } from "./tasks/run.ts";
 import { testAreaCommand } from "./test-area/command.ts";
 
 export const frontDoorPaths = pathBoundary();

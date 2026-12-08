@@ -5,9 +5,9 @@ import { cliCauses } from "../causes.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
 import {
-  executeTestArea as runTestArea,
-  isRepositoryUnreadableError,
-  type TestAreaResult as TestAreaOutcome,
+  RepositoryUnreadableError,
+  runTestArea,
+  type TestAreaOutcome,
 } from "./test-area.ts";
 
 const succeeded =
@@ -258,7 +258,7 @@ export function testAreaCommand() {
       try {
         outcome = await runTestArea(root, input.area, bunTestOptions(input));
       } catch (error) {
-        if (!isRepositoryUnreadableError(error)) throw error;
+        if (!(error instanceof RepositoryUnreadableError)) throw error;
         const message = error.message.includes("Repair:")
           ? error.message
           : `${error.message} Repair: ${repairFor.DOMAIN_TEST_AREA_UNREADABLE}`;

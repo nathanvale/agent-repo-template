@@ -31,6 +31,7 @@ const bypasses = [
     "expect(fn).toThrowError(``);",
     "toThrowError(``) names no message",
   ],
+  ["require-to-throw-message", "expect(fn).toThrow(`limit`);", undefined],
   [
     "require-to-throw-message",
     "expect(fn).toThrow(/.*/);",

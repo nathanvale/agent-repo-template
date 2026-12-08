@@ -310,6 +310,27 @@ test("refuses direct dynamic destructuring of await import('agent-cli-kernel') o
   expect(hits[0]?.message).toContain("Repair:");
 });
 
+test("refuses nested Promise.all dynamic kernel destructuring (src/cli.ts style) outside command.ts", async () => {
+  const hits = await ruleHits(
+    "src/pending/pending.ts",
+    [
+      "async function loadKernel() {",
+      '  const [kernel] = await Promise.all([import("agent-cli-kernel")]);',
+      "  return { kernel };",
+      "}",
+      "export async function run() {",
+      "  const loaded = await loadKernel();",
+      "  const { kernel: { command } } = loaded;",
+      "  return command({});",
+      "}",
+    ].join("\n"),
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toContain("command(...)");
+  expect(hits[0]?.message).toContain("src/pending/pending.ts");
+  expect(hits[0]?.message).toContain("Repair:");
+});
+
 test("refuses export * from inside a Subject interface file", async () => {
   const hits = await ruleHits(
     "src/pending/pending.ts",

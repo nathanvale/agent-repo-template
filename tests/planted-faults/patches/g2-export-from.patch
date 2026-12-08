@@ -1,7 +1,7 @@
 diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
 --- a/config/subject-interface-imports.mjs
 +++ b/config/subject-interface-imports.mjs
-@@ -474,7 +474,5 @@ export default {
+@@ -474,6 +474,4 @@ export default {
            ImportExpression: (node) => checkSource(node.source),
 -          ExportNamedDeclaration: (node) => {
 -            if (node.source) checkExportSource(node.source);

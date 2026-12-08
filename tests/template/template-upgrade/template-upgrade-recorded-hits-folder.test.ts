@@ -6,7 +6,7 @@ import {
   RECORDED_HITS_FILES,
   recordedHitsPaths,
 } from "../../../src/recipe.ts";
-import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade-merge.ts";
+import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();

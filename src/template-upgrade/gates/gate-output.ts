@@ -1,15 +1,15 @@
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
-import { parseCompilerTextProblems } from "./template-upgrade-compiler-gate.ts";
+import { parseCompilerTextProblems } from "./compiler-gate.ts";
 import {
   parseFallowGateProblems,
   type TemplateUpgradeGateProblemEntry,
-} from "./template-upgrade-fallow-gate.ts";
+} from "./fallow-gate.ts";
 import type {
   TemplateUpgradeGateName,
   TemplateUpgradeGateProblem,
-} from "./template-upgrade-gates.ts";
-import { parseAgentEslintProblems } from "./template-upgrade-lint-output.ts";
+} from "./gates.ts";
+import { parseAgentEslintProblems } from "./lint-output.ts";
 
 const ESLINT_PROBLEM_PATTERN =
   /^\s+(\d+):(\d+)\s+error\s+(.+?)\s{2,}([\w@/-]+)\s*$/;

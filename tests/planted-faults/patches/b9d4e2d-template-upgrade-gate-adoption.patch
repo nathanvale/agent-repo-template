@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
---- a/src/template-upgrade-gate-check.ts
-+++ b/src/template-upgrade-gate-check.ts
+diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
+--- a/src/template-upgrade/gates/gate-check.ts
++++ b/src/template-upgrade/gates/gate-check.ts
 @@ -301,7 +301,7 @@ async function createTemplateUpgradeCheckFailureRun(options: {
    } = options;
    let gateResult: TemplateUpgradeGateResult | undefined;

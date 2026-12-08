@@ -16,7 +16,7 @@ import {
 import {
   fallowPackageChange,
   isFallowGatePath,
-} from "./template-upgrade-gates.ts";
+} from "./template-upgrade/gates/gates.ts";
 import {
   type ProcessEnvMap,
   readCommittedBytes,
@@ -24,8 +24,8 @@ import {
   runGitText,
   toolchainEnvironment,
 } from "./template-upgrade-git.ts";
-import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
-import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+import type { PackageDependencyChange } from "./template-upgrade/merge/json-merge.ts";
+import type { TemplateUpgradeRow } from "./template-upgrade/merge/merge.ts";
 import { checkTemplateRecordedHits } from "./template-upgrade-recorded-hits-file-size.ts";
 import { recordBaseUpgradeHits } from "./template-upgrade-recorded-hits-names.ts";
 import {

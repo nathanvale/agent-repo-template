@@ -1,6 +1,6 @@
 import { isPlainRecord } from "./repository-settings/settings-definition.ts";
 import { HOSTED_CHECK_WORKFLOW_FILE } from "./repository-settings/workflow-checks.ts";
-import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+import type { TemplateUpgradeRow } from "./template-upgrade/merge/merge.ts";
 
 export const HOSTED_CHECK_MISSING_STEP_REPAIR =
   "move the step into the package's test or build task, or into check:static.";

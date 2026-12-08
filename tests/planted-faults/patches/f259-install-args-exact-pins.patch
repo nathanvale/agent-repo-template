@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-json-format.ts b/src/template-upgrade-json-format.ts
---- a/src/template-upgrade-json-format.ts
-+++ b/src/template-upgrade-json-format.ts
+diff --git a/src/template-upgrade/merge/json-format.ts b/src/template-upgrade/merge/json-format.ts
+--- a/src/template-upgrade/merge/json-format.ts
++++ b/src/template-upgrade/merge/json-format.ts
 @@ -194,9 +194,8 @@ export function bunInstallArgs(
  ): readonly string[] {
    const upgraded: string[] = [];

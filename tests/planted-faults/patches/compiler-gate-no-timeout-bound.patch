@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-compiler-gate.ts b/src/template-upgrade-compiler-gate.ts
---- a/src/template-upgrade-compiler-gate.ts
-+++ b/src/template-upgrade-compiler-gate.ts
+diff --git a/src/template-upgrade/gates/compiler-gate.ts b/src/template-upgrade/gates/compiler-gate.ts
+--- a/src/template-upgrade/gates/compiler-gate.ts
++++ b/src/template-upgrade/gates/compiler-gate.ts
 @@ -283,7 +283,7 @@ export async function readCompilerDiagnostics(
    });
  

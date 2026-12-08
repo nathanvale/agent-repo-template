@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-merge.ts b/src/template-upgrade-merge.ts
---- a/src/template-upgrade-merge.ts
-+++ b/src/template-upgrade-merge.ts
+diff --git a/src/template-upgrade/merge/merge.ts b/src/template-upgrade/merge/merge.ts
+--- a/src/template-upgrade/merge/merge.ts
++++ b/src/template-upgrade/merge/merge.ts
 @@ -428,15 +428,6 @@ async function mergeRegularFiles(options: {
    const oursPath = join(options.targetFolder, options.relativePath);
    const oldPath = join(options.oldFolder, options.relativePath);

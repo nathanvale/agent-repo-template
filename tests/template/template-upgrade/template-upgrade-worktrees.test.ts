@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/cli-error.ts";
-import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade-merge.ts";
+import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { removeTemplateUpgradeWorktree } from "../../../src/template-upgrade-worktree-lock.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {

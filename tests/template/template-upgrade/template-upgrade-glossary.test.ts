@@ -15,7 +15,7 @@ import {
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade-merge.ts";
+import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import {
   planGlossaryContractRefusals,
   readWorktreeGlossary,

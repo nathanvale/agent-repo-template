@@ -4,11 +4,11 @@ import { join } from "node:path";
 import {
   type CompilerAsyncModule,
   readCompilerDiagnostics,
-} from "../../../src/template-upgrade-compiler-gate.ts";
+} from "../../../src/template-upgrade/gates/compiler-gate.ts";
 import {
   classifyTemplateUpgradeGateFailure,
   classifyTemplateUpgradeGateFailureAsync,
-} from "../../../src/template-upgrade-gates.ts";
+} from "../../../src/template-upgrade/gates/gates.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { processWatchdog } from "../../support/process.ts";
 

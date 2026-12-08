@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { ESLint } from "eslint";
 import agentLintFormat from "../../../config/agent-lint-format.mjs";
 import { ruleDocsUrl } from "../../../config/rule-docs.mjs";
-import { parseAgentEslintProblems } from "../../../src/template-upgrade-lint-output.ts";
+import { parseAgentEslintProblems } from "../../../src/template-upgrade/gates/lint-output.ts";
 
 setDefaultTimeout(60_000);
 

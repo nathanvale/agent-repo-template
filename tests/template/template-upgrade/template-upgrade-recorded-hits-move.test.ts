@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { onlyTemplateAddedIgnorePatternFindings } from "../../../src/template-upgrade-fallow-gate.ts";
+import { onlyTemplateAddedIgnorePatternFindings } from "../../../src/template-upgrade/gates/fallow-gate.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";

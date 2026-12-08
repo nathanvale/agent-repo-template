@@ -13,7 +13,7 @@ import {
   diffTemplateUpgradeCopyChanges,
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
-} from "../../../src/template-upgrade-merge.ts";
+} from "../../../src/template-upgrade/merge/merge.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();

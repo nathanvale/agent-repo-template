@@ -5,7 +5,7 @@ import { readCommittedBytesAt } from "../../../src/template-upgrade-git.ts";
 import {
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
-} from "../../../src/template-upgrade-merge.ts";
+} from "../../../src/template-upgrade/merge/merge.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {
   commitIn,

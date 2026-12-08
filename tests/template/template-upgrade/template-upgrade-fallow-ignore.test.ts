@@ -6,8 +6,8 @@ import {
   formatAddedFallowIgnorePatternLine,
   onlyTemplateAddedIgnorePatternFindings,
   readFallowIgnorePatterns,
-} from "../../../src/template-upgrade-fallow-gate.ts";
-import { bunInstallArgs } from "../../../src/template-upgrade-json-format.ts";
+} from "../../../src/template-upgrade/gates/fallow-gate.ts";
+import { bunInstallArgs } from "../../../src/template-upgrade/merge/json-format.ts";
 import { readPendingSnapshots } from "../../../src/template-upgrade-recorded-hits-pending.ts";
 import { templateUpgradeCommitMessage } from "../../../src/template-upgrade-worktree.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";

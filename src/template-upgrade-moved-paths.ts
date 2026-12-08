@@ -6,7 +6,7 @@ import {
   type ProcessEnvMap,
   runGitText,
 } from "./template-upgrade-git.ts";
-import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+import type { TemplateUpgradeRow } from "./template-upgrade/merge/merge.ts";
 import { compareCodeUnits } from "./template-upgrade-worktree.ts";
 
 const MAX_SCANNED_FILE_BYTES = 10 * 1024 * 1024;

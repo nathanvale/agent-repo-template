@@ -5,7 +5,7 @@ import {
   formatChangesetLines,
   type TemplateChangesetEntry,
 } from "./template-upgrade-changesets.ts";
-import { formatAddedFallowIgnorePatternLine } from "./template-upgrade-fallow-gate.ts";
+import { formatAddedFallowIgnorePatternLine } from "./template-upgrade/gates/fallow-gate.ts";
 import { writeCliError } from "./cli-error.ts";
 import {
   templateUpgradeApply,
@@ -21,11 +21,11 @@ import type {
   JsonKeyConflict,
   JsonValue,
   PackageDependencyChange,
-} from "./template-upgrade-json-merge.ts";
+} from "./template-upgrade/merge/json-merge.ts";
 import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
-} from "./template-upgrade-merge.ts";
+} from "./template-upgrade/merge/merge.ts";
 import { templateUpgradeRecover } from "./template-upgrade-recover.ts";
 import {
   formatPlanNoticeSections,

@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
---- a/src/template-upgrade-gate-check.ts
-+++ b/src/template-upgrade-gate-check.ts
+diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
+--- a/src/template-upgrade/gates/gate-check.ts
++++ b/src/template-upgrade/gates/gate-check.ts
 @@ -548,8 +548,8 @@ export async function runTemplateUpgradeCheckSteps(options: {
    | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
    | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }

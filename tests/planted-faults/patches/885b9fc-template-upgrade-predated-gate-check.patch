@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-gates.ts b/src/template-upgrade-gates.ts
---- a/src/template-upgrade-gates.ts
-+++ b/src/template-upgrade-gates.ts
+diff --git a/src/template-upgrade/gates/gates.ts b/src/template-upgrade/gates/gates.ts
+--- a/src/template-upgrade/gates/gates.ts
++++ b/src/template-upgrade/gates/gates.ts
 @@ -446,9 +446,6 @@ export function classifyTemplateUpgradeGateMatch(
    worktree: string,
    predatedProblems?: readonly TemplateUpgradeGateProblem[],

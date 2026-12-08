@@ -67,6 +67,10 @@
         "patterns": ["src/tasks/**"]
       },
       {
+        "name": "template-upgrade",
+        "patterns": ["src/template-upgrade/**"]
+      },
+      {
         "name": "test-area",
         "patterns": ["src/test-area/**"]
       },
@@ -110,6 +114,7 @@
           "source-layout",
           "stop-hook",
           "tasks",
+          "template-upgrade",
           "test-area",
           "toolchain",
           "turbo",
@@ -162,6 +167,10 @@
         "allow": ["flat", "process-runner", "scripts", "turbo"]
       },
       {
+        "from": "template-upgrade",
+        "allow": ["flat", "scripts"]
+      },
+      {
         "from": "test-area",
         "allow": ["flat", "process-runner", "scripts"]
       },
@@ -192,6 +201,7 @@
           "source-layout",
           "stop-hook",
           "tasks",
+          "template-upgrade",
           "test-area",
           "toolchain",
           "turbo",
@@ -213,6 +223,7 @@
           "source-layout",
           "stop-hook",
           "tasks",
+          "template-upgrade",
           "test-area",
           "toolchain",
           "turbo",
@@ -354,6 +365,17 @@
         },
         {
           "from": "tasks",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "template-upgrade",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",

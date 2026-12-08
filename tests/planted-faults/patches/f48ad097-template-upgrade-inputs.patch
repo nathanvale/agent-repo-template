@@ -6,10 +6,7 @@ index 4b870cf2..6217778a 100644
    verifyGitRepository,
    verifyTemplateAncestry,
  } from "./git.ts";
--import {
--  type KernelPinSource,
--  resolveKernelPin,
--} from "./kernel-pin.ts";
+-import { type KernelPinSource, resolveKernelPin } from "./kernel-pin.ts";
  
  export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
  const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;

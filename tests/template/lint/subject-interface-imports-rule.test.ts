@@ -197,6 +197,15 @@ test("negative control A13: a command({...}) call in src/cli.ts fails lint", asy
   expect(hits[0]?.message).toBe(
     "Kernel command(...) declaration in src/cli.ts belongs in a Subject command file. Repair: move this command declaration into src/<subject>/command.ts and import only its Subject interface there.",
   );
+
+  const dynamicHits = await ruleHits(
+    "src/cli.ts",
+    'async function run() { const kernel = await import("agent-cli-kernel"); const { command } = kernel; return command({}); }\nexport { run };\n',
+  );
+  expect(dynamicHits).toHaveLength(1);
+  expect(dynamicHits[0]?.message).toBe(
+    "Kernel command(...) declaration in src/cli.ts belongs in a Subject command file. Repair: move this command declaration into src/<subject>/command.ts and import only its Subject interface there.",
+  );
 });
 
 test("refuses changing(), aliased and namespace kernel command declarations outside command.ts", async () => {

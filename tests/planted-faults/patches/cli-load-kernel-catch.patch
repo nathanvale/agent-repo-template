@@ -29,7 +29,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    import("./repository-settings/apply-command.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
--    import("./flaky-tests/flaky-tests.ts"),
+-    import("./flaky-tests/record.ts"),
 -    import("./state-home.ts"),
 -  ]);
 -  return {
@@ -71,7 +71,7 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      import("./repository-settings/apply-command.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
-+      import("./flaky-tests/flaky-tests.ts"),
++      import("./flaky-tests/record.ts"),
 +      import("./state-home.ts"),
 +    ]);
 +    return {

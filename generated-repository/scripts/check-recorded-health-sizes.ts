@@ -3,69 +3,60 @@ import {
   runFallowHealthAtBaseSettings,
   runGit,
 } from "./fallow-health-at-base-settings.ts";
+import {
+  type CommittedText,
+  compareRecordedHitKeys,
+} from "./recorded-hit-keys.ts";
 
-type Options = {
-  readonly base: string;
-  readonly head: string;
-  readonly root: string;
-  readonly fallow: string;
-};
-type CountEntry = {
-  readonly count: number;
-  readonly approved: string | undefined;
-};
+type Options = { base: string; head: string; root: string; fallow: string };
+type CountEntry = { count: number; approved: string | undefined };
 type CountTable = Map<string, Map<string, CountEntry>>;
-type FindingMetric = {
-  readonly lineCount: number;
-  readonly cyclomatic: number;
-  readonly cognitive: number;
-};
+type Metric = { lineCount: number; cyclomatic: number; cognitive: number };
 type HealthData = {
-  readonly options: Options;
-  readonly baseHealth: CountTable;
-  readonly headHealth: CountTable | undefined;
-  readonly baseMetrics: ReadonlyMap<string, FindingMetric[]>;
-  readonly headMetrics: ReadonlyMap<string, FindingMetric[]>;
-  readonly renames: ReadonlyMap<string, string>;
+  options: Options;
+  baseHealth: CountTable;
+  headHealth: CountTable | undefined;
+  baseMetrics: ReadonlyMap<string, Metric[]>;
+  headMetrics: ReadonlyMap<string, Metric[]>;
+  renames: ReadonlyMap<string, string>;
 };
 
+const DEAD_CODE_FILE = "recorded-hits/fallow-dead-code.json";
+const DUPES_FILE = "recorded-hits/fallow-duplicates.json";
+const APPROVALS_FILE = "recorded-hits/fallow-approvals.json";
 const HEALTH_FILE = "recorded-hits/fallow-health.json";
-const LEGACY_HEALTH_FILE = "fallow-health-recorded-hits.json";
 const ESLINT_FILE = "recorded-hits/eslint-suppressions.json";
-const LEGACY_ESLINT_FILE = "eslint-suppressions.json";
 const HEALTH_KEYS =
   "kind finding_counts identity_finding_counts runtime_coverage_findings target_keys approved file_lines_categories".split(
     " ",
   );
-const UNREAD_HEALTH_KEYS = new Set(["approved", "file_lines_categories"]);
 const KNOWN_FLAGS = new Set(["--base", "--head", "--root", "--fallow"]);
 
-const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-function fail(message: string): never {
-  throw new Error(message);
-}
-function refuseShape(where: string, shape: string): never {
-  fail(
-    `${where} is not ${shape}, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.`,
-  );
-}
-function badFallowField(rev: string, key: string): never {
-  fail(
-    `fallow health JSON at ${rev} has invalid finding field "${key}". Repair: install the pinned fallow with bun install --frozen-lockfile, then run this check again.`,
-  );
-}
-
-function resolveCommit(root: string, rev: string): string {
-  const res = runGit(root, [
-    ..."rev-parse --verify --quiet".split(" "),
+const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const entriesOf = <T>(m: ReadonlyMap<string, T> | undefined) =>
+  [...(m ?? [])].toSorted(([a], [b]) => byCode(a, b));
+const fail = (msg: string): never => {
+  throw new Error(msg);
+};
+const refuseShape = (w: string, s: string): never =>
+  fail(`${w} is not ${s}. Repair: restore it.`);
+const badField = (rev: string, k: string): never =>
+  fail(`fallow health@${rev} invalid "${k}".`);
+const splitId = (id: string): readonly [string, string] => {
+  const i = id.indexOf("\0");
+  return i === -1 ? [id, ""] : [id.slice(0, i), id.slice(i + 1)];
+};
+const resolveCommit = (root: string, rev: string) => {
+  const r = runGit(root, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
     `${rev}^{commit}`,
   ]);
-  if (res.exitCode !== 0)
-    fail(
-      `git cannot resolve commit ${rev}: ${res.stderr.trim() || `exit ${res.exitCode}`}. Repair: fetch ${rev} with full history, then run this check again.`,
-    );
-  return res.stdout.trim();
-}
+  return r.exitCode === 0
+    ? r.stdout.trim()
+    : fail(`git cannot resolve ${rev}: ${r.stderr.trim() || r.exitCode}.`);
+};
 
 function readCommittedFile(root: string, rev: string, file: string) {
   const listed = runGit(root, ["ls-tree", rev, "--", file]);
@@ -82,28 +73,27 @@ function readCommittedFile(root: string, rev: string, file: string) {
   return shown.stdout;
 }
 
+const readFile = (root: string, rev: string, file: string, old?: string) =>
+  readCommittedFile(root, rev, file) ??
+  (old ? readCommittedFile(root, rev, old) : undefined);
+
+function asOwnMap(v: unknown, where: string, shape: string, keys?: string[]) {
+  if (typeof v !== "object" || v === null || Array.isArray(v))
+    return refuseShape(where, shape);
+  const own = new Map<string, unknown>(Object.entries(v));
+  if (keys && [...own.keys()].some((k) => !keys.includes(k)))
+    return refuseShape(where, shape);
+  return own;
+}
+
 function parseJson(text: string, where: string): unknown {
   try {
     return JSON.parse(text) as unknown;
-  } catch (error) {
+  } catch (e) {
     fail(
-      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}. Repair: restore valid JSON, then run this check again.`,
+      `${where} invalid JSON: ${e instanceof Error ? e.message : String(e)}. Repair: fix JSON.`,
     );
   }
-}
-
-function asOwnMap(
-  value: unknown,
-  where: string,
-  shape: string,
-  keys?: readonly string[],
-) {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return refuseShape(where, shape);
-  const own = new Map<string, unknown>(Object.entries(value));
-  if (keys !== undefined && [...own.keys()].some((k) => !keys.includes(k)))
-    return refuseShape(where, shape);
-  return own;
 }
 
 function parseCountEntry(value: unknown, where: string, shape: string) {
@@ -114,118 +104,94 @@ function parseCountEntry(value: unknown, where: string, shape: string) {
   const approved = own.get("approved");
   if (approved !== undefined && typeof approved !== "string")
     return refuseShape(where, shape);
-  const trimmed = approved?.trim();
-  return { count, approved: trimmed === "" ? undefined : trimmed };
+  return { count, approved: approved?.trim() || undefined };
 }
 
-function parseCountTable(value: unknown, where: string, shape: string) {
+function parseCountTable(
+  value: unknown,
+  where: string,
+  shape: string,
+): CountTable {
   const table: CountTable = new Map();
-  for (const [key, kindsValue] of asOwnMap(value, where, shape)) {
-    const kinds = new Map<string, CountEntry>();
-    for (const [kind, record] of asOwnMap(kindsValue, where, shape))
-      kinds.set(kind, parseCountEntry(record, where, shape));
-    table.set(key, kinds);
-  }
+  for (const [k, v] of asOwnMap(value, where, shape))
+    table.set(
+      k,
+      new Map(
+        [...asOwnMap(v, where, shape)].map(([kind, rec]) => [
+          kind,
+          parseCountEntry(rec, where, shape),
+        ]),
+      ),
+    );
   return table;
 }
 
-function parseHealthHits(text: string, rev: string): CountTable {
-  const where = `${HEALTH_FILE} at ${rev}`;
-  const keyList = HEALTH_KEYS.map((key) =>
-    UNREAD_HEALTH_KEYS.has(key) ? `${key}?` : key,
-  ).join(", ");
-  const shape = `{ ${keyList} } as fallow health --baseline-mode identity --save-baseline writes it`;
-  const own = asOwnMap(parseJson(text, where), where, shape, HEALTH_KEYS);
-  if (own.get("kind") !== "health") return refuseShape(where, shape);
+function parseHealthHits(text: string, rev: string) {
+  const where = `${HEALTH_FILE}@${rev}`;
+  const s = `{ ${HEALTH_KEYS.map((k) => (/approved|file_lines/.test(k) ? `${k}?` : k)).join(", ")} }`;
+  const own = asOwnMap(parseJson(text, where), where, s, HEALTH_KEYS);
+  if (own.get("kind") !== "health") return refuseShape(where, s);
   const counts = own.get("finding_counts");
   const findingCounts =
-    counts === undefined ? undefined : parseCountTable(counts, where, shape);
-  for (const field of ["runtime_coverage_findings", "target_keys"]) {
-    const list = own.get(field);
-    if (!Array.isArray(list) || list.some((item) => typeof item !== "string"))
-      return refuseShape(where, shape);
+    counts === undefined ? undefined : parseCountTable(counts, where, s);
+  for (const f of ["runtime_coverage_findings", "target_keys"]) {
+    const l = own.get(f);
+    if (!Array.isArray(l) || l.some((i) => typeof i !== "string"))
+      return refuseShape(where, s);
   }
   const identities = own.get("identity_finding_counts");
   if (identities === undefined) {
     if (findingCounts !== undefined && findingCounts.size > 0)
-      return refuseShape(where, shape);
-    return new Map();
+      return refuseShape(where, s);
+    return { findingCounts: findingCounts ?? new Map(), identities: new Map() };
   }
-  return parseCountTable(identities, where, shape);
-}
-
-function findingNum(own: ReadonlyMap<string, unknown>, k: string, rev: string) {
-  const v = own.get(k);
-  return typeof v === "number" && Number.isFinite(v) && v >= 0
-    ? v
-    : badFallowField(rev, k);
-}
-
-function findingStr(own: ReadonlyMap<string, unknown>, k: string, rev: string) {
-  const v = own.get(k);
-  return typeof v === "string" && v !== "" ? v : badFallowField(rev, k);
-}
-
-function pushMetric(
-  byIdentity: Map<string, FindingMetric[]>,
-  key: string,
-  metric: FindingMetric,
-) {
-  const list = byIdentity.get(key);
-  if (list === undefined) byIdentity.set(key, [metric]);
-  else list.push(metric);
+  return {
+    findingCounts: findingCounts ?? new Map(),
+    identities: parseCountTable(identities, where, s),
+  };
 }
 
 function parseFallowFindings(stdout: string, rev: string) {
-  const where = `fallow health output at ${rev}`;
-  const root = asOwnMap(
-    parseJson(stdout, where),
-    where,
-    '{ "findings": [...] }',
-  );
+  const where = `fallow health at ${rev}`;
+  const num = (m: Map<string, unknown>, k: string) => {
+    const v = m.get(k);
+    return typeof v === "number" && Number.isFinite(v) && v >= 0
+      ? v
+      : badField(rev, k);
+  };
+  const str = (m: Map<string, unknown>, k: string) => {
+    const v = m.get(k);
+    return typeof v === "string" && v ? v : badField(rev, k);
+  };
+  const root = asOwnMap(parseJson(stdout, where), where, "{ findings }");
   const findings = root.get("findings");
-  if (!Array.isArray(findings)) badFallowField(rev, "findings");
-  const byIdentity = new Map<string, FindingMetric[]>();
-  for (const item of findings) {
-    const own = asOwnMap(item, where, "a finding");
-    const key = `${findingStr(own, "path", rev)}\0${findingStr(own, "name", rev)}`;
-    pushMetric(byIdentity, key, {
-      lineCount: findingNum(own, "line_count", rev),
-      cyclomatic: findingNum(own, "cyclomatic", rev),
-      cognitive: findingNum(own, "cognitive", rev),
-    });
-  }
   const overrides = root.get("threshold_overrides");
-  if (overrides !== undefined) {
-    if (!Array.isArray(overrides)) badFallowField(rev, "threshold_overrides");
-    for (const item of overrides) {
-      const own = asOwnMap(item, where, "a threshold override");
-      if (own.get("status") !== "active") continue;
-      const key = `${findingStr(own, "path", rev)}\0${findingStr(own, "function", rev)}`;
-      const metrics = asOwnMap(own.get("metrics"), where, "override metrics");
-      pushMetric(byIdentity, key, {
-        lineCount: findingNum(metrics, "line_count", rev),
-        cyclomatic: findingNum(metrics, "cyclomatic", rev),
-        cognitive: findingNum(metrics, "cognitive", rev),
-      });
-    }
+  if (!Array.isArray(findings)) badField(rev, "findings");
+  if (overrides !== undefined && !Array.isArray(overrides))
+    badField(rev, "threshold_overrides");
+  const byId = new Map<string, Metric[]>();
+  const rows: [string, Map<string, unknown>][] = findings.map((x) => {
+    const m = asOwnMap(x, where, "finding");
+    return [`${str(m, "path")}\0${str(m, "name")}`, m];
+  });
+  for (const x of overrides ?? []) {
+    const m = asOwnMap(x, where, "override");
+    if (m.get("status") === "active")
+      rows.push([
+        `${str(m, "path")}\0${str(m, "function")}`,
+        asOwnMap(m.get("metrics"), where, "metrics"),
+      ]);
   }
-  return byIdentity;
-}
-
-function metricGrowth(
-  baseList: readonly FindingMetric[],
-  headList: readonly FindingMetric[],
-  read: (metric: FindingMetric) => number,
-): readonly [number, number] | undefined {
-  const baseValues = baseList.map(read).toSorted((a, b) => b - a);
-  const headValues = headList.map(read).toSorted((a, b) => b - a);
-  for (let i = 0; i < headValues.length; i += 1) {
-    const after = headValues[i];
-    const before = baseValues[i] ?? 0;
-    if (after !== undefined && after > before) return [before, after];
-  }
-  return undefined;
+  for (const [k, m] of rows)
+    byId.set(k, [
+      ...(byId.get(k) ?? []),
+      {
+        lineCount: num(m, "line_count"),
+        cyclomatic: num(m, "cyclomatic"),
+        cognitive: num(m, "cognitive"),
+      },
+    ]);
+  return byId;
 }
 
 function hasNewHealthApproval(
@@ -243,10 +209,10 @@ function hasNewHealthApproval(
 
 function grownMetricsFor(
   name: string,
-  baseList: readonly FindingMetric[],
-  headList: readonly FindingMetric[],
+  base: readonly Metric[],
+  head: readonly Metric[],
 ) {
-  const checks: readonly [string, (m: FindingMetric) => number][] =
+  const checks: readonly [string, (m: Metric) => number][] =
     name === "<file>"
       ? [["file lines", (m) => m.lineCount]]
       : [
@@ -255,170 +221,208 @@ function grownMetricsFor(
           ["cognitive complexity", (m) => m.cognitive],
         ];
   return checks.flatMap(([label, read]) => {
-    const change = metricGrowth(baseList, headList, read);
-    return change === undefined
-      ? []
-      : [`${label} ${change[0]} to ${change[1]}`];
+    const b = base.map(read).toSorted((x, y) => y - x);
+    const h = head.map(read).toSorted((x, y) => y - x);
+    for (let i = 0; i < h.length; i += 1) {
+      const a = h[i];
+      if (a !== undefined && a > (b[i] ?? 0))
+        return [`${label} ${b[i] ?? 0} to ${a}`];
+    }
+    return [];
   });
 }
 
-function readRenames(
-  root: string,
-  baseSha: string,
-  headSha: string,
-): ReadonlyMap<string, string> {
-  const res = runGit(root, [
-    "diff",
-    "--find-renames",
-    "--diff-filter=R",
-    "--name-status",
-    "--no-ext-diff",
-    "--no-textconv",
-    "--no-relative",
-    "-z",
+function readRenames(root: string, baseSha: string, headSha: string) {
+  const r = runGit(root, [
+    ..."diff --find-renames --diff-filter=R --name-status --no-ext-diff --no-textconv --no-relative -z".split(
+      " ",
+    ),
     baseSha,
     headSha,
     "--",
   ]);
-  if (res.exitCode !== 0)
-    fail(
-      `git diff --find-renames failed: ${res.stderr.trim() || `exit ${res.exitCode}`}. Repair: fetch ${baseSha} and ${headSha} with full history, then run this check again.`,
-    );
-  const fields = res.stdout.split("\0");
-  if (fields.at(-1) === "") fields.pop();
-  const renames = new Map<string, string>();
-  for (let i = 0; i + 2 < fields.length; i += 3) {
-    const status = fields[i];
-    const oldPath = fields[i + 1];
-    const newPath = fields[i + 2];
-    if (status?.startsWith("R") && oldPath && newPath)
-      renames.set(oldPath, newPath);
+  if (r.exitCode !== 0)
+    fail(`git diff --find-renames failed: ${r.stderr.trim() || r.exitCode}.`);
+  const f = r.stdout.split("\0");
+  const out = new Map<string, string>();
+  for (let i = 0; i + 2 < f.length; i += 3) {
+    const o = f[i + 1];
+    const n = f[i + 2];
+    if (f[i]?.startsWith("R") && o && n) out.set(o, n);
   }
-  return renames;
-}
-
-function splitIdentity(identity: string): readonly [string, string] {
-  const sep = identity.indexOf("\0");
-  return sep === -1
-    ? [identity, ""]
-    : [identity.slice(0, sep), identity.slice(sep + 1)];
-}
-
-function hasAnyHealthApproval(
-  baseKinds: ReadonlyMap<string, CountEntry> | undefined,
-  headHealth: CountTable | undefined,
-  identities: readonly string[],
-): boolean {
-  return identities.some((id) =>
-    hasNewHealthApproval(baseKinds, headHealth?.get(id)),
-  );
+  return out;
 }
 
 function findReplacedFunctionGrowth(
   identity: string,
   name: string,
-  baseList: readonly FindingMetric[],
+  baseList: readonly Metric[],
   data: HealthData,
-):
-  | { readonly otherPath: string; readonly grown: readonly string[] }
-  | undefined {
-  if (name === "<file>" || name === "") return undefined;
-  const suffix = `\0${name}`;
-  for (const otherIdentity of [...data.headMetrics.keys()].toSorted(
-    byCodeUnit,
-  )) {
-    if (!otherIdentity.endsWith(suffix)) continue;
-    const otherHeadList = data.headMetrics.get(otherIdentity) ?? [];
-    const otherBaseCount = data.baseMetrics.get(otherIdentity)?.length ?? 0;
-    if (otherHeadList.length <= otherBaseCount) continue;
-    const grown = grownMetricsFor(name, baseList, otherHeadList);
-    if (grown.length === 0) continue;
+) {
+  if (name === "<file>" || !name) return undefined;
+  for (const [otherId, otherHead] of entriesOf(data.headMetrics)) {
+    if (!otherId.endsWith(`\0${name}`)) continue;
+    if (otherHead.length <= (data.baseMetrics.get(otherId)?.length ?? 0))
+      continue;
+    const grown = grownMetricsFor(name, baseList, otherHead);
     if (
-      hasAnyHealthApproval(data.baseHealth.get(identity), data.headHealth, [
-        otherIdentity,
-        identity,
-      ])
+      !grown.length ||
+      [otherId, identity].some((id) =>
+        hasNewHealthApproval(
+          data.baseHealth.get(identity),
+          data.headHealth?.get(id),
+        ),
+      )
     )
       continue;
-    const [otherPath] = splitIdentity(otherIdentity);
-    return { otherPath, grown };
+    return { otherPath: splitId(otherId)[0], grown };
   }
   return undefined;
 }
 
 function healthRefusalFor(identity: string, data: HealthData) {
-  const [path, name] = splitIdentity(identity);
+  const [path, name] = splitId(identity);
   const headPath = data.renames.get(path) ?? path;
   const headIdentity = `${headPath}\0${name}`;
   const baseList = data.baseMetrics.get(identity) ?? [];
   const headList = data.headMetrics.get(headIdentity);
-  if (headList === undefined || headList.length === 0) {
+  if (!headList?.length) {
     const replaced = findReplacedFunctionGrowth(identity, name, baseList, data);
     if (replaced === undefined) return undefined;
     return `${HEALTH_FILE}: ${path} function ${name} was replaced by a larger function ${name} in ${replaced.otherPath} from ${data.options.base} to ${data.options.head}: ${replaced.grown.join(", ")}. Repair: shrink ${name} in ${replaced.otherPath}, or make a reviewed change that gives its entry in ${HEALTH_FILE} a new "approved" field naming the ticket or pull request and its reason.`;
   }
   const grown = grownMetricsFor(name, baseList, headList);
+  const ids = headIdentity === identity ? [identity] : [headIdentity, identity];
   if (
-    grown.length === 0 ||
-    hasAnyHealthApproval(
-      data.baseHealth.get(identity),
-      data.headHealth,
-      headIdentity === identity ? [identity] : [headIdentity, identity],
+    !grown.length ||
+    ids.some((id) =>
+      hasNewHealthApproval(
+        data.baseHealth.get(identity),
+        data.headHealth?.get(id),
+      ),
     )
   )
     return undefined;
-  const finding = name === "<file>" ? "(<file>)" : `function ${name}`;
-  const renamedNote = headPath === path ? "" : ` (renamed to ${headPath})`;
-  const target = name === "<file>" ? headPath : `${name} in ${headPath}`;
-  return `${HEALTH_FILE}: ${path} ${finding}${renamedNote} grew from ${data.options.base} to ${data.options.head}: ${grown.join(", ")}. Repair: shrink ${target}, or make a reviewed change that gives its entry in ${HEALTH_FILE} a new "approved" field naming the ticket or pull request and its reason.`;
+  return `${HEALTH_FILE}: ${path} ${name === "<file>" ? "(<file>)" : `function ${name}`}${headPath === path ? "" : ` (renamed to ${headPath})`} grew ${data.options.base}..${data.options.head}: ${grown.join(", ")}. Repair: shrink ${name === "<file>" ? headPath : name}, or add "approved".`;
 }
 
-function readPair(
-  options: Options,
-  file: string,
-  parse: (text: string, rev: string) => CountTable,
-  baseFallback?: string,
+function checkHealthTable(
+  sec: string,
+  baseT: CountTable | undefined,
+  headT: CountTable,
+  mapK: (k: string) => string,
+  base: string,
 ) {
-  const load = (rev: string, fallback?: string) => {
-    const text =
-      readCommittedFile(options.root, rev, file) ??
-      (fallback === undefined
-        ? undefined
-        : readCommittedFile(options.root, rev, fallback));
-    return text === undefined ? undefined : parse(text, rev);
-  };
-  return [load(options.base, baseFallback), load(options.head)] as const;
+  const mapped: CountTable = new Map(
+    [...(baseT ?? [])].map(([k, v]) => [mapK(k), v]),
+  );
+  return entriesOf(headT).flatMap(([key, kinds]) =>
+    entriesOf(kinds).flatMap(([kind, h]) => {
+      const b = mapped.get(key)?.get(kind) ?? baseT?.get(key)?.get(kind);
+      return (b && h.count <= b.count) ||
+        (h.approved && h.approved !== b?.approved)
+        ? []
+        : [
+            `${HEALTH_FILE}: ${sec} ${key.replace("\0", " ")} ${kind} ${b ? `grew ${b.count} to ${h.count}` : `is new since ${base}`}. Repair: fix, re-key, or add "approved".`,
+          ];
+    }),
+  );
 }
 
 function compareHealthSizes(
-  options: Options,
+  o: Options,
   baseSha: string,
   headSha: string,
+  renames: ReadonlyMap<string, string>,
 ) {
-  const [baseHealth, headHealth] = readPair(
-    options,
+  const bText = readFile(
+    o.root,
+    o.base,
     HEALTH_FILE,
-    parseHealthHits,
-    LEGACY_HEALTH_FILE,
+    "fallow-health-recorded-hits.json",
   );
-  if (baseHealth === undefined) return [];
-  const identities = [...baseHealth.entries()]
-    .filter(([, kinds]) => [...kinds.values()].some((entry) => entry.count > 0))
-    .map(([identity]) => identity)
-    .toSorted(byCodeUnit);
-  if (identities.length === 0) return [];
-  const output = runFallowHealthAtBaseSettings(options, baseSha, headSha);
+  const hText = readCommittedFile(o.root, o.head, HEALTH_FILE);
+  const baseH = bText ? parseHealthHits(bText, o.base) : undefined;
+  const headH = hText ? parseHealthHits(hText, o.head) : undefined;
+  const mapP = (p: string) => renames.get(p) ?? p;
+  const keyRefusals = headH
+    ? [
+        ...checkHealthTable(
+          "finding_counts",
+          baseH?.findingCounts,
+          headH.findingCounts,
+          mapP,
+          o.base,
+        ),
+        ...checkHealthTable(
+          "identity_finding_counts",
+          baseH?.identities,
+          headH.identities,
+          (id) => `${mapP(splitId(id)[0])}\0${splitId(id)[1]}`,
+          o.base,
+        ),
+      ]
+    : [];
+  const ids = entriesOf(baseH?.identities)
+    .filter(([, k]) => [...k.values()].some((e) => e.count > 0))
+    .map(([id]) => id);
+  if (!baseH || !ids.length) return keyRefusals;
+  const out = runFallowHealthAtBaseSettings(o, baseSha, headSha);
   const data: HealthData = {
-    options,
-    baseHealth,
-    headHealth,
-    baseMetrics: parseFallowFindings(output.base, baseSha),
-    headMetrics: parseFallowFindings(output.head, headSha),
-    renames: readRenames(options.root, baseSha, headSha),
+    options: o,
+    baseHealth: baseH.identities,
+    headHealth: headH?.identities,
+    baseMetrics: parseFallowFindings(out.base, baseSha),
+    headMetrics: parseFallowFindings(out.head, headSha),
+    renames,
   };
-  return identities.flatMap((id) => {
-    const refusal = healthRefusalFor(id, data);
-    return refusal === undefined ? [] : [refusal];
+  return [
+    ...keyRefusals,
+    ...ids.flatMap((id) => healthRefusalFor(id, data) ?? []),
+  ];
+}
+
+function compareFallowKeys(o: Options, renames: ReadonlyMap<string, string>) {
+  const t = (rev: string, file: string, old?: string): CommittedText => {
+    const raw = readFile(o.root, rev, file, old);
+    return raw === undefined
+      ? { kind: "absent" }
+      : { kind: "present", text: raw };
+  };
+  const r = compareRecordedHitKeys({
+    renames,
+    base: {
+      deadCode: t(
+        o.base,
+        DEAD_CODE_FILE,
+        "fallow-dead-code-recorded-hits.json",
+      ),
+      dupes: t(o.base, DUPES_FILE, "fallow-duplicates-recorded-hits.json"),
+      approvals: t(o.base, APPROVALS_FILE),
+    },
+    head: {
+      deadCode: t(o.head, DEAD_CODE_FILE),
+      dupes: t(o.head, DUPES_FILE),
+      approvals: t(o.head, APPROVALS_FILE),
+    },
+  });
+  if (r.kind === "admitted") return [];
+  if (r.kind === "malformed")
+    fail(`${r.problems.join("; ")}. Repair: fix JSON.`);
+  return r.refusals.map((ref) => {
+    const f = ref.file === "dead-code" ? DEAD_CODE_FILE : DUPES_FILE;
+    switch (ref.kind) {
+      case "new-key":
+        return `${f}: ${ref.key} is new since ${o.base}. Repair: fix, re-key, or approve.`;
+      case "missing-approvals-file":
+        return `${f}: ${ref.key} is new (${APPROVALS_FILE} absent). Repair: add ${APPROVALS_FILE}.`;
+      case "orphan-approval":
+        return `${APPROVALS_FILE}: ${ref.file} "${ref.key}" is orphan. Repair: remove it.`;
+      default: {
+        const u: never = ref;
+        return u;
+      }
+    }
   });
 }
 
@@ -427,7 +431,7 @@ function suppressionRefusalFor(
   rule: string,
   headEntry: CountEntry,
   baseEntry: CountEntry | undefined,
-  options: Options,
+  o: Options,
 ) {
   const baseCount = baseEntry?.count ?? 0;
   if (
@@ -436,90 +440,81 @@ function suppressionRefusalFor(
       headEntry.approved !== baseEntry?.approved)
   )
     return undefined;
-  const shrink =
-    baseCount === 0
-      ? "fix the lint error and remove the suppression"
-      : `fix the lint error to shrink the count to ${baseCount} or fewer`;
-  return `${ESLINT_FILE}: ${file} rule ${rule} suppression count grew from ${baseCount} at ${options.base} to ${headEntry.count} at ${options.head}. Repair: ${shrink}, or make a reviewed change that gives its entry in ${ESLINT_FILE} a new "approved" field naming the ticket or pull request and its reason.`;
+  return `${ESLINT_FILE}: ${file} rule ${rule} suppression count grew from ${baseCount} at ${o.base} to ${headEntry.count} at ${o.head}. Repair: ${baseCount ? `shrink to ${baseCount}` : "remove it"} or add "approved".`;
 }
 
-function compareEslintSuppressions(options: Options) {
-  const [baseTable, headTable] = readPair(
-    options,
+function compareEslintSuppressions(
+  o: Options,
+  renames: ReadonlyMap<string, string>,
+) {
+  const hText = readCommittedFile(o.root, o.head, ESLINT_FILE);
+  if (hText === undefined) return [];
+  const load = (t: string, rev: string) =>
+    parseCountTable(
+      parseJson(t, `${ESLINT_FILE}@${rev}`),
+      `${ESLINT_FILE}@${rev}`,
+      "suppressions",
+    );
+  const bText = readFile(
+    o.root,
+    o.base,
     ESLINT_FILE,
-    (text, rev) =>
-      parseCountTable(
-        parseJson(text, `${ESLINT_FILE} at ${rev}`),
-        `${ESLINT_FILE} at ${rev}`,
-        '{ "<path>": { "<rule>": { count, approved? } } }',
-      ),
-    LEGACY_ESLINT_FILE,
+    "eslint-suppressions.json",
   );
-  if (headTable === undefined) return [];
-  return [...headTable.keys()].toSorted(byCodeUnit).flatMap((file) => {
-    const headRules = headTable.get(file);
-    if (headRules === undefined) return [];
-    return [...headRules.keys()].toSorted(byCodeUnit).flatMap((rule) => {
-      const headEntry = headRules.get(rule);
-      const refusal =
-        headEntry === undefined
-          ? undefined
-          : suppressionRefusalFor(
-              file,
-              rule,
-              headEntry,
-              baseTable?.get(file)?.get(rule),
-              options,
-            );
-      return refusal === undefined ? [] : [refusal];
-    });
-  });
-}
-
-function parseArguments(args: readonly string[], defaultRoot: string) {
-  if (args.length === 0 || args.length % 2 !== 0) return undefined;
-  const flags = new Map<string, string>();
-  for (let i = 0; i < args.length; i += 2) {
-    const [flag = "", val = ""] = [args[i], args[i + 1]];
-    if (
-      !KNOWN_FLAGS.has(flag) ||
-      flags.has(flag) ||
-      !val ||
-      val.startsWith("-")
-    )
-      return undefined;
-    flags.set(flag, val);
-  }
-  const base = flags.get("--base");
-  if (base === undefined) return undefined;
-  const root = resolve(flags.get("--root") ?? defaultRoot);
-  const fallow = resolve(
-    flags.get("--fallow") ?? join(root, "node_modules/.bin/fallow"),
+  const baseT = bText ? load(bText, o.base) : undefined;
+  const rev = new Map([...renames].map(([oldP, newP]) => [newP, oldP]));
+  return entriesOf(load(hText, o.head)).flatMap(([file, rules]) =>
+    entriesOf(rules).flatMap(
+      ([rule, h]) =>
+        suppressionRefusalFor(
+          file,
+          rule,
+          h,
+          baseT?.get(rev.get(file) ?? file)?.get(rule),
+          o,
+        ) ?? [],
+    ),
   );
-  return { base, head: flags.get("--head") ?? "HEAD", root, fallow };
 }
 
 function main(args: readonly string[], defaultRoot: string): number {
-  const options = parseArguments(args, defaultRoot);
-  if (options === undefined) {
-    process.stderr.write(
-      "Usage: bun scripts/check-recorded-health-sizes.ts --base <revision> [--head <revision>] [--root <folder>] [--fallow <path>]\n",
-    );
+  const f = new Map<string, string>();
+  for (let i = 0; args.length % 2 === 0 && i < args.length; i += 2) {
+    const [flag = "", val = ""] = [args[i], args[i + 1]];
+    if (!KNOWN_FLAGS.has(flag) || f.has(flag) || !val || val.startsWith("-")) {
+      f.clear();
+      break;
+    }
+    f.set(flag, val);
+  }
+  const base = f.get("--base");
+  if (!base) {
+    process.stderr.write("Usage: --base <rev> [--head <rev>]\n");
     return 2;
   }
+  const root = resolve(f.get("--root") ?? defaultRoot);
+  const o: Options = {
+    base,
+    head: f.get("--head") ?? "HEAD",
+    root,
+    fallow: resolve(
+      f.get("--fallow") ?? join(root, "node_modules/.bin/fallow"),
+    ),
+  };
   try {
-    const baseSha = resolveCommit(options.root, options.base);
-    const headSha = resolveCommit(options.root, options.head);
+    const baseSha = resolveCommit(o.root, o.base);
+    const headSha = resolveCommit(o.root, o.head);
+    const renames = readRenames(o.root, baseSha, headSha);
     const refusals = [
-      ...compareHealthSizes(options, baseSha, headSha),
-      ...compareEslintSuppressions(options),
+      ...compareFallowKeys(o, renames),
+      ...compareHealthSizes(o, baseSha, headSha, renames),
+      ...compareEslintSuppressions(o, renames),
     ];
-    if (refusals.length === 0) return 0;
-    process.stderr.write(`${refusals.join("\n")}\n`);
-    return 1;
-  } catch (error) {
+    if (refusals.length) process.stderr.write(`${refusals.join("\n")}\n`);
+    return refusals.length ? 1 : 0;
+  } catch (e) {
     process.stderr.write(
-      `check-recorded-health-sizes: ${error instanceof Error ? error.message : String(error)}\n`,
+      `check-recorded-health-sizes: ${e instanceof Error ? e.message : String(e)}\n`,
     );
     return 2;
   }

@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-skip-dupes",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-skip-dupes.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys.test.ts",
+  "title": "^R3: parity with Fallow --fail-on-baseline-growth for dead-code, duplicates, and health with no rename$",
+  "source": "issue #374 R3: compare fallow-duplicates.json for growth"
+}

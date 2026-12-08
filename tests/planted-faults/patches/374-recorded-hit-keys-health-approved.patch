@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
+--- a/generated-repository/scripts/check-recorded-health-sizes.ts
++++ b/generated-repository/scripts/check-recorded-health-sizes.ts
+@@ -319,7 +319,7 @@
+   return entriesOf(headT).flatMap(([key, kinds]) =>
+     entriesOf(kinds).flatMap(([kind, h]) => {
+       const b = mapped.get(key)?.get(kind) ?? baseT?.get(key)?.get(kind);
+-      return (b && h.count <= b.count) ||
++      return !b || (b && h.count <= b.count) ||
+         (h.approved && h.approved !== b?.approved)
+         ? []
+         : [

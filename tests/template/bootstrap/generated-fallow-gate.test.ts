@@ -157,15 +157,7 @@ describe("a bootstrapped repository's Fallow gate", () => {
       });
       const refused = await runIn(
         destination,
-        [
-          "run",
-          "--silent",
-          "quality:fallow",
-          "--",
-          "--fail-on-baseline-growth",
-          "--baseline-base",
-          "origin/main",
-        ],
+        ["run", "check:recorded-health-sizes", "--", "--base", "origin/main"],
         gitEnv,
       );
       expect(refused.exitCode).not.toBe(0);

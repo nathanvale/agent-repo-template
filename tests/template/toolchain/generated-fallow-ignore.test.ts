@@ -25,6 +25,7 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
     "scripts/check-recorded-health-sizes.ts",
+    "scripts/recorded-hit-keys.ts",
     "scripts/fallow-health-at-base-settings.ts",
     ...REPOSITORY_CHECK_FILES.filter(
       (file) => file !== "check-file-size.ts",

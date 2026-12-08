@@ -1,0 +1,26 @@
+diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
+--- a/generated-repository/scripts/recorded-hit-keys.ts
++++ b/generated-repository/scripts/recorded-hit-keys.ts
+@@ -228,20 +228,13 @@
+     valid = false;
+   }
+   const owner = own.get("owner");
+-  if (typeof owner !== "string" || owner.trim() === "") {
+-    problems.push(
+-      `${where}: approval for "${key}" field "owner" must be a non-empty string`,
+-    );
+-    valid = false;
+-  }
+   if (
+     !valid ||
+     typeof ticket !== "number" ||
+-    typeof reason !== "string" ||
+-    typeof owner !== "string"
++    typeof reason !== "string"
+   )
+     return undefined;
+-  return { ticket, reason: reason.trim(), owner: owner.trim() };
++  return { ticket, reason: reason.trim(), owner: typeof owner === "string" ? owner.trim() : "" };
+ }
+ 
+ function parseApprovalSection(

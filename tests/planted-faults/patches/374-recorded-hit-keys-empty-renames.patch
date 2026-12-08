@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
+--- a/generated-repository/scripts/check-recorded-health-sizes.ts
++++ b/generated-repository/scripts/check-recorded-health-sizes.ts
+@@ -504,7 +504,7 @@
+   try {
+     const baseSha = resolveCommit(o.root, o.base);
+     const headSha = resolveCommit(o.root, o.head);
+-    const renames = readRenames(o.root, baseSha, headSha);
++    const renames = new Map<string, string>();
+     const refusals = [
+       ...compareFallowKeys(o, renames),
+       ...compareHealthSizes(o, baseSha, headSha, renames),

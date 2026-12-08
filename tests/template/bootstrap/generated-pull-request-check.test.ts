@@ -69,9 +69,7 @@ test(
     ).scripts;
     expect(scripts["check:pr"]).toBe("bun run check && bun run check:branch");
     expect(scripts["check:branch"]).toContain("bun run check:changesets");
-    expect(scripts["check:branch"]).toContain(
-      '--fail-on-baseline-growth --baseline-base "${BASE:-origin/main}"',
-    );
+    expect(scripts["check:branch"]).not.toContain("--fail-on-baseline-growth");
     expect(scripts["check:branch"]).toContain(
       'bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}"',
     );

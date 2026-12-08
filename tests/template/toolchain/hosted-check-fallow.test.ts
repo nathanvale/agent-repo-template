@@ -45,10 +45,7 @@ const variants = [
   {
     name: "template",
     path: ".github/workflows/ci.yml",
-    command: [
-      "run --silent quality:fallow -- --fail-on-baseline-growth --baseline-base",
-      "run check:recorded-health-sizes -- --base",
-    ],
+    command: ["run check:recorded-health-sizes -- --base"],
   },
   {
     name: "generated repository",
@@ -156,11 +153,15 @@ describe.each(variants)(
         const fixture = stubbed();
         const result = await runStep(path, fixture, "push", fixture.baseSha);
         expect(result.exit).toBe(0);
+        expect(ran(fixture.log)).toHaveLength(command.length);
         for (const [index, line] of command.entries())
           expect(ran(fixture.log)[index]).toStartWith(line);
+        expect(ran(fixture.log).join(" ")).not.toContain(
+          "--fail-on-baseline-growth",
+        );
         if (path.startsWith(".github"))
           expect(ran(fixture.log).join(" ")).toContain(
-            `--baseline-base ${fixture.baseSha}`,
+            `--base ${fixture.baseSha}`,
           );
       },
       processWatchdog(1),

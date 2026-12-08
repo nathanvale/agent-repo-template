@@ -23,6 +23,7 @@ describe("the recipe", () => {
         "scripts/check-commit-labels.ts",
         "scripts/commit-labels/labels.ts",
         "scripts/check-recorded-health-sizes.ts",
+        "scripts/recorded-hit-keys.ts",
         "scripts/fallow-health-at-base-settings.ts",
         "scripts/test-run.ts",
         "scripts/check-names.ts",
@@ -68,6 +69,7 @@ describe("the recipe", () => {
       files.filter((file) => file.startsWith("recorded-hits/")).toSorted(),
     ).toEqual([
       "recorded-hits/eslint-suppressions.json",
+      "recorded-hits/fallow-approvals.json",
       "recorded-hits/fallow-dead-code.json",
       "recorded-hits/fallow-duplicates.json",
       "recorded-hits/fallow-health.json",

@@ -1,0 +1,14 @@
+diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
+--- a/generated-repository/scripts/recorded-hit-keys.ts
++++ b/generated-repository/scripts/recorded-hit-keys.ts
+@@ -473,10 +473,6 @@
+     ),
+     refusals,
+   );
+-  collectOutcomes(
+-    compareDupes(baseDupes, headDupes, options.renames, headApprovals?.dupes),
+-    refusals,
+-  );
+   const [firstRefusal, ...restRefusals] = refusals;
+   if (firstRefusal !== undefined)
+     return { kind: "refused", refusals: [firstRefusal, ...restRefusals] };

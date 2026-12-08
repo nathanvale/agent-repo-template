@@ -1,0 +1,7 @@
+{
+  "id": "374-recorded-hit-keys-any-approval",
+  "patch": "tests/planted-faults/patches/374-recorded-hit-keys-any-approval.patch",
+  "testFile": "tests/template/toolchain/recorded-hit-keys-approvals.test.ts",
+  "title": "^R7: new dead-code key and duplicates group pass with exact approval and are refused without it$",
+  "source": "issue #374 R7: require exact key match in Recorded-hit approvals"
+}

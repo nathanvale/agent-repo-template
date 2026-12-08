@@ -317,6 +317,12 @@ test(
     expect(result.exit).toBe(1);
     expect(result.stderr).toContain("recorded-hits/fallow-health.json");
     expect(result.stderr).toContain("is new since");
+
+    const namesResult = await spawnBounded(
+      [process.execPath, "run", "check:names", "--against", baseSha],
+      { cwd: repo, env: stepEnvironment(undefined), processGroup: true },
+    );
+    expect(namesResult.exit, namesResult.stdout + namesResult.stderr).toBe(0);
   },
   processWatchdog(3),
 );

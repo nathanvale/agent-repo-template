@@ -88,7 +88,7 @@ function copyCliCheckout(
     write(
       root,
       "node_modules/@typescript/native/package.json",
-      '{"version":"7.1.0-beta"}',
+      '{"version":"7.1.1-rc"}',
     );
     write(
       root,
@@ -103,7 +103,7 @@ function copyCliCheckout(
     write(
       root,
       "node_modules/.bin/tsc",
-      "#!/bin/sh\necho 'Version 7.1.0-beta'\n",
+      "#!/bin/sh\necho 'Version 7.1.1-rc'\n",
     );
     chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
     write(

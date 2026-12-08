@@ -55,7 +55,7 @@ function readyProject(): string {
   write(
     root,
     "node_modules/@typescript/native/package.json",
-    '{"version":"7.1.0-beta"}',
+    '{"version":"7.1.1-rc"}',
   );
   write(
     root,
@@ -67,11 +67,7 @@ function readyProject(): string {
     "node_modules/fallow-type-aware/node_modules/typescript/package.json",
     '{"version":"7.0.2"}',
   );
-  write(
-    root,
-    "node_modules/.bin/tsc",
-    "#!/bin/sh\necho 'Version 7.1.0-beta'\n",
-  );
+  write(root, "node_modules/.bin/tsc", "#!/bin/sh\necho 'Version 7.1.1-rc'\n");
   chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
   write(
     root,

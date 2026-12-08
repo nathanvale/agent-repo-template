@@ -200,6 +200,7 @@ export default defineConfig(
           sharedFolders: ["shared"],
           restrictSubjectCommandImports: true,
           restrictCommandDeclarations: true,
+          commandRegistryFiles: ["src/front-door-commands.ts"],
         },
       ],
     },

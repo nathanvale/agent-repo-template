@@ -28,7 +28,7 @@ export const pending = command({});
 ## Good
 
 ```ts
-import { runReplay } from "../planted-faults/planted-faults.ts";
+import { runPlantedFaultReplay } from "../planted-faults/planted-faults.ts";
 ```
 
 In `src/pending/command.ts`:

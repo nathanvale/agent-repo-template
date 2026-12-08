@@ -2,11 +2,7 @@ import { dirname, relative, resolve } from "node:path";
 import { withRuleDocs } from "./rule-docs.mjs";
 
 const kernelCommandCallees = new Set(["command", "changing"]);
-const defaultCommandRegistryFiles = [
-  "src/cli.ts",
-  "src/front-door-commands.ts",
-  "src/commands.ts",
-];
+const defaultCommandRegistryFiles = ["src/commands.ts"];
 const stringArraySchema = { type: "array", items: { type: "string" } };
 
 const specifierReaders = {
@@ -116,6 +112,10 @@ const resolveImporterSubject = (ownSrc, sharedSet) =>
 const isCommandFile = (ownSrc, subject) =>
   subject !== undefined && ownSrc.segments.slice(1).join("/") === "command.ts";
 
+const isInterfaceFile = (ownSrc, subject) =>
+  subject !== undefined &&
+  ownSrc.segments.slice(1).join("/") === `${subject}.ts`;
+
 const shouldCheckDeclarations = (restrict, ownSrc, isCommand, registry, rel) =>
   restrict && ownSrc !== undefined && !isCommand && !registry.has(rel);
 
@@ -135,9 +135,11 @@ function buildSubjectRuleState(context) {
   const sharedSet = new Set(sharedFolders);
   const importerSubject = resolveImporterSubject(ownSrc, sharedSet);
   const isSubjectCommand = isCommandFile(ownSrc, importerSubject);
+  const isSubjectInterface = isInterfaceFile(ownSrc, importerSubject);
   return {
     shippedSet: new Set(shippedFiles),
     sharedSet,
+    isSubjectInterface,
     enforcesCommandImports: restrictSubjectCommandImports && isSubjectCommand,
     checkDeclarations: shouldCheckDeclarations(
       restrictCommandDeclarations,
@@ -178,6 +180,21 @@ function reportSourceViolation(context, state, sourceNode) {
     });
 }
 
+function reportExportSource(context, state, sourceNode) {
+  if (state.isSubjectInterface) {
+    const specifier = staticModuleSpecifier(sourceNode);
+    if (specifier !== undefined) {
+      context.report({
+        node: sourceNode,
+        messageId: "subjectInterfaceBarrel",
+        data: { subject: state.importerSubject, specifier },
+      });
+      return;
+    }
+  }
+  reportSourceViolation(context, state, sourceNode);
+}
+
 export default {
   rules: withRuleDocs({
     "subject-interface-imports": {
@@ -207,6 +224,8 @@ export default {
             "Subject command src/{{subject}}/command.ts may import only agent-cli-kernel, src/shared/ or its own Subject interface ./{{subject}}.ts (got {{specifier}}). Repair: move the helper behind ./{{subject}}.ts or src/shared/ and import it from there.",
           commandDeclaration:
             "Kernel {{callee}}(...) declaration in {{file}} belongs in a Subject command file. Repair: move this command declaration into src/<subject>/command.ts and import only its Subject interface there.",
+          subjectInterfaceBarrel:
+            "Subject interface src/{{subject}}/{{subject}}.ts must define its own exports and never re-export from {{specifier}}. Repair: move the exported definitions into src/{{subject}}/{{subject}}.ts instead of re-exporting them.",
         },
       },
       create(context) {
@@ -217,6 +236,8 @@ export default {
         const kernelNamespaces = new Set();
         const checkSource = (sourceNode) =>
           reportSourceViolation(context, state, sourceNode);
+        const checkExportSource = (sourceNode) =>
+          reportExportSource(context, state, sourceNode);
         return {
           ImportDeclaration(node) {
             if (state.checkDeclarations)
@@ -225,9 +246,9 @@ export default {
           },
           ImportExpression: (node) => checkSource(node.source),
           ExportNamedDeclaration: (node) => {
-            if (node.source) checkSource(node.source);
+            if (node.source) checkExportSource(node.source);
           },
-          ExportAllDeclaration: (node) => checkSource(node.source),
+          ExportAllDeclaration: (node) => checkExportSource(node.source),
           CallExpression(node) {
             if (!state.checkDeclarations) return;
             const callee = kernelCalleeName(

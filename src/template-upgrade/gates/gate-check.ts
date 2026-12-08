@@ -27,8 +27,10 @@ import {
   type TemplateUpgradeGateProblem,
   type TemplateUpgradeGateResult,
 } from "./gates.ts";
-import type { ProcessEnvMap } from "../../template-upgrade-git.ts";
-import { runGitCommand } from "../../template-upgrade-git.ts";
+import {
+  type ProcessEnvMap,
+  runGitCommand,
+} from "../../template-upgrade-git.ts";
 import type { TemplateUpgradeInputs } from "../../template-upgrade-inputs.ts";
 import {
   bunInstallArgs,
@@ -37,8 +39,10 @@ import {
   skipJsonFormatSteps,
 } from "../merge/json-format.ts";
 import type { PackageDependencyChange } from "../merge/json-merge.ts";
-import type { TemplateUpgradeCopyChange } from "../merge/merge.ts";
-import type { TemplateUpgradeRow } from "../merge/merge.ts";
+import type {
+  TemplateUpgradeCopyChange,
+  TemplateUpgradeRow,
+} from "../merge/merge.ts";
 import {
   plainFileIdentityChange,
   plainFileEntry,

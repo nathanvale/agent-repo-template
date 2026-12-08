@@ -381,6 +381,7 @@ test(
       "config/anti-slop-type-rules.mjs",
       "config/payload-rules.mjs",
       "config/platform-rules.mjs",
+      "config/process-runner-only.mjs",
       "config/rule-docs.mjs",
       "config/subject-interface-imports.mjs",
       "config/template-rules.mjs",
@@ -407,7 +408,6 @@ test(
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(join(root, rel), target);
     }
-
     writeFileIn(
       dir,
       "public-surface.json",

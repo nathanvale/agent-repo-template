@@ -61,6 +61,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     [
       ...SOURCE,
       "repository/no-loose-source-with-subjects",
+      "repository/process-runner-only",
       "repository/subject-interface-imports",
     ],
   ],
@@ -68,6 +69,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     "scripts/doctor.ts",
     [
       ...SOURCE,
+      "repository/process-runner-only",
       "repository/scripts-are-glue",
       "repository/subject-interface-imports",
     ],

@@ -74,7 +74,7 @@ const fixes = [
   },
   {
     rule: "no-locale-compare",
-    filePath: "src/test-area/area.ts",
+    filePath: "src/test-area/test-area.ts",
     failing:
       "export const sorted = (names: string[]) => names.sort((a, b) => a.localeCompare(b));",
     fixed: ([fix]: string[]) =>
@@ -82,7 +82,7 @@ const fixes = [
   },
   {
     rule: "no-in-operator",
-    filePath: "src/test-area/area.ts",
+    filePath: "src/test-area/test-area.ts",
     failing:
       'export const code = (error: Error): unknown => ("code" in error ? error.code : undefined);',
     fixed: ([fix]: string[]) =>
@@ -157,7 +157,7 @@ const refused = [
   {
     rule: "no-locale-compare",
     witness: "b456208",
-    filePath: "src/test-area/area.ts",
+    filePath: "src/test-area/test-area.ts",
     code: [
       "export const keys = (value: Record<string, unknown>) =>",
       "  Object.entries(value).sort(([left], [right]) => left.localeCompare(right));",
@@ -336,7 +336,7 @@ const cases = [
   {
     rule: "no-in-operator",
     witness: "r4580077776",
-    filePath: "src/test-area/area.ts",
+    filePath: "src/test-area/test-area.ts",
     failing: [
       "export const declared = (fields: Readonly<Record<string, unknown>>, value: object) =>",
       "  Object.keys(value).every((key) => key in fields);",

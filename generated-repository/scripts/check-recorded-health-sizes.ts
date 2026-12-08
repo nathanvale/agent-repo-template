@@ -33,7 +33,7 @@ const HEALTH_KEYS =
 const KNOWN_FLAGS = new Set(["--base", "--head", "--root", "--fallow"]);
 
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const entriesOf = <T>(m: ReadonlyMap<string, T> | undefined) =>
+const entriesOf = <T>(m?: ReadonlyMap<string, T>) =>
   [...(m ?? [])].toSorted(([a], [b]) => byCode(a, b));
 function fail(msg: string): never {
   throw new Error(msg);
@@ -42,7 +42,9 @@ function refuseShape(w: string, s: string): never {
   fail(`${w} is not ${s}. Repair: restore it.`);
 }
 function badField(rev: string, k: string): never {
-  fail(`fallow health@${rev} invalid "${k}".`);
+  fail(
+    `fallow health@${rev} invalid "${k}". Repair: bun install --frozen-lockfile.`,
+  );
 }
 const splitId = (id: string): readonly [string, string] => {
   const i = id.indexOf("\0");
@@ -57,7 +59,9 @@ function resolveCommit(root: string, rev: string) {
   ]);
   return r.exitCode === 0
     ? r.stdout.trim()
-    : fail(`git cannot resolve ${rev}: ${r.stderr.trim() || r.exitCode}.`);
+    : fail(
+        `git rev-parse ${rev}: ${r.stderr.trim() || r.exitCode}. Repair: fetch ${rev}.`,
+      );
 }
 
 function readCommittedFile(root: string, rev: string, file: string) {
@@ -93,7 +97,7 @@ function parseJson(text: string, where: string): unknown {
     return JSON.parse(text) as unknown;
   } catch (e) {
     fail(
-      `${where} invalid JSON: ${e instanceof Error ? e.message : String(e)}. Repair: fix JSON.`,
+      `${where}: ${e instanceof Error ? e.message : String(e)}. Repair: fix JSON.`,
     );
   }
 }
@@ -109,23 +113,18 @@ function parseCountEntry(value: unknown, where: string, shape: string) {
   return { count, approved: approved?.trim() || undefined };
 }
 
-function parseCountTable(
-  value: unknown,
-  where: string,
-  shape: string,
-): CountTable {
-  const table: CountTable = new Map();
-  for (const [k, v] of asOwnMap(value, where, shape))
-    table.set(
+function parseCountTable(v: unknown, w: string, s: string): CountTable {
+  return new Map(
+    [...asOwnMap(v, w, s)].map(([k, x]) => [
       k,
       new Map(
-        [...asOwnMap(v, where, shape)].map(([kind, rec]) => [
+        [...asOwnMap(x, w, s)].map(([kind, rec]) => [
           kind,
-          parseCountEntry(rec, where, shape),
+          parseCountEntry(rec, w, s),
         ]),
       ),
-    );
-  return table;
+    ]),
+  );
 }
 
 function parseHealthHits(
@@ -171,24 +170,12 @@ function parseFallowFindings(stdout: string, rev: string) {
   };
   const root = asOwnMap(parseJson(stdout, where), where, "{ findings }");
   const findings = root.get("findings");
-  const overrides = root.get("threshold_overrides");
+  const ov = root.get("threshold_overrides");
   if (!Array.isArray(findings)) return badField(rev, "findings");
-  if (overrides !== undefined && !Array.isArray(overrides))
+  if (ov !== undefined && !Array.isArray(ov))
     return badField(rev, "threshold_overrides");
   const byId = new Map<string, Metric[]>();
-  const rows: [string, Map<string, unknown>][] = findings.map((x) => {
-    const m = asOwnMap(x, where, "finding");
-    return [`${str(m, "path")}\0${str(m, "name")}`, m];
-  });
-  for (const x of overrides ?? []) {
-    const m = asOwnMap(x, where, "override");
-    if (m.get("status") === "active")
-      rows.push([
-        `${str(m, "path")}\0${str(m, "function")}`,
-        asOwnMap(m.get("metrics"), where, "metrics"),
-      ]);
-  }
-  for (const [k, m] of rows)
+  const push = (k: string, m: Map<string, unknown>) =>
     byId.set(k, [
       ...(byId.get(k) ?? []),
       {
@@ -197,6 +184,18 @@ function parseFallowFindings(stdout: string, rev: string) {
         cognitive: num(m, "cognitive"),
       },
     ]);
+  for (const x of findings) {
+    const m = asOwnMap(x, where, "finding");
+    push(`${str(m, "path")}\0${str(m, "name")}`, m);
+  }
+  for (const x of ov ?? []) {
+    const m = asOwnMap(x, where, "override");
+    if (m.get("status") === "active")
+      push(
+        `${str(m, "path")}\0${str(m, "function")}`,
+        asOwnMap(m.get("metrics"), where, "metrics"),
+      );
+  }
   return byId;
 }
 
@@ -248,13 +247,12 @@ function readRenames(root: string, baseSha: string, headSha: string) {
     "--",
   ]);
   if (r.exitCode !== 0)
-    fail(`git diff failed: ${r.stderr.trim() || r.exitCode}.`);
+    fail(`git diff: ${r.stderr.trim() || r.exitCode}. Repair: fetch history.`);
   const f = r.stdout.split("\0");
   const out = new Map<string, string>();
   for (let i = 0; i + 2 < f.length; i += 3) {
-    const o = f[i + 1];
-    const n = f[i + 2];
-    if (f[i]?.startsWith("R") && o && n) out.set(o, n);
+    const [st, o, n] = f.slice(i, i + 3);
+    if (st?.startsWith("R") && o && n) out.set(o, n);
   }
   return out;
 }
@@ -309,7 +307,7 @@ function healthRefusalFor(identity: string, data: HealthData) {
     )
   )
     return undefined;
-  return `${HEALTH_FILE}: ${path} ${name === "<file>" ? "(<file>)" : `function ${name}`}${headPath === path ? "" : ` (renamed to ${headPath})`} grew ${data.options.base}..${data.options.head}: ${grown.join(", ")}. Repair: shrink ${name === "<file>" ? headPath : name}, or add "approved".`;
+  return `${HEALTH_FILE}: ${path} ${name === "<file>" ? "(<file>)" : `function ${name}`}${headPath === path ? "" : ` (renamed to ${headPath})`} grew ${data.options.base}..${data.options.head}: ${grown.join(", ")}. Repair: shrink ${name === "<file>" ? headPath : name} or approve.`;
 }
 
 function checkHealthTable(
@@ -389,28 +387,23 @@ function compareHealthSizes(
 }
 
 function compareFallowKeys(o: Options, renames: ReadonlyMap<string, string>) {
-  const t = (rev: string, file: string, old?: string): CommittedText => {
-    const raw = readFile(o.root, rev, file, old);
-    return raw === undefined
-      ? { kind: "absent" }
-      : { kind: "present", text: raw };
+  const at = (rev: string, legacy: boolean) => {
+    const t = (file: string, old?: string): CommittedText => {
+      const raw = readFile(o.root, rev, file, legacy ? old : undefined);
+      return raw === undefined
+        ? { kind: "absent" }
+        : { kind: "present", text: raw };
+    };
+    return {
+      deadCode: t(DEAD_CODE_FILE, "fallow-dead-code-recorded-hits.json"),
+      dupes: t(DUPES_FILE, "fallow-duplicates-recorded-hits.json"),
+      approvals: t(APPROVALS_FILE),
+    };
   };
   const r = compareRecordedHitKeys({
     renames,
-    base: {
-      deadCode: t(
-        o.base,
-        DEAD_CODE_FILE,
-        "fallow-dead-code-recorded-hits.json",
-      ),
-      dupes: t(o.base, DUPES_FILE, "fallow-duplicates-recorded-hits.json"),
-      approvals: t(o.base, APPROVALS_FILE),
-    },
-    head: {
-      deadCode: t(o.head, DEAD_CODE_FILE),
-      dupes: t(o.head, DUPES_FILE),
-      approvals: t(o.head, APPROVALS_FILE),
-    },
+    base: at(o.base, true),
+    head: at(o.head, false),
   });
   if (r.kind === "admitted") return [];
   if (r.kind === "malformed")
@@ -419,7 +412,7 @@ function compareFallowKeys(o: Options, renames: ReadonlyMap<string, string>) {
     const f = ref.file === "dead-code" ? DEAD_CODE_FILE : DUPES_FILE;
     switch (ref.kind) {
       case "new-key":
-        return `${f}: ${ref.key} is new since ${o.base}. Repair: fix, re-key, or approve.`;
+        return `${f}: ${ref.key} is new since ${o.base}. Repair: fix, check git diff --find-renames --diff-filter=R ${o.base} ${o.head}, or approve in ${APPROVALS_FILE}.`;
       case "missing-approvals-file":
         return `${f}: ${ref.key} is new (${APPROVALS_FILE} absent). Repair: add ${APPROVALS_FILE}.`;
       case "orphan-approval":
@@ -468,7 +461,7 @@ function compareEslintSuppressions(
     "eslint-suppressions.json",
   );
   const baseT = bText ? load(bText, o.base) : undefined;
-  const rev = new Map([...renames].map(([oldP, newP]) => [newP, oldP]));
+  const rev = new Map([...renames].map(([oP, nP]) => [nP, oP]));
   return entriesOf(load(hText, o.head)).flatMap(([file, rules]) =>
     entriesOf(rules).flatMap(
       ([rule, h]) =>
@@ -495,7 +488,7 @@ function main(args: readonly string[], defaultRoot: string): number {
   }
   const base = f.get("--base");
   if (!base) {
-    process.stderr.write("Usage: --base <rev>\n");
+    process.stderr.write("Usage: --base <rev>. Repair: pass --base.\n");
     return 2;
   }
   const root = resolve(f.get("--root") ?? defaultRoot);
@@ -508,8 +501,10 @@ function main(args: readonly string[], defaultRoot: string): number {
     ),
   };
   try {
-    const baseSha = resolveCommit(o.root, o.base);
-    const headSha = resolveCommit(o.root, o.head);
+    const [baseSha, headSha] = [
+      resolveCommit(o.root, o.base),
+      resolveCommit(o.root, o.head),
+    ];
     const renames = readRenames(o.root, baseSha, headSha);
     const refusals = [
       ...compareFallowKeys(o, renames),

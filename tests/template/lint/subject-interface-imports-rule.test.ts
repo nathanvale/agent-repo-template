@@ -238,6 +238,17 @@ test("refuses changing(), aliased and namespace kernel command declarations outs
   ).toEqual([]);
 });
 
+test("refuses a command() call through a dynamically imported agent-cli-kernel namespace", async () => {
+  const hits = await ruleHits(
+    "src/pending/pending.ts",
+    'export async function run() { const kernel = await import("agent-cli-kernel"); return kernel.command({}); }\n',
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toContain(
+    "Kernel command(...) declaration in src/pending/pending.ts",
+  );
+});
+
 test("allows an unrelated destructured command() call in a file that dynamically imports agent-cli-kernel", async () => {
   expect(
     await ruleHits(

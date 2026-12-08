@@ -1,3 +1,9 @@
+import {
+  asPlainObject,
+  listEntriesInOrder,
+  parseJsonValue,
+} from "./recorded-hits-json.ts";
+
 export type HealthCountEntry = {
   readonly count: number;
   readonly approved: string | undefined;
@@ -60,108 +66,6 @@ type HealthMetricsData = {
 
 const HEALTH_FILE = "recorded-hits/fallow-health.json";
 
-export function asPlainObject(
-  value: unknown,
-): ReadonlyMap<string, unknown> | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return undefined;
-  return new Map<string, unknown>(Object.entries(value));
-}
-
-export function parseJsonRecord(
-  text: string,
-  where: string,
-  expectedShape: string,
-  problems: string[],
-): ReadonlyMap<string, unknown> | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch (error) {
-    problems.push(
-      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return undefined;
-  }
-  const own = asPlainObject(parsed);
-  if (own === undefined) {
-    problems.push(`${where} must be ${expectedShape}`);
-    return undefined;
-  }
-  return own;
-}
-
-export function parseRecordedTextList(
-  value: unknown,
-  where: string,
-  field: string,
-  problems: string[],
-): readonly string[] {
-  if (!Array.isArray(value)) {
-    problems.push(`${where}: field "${field}" must be an array of strings`);
-    return [];
-  }
-  const items: string[] = [];
-  for (const item of value) {
-    if (typeof item !== "string" || item.length === 0) {
-      problems.push(
-        `${where}: field "${field}" must contain only non-empty strings`,
-      );
-      return [];
-    }
-    items.push(item);
-  }
-  return items;
-}
-
-export function byCodeUnit(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
-export function failRecordedFormat(where: string, shape: string): never {
-  throw new Error(
-    `${where} is not ${shape}, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.`,
-  );
-}
-
-export function parseJsonStrict(text: string, where: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error) {
-    throw new Error(
-      `${where} is not valid JSON: ${error instanceof Error ? error.message : String(error)}. Repair: restore valid JSON, then run this check again.`,
-      { cause: error },
-    );
-  }
-}
-
-export function requireOwnMap(
-  value: unknown,
-  where: string,
-  shape: string,
-  allowedKeys?: readonly string[],
-): Map<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return failRecordedFormat(where, shape);
-  }
-  const own = new Map<string, unknown>(Object.entries(value));
-  if (
-    allowedKeys !== undefined &&
-    [...own.keys()].some((key) => !allowedKeys.includes(key))
-  ) {
-    return failRecordedFormat(where, shape);
-  }
-  return own;
-}
-
-export function listEntriesInOrder<T>(
-  map?: ReadonlyMap<string, T>,
-): readonly (readonly [string, T])[] {
-  return [...(map ?? [])].toSorted(([left], [right]) =>
-    byCodeUnit(left, right),
-  );
-}
-
 function splitIdentity(identity: string): readonly [string, string] {
   const separator = identity.indexOf("\0");
   return separator === -1
@@ -176,18 +80,19 @@ function badFallowField(revision: string, key: string): ParseResult<never> {
   };
 }
 
-function asOwnMap(
+function requireHealthObject(
   value: unknown,
   where: string,
   shape: string,
 ): ParseResult<ReadonlyMap<string, unknown>> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  const own = asPlainObject(value);
+  if (own === undefined) {
     return {
       kind: "malformed",
       message: `${where} is not ${shape}, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.`,
     };
   }
-  return { kind: "ok", value: new Map<string, unknown>(Object.entries(value)) };
+  return { kind: "ok", value: own };
 }
 
 function readMetricNumber(
@@ -239,17 +144,18 @@ function parseFallowFindings(
   revision: string,
 ): ParseResult<ReadonlyMap<string, readonly FindingMetric[]>> {
   const where = `fallow health output at ${revision}`;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdout) as unknown;
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+  const parsed = parseJsonValue(stdout);
+  if (parsed.kind === "invalid") {
     return {
       kind: "malformed",
-      message: `${where} is not valid JSON: ${detail}. Repair: restore valid JSON, then run this check again.`,
+      message: `${where} is not valid JSON: ${parsed.detail}. Repair: restore valid JSON, then run this check again.`,
     };
   }
-  const root = asOwnMap(parsed, where, '{ "findings": [...] }');
+  const root = requireHealthObject(
+    parsed.value,
+    where,
+    '{ "findings": [...] }',
+  );
   if (root.kind === "malformed") return root;
   const findings = root.value.get("findings");
   const overrides = root.value.get("threshold_overrides");
@@ -264,7 +170,7 @@ function parseFallowFindings(
     byIdentity.set(key, list);
   };
   for (const item of findings) {
-    const own = asOwnMap(item, where, "a finding");
+    const own = requireHealthObject(item, where, "a finding");
     if (own.kind === "malformed") return own;
     const path = readMetricString(own.value, "path", revision);
     if (path.kind === "malformed") return path;
@@ -275,14 +181,14 @@ function parseFallowFindings(
     push(`${path.value}\0${name.value}`, metric.value);
   }
   for (const item of overrides ?? []) {
-    const own = asOwnMap(item, where, "a threshold override");
+    const own = requireHealthObject(item, where, "a threshold override");
     if (own.kind === "malformed") return own;
     if (own.value.get("status") !== "active") continue;
     const path = readMetricString(own.value, "path", revision);
     if (path.kind === "malformed") return path;
     const fnName = readMetricString(own.value, "function", revision);
     if (fnName.kind === "malformed") return fnName;
-    const metricsMap = asOwnMap(
+    const metricsMap = requireHealthObject(
       own.value.get("metrics"),
       where,
       "override metrics",

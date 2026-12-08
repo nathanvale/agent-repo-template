@@ -79,6 +79,8 @@ const ownFiles = [
   "scripts/check-recorded-health-sizes.ts",
   "scripts/recorded-health-growth.ts",
   "scripts/recorded-hit-keys.ts",
+  "scripts/recorded-hits-git.ts",
+  "scripts/recorded-hits-json.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
   "scripts/commit-labels/labels.ts",
@@ -453,11 +455,7 @@ describe("the kernel row", () => {
         processGroup: true,
       });
       const after = readMarkdown();
-      expect({
-        checkExit: check.exit,
-        writeExit: write.exit,
-        after,
-      }).toEqual({
+      expect({ checkExit: check.exit, writeExit: write.exit, after }).toEqual({
         checkExit: 0,
         writeExit: 0,
         after: before,

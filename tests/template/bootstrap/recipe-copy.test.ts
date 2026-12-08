@@ -25,6 +25,8 @@ describe("the recipe", () => {
         "scripts/check-recorded-health-sizes.ts",
         "scripts/recorded-health-growth.ts",
         "scripts/recorded-hit-keys.ts",
+        "scripts/recorded-hits-git.ts",
+        "scripts/recorded-hits-json.ts",
         "scripts/fallow-health-at-base-settings.ts",
         "scripts/test-run.ts",
         "scripts/check-names.ts",

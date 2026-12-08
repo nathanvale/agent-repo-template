@@ -22,6 +22,8 @@ const SHIPPED_SCRIPTS = [
   "check-recorded-health-sizes.ts",
   "recorded-health-growth.ts",
   "recorded-hit-keys.ts",
+  "recorded-hits-git.ts",
+  "recorded-hits-json.ts",
   "fallow-health-at-base-settings.ts",
   "check-commit-labels.ts",
 ] as const;

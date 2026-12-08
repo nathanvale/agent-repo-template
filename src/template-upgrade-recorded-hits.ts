@@ -158,10 +158,6 @@ function recordingDoneMarkPath(options: RecordedHitsRequest): string {
   return gitWorktreePath(options, RECORDING_DONE_MARK);
 }
 
-function recordingPendingDirPath(options: RecordedHitsRequest): string {
-  return gitWorktreePath(options, RECORDING_PENDING_DIR);
-}
-
 function recordingDone(options: RecordedHitsRequest): boolean {
   const markPath = recordingDoneMarkPath(options);
   try {
@@ -524,7 +520,7 @@ export function runRecordedHitsStep(
           request.env,
         ),
     });
-  const pendingDir = recordingPendingDirPath(request);
+  const pendingDir = gitWorktreePath(request, RECORDING_PENDING_DIR);
   if (recordingDone(request)) {
     rmSync(pendingDir, { force: true, recursive: true });
     recordBaseHits();

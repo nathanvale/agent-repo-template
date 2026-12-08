@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
 --- a/generated-repository/scripts/check-recorded-health-sizes.ts
 +++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -470,7 +470,7 @@
+@@ -426,7 +426,7 @@ function compareEslintSuppressions(
            file,
            rule,
-           h,
--          baseT?.get(rev.get(file) ?? file)?.get(rule),
-+          baseT?.get(file)?.get(rule),
-           o,
+           headEntry,
+-          baseTable?.get(reverseRenames.get(file) ?? file)?.get(rule),
++          baseTable?.get(file)?.get(rule),
+           options,
          ) ?? [],
      ),

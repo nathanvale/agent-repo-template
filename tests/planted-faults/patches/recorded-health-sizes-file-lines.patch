@@ -1,12 +1,12 @@
-diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
---- a/generated-repository/scripts/check-recorded-health-sizes.ts
-+++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -314,7 +314,7 @@ function grownMetricsFor(
- ) {
-   const checks: readonly [string, (m: FindingMetric) => number][] =
+diff --git a/generated-repository/scripts/recorded-health-growth.ts b/generated-repository/scripts/recorded-health-growth.ts
+--- a/generated-repository/scripts/recorded-health-growth.ts
++++ b/generated-repository/scripts/recorded-health-growth.ts
+@@ -230,7 +230,7 @@ function grownMetricsFor(
+     (metric: FindingMetric) => number,
+   ])[] =
      name === "<file>"
--      ? [["file lines", (m) => m.lineCount]]
+-      ? [["file lines", (metric) => metric.lineCount]]
 +      ? []
        : [
-           ["function lines", (m) => m.lineCount],
-           ["cyclomatic complexity", (m) => m.cyclomatic],
+           ["function lines", (metric) => metric.lineCount],
+           ["cyclomatic complexity", (metric) => metric.cyclomatic],

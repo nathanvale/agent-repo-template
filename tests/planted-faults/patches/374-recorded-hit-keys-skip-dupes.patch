@@ -1,14 +1,17 @@
 diff --git a/generated-repository/scripts/recorded-hit-keys.ts b/generated-repository/scripts/recorded-hit-keys.ts
 --- a/generated-repository/scripts/recorded-hit-keys.ts
 +++ b/generated-repository/scripts/recorded-hit-keys.ts
-@@ -486,10 +486,6 @@ export function compareRecordedHitKeys(options: {
+@@ -482,13 +482,6 @@ export function compareRecordedHitKeys(options: {
+       baseApp?.deadCode,
+       headApp?.deadCode,
      ),
-     refusals,
-   );
--  collectOutcomes(
--    compareDupes(baseDupes, headDupes, renames, baseApp?.dupes, headApp?.dupes),
--    refusals,
--  );
+-    ...compareDupes(
+-      baseDupes,
+-      headDupes,
+-      renames,
+-      baseApp?.dupes,
+-      headApp?.dupes,
+-    ),
+   ]);
    const [firstRefusal, ...restRefusals] = refusals;
    if (firstRefusal !== undefined)
-     return { kind: "refused", refusals: [firstRefusal, ...restRefusals] };

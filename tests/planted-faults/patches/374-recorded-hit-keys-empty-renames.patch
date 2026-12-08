@@ -1,11 +1,11 @@
 diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
 --- a/generated-repository/scripts/check-recorded-health-sizes.ts
 +++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -475,7 +475,7 @@ function main(args: readonly string[], defaultRoot: string): number {
+@@ -406,7 +406,7 @@ function main(args: readonly string[], defaultRoot: string): number {
    try {
-     const baseSha = resolveCommit(options.root, options.base);
-     const headSha = resolveCommit(options.root, options.head);
--    const renames = readRenames(options.root, baseSha, headSha);
+     const baseSha = unwrapGit(resolveCommit(options.root, options.base));
+     const headSha = unwrapGit(resolveCommit(options.root, options.head));
+-    const renames = unwrapGit(readRenames(options.root, baseSha, headSha));
 +    const renames = new Map<string, string>();
      const refusals = [
        ...compareFallowKeys(options, renames),

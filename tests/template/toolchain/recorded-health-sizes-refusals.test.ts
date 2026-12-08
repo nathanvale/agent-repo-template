@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
@@ -346,6 +346,72 @@ test(
       exit: 0,
       stderr: "",
     });
+  },
+  processWatchdog(10),
+);
+
+test(
+  "repeated dead-code keys pass when count stays the same, shrinks, or moves with a renamed file",
+  async () => {
+    const { repo, recordedHits } = await createFixture();
+    const oldPath = "src/commands.ts";
+    const newPath = "src/sub/commands.ts";
+    const oldKey = `boundary-call-violation:${oldPath}:Bun.spawnSync`;
+    const newKey = `boundary-call-violation:${newPath}:Bun.spawnSync`;
+    const baseDeadCode = withDeadCodeKey(
+      withDeadCodeKey(recordedHits[DEAD_CODE_FILE] ?? "", oldKey),
+      oldKey,
+    );
+    const { sha: baseSha } = commitIn(repo, "seed repeated dead-code key", {
+      [DEAD_CODE_FILE]: baseDeadCode,
+      [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
+    });
+
+    commitIn(repo, "same count stays 2", {
+      "src/note.ts": "export const sameCount = 2;\n",
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    commitIn(repo, "count shrinks from 2 to 1", {
+      [DEAD_CODE_FILE]: withDeadCodeKey(
+        recordedHits[DEAD_CODE_FILE] ?? "",
+        oldKey,
+      ),
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
+
+    git(repo, "checkout", "--quiet", "--detach", baseSha);
+    mkdirSync(join(repo, "src/sub"), { recursive: true });
+    git(repo, "mv", oldPath, newPath);
+    commitIn(repo, "rename file keeping repeated key count at 2", {
+      [HEALTH_FILE]: (recordedHits[HEALTH_FILE] ?? "").replaceAll(
+        oldPath,
+        newPath,
+      ),
+      [DEAD_CODE_FILE]: baseDeadCode.replaceAll(oldPath, newPath),
+    });
+    expect(await runScriptDirect(repo, ["--base", baseSha])).toMatchObject({
+      exit: 0,
+      stderr: "",
+    });
+
+    commitIn(repo, "grow renamed repeated key from 2 to 3", {
+      [DEAD_CODE_FILE]: withDeadCodeKey(
+        baseDeadCode.replaceAll(oldPath, newPath),
+        newKey,
+      ),
+    });
+    const grown = await runScriptDirect(repo, ["--base", baseSha]);
+    expect(grown.exit).toBe(1);
+    expect(grown.stderr).toContain(newKey);
+    expect(grown.stderr).toContain("Repair:");
   },
   processWatchdog(10),
 );

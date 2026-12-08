@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
 --- a/generated-repository/scripts/check-recorded-health-sizes.ts
 +++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -150,7 +150,7 @@ function parseCountEntry(
+@@ -102,7 +102,7 @@ function parseCountEntry(
  ): HealthCountEntry {
-   const own = asOwnMap(value, where, shape, ["count", "approved"]);
+   const own = requireOwnMap(value, where, shape, ["count", "approved"]);
    const count = own.get("count");
 -  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
 +  if (typeof count !== "number" || !Number.isSafeInteger(count)) {
-     return refuseShape(where, shape);
+     return failRecordedFormat(where, shape);
    }
    const approved = own.get("approved");

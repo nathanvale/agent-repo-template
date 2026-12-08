@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/generated-repository/scripts/check-recorded-health-sizes.ts
 --- a/generated-repository/scripts/check-recorded-health-sizes.ts
 +++ b/generated-repository/scripts/check-recorded-health-sizes.ts
-@@ -198,9 +198,6 @@ function parseHealthHits(text: string, revision: string): RecordedHealthHits {
+@@ -155,9 +155,6 @@ function parseHealthHits(text: string, revision: string): RecordedHealthHits {
    }
    const identities = own.get("identity_finding_counts");
    if (identities === undefined) {
 -    if (findingCounts !== undefined && findingCounts.size > 0) {
--      return refuseShape(where, shape);
+-      return failRecordedFormat(where, shape);
 -    }
      return { findingCounts: findingCounts ?? new Map(), identities: new Map() };
    }

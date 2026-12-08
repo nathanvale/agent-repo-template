@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { TemplateUpgradeGateProblemEntry } from "./template-upgrade-fallow-gate.ts";
-import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
+import type { TemplateUpgradeGateProblemEntry } from "./fallow-gate.ts";
+import type { TemplateUpgradeGateProblem } from "./gates.ts";
 
 export type CompilerDiagnosticPath = "structured" | "text";
 

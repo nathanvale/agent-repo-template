@@ -1,8 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { gitMergeFile } from "./template-upgrade-git.ts";
-import { mergeDuplicatesMember } from "./template-upgrade-json-members.ts";
-import { assertNoSymlinkAncestors } from "./template-upgrade-worktree.ts";
+import { gitMergeFile } from "../../template-upgrade-git.ts";
+import { mergeDuplicatesMember } from "./json-keys.ts";
+import { assertNoSymlinkAncestors } from "../../template-upgrade-worktree.ts";
 
 export type JsonValue =
   | null

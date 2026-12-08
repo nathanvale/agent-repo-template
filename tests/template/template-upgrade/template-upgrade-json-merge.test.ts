@@ -4,7 +4,7 @@ import {
   mergeJsonDocuments,
   readPackageChanges,
   tryMergeJsonText,
-} from "../../../src/template-upgrade-json-merge.ts";
+} from "../../../src/template-upgrade/merge/json-merge.ts";
 
 function samplePackageDocuments() {
   const base = {

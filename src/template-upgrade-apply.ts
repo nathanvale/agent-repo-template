@@ -11,8 +11,8 @@ import {
 import { CliError } from "./cli-error.ts";
 import { withTemplateUpgradeTrees } from "./template-upgrade-bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./template-upgrade-fallow-ignore-read.ts";
-import { runTemplateUpgradeCheckSteps } from "./template-upgrade-gate-check.ts";
-import { skipJsonFormatSteps } from "./template-upgrade-json-format.ts";
+import { runTemplateUpgradeCheckSteps } from "./template-upgrade/gates/gate-check.ts";
+import { skipJsonFormatSteps } from "./template-upgrade/merge/json-format.ts";
 import {
   formatCommandPath,
   lstatIfPresent,
@@ -23,14 +23,14 @@ import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
 import {
   type PackageDependencyChange,
   readPackageChanges,
-} from "./template-upgrade-json-merge.ts";
+} from "./template-upgrade/merge/json-merge.ts";
 import {
   diffTemplateUpgradeCopyChanges,
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
   type TemplateUpgradeCopyChange,
   type TemplateUpgradeRow,
-} from "./template-upgrade-merge.ts";
+} from "./template-upgrade/merge/merge.ts";
 import { findMovedPathReaders } from "./template-upgrade-moved-paths.ts";
 import {
   noCheckTemplateUpgradeSteps,

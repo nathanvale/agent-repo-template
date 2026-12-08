@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
+diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
 index 3bb00ce..1d871b5 100644
---- a/src/template-upgrade-gate-check.ts
-+++ b/src/template-upgrade-gate-check.ts
+--- a/src/template-upgrade/gates/gate-check.ts
++++ b/src/template-upgrade/gates/gate-check.ts
 @@ -225,12 +225,6 @@ function runGateAtHead(
      timeoutMilliseconds: options.timeoutMilliseconds,
      env: options.env,

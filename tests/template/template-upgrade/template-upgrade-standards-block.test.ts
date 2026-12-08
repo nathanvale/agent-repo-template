@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startBlockMarker, endMarker } from "../../../scripts/marked-block.ts";
 import { STANDARDS_BLOCK, STANDARDS_FILE } from "../../../src/recipe.ts";
-import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade-merge.ts";
+import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();

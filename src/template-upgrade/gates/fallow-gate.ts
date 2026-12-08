@@ -2,8 +2,8 @@ import {
   asObject,
   readArrayField,
   readTextField as readStringField,
-} from "./template-upgrade-fallow-ignore.ts";
-import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
+} from "./fallow-ignore.ts";
+import type { TemplateUpgradeGateProblem } from "./gates.ts";
 
 export interface TemplateUpgradeGateProblemEntry {
   readonly problem: TemplateUpgradeGateProblem;
@@ -335,4 +335,4 @@ export {
   formatAddedFallowIgnorePatternLine,
   onlyTemplateAddedIgnorePatternFindings,
   readFallowIgnorePatterns,
-} from "./template-upgrade-fallow-ignore.ts";
+} from "./fallow-ignore.ts";

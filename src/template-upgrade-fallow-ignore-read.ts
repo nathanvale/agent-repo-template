@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { addedFallowIgnorePatterns } from "./template-upgrade-fallow-ignore.ts";
+import { addedFallowIgnorePatterns } from "./template-upgrade/gates/fallow-ignore.ts";
 import { readTextIfFile } from "./template-upgrade-worktree.ts";
 
 export async function readAddedFallowIgnorePatterns(

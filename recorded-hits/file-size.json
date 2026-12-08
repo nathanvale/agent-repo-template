@@ -11,6 +11,12 @@
     "tokens": 5434,
     "approved": "Issue #362 (SPEC-SRC r2, ticket 1): adding no-loose-source-with-subjects and its exemptFiles option to config/template-rules.mjs took it from 552 to 608 lines (5434 tokens) without shortening existing rule names."
   },
+  "recorded-hits/eslint-suppressions.json": {
+    "lifetime": "temporary",
+    "reason": "Recording the 25 G2 reach-through files from the template-upgrade half-move (issue #365, F4) pushed the ESLint suppressions file over 5000 tokens; #366 and #370 shrink it back below the limit.",
+    "tokens": 5738,
+    "approved": "Issue #365 (SPEC-SRC r2, ticket 4a, F4): adding the 25 approved G2 reach-through entries for loose importers (#366) and tests (#370) took recorded-hits/eslint-suppressions.json from 4792 to 5738 tokens."
+  },
   "recorded-hits/fallow-health.json": {
     "lifetime": "standing",
     "reason": "Fallow writes this list, one entry per finding with its approval, and the file shrinks only as findings are fixed.",

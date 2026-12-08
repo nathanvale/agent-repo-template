@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-gates.ts b/src/template-upgrade-gates.ts
---- a/src/template-upgrade-gates.ts
-+++ b/src/template-upgrade-gates.ts
+diff --git a/src/template-upgrade/gates/gates.ts b/src/template-upgrade/gates/gates.ts
+--- a/src/template-upgrade/gates/gates.ts
++++ b/src/template-upgrade/gates/gates.ts
 @@ -309,11 +309,6 @@ function buildGateMatch(
      readonly structuredDiagnostics?: readonly CompilerDiagnostic[];
    },

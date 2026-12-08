@@ -7,7 +7,7 @@ import {
   formatChangesetLines,
   type TemplateChangesetEntry,
 } from "./template-upgrade-changesets.ts";
-import { formatAddedFallowIgnorePatternLine } from "./template-upgrade-fallow-gate.ts";
+import { formatAddedFallowIgnorePatternLine } from "./template-upgrade/gates/fallow-gate.ts";
 import { CliError } from "./cli-error.ts";
 import {
   formatCommandPath,

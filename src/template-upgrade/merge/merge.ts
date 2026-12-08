@@ -1,35 +1,32 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recordedHitsFile } from "../scripts/glossary.ts";
-import { REPOSITORY_RECIPE_COPIES, TEMPLATE_JSON_FILE } from "./recipe.ts";
+import { recordedHitsFile } from "../../../scripts/glossary.ts";
+import { REPOSITORY_RECIPE_COPIES, TEMPLATE_JSON_FILE } from "../../recipe.ts";
 import {
   gitDiffFiles,
   gitMergeFile,
   lstatIfPresent,
-} from "./template-upgrade-git.ts";
-import { OLD_TEMPLATE_JSON_FILE } from "./template-upgrade-inputs.ts";
-import { mergeStandardsBlock } from "./template-upgrade-standards-block.ts";
-import { mergeReadmeSourcePacket } from "./template-upgrade-source-packet.ts";
-import {
-  type JsonKeyConflict,
-  mergeJsonUpgradeFile,
-} from "./template-upgrade-json-merge.ts";
+} from "../../template-upgrade-git.ts";
+import { OLD_TEMPLATE_JSON_FILE } from "../../template-upgrade-inputs.ts";
+import { mergeStandardsBlock } from "../../template-upgrade-standards-block.ts";
+import { mergeReadmeSourcePacket } from "../../template-upgrade-source-packet.ts";
+import { type JsonKeyConflict, mergeJsonUpgradeFile } from "./json-merge.ts";
 import {
   moveOldRecordedHits,
   resolveMovedRecordedHitsPath,
-} from "./template-upgrade-moved-recorded-hits.ts";
+} from "../../template-upgrade-moved-recorded-hits.ts";
 import {
   deleteTreeEntry,
   entriesEqual,
   listTreePaths,
   type TreeEntry,
   writeTreeEntry,
-} from "./template-upgrade-tree.ts";
+} from "../../template-upgrade-tree.ts";
 import {
   assertNoSymlinkAncestors,
   compareCodeUnits,
-} from "./template-upgrade-worktree.ts";
+} from "../../template-upgrade-worktree.ts";
 
 const LOCK_FILE = "bun.lock";
 const PACKAGE_FILE = "package.json";

@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-json-merge.ts b/src/template-upgrade-json-merge.ts
---- a/src/template-upgrade-json-merge.ts
-+++ b/src/template-upgrade-json-merge.ts
+diff --git a/src/template-upgrade/merge/json-merge.ts b/src/template-upgrade/merge/json-merge.ts
+--- a/src/template-upgrade/merge/json-merge.ts
++++ b/src/template-upgrade/merge/json-merge.ts
 @@ -426,6 +426,9 @@ export async function mergeJsonUpgradeFile(options: {
        await writeFile(oursPath, json.mergedText);
        return { outcome: "merge" };

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { OLD_RECORDED_HITS_FILES } from "../../../src/recipe.ts";
-import type { TemplateUpgradeRow } from "../../../src/template-upgrade-merge.ts";
+import type { TemplateUpgradeRow } from "../../../src/template-upgrade/merge/merge.ts";
 import {
   findMovedPathReaders,
   formatMovedPathReaderLine,

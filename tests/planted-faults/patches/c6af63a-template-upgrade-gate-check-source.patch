@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-gate-check.ts b/src/template-upgrade-gate-check.ts
+diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
 index 3bb00ce..e1fde99 100644
---- a/src/template-upgrade-gate-check.ts
-+++ b/src/template-upgrade-gate-check.ts
+--- a/src/template-upgrade/gates/gate-check.ts
++++ b/src/template-upgrade/gates/gate-check.ts
 @@ -127,9 +127,6 @@ function admitGateFiles(
    const admitted: GateFileEntries[] = [];
    for (const path of paths) {

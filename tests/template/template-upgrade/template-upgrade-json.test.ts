@@ -10,7 +10,7 @@ import {
   OLD_TEMPLATE_JSON_FILE,
   resolveTemplateUpgradeInputs,
 } from "../../../src/template-upgrade-inputs.ts";
-import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade-merge.ts";
+import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {

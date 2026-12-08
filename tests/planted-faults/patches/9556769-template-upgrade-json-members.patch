@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-json-members.ts b/src/template-upgrade-json-members.ts
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
 index dfa2c70..cb6e91e 100644
---- a/src/template-upgrade-json-members.ts
-+++ b/src/template-upgrade-json-members.ts
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
 @@ -1,7 +1,7 @@
  const JSON_TOKEN =
    /("(?:[^"\\]|\\.)*")(\s*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;

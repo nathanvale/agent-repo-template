@@ -5,7 +5,7 @@ index f07675e7..3e6a7a8a 100644
 @@ -31,7 +31,6 @@ import {
    type TemplateUpgradeCopyChange,
    type TemplateUpgradeRow,
- } from "./template-upgrade-merge.ts";
+ } from "./template-upgrade/merge/merge.ts";
 -import { findMovedPathReaders } from "./template-upgrade-moved-paths.ts";
  import {
    noCheckTemplateUpgradeSteps,

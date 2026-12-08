@@ -1,4 +1,4 @@
-import type { TemplateUpgradeGateProblem } from "./template-upgrade-gates.ts";
+import type { TemplateUpgradeGateProblem } from "./gates.ts";
 
 const AGENT_LINT_LINE = /^([^\s:$]\S*):(\d+)\s+([a-z@][^\s]*)\s+(.+)$/;
 

@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { runJsonFormatStep } from "../../../src/template-upgrade-json-format.ts";
+import { runJsonFormatStep } from "../../../src/template-upgrade/merge/json-format.ts";
 import type { TemplateUpgradeApplyResult } from "../../../src/template-upgrade-report.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";

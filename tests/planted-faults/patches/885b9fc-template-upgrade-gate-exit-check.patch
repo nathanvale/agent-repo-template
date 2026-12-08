@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-gate-output.ts b/src/template-upgrade-gate-output.ts
---- a/src/template-upgrade-gate-output.ts
-+++ b/src/template-upgrade-gate-output.ts
+diff --git a/src/template-upgrade/gates/gate-output.ts b/src/template-upgrade/gates/gate-output.ts
+--- a/src/template-upgrade/gates/gate-output.ts
++++ b/src/template-upgrade/gates/gate-output.ts
 @@ -190,17 +190,6 @@ export function parseTemplateUpgradeGateRun(options: {
    readonly timedOut: boolean;
    readonly signalCode: string | null;

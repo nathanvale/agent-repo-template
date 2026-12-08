@@ -4,16 +4,16 @@ import {
   type CompilerDiagnostic,
   type CompilerDiagnosticPath,
   type CompilerDiagnosticReaderOptions,
-} from "./template-upgrade-compiler-gate.ts";
-import type { TemplateUpgradeGateProblemEntry } from "./template-upgrade-fallow-gate.ts";
+} from "./compiler-gate.ts";
+import type { TemplateUpgradeGateProblemEntry } from "./fallow-gate.ts";
 import {
   isGateExitCode,
   isNonGateFailureOutput,
   normalizeWorktreePath,
   parseTemplateUpgradeGateRun,
-} from "./template-upgrade-gate-output.ts";
-import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
-import type { TemplateUpgradeRow } from "./template-upgrade-merge.ts";
+} from "./gate-output.ts";
+import type { PackageDependencyChange } from "../merge/json-merge.ts";
+import type { TemplateUpgradeRow } from "../merge/merge.ts";
 
 export { parseTemplateUpgradeGateRun };
 export type {

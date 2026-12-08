@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-merge.ts b/src/template-upgrade-merge.ts
---- a/src/template-upgrade-merge.ts
-+++ b/src/template-upgrade-merge.ts
+diff --git a/src/template-upgrade/merge/merge.ts b/src/template-upgrade/merge/merge.ts
+--- a/src/template-upgrade/merge/merge.ts
++++ b/src/template-upgrade/merge/merge.ts
 @@ -405,9 +405,7 @@ async function mergeSinglePath(
    ]);
  

@@ -12,12 +12,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
-import { RECORDED_HITS_FILES } from "./recipe.ts";
+import type { TemplateChangesetEntry } from "../../template-upgrade-changesets.ts";
+import { RECORDED_HITS_FILES } from "../../recipe.ts";
 import {
   isStaleRecordedHitWeedFailure,
   onlyTemplateAddedIgnorePatternFindings,
-} from "./template-upgrade-fallow-ignore.ts";
+} from "./fallow-ignore.ts";
 import {
   classifyTemplateUpgradeGateMatch,
   matchTemplateUpgradeGateFailureAsync,
@@ -26,43 +26,46 @@ import {
   type TemplateUpgradeGateName,
   type TemplateUpgradeGateProblem,
   type TemplateUpgradeGateResult,
-} from "./template-upgrade-gates.ts";
-import { type ProcessEnvMap, runGitCommand } from "./template-upgrade-git.ts";
-import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
+} from "./gates.ts";
+import {
+  type ProcessEnvMap,
+  runGitCommand,
+} from "../../template-upgrade-git.ts";
+import type { TemplateUpgradeInputs } from "../../template-upgrade-inputs.ts";
 import {
   bunInstallArgs,
   JSON_FORMAT_STEP,
   runJsonFormatStep,
   skipJsonFormatSteps,
-} from "./template-upgrade-json-format.ts";
-import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
+} from "../merge/json-format.ts";
+import type { PackageDependencyChange } from "../merge/json-merge.ts";
 import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
-} from "./template-upgrade-merge.ts";
+} from "../merge/merge.ts";
 import {
   plainFileIdentityChange,
   plainFileEntry,
-} from "./template-upgrade-plain-file.ts";
+} from "../../template-upgrade-plain-file.ts";
 import {
   createTemplateUpgradeApplyRun,
   createTemplateUpgradeApplyStep,
   type TemplateUpgradeApplyRun,
   type TemplateUpgradeApplyStep,
   type TemplateUpgradeStepCommand,
-} from "./template-upgrade-report.ts";
+} from "../../template-upgrade-report.ts";
 import {
   RECORDED_HITS_STEP,
   recordedHitsRecordedBeforeRepair,
   recordedHitsRequestFor,
   runRecordedHitsRepairStep,
   runRecordedHitsStep,
-} from "./template-upgrade-recorded-hits.ts";
+} from "../../template-upgrade-recorded-hits.ts";
 import {
   runBunStep,
   runWorktreeStep,
   type TemplateUpgradeBunResult,
-} from "./template-upgrade-worktree.ts";
+} from "../../template-upgrade-worktree.ts";
 
 const FALLOW_AUDIT_STEP = "fallow audit";
 const FALLOW_BIN = "node_modules/.bin/fallow";

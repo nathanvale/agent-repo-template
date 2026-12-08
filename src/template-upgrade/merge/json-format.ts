@@ -1,19 +1,19 @@
 import { existsSync, readFileSync, type Stats } from "node:fs";
 import { join } from "node:path";
-import type { ProcessEnvMap } from "./template-upgrade-git.ts";
-import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
+import type { ProcessEnvMap } from "../../template-upgrade-git.ts";
+import type { PackageDependencyChange } from "./json-merge.ts";
 import {
   plainFileIdentityChange,
   plainFileEntry,
-} from "./template-upgrade-plain-file.ts";
+} from "../../template-upgrade-plain-file.ts";
 import {
   createTemplateUpgradeApplyStep,
   type TemplateUpgradeApplyStep,
-} from "./template-upgrade-report.ts";
+} from "../../template-upgrade-report.ts";
 import {
   runWorktreeStep,
   type TemplateUpgradeBunResult,
-} from "./template-upgrade-worktree.ts";
+} from "../../template-upgrade-worktree.ts";
 
 export const JSON_FORMAT_STEP = "biome format --write";
 

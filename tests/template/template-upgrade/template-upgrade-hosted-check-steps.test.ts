@@ -4,7 +4,7 @@ import { findHostedCheckMissingSteps } from "../../../src/template-upgrade-hoste
 import type {
   TemplateUpgradeOutcome,
   TemplateUpgradeRow,
-} from "../../../src/template-upgrade-merge.ts";
+} from "../../../src/template-upgrade/merge/merge.ts";
 
 function workflowRow(outcome: TemplateUpgradeOutcome): TemplateUpgradeRow {
   return {

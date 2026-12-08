@@ -10,13 +10,13 @@ import type {
   CompilerDiagnosticPath,
   TemplateUpgradeGateName,
   TemplateUpgradeGateProblem,
-} from "./template-upgrade-gates.ts";
+} from "./template-upgrade/gates/gates.ts";
 import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
-import type { PackageDependencyChange } from "./template-upgrade-json-merge.ts";
+import type { PackageDependencyChange } from "./template-upgrade/merge/json-merge.ts";
 import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
-} from "./template-upgrade-merge.ts";
+} from "./template-upgrade/merge/merge.ts";
 import {
   formatMovedPathReadersSection,
   type TemplateUpgradeMovedPathReader,

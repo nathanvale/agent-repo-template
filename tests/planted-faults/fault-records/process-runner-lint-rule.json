@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-lint-rule",
+  "patch": "tests/planted-faults/patches/process-runner-lint-rule.patch",
+  "testFile": "tests/template/lint/lint-rule-bypasses.test.ts",
+  "title": "process-runner-only refuses \"const \\{ spawnSync \\} = Bun;",
+  "source": "issue #364: repository/process-runner-only catches destructured Bun.spawnSync"
+}

@@ -151,6 +151,13 @@ describe("fallow guard", () => {
     expect(zoneOf(root, "src/toolchain/toolchain.ts")).toBe("toolchain");
   });
 
+  test("names the template's process-runner zone for scripts/process-runner.ts", () => {
+    const root = project(".fallowrc.json", {
+      "scripts/process-runner.ts": 'Bun.spawn(["true"]);\n',
+    });
+    expect(zoneOf(root, "scripts/process-runner.ts")).toBe("process-runner");
+  });
+
   test("names a generated repository's subject zone for a subject folder", () => {
     const root = project("generated-repository/settings/.fallowrc.json", {
       "src/widgets/thing.ts": "export const x = 1;\n",
@@ -184,6 +191,17 @@ describe("fallow architecture boundaries", () => {
         : [],
       boundaryViolations: Array.isArray(report.boundary_violations)
         ? report.boundary_violations.map((entry) => section(entry))
+        : [],
+      callViolations: Array.isArray(report.boundary_call_violations)
+        ? report.boundary_call_violations.map((entry) => {
+            const item = section(entry);
+            return {
+              path: item.path,
+              zone: item.zone,
+              callee: item.callee,
+              pattern: item.pattern,
+            };
+          })
         : [],
     };
   }
@@ -231,6 +249,111 @@ describe("fallow architecture boundaries", () => {
     const allowedOutcome = runBoundaries(allowed);
     expect(allowedOutcome.exitCode).toBe(0);
     expect(allowedOutcome.boundaryViolations).toEqual([]);
+  });
+
+  const expectedForbiddenCallees = [
+    "Bun.spawnSync",
+    "Bun.spawn",
+    "bun.spawn",
+    "bun.spawnSync",
+    "child_process.*",
+    "process.exit",
+  ];
+  const callExemptZones = new Set(["process-runner", "tests", "lint-config"]);
+
+  test("allows scripts/process-runner.ts to call Bun.spawn without a call violation", () => {
+    const runner = project(".fallowrc.json", {
+      "scripts/process-runner.ts":
+        'export const run = () => Bun.spawn(["true"]);\n',
+    });
+    const outcome = runBoundaries(runner);
+    expect(outcome.exitCode).toBe(0);
+    expect(outcome.boundaryViolations).toEqual([]);
+    expect(outcome.callViolations).toEqual([]);
+  });
+
+  test("forbids the full G4 callee list in every zone except process-runner, tests and lint-config", () => {
+    const boundaries = section(jsonAt(".fallowrc.json").boundaries);
+    const zones = Array.isArray(boundaries.zones)
+      ? boundaries.zones.map((entry) => String(section(entry).name))
+      : [];
+    const expectedFrom = zones
+      .filter((name) => !callExemptZones.has(name))
+      .sort();
+    const calls = section(boundaries.calls);
+    const forbidden = Array.isArray(calls.forbidden)
+      ? calls.forbidden.map((entry) => section(entry))
+      : [];
+    const actualFrom = forbidden.map((entry) => String(entry.from)).sort();
+    expect(actualFrom).toEqual(expectedFrom);
+    for (const entry of forbidden) {
+      const callees = Array.isArray(entry.callee)
+        ? entry.callee.map((item) => String(item))
+        : [String(entry.callee)];
+      expect([...callees].sort()).toEqual([...expectedForbiddenCallees].sort());
+    }
+  });
+
+  const forbiddenCallCases = [
+    {
+      form: "Bun.spawnSync",
+      code: 'Bun.spawnSync(["true"]);\n',
+      callee: "Bun.spawnSync",
+      pattern: "Bun.spawnSync",
+    },
+    {
+      form: "Bun.spawn",
+      code: 'Bun.spawn(["true"]);\n',
+      callee: "Bun.spawn",
+      pattern: "Bun.spawn",
+    },
+    {
+      form: 'import { spawnSync } from "node:child_process"',
+      code: 'import { spawnSync } from "node:child_process";\nspawnSync("true");\n',
+      callee: "spawnSync",
+      pattern: "child_process.*",
+    },
+    {
+      form: 'import { spawn } from "bun"',
+      code: 'import { spawn } from "bun";\nspawn(["true"]);\n',
+      callee: "spawn",
+      pattern: "bun.spawn",
+    },
+    {
+      form: "process.exit",
+      code: "process.exit(1);\n",
+      callee: "process.exit",
+      pattern: "process.exit",
+    },
+  ] as const;
+
+  for (const { form, code, callee, pattern } of forbiddenCallCases)
+    test(`refuses ${form} in a zoned file with a call violation`, () => {
+      const fixture = project(".fallowrc.json", {
+        "src/pending/command.ts": code,
+      });
+      const outcome = runBoundaries(fixture);
+      expect(outcome.exitCode).toBe(1);
+      expect(outcome.boundaryViolations).toEqual([]);
+      expect(outcome.callViolations).toEqual([
+        {
+          path: "src/pending/command.ts",
+          zone: "pending",
+          callee,
+          pattern,
+        },
+      ]);
+    });
+
+  test("pins const { spawnSync } = Bun as unproved for Fallow so repository/process-runner-only holds it", () => {
+    const fixture = project(".fallowrc.json", {
+      "src/pending/command.ts":
+        'const { spawnSync } = Bun;\nspawnSync(["true"]);\n',
+    });
+    const outcome = runBoundaries(fixture);
+    expect(outcome.exitCode).toBe(0);
+    expect(outcome.boundaryViolations).toEqual([]);
+    expect(outcome.callViolations).toEqual([]);
   });
 });
 

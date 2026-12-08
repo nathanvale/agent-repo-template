@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-pending-spawn",
+  "patch": "tests/planted-faults/patches/process-runner-pending-spawn.patch",
+  "testFile": "tests/template/fallow/fallow-config.test.ts",
+  "title": "refuses Bun\\.spawnSync in a zoned file with a call violation$",
+  "source": "issue #364: pending zone must forbid Bun.spawnSync"
+}

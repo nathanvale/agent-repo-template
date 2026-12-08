@@ -79,6 +79,10 @@
         "patterns": ["src/turbo/**"]
       },
       {
+        "name": "process-runner",
+        "patterns": ["scripts/process-runner.ts"]
+      },
+      {
         "name": "scripts",
         "patterns": ["scripts/**"]
       },
@@ -109,64 +113,69 @@
           "test-area",
           "toolchain",
           "turbo",
+          "process-runner",
           "scripts"
         ]
       },
       {
         "from": "changesets",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "commits",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "flaky-tests",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "pending",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "planted-faults",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "release-age-wait",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "repository-settings",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "setup",
-        "allow": ["flat", "scripts", "turbo"]
+        "allow": ["flat", "process-runner", "scripts", "turbo"]
       },
       {
         "from": "source-layout",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "stop-hook",
-        "allow": ["flat", "scripts", "turbo"]
+        "allow": ["flat", "process-runner", "scripts", "turbo"]
       },
       {
         "from": "tasks",
-        "allow": ["flat", "scripts", "turbo"]
+        "allow": ["flat", "process-runner", "scripts", "turbo"]
       },
       {
         "from": "test-area",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "toolchain",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
       },
       {
         "from": "turbo",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "process-runner", "scripts"]
+      },
+      {
+        "from": "process-runner",
+        "allow": ["scripts"]
       },
       {
         "from": "scripts",
@@ -185,7 +194,8 @@
           "tasks",
           "test-area",
           "toolchain",
-          "turbo"
+          "turbo",
+          "process-runner"
         ]
       },
       {
@@ -206,6 +216,7 @@
           "test-area",
           "toolchain",
           "turbo",
+          "process-runner",
           "scripts",
           "lint-config"
         ]
@@ -217,6 +228,186 @@
     ],
     "coverage": {
       "requireAllFiles": true
+    },
+    "calls": {
+      "forbidden": [
+        {
+          "from": "flat",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "changesets",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "commits",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "flaky-tests",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "pending",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "planted-faults",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "release-age-wait",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "repository-settings",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "setup",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "source-layout",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "stop-hook",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "tasks",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "test-area",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "toolchain",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "turbo",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "scripts",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        }
+      ]
     }
   },
   "rules": {

@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-missing-zone",
+  "patch": "tests/planted-faults/patches/process-runner-missing-zone.patch",
+  "testFile": "tests/template/fallow/fallow-config.test.ts",
+  "title": "forbids the full G4 callee list in every zone except process-runner, tests and lint-config$",
+  "source": "issue #364: every non-exempt zone must carry a forbidden-call entry"
+}

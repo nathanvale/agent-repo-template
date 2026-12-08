@@ -1,0 +1,14 @@
+diff --git a/.fallowrc.json b/.fallowrc.json
+--- a/.fallowrc.json
++++ b/.fallowrc.json
+@@ -277,10 +277,9 @@
+         {
+           "from": "pending",
+           "callee": [
+-            "Bun.spawnSync",
+             "Bun.spawn",
+             "bun.spawn",
+             "bun.spawnSync",
+             "child_process.*",
+             "process.exit"
+           ]

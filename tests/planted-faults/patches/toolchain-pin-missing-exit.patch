@@ -1,0 +1,11 @@
+diff --git a/src/toolchain/pin.ts b/src/toolchain/pin.ts
+--- a/src/toolchain/pin.ts
++++ b/src/toolchain/pin.ts
+@@ -24,6 +24,6 @@ export function readBunPin(packageJson: unknown): string | undefined {
+ 
+ if (import.meta.main) {
+   const pin = readBunPin(await Bun.file(Bun.argv[2] ?? "package.json").json());
+-  if (pin === undefined) process.exitCode = 1;
++  if (pin === undefined) process.exitCode = 0;
+   else process.stdout.write(`${pin}\n`);
+ }

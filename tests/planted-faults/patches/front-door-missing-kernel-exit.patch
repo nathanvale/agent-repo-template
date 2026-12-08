@@ -1,0 +1,12 @@
+diff --git a/src/cli.ts b/src/cli.ts
+--- a/src/cli.ts
++++ b/src/cli.ts
+@@ -76,7 +76,7 @@ export async function runFrontDoor(argv: readonly string[]): Promise<void> {
+   if (loaded === undefined) {
+     process.stderr.write(
+       `${cliName}: node_modules/agent-cli-kernel is missing. Repair: ${installRepair}.\n`,
+     );
+-    process.exitCode = 1;
++    process.exitCode = 0;
+     return;
+   }

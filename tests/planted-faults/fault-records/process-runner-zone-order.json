@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-zone-order",
+  "patch": "tests/planted-faults/patches/process-runner-zone-order.patch",
+  "testFile": "tests/template/fallow/fallow-config.test.ts",
+  "title": "names the template's process-runner zone for scripts/process-runner.ts$",
+  "source": "issue #364: process-runner zone must precede scripts in .fallowrc.json"
+}

@@ -1,0 +1,22 @@
+diff --git a/.fallowrc.json b/.fallowrc.json
+--- a/.fallowrc.json
++++ b/.fallowrc.json
+@@ -79,15 +79,15 @@
+         "patterns": ["src/turbo/**"]
+       },
+       {
+-        "name": "process-runner",
+-        "patterns": ["scripts/process-runner.ts"]
+-      },
+-      {
+         "name": "scripts",
+         "patterns": ["scripts/**"]
+       },
+       {
++        "name": "process-runner",
++        "patterns": ["scripts/process-runner.ts"]
++      },
++      {
+         "name": "tests",
+         "patterns": ["tests/**"]
+       },

@@ -133,10 +133,53 @@ test(
   processWatchdog(10),
 );
 
+function normalizeFallowRefusedLine(line: string): string | undefined {
+  const match = /^ {2}([a-z0-9_]+): (.+)$/.exec(line);
+  if (match === null) return undefined;
+  const [, section, rawValue] = match;
+  if (section === undefined || rawValue === undefined) return undefined;
+  if (section === "identity_finding_counts") {
+    const withoutCount = rawValue.replace(/ \(count \d+\)$/, "");
+    const [identity = "", ...rest] = withoutCount.split(" ");
+    const colonIndex = identity.indexOf(":");
+    const normalized =
+      colonIndex === -1
+        ? identity
+        : `${identity.slice(0, colonIndex)} ${identity.slice(colonIndex + 1)}`;
+    return `identity_finding_counts ${normalized} ${rest.join(" ")}`.trim();
+  }
+  if (section === "finding_counts") {
+    return `finding_counts ${rawValue.replace(/ \(count \d+\)$/, "")}`;
+  }
+  return rawValue;
+}
+
+function parseFallowRefusedKeys(stderr: string): readonly string[] {
+  const lines = stderr.split("\n");
+  const startIndex = lines.findIndex((line) =>
+    line.startsWith("Baseline growth gate failed:"),
+  );
+  if (startIndex === -1) return [];
+  return lines
+    .slice(startIndex + 1)
+    .flatMap((line) => normalizeFallowRefusedLine(line) ?? [])
+    .toSorted();
+}
+
+function parseScriptRefusedKeys(stderr: string): readonly string[] {
+  const keys: string[] = [];
+  for (const line of stderr.split("\n")) {
+    if (line.trim() === "") continue;
+    const match = /^recorded-hits\/[^:]+: (.+?) is new since /.exec(line);
+    if (match?.[1] !== undefined) keys.push(match[1]);
+  }
+  return keys.toSorted();
+}
+
 test(
   "R3: parity with Fallow --fail-on-baseline-growth for dead-code, duplicates, and health with no rename",
   async () => {
-    const { repo, baseSha, recordedHits } = await createFixture();
+    const { repo, recordedHits } = await createFixture();
     commitIn(repo, "add empty approvals", {
       [APPROVALS_FILE]: jsonText({ "dead-code": {}, dupes: {} }),
     });
@@ -167,7 +210,7 @@ test(
     const cases: readonly {
       readonly name: string;
       readonly changes: Record<string, string>;
-      readonly expectedKey: string;
+      readonly expectedExtraKeys: readonly string[];
     }[] = [
       {
         name: "dead-code",
@@ -177,7 +220,7 @@ test(
             "boundary-call-violation:src/commands.ts:Bun.spawn",
           ),
         },
-        expectedKey: "boundary-call-violation:src/commands.ts:Bun.spawn",
+        expectedExtraKeys: [],
       },
       {
         name: "duplicates",
@@ -188,7 +231,7 @@ test(
             ["dup:bbbb2222:2"],
           ),
         },
-        expectedKey: "src/commands.ts|src/long.ts",
+        expectedExtraKeys: ["dup:aaaa1111:2", "src/commands.ts|src/long.ts"],
       },
       {
         name: "health",
@@ -198,7 +241,7 @@ test(
             "src/commands.ts\u0000extraFn",
           ),
         },
-        expectedKey: "extraFn",
+        expectedExtraKeys: [],
       },
     ];
 
@@ -207,12 +250,23 @@ test(
       commitIn(repo, `R3: grow ${entry.name}`, entry.changes);
       const scriptResult = await runScriptDirect(repo, ["--base", cleanBase]);
       const oracleResult = await runOracle(cleanBase);
-      expect(oracleResult.exit).not.toBe(0);
-      expect(scriptResult.exit).toBe(1);
-      expect(scriptResult.stderr).toContain(entry.expectedKey);
-      expect(scriptResult.stderr).toContain("Repair:");
+      expect(oracleResult.exit, entry.name).not.toBe(0);
+      expect(scriptResult.exit, entry.name).toBe(1);
+      const fallowKeys = parseFallowRefusedKeys(oracleResult.stderr);
+      const scriptKeys = parseScriptRefusedKeys(scriptResult.stderr);
+      expect(fallowKeys.length, entry.name).toBeGreaterThan(0);
+      for (const key of fallowKeys) {
+        expect(
+          scriptKeys,
+          `${entry.name}: missing Fallow key ${key}`,
+        ).toContain(key);
+      }
+      const fallowKeySet = new Set(fallowKeys);
+      const extraKeys = scriptKeys.filter((key) => !fallowKeySet.has(key));
+      expect(extraKeys, `${entry.name}: unexpected extra refusals`).toEqual([
+        ...entry.expectedExtraKeys,
+      ]);
     }
-    expect(baseSha).not.toBe("");
   },
   processWatchdog(10),
 );

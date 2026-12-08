@@ -140,7 +140,7 @@
     "src/template-upgrade/gates/gate-check.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 3 lines (689 to 692) for issue #365 (moving the file into src/template-upgrade/gates/ lengthened two import paths, which the formatter wraps; no code added)."
       }
     },
     "src/template-upgrade-git.ts": {
@@ -590,7 +590,7 @@
     "src/template-upgrade/gates/gate-check.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 3 lines (689 to 692) for issue #365 (moving the file into src/template-upgrade/gates/ lengthened two import paths, which the formatter wraps; no code added)."
       }
     },
     "src/template-upgrade-git.ts\u0000<file>": {

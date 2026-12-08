@@ -100,11 +100,8 @@ const ownFiles = [
   "turbo.json",
 ].sort();
 
-function importsOf(source: string): string[] {
-  return [...source.matchAll(/\bfrom\s+"([^"]+)"/g)].map(
-    ([, from = ""]) => from,
-  );
-}
+const importsOf = (source: string) =>
+  [...source.matchAll(/\bfrom\s+"([^"]+)"/g)].map(([, from = ""]) => from);
 
 describe("the kernel row", () => {
   test("copies folders that exist, and writes its own Template provenance values, which name no kernel commit", async () => {

@@ -154,7 +154,7 @@ test(
     );
     const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
     expect(refused.exitCode).toBe(1);
-    expect(refused.stderr).toContain("Baseline growth gate failed");
+    expect(refused.stderr).toContain("is new since origin/main");
   },
   processWatchdog(5),
 );

@@ -242,7 +242,7 @@ test(
 
     const result = await runHostedGrowthStep(repo, baseSha);
     expect(result.exit).toBe(1);
-    expect(result.stderr).toContain("Baseline growth gate failed");
+    expect(result.stderr).toContain("is new since");
     expect(result.stderr).toContain("recorded-hits/fallow-health.json");
     expect(result.stderr).toContain("src/commands.ts");
     expect(result.stderr).toContain("complexity_moderate");
@@ -253,7 +253,7 @@ test(
 test(
   "refuses a head commit that adds a complex function without recording it",
   async () => {
-    const { repo, baseSha } = createFixtureRepository({
+    const { repo } = createFixtureRepository({
       includeRecordedHitsInBase: true,
       complexInBase: false,
     });
@@ -261,7 +261,10 @@ test(
       "src/commands.ts": complexModuleSource("decideBranch"),
     });
 
-    const result = await runHostedGrowthStep(repo, baseSha);
+    const result = await spawnBounded(
+      [process.execPath, "run", "--silent", "quality:fallow"],
+      { cwd: repo, env: stepEnvironment(undefined), processGroup: true },
+    );
     expect(result.exit).toBe(1);
     expect(result.stdout).toContain("decideBranch");
   },
@@ -296,7 +299,7 @@ test(
 );
 
 test(
-  "passes when base commit has no recorded-hits files and head adds them with existing findings",
+  "refuses unapproved findings when base commit has no recorded-hits files and head adds them",
   async () => {
     const { repo, baseSha } = createFixtureRepository({
       includeRecordedHitsInBase: false,
@@ -311,7 +314,9 @@ test(
     );
 
     const result = await runHostedGrowthStep(repo, baseSha);
-    expect(result.exit, result.stdout + result.stderr).toBe(0);
+    expect(result.exit).toBe(1);
+    expect(result.stderr).toContain("recorded-hits/fallow-health.json");
+    expect(result.stderr).toContain("is new since");
   },
   processWatchdog(3),
 );

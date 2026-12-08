@@ -7,6 +7,6 @@ diff --git a/generated-repository/scripts/check-recorded-health-sizes.ts b/gener
    if (identities === undefined) {
 -    if (findingCounts !== undefined && findingCounts.size > 0)
 -      return refuseShape(where, s);
-     return { findingCounts: findingCounts ?? new Map(), identities: new Map() };
+     return { findingCounts: findingCounts ?? empty, identities: empty };
    }
    return parseCountTable(identities, where, shape);

@@ -35,18 +35,20 @@ const KNOWN_FLAGS = new Set(["--base", "--head", "--root", "--fallow"]);
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const entriesOf = <T>(m: ReadonlyMap<string, T> | undefined) =>
   [...(m ?? [])].toSorted(([a], [b]) => byCode(a, b));
-const fail = (msg: string): never => {
+function fail(msg: string): never {
   throw new Error(msg);
-};
-const refuseShape = (w: string, s: string): never =>
+}
+function refuseShape(w: string, s: string): never {
   fail(`${w} is not ${s}. Repair: restore it.`);
-const badField = (rev: string, k: string): never =>
+}
+function badField(rev: string, k: string): never {
   fail(`fallow health@${rev} invalid "${k}".`);
+}
 const splitId = (id: string): readonly [string, string] => {
   const i = id.indexOf("\0");
   return i === -1 ? [id, ""] : [id.slice(0, i), id.slice(i + 1)];
 };
-const resolveCommit = (root: string, rev: string) => {
+function resolveCommit(root: string, rev: string) {
   const r = runGit(root, [
     "rev-parse",
     "--verify",
@@ -56,7 +58,7 @@ const resolveCommit = (root: string, rev: string) => {
   return r.exitCode === 0
     ? r.stdout.trim()
     : fail(`git cannot resolve ${rev}: ${r.stderr.trim() || r.exitCode}.`);
-};
+}
 
 function readCommittedFile(root: string, rev: string, file: string) {
   const listed = runGit(root, ["ls-tree", rev, "--", file]);
@@ -126,7 +128,10 @@ function parseCountTable(
   return table;
 }
 
-function parseHealthHits(text: string, rev: string) {
+function parseHealthHits(
+  text: string,
+  rev: string,
+): { findingCounts: CountTable; identities: CountTable } {
   const where = `${HEALTH_FILE}@${rev}`;
   const s = `{ ${HEALTH_KEYS.map((k) => (/approved|file_lines/.test(k) ? `${k}?` : k)).join(", ")} }`;
   const own = asOwnMap(parseJson(text, where), where, s, HEALTH_KEYS);
@@ -139,14 +144,15 @@ function parseHealthHits(text: string, rev: string) {
     if (!Array.isArray(l) || l.some((i) => typeof i !== "string"))
       return refuseShape(where, s);
   }
+  const empty: CountTable = new Map();
   const identities = own.get("identity_finding_counts");
   if (identities === undefined) {
     if (findingCounts !== undefined && findingCounts.size > 0)
       return refuseShape(where, s);
-    return { findingCounts: findingCounts ?? new Map(), identities: new Map() };
+    return { findingCounts: findingCounts ?? empty, identities: empty };
   }
   return {
-    findingCounts: findingCounts ?? new Map(),
+    findingCounts: findingCounts ?? empty,
     identities: parseCountTable(identities, where, s),
   };
 }
@@ -166,9 +172,9 @@ function parseFallowFindings(stdout: string, rev: string) {
   const root = asOwnMap(parseJson(stdout, where), where, "{ findings }");
   const findings = root.get("findings");
   const overrides = root.get("threshold_overrides");
-  if (!Array.isArray(findings)) badField(rev, "findings");
+  if (!Array.isArray(findings)) return badField(rev, "findings");
   if (overrides !== undefined && !Array.isArray(overrides))
-    badField(rev, "threshold_overrides");
+    return badField(rev, "threshold_overrides");
   const byId = new Map<string, Metric[]>();
   const rows: [string, Map<string, unknown>][] = findings.map((x) => {
     const m = asOwnMap(x, where, "finding");
@@ -242,7 +248,7 @@ function readRenames(root: string, baseSha: string, headSha: string) {
     "--",
   ]);
   if (r.exitCode !== 0)
-    fail(`git diff --find-renames failed: ${r.stderr.trim() || r.exitCode}.`);
+    fail(`git diff failed: ${r.stderr.trim() || r.exitCode}.`);
   const f = r.stdout.split("\0");
   const out = new Map<string, string>();
   for (let i = 0; i + 2 < f.length; i += 3) {
@@ -489,7 +495,7 @@ function main(args: readonly string[], defaultRoot: string): number {
   }
   const base = f.get("--base");
   if (!base) {
-    process.stderr.write("Usage: --base <rev> [--head <rev>]\n");
+    process.stderr.write("Usage: --base <rev>\n");
     return 2;
   }
   const root = resolve(f.get("--root") ?? defaultRoot);

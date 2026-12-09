@@ -1,6 +1,6 @@
-diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
---- a/src/changesets/gate.ts
-+++ b/src/changesets/gate.ts
+diff --git a/src/changesets/command.ts b/src/changesets/command.ts
+--- a/src/changesets/command.ts
++++ b/src/changesets/command.ts
 @@ -310,8 +310,7 @@
              text: "Run git fetch for the base ref (unshallow a shallow clone), or pass --root a git checkout, then run changesets gate again.",
            },

@@ -1,6 +1,6 @@
-diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
---- a/src/changesets/gate.ts
-+++ b/src/changesets/gate.ts
+diff --git a/src/changesets/changesets.ts b/src/changesets/changesets.ts
+--- a/src/changesets/changesets.ts
++++ b/src/changesets/changesets.ts
 @@ -187,7 +187,7 @@
    return {
      ok: true,

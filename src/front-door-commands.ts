@@ -1,5 +1,5 @@
 import { bootstrapCommand } from "./bootstrap/command.ts";
-import { changesetsGateCommand } from "./changesets/gate.ts";
+import { changesetsGateCommand } from "./changesets/command.ts";
 import { cliInventoryCheckCommand } from "./cli-inventory/command.ts";
 import {
   commitsCheckCommand,

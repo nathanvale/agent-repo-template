@@ -1,12 +1,12 @@
-diff --git a/src/tasks/run.ts b/src/tasks/run.ts
---- a/src/tasks/run.ts
-+++ b/src/tasks/run.ts
-@@ -11,7 +11,7 @@
- const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
- const identity = "bun-typescript-template.tasks.run";
- const installRepair =
+diff --git a/src/tasks/tasks.ts b/src/tasks/tasks.ts
+--- a/src/tasks/tasks.ts
++++ b/src/tasks/tasks.ts
+@@ -11,7 +11,7 @@ import {
+ } from "../turbo/turbo.ts";
+ 
+ export const installRepair =
 -  "run bun install --frozen-lockfile in the repository root, then run the same tasks again.";
 +  "reinstall.";
- const outputDataLimit = 65_536;
- 
- const taskValue = {
+ export const envRepair =
+   "install the system env program (part of coreutils) so it is on PATH, then run the same tasks again.";
+ const logRepair =

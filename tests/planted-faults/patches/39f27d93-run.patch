@@ -1,8 +1,7 @@
-diff --git a/src/tasks/run.ts b/src/tasks/run.ts
-index 4b123ef0..5c0d9619 100644
---- a/src/tasks/run.ts
-+++ b/src/tasks/run.ts
-@@ -12,8 +12,7 @@
+diff --git a/src/tasks/tasks.ts b/src/tasks/tasks.ts
+--- a/src/tasks/tasks.ts
++++ b/src/tasks/tasks.ts
+@@ -3,8 +3,7 @@ import type { PathBoundary } from "../shared/programs.ts";
  import {
    boundedMessage,
    failureWords,
@@ -11,14 +10,14 @@ index 4b123ef0..5c0d9619 100644
    runTurboTasks,
    totalsOf,
  } from "../turbo/turbo.ts";
-@@ -171,7 +170,9 @@ export function tasksRunCommand(parsePath: PathBoundary) {
-             message: boundedMessage(
-               `${named} failed: ${failureWords(ran.failed, ran.note)}`,
-               ran.output,
--              ran.failed.some(hasReadableLog) ? logRepair : diagnosticRepair,
-+              ran.failed.some(({ logFile }) => logFile !== "")
-+                ? logRepair
-+                : diagnosticRepair,
-             ),
-             data: {
-               root,
+@@ -65,7 +64,9 @@ export async function executeTasksRun(
+       message: boundedMessage(
+         `${named} failed: ${failureWords(ran.failed, ran.note)}`,
+         ran.output,
+-        ran.failed.some(hasReadableLog) ? logRepair : diagnosticRepair,
++        ran.failed.some(({ logFile }) => logFile !== "")
++          ? logRepair
++          : diagnosticRepair,
+       ),
+       data: {
+         root,

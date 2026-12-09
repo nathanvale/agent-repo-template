@@ -1,34 +1,17 @@
-import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import type { PathBoundary } from "../shared/programs.ts";
-import { checkoutRoot } from "../shared/programs.ts";
 import { cliCauses } from "../shared/causes.ts";
 import {
   noChange,
   readOnlyDefaults,
   rootOption,
 } from "../shared/command-words.ts";
-import {
-  boundedMessage,
-  failureWords,
-  hasReadableLog,
-  missingMessage,
-  runTurboTasks,
-  totalsOf,
-} from "../turbo/turbo.ts";
+import type { PathBoundary } from "../shared/programs.ts";
+import { resolveCheckoutRoot } from "../shared/programs.ts";
+import { envRepair, executeTasksRun, installRepair } from "./tasks.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.tasks.run";
-const installRepair =
-  "run bun install --frozen-lockfile in the repository root, then run the same tasks again.";
-const envRepair =
-  "install the system env program (part of coreutils) so it is on PATH, then run the same tasks again.";
-const logRepair =
-  "read each failed task's log file above, fix the failure, then run the same tasks again.";
-const diagnosticRepair =
-  "read the turbo output above for why turbo stopped, fix that, then run the same tasks again.";
-const outputDataLimit = 65_536;
 
 const taskValue = {
   kind: "string",
@@ -160,50 +143,27 @@ export function tasksRunCommand(parsePath: PathBoundary) {
       }),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
+      const root = resolveCheckoutRoot(input["--root"]);
       const args = turboArgs(input);
-      const ran = await runTurboTasks(context.programs, parsePath, root, args);
-      const named = `turbo run ${args.join(" ")}`;
-      if (ran.kind === "missing")
+      const outcome = await executeTasksRun(
+        context.programs,
+        parsePath,
+        root,
+        args,
+      );
+      if (outcome.kind === "missing")
         return context.result(
           { commandIdentity: identity, causeCode: "DOMAIN_PROGRAM_MISSING" },
-          {
-            message: missingMessage(
-              named,
-              ran.detail,
-              ran.program === "turbo" ? installRepair : envRepair,
-            ),
-            data: null,
-            effects: noChange,
-          },
+          { message: outcome.message, data: null, effects: noChange },
         );
-      if (ran.kind === "failed")
+      if (outcome.kind === "failed")
         return context.result(
           { commandIdentity: identity, causeCode: "DOMAIN_TASKS_FAILED" },
-          {
-            message: boundedMessage(
-              `${named} failed: ${failureWords(ran.failed, ran.note)}`,
-              ran.output,
-              ran.failed.some(hasReadableLog) ? logRepair : diagnosticRepair,
-            ),
-            data: {
-              root,
-              args,
-              failed: ran.failed,
-              note: ran.note,
-              output: ran.output.slice(-outputDataLimit),
-            },
-            effects: noChange,
-          },
+          { message: outcome.message, data: outcome.data, effects: noChange },
         );
-      const totals = totalsOf(ran.output);
       return context.result(
         { commandIdentity: identity, causeCode: succeeded },
-        {
-          message: `${named} passed${totals === "" ? "." : `: ${totals}`}`,
-          data: { root, args },
-          effects: noChange,
-        },
+        { message: outcome.message, data: outcome.data, effects: noChange },
       );
     },
   });

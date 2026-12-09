@@ -22,7 +22,7 @@ import {
   pathsNamingCommand,
 } from "./source-layout/command.ts";
 import type { FrontDoorState } from "./shared/state-home.ts";
-import { tasksRunCommand } from "./tasks/run.ts";
+import { tasksRunCommand } from "./tasks/command.ts";
 import { testAreaCommand } from "./test-area/command.ts";
 
 export const frontDoorPaths = pathBoundary();

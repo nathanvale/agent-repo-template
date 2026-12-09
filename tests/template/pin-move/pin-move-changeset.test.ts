@@ -87,7 +87,7 @@ describe("pin-move --repository changeset", () => {
       "show",
       `${expectedBranch}:${expectedPath}`,
     );
-    expect(content).toContain('"doorway-fixture": patch');
+    expect(content).toMatch(/^"?doorway-fixture"?: patch$/m);
     expect(content).toContain(`Moved the kernel Pin from ${old7} to ${new7}`);
 
     const checkRun = await spawnBounded(
@@ -192,7 +192,7 @@ describe("pin-move --repository changeset", () => {
       "show",
       `${expectedBranch}:${expectedPath}`,
     );
-    expect(content).toContain('"doorway-fixture": patch');
+    expect(content).toMatch(/^"?doorway-fixture"?: patch$/m);
     expect(content).toContain(`Moved the kernel Pin from ${old7} to ${new7}`);
   }, 180_000);
 

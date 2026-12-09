@@ -4,7 +4,7 @@
 "src/bootstrap/bootstrap.ts":{"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket","count":1}},
 "src/bootstrap/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #368: moved from src/bootstrap-command.ts; owner: source clean-up ticket","count":3}},
 "src/changesets/gate.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/cli-inventory/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #369: A12; owner #375","count":1}},
+"src/cli-inventory/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #369; Issue #369: A12; owner #375","count":1}},
 "src/cli.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 and A13; owner #375","count":3}},
 "src/commits/commits.ts":{"repository/subject-interface-imports":{"approved":"Issue #368: new reach-through from src/commits/commits.ts; owner: source clean-up ticket","count":1}},
 "src/doctor/doctor.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2; owner #375; Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket","count":2}},

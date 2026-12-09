@@ -137,11 +137,11 @@ describe("fallow guard", () => {
     return String(section(section(files[0]).zone).name);
   }
 
-  test("names the template's flat zone for a loose file under src", () => {
+  test("names the template's front-door zone for src/cli.ts", () => {
     const root = project(".fallowrc.json", {
-      "src/example.ts": "export const x = 1;\n",
+      "src/cli.ts": "export const x = 1;\n",
     });
-    expect(zoneOf(root, "src/example.ts")).toBe("flat");
+    expect(zoneOf(root, "src/cli.ts")).toBe("front-door");
   });
 
   test("names the template's Subject folder zone for a file inside a Subject folder", () => {
@@ -224,7 +224,7 @@ describe("fallow architecture boundaries", () => {
     expect(zonedOutcome.coverageViolations).toEqual([]);
   });
 
-  test("refuses src/pending/command.ts importing from src/commits/ while allowing an import from the flat zone", () => {
+  test("refuses src/pending/command.ts importing from src/commits/ while allowing an import from src/shared/", () => {
     const forbidden = project(".fallowrc.json", {
       "src/commits/labels.ts": "export const label = 'fix';\n",
       "src/pending/command.ts":
@@ -242,9 +242,9 @@ describe("fallow architecture boundaries", () => {
     ]);
 
     const allowed = project(".fallowrc.json", {
-      "src/helper.ts": "export const helper = 1;\n",
+      "src/shared/helper.ts": "export const helper = 1;\n",
       "src/pending/command.ts":
-        'import { helper } from "../helper.ts";\nexport const pending = helper;\n',
+        'import { helper } from "../shared/helper.ts";\nexport const pending = helper;\n',
     });
     const allowedOutcome = runBoundaries(allowed);
     expect(allowedOutcome.exitCode).toBe(0);

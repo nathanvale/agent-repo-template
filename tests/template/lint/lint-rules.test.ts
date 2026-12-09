@@ -12,6 +12,7 @@ import {
   messages,
   root,
   ruleOn,
+  syntaxLintRuleHits,
   templateSourceFile,
 } from "../../support/template-lint.ts";
 
@@ -150,7 +151,8 @@ const refused = [
   {
     rule: "no-loose-source-with-subjects",
     witness: "issue-362",
-    filePath: "src/programs.ts",
+    filePath: "src/planted-loose.ts",
+    planted: true,
     code: ["export const loose = 1;"],
     lines: [1],
   },
@@ -227,9 +229,23 @@ const refused = [
   },
 ];
 
+async function refusal(item: (typeof refused)[number]) {
+  if (item.planted !== true)
+    return hits(item.rule, item.filePath, item.code.join("\n"));
+  if (existsSync(resolve(root, item.filePath)))
+    throw new Error(
+      `${item.filePath} exists, so it is no planted witness. Repair: choose a path under src/ that no template file uses.`,
+    );
+  return syntaxLintRuleHits(
+    `repository/${item.rule}`,
+    item.filePath,
+    item.code.join("\n"),
+  );
+}
+
 for (const item of refused)
   test(`${item.rule} refuses the ${item.witness} shape in ${item.filePath}`, async () => {
-    const found = await hits(item.rule, item.filePath, item.code.join("\n"));
+    const found = await refusal(item);
     expect(found.map(({ line }) => line)).toEqual(item.lines);
   });
 
@@ -368,9 +384,8 @@ test("every template rule refuses a case on a template file", async () => {
   const proved = new Set<string>();
   for (const { rule, filePath, failing } of fixes)
     if ((await hits(rule, filePath, failing)).length > 0) proved.add(rule);
-  for (const { rule, filePath, code } of refused)
-    if ((await hits(rule, filePath, code.join("\n"))).length > 0)
-      proved.add(rule);
+  for (const item of refused)
+    if ((await refusal(item)).length > 0) proved.add(item.rule);
   for (const { rule, filePath, failing } of cases)
     if ((await hits(rule, filePath, failing.join("\n"))).length > 0)
       proved.add(rule);

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import type { BunRun } from "../../../src/advisory-runner.ts";
 import { doctor, lintTimingRoute } from "../../../src/doctor.ts";
+import type { SettingsSeam } from "../../../src/repository-settings/github-seam.ts";
 import { inherited } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
@@ -12,15 +13,22 @@ const cleanAudit: BunRun = () =>
     stderr: "",
     exitCode: 0,
   });
+const offlineSettingsSeam: SettingsSeam = {
+  request: () =>
+    Promise.resolve({ status: 503, body: null, message: "offline stub" }),
+};
 
 test("doctor omits the slow-lint route by default and prints it when asked", async () => {
-  const withoutFlag = await doctor(repository, cleanAudit);
+  const withoutFlag = await doctor(repository, cleanAudit, undefined, {
+    seam: offlineSettingsSeam,
+  });
   expect(withoutFlag.results.some((entry) => entry.check === "slow-lint")).toBe(
     false,
   );
 
   const withFlag = await doctor(repository, cleanAudit, undefined, {
     slowLint: true,
+    seam: offlineSettingsSeam,
   });
   expect(withFlag.results).toContainEqual({
     status: "ok",

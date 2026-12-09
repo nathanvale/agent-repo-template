@@ -250,6 +250,56 @@ test.each(refusalCases)("move:unchanged refuses $edit", ({ file, hunks }) => {
   expect(judge(file, hunks)).toEqual(refusedWithEveryLine(file, hunks));
 });
 
+const closedCallOnOneLine = ['  run("src/old-thing.ts", x);'];
+const closedCallWrapped = ["  run(", '    "src/thing/thing.ts", x);'];
+
+test("move:unchanged accepts a wrapped rename block whose literals all close", () => {
+  expect(
+    judge(testFile, [
+      { removed: closedCallOnOneLine, added: closedCallWrapped },
+    ]),
+  ).toEqual(unchanged);
+});
+
+type UnterminatedCase = {
+  readonly literal: string;
+  readonly removed: readonly string[];
+  readonly added: readonly string[];
+};
+
+const unterminatedCases: readonly UnterminatedCase[] = [
+  {
+    literal: "a double quote",
+    removed: ['  run("src/old-thing.ts, x)'],
+    added: ["  run(", '    "src/thing/thing.ts, x)'],
+  },
+  {
+    literal: "a backtick",
+    removed: ["  run(`src/old-thing.ts, x)"],
+    added: ["  run(", "    `src/thing/thing.ts, x)"],
+  },
+  {
+    literal: "a single quote",
+    removed: ["  run('src/old-thing.ts, x)"],
+    added: ["  run(", "    'src/thing/thing.ts, x)"],
+  },
+  {
+    literal: "an escaped double quote at the end of a line",
+    removed: ['  run("src/old-thing.ts", "a\\"'],
+    added: ["  run(", '    "src/thing/thing.ts",', '    "a\\"'],
+  },
+];
+
+test.each(unterminatedCases)(
+  "move:unchanged refuses a wrapped rename block holding an unterminated literal opened by $literal",
+  ({ removed, added }) => {
+    const hunks = [{ removed, added }];
+    expect(judge(testFile, hunks)).toEqual(
+      refusedWithEveryLine(testFile, hunks),
+    );
+  },
+);
+
 test("move:unchanged accepts a line comment marker inside a literal of a wrapped rename block", () => {
   expect(
     judge(testFile, [

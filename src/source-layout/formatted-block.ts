@@ -14,7 +14,7 @@ type BlockScan =
 
 const quotes: ReadonlySet<string> = new Set(["'", '"', "`"]);
 
-function literalEnd(text: string, start: number): number {
+function literalEnd(text: string, start: number): number | undefined {
   const quote = text[start];
   let index = start + 1;
   while (index < text.length) {
@@ -26,7 +26,7 @@ function literalEnd(text: string, start: number): number {
     if (char === quote) return index + 1;
     index += 1;
   }
-  return text.length;
+  return undefined;
 }
 
 function scanBlock(text: string): BlockScan {
@@ -38,6 +38,7 @@ function scanBlock(text: string): BlockScan {
     if (char === "/") return { kind: "unjudged" };
     if (quotes.has(char)) {
       const end = literalEnd(text, index);
+      if (end === undefined) return { kind: "unjudged" };
       const literal = text.slice(index, end);
       if (char === "`" && literal.includes("${")) return { kind: "unjudged" };
       segments.push(

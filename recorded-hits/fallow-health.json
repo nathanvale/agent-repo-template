@@ -342,7 +342,7 @@
     "tests/template/template-upgrade/template-upgrade-check-command.test.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 5 lines (649 to 654) for issue #366 (the formatter wrapped the spawn argument list after the longer src/template-upgrade/template-upgrade.ts entry path; no code added)."
       }
     },
     "tests/template/template-upgrade/template-upgrade-conflicts.test.ts": {
@@ -828,7 +828,7 @@
     "tests/template/template-upgrade/template-upgrade-check-command.test.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 5 lines (649 to 654) for issue #366 (the formatter wrapped the spawn argument list after the longer src/template-upgrade/template-upgrade.ts entry path; no code added)."
       }
     },
     "tests/template/template-upgrade/template-upgrade-conflicts.test.ts\u0000<file>": {

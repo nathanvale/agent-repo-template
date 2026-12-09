@@ -14,7 +14,7 @@ import {
   plantedFaultAddCommand,
 } from "./planted-faults/command.ts";
 import { pathBoundary } from "./shared/programs.ts";
-import { releaseAgeWaitGateCommand } from "./release-age-wait/gate.ts";
+import { releaseAgeWaitGateCommand } from "./release-age-wait/command.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
 import { setupCommand } from "./setup/setup.ts";
 import {

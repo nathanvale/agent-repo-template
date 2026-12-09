@@ -1,6 +1,6 @@
-diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
---- a/src/doctor-agent.ts
-+++ b/src/doctor-agent.ts
+diff --git a/src/doctor/agent.ts b/src/doctor/agent.ts
+--- a/src/doctor/agent.ts
++++ b/src/doctor/agent.ts
 @@ -370,8 +370,8 @@ function languageServerCheck(
        detail: `TypeScript language server configured (${configured}).`,
      };

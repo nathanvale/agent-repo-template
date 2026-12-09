@@ -1,7 +1,7 @@
-diff --git a/src/doctor.ts b/src/doctor.ts
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
 index 1111111..2222222 100644
---- a/src/doctor.ts
-+++ b/src/doctor.ts
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
 @@ -188,7 +188,7 @@ export function fallowReadiness(root: string): Finding {
      ? ` Repair: run ${flagged.repair} from the repository root.`
      : " Repair: run node_modules/.bin/fallow doctor for the details.";

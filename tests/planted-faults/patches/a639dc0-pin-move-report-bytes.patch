@@ -1,7 +1,7 @@
-diff --git a/src/git-identities.ts b/src/git-identities.ts
+diff --git a/src/shared/git-identities.ts b/src/shared/git-identities.ts
 index 7b5c2d1..9aa3472 100644
---- a/src/git-identities.ts
-+++ b/src/git-identities.ts
+--- a/src/shared/git-identities.ts
++++ b/src/shared/git-identities.ts
 @@ -153,7 +153,7 @@ export function parseGitTreeEntries(listing: Buffer): Map<string, string> {
      const tab = record.indexOf(9);
      if (tab > 0) {

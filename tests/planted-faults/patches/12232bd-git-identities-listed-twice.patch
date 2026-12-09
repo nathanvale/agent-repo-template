@@ -1,7 +1,7 @@
-diff --git a/src/git-identities.ts b/src/git-identities.ts
+diff --git a/src/shared/git-identities.ts b/src/shared/git-identities.ts
 index d2f8eda..0e60b21 100644
---- a/src/git-identities.ts
-+++ b/src/git-identities.ts
+--- a/src/shared/git-identities.ts
++++ b/src/shared/git-identities.ts
 @@ -122,7 +122,7 @@ function place(top: Tree, names: readonly string[], file: GitFile): void {
    const held = tree.get(leaf);
    if (held instanceof Map)

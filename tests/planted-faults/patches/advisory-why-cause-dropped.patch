@@ -1,7 +1,7 @@
-diff --git a/src/dependency-advisory.ts b/src/dependency-advisory.ts
+diff --git a/src/dependency-advisory/report.ts b/src/dependency-advisory/report.ts
 index 9772b0e5..930097ac 100644
---- a/src/dependency-advisory.ts
-+++ b/src/dependency-advisory.ts
+--- a/src/dependency-advisory/report.ts
++++ b/src/dependency-advisory/report.ts
 @@ -201,9 +201,7 @@ export function readDependencyPathReport(
    return {
      kind: "unread",

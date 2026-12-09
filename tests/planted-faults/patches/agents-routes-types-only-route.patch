@@ -1,7 +1,7 @@
-diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+diff --git a/src/bootstrap/agents-routes.ts b/src/bootstrap/agents-routes.ts
 index f0e0aca5..843251e4 100644
---- a/src/agents-routes.ts
-+++ b/src/agents-routes.ts
+--- a/src/bootstrap/agents-routes.ts
++++ b/src/bootstrap/agents-routes.ts
 @@ -18,7 +18,7 @@ export function checkRoutesBlock(): string {
      "",
      "## Check routes",

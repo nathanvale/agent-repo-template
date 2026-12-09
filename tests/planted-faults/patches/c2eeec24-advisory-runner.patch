@@ -1,7 +1,7 @@
-diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
+diff --git a/src/dependency-advisory/dependency-advisory.ts b/src/dependency-advisory/dependency-advisory.ts
 index 30dd412c..20a43309 100644
---- a/src/advisory-runner.ts
-+++ b/src/advisory-runner.ts
+--- a/src/dependency-advisory/dependency-advisory.ts
++++ b/src/dependency-advisory/dependency-advisory.ts
 @@ -48,10 +48,14 @@ export function runBun(
                stderr: finished.stderr,
                exitCode: finished.exitCode,

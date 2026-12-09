@@ -1,7 +1,7 @@
-diff --git a/src/doctor.ts b/src/doctor.ts
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
 index 614660a6..605eca19 100644
---- a/src/doctor.ts
-+++ b/src/doctor.ts
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
 @@ -384,7 +384,7 @@ export async function dependencyAdvisoryCheck(
        },
      ];

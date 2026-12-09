@@ -1,7 +1,7 @@
-diff --git a/src/dependency-advisory.ts b/src/dependency-advisory.ts
+diff --git a/src/dependency-advisory/report.ts b/src/dependency-advisory/report.ts
 index 9772b0e5..721bff95 100644
---- a/src/dependency-advisory.ts
-+++ b/src/dependency-advisory.ts
+--- a/src/dependency-advisory/report.ts
++++ b/src/dependency-advisory/report.ts
 @@ -220,7 +220,6 @@ function bringingIn(tree: DependencyPath): readonly DependencyPath[] {
      seen.add(node);
      const installers = node.dependents.filter((dependent) => !dependent.peer);

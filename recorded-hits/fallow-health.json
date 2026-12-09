@@ -72,7 +72,7 @@
     "src/bootstrap/bootstrap.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 3 lines (536 to 539) for issue #369 (longer relative import paths into src/shared/ wrapped under Biome)."
       }
     },
     "src/doctor/doctor.ts": {
@@ -90,7 +90,7 @@
     "src/pin/command.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Moved from the former pin move command module when folding the four pin command declarations into src/pin/command.ts (issue #367, Decision 7)."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Moved from the former pin move command module when folding the four pin command declarations into src/pin/command.ts (issue #367, Decision 7). Raised by 7 lines (576 to 583) for issue #369 (longer relative import paths into src/shared/ wrapped under Biome)."
       }
     },
     "src/pin/move-branch.ts": {
@@ -168,7 +168,7 @@
       },
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 3 lines (604 to 607) for issue #369 (longer relative import path into src/shared/ wrapped under Biome)."
       }
     },
     "src/template-upgrade/recorded-hits/growth.ts": {
@@ -520,7 +520,7 @@
     "src/bootstrap/bootstrap.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 3 lines (536 to 539) for issue #369 (longer relative import paths into src/shared/ wrapped under Biome)."
       }
     },
     "src/doctor/doctor.ts\u0000installedKernelProblem": {
@@ -538,7 +538,7 @@
     "src/pin/command.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Moved from the former pin move command module when folding the four pin command declarations into src/pin/command.ts (issue #367, Decision 7)."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Moved from the former pin move command module when folding the four pin command declarations into src/pin/command.ts (issue #367, Decision 7). Raised by 7 lines (576 to 583) for issue #369 (longer relative import paths into src/shared/ wrapped under Biome)."
       }
     },
     "src/pin/move-branch.ts\u0000keptAttemptRefusal": {
@@ -610,7 +610,7 @@
     "src/template-upgrade/merge/merge.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 3 lines (604 to 607) for issue #369 (longer relative import path into src/shared/ wrapped under Biome)."
       }
     },
     "src/template-upgrade/merge/merge.ts\u0000mergeAgentsWithoutTemplateSource": {

@@ -1,6 +1,6 @@
-diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
---- a/src/advisory-runner.ts
-+++ b/src/advisory-runner.ts
+diff --git a/src/dependency-advisory/dependency-advisory.ts b/src/dependency-advisory/dependency-advisory.ts
+--- a/src/dependency-advisory/dependency-advisory.ts
++++ b/src/dependency-advisory/dependency-advisory.ts
 @@ -32,7 +32,6 @@ export function runBun(
    return async (args) => {
      const finished = await startChild([executable, ...args], {

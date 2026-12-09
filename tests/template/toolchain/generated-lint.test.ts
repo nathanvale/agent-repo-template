@@ -165,7 +165,7 @@ test("a generated tree that lacks a lint rule file names the file and the recipe
   const root = tree({ "eslint.config.mjs": FIXTURE_TEMPLATE_CONFIG });
   rmSync(join(root, "config/payload-rules.mjs"));
   expect(await generatedLintProblems(fixtureTemplate, root, "recipe")).toEqual([
-    "recipe has no config/payload-rules.mjs, a lint rule file the template's eslint.config.mjs loads. Repair: name it in LINT_RULE_FILES in src/recipe.ts, so that Bootstrap copies it.",
+    "recipe has no config/payload-rules.mjs, a lint rule file the template's eslint.config.mjs loads. Repair: name it in LINT_RULE_FILES in src/shared/recipe.ts, so that Bootstrap copies it.",
   ]);
 });
 

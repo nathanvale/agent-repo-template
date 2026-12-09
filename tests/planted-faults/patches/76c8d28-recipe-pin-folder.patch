@@ -1,7 +1,7 @@
-diff --git a/src/recipe.ts b/src/recipe.ts
+diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
 index f5c1213..b668e41 100644
---- a/src/recipe.ts
-+++ b/src/recipe.ts
+--- a/src/shared/recipe.ts
++++ b/src/shared/recipe.ts
 @@ -18,7 +18,7 @@ export const PIN_SETTINGS = {
  } as const satisfies RecipeCopy;
  

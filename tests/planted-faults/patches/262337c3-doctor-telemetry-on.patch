@@ -1,7 +1,7 @@
-diff --git a/src/doctor-agent.ts b/src/doctor-agent.ts
+diff --git a/src/doctor/agent.ts b/src/doctor/agent.ts
 index 6912b0ae..ce74bb51 100644
---- a/src/doctor-agent.ts
-+++ b/src/doctor-agent.ts
+--- a/src/doctor/agent.ts
++++ b/src/doctor/agent.ts
 @@ -197,7 +197,7 @@ function telemetryCheck(
    for (const file of telemetryFiles(home, environment, homeGiven)) {
      if (!readable(file)) continue;

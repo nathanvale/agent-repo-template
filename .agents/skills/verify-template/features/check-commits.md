@@ -42,7 +42,7 @@ Preconditions:
 
   ```sh
   set -eu
-  path=src/recipe.ts
+  path=src/shared/recipe.ts
   sed 's/checkCommand: "bun run check[^"]*",/checkCommand: 1,/' "$path" > "$run/work/recipe-with-type-error"
   cp "$run/work/recipe-with-type-error" "$path"
   git add -- "$path"
@@ -61,7 +61,7 @@ Preconditions:
   `Failed: bun run typecheck`,
   `Repair: change <sha> itself so that bun run typecheck passes at that commit.`,
   `Rerun locally: CHECK_COMMITS_SINCE='<fixed point>' bun run check:commits '<sha>^@' <sha>`,
-  `error TS2322: Type 'number' is not assignable to type 'string'.` for `src/recipe.ts`,
+  `error TS2322: Type 'number' is not assignable to type 'string'.` for `src/shared/recipe.ts`,
   `GREEN <sha> fix(recipe): restore the check command` and
   `1 of 2 commits are red in <s> s, <s> s per commit.`
 - **Red, empty.** Record `commits-red-empty`:

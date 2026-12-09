@@ -1,7 +1,7 @@
-diff --git a/src/doctor.ts b/src/doctor.ts
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
 index 501bdcf2..0142b1d8 100644
---- a/src/doctor.ts
-+++ b/src/doctor.ts
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
 @@ -310,7 +310,7 @@ function decodePushUrl(
    try {
      return {

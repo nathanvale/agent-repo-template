@@ -1,6 +1,6 @@
-diff --git a/src/recipe.ts b/src/recipe.ts
---- a/src/recipe.ts
-+++ b/src/recipe.ts
+diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
+--- a/src/shared/recipe.ts
++++ b/src/shared/recipe.ts
 @@ -69,7 +69,6 @@ export const KERNEL_RECIPE: Recipe = {
      { from: "generated-repository/changeset", into: CHANGESET_FOLDER },
      { from: "generated-repository/github-templates", into: GITHUB_FOLDER },

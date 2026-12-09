@@ -3,7 +3,7 @@ diff --git a/.fallowrc.json b/.fallowrc.json
 +++ b/.fallowrc.json
 @@ -234,12 +234,11 @@
          {
-           "from": "flat",
+           "from": "front-door",
            "callee": [
              "Bun.spawnSync",
              "Bun.spawn",

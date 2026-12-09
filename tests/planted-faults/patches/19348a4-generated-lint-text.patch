@@ -4,7 +4,7 @@ index d6852b2..d179792 100644
 +++ b/tests/support/generated-lint.ts
 @@ -69,8 +69,7 @@ function ruleFileProblems(
        return [
-         `${name} has no ${file}, a lint rule file the template's eslint.config.mjs loads. Repair: name it in LINT_RULE_FILES in src/recipe.ts, so that Bootstrap copies it.`,
+         `${name} has no ${file}, a lint rule file the template's eslint.config.mjs loads. Repair: name it in LINT_RULE_FILES in src/shared/recipe.ts, so that Bootstrap copies it.`,
        ];
 -    return readFileSync(copy, "utf8") ===
 -      readFileSync(join(template, file), "utf8")

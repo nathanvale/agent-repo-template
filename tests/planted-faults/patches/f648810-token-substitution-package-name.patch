@@ -1,6 +1,6 @@
-diff --git a/src/token-substitution.ts b/src/token-substitution.ts
---- a/src/token-substitution.ts
-+++ b/src/token-substitution.ts
+diff --git a/src/shared/token-substitution.ts b/src/shared/token-substitution.ts
+--- a/src/shared/token-substitution.ts
++++ b/src/shared/token-substitution.ts
 @@ -41,7 +41,7 @@ export async function substituteTokens(
      const current = await readFile(path, "utf8");
      const substituted = current

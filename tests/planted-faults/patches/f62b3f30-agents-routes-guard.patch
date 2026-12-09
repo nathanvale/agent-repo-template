@@ -1,7 +1,7 @@
-diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+diff --git a/src/bootstrap/agents-routes.ts b/src/bootstrap/agents-routes.ts
 index 424ca10d..a9ace08c 100644
---- a/src/agents-routes.ts
-+++ b/src/agents-routes.ts
+--- a/src/bootstrap/agents-routes.ts
++++ b/src/bootstrap/agents-routes.ts
 @@ -24,7 +24,6 @@ export function checkRoutesBlock(): string {
      "- Run only what my change affects: `bunx turbo run build test --affected`.",
      "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",

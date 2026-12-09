@@ -20,7 +20,14 @@ import {
   readRecordsOrThrow,
   recordFilePath,
 } from "./records.ts";
-import { type ReplayOutcome, runReplay, StoppedBySignal } from "./replay.ts";
+import {
+  jobsLimit,
+  type ReplayOutcome,
+  runReplay,
+  StoppedBySignal,
+} from "./replay.ts";
+
+export { jobsLimit };
 
 const succeeded =
   "SUCCESS_UNCHANGED" as const satisfies keyof typeof commonCauses;
@@ -86,8 +93,9 @@ export async function runPlantedFaultReplay(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
+  jobs: number,
 ): Promise<ReplayOutcome> {
-  return runReplay(root, ids, env);
+  return runReplay(root, ids, env, jobs);
 }
 
 export function stoppedBySignalExit(

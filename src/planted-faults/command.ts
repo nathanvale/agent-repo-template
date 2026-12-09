@@ -17,6 +17,7 @@ import {
   addUnresolvedRepair,
   executePlantedFaultAdd,
   formatPlantedFaultError,
+  jobsLimit,
   plantedFaultRecordsDir,
   replayInvalidRepair,
   replayOutcomeFacts,
@@ -112,6 +113,15 @@ export function faultReplayRunCommand() {
           repeatable: false,
           value: idValue,
         },
+        {
+          name: "--jobs",
+          aliases: [],
+          summary:
+            "Replay up to this many planted faults at once, each in its own worktree (default 1).",
+          required: false,
+          repeatable: false,
+          value: { kind: "integer", minimum: 1, maximum: jobsLimit },
+        },
         rootOption,
       ],
       constraints: [
@@ -189,6 +199,7 @@ export function faultReplayRunCommand() {
           root,
           selection.ids,
           process.env,
+          input["--jobs"] ?? 1,
         );
         const { causeCode, message, data } = replayOutcomeFacts(outcome);
         return context.result(

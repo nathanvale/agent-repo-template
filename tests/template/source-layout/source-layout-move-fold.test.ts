@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
 import {
   checkMoveUnchanged,
   checkoutSeams,
@@ -13,12 +14,15 @@ import {
   testFile,
   unchanged,
 } from "../../support/move-unchanged-fixture.ts";
+import { write } from "../../support/fixture-files.ts";
+import { commitIn, initRepository } from "../../support/git-fixture.ts";
+import { testFolder } from "../../support/test-folder.ts";
 
 const oldPath = "src/old-command.ts";
 const newPath = "src/thing/command.ts";
 const declaredFold = `${oldPath}=${newPath}`;
 const notDeleted = `--fold ${declaredFold}: ${oldPath} is not deleted since the merge base`;
-const notAtHead = `--fold ${declaredFold}: ${newPath} does not exist at head`;
+const notAtHead = `--fold ${declaredFold}: ${newPath} is not committed at HEAD`;
 
 const rewrite: readonly Hunk[] = [
   {
@@ -128,31 +132,31 @@ test.each(changedLineCases)(
 
 type FoldState = {
   readonly deletedSinceBase: boolean;
-  readonly existsAtHead: boolean;
+  readonly committedAtHead: boolean;
   readonly refusals: readonly string[];
 };
 
 const foldStates: readonly FoldState[] = [
-  { deletedSinceBase: true, existsAtHead: true, refusals: [] },
-  { deletedSinceBase: false, existsAtHead: true, refusals: [notDeleted] },
-  { deletedSinceBase: true, existsAtHead: false, refusals: [notAtHead] },
+  { deletedSinceBase: true, committedAtHead: true, refusals: [] },
+  { deletedSinceBase: false, committedAtHead: true, refusals: [notDeleted] },
+  { deletedSinceBase: true, committedAtHead: false, refusals: [notAtHead] },
   {
     deletedSinceBase: false,
-    existsAtHead: false,
+    committedAtHead: false,
     refusals: [notDeleted, notAtHead],
   },
 ];
 
 test.each(foldStates)(
-  "property: move:unchanged admits a fold only when its old path is deleted and its new path exists (deleted $deletedSinceBase, at head $existsAtHead)",
-  async ({ deletedSinceBase, existsAtHead, refusals }) => {
+  "property: move:unchanged admits a fold only when its old path is deleted and its new path is committed at HEAD (deleted $deletedSinceBase, at HEAD $committedAtHead)",
+  async ({ deletedSinceBase, committedAtHead, refusals }) => {
     const result = await judge({
       file: testFile,
       frame: testBody,
       hunks: rewrite,
       folds: [declaredFold],
       deleted: deletedSinceBase ? [oldPath] : [],
-      present: existsAtHead ? [newPath] : [],
+      present: committedAtHead ? [newPath] : [],
     });
     expect(result).toEqual(
       refusals.length === 0
@@ -273,5 +277,49 @@ test("checkMoveUnchanged returns a git-failed refusal when reading deletions for
   expect(failed).toEqual({
     kind: "git-failed",
     detail: "fatal: bad deletion diff",
+  });
+});
+
+const created: string[] = [];
+
+afterEach(async () => {
+  for (const root of created.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+function foldRepository(): { readonly root: string; readonly base: string } {
+  const root = testFolder("source-layout-move-fold-");
+  created.push(root);
+  initRepository(root);
+  const pathRef = (path: string) =>
+    `test("names file", () => {\n  run("${path}", x);\n});\n`;
+  const base = commitIn(root, "chore: base", {
+    [oldPath]: "export const value = 1;\n",
+    [testFile.path]: pathRef(oldPath),
+  }).sha;
+  commitIn(root, "refactor: fold the old command", {
+    [oldPath]: null,
+    [testFile.path]: pathRef(newPath),
+  });
+  return { root, base };
+}
+
+test("move:unchanged reads a fold's new path from the HEAD commit, so an untracked file there is refused and a committed one admitted", async () => {
+  const { root, base } = foldRepository();
+  write(root, newPath, "export function command(): void {}\n");
+  const folded = { folds: [declaredFold] };
+
+  expect(await checkMoveUnchanged(root, base, checkoutSeams, folded)).toEqual({
+    kind: "fold-refused",
+    detail: notAtHead,
+  });
+
+  commitIn(root, "refactor: commit the fold target", {
+    [newPath]: "export function command(): void {}\n",
+  });
+  expect(await checkMoveUnchanged(root, base, checkoutSeams, folded)).toEqual({
+    kind: "unchanged",
+    mergeBase: base,
   });
 });

@@ -24,7 +24,7 @@ const pathsNamingGitRepair =
 const moveUnchangedGitRepair =
   "fetch the base revision so git merge-base succeeds, then run bun run move:unchanged <base> again.";
 const moveUnchangedFoldRepair =
-  "declare each fold as --fold <old path>=<new path> once, with both paths relative to the repository root in normal form (no leading /, no . or .. segment, no doubled slash), where the old path is deleted since the merge base and the new path exists, then run bun run move:unchanged <base> --fold <old path>=<new path> again.";
+  "declare each fold as --fold <old path>=<new path> once, with both paths relative to the repository root in normal form (no leading /, no . or .. segment, no doubled slash), where the old path is deleted since the merge base and the new path is committed at HEAD, then run bun run move:unchanged <base> --fold <old path>=<new path> again.";
 const moveUnchangedChangedRepair =
   "revert non-import edits under tests/ so the move commit changes paths and imports only, then run bun run move:unchanged <base> again.";
 
@@ -227,13 +227,13 @@ export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
         commandIdentity: moveUnchangedIdentity,
         causeCode: "DOMAIN_MOVE_UNCHANGED_FOLD_REFUSED",
         trigger:
-          "A --fold value is not <old path>=<new path>, holds a path that is absolute, has a . or .. segment or is not in normal form, names an old path twice, names an old path not deleted since the merge base, or names a new path that does not exist.",
+          "A --fold value is not <old path>=<new path>, holds a path that is absolute, has a . or .. segment or is not in normal form, names an old path twice, names an old path not deleted since the merge base, or names a new path not committed at HEAD.",
         guidance: {
           next: { kind: "instruction", text: moveUnchangedFoldRepair },
         },
         repairAction: `Repair: ${moveUnchangedFoldRepair}`,
         independentObservable:
-          "git diff --diff-filter=D --name-only <merge-base> does not list the old path, or the new path is absent from the working tree.",
+          "git diff --diff-filter=D --name-only <merge-base> does not list the old path, or git cat-file -e HEAD:<new path> exits non-zero.",
       }),
     ],
     run: async (input, context) => {

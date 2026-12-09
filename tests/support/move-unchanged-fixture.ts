@@ -85,6 +85,7 @@ function testsDiff(file: TestFile, hunks: readonly Hunk[]): string {
 function gitAnswering(
   diff: string,
   deleted: readonly string[],
+  committed: readonly string[],
 ): GitCommandRunner {
   return (_root, args) => {
     const answer = (stdout: string): GitCommandOutput => ({
@@ -94,6 +95,12 @@ function gitAnswering(
       stderr: "",
     });
     if (args[0] === "merge-base") return answer(`${mergeBase}\n`);
+    if (args[0] === "cat-file") {
+      const path = args.at(-1)?.replace(/^HEAD:/, "") ?? "";
+      return committed.includes(path)
+        ? answer("")
+        : { exitCode: 128, signalCode: null, stdout: "", stderr: "" };
+    }
     if (args.includes("--diff-filter=D")) {
       return answer(deleted.map((path) => `${path}\0`).join(""));
     }
@@ -111,14 +118,12 @@ function contentsOf(
   file: TestFile,
   frame: Frame,
   hunks: readonly Hunk[],
-  present: readonly string[],
 ): ContentReader {
   const base = fileText(
     frame,
     hunks.flatMap((hunk) => hunk.removed),
   );
   const heads = new Map<string, string>([
-    ...present.map((path): [string, string] => [path, "export {};\n"]),
     [
       file.path,
       fileText(
@@ -165,7 +170,7 @@ export async function judge({
   frame,
   hunks,
   present = [],
-  readContent = contentsOf(file, frame, hunks, present),
+  readContent = contentsOf(file, frame, hunks),
   format = checkoutSeams.format,
   folds = [],
   deleted = [],
@@ -174,7 +179,7 @@ export async function judge({
     ROOT,
     "main",
     {
-      runGit: gitAnswering(testsDiff(file, hunks), deleted),
+      runGit: gitAnswering(testsDiff(file, hunks), deleted, present),
       readContent,
       format,
     },

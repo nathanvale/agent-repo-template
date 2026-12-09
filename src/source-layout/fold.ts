@@ -12,7 +12,7 @@ export type FoldCheckResult =
 
 export interface FoldCheckInput {
   readonly deletedPaths: ReadonlySet<string>;
-  readonly existsAtHead: (path: string) => Promise<boolean>;
+  readonly committedAtHead: (path: string) => boolean;
 }
 
 type ParsedFolds =
@@ -55,10 +55,10 @@ function parseFolds(declared: readonly string[]): ParsedFolds {
   return { kind: "parsed", folds };
 }
 
-export async function checkFolds(
+export function checkFolds(
   declared: readonly string[],
   input: FoldCheckInput,
-): Promise<FoldCheckResult> {
+): FoldCheckResult {
   const parsed = parseFolds(declared);
   if (parsed.kind === "fold-refused") return parsed;
   const refusals: string[] = [];
@@ -67,8 +67,8 @@ export async function checkFolds(
     if (!input.deletedPaths.has(oldPath)) {
       refusals.push(`${fold}: ${oldPath} is not deleted since the merge base`);
     }
-    if (!(await input.existsAtHead(newPath))) {
-      refusals.push(`${fold}: ${newPath} does not exist at head`);
+    if (!input.committedAtHead(newPath)) {
+      refusals.push(`${fold}: ${newPath} is not committed at HEAD`);
     }
   }
   if (refusals.length > 0) {

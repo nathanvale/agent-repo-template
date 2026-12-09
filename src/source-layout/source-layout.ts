@@ -288,14 +288,12 @@ function readSrcRenames(
   return parseRenamesOutput(result.stdout);
 }
 
-async function readFolds(
+function readFolds(
   root: string,
   mergeBase: string,
   declared: readonly string[],
   seams: MoveUnchangedSeams,
-): Promise<
-  FoldCheckResult | { readonly kind: "git-failed"; readonly detail: string }
-> {
+): FoldCheckResult | { readonly kind: "git-failed"; readonly detail: string } {
   if (declared.length === 0) return { kind: "accepted", folds: new Map() };
   const result = seams.runGit(root, [
     "diff",
@@ -313,13 +311,14 @@ async function readFolds(
       detail: failureDetail(result, `git diff ${mergeBase} deletions failed`),
     };
   }
-  return await checkFolds(declared, {
+  return checkFolds(declared, {
     deletedPaths: new Set(
       result.stdout.split("\0").filter((path) => path.length > 0),
     ),
-    existsAtHead: async (path) =>
-      (await seams.readContent(root, { kind: "working-tree" }, path)).kind ===
-      "found",
+    committedAtHead: (path) => {
+      const object = seams.runGit(root, ["cat-file", "-e", `HEAD:${path}`]);
+      return object.signalCode === null && object.exitCode === 0;
+    },
   });
 }
 
@@ -338,7 +337,7 @@ export async function checkMoveUnchanged(
     };
   }
   const mergeBase = baseResult.stdout.trim();
-  const foldResult = await readFolds(root, mergeBase, options.folds, seams);
+  const foldResult = readFolds(root, mergeBase, options.folds, seams);
   if (foldResult.kind !== "accepted") return foldResult;
   const diffResult = runGit(root, [
     "diff",

@@ -154,7 +154,7 @@ describe("pin move stop settlement", () => {
     const ledger = join(barrier, "check-started");
     const release = join(barrier, "release");
 
-    const trialPath = join(copy, "src/kernel/trial.ts");
+    const trialPath = join(copy, "src/kernel-trial/kernel-trial.ts");
     const trialSource = readFileSync(trialPath, "utf8");
     const marker = "  if (active.stoppedBy !== undefined)";
     expect(trialSource).toContain(marker);

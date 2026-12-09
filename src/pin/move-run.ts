@@ -5,7 +5,7 @@ import type { StateCapability } from "agent-cli-kernel";
 import type { TransactionResult } from "agent-cli-kernel/addons/state";
 import type { KernelPin } from "./pin.ts";
 import type { KernelSeam } from "../kernel/kernel.ts";
-import { kernelTrial } from "../kernel/trial.ts";
+import { kernelTrial } from "../kernel-trial/kernel-trial.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
 import type { FrontDoorState } from "../shared/state-home.ts";
 import {

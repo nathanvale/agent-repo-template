@@ -12,7 +12,7 @@ import {
 } from "../shared/command-words.ts";
 import { readKernelPin, siblingKernelPath } from "../pin/pin.ts";
 import { type TrialActive, withStopSignals } from "../shared/stop-signals.ts";
-import { kernelTrial } from "./trial.ts";
+import { kernelTrial } from "./kernel-trial.ts";
 import {
   pinRefusalDefinitions,
   verifyRefusalRows,

@@ -1,6 +1,6 @@
-diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
---- a/src/kernel/trial.ts
-+++ b/src/kernel/trial.ts
+diff --git a/src/kernel-trial/kernel-trial.ts b/src/kernel-trial/kernel-trial.ts
+--- a/src/kernel-trial/kernel-trial.ts
++++ b/src/kernel-trial/kernel-trial.ts
 @@ -47,7 +47,7 @@
  
  const installMilliseconds = 120_000;

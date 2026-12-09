@@ -10,7 +10,7 @@ import {
   exactPinnedInstallArgs,
   TrialRefusal,
   trialStep,
-} from "../kernel/trial.ts";
+} from "../kernel-trial/kernel-trial.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
 import {
   type PinMoveReport,

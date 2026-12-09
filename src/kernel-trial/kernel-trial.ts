@@ -13,7 +13,7 @@ import {
 } from "../../scripts/public-surface.ts";
 import { testRunFolderVariable } from "../../scripts/test-run.ts";
 import { bootstrapWithKernel } from "../bootstrap/bootstrap.ts";
-import { type KernelSeam, kernelDeclarationPath } from "./kernel.ts";
+import { type KernelSeam, kernelDeclarationPath } from "../kernel/kernel.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
 
 const passed: unique symbol = Symbol("a passed kernel trial");

@@ -69,6 +69,7 @@ async function step(
   tracker: Tracker,
   without?: readonly string[],
 ) {
+  haltIfStopped(id);
   const outcome =
     argv[0] === "git"
       ? await (async () => {

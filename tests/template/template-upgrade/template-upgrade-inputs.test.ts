@@ -8,6 +8,7 @@ import {
 } from "../../../src/template-upgrade/apply.ts";
 import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
 import { withoutGitLocation } from "../../../src/shared/git-environment.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/shared/recipe.ts";
 import {
   gitCommitIdentityArgs,
   gitDiffFiles,
@@ -18,7 +19,6 @@ import {
   resolveTemplateCommit,
   runGitCommand,
   runGitText,
-  TEMPLATE_UPGRADE_FLOOR,
   toolchainEnvironment,
   verifyGitRepository,
   verifyTemplateAncestry,

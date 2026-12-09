@@ -358,7 +358,7 @@ async function readRepositoryChangesetConfig(
     : parseChangesetConfig(configText, worktree, allowConflictFallback);
 }
 
-async function resolveRepositoryChangesetPlan(
+export async function resolveRepositoryChangesetPlan(
   options: RepositoryChangesetOptions,
   allowConflictFallback: boolean,
 ): Promise<
@@ -410,14 +410,7 @@ async function resolveRepositoryChangesetPlan(
   };
 }
 
-export async function planRepositoryChangeset(
-  options: RepositoryChangesetOptions,
-): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  const resolved = await resolveRepositoryChangesetPlan(options, true);
-  return resolved?.plan;
-}
-
-export async function writeRepositoryChangeset(
+export async function writeResolvedRepositoryChangeset(
   options: RepositoryChangesetOptions,
 ): Promise<
   (TemplateUpgradeChangesetPlan & { readonly createdPath?: string }) | undefined
@@ -499,11 +492,15 @@ function upgradeChangesetOptions(
 export async function planTemplateUpgradeChangeset(
   options: TemplateUpgradeChangesetOptions,
 ): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  return await planRepositoryChangeset(upgradeChangesetOptions(options));
+  return (
+    await resolveRepositoryChangesetPlan(upgradeChangesetOptions(options), true)
+  )?.plan;
 }
 
 export async function writeTemplateUpgradeChangeset(
   options: TemplateUpgradeChangesetOptions,
 ): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  return await writeRepositoryChangeset(upgradeChangesetOptions(options));
+  return await writeResolvedRepositoryChangeset(
+    upgradeChangesetOptions(options),
+  );
 }

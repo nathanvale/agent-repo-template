@@ -6,9 +6,9 @@ import { readBunPin } from "../../../src/toolchain/toolchain.ts";
 import { bunPin } from "../../support/bun-pin.ts";
 import {
   formatChangesetLines,
-  readTemplateUpgradeChangesets,
   type TemplateChangesetEntry,
-} from "../../../src/template-upgrade/changesets/changesets.ts";
+} from "../../../src/shared/changesets.ts";
+import { readTemplateUpgradeChangesets } from "../../../src/template-upgrade/changesets/changesets.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,

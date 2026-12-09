@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { TemplateChangesetEntry } from "../../../src/template-upgrade/changesets/changesets.ts";
+import type { TemplateChangesetEntry } from "../../../src/shared/changesets.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";

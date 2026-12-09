@@ -8,6 +8,7 @@ import {
   type ProcessEnvMap,
   withoutGitLocation,
 } from "../shared/git-environment.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../shared/recipe.ts";
 
 export type { ProcessEnvMap };
 
@@ -29,9 +30,6 @@ export function formatTemplateUpgradeCommand(
 ): string {
   return `bun run upgrade ${action} --repository ${formatCommandPath(repository)} --to ${target7}`;
 }
-
-export const TEMPLATE_UPGRADE_FLOOR =
-  "46e0f6659f879b45b68ef64d1d3a72f229b7b3bd";
 
 export interface GitRefusal {
   readonly code: string;

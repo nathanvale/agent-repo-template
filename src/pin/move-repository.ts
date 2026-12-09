@@ -36,7 +36,7 @@ import { REGENERATE_SCRIPT } from "../shared/recipe.ts";
 import {
   planRepositoryChangeset,
   writeRepositoryChangeset,
-} from "../template-upgrade/changesets/changeset-write.ts";
+} from "../template-upgrade/template-upgrade.ts";
 
 const repositoryInstallMilliseconds = 120_000;
 const repositoryCheckMilliseconds = 240_000;

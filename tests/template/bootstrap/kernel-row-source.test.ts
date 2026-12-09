@@ -12,14 +12,28 @@ const bootstrapModules = [
   "src/token-substitution.ts",
 ];
 
-const relativeImportSpecifier =
-  /(?:\bfrom\s+|\bimport\s*\(\s*)["']\.\.?\/[^"']+["']/g;
+const transpiler = new Bun.Transpiler({ loader: "ts" });
+const quotedSpecifier = /(\bfrom\s*|\bimport\s*\(\s*)(["'])(\.\.?\/[^"']+)\2/g;
+
+function withoutRelativeImports(source: string): string {
+  const imported = new Set(
+    transpiler
+      .scanImports(source)
+      .map((entry) => entry.path)
+      .filter((path) => path.startsWith("./") || path.startsWith("../")),
+  );
+  return source.replace(
+    quotedSpecifier,
+    (whole: string, lead: string, _quote: string, path: string) =>
+      imported.has(path) ? lead : whole,
+  );
+}
 
 function sourceOf(path: string): string {
   return readFileSync(join(ROOT, path), "utf8");
 }
 
-function kernelFoldersNamedIn(paths: readonly string[]): string[] {
+function kernelFoldersIn(path: string, text: string): string[] {
   const kernelFolders = [
     "src/kernel",
     "config/kernel",
@@ -28,12 +42,14 @@ function kernelFoldersNamedIn(paths: readonly string[]): string[] {
     "addons/",
     readKernelPin(ROOT).repository,
   ];
-  return paths.flatMap((path) => {
-    const source = sourceOf(path).replace(relativeImportSpecifier, "");
-    return kernelFolders
-      .filter((folder) => source.includes(folder))
-      .map((folder) => `${path} names ${folder}`);
-  });
+  const source = withoutRelativeImports(text);
+  return kernelFolders
+    .filter((folder) => source.includes(folder))
+    .map((folder) => `${path} names ${folder}`);
+}
+
+function kernelFoldersNamedIn(paths: readonly string[]): string[] {
+  return paths.flatMap((path) => kernelFoldersIn(path, sourceOf(path)));
 }
 
 describe("Bootstrap holds no kernel path", () => {
@@ -46,6 +62,18 @@ describe("Bootstrap holds no kernel path", () => {
       "src/kernel/kernel.ts names config/kernel",
       "src/kernel/kernel.ts names kernel/",
     ]);
+  });
+
+  test("the control: the scan ignores only relative import specifiers, not the same text in a comment or a plain string", () => {
+    const cases: [string, string[]][] = [
+      ['import { b } from "../kernel/b.ts";\nb();', []],
+      ['const c = await import("../kernel/c.ts");', []],
+      ['// from "../kernel/d.ts"', ["module.ts names kernel/"]],
+      ['const e = "../kernel/e";', ["module.ts names kernel/"]],
+    ];
+    expect(cases.map(([text]) => kernelFoldersIn("module.ts", text))).toEqual(
+      cases.map(([, named]) => named),
+    );
   });
 });
 

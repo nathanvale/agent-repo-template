@@ -13,7 +13,10 @@ export type SignalAt = {
   readonly ledger: string;
   readonly line: string;
   readonly signal: "SIGTERM" | "SIGINT" | "SIGHUP";
-  readonly times?: number;
+  readonly times?: {
+    readonly count: number;
+    readonly orAfterMilliseconds: number;
+  };
 };
 
 export type LedgerWatch = {
@@ -71,12 +74,14 @@ function signalOnLine(
   const watch = watchLedger(
     barrier.ledger,
     barrier.line,
-    boundMilliseconds,
-    barrier.times,
+    barrier.times?.orAfterMilliseconds ?? boundMilliseconds,
+    barrier.times?.count,
   );
   watch.reached.then(
     () => child.signal(barrier.signal),
-    () => {},
+    () => {
+      if (barrier.times !== undefined) child.signal(barrier.signal);
+    },
   );
   return watch;
 }

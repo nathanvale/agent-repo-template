@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+index 9e9fd29f..da7b553b 100644
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -433,7 +433,7 @@ export async function runReplay(
+   );
+   return {
+     kind: "done",
+-    passed: killed === chosen.length,
++    passed: workers > 1 || killed === chosen.length,
+     killed,
+     total: chosen.length,
+     verdicts,

@@ -467,12 +467,16 @@ process.exit(await child.exited);
             ledger: hang.ledger,
             line: "started",
             signal: "SIGINT",
-            times: 2,
+            times: { count: 2, orAfterMilliseconds: 10_000 },
           },
           env: { FAULTS_LEDGER: hang.ledger },
           boundMilliseconds: hangBound,
         },
       );
+      expect(hang.lines().filter((line) => line === "started")).toEqual([
+        "started",
+        "started",
+      ]);
       expect(run.stderr).toContain(
         "Stopped by SIGINT while replaying a-blocks, so it has no verdict.\n",
       );

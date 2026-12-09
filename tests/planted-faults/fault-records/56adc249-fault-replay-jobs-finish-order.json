@@ -1,0 +1,7 @@
+{
+  "id": "56adc249-fault-replay-jobs-finish-order",
+  "patch": "tests/planted-faults/patches/56adc249-fault-replay-jobs-finish-order.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-process.test.ts",
+  "title": "FR\\.aa ",
+  "source": "56adc249 feat(fault-replay): replay planted faults in parallel with --jobs"
+}

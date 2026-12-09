@@ -17,8 +17,7 @@ import {
   missingStateHomeRow,
   stateHomeVariable,
 } from "../shared/state-home.ts";
-import { boundedMessage, failureWords } from "../turbo/rules.ts";
-import { runTurboTasks } from "../turbo/turbo.ts";
+import { boundedMessage, failureWords, runTurboTasks } from "../turbo/turbo.ts";
 import {
   attemptsFile,
   blockedAttemptLimit,

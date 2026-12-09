@@ -14,9 +14,9 @@ import {
   failureWords,
   hasReadableLog,
   missingMessage,
+  runTurboTasks,
   totalsOf,
-} from "../turbo/rules.ts";
-import { runTurboTasks } from "../turbo/turbo.ts";
+} from "../turbo/turbo.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.tasks.run";

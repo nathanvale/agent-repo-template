@@ -1,13 +1,12 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { failedTasksOf, summaryFileOf } from "../../../src/turbo/rules.ts";
 import {
   boundedMessage,
-  failedTasksOf,
   failureWords,
   missingMessage,
-  summaryFileOf,
   totalsOf,
-} from "../../../src/turbo/rules.ts";
+} from "../../../src/turbo/turbo.ts";
 
 const repair = "fix it, then run the same tasks again.";
 

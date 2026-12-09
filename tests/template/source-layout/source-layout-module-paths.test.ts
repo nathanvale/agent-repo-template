@@ -1,0 +1,137 @@
+import { expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
+
+const ROOT = join(import.meta.dir, "../../..");
+
+type ModulePath = {
+  readonly module: string;
+  readonly written: string;
+  readonly resolved: string;
+};
+
+function isImportMeta(node: ts.Node, name: string): boolean {
+  return (
+    ts.isPropertyAccessExpression(node) &&
+    node.expression.kind === ts.SyntaxKind.MetaProperty &&
+    node.name.text === name
+  );
+}
+
+function callNamed(node: ts.Node, name: string): ts.CallExpression | undefined {
+  return ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === name
+    ? node
+    : undefined;
+}
+
+function namesModuleFolder(node: ts.Node): boolean {
+  if (isImportMeta(node, "dir") || isImportMeta(node, "dirname")) return true;
+  const toPath = callNamed(node, "dirname")?.arguments[0];
+  const url =
+    toPath === undefined ? undefined : callNamed(toPath, "fileURLToPath");
+  return (
+    url?.arguments[0] !== undefined && isImportMeta(url.arguments[0], "url")
+  );
+}
+
+function literalTail(args: readonly ts.Expression[]): string[] | undefined {
+  const texts = args.map((arg) =>
+    ts.isStringLiteralLike(arg) ? arg.text : undefined,
+  );
+  return texts.every((text) => text !== undefined) ? texts : undefined;
+}
+
+function modulePaths(file: string): ModulePath[] {
+  const text = readFileSync(file, "utf8");
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const folder = dirname(file);
+  const found: ModulePath[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      ["join", "resolve"].includes(node.expression.text) &&
+      node.arguments[0] !== undefined &&
+      namesModuleFolder(node.arguments[0])
+    ) {
+      const tail = literalTail(node.arguments.slice(1));
+      if (tail !== undefined && tail.length > 0) {
+        found.push({
+          module: relative(ROOT, file),
+          written: tail.join("/"),
+          resolved: resolve(folder, ...tail),
+        });
+      }
+    }
+    const [written, base] = ts.isNewExpression(node)
+      ? (node.arguments ?? [])
+      : [];
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "URL" &&
+      written !== undefined &&
+      ts.isStringLiteralLike(written) &&
+      base !== undefined &&
+      isImportMeta(base, "url")
+    ) {
+      found.push({
+        module: relative(ROOT, file),
+        written: written.text,
+        resolved: resolve(
+          fileURLToPath(new URL(written.text, pathToFileURL(file))),
+        ),
+      });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
+const sourceModules = [
+  ...new Bun.Glob("src/**/*.ts").scanSync({ cwd: ROOT, absolute: true }),
+].sort();
+const paths = sourceModules.flatMap(modulePaths);
+
+function parentsOnly(written: string): boolean {
+  return written
+    .split("/")
+    .filter((segment) => segment.length > 0)
+    .every((segment) => segment === "..");
+}
+
+test("the module path finder reads every src form a module uses to name its own folder", () => {
+  expect(paths).toContainEqual({
+    module: "src/cli.ts",
+    written: "..",
+    resolved: ROOT,
+  });
+  expect(paths).toContainEqual({
+    module: "src/programs.ts",
+    written: "..",
+    resolved: ROOT,
+  });
+  expect(paths).toContainEqual({
+    module: "src/bootstrap.ts",
+    written: "..",
+    resolved: ROOT,
+  });
+  expect(paths).toContainEqual({
+    module: "src/template-upgrade/template-upgrade.ts",
+    written: "../..",
+    resolved: ROOT,
+  });
+});
+
+test("every src path built from a module's own folder exists, and a parent-only path reaches the checkout root", () => {
+  const wrong = paths.filter(
+    ({ written, resolved }) =>
+      !existsSync(resolved) || (parentsOnly(written) && resolved !== ROOT),
+  );
+  expect(wrong).toEqual([]);
+});

@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "@changesets/parse": "1.0.0",
-    "agent-cli-kernel": "github:nathanvale/agent-cli-kernel#64e0faa68197d701c36444dc10335408684e6514"
+    "agent-cli-kernel": "github:nathanvale/agent-cli-kernel#b77f05dfe5a446b72d7c6a652e8de604562d83b9"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",

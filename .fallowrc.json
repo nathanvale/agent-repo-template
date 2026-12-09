@@ -39,6 +39,10 @@
         "patterns": ["src/pending/**"]
       },
       {
+        "name": "pin",
+        "patterns": ["src/pin/**"]
+      },
+      {
         "name": "planted-faults",
         "patterns": ["src/planted-faults/**"]
       },
@@ -107,6 +111,7 @@
           "commits",
           "flaky-tests",
           "pending",
+          "pin",
           "planted-faults",
           "release-age-wait",
           "repository-settings",
@@ -137,6 +142,10 @@
       {
         "from": "pending",
         "allow": ["flat", "process-runner", "scripts"]
+      },
+      {
+        "from": "pin",
+        "allow": ["flat", "scripts", "template-upgrade"]
       },
       {
         "from": "planted-faults",
@@ -194,6 +203,7 @@
           "commits",
           "flaky-tests",
           "pending",
+          "pin",
           "planted-faults",
           "release-age-wait",
           "repository-settings",
@@ -216,6 +226,7 @@
           "commits",
           "flaky-tests",
           "pending",
+          "pin",
           "planted-faults",
           "release-age-wait",
           "repository-settings",
@@ -288,6 +299,17 @@
         },
         {
           "from": "pending",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "pin",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",

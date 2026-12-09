@@ -1,14 +1,11 @@
-import { TrialRefusal } from "./kernel-trial.ts";
-import { pinCauseCode } from "./causes.ts";
-import { CliError } from "./cli-error.ts";
-import { KernelPinRefusal } from "./kernel-pin.ts";
-import { KernelRefusal } from "./kernel-reader.ts";
-import { PinRefusal } from "./pin-move.ts";
-import { RepositoryPinRefusal } from "./pin-move-branch.ts";
-import {
-  type PinRefusalCause,
-  pinRefusalDefinitions,
-} from "./pin-refusal-rows.ts";
+import { TrialRefusal } from "../kernel-trial.ts";
+import { pinCauseCode } from "../causes.ts";
+import { CliError } from "../cli-error.ts";
+import { KernelPinRefusal } from "../kernel-pin.ts";
+import { KernelRefusal } from "../kernel-reader.ts";
+import { PinRefusal } from "./move.ts";
+import { RepositoryPinRefusal } from "./move-branch.ts";
+import { type PinRefusalCause, pinRefusalDefinitions } from "./refusal-rows.ts";
 
 export {
   moveRefusalRows,
@@ -20,7 +17,7 @@ export {
   pinVerifyIdentity,
   planRefusalRows,
   verifyRefusalRows,
-} from "./pin-refusal-rows.ts";
+} from "./refusal-rows.ts";
 
 export const pinNoChange = {
   completed: [],

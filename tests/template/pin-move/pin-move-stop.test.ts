@@ -12,8 +12,8 @@ import { readKernelPin } from "../../../src/kernel-pin.ts";
 import {
   failedAttempt,
   RepositoryPinRefusal,
-} from "../../../src/pin-move-branch.ts";
-import { pinMoveIdentity } from "../../../src/pin-refusals.ts";
+} from "../../../src/pin/move-branch.ts";
+import { pinMoveIdentity } from "../../../src/pin/refusals.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

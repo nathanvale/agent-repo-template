@@ -18,11 +18,11 @@ import {
   KernelRefusal,
   kernelRefusalCodes,
 } from "../../../src/kernel-reader.ts";
-import { PinRefusal, pinRefusalCodes } from "../../../src/pin-move.ts";
+import { PinRefusal, pinRefusalCodes } from "../../../src/pin/move.ts";
 import {
   RepositoryPinRefusal,
   repositoryPinRefusalCodes,
-} from "../../../src/pin-move-branch.ts";
+} from "../../../src/pin/move-branch.ts";
 import {
   classifyMoveRefusal,
   classifyRefusal,
@@ -35,7 +35,7 @@ import {
   planRefusalRows,
   verifyRefusalCauses,
   verifyRefusalRows,
-} from "../../../src/pin-refusals.ts";
+} from "../../../src/pin/refusals.ts";
 import {
   repositoryChangesetPlanErrorCodes,
   repositoryChangesetWriteErrorCodes,

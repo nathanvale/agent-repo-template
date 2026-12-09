@@ -250,6 +250,7 @@ const sourceLayoutCauses = {
   DOMAIN_PATHS_NAMING_INVALID_PATH: refusedNext,
   DOMAIN_PATHS_NAMING_GIT_FAILED: refusedNext,
   DOMAIN_MOVE_UNCHANGED_GIT_FAILED: refusedNext,
+  DOMAIN_MOVE_UNCHANGED_FOLD_REFUSED: refusedNext,
   DOMAIN_MOVE_UNCHANGED_CHANGED: { ...refusedNext, carriesData: true },
 } as const satisfies CauseTable;
 

@@ -1,7 +1,7 @@
-diff --git a/src/pin-move.ts b/src/pin-move.ts
+diff --git a/src/pin/move.ts b/src/pin/move.ts
 index 1111111..2222222 100644
---- a/src/pin-move.ts
-+++ b/src/pin-move.ts
+--- a/src/pin/move.ts
++++ b/src/pin/move.ts
 @@ -282,15 +282,6 @@ export function movePin(
      writeFileSync(lockfile, qualified.lockfile);
      written.push(KERNEL_LOCKFILE);

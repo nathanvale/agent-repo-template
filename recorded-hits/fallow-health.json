@@ -87,29 +87,25 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/pin-move-branch.ts": {
+    "src/pin/command.ts": {
+      "file_lines_moderate": {
+        "count": 1,
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Moved from the former pin move command module when folding the four pin command declarations into src/pin/command.ts (issue #367, Decision 7)."
+      }
+    },
+    "src/pin/move-branch.ts": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/pin-move-command.ts": {
-      "crap_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      },
+    "src/pin/move-repository.ts": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/pin-move-repository.ts": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
-    "src/pin-move.ts": {
+    "src/pin/move.ts": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
@@ -533,31 +529,25 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/pin-move-branch.ts\u0000keptAttemptRefusal": {
+    "src/pin/command.ts\u0000<file>": {
+      "file_lines_moderate": {
+        "count": 1,
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Moved from the former pin move command module when folding the four pin command declarations into src/pin/command.ts (issue #367, Decision 7)."
+      }
+    },
+    "src/pin/move-branch.ts\u0000keptAttemptRefusal": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/pin-move-command.ts\u0000<file>": {
+    "src/pin/move-repository.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/pin-move-command.ts\u0000handleMoveTransactionFailure": {
-      "crap_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
-    "src/pin-move-repository.ts\u0000<file>": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
-    "src/pin-move.ts\u0000writeTemplateLockfile": {
+    "src/pin/move.ts\u0000writeTemplateLockfile": {
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."

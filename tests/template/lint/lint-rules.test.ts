@@ -409,8 +409,8 @@ test("every recorded hit names a tracked file with that rule on", async () => {
 test("route modules refuse process.stdout.write", async () => {
   for (const filePath of [
     "src/cli.ts",
-    "src/pin-move-command.ts",
-    "src/pin-move-repository.ts",
+    "src/pin/move-run.ts",
+    "src/pin/move-repository.ts",
     "src/doctor.ts",
   ]) {
     const found = await messages(filePath, 'process.stdout.write("hi\\n");\n');

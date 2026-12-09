@@ -82,7 +82,11 @@ function testsDiff(file: TestFile, hunks: readonly Hunk[]): string {
   return `${lines.join("\n")}\n`;
 }
 
-function gitAnswering(diff: string): GitCommandRunner {
+function gitAnswering(
+  diff: string,
+  deleted: readonly string[],
+  committed: readonly string[],
+): GitCommandRunner {
   return (_root, args) => {
     const answer = (stdout: string): GitCommandOutput => ({
       exitCode: 0,
@@ -91,6 +95,15 @@ function gitAnswering(diff: string): GitCommandRunner {
       stderr: "",
     });
     if (args[0] === "merge-base") return answer(`${mergeBase}\n`);
+    if (args[0] === "cat-file") {
+      const path = args.at(-1)?.replace(/^HEAD:/, "") ?? "";
+      return committed.includes(path)
+        ? answer("blob\n")
+        : { exitCode: 128, signalCode: null, stdout: "", stderr: "" };
+    }
+    if (args.includes("--diff-filter=D")) {
+      return answer(deleted.map((path) => `${path}\0`).join(""));
+    }
     if (args.at(-1) === "src") return answer(renamesOutput);
     if (args.at(-1) === "tests") return answer(diff);
     throw new Error(`unexpected git ${args.join(" ")}`);
@@ -110,15 +123,21 @@ function contentsOf(
     frame,
     hunks.flatMap((hunk) => hunk.removed),
   );
-  const head = fileText(
-    frame,
-    hunks.flatMap((hunk) => hunk.added),
-  );
+  const heads = new Map<string, string>([
+    [
+      file.path,
+      fileText(
+        frame,
+        hunks.flatMap((hunk) => hunk.added),
+      ),
+    ],
+  ]);
   return (root, revision, path) => {
     if (root !== ROOT) {
       return Promise.resolve({ kind: "missing", cause: `root ${root}` });
     }
-    if (revision.kind === "working-tree" && path === file.path) {
+    const head = heads.get(path);
+    if (revision.kind === "working-tree" && head !== undefined) {
       return Promise.resolve({ kind: "found", text: head });
     }
     if (
@@ -141,20 +160,31 @@ export type Judged = {
   readonly hunks: readonly Hunk[];
   readonly readContent?: ContentReader;
   readonly format?: FormatRunner;
+  readonly folds?: readonly string[];
+  readonly deleted?: readonly string[];
+  readonly committed?: readonly string[];
 };
 
 export async function judge({
   file,
   frame,
   hunks,
+  committed = [],
   readContent = contentsOf(file, frame, hunks),
   format = checkoutSeams.format,
+  folds = [],
+  deleted = [],
 }: Judged): Promise<MoveUnchangedResult> {
-  return await checkMoveUnchanged(ROOT, "main", {
-    runGit: gitAnswering(testsDiff(file, hunks)),
-    readContent,
-    format,
-  });
+  return await checkMoveUnchanged(
+    ROOT,
+    "main",
+    {
+      runGit: gitAnswering(testsDiff(file, hunks), deleted, committed),
+      readContent,
+      format,
+    },
+    { folds },
+  );
 }
 
 export function withCausesCutTo(

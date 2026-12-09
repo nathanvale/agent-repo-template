@@ -1,7 +1,7 @@
-diff --git a/src/pin-move.ts b/src/pin-move.ts
+diff --git a/src/pin/move.ts b/src/pin/move.ts
 index 8c4849b..3985d55 100644
---- a/src/pin-move.ts
-+++ b/src/pin-move.ts
+--- a/src/pin/move.ts
++++ b/src/pin/move.ts
 @@ -184,7 +184,6 @@ export function pinBranchCommitHeld(
    repository: string,
  ): string {

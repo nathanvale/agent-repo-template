@@ -1,7 +1,7 @@
-diff --git a/src/pin-move-repository.ts b/src/pin-move-repository.ts
+diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
 index 322de3f..9f38aa1 100644
---- a/src/pin-move-repository.ts
-+++ b/src/pin-move-repository.ts
+--- a/src/pin/move-repository.ts
++++ b/src/pin/move-repository.ts
 @@ -370,26 +370,13 @@ async function runCheckSteps(
  function requireBranchAbsent(repository: string, kernelCommit: string): string {
    const branch = `pin-move/${kernelCommit.slice(0, 7)}`;

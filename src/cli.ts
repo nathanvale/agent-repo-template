@@ -47,7 +47,7 @@ async function loadKernel() {
     import("agent-cli-kernel/addons/state"),
     import("agent-cli-kernel/addons/programs"),
     import("./causes.ts"),
-    import("./pin-commands.ts"),
+    import("./pin/command.ts"),
     import("./front-door-commands.ts"),
     import("./repository-settings/apply-command.ts"),
     import("./pending/command.ts"),

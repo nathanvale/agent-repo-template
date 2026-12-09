@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   failedAttempt,
   RepositoryPinRefusal,
-} from "../../../src/pin-move-branch.ts";
+} from "../../../src/pin/move-branch.ts";
 import { CliError } from "../../../src/cli-error.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { commitIn, git, gitEnv, gitOutput } from "../../support/git-fixture.ts";

@@ -1,7 +1,7 @@
-diff --git a/src/pin-move.ts b/src/pin-move.ts
+diff --git a/src/pin/move.ts b/src/pin/move.ts
 index 3a1a910b..8bf287ed 100644
---- a/src/pin-move.ts
-+++ b/src/pin-move.ts
+--- a/src/pin/move.ts
++++ b/src/pin/move.ts
 @@ -216,19 +216,6 @@ function writeTemplateLockfile(
    const before = readFileSync(lockPath, "utf8");
    const spec = generatedPin(pin, commit);

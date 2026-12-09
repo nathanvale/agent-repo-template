@@ -15,13 +15,13 @@ import {
 import {
   pinRefusalDefinitions,
   verifyRefusalRows,
-} from "./pin-refusal-rows.ts";
+} from "./pin/refusal-rows.ts";
 import {
   classifyRefusal,
   commitArgument,
   kernelOption,
   verifyRefusalCauses,
-} from "./pin-refusals.ts";
+} from "./pin/refusals.ts";
 import { checkoutRoot } from "./programs.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;

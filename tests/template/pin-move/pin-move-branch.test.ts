@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
   failedAttempt,
+  fallbackLockfileDirs,
   type PinMoveAttempt,
   RepositoryPinRefusal,
   type repositoryGit,
-} from "../../../src/pin-move-branch.ts";
+} from "../../../src/pin/move-branch.ts";
 
 function fakeRepositoryGit(
   failingSubcommand?: "commit" | "checkout",
@@ -133,4 +136,15 @@ describe("pin-move-branch failedAttempt", () => {
     );
     expect(keptRefusal.restored).toBe(true);
   });
+});
+
+test("each Pin move fallback lockfile folder holds the template's bun.lock", () => {
+  const root = join(import.meta.dir, "../../..");
+  expect(fallbackLockfileDirs).toEqual([
+    join(root, "generated-repository"),
+    root,
+  ]);
+  for (const dir of fallbackLockfileDirs) {
+    expect(existsSync(join(dir, "bun.lock"))).toBe(true);
+  }
 });

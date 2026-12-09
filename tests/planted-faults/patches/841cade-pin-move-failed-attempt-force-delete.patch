@@ -1,7 +1,7 @@
-diff --git a/src/pin-move-branch.ts b/src/pin-move-branch.ts
+diff --git a/src/pin/move-branch.ts b/src/pin/move-branch.ts
 index 1111111..2222222 100644
---- a/src/pin-move-branch.ts
-+++ b/src/pin-move-branch.ts
+--- a/src/pin/move-branch.ts
++++ b/src/pin/move-branch.ts
 @@ -351,7 +351,7 @@ async function keptAttemptRefusal(
    return new RepositoryPinRefusal(
      code,

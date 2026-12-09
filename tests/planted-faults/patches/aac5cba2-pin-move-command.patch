@@ -1,7 +1,7 @@
-diff --git a/src/pin-move-command.ts b/src/pin-move-command.ts
+diff --git a/src/pin/move-run.ts b/src/pin/move-run.ts
 index e4784b1e..52f4ad37 100644
---- a/src/pin-move-command.ts
-+++ b/src/pin-move-command.ts
+--- a/src/pin/move-run.ts
++++ b/src/pin/move-run.ts
 @@ -198,6 +198,7 @@ async function executeRepositoryMove(
                  repository: resolvedRepository,
                  commit: kernel.commit,

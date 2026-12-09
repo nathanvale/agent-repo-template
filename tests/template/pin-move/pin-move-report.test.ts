@@ -3,7 +3,7 @@ import { join } from "node:path";
 import {
   pinMoveReport,
   pinMoveReportText,
-} from "../../../src/pin-move-report.ts";
+} from "../../../src/pin/move-report.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, initRepository } from "../../support/git-fixture.ts";
 import {

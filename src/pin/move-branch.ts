@@ -5,12 +5,18 @@ import {
   type TrialActive,
   trialStep,
   withStopSignals,
-} from "./kernel-trial.ts";
-import { withoutRepositoryLocation } from "../scripts/git-environment.ts";
-import { CliError } from "./cli-error.ts";
+} from "../kernel-trial.ts";
+import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+import { CliError } from "../cli-error.ts";
+import { checkoutRoot } from "../programs.ts";
 
 const repositoryGitMilliseconds = 20_000;
 const restoreInstallMilliseconds = 120_000;
+
+export const fallbackLockfileDirs: readonly string[] = [
+  join(checkoutRoot, "generated-repository"),
+  checkoutRoot,
+];
 
 export const repositoryPinRefusalCodes = [
   "repository_git_failed",
@@ -295,10 +301,7 @@ async function restoreInstalledKernel(
         exactPinnedInstallArgs(
           repository,
           ["--frozen-lockfile"],
-          [
-            join(import.meta.dir, "../generated-repository"),
-            join(import.meta.dir, ".."),
-          ],
+          fallbackLockfileDirs,
         ),
         restoreInstallMilliseconds,
         restoreActive,

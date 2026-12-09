@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
 import {
+  checkMoveUnchanged,
+  checkoutSeams,
+} from "../../../src/source-layout/source-layout.ts";
+import {
   type Hunk,
   judge,
   patchFile,
@@ -194,3 +198,38 @@ test.each([
     ).toEqual({ kind: "fold-refused", detail });
   },
 );
+
+test("checkMoveUnchanged returns a git-failed refusal when reading deletions for a declared fold fails", async () => {
+  const failed = await checkMoveUnchanged(
+    "/fake-root",
+    "main",
+    {
+      ...checkoutSeams,
+      runGit: (_cwd, args) => {
+        if (args[0] === "merge-base") {
+          return {
+            exitCode: 0,
+            signalCode: null,
+            stdout: "abc1234\n",
+            stderr: "",
+          };
+        }
+        if (args.includes("--diff-filter=D")) {
+          return {
+            exitCode: 128,
+            signalCode: null,
+            stdout: "",
+            stderr: "fatal: bad deletion diff",
+          };
+        }
+        return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+      },
+    },
+    { folds: ["src/old-thing.ts=src/thing/command.ts"] },
+  );
+
+  expect(failed).toEqual({
+    kind: "git-failed",
+    detail: "fatal: bad deletion diff",
+  });
+});

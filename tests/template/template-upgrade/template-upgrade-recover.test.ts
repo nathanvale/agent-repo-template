@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatCommandPath } from "../../../src/template-upgrade-git.ts";
-import { templateUpgradeRecover } from "../../../src/template-upgrade-recover.ts";
-import { createTemplateUpgradeRecoverResult } from "../../../src/template-upgrade-report.ts";
+import { formatCommandPath } from "../../../src/template-upgrade/git.ts";
+import { templateUpgradeRecover } from "../../../src/template-upgrade/recover/recover.ts";
+import { createTemplateUpgradeRecoverResult } from "../../../src/template-upgrade/report.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -361,8 +361,8 @@ test("no repair line or document under src/ or docs/ tells the caller to pass --
   expect(violations).toEqual([]);
   for (const path of [
     "docs/template-upgrade.md",
-    "src/template-upgrade-recover.ts",
-    "src/template-upgrade-recover-record.ts",
+    "src/template-upgrade/recover/recover.ts",
+    "src/template-upgrade/recover/recover-record.ts",
   ]) {
     expect(readFileSync(join(ROOT, path), "utf8")).not.toContain("--force");
   }

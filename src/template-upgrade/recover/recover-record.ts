@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { mkdir, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
-import { CliError } from "./cli-error.ts";
+import { CliError } from "../../cli-error.ts";
 import {
   decodeUtf8Strict,
   formatCommandPath,
@@ -9,19 +9,19 @@ import {
   lstatIfPresent,
   type ProcessEnvMap,
   runGitCommand,
-} from "./template-upgrade-git.ts";
+} from "../git.ts";
 import {
   findGitWorktreeRecord,
   type GitWorktreeRecord,
   isTemplateUpgradeLockedWorktree,
-} from "./template-upgrade-worktree-lock.ts";
+} from "../worktree-lock.ts";
 import {
   assertNotSymlinkPath,
   readPlainFileBytes,
   readWorktreeOwnHead,
   resolveRefIfPresent,
   writePlainFile,
-} from "./template-upgrade-worktree.ts";
+} from "../worktree.ts";
 
 export const RECOVER_RECORD_FILE = "template-upgrade-recover.json";
 

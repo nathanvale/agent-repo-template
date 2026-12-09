@@ -11,11 +11,8 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname, join, sep } from "node:path";
-import { lstatIfPresent } from "./template-upgrade-git.ts";
-import {
-  assertNoSymlinkAncestors,
-  readPlainFileBytes,
-} from "./template-upgrade-worktree.ts";
+import { lstatIfPresent } from "./git.ts";
+import { assertNoSymlinkAncestors, readPlainFileBytes } from "./worktree.ts";
 
 export type TreeEntry =
   | { readonly kind: "absent" }

@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { CliError } from "../../../src/cli-error.ts";
 import { kernelPinFile, parseKernelPin } from "../../../src/kernel-pin.ts";
 import { TEMPLATE_JSON_FILE } from "../../../src/recipe.ts";
-import { withTemplateUpgradeTrees } from "../../../src/template-upgrade-bootstrap.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade-git.ts";
+import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
   resolveTemplateUpgradeInputs,
-} from "../../../src/template-upgrade-inputs.ts";
+} from "../../../src/template-upgrade/inputs.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";

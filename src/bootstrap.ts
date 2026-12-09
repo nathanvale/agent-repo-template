@@ -55,7 +55,7 @@ import {
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
 } from "./recipe.ts";
-import { decodeUtf8Strict } from "./template-upgrade-git.ts";
+import { decodeUtf8Strict } from "./template-upgrade/git.ts";
 import { PACKAGE_NAME_ENV, substituteTokens } from "./token-substitution.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));

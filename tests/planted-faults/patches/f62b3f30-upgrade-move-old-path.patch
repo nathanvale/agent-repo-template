@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-moved-recorded-hits.ts b/src/template-upgrade-moved-recorded-hits.ts
+diff --git a/src/template-upgrade/recorded-hits/moved-recorded-hits.ts b/src/template-upgrade/recorded-hits/moved-recorded-hits.ts
 index 743baf87..8cc8f50a 100644
---- a/src/template-upgrade-moved-recorded-hits.ts
-+++ b/src/template-upgrade-moved-recorded-hits.ts
+--- a/src/template-upgrade/recorded-hits/moved-recorded-hits.ts
++++ b/src/template-upgrade/recorded-hits/moved-recorded-hits.ts
 @@ -44,7 +44,6 @@ export async function moveOldRecordedHits(
      ]);
      if (oldEntry.kind !== "file" || currentEntry.kind !== "absent") continue;

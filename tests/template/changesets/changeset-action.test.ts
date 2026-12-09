@@ -8,7 +8,7 @@ import {
   formatChangesetLines,
   readTemplateUpgradeChangesets,
   type TemplateChangesetEntry,
-} from "../../../src/template-upgrade-changesets.ts";
+} from "../../../src/template-upgrade/changesets/changesets.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,

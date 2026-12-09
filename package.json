@@ -12,7 +12,7 @@
   },
   "scripts": {
     "bootstrap": "bun src/cli.ts bootstrap",
-    "upgrade": "bun run src/template-upgrade.ts",
+    "upgrade": "bun run src/template-upgrade/template-upgrade.ts",
     "upgrade-gate": "bun run scripts/template-upgrade-gate.ts",
     "check": "bun run check:static && bun run tasks build test",
     "tasks": "bun src/cli.ts tasks run",

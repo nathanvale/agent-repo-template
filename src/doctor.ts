@@ -19,7 +19,7 @@ import {
   decodeUtf8Strict,
   type GitCommandResult,
   runGitCommand,
-} from "./template-upgrade-git.ts";
+} from "./template-upgrade/git.ts";
 import { readBunPin } from "./toolchain/pin.ts";
 import { resolveToolchain } from "./toolchain/toolchain.ts";
 

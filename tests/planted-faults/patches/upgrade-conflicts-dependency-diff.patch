@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
---- a/src/template-upgrade-apply.ts
-+++ b/src/template-upgrade-apply.ts
+diff --git a/src/template-upgrade/apply.ts b/src/template-upgrade/apply.ts
+--- a/src/template-upgrade/apply.ts
++++ b/src/template-upgrade/apply.ts
 @@ -177,9 +177,7 @@ async function executePlanInWorktree(options: {
      new Set<string>(),
      mergedJsonTexts,

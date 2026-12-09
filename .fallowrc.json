@@ -168,7 +168,7 @@
       },
       {
         "from": "template-upgrade",
-        "allow": ["flat", "scripts"]
+        "allow": ["flat", "repository-settings", "scripts"]
       },
       {
         "from": "test-area",

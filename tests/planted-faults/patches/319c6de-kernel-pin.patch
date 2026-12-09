@@ -19,7 +19,7 @@ index 1308961..9f6555a 100644
  import { pathToFileURL } from "node:url";
  import { CliError } from "./cli-error.ts";
  import { git, type KernelSeam } from "./kernel-reader.ts";
--import { withoutGitLocation } from "./template-upgrade-git.ts";
+-import { withoutGitLocation } from "./template-upgrade/git.ts";
  
  const file = "kernel-pin.json";
  export const kernelPinFile = file;

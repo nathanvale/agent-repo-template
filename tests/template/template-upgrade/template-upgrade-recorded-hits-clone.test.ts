@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { findRecordedHitsGrowth } from "../../../src/template-upgrade-recorded-hits-growth.ts";
+import { findRecordedHitsGrowth } from "../../../src/template-upgrade/recorded-hits/growth.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();

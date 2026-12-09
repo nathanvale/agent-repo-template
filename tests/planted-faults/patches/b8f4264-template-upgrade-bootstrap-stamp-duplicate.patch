@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-bootstrap.ts b/src/template-upgrade-bootstrap.ts
---- a/src/template-upgrade-bootstrap.ts
-+++ b/src/template-upgrade-bootstrap.ts
+diff --git a/src/template-upgrade/bootstrap.ts b/src/template-upgrade/bootstrap.ts
+--- a/src/template-upgrade/bootstrap.ts
++++ b/src/template-upgrade/bootstrap.ts
 @@ -75,15 +75,6 @@ async function resolveBootstrappedStampFile(
      lstatIfPresent(join(destination, TEMPLATE_JSON_FILE)),
      lstatIfPresent(join(destination, OLD_TEMPLATE_JSON_FILE)),

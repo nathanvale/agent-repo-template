@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recover.ts b/src/template-upgrade-recover.ts
---- a/src/template-upgrade-recover.ts
-+++ b/src/template-upgrade-recover.ts
+diff --git a/src/template-upgrade/recover/recover.ts b/src/template-upgrade/recover/recover.ts
+--- a/src/template-upgrade/recover/recover.ts
++++ b/src/template-upgrade/recover/recover.ts
 @@ -438,7 +438,7 @@ function buildRecoveryPatchBytes(
      env,
      timeoutMilliseconds,

@@ -1,7 +1,7 @@
-diff --git b/src/template-upgrade-kernel-pin.ts a/src/template-upgrade-kernel-pin.ts
+diff --git b/src/template-upgrade/kernel-pin.ts a/src/template-upgrade/kernel-pin.ts
 index 7d9e8ea2..752135b0 100644
---- b/src/template-upgrade-kernel-pin.ts
-+++ a/src/template-upgrade-kernel-pin.ts
+--- b/src/template-upgrade/kernel-pin.ts
++++ a/src/template-upgrade/kernel-pin.ts
 @@ -14,200 +14,49 @@ export type ResolvedKernelPin =
    | {
        readonly status: "missing";

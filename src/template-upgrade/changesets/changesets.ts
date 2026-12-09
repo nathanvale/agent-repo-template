@@ -1,12 +1,12 @@
 import { parseChangesetFile } from "@changesets/parse";
-import { CliError } from "./cli-error.ts";
-import { fileModeOf, nameText, parseGitTreeEntries } from "./git-identities.ts";
-import { CHANGESET_FOLDER } from "./recipe.ts";
+import { CliError } from "../../cli-error.ts";
 import {
-  decodeUtf8Strict,
-  type ProcessEnvMap,
-  runGitCommand,
-} from "./template-upgrade-git.ts";
+  fileModeOf,
+  nameText,
+  parseGitTreeEntries,
+} from "../../git-identities.ts";
+import { CHANGESET_FOLDER } from "../../recipe.ts";
+import { decodeUtf8Strict, type ProcessEnvMap, runGitCommand } from "../git.ts";
 
 const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const LEGACY_NOTES_FOLDER = "change-notes";

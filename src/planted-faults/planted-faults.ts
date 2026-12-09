@@ -216,7 +216,7 @@ export type PlantedFaultAddResult =
         readonly title: string;
         readonly source: string;
       };
-      readonly proof: Extract<
+      readonly transactionProof: Extract<
         Awaited<ReturnType<FrontDoorState["transaction"]>>,
         { readonly kind: "ran" }
       >["proof"];
@@ -227,7 +227,7 @@ export type PlantedFaultAddResult =
         | "DOMAIN_PLANTED_FAULT_PARTIAL"
         | "DOMAIN_PLANTED_FAULT_UNCONFIRMED";
       readonly message: string;
-      readonly proof: Extract<
+      readonly transactionProof: Extract<
         Awaited<ReturnType<FrontDoorState["transaction"]>>,
         { readonly kind: "ran" }
       >["proof"];
@@ -356,12 +356,12 @@ export async function executePlantedFaultAdd(params: {
       kind: "completed",
       message: classified.message,
       fault: prepared.fault,
-      proof: classified.proof,
+      transactionProof: classified.proof,
     };
   return {
     kind: "transaction-failed",
     causeCode: classified.causeCode,
     message: classified.message,
-    proof: classified.proof,
+    transactionProof: classified.proof,
   };
 }

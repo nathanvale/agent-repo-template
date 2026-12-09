@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-inputs.ts b/src/template-upgrade-inputs.ts
---- a/src/template-upgrade-inputs.ts
-+++ b/src/template-upgrade-inputs.ts
+diff --git a/src/template-upgrade/inputs.ts b/src/template-upgrade/inputs.ts
+--- a/src/template-upgrade/inputs.ts
++++ b/src/template-upgrade/inputs.ts
 @@ -71,15 +71,6 @@ function readStampFields(
  ): CommittedStamp {
    const currentBytes = readCommittedBytes(repository, TEMPLATE_JSON_FILE, env);

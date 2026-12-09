@@ -1,6 +1,6 @@
-import { CliError } from "./cli-error.ts";
-import { kernelPinFile, parseKernelPin } from "./kernel-pin.ts";
-import { TEMPLATE_JSON_FILE } from "./recipe.ts";
+import { CliError } from "../cli-error.ts";
+import { kernelPinFile, parseKernelPin } from "../kernel-pin.ts";
+import { TEMPLATE_JSON_FILE } from "../recipe.ts";
 import {
   decodeUtf8Strict,
   readCommittedBytes,
@@ -9,11 +9,8 @@ import {
   runGitCommand,
   verifyGitRepository,
   verifyTemplateAncestry,
-} from "./template-upgrade-git.ts";
-import {
-  type KernelPinSource,
-  resolveKernelPin,
-} from "./template-upgrade-kernel-pin.ts";
+} from "./git.ts";
+import { type KernelPinSource, resolveKernelPin } from "./kernel-pin.ts";
 
 export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
 const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;

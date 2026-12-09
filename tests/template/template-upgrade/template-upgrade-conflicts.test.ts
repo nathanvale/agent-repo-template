@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readCommittedBytesAt } from "../../../src/template-upgrade-git.ts";
+import { readCommittedBytesAt } from "../../../src/template-upgrade/git.ts";
 import {
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,

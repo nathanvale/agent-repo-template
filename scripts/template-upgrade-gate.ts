@@ -11,8 +11,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { findSiblingKernel, readKernelPin } from "../src/kernel-pin.ts";
 import { TEMPLATE_JSON_FILE } from "../src/recipe.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../src/template-upgrade-git.ts";
-import { OLD_TEMPLATE_JSON_FILE } from "../src/template-upgrade-inputs.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../src/template-upgrade/git.ts";
+import { OLD_TEMPLATE_JSON_FILE } from "../src/template-upgrade/inputs.ts";
 import {
   alignRepositoryKernelPin,
   bootstrapAtCommit,
@@ -349,7 +349,7 @@ export async function runUpgradeGateCase(
     const applyArgs = [
       process.execPath,
       "run",
-      join(options.templateRoot, "src/template-upgrade.ts"),
+      join(options.templateRoot, "src/template-upgrade/template-upgrade.ts"),
       "apply",
       "--repository",
       repositoryDir,
@@ -482,7 +482,7 @@ export async function runBelowFloorRefusalCheck(options: {
       [
         process.execPath,
         "run",
-        join(options.templateRoot, "src/template-upgrade.ts"),
+        join(options.templateRoot, "src/template-upgrade/template-upgrade.ts"),
         "apply",
         "--repository",
         repositoryDir,

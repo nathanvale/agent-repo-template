@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-hosted-check.ts b/src/template-upgrade-hosted-check.ts
+diff --git a/src/template-upgrade/hosted-check.ts b/src/template-upgrade/hosted-check.ts
 index a4b23f40..93ad62ff 100644
---- a/src/template-upgrade-hosted-check.ts
-+++ b/src/template-upgrade-hosted-check.ts
+--- a/src/template-upgrade/hosted-check.ts
++++ b/src/template-upgrade/hosted-check.ts
 @@ -150,7 +150,7 @@ function isPackageScriptName(token: string | undefined): token is string {
  
  function shellSeparatorLength(command: string, index: number): number {

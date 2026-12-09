@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-changesets.ts b/src/template-upgrade-changesets.ts
---- a/src/template-upgrade-changesets.ts
-+++ b/src/template-upgrade-changesets.ts
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
 @@ -247,16 +247,6 @@ export function readTemplateUpgradeChangesets(
        LEGACY_NOTES_FOLDER,
        env,

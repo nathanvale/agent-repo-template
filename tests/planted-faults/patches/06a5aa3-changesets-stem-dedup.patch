@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-changesets.ts b/src/template-upgrade-changesets.ts
---- a/src/template-upgrade-changesets.ts
-+++ b/src/template-upgrade-changesets.ts
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
 @@ -211,12 +211,6 @@ function collectAddedEntries(options: {
      if (!isCandidateChangesetFile(rawFile)) {
        continue;

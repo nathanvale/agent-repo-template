@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/cli-error.ts";
-import { templateUpgradeRecover } from "../../../src/template-upgrade-recover.ts";
+import { templateUpgradeRecover } from "../../../src/template-upgrade/recover/recover.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, gitOutput } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";

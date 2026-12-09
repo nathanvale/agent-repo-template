@@ -6,9 +6,9 @@ import { basename, dirname, join } from "node:path";
 import {
   formatChangesetLines,
   type TemplateChangesetEntry,
-} from "./template-upgrade-changesets.ts";
-import { formatAddedFallowIgnorePatternLine } from "./template-upgrade/gates/fallow-gate.ts";
-import { CliError } from "./cli-error.ts";
+} from "./changesets/changesets.ts";
+import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
+import { CliError } from "../cli-error.ts";
 import {
   formatCommandPath,
   gitCommitIdentityArgs,
@@ -17,7 +17,7 @@ import {
   runGitText,
   toolchainEnvironment,
   type ProcessEnvMap,
-} from "./template-upgrade-git.ts";
+} from "./git.ts";
 
 const WORKTREE_TIMEOUT_MS = 30_000;
 const IGNORED_TREE_ENTRIES = new Set([".git", "node_modules", ".worktrees"]);

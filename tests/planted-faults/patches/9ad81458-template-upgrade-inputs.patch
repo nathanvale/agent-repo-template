@@ -1,9 +1,9 @@
-diff --git a/src/template-upgrade-inputs.ts b/src/template-upgrade-inputs.ts
+diff --git a/src/template-upgrade/inputs.ts b/src/template-upgrade/inputs.ts
 index 6217778a..e341ae57 100644
---- a/src/template-upgrade-inputs.ts
-+++ b/src/template-upgrade-inputs.ts
+--- a/src/template-upgrade/inputs.ts
++++ b/src/template-upgrade/inputs.ts
 @@ -12,9 +12,6 @@ import {
- } from "./template-upgrade-git.ts";
+ } from "./git.ts";
  
  export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
 -const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;

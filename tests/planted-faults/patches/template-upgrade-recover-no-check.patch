@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-arguments.ts b/src/template-upgrade-arguments.ts
---- a/src/template-upgrade-arguments.ts
-+++ b/src/template-upgrade-arguments.ts
+diff --git a/src/template-upgrade/command.ts b/src/template-upgrade/command.ts
+--- a/src/template-upgrade/command.ts
++++ b/src/template-upgrade/command.ts
 @@ -129,7 +129,7 @@ export function parseTemplateUpgradeArgs(
        true,
      );

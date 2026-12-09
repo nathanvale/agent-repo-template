@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits-move.ts b/src/template-upgrade-recorded-hits-move.ts
---- a/src/template-upgrade-recorded-hits-move.ts
-+++ b/src/template-upgrade-recorded-hits-move.ts
+diff --git a/src/template-upgrade/recorded-hits/move.ts b/src/template-upgrade/recorded-hits/move.ts
+--- a/src/template-upgrade/recorded-hits/move.ts
++++ b/src/template-upgrade/recorded-hits/move.ts
 @@ -207,35 +207,12 @@ function recordDeclaredNode(node: ts.Node, collector: SymbolCollector): void {
  function collectDeclaredSymbols(
    filePath: string,

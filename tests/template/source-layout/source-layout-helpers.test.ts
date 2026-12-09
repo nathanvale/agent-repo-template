@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   checkMoveUnchanged,
+  checkoutSeams,
   findPathsNaming,
   parseMoveDiffFindings,
 } from "../../../src/source-layout/source-layout.ts";
@@ -150,7 +151,7 @@ test("checkMoveUnchanged passes when a move updates only import/from lines under
   ]);
   git(root, ["commit", "-m", "refactor: move old-thing into src/thing"]);
 
-  const outcome = checkMoveUnchanged(root, base);
+  const outcome = await checkMoveUnchanged(root, base);
   expect(outcome).toEqual({ kind: "unchanged", mergeBase: base });
 
   const cli = runFrontDoor(["move", "unchanged", base, "--root", root]);
@@ -169,7 +170,7 @@ test("checkMoveUnchanged negative control: fails when a move changes one toBe va
   git(root, ["add", "tests/old-thing.test.ts"]);
   git(root, ["commit", "-m", "refactor: move with mutated assertion"]);
 
-  const outcome = checkMoveUnchanged(root, base);
+  const outcome = await checkMoveUnchanged(root, base);
   expect(outcome.kind).toBe("changed");
   if (outcome.kind === "changed") {
     expect(outcome.findings).toEqual([
@@ -204,10 +205,10 @@ test("checkMoveUnchanged compares against merge-base when main advances and refu
   git(root, ["commit", "-m", "test: unrelated main test"]);
   git(root, ["checkout", "move-branch"]);
 
-  const outcome = checkMoveUnchanged(root, "main");
+  const outcome = await checkMoveUnchanged(root, "main");
   expect(outcome.kind).toBe("unchanged");
 
-  const missing = checkMoveUnchanged(root, "nonexistent-revision-xyz");
+  const missing = await checkMoveUnchanged(root, "nonexistent-revision-xyz");
   expect(missing.kind).toBe("git-failed");
 });
 
@@ -290,7 +291,7 @@ test("checkMoveUnchanged allows a pure src path rename in test lines", async () 
     "refactor: rename old-thing and update test path",
   ]);
 
-  expect(checkMoveUnchanged(root, base)).toEqual({
+  expect(await checkMoveUnchanged(root, base)).toEqual({
     kind: "unchanged",
     mergeBase: base,
   });
@@ -325,7 +326,7 @@ test("checkMoveUnchanged reports a src path rename plus one edited line in a tes
   ]);
   git(root, ["commit", "-m", "refactor: rename old-thing and edit assertion"]);
 
-  expect(checkMoveUnchanged(root, base)).toEqual({
+  expect(await checkMoveUnchanged(root, base)).toEqual({
     kind: "changed",
     mergeBase: base,
     findings: [
@@ -338,28 +339,76 @@ test("checkMoveUnchanged reports a src path rename plus one edited line in a tes
         line: "+  expect(target.length).toBe(99);",
       },
     ],
+    fileRefusals: [],
   });
 });
 
-test("checkMoveUnchanged returns a git-failed refusal when reading src renames fails", () => {
-  const failed = checkMoveUnchanged("/fake-root", "main", (_cwd, args) => {
-    if (args[0] === "merge-base") {
-      return {
-        exitCode: 0,
-        signalCode: null,
-        stdout: "abc1234\n",
-        stderr: "",
-      };
-    }
-    if (args.includes("src")) {
-      return {
-        exitCode: 128,
-        signalCode: null,
-        stdout: "",
-        stderr: "fatal: bad src diff",
-      };
-    }
-    return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+test("move:unchanged judges a rewrapped rename in a real repository with its own Biome and names Biome's absence", async () => {
+  const root = await initRepo();
+  const pathRef = (call: string) =>
+    `import { run } from "./run.ts";\n\ntest("names file", () => {\n${call}\n});\n`;
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    pathRef('  run("src/old-thing.ts", x);'),
+  );
+  git(root, ["add", "tests/path-ref.test.ts"]);
+  git(root, ["commit", "-m", "test: add path reference fixture"]);
+  const base = git(root, ["rev-parse", "HEAD"]);
+  await mkdir(join(root, "src/thing"), { recursive: true });
+  await rm(join(root, "src/old-thing.ts"));
+  await writeFile(
+    join(root, "src/thing/thing.ts"),
+    "export const value = 1;\n",
+  );
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    pathRef('  run(\n    "src/thing/thing.ts", x);'),
+  );
+  git(root, [
+    "add",
+    "src/old-thing.ts",
+    "src/thing/thing.ts",
+    "tests/path-ref.test.ts",
+  ]);
+  git(root, ["commit", "-m", "refactor: rename old-thing and rewrap its call"]);
+
+  const shim = join(root, "node_modules/.bin/biome");
+  const noBiome = runFrontDoor(["move", "unchanged", base, "--root", root]);
+  expect(noBiome.exitCode).toBe(3);
+  expect(`${noBiome.stdout}\n${noBiome.stderr}`).toContain(
+    `tests/path-ref.test.ts: not judged: Biome could not format tests/path-ref.test.ts: ${shim} is missing. Repair: run bun install`,
+  );
+
+  await symlink(join(ROOT, "node_modules"), join(root, "node_modules"));
+  await copyFile(join(ROOT, "biome.json"), join(root, "biome.json"));
+  expect(await checkMoveUnchanged(root, base)).toEqual({
+    kind: "unchanged",
+    mergeBase: base,
+  });
+});
+
+test("checkMoveUnchanged returns a git-failed refusal when reading src renames fails", async () => {
+  const failed = await checkMoveUnchanged("/fake-root", "main", {
+    ...checkoutSeams,
+    runGit: (_cwd, args) => {
+      if (args[0] === "merge-base") {
+        return {
+          exitCode: 0,
+          signalCode: null,
+          stdout: "abc1234\n",
+          stderr: "",
+        };
+      }
+      if (args.includes("src")) {
+        return {
+          exitCode: 128,
+          signalCode: null,
+          stdout: "",
+          stderr: "fatal: bad src diff",
+        };
+      }
+      return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+    },
   });
 
   expect(failed).toEqual({

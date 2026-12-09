@@ -1,26 +1,26 @@
-import type { TemplateUpgradeChangesetPlan } from "./template-upgrade-changeset-write.ts";
-import type { TemplateChangesetEntry } from "./template-upgrade-changesets.ts";
-import { HOSTED_CHECK_WORKFLOW_FILE } from "./repository-settings/workflow-checks.ts";
+import type { TemplateUpgradeChangesetPlan } from "./changesets/changeset-write.ts";
+import type { TemplateChangesetEntry } from "./changesets/changesets.ts";
+import { HOSTED_CHECK_WORKFLOW_FILE } from "../repository-settings/workflow-checks.ts";
 import {
   findHostedCheckMissingSteps,
   HOSTED_CHECK_MISSING_STEP_REPAIR,
   HOSTED_CHECK_RUN_SUMMARY,
-} from "./template-upgrade-hosted-check.ts";
+} from "./hosted-check.ts";
 import type {
   CompilerDiagnosticPath,
   TemplateUpgradeGateName,
   TemplateUpgradeGateProblem,
-} from "./template-upgrade/gates/gates.ts";
-import type { TemplateUpgradeInputs } from "./template-upgrade-inputs.ts";
-import type { PackageDependencyChange } from "./template-upgrade/merge/json-merge.ts";
+} from "./gates/gates.ts";
+import type { TemplateUpgradeInputs } from "./inputs.ts";
+import type { PackageDependencyChange } from "./merge/json-merge.ts";
 import type {
   TemplateUpgradeCopyChange,
   TemplateUpgradeRow,
-} from "./template-upgrade/merge/merge.ts";
+} from "./merge/merge.ts";
 import {
   formatMovedPathReadersSection,
   type TemplateUpgradeMovedPathReader,
-} from "./template-upgrade-moved-paths.ts";
+} from "./moved-paths.ts";
 
 const SCHEMA_VERSION = 1;
 

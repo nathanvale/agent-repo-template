@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits.ts b/src/template-upgrade-recorded-hits.ts
---- a/src/template-upgrade-recorded-hits.ts
-+++ b/src/template-upgrade-recorded-hits.ts
+diff --git a/src/template-upgrade/recorded-hits/recorded-hits.ts b/src/template-upgrade/recorded-hits/recorded-hits.ts
+--- a/src/template-upgrade/recorded-hits/recorded-hits.ts
++++ b/src/template-upgrade/recorded-hits/recorded-hits.ts
 @@ -567,10 +567,6 @@ export function runRecordedHitsStep(
            request.env,
          );

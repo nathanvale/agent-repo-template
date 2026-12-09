@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import type { TemplateUpgradeApplyResult } from "../../../src/template-upgrade-report.ts";
+import type { TemplateUpgradeApplyResult } from "../../../src/template-upgrade/report.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";

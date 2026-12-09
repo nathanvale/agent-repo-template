@@ -19,8 +19,8 @@ import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/m
 import {
   planGlossaryContractRefusals,
   readWorktreeGlossary,
-} from "../../../src/template-upgrade-recorded-hits-names.ts";
-import { formatPlanRefusalLine } from "../../../src/template-upgrade-report.ts";
+} from "../../../src/template-upgrade/recorded-hits/names.ts";
+import { formatPlanRefusalLine } from "../../../src/template-upgrade/report.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();

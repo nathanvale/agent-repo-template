@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-plain-file.ts b/src/template-upgrade-plain-file.ts
+diff --git a/src/template-upgrade/plain-file.ts b/src/template-upgrade/plain-file.ts
 index 28b8c2d..d2290b7 100644
---- a/src/template-upgrade-plain-file.ts
-+++ b/src/template-upgrade-plain-file.ts
+--- a/src/template-upgrade/plain-file.ts
++++ b/src/template-upgrade/plain-file.ts
 @@ -15,19 +15,7 @@ function lstatIfPresent(fullPath: string): Stats | undefined {
  
  // Platform: a write follows a symbolic link at the path or at a folder above it, and a hard link shares its bytes with another path.

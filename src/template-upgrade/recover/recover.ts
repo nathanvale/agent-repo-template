@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import { CliError } from "./cli-error.ts";
+import { CliError } from "../../cli-error.ts";
 import {
   formatCommandPath,
   formatTemplateUpgradeCommand,
@@ -9,7 +9,7 @@ import {
   runGitCommand,
   runGitText,
   verifyGitRepository,
-} from "./template-upgrade-git.ts";
+} from "../git.ts";
 import {
   type CommittedRecoverRecord,
   findRecoverTarget,
@@ -23,18 +23,18 @@ import {
   verifyRecoverRecord,
   writeRecoverRecord,
   writeRecoverStep,
-} from "./template-upgrade-recover-record.ts";
+} from "./recover-record.ts";
 import {
   createTemplateUpgradeRecoverResult,
   type TemplateUpgradeRecoverResult,
-} from "./template-upgrade-report.ts";
+} from "../report.ts";
 import {
   assertWorktreePathAvailableForTemplateUpgrade,
   findGitWorktreeRecord,
   type GitWorktreeRecord,
   isRepositoryWorktree,
   templateUpgradeLockReason,
-} from "./template-upgrade-worktree-lock.ts";
+} from "../worktree-lock.ts";
 import {
   assertNotSymlinkPath,
   readGitOutput,
@@ -45,7 +45,7 @@ import {
   templateUpgradeWorktreePaths,
   verifyWorktreeRemoveTree,
   writePlainFile,
-} from "./template-upgrade-worktree.ts";
+} from "../worktree.ts";
 
 const WORKTREE_TIMEOUT_MS = 30_000;
 const UTF8_DECODER = new TextDecoder("utf-8");

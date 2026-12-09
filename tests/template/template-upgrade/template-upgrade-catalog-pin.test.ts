@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { CliError } from "../../../src/cli-error.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade-git.ts";
-import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade-inputs.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
+import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inputs.ts";
 import {
   type KernelPinSource,
   resolveKernelPin,
-} from "../../../src/template-upgrade-kernel-pin.ts";
-import { main } from "../../../src/template-upgrade.ts";
+} from "../../../src/template-upgrade/kernel-pin.ts";
+import { main } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

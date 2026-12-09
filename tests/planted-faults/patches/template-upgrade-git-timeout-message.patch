@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-git.ts b/src/template-upgrade-git.ts
---- a/src/template-upgrade-git.ts
-+++ b/src/template-upgrade-git.ts
+diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
+--- a/src/template-upgrade/git.ts
++++ b/src/template-upgrade/git.ts
 @@ -135,7 +135,7 @@ export function runGitText(
    if (result.timedOut) {
      throw new CliError(

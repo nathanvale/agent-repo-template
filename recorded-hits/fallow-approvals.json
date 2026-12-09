@@ -95,22 +95,22 @@
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
       "owner": "the Process runner spec"
     },
-    "boundary-call-violation:src/template-upgrade-bootstrap.ts:Bun.spawnSync": {
+    "boundary-call-violation:src/template-upgrade/bootstrap.ts:Bun.spawnSync": {
       "ticket": 364,
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
       "owner": "the Process runner spec"
     },
-    "boundary-call-violation:src/template-upgrade-git.ts:Bun.spawnSync": {
+    "boundary-call-violation:src/template-upgrade/git.ts:Bun.spawnSync": {
       "ticket": 364,
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
       "owner": "the Process runner spec"
     },
-    "boundary-call-violation:src/template-upgrade-recorded-hits.ts:Bun.spawnSync": {
+    "boundary-call-violation:src/template-upgrade/recorded-hits/recorded-hits.ts:Bun.spawnSync": {
       "ticket": 364,
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
       "owner": "the Process runner spec"
     },
-    "boundary-call-violation:src/template-upgrade-worktree.ts:Bun.spawnSync": {
+    "boundary-call-violation:src/template-upgrade/worktree.ts:Bun.spawnSync": {
       "ticket": 364,
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
       "owner": "the Process runner spec"

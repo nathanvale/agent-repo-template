@@ -1,14 +1,11 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  isOptionalHealthKey,
-  keyJsonValue,
-} from "./template-upgrade-recorded-hits-health.ts";
+import { isOptionalHealthKey, keyJsonValue } from "./health.ts";
 import {
   createWorktreeSourceReader,
   isSymbolMove,
   type WorktreeSourceReader,
-} from "./template-upgrade-recorded-hits-move.ts";
+} from "./move.ts";
 
 const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true });
 const SYMBOL_FIELDS = ["export", "name", "symbol", "type", "function"] as const;

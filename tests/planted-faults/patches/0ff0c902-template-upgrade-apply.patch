@@ -1,11 +1,11 @@
-diff --git a/src/template-upgrade-apply.ts b/src/template-upgrade-apply.ts
---- a/src/template-upgrade-apply.ts
-+++ b/src/template-upgrade-apply.ts
+diff --git a/src/template-upgrade/apply.ts b/src/template-upgrade/apply.ts
+--- a/src/template-upgrade/apply.ts
++++ b/src/template-upgrade/apply.ts
 @@ -35,7 +35,6 @@ import {
    noCheckTemplateUpgradeSteps,
    recordedHitsRequestFor,
- } from "./template-upgrade-recorded-hits.ts";
--import { planGlossaryContractRefusals } from "./template-upgrade-recorded-hits-names.ts";
+ } from "./recorded-hits/recorded-hits.ts";
+-import { planGlossaryContractRefusals } from "./recorded-hits/names.ts";
  import {
    createTemplateUpgradeApplyRun,
    createTemplateUpgradePlanResult,

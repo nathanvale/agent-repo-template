@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-changesets.ts b/src/template-upgrade-changesets.ts
---- a/src/template-upgrade-changesets.ts
-+++ b/src/template-upgrade-changesets.ts
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
 @@ -45,9 +45,7 @@ function compareEntries(
    left: TemplateChangesetEntry,
    right: TemplateChangesetEntry,

@@ -11,7 +11,7 @@ import { join } from "node:path";
 import {
   recordedHitsRequestFor,
   runRecordedHitsStep,
-} from "../../../src/template-upgrade-recorded-hits.ts";
+} from "../../../src/template-upgrade/recorded-hits/recorded-hits.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";

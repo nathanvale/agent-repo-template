@@ -3,13 +3,13 @@ import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/cli-error.ts";
 import { parseGitTreeEntries } from "../../../src/git-identities.ts";
-import { readTemplateUpgradeChangesets } from "../../../src/template-upgrade-changesets.ts";
+import { readTemplateUpgradeChangesets } from "../../../src/template-upgrade/changesets/changesets.ts";
 import {
   createTemplateUpgradeApplyRun,
   createTemplateUpgradePlanResult,
   skipTemplateUpgradeSteps,
-} from "../../../src/template-upgrade-report.ts";
-import { templateUpgradeCommitMessage } from "../../../src/template-upgrade-worktree.ts";
+} from "../../../src/template-upgrade/report.ts";
+import { templateUpgradeCommitMessage } from "../../../src/template-upgrade/worktree.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,

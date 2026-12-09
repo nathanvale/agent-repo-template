@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits-pending.ts b/src/template-upgrade-recorded-hits-pending.ts
---- a/src/template-upgrade-recorded-hits-pending.ts
-+++ b/src/template-upgrade-recorded-hits-pending.ts
+diff --git a/src/template-upgrade/recorded-hits/pending.ts b/src/template-upgrade/recorded-hits/pending.ts
+--- a/src/template-upgrade/recorded-hits/pending.ts
++++ b/src/template-upgrade/recorded-hits/pending.ts
 @@ -29,11 +29,8 @@ function readBooleanPresence(
    statePath: string,
    key: string,

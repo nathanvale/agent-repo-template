@@ -7,12 +7,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import { RECORDED_HITS_FILES } from "./recipe.ts";
+import { RECORDED_HITS_FILES } from "../../recipe.ts";
 import {
   asRecord,
   parseJsonObjectText,
   readWorktreeFileBytes,
-} from "./template-upgrade-recorded-hits-growth.ts";
+} from "./growth.ts";
 
 const PENDING_STATE_FILE = "state.json";
 const PENDING_FILES_DIR = "files";

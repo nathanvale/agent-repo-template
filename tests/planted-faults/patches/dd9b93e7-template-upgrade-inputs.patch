@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade-inputs.ts b/src/template-upgrade-inputs.ts
+diff --git a/src/template-upgrade/inputs.ts b/src/template-upgrade/inputs.ts
 index ea374f34..4b870cf2 100644
---- a/src/template-upgrade-inputs.ts
-+++ b/src/template-upgrade-inputs.ts
+--- a/src/template-upgrade/inputs.ts
++++ b/src/template-upgrade/inputs.ts
 @@ -355,10 +355,23 @@ function readCommittedPackageFields(
    );
  }

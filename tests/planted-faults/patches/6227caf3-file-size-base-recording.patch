@@ -1,6 +1,6 @@
-diff --git a/src/template-upgrade-recorded-hits-file-size.ts b/src/template-upgrade-recorded-hits-file-size.ts
---- a/src/template-upgrade-recorded-hits-file-size.ts
-+++ b/src/template-upgrade-recorded-hits-file-size.ts
+diff --git a/src/template-upgrade/recorded-hits/file-size.ts b/src/template-upgrade/recorded-hits/file-size.ts
+--- a/src/template-upgrade/recorded-hits/file-size.ts
++++ b/src/template-upgrade/recorded-hits/file-size.ts
 @@ -36,7 +36,7 @@ function fileSizeRecordingDone(markPath: string): boolean {
  export function recordBaseFileSizeHits(
    request: BaseFileSizeRecordRequest,

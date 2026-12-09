@@ -45,48 +45,48 @@ function literalTail(args: readonly ts.Expression[]): string[] | undefined {
   return texts.every((text) => text !== undefined) ? texts : undefined;
 }
 
+function joinedPath(node: ts.Node, file: string): ModulePath | undefined {
+  const call = callNamed(node, "join") ?? callNamed(node, "resolve");
+  const [folder, ...rest] = call?.arguments ?? [];
+  if (folder === undefined || !namesModuleFolder(folder)) return undefined;
+  const tail = literalTail(rest);
+  if (tail === undefined || tail.length === 0) return undefined;
+  return {
+    module: relative(ROOT, file),
+    written: tail.join("/"),
+    resolved: resolve(dirname(file), ...tail),
+  };
+}
+
+function urlPath(node: ts.Node, file: string): ModulePath | undefined {
+  if (
+    !ts.isNewExpression(node) ||
+    !ts.isIdentifier(node.expression) ||
+    node.expression.text !== "URL"
+  ) {
+    return undefined;
+  }
+  const [written, base] = node.arguments ?? [];
+  if (written === undefined || !ts.isStringLiteralLike(written)) {
+    return undefined;
+  }
+  if (base === undefined || !isImportMeta(base, "url")) return undefined;
+  return {
+    module: relative(ROOT, file),
+    written: written.text,
+    resolved: resolve(
+      fileURLToPath(new URL(written.text, pathToFileURL(file))),
+    ),
+  };
+}
+
 function modulePaths(file: string): ModulePath[] {
   const text = readFileSync(file, "utf8");
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const folder = dirname(file);
   const found: ModulePath[] = [];
   const visit = (node: ts.Node): void => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      ["join", "resolve"].includes(node.expression.text) &&
-      node.arguments[0] !== undefined &&
-      namesModuleFolder(node.arguments[0])
-    ) {
-      const tail = literalTail(node.arguments.slice(1));
-      if (tail !== undefined && tail.length > 0) {
-        found.push({
-          module: relative(ROOT, file),
-          written: tail.join("/"),
-          resolved: resolve(folder, ...tail),
-        });
-      }
-    }
-    const [written, base] = ts.isNewExpression(node)
-      ? (node.arguments ?? [])
-      : [];
-    if (
-      ts.isNewExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "URL" &&
-      written !== undefined &&
-      ts.isStringLiteralLike(written) &&
-      base !== undefined &&
-      isImportMeta(base, "url")
-    ) {
-      found.push({
-        module: relative(ROOT, file),
-        written: written.text,
-        resolved: resolve(
-          fileURLToPath(new URL(written.text, pathToFileURL(file))),
-        ),
-      });
-    }
+    const path = joinedPath(node, file) ?? urlPath(node, file);
+    if (path !== undefined) found.push(path);
     ts.forEachChild(node, visit);
   };
   visit(source);

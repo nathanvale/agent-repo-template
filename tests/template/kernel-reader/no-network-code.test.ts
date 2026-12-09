@@ -38,7 +38,7 @@ describe("the template's kernel modules hold no network code", () => {
   test("the kernel reader imports only Node's file and path modules and the git identities module, and starts git for five commands that read objects", () => {
     const source = sourceOf("src/kernel/kernel.ts");
     expect(importsOf(source).sort()).toEqual([
-      "../git-identities.ts",
+      "../shared/git-identities.ts",
       "node:fs",
       "node:path",
     ]);

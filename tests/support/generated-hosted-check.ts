@@ -474,7 +474,7 @@ export async function generatedHostedCheckProblems(
   const path = join(generated, WORKFLOW_FILE);
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
     return [
-      `${name} has no ${WORKFLOW_FILE}. Repair: copy generated-repository/hosted-check into ${HOSTED_CHECK_FOLDER} in KERNEL_RECIPE in src/recipe.ts.`,
+      `${name} has no ${WORKFLOW_FILE}. Repair: copy generated-repository/hosted-check into ${HOSTED_CHECK_FOLDER} in KERNEL_RECIPE in src/shared/recipe.ts.`,
     ];
   const loaded = parseYamlFile(path, where);
   if (

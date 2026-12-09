@@ -1,3 +1,5 @@
+import { formattedBlockMatches } from "./formatted-block.ts";
+
 export interface MoveChangedLine {
   readonly file: string;
   readonly line: string;
@@ -332,14 +334,6 @@ function takeBlock(
   return end;
 }
 
-function normalizeFormattedBlock(text: string): string {
-  return text
-    .replace(/\s+/g, " ")
-    .replace(/([([{])\s+/g, "$1")
-    .replace(/,?\s*([)\]}])/g, "$1")
-    .trim();
-}
-
 function blockMatchesRenames(
   removed: readonly DiffFinding[],
   added: readonly DiffFinding[],
@@ -360,10 +354,7 @@ function blockMatchesRenames(
   const oldJoined = removed.map((item) => item.line.slice(1)).join("\n");
   const newJoined = added.map((item) => item.line.slice(1)).join("\n");
   const renamed = applyRenames(oldJoined, renames);
-  return (
-    renamed !== oldJoined &&
-    normalizeFormattedBlock(renamed) === normalizeFormattedBlock(newJoined)
-  );
+  return renamed !== oldJoined && formattedBlockMatches(renamed, newJoined);
 }
 
 export function dropPurePathRenameBlocks(

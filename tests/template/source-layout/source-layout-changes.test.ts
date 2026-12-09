@@ -3,6 +3,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   checkMoveUnchanged,
+  checkoutSeams,
   findPathsNaming,
   parseMoveDiffFindings,
 } from "../../../src/source-layout/source-layout.ts";
@@ -213,13 +214,14 @@ test("checkMoveUnchanged reports an assertion moved between different hunks of t
     "refactor: rename src and move assertion across hunks",
   ]);
 
-  expect(checkMoveUnchanged(root, base)).toEqual({
+  expect(await checkMoveUnchanged(root, base)).toEqual({
     kind: "changed",
     mergeBase: base,
     findings: [
       { file: "tests/old-thing.test.ts", line: "-  expect(value).toBe(1);" },
       { file: "tests/old-thing.test.ts", line: "+  expect(value).toBe(1);" },
     ],
+    fileRefusals: [],
   });
 });
 
@@ -305,7 +307,7 @@ test("checkMoveUnchanged checks planted-fault records and patches: pure path upd
   ]);
   git(root, ["commit", "-m", "refactor: pure path update in planted faults"]);
 
-  expect(checkMoveUnchanged(root, base)).toEqual({
+  expect(await checkMoveUnchanged(root, base)).toEqual({
     kind: "unchanged",
     mergeBase: base,
   });
@@ -326,7 +328,7 @@ test("checkMoveUnchanged checks planted-fault records and patches: pure path upd
   git(root, ["add", "tests/planted-faults/fault-records/sample.json"]);
   git(root, ["commit", "-m", "test: mutate fault record title"]);
 
-  const mutated = checkMoveUnchanged(root, base);
+  const mutated = await checkMoveUnchanged(root, base);
   expect(mutated.kind).toBe("changed");
   if (mutated.kind === "changed") {
     expect(mutated.findings).toEqual([
@@ -360,7 +362,7 @@ test("checkMoveUnchanged reports changed binary fixtures under tests/", async ()
   git(root, ["add", "tests/fixture.bin"]);
   git(root, ["commit", "-m", "test: edit binary fixture"]);
 
-  const outcome = checkMoveUnchanged(root, base);
+  const outcome = await checkMoveUnchanged(root, base);
   expect(outcome.kind).toBe("changed");
   if (outcome.kind === "changed") {
     expect(outcome.findings).toEqual([
@@ -401,7 +403,7 @@ test("findPathsNaming and checkMoveUnchanged ignore GIT_DIR from parent environm
       needle: "src/old-thing.ts",
       paths: ["README.md", "src/caller.ts", "tests/old-thing.test.ts"],
     });
-    expect(checkMoveUnchanged(targetRepo, base)).toEqual({
+    expect(await checkMoveUnchanged(targetRepo, base)).toEqual({
       kind: "unchanged",
       mergeBase: base,
     });
@@ -441,31 +443,34 @@ test("findPathsNaming finds regex-escaped fault records, normalises backslashes,
   expect(`${cli.stdout}\n${cli.stderr}`).toContain("Repair:");
 });
 
-test("checkMoveUnchanged returns git-failed for malformed -z --name-status output", () => {
+test("checkMoveUnchanged returns git-failed for malformed -z --name-status output", async () => {
   const malformedOutputs = [
     "R100\0src/old.ts\0",
     "R100\0src/old.ts\0src/new.ts",
     "R100\0src/old.ts\0src/new.ts\0extra\0",
   ];
   for (const malformed of malformedOutputs) {
-    const result = checkMoveUnchanged("/fake-root", "main", (_cwd, args) => {
-      if (args[0] === "merge-base") {
-        return {
-          exitCode: 0,
-          signalCode: null,
-          stdout: "abc1234\n",
-          stderr: "",
-        };
-      }
-      if (args.includes("src")) {
-        return {
-          exitCode: 0,
-          signalCode: null,
-          stdout: malformed,
-          stderr: "",
-        };
-      }
-      return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+    const result = await checkMoveUnchanged("/fake-root", "main", {
+      ...checkoutSeams,
+      runGit: (_cwd, args) => {
+        if (args[0] === "merge-base") {
+          return {
+            exitCode: 0,
+            signalCode: null,
+            stdout: "abc1234\n",
+            stderr: "",
+          };
+        }
+        if (args.includes("src")) {
+          return {
+            exitCode: 0,
+            signalCode: null,
+            stdout: malformed,
+            stderr: "",
+          };
+        }
+        return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+      },
     });
     expect(result.kind).toBe("git-failed");
   }

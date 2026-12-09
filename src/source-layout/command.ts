@@ -8,6 +8,7 @@ import {
   checkMoveUnchanged,
   findPathsNaming,
   type GitCommandRunner,
+  type MoveUnchangedSeams,
 } from "./source-layout.ts";
 
 const succeeded =
@@ -138,7 +139,7 @@ export function pathsNamingCommand(runGit?: GitCommandRunner) {
   });
 }
 
-export function moveUnchangedCommand(runGit?: GitCommandRunner) {
+export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
   return command({
     identity: moveUnchangedIdentity,
     route: ["move", "unchanged"],
@@ -203,9 +204,9 @@ export function moveUnchangedCommand(runGit?: GitCommandRunner) {
         independentObservable: "git exited non-zero or terminated on a signal.",
       }),
     ],
-    run: (input, context) => {
+    run: async (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
-      const outcome = checkMoveUnchanged(root, input.base, runGit);
+      const outcome = await checkMoveUnchanged(root, input.base, seams);
       if (outcome.kind === "git-failed") {
         return context.result(
           {
@@ -220,9 +221,14 @@ export function moveUnchangedCommand(runGit?: GitCommandRunner) {
         );
       }
       if (outcome.kind === "changed") {
-        const lines = outcome.findings.map(
-          (finding) => `${finding.file}: ${finding.line}`,
-        );
+        const lines = [
+          ...outcome.findings.map(
+            (finding) => `${finding.file}: ${finding.line}`,
+          ),
+          ...outcome.fileRefusals.map(
+            (file) => `${file.file}: not judged: ${file.cause}`,
+          ),
+        ];
         return context.result(
           {
             commandIdentity: moveUnchangedIdentity,
@@ -233,6 +239,7 @@ export function moveUnchangedCommand(runGit?: GitCommandRunner) {
             data: {
               mergeBase: outcome.mergeBase,
               findings: outcome.findings.map((finding) => ({ ...finding })),
+              fileRefusals: outcome.fileRefusals.map((file) => ({ ...file })),
             },
             effects: noChange,
           },

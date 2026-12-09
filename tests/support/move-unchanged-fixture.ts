@@ -1,0 +1,197 @@
+import { join } from "node:path";
+import {
+  checkMoveUnchanged,
+  checkoutSeams,
+  type ContentReader,
+  type FormatRunner,
+  type GitCommandOutput,
+  type GitCommandRunner,
+  type MoveUnchangedResult,
+} from "../../src/source-layout/source-layout.ts";
+
+const ROOT = join(import.meta.dir, "../..");
+const mergeBase = "abc1234";
+const renamesOutput = [
+  "R100",
+  "src/old-thing.ts",
+  "src/thing/thing.ts",
+  "R100",
+  "src/template-upgrade.ts",
+  "src/template-upgrade/template-upgrade.ts",
+  "",
+].join("\0");
+
+export type Hunk = {
+  readonly removed: readonly string[];
+  readonly added: readonly string[];
+};
+
+export type Frame = {
+  readonly open: readonly string[];
+  readonly close: readonly string[];
+};
+
+export type TestFile = {
+  readonly path: string;
+  readonly basePath?: string;
+};
+
+export const testBody: Frame = {
+  open: ['test("reads the thing", () => {'],
+  close: ["});"],
+};
+export const spawnCall: Frame = {
+  open: [
+    "test(",
+    '  "production entry runs as a CLI process for --help and for each refusal",',
+    "  async () => {",
+    "    const help = await spawnBounded(",
+  ],
+  close: [
+    "      { cwd: ROOT, processGroup: true },",
+    "    );",
+    "    expect(help.exit).toBe(0);",
+    "  },",
+    ");",
+  ],
+};
+export const templateText: Frame = {
+  open: ['test("prints the table", () => {', "  const expected = `"],
+  close: ["`;", "  expect(table()).toBe(expected);", "});"],
+};
+export const patchText: Frame = {
+  open: ["diff --git a/src/thing.ts b/src/thing.ts", "@@ -1,2 +1,2 @@"],
+  close: [" export {};"],
+};
+
+function testsDiff(file: TestFile, hunks: readonly Hunk[]): string {
+  const basePath = file.basePath ?? file.path;
+  const lines = [
+    `diff --git a/${basePath} b/${file.path}`,
+    "index 1111111..2222222 100644",
+    `--- a/${basePath}`,
+    `+++ b/${file.path}`,
+  ];
+  for (const [index, hunk] of hunks.entries()) {
+    lines.push(
+      `@@ -${index * 20 + 1},${hunk.removed.length} +${index * 20 + 1},${hunk.added.length} @@`,
+      ...hunk.removed.map((line) => `-${line}`),
+      ...hunk.added.map((line) => `+${line}`),
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function gitAnswering(diff: string): GitCommandRunner {
+  return (_root, args) => {
+    const answer = (stdout: string): GitCommandOutput => ({
+      exitCode: 0,
+      signalCode: null,
+      stdout,
+      stderr: "",
+    });
+    if (args[0] === "merge-base") return answer(`${mergeBase}\n`);
+    if (args.at(-1) === "src") return answer(renamesOutput);
+    if (args.at(-1) === "tests") return answer(diff);
+    throw new Error(`unexpected git ${args.join(" ")}`);
+  };
+}
+
+export function fileText(frame: Frame, lines: readonly string[]): string {
+  return `${[...frame.open, ...lines, ...frame.close].join("\n")}\n`;
+}
+
+function contentsOf(
+  file: TestFile,
+  frame: Frame,
+  hunks: readonly Hunk[],
+): ContentReader {
+  const base = fileText(
+    frame,
+    hunks.flatMap((hunk) => hunk.removed),
+  );
+  const head = fileText(
+    frame,
+    hunks.flatMap((hunk) => hunk.added),
+  );
+  return (root, revision, path) => {
+    if (root !== ROOT) {
+      return Promise.resolve({ kind: "missing", cause: `root ${root}` });
+    }
+    if (revision.kind === "working-tree" && path === file.path) {
+      return Promise.resolve({ kind: "found", text: head });
+    }
+    if (
+      revision.kind === "merge-base" &&
+      revision.commit === mergeBase &&
+      path === (file.basePath ?? file.path)
+    ) {
+      return Promise.resolve({ kind: "found", text: base });
+    }
+    return Promise.resolve({
+      kind: "missing",
+      cause: `${path} at ${JSON.stringify(revision)} is not in this case`,
+    });
+  };
+}
+
+export type Judged = {
+  readonly file: TestFile;
+  readonly frame: Frame;
+  readonly hunks: readonly Hunk[];
+  readonly readContent?: ContentReader;
+  readonly format?: FormatRunner;
+};
+
+export async function judge({
+  file,
+  frame,
+  hunks,
+  readContent = contentsOf(file, frame, hunks),
+  format = checkoutSeams.format,
+}: Judged): Promise<MoveUnchangedResult> {
+  return await checkMoveUnchanged(ROOT, "main", {
+    runGit: gitAnswering(testsDiff(file, hunks)),
+    readContent,
+    format,
+  });
+}
+
+export function withCausesCutTo(
+  result: MoveUnchangedResult,
+  causeStart: string,
+): MoveUnchangedResult {
+  if (result.kind !== "changed") return result;
+  return {
+    ...result,
+    fileRefusals: result.fileRefusals.map(({ file, cause }) => ({
+      file,
+      cause: cause.startsWith(causeStart) ? causeStart : cause,
+    })),
+  };
+}
+
+export function refusedWithEveryLine(
+  file: TestFile,
+  hunks: readonly Hunk[],
+  refusalCause?: string,
+): MoveUnchangedResult {
+  return {
+    kind: "changed",
+    mergeBase,
+    findings: hunks.flatMap((hunk) => [
+      ...hunk.removed.map((line) => ({ file: file.path, line: `-${line}` })),
+      ...hunk.added.map((line) => ({ file: file.path, line: `+${line}` })),
+    ]),
+    fileRefusals:
+      refusalCause === undefined
+        ? []
+        : [{ file: file.path, cause: refusalCause }],
+  };
+}
+
+export const testFile: TestFile = { path: "tests/thing.test.ts" };
+export const patchFile: TestFile = {
+  path: "tests/planted-faults/patches/thing.patch",
+};
+export const unchanged: MoveUnchangedResult = { kind: "unchanged", mergeBase };

@@ -1,12 +1,18 @@
-import { formattedBlockMatches } from "./formatted-block.ts";
-
 export interface MoveChangedLine {
   readonly file: string;
   readonly line: string;
 }
 
 export interface DiffFinding extends MoveChangedLine {
+  readonly baseFile: string;
   readonly block: number;
+}
+
+export interface RefusedBlock {
+  readonly kind: "renamed-path" | "other-edit";
+  readonly file: string;
+  readonly baseFile: string;
+  readonly lines: readonly MoveChangedLine[];
 }
 
 export type SrcRenamesResult =
@@ -100,13 +106,19 @@ function consumeBinaryHeader(
       binaryMatch[1] ??
       (state.currentFile || state.removedFile);
     breakBlock(state);
-    findings.push({ file, line: rawLine, block: state.block });
+    findings.push({
+      file,
+      baseFile: state.removedFile || file,
+      line: rawLine,
+      block: state.block,
+    });
     return true;
   }
   if (rawLine === "GIT binary patch") {
     breakBlock(state);
     findings.push({
       file: state.currentFile || state.removedFile,
+      baseFile: state.removedFile || state.currentFile,
       line: rawLine,
       block: state.block,
     });
@@ -243,6 +255,7 @@ export function parseMoveDiffEntries(diffText: string): readonly DiffFinding[] {
     state.lastSign = sign;
     findings.push({
       file: state.currentFile || state.removedFile,
+      baseFile: state.removedFile || state.currentFile,
       line: rawLine,
       block: state.block,
     });
@@ -296,7 +309,7 @@ export function parseRenamesOutput(stdout: string): SrcRenamesResult {
   return { kind: "ok", renames };
 }
 
-function applyRenames(
+export function applyRenames(
   text: string,
   renames: ReadonlyMap<string, string>,
 ): string {
@@ -313,6 +326,22 @@ function applyRenames(
     }
   }
   return updated;
+}
+
+export function withoutImportLines(text: string): string {
+  const state: DiffScanState = {
+    currentFile: "",
+    removedFile: "",
+    inHeader: false,
+    inAddedImport: false,
+    inRemovedImport: false,
+    block: 0,
+    lastSign: null,
+  };
+  return text
+    .split("\n")
+    .filter((line) => !consumeImportDiffLine(true, line, state))
+    .join("\n");
 }
 
 function takeBlock(
@@ -334,62 +363,71 @@ function takeBlock(
   return end;
 }
 
+function contentOf(findings: readonly DiffFinding[]): readonly string[] {
+  return findings.map((item) => item.line.slice(1));
+}
+
 function blockMatchesRenames(
+  removed: readonly string[],
+  added: readonly string[],
+  renames: ReadonlyMap<string, string>,
+): boolean {
+  return (
+    removed.length > 0 &&
+    removed.length === added.length &&
+    removed.every(
+      (oldContent, index) =>
+        oldContent !== added[index] &&
+        applyRenames(oldContent, renames) === added[index],
+    )
+  );
+}
+
+function refusedBlock(
   removed: readonly DiffFinding[],
   added: readonly DiffFinding[],
   renames: ReadonlyMap<string, string>,
-): boolean {
-  if (removed.length === 0 || added.length === 0) return false;
-  if (removed.length === added.length) {
-    const exactMatch = removed.every((item, index) => {
-      const oldContent = item.line.slice(1);
-      const newContent = added[index]?.line.slice(1);
-      return (
-        oldContent !== newContent &&
-        applyRenames(oldContent, renames) === newContent
-      );
-    });
-    if (exactMatch) return true;
+): RefusedBlock | undefined {
+  const first = removed[0] ?? added[0];
+  if (first === undefined) return undefined;
+  const oldContent = contentOf(removed);
+  if (blockMatchesRenames(oldContent, contentOf(added), renames)) {
+    return undefined;
   }
-  const oldJoined = removed.map((item) => item.line.slice(1)).join("\n");
-  const newJoined = added.map((item) => item.line.slice(1)).join("\n");
-  const renamed = applyRenames(oldJoined, renames);
-  return renamed !== oldJoined && formattedBlockMatches(renamed, newJoined);
+  const oldJoined = oldContent.join("\n");
+  return {
+    kind:
+      added.length > 0 && applyRenames(oldJoined, renames) !== oldJoined
+        ? "renamed-path"
+        : "other-edit",
+    file: first.file,
+    baseFile: first.baseFile,
+    lines: [...removed, ...added].map(({ file, line }) => ({ file, line })),
+  };
 }
 
-export function dropPurePathRenameBlocks(
+export function refusePathRenameBlocks(
   findings: readonly DiffFinding[],
   renames: ReadonlyMap<string, string>,
-): readonly MoveChangedLine[] {
-  if (renames.size === 0 || findings.length === 0) {
-    return findings.map(({ file, line }) => ({ file, line }));
-  }
-  const remaining: MoveChangedLine[] = [];
+): readonly RefusedBlock[] {
+  const refused: RefusedBlock[] = [];
   let index = 0;
   while (index < findings.length) {
     const current = findings[index];
     if (current === undefined) break;
-    if (!current.line.startsWith("-")) {
-      remaining.push({ file: current.file, line: current.line });
-      index += 1;
-      continue;
-    }
-    const remEnd = takeBlock(findings, index, current.file, current.block, "-");
-    const addEnd = takeBlock(
-      findings,
-      remEnd,
-      current.file,
-      current.block,
-      "+",
+    const remEnd = current.line.startsWith("-")
+      ? takeBlock(findings, index, current.file, current.block, "-")
+      : index;
+    const addEnd = current.line.startsWith("-")
+      ? takeBlock(findings, remEnd, current.file, current.block, "+")
+      : index + 1;
+    const block = refusedBlock(
+      findings.slice(index, remEnd),
+      findings.slice(remEnd, addEnd),
+      renames,
     );
-    const removed = findings.slice(index, remEnd);
-    const added = findings.slice(remEnd, addEnd);
-    if (!blockMatchesRenames(removed, added, renames)) {
-      for (const item of [...removed, ...added]) {
-        remaining.push({ file: item.file, line: item.line });
-      }
-    }
+    if (block !== undefined) refused.push(block);
     index = addEnd;
   }
-  return remaining;
+  return refused;
 }

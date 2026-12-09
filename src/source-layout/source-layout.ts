@@ -1,16 +1,36 @@
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { gitEnvironment } from "../../scripts/git-environment.ts";
 import {
-  dropPurePathRenameBlocks,
+  type ChildSession,
+  startChildSession,
+} from "../../scripts/process-runner.ts";
+import {
   escapeVariants,
   type MoveChangedLine,
   parseMoveDiffEntries,
   parseMoveDiffFindings,
   parseRenamesOutput,
+  refusePathRenameBlocks,
   type SrcRenamesResult,
 } from "./changes.ts";
+import {
+  type ContentReader,
+  type FileContent,
+  type FileRevision,
+  type FormatOutcome,
+  type FormatRunner,
+  judgeRefusedFiles,
+  type FileRefusal,
+} from "./formatted-file.ts";
 
-export { type MoveChangedLine, parseMoveDiffFindings };
+export {
+  type ContentReader,
+  type FormatOutcome,
+  type FormatRunner,
+  type MoveChangedLine,
+  parseMoveDiffFindings,
+  type FileRefusal,
+};
 
 export interface GitCommandOutput {
   readonly exitCode: number;
@@ -23,6 +43,12 @@ export type GitCommandRunner = (
   root: string,
   args: readonly string[],
 ) => GitCommandOutput;
+
+export interface MoveUnchangedSeams {
+  readonly runGit: GitCommandRunner;
+  readonly readContent: ContentReader;
+  readonly format: FormatRunner;
+}
 
 export type PathsNamingResult =
   | {
@@ -48,6 +74,7 @@ export type MoveUnchangedResult =
       readonly kind: "changed";
       readonly mergeBase: string;
       readonly findings: readonly MoveChangedLine[];
+      readonly fileRefusals: readonly FileRefusal[];
     }
   | {
       readonly kind: "git-failed";
@@ -83,6 +110,101 @@ function defaultGitRunner(
     stderr: result.stderr.toString(),
   };
 }
+
+const biomeShim = "node_modules/.bin/biome";
+const formatLimitMilliseconds = 30_000;
+const formatRepair =
+  "run bun install so node_modules/.bin/biome exists, make the file parse, then run bun run move:unchanged <base> again.";
+
+async function readCheckoutContent(
+  root: string,
+  revision: FileRevision,
+  path: string,
+): Promise<FileContent> {
+  if (revision.kind === "merge-base") {
+    const output = defaultGitRunner(root, [
+      "show",
+      `${revision.commit}:${path}`,
+    ]);
+    if (output.signalCode !== null || output.exitCode !== 0) {
+      return {
+        kind: "missing",
+        cause: `${path} could not be read at ${revision.commit}: ${failureDetail(output, "git show failed")}`,
+      };
+    }
+    return { kind: "found", text: output.stdout };
+  }
+  const file = Bun.file(join(root, path));
+  if (!(await file.exists())) {
+    return {
+      kind: "missing",
+      cause: `${path} is missing from the working tree`,
+    };
+  }
+  return { kind: "found", text: await file.text() };
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function firstReason(stderr: string): string {
+  const lines = stderr
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  const reason = lines.find((line) => line.startsWith("×")) ?? lines[0] ?? "";
+  return reason.replace(/^×\s*/, "").replace(/\.+$/, "");
+}
+
+// Platform: Biome 2 echoes an ignored or unknown file unchanged with exit 0 and
+// names the reason on stderr, so only a clean exit with empty stderr counts.
+async function formatWithBiome(
+  root: string,
+  path: string,
+  text: string,
+): Promise<FormatOutcome> {
+  const failed = (detail: string): FormatOutcome => ({
+    kind: "failed",
+    cause: `Biome could not format ${path}: ${detail}. Repair: ${formatRepair}`,
+  });
+  const shim = join(root, biomeShim);
+  if (!(await Bun.file(shim).exists())) return failed(`${shim} is missing`);
+  let session: ChildSession | undefined;
+  try {
+    session = startChildSession(
+      [process.execPath, shim, "format", `--stdin-file-path=${path}`],
+      { cwd: root, limitMilliseconds: formatLimitMilliseconds },
+    );
+    const stdout = new Response(session.stdout).text();
+    session.write(text);
+    session.endInput();
+    const [finished, formatted] = await Promise.all([session.finished, stdout]);
+    if (finished.kind === "stream-error") {
+      return failed(`stream ${finished.stream} failed`);
+    }
+    if (finished.timedOut) {
+      return failed(`timed out after ${formatLimitMilliseconds} ms`);
+    }
+    if (finished.signalCode !== null) {
+      return failed(`signal ${String(finished.signalCode)}`);
+    }
+    const reason = firstReason(finished.stderr);
+    if (finished.exitCode !== 0 || reason.length > 0) {
+      return failed(reason.length > 0 ? reason : `exit ${finished.exitCode}`);
+    }
+    return { kind: "formatted", text: formatted };
+  } catch (error) {
+    session?.stop();
+    return failed(errorText(error));
+  }
+}
+
+export const checkoutSeams: MoveUnchangedSeams = {
+  runGit: defaultGitRunner,
+  readContent: readCheckoutContent,
+  format: formatWithBiome,
+};
 
 function failureDetail(output: GitCommandOutput, fallback: string): string {
   if (output.signalCode !== null) return `signal ${output.signalCode}`;
@@ -157,11 +279,12 @@ function readSrcRenames(
   return parseRenamesOutput(result.stdout);
 }
 
-export function checkMoveUnchanged(
+export async function checkMoveUnchanged(
   root: string,
   base: string,
-  runGit: GitCommandRunner = defaultGitRunner,
-): MoveUnchangedResult {
+  seams: MoveUnchangedSeams = checkoutSeams,
+): Promise<MoveUnchangedResult> {
+  const { runGit } = seams;
   const baseResult = runGit(root, ["merge-base", base, "HEAD"]);
   if (baseResult.signalCode !== null || baseResult.exitCode !== 0) {
     return {
@@ -191,12 +314,21 @@ export function checkMoveUnchanged(
   }
   const renamesResult = readSrcRenames(root, mergeBase, runGit);
   if (renamesResult.kind === "git-failed") return renamesResult;
-  const findings = dropPurePathRenameBlocks(
-    parseMoveDiffEntries(diffResult.stdout),
-    renamesResult.renames,
+  const { findings, fileRefusals } = await judgeRefusedFiles(
+    refusePathRenameBlocks(
+      parseMoveDiffEntries(diffResult.stdout),
+      renamesResult.renames,
+    ),
+    {
+      root,
+      mergeBase,
+      renames: renamesResult.renames,
+      readContent: seams.readContent,
+      format: seams.format,
+    },
   );
   if (findings.length > 0) {
-    return { kind: "changed", mergeBase, findings };
+    return { kind: "changed", mergeBase, findings, fileRefusals };
   }
   return { kind: "unchanged", mergeBase };
 }

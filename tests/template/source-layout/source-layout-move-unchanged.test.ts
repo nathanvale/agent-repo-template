@@ -1,84 +1,26 @@
 import { expect, test } from "bun:test";
-import {
-  checkMoveUnchanged,
-  type GitCommandOutput,
-  type GitCommandRunner,
-  type MoveUnchangedResult,
+import type {
+  ContentReader,
+  FormatOutcome,
+  FormatRunner,
+  MoveUnchangedResult,
 } from "../../../src/source-layout/source-layout.ts";
-
-const mergeBase = "abc1234";
-const renamesOutput = [
-  "R100",
-  "src/old-thing.ts",
-  "src/thing/thing.ts",
-  "R100",
-  "src/template-upgrade.ts",
-  "src/template-upgrade/template-upgrade.ts",
-  "",
-].join("\0");
-
-type Hunk = {
-  readonly removed: readonly string[];
-  readonly added: readonly string[];
-};
-
-function testsDiff(file: string, hunks: readonly Hunk[]): string {
-  const lines = [
-    `diff --git a/${file} b/${file}`,
-    "index 1111111..2222222 100644",
-    `--- a/${file}`,
-    `+++ b/${file}`,
-  ];
-  for (const [index, hunk] of hunks.entries()) {
-    lines.push(
-      `@@ -${index * 20 + 1},${hunk.removed.length} +${index * 20 + 1},${hunk.added.length} @@`,
-      ...hunk.removed.map((line) => `-${line}`),
-      ...hunk.added.map((line) => `+${line}`),
-    );
-  }
-  return `${lines.join("\n")}\n`;
-}
-
-function gitAnswering(diff: string): GitCommandRunner {
-  return (_root, args) => {
-    const answer = (stdout: string): GitCommandOutput => ({
-      exitCode: 0,
-      signalCode: null,
-      stdout,
-      stderr: "",
-    });
-    if (args[0] === "merge-base") return answer(`${mergeBase}\n`);
-    if (args.at(-1) === "src") return answer(renamesOutput);
-    if (args.at(-1) === "tests") return answer(diff);
-    throw new Error(`unexpected git ${args.join(" ")}`);
-  };
-}
-
-function judge(file: string, hunks: readonly Hunk[]): MoveUnchangedResult {
-  return checkMoveUnchanged(
-    "/fake-root",
-    "main",
-    gitAnswering(testsDiff(file, hunks)),
-  );
-}
-
-function refusedWithEveryLine(
-  file: string,
-  hunks: readonly Hunk[],
-): MoveUnchangedResult {
-  return {
-    kind: "changed",
-    mergeBase,
-    findings: hunks.flatMap((hunk) => [
-      ...hunk.removed.map((line) => ({ file, line: `-${line}` })),
-      ...hunk.added.map((line) => ({ file, line: `+${line}` })),
-    ]),
-  };
-}
-
-const testFile = "tests/thing.test.ts";
-const patchFile = "tests/planted-faults/patches/thing.patch";
-const unchanged: MoveUnchangedResult = { kind: "unchanged", mergeBase };
+import {
+  fileText,
+  type Hunk,
+  judge,
+  patchFile,
+  patchText,
+  refusedWithEveryLine,
+  spawnCall,
+  templateText,
+  testBody,
+  testFile,
+  type Frame,
+  type TestFile,
+  unchanged,
+  withCausesCutTo,
+} from "../../support/move-unchanged-fixture.ts";
 
 const argvOnOneLine = [
   '      [process.execPath, "run", "src/template-upgrade.ts", "--help"],',
@@ -92,22 +34,29 @@ const argvWrapped = [
   "      ],",
 ];
 
-test("move:unchanged accepts a renamed spawn argument list the formatter wrapped to six lines with a trailing comma", () => {
+test("move:unchanged accepts, through the real Biome, a renamed spawn argument list the formatter wrapped to six lines with a trailing comma", async () => {
   expect(
-    judge(testFile, [{ removed: argvOnOneLine, added: argvWrapped }]),
+    await judge({
+      file: testFile,
+      frame: spawnCall,
+      hunks: [{ removed: argvOnOneLine, added: argvWrapped }],
+    }),
   ).toEqual(unchanged);
 });
 
 type RefusalCase = {
   readonly edit: string;
-  readonly file: string;
+  readonly file: TestFile;
+  readonly frame: Frame;
   readonly hunks: readonly Hunk[];
+  readonly refusalCause?: string;
 };
 
 const refusalCases: readonly RefusalCase[] = [
   {
     edit: "a wrapped rename block that also changes a literal",
     file: testFile,
+    frame: spawnCall,
     hunks: [
       {
         removed: argvOnOneLine,
@@ -118,6 +67,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "whitespace changed inside a string literal beside a rename",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: ['  expect(command).toBe("run  src/old-thing.ts");'],
@@ -128,6 +78,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "an assertion folded into a renamed line comment",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: ["  // reads src/old-thing.ts,", "  expect(value).toBe(1);"],
@@ -136,12 +87,13 @@ const refusalCases: readonly RefusalCase[] = [
     ],
   },
   {
-    edit: "a block comment beside a wrapped rename",
+    edit: "a block comment's bytes changed beside a wrapped rename",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: [
-          '  run(/* reads src/old-thing.ts */ "x",',
+          '  run(/* reads  src/old-thing.ts */ "x",',
           '    "y",',
           "  );",
         ],
@@ -152,6 +104,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "a regex literal holding a quote before a changed literal",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: [
@@ -166,6 +119,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "a comma dropped before a closer inside a string literal beside a rename",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: ['  expect(text).toBe("[a, ] src/old-thing.ts");'],
@@ -176,6 +130,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "whitespace changed on the second line of a template literal",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: [
@@ -192,6 +147,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "whitespace changed inside a nested template literal",
     file: testFile,
+    frame: testBody,
     hunks: [
       {
         removed: ["  expect(text).toBe(`run ${`a,  b`} src/old-thing.ts`);"],
@@ -200,8 +156,31 @@ const refusalCases: readonly RefusalCase[] = [
     ],
   },
   {
+    edit: "a changed byte inside a multi-line template literal whose backticks sit outside the hunk",
+    file: testFile,
+    frame: templateText,
+    hunks: [
+      {
+        removed: ['  ["src/old-thing.ts",  1]'],
+        added: ['  ["src/thing/thing.ts", 1]'],
+      },
+    ],
+  },
+  {
+    edit: "two lines inside a multi-line template literal joined into one beside a rename",
+    file: testFile,
+    frame: templateText,
+    hunks: [
+      {
+        removed: ['  ["src/old-thing.ts",', "  1]"],
+        added: ['  ["src/thing/thing.ts", 1]'],
+      },
+    ],
+  },
+  {
     edit: "whitespace changed in a hunk that starts inside a template literal",
     file: testFile,
+    frame: templateText,
     hunks: [
       {
         removed: ['  "src/old-thing.ts",', "  two  spaces"],
@@ -212,6 +191,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "two lines joined in a hunk that starts inside a template literal",
     file: testFile,
+    frame: templateText,
     hunks: [
       {
         removed: ['  "src/old-thing.ts"', "  line two"],
@@ -222,6 +202,7 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "a reformat that renames no path",
     file: testFile,
+    frame: spawnCall,
     hunks: [
       {
         removed: ['      [process.execPath, "run", "src/other.ts", "--help"],'],
@@ -237,27 +218,49 @@ const refusalCases: readonly RefusalCase[] = [
   {
     edit: "a changed literal on a non-import patch line beside a rename",
     file: patchFile,
+    frame: patchText,
     hunks: [
       {
         removed: ['-  expect(read("src/old-thing.ts  one")).toBe(1);'],
         added: ['-  expect(read("src/thing/thing.ts one")).toBe(1);'],
       },
     ],
+    refusalCause: `Biome could not format ${patchFile.path}: The content was not formatted because the path`,
   },
 ];
 
-test.each(refusalCases)("move:unchanged refuses $edit", ({ file, hunks }) => {
-  expect(judge(file, hunks)).toEqual(refusedWithEveryLine(file, hunks));
-});
+test.each(refusalCases)(
+  "move:unchanged refuses $edit",
+  async ({ file, frame, hunks, refusalCause }) => {
+    const result = await judge({ file, frame, hunks });
+    expect(
+      refusalCause === undefined
+        ? result
+        : withCausesCutTo(result, refusalCause),
+    ).toEqual(refusedWithEveryLine(file, hunks, refusalCause));
+  },
+);
 
 const closedCallOnOneLine = ['  run("src/old-thing.ts", x);'];
 const closedCallWrapped = ["  run(", '    "src/thing/thing.ts", x);'];
 
-test("move:unchanged accepts a wrapped rename block whose literals all close", () => {
+test("move:unchanged accepts a wrapped rename block whose literals all close", async () => {
   expect(
-    judge(testFile, [
-      { removed: closedCallOnOneLine, added: closedCallWrapped },
-    ]),
+    await judge({
+      file: testFile,
+      frame: testBody,
+      hunks: [{ removed: closedCallOnOneLine, added: closedCallWrapped }],
+    }),
+  ).toEqual(unchanged);
+});
+
+test("move:unchanged reads the base content from a renamed test file's old path", async () => {
+  expect(
+    await judge({
+      file: { path: "tests/thing/thing.test.ts", basePath: testFile.path },
+      frame: testBody,
+      hunks: [{ removed: closedCallOnOneLine, added: closedCallWrapped }],
+    }),
   ).toEqual(unchanged);
 });
 
@@ -274,11 +277,6 @@ const unterminatedCases: readonly UnterminatedCase[] = [
     added: ["  run(", '    "src/thing/thing.ts, x)'],
   },
   {
-    literal: "a backtick",
-    removed: ["  run(`src/old-thing.ts, x)"],
-    added: ["  run(", "    `src/thing/thing.ts, x)"],
-  },
-  {
     literal: "a single quote",
     removed: ["  run('src/old-thing.ts, x)"],
     added: ["  run(", "    'src/thing/thing.ts, x)"],
@@ -291,47 +289,136 @@ const unterminatedCases: readonly UnterminatedCase[] = [
 ];
 
 test.each(unterminatedCases)(
-  "move:unchanged refuses a wrapped rename block holding an unterminated literal opened by $literal",
-  ({ removed, added }) => {
+  "move:unchanged refuses a wrapped rename block inside a multi-line template literal holding an unterminated literal opened by $literal",
+  async ({ removed, added }) => {
     const hunks = [{ removed, added }];
-    expect(judge(testFile, hunks)).toEqual(
+    expect(await judge({ file: testFile, frame: templateText, hunks })).toEqual(
       refusedWithEveryLine(testFile, hunks),
     );
   },
 );
 
-test("move:unchanged accepts a line comment marker inside a literal of a wrapped rename block", () => {
+test("move:unchanged refuses a wrapped rename block holding an unterminated backtick, naming the parse failure", async () => {
+  const hunks = [
+    {
+      removed: ["  run(`src/old-thing.ts, x)"],
+      added: ["  run(", "    `src/thing/thing.ts, x)"],
+    },
+  ];
+  const parseFailure = `Biome could not format ${testFile.path}:`;
   expect(
-    judge(testFile, [
-      {
-        removed: [
-          '      [process.execPath, "src/old-thing.ts", "http://x/*y*/"],',
-        ],
-        added: [
-          "      [",
-          "        process.execPath,",
-          '        "src/thing/thing.ts",',
-          '        "http://x/*y*/",',
-          "      ],",
-        ],
-      },
-    ]),
+    withCausesCutTo(
+      await judge({ file: testFile, frame: testBody, hunks }),
+      parseFailure,
+    ),
+  ).toEqual(refusedWithEveryLine(testFile, hunks, parseFailure));
+});
+
+test("move:unchanged accepts a line comment marker inside a literal of a wrapped rename block", async () => {
+  expect(
+    await judge({
+      file: testFile,
+      frame: spawnCall,
+      hunks: [
+        {
+          removed: [
+            '      [process.execPath, "src/old-thing.ts", "http://x/*y*/"],',
+          ],
+          added: [
+            "      [",
+            "        process.execPath,",
+            '        "src/thing/thing.ts",',
+            '        "http://x/*y*/",',
+            "      ],",
+          ],
+        },
+      ],
+    }),
   ).toEqual(unchanged);
 });
 
-test("move:unchanged treats a renamed import line behind a patch hunk's diff prefix as an import edit", () => {
+test("move:unchanged treats a renamed import line behind a patch hunk's diff prefix as an import edit", async () => {
   expect(
-    judge(patchFile, [
-      {
-        removed: ['-import { value } from "./old-thing.ts";'],
-        added: ['-import { value } from "./thing/thing.ts";'],
-      },
-      {
-        removed: ['+import { value } from "./old-thing.ts";'],
-        added: ['+import { value } from "./thing/thing.ts";'],
-      },
-    ]),
+    await judge({
+      file: patchFile,
+      frame: patchText,
+      hunks: [
+        {
+          removed: ['-import { value } from "./old-thing.ts";'],
+          added: ['-import { value } from "./thing/thing.ts";'],
+        },
+        {
+          removed: ['+import { value } from "./old-thing.ts";'],
+          added: ['+import { value } from "./thing/thing.ts";'],
+        },
+      ],
+    }),
   ).toEqual(unchanged);
+});
+
+const renameOnlyHunks: readonly Hunk[] = [
+  { removed: closedCallOnOneLine, added: closedCallWrapped },
+];
+const unformatted: FormatRunner = (_root, _path, text) =>
+  Promise.resolve({ kind: "formatted", text });
+
+test("move:unchanged keeps a renamed block and names the cause when the formatter fails", async () => {
+  const failure: FormatOutcome = {
+    kind: "failed",
+    cause:
+      "Biome could not format tests/thing.test.ts: timed out after 30000 ms",
+  };
+  const sameBytesRenamed: ContentReader = (_root, revision) =>
+    Promise.resolve({
+      kind: "found",
+      text: fileText(
+        testBody,
+        revision.kind === "working-tree"
+          ? ['  run("src/thing/thing.ts", x);']
+          : closedCallOnOneLine,
+      ),
+    });
+  expect(
+    await judge({
+      file: testFile,
+      frame: testBody,
+      hunks: renameOnlyHunks,
+      readContent: sameBytesRenamed,
+      format: unformatted,
+    }),
+  ).toEqual(unchanged);
+  expect(
+    await judge({
+      file: testFile,
+      frame: testBody,
+      hunks: renameOnlyHunks,
+      readContent: sameBytesRenamed,
+      format: () => Promise.resolve(failure),
+    }),
+  ).toEqual(refusedWithEveryLine(testFile, renameOnlyHunks, failure.cause));
+});
+
+test("move:unchanged keeps a renamed block and names the cause when the test file is missing", async () => {
+  const missing: ContentReader = (_root, revision, path) =>
+    Promise.resolve(
+      revision.kind === "working-tree"
+        ? { kind: "missing", cause: `${path} is missing from the working tree` }
+        : { kind: "found", text: fileText(testBody, closedCallOnOneLine) },
+    );
+  expect(
+    await judge({
+      file: testFile,
+      frame: testBody,
+      hunks: renameOnlyHunks,
+      readContent: missing,
+    }),
+  ).toEqual(
+    refusedWithEveryLine(
+      testFile,
+      renameOnlyHunks,
+      `${testFile.path} is missing from the working tree`,
+    ),
+  );
 });
 
 const literalBodies = [
@@ -347,9 +434,11 @@ const literalBodies = [
 ];
 const literalQuotes = ['"', "'", "`"];
 
-test("property: move:unchanged keeps every literal byte for byte through a formatter wrap and refuses each literal edit", () => {
-  let accepted = 0;
-  let refused = 0;
+test("property: move:unchanged keeps every literal byte for byte through a formatter wrap and refuses each literal edit", async () => {
+  const accepted: Promise<MoveUnchangedResult>[] = [];
+  const refused: Promise<
+    readonly [MoveUnchangedResult, MoveUnchangedResult]
+  >[] = [];
   for (const quote of literalQuotes) {
     for (const body of literalBodies) {
       const escaped = body.replaceAll("QUOTE", quote);
@@ -364,15 +453,18 @@ test("property: move:unchanged keeps every literal byte for byte through a forma
         `        ${literal},`,
         "      ],",
       ];
-      expect(
-        judge(testFile, [
-          {
-            removed: oneLine(literalOf(escaped)),
-            added: wrapped(literalOf(escaped)),
-          },
-        ]),
-      ).toEqual(unchanged);
-      accepted += 1;
+      accepted.push(
+        judge({
+          file: testFile,
+          frame: spawnCall,
+          hunks: [
+            {
+              removed: oneLine(literalOf(escaped)),
+              added: wrapped(literalOf(escaped)),
+            },
+          ],
+        }),
+      );
 
       const edits = [
         escaped.replace(/\s+/g, " "),
@@ -387,13 +479,19 @@ test("property: move:unchanged keeps every literal byte for byte through a forma
             added: wrapped(literalOf(edit)),
           },
         ];
-        expect(judge(testFile, hunks)).toEqual(
-          refusedWithEveryLine(testFile, hunks),
+        refused.push(
+          judge({ file: testFile, frame: spawnCall, hunks }).then(
+            (result) =>
+              [result, refusedWithEveryLine(testFile, hunks)] as const,
+          ),
         );
-        refused += 1;
       }
     }
   }
-  expect(accepted).toBe(literalQuotes.length * literalBodies.length);
-  expect(refused).toBe(literalQuotes.length * 10);
+  expect(await Promise.all(accepted)).toEqual(accepted.map(() => unchanged));
+  for (const [result, expected] of await Promise.all(refused)) {
+    expect(result).toEqual(expected);
+  }
+  expect(accepted).toHaveLength(literalQuotes.length * literalBodies.length);
+  expect(refused).toHaveLength(literalQuotes.length * 10);
 });

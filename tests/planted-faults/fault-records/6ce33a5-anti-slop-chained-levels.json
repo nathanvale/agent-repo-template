@@ -2,6 +2,6 @@
   "id": "6ce33a5-anti-slop-chained-levels",
   "patch": "tests/planted-faults/patches/6ce33a5-anti-slop-chained-levels.patch",
   "testFile": "tests/template/lint/anti-slop-rules.test.ts",
-  "title": "^anti-slop/no-chained-type-assertions refuses the anti-slop 13909c9 shape in src/doctor\\.ts and admits its clean form$",
+  "title": "^anti-slop/no-chained-type-assertions refuses the anti-slop 13909c9 shape in src/doctor/doctor\\.ts and admits its clean form$",
   "source": "6ce33a5 fix(generated-lint): keep every kernel lint rule in a generated repository"
 }

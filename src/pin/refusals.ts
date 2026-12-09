@@ -1,8 +1,8 @@
-import { TrialRefusal } from "../kernel-trial.ts";
+import { TrialRefusal } from "../kernel/trial.ts";
 import { pinCauseCode } from "../causes.ts";
 import { CliError } from "../cli-error.ts";
-import { KernelPinRefusal } from "../kernel-pin.ts";
-import { KernelRefusal } from "../kernel-reader.ts";
+import { KernelPinRefusal } from "./pin.ts";
+import { KernelRefusal } from "../kernel/kernel.ts";
 import { PinRefusal } from "./move.ts";
 import { RepositoryPinRefusal } from "./move-branch.ts";
 import { type PinRefusalCause, pinRefusalDefinitions } from "./refusal-rows.ts";

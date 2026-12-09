@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readKernel } from "../../../src/kernel-reader.ts";
+import { readKernel } from "../../../src/kernel/kernel.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   git,

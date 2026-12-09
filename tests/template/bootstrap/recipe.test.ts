@@ -440,7 +440,7 @@ describe("Bootstrap carrying out a row", () => {
         [
           process.execPath,
           "run",
-          join(template, "src/bootstrap.ts"),
+          join(template, "src/bootstrap/bootstrap.ts"),
           "--destination",
           destination,
           "--source-packet",

@@ -11,10 +11,10 @@ const compilerMilliseconds = 60_000;
 async function typeCheck(change: (kernelReader: string) => string) {
   const project = folder("repair-lines-");
   const kernelReader = readFileSync(
-    join(repository, "src/kernel-reader.ts"),
+    join(repository, "src/kernel/kernel.ts"),
     "utf8",
   );
-  write(project, "src/kernel-reader.ts", change(kernelReader));
+  write(project, "src/kernel/kernel.ts", change(kernelReader));
   write(
     project,
     "src/git-identities.ts",
@@ -28,7 +28,7 @@ async function typeCheck(change: (kernelReader: string) => string) {
       compilerOptions: {
         typeRoots: [join(repository, "node_modules/@types")],
       },
-      include: ["src/*.ts"],
+      include: ["src/**/*.ts"],
     }),
   );
   const run = await spawnBounded(

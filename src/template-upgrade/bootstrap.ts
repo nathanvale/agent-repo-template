@@ -8,7 +8,7 @@ import {
   kernelPinFile,
   readKernelPin,
   writeKernelPin,
-} from "../kernel-pin.ts";
+} from "../pin/pin.ts";
 import { TEMPLATE_JSON_FILE } from "../recipe.ts";
 import {
   decodeUtf8Strict,

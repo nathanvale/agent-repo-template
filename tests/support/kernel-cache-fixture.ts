@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
-import { readKernelPin } from "../../src/kernel-pin.ts";
+import { readKernelPin } from "../../src/pin/pin.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { git, gitEnv, gitOutput, inherited } from "./git-fixture.ts";
 import { siblingKernel } from "./kernel-sibling.ts";

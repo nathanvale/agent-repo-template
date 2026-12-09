@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { delimiter, join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
-import { kernelPinFile, readKernelPin } from "../../../src/kernel-pin.ts";
+import { kernelPinFile, readKernelPin } from "../../../src/pin/pin.ts";
 import {
   pinMoveIdentity,
   pinPlanIdentity,
@@ -233,7 +233,7 @@ await new Promise<void>((resolve) => {
       const kernel = siblingKernel();
       const env = { ...remotePathEnv(kernel), TMPDIR: childTmp };
 
-      const trialPath = join(copy, "src/kernel-trial.ts");
+      const trialPath = join(copy, "src/kernel/trial.ts");
       const trialSource = readFileSync(trialPath, "utf8");
       const marker =
         "export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {";

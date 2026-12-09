@@ -7,8 +7,8 @@ import {
   kernelCachePath,
   kernelPinFile,
   readKernelPin,
-} from "../../../src/kernel-pin.ts";
-import { readKernel } from "../../../src/kernel-reader.ts";
+} from "../../../src/pin/pin.ts";
+import { readKernel } from "../../../src/kernel/kernel.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";

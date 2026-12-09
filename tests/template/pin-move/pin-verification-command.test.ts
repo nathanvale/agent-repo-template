@@ -8,8 +8,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { delimiter, join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
-import { KernelRefusal } from "../../../src/kernel-reader.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
+import { KernelRefusal } from "../../../src/kernel/kernel.ts";
 import { PinRefusal, pinBranchCommit } from "../../../src/pin/move.ts";
 import {
   verifyKernelPin,

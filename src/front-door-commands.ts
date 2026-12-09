@@ -1,4 +1,4 @@
-import { bootstrapCommand } from "./bootstrap-command.ts";
+import { bootstrapCommand } from "./bootstrap/command.ts";
 import { changesetsGateCommand } from "./changesets/gate.ts";
 import { cliInventoryCheckCommand } from "./cli-inventory-command.ts";
 import {
@@ -7,7 +7,7 @@ import {
   commitsMessageCommand,
 } from "./commits/command.ts";
 import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
-import { kernelTrialCommand } from "./kernel-trial-command.ts";
+import { kernelTrialCommand } from "./kernel/command.ts";
 import { pinReportCommand } from "./pin/command.ts";
 import {
   faultReplayRunCommand,

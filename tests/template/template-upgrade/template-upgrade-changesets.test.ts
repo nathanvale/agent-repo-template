@@ -268,7 +268,7 @@ test(
       configPath,
       `${JSON.stringify({ ...config, ignore: ["example-ignored"] }, null, 2)}\n`,
     );
-    const bootstrapPath = join(templateClone, "src/bootstrap.ts");
+    const bootstrapPath = join(templateClone, "src/bootstrap/bootstrap.ts");
     const agentsNote = "Use the existing repository CLI at src/cli.ts.";
     const updatedAgentsNote =
       "Use the existing repository CLI at src/cli.ts (keep one front door).";
@@ -284,7 +284,7 @@ test(
       "add",
       "--",
       "generated-repository/changeset/config.json",
-      "src/bootstrap.ts",
+      "src/bootstrap/bootstrap.ts",
     );
     const targetCommit = commitTemplateUpgradeChanges(templateClone);
     const branch = `template-upgrade/${baseCommit.slice(0, 7)}-${targetCommit.slice(0, 7)}`;

@@ -1,16 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 
 const bootstrapModules = [
-  "src/bootstrap.ts",
-  "src/bootstrap-arguments.ts",
-  "src/bootstrap-destination.ts",
+  "src/bootstrap/bootstrap.ts",
+  "src/bootstrap/arguments.ts",
+  "src/bootstrap/destination.ts",
   "src/recipe.ts",
   "src/token-substitution.ts",
 ];
+
+const relativeImportSpecifier =
+  /(?:\bfrom\s+|\bimport\s*\(\s*)["']\.\.?\/[^"']+["']/g;
 
 function sourceOf(path: string): string {
   return readFileSync(join(ROOT, path), "utf8");
@@ -25,11 +28,12 @@ function kernelFoldersNamedIn(paths: readonly string[]): string[] {
     "addons/",
     readKernelPin(ROOT).repository,
   ];
-  return paths.flatMap((path) =>
-    kernelFolders
-      .filter((folder) => sourceOf(path).includes(folder))
-      .map((folder) => `${path} names ${folder}`),
-  );
+  return paths.flatMap((path) => {
+    const source = sourceOf(path).replace(relativeImportSpecifier, "");
+    return kernelFolders
+      .filter((folder) => source.includes(folder))
+      .map((folder) => `${path} names ${folder}`);
+  });
 }
 
 describe("Bootstrap holds no kernel path", () => {
@@ -38,9 +42,9 @@ describe("Bootstrap holds no kernel path", () => {
   });
 
   test("the control: the same scan finds the kernel paths the kernel reader holds", () => {
-    expect(kernelFoldersNamedIn(["src/kernel-reader.ts"])).toEqual([
-      "src/kernel-reader.ts names config/kernel",
-      "src/kernel-reader.ts names kernel/",
+    expect(kernelFoldersNamedIn(["src/kernel/kernel.ts"])).toEqual([
+      "src/kernel/kernel.ts names config/kernel",
+      "src/kernel/kernel.ts names kernel/",
     ]);
   });
 });
@@ -55,13 +59,13 @@ describe("the kernel row starts no program of its own", () => {
       ]),
     );
     expect(started).toEqual({
-      "src/bootstrap.ts": ["Bun.spawnSync"],
-      "src/bootstrap-arguments.ts": [],
-      "src/bootstrap-destination.ts": [],
+      "src/bootstrap/bootstrap.ts": ["Bun.spawnSync"],
+      "src/bootstrap/arguments.ts": [],
+      "src/bootstrap/destination.ts": [],
       "src/recipe.ts": [],
       "src/token-substitution.ts": [],
     });
-    expect(sourceOf("src/bootstrap.ts")).toContain(
+    expect(sourceOf("src/bootstrap/bootstrap.ts")).toContain(
       'Bun.spawnSync(["git", "-C", TEMPLATE_ROOT, ...args], {',
     );
   });

@@ -3,13 +3,13 @@ import {
   generatedNamesCommand,
   namingRoutesBlock,
   turborepoBlock,
-} from "./agents-routes.ts";
+} from "../agents-routes.ts";
 import {
   markedBlockOf,
   markedBlockRecord,
   replaceMarkedBlock,
-} from "../scripts/marked-block.ts";
-import { publicSurfaceFile } from "../scripts/surface-match.ts";
+} from "../../scripts/marked-block.ts";
+import { publicSurfaceFile } from "../../scripts/surface-match.ts";
 import {
   cp,
   lstat,
@@ -29,21 +29,21 @@ import {
   parseArgs,
   resolveRepositoryName,
   normalizeSourcePacket,
-} from "./bootstrap-arguments.ts";
+} from "./arguments.ts";
 import {
   type BootstrapResult,
   installStagedBootstrap,
   requireDestination,
   type StagedBootstrap,
-} from "./bootstrap-destination.ts";
-import { CliError, writeCliError } from "./cli-error.ts";
+} from "./destination.ts";
+import { CliError, writeCliError } from "../cli-error.ts";
 import {
   clonePin,
   findSiblingKernel,
   generatedPin,
   readKernelPin,
-} from "./kernel-pin.ts";
-import { type KernelSeam, readKernel } from "./kernel-reader.ts";
+} from "../pin/pin.ts";
+import { type KernelSeam, readKernel } from "../kernel/kernel.ts";
 import {
   type RecipeCopy,
   copiesOf,
@@ -54,11 +54,11 @@ import {
   STANDARDS_BLOCK,
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
-} from "./recipe.ts";
-import { decodeUtf8Strict } from "./template-upgrade/git.ts";
-import { PACKAGE_NAME_ENV, substituteTokens } from "./token-substitution.ts";
+} from "../recipe.ts";
+import { decodeUtf8Strict } from "../template-upgrade/git.ts";
+import { PACKAGE_NAME_ENV, substituteTokens } from "../token-substitution.ts";
 
-const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
 export { type BootstrapResult, installStagedBootstrap, type StagedBootstrap };
 

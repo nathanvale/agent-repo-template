@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import { bunPin } from "../../support/bun-pin.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { inherited } from "../../support/git-fixture.ts";

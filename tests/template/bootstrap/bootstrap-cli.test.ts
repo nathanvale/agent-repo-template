@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { generatedPin, readKernelPin } from "../../../src/kernel-pin.ts";
+import { generatedPin, readKernelPin } from "../../../src/pin/pin.ts";
 import {
   ROOT,
   bootstrapCliFixture,

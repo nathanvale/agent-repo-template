@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import { readKernelPin } from "../../src/kernel-pin.ts";
+import { readKernelPin } from "../../src/pin/pin.ts";
 import { RECORDED_HITS_FILES } from "../../src/recipe.ts";
 import { main } from "../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
@@ -295,7 +295,7 @@ export async function bootstrapGeneratedRepository(
     [
       process.execPath,
       "run",
-      join(baseCheckout, "src/bootstrap.ts"),
+      join(baseCheckout, "src/bootstrap/bootstrap.ts"),
       "--destination",
       destination,
       "--source-packet",

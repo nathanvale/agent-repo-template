@@ -6,13 +6,13 @@ import {
   kernelTrial,
   type TrialPassed,
   trialMilliseconds,
-} from "../../src/kernel-trial.ts";
+} from "../../src/kernel/trial.ts";
 import {
   generatedPin,
   kernelPinFile,
   readKernelPin,
-} from "../../src/kernel-pin.ts";
-import type { KernelSeam } from "../../src/kernel-reader.ts";
+} from "../../src/pin/pin.ts";
+import type { KernelSeam } from "../../src/kernel/kernel.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { gitEnv } from "./git-fixture.ts";
 import { withEnvironment } from "./recipe-fixture.ts";

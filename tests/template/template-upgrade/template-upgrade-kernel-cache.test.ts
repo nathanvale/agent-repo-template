@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { kernelCachePath, readKernelPin } from "../../../src/kernel-pin.ts";
+import { kernelCachePath, readKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

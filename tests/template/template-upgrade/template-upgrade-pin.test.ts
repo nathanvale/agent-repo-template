@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin, writeKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin, writeKernelPin } from "../../../src/pin/pin.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, gitOutput } from "../../support/git-fixture.ts";
 import { trialBase } from "../../support/kernel-sibling.ts";

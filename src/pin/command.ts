@@ -5,13 +5,9 @@ import type { stateAddon } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../causes.ts";
 import { CliError } from "../cli-error.ts";
 import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
-import {
-  type KernelPin,
-  readKernelPin,
-  siblingKernelPath,
-} from "../kernel-pin.ts";
-import type { KernelSeam } from "../kernel-reader.ts";
-import type { TrialActive } from "../kernel-trial.ts";
+import { type KernelPin, readKernelPin, siblingKernelPath } from "./pin.ts";
+import type { KernelSeam } from "../kernel/kernel.ts";
+import type { TrialActive } from "../kernel/trial.ts";
 import { checkoutRoot } from "../programs.ts";
 import { missingStateHomeMessage, missingStateHomeRow } from "../state-home.ts";
 import { pinBranchCommitHeld, verifyPin } from "./move.ts";

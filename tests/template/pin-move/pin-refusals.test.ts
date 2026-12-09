@@ -9,15 +9,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { delimiter, join } from "node:path";
-import { TrialRefusal, trialRefusalCodes } from "../../../src/kernel-trial.ts";
+import { TrialRefusal, trialRefusalCodes } from "../../../src/kernel/trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import { pinCauses } from "../../../src/causes.ts";
 import { CliError } from "../../../src/cli-error.ts";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import {
   KernelRefusal,
   kernelRefusalCodes,
-} from "../../../src/kernel-reader.ts";
+} from "../../../src/kernel/kernel.ts";
 import { PinRefusal, pinRefusalCodes } from "../../../src/pin/move.ts";
 import {
   RepositoryPinRefusal,
@@ -415,7 +415,7 @@ describe("pin refusal classification across phases", () => {
     if (!existsSync(join(copy, "node_modules"))) {
       symlinkSync(join(ROOT, "node_modules"), join(copy, "node_modules"));
     }
-    const trialPath = join(copy, "src/kernel-trial.ts");
+    const trialPath = join(copy, "src/kernel/trial.ts");
     const trialSource = readFileSync(trialPath, "utf8");
     const marker = "  if (active.stoppedBy !== undefined)";
     expect(trialSource).toContain(marker);

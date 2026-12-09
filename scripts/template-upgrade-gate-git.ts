@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { bootstrapEntryPath } from "../src/template-upgrade/inputs.ts";
 import { withoutRepositoryLocation } from "./git-environment.ts";
 import { startChild, streamErrorMessage } from "./process-runner.ts";
 
@@ -218,7 +219,7 @@ export async function bootstrapAtCommit(
     [
       process.execPath,
       "run",
-      join(checkout, "src/bootstrap.ts"),
+      bootstrapEntryPath(checkout),
       "--destination",
       destination,
       "--source-packet",

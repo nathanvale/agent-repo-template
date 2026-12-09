@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { StateCapability } from "agent-cli-kernel";
 import type { TransactionResult } from "agent-cli-kernel/addons/state";
-import type { KernelPin } from "../kernel-pin.ts";
-import type { KernelSeam } from "../kernel-reader.ts";
-import { kernelTrial, type TrialActive } from "../kernel-trial.ts";
+import type { KernelPin } from "./pin.ts";
+import type { KernelSeam } from "../kernel/kernel.ts";
+import { kernelTrial, type TrialActive } from "../kernel/trial.ts";
 import type { FrontDoorState } from "../state-home.ts";
 import {
   movePin,

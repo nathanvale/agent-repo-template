@@ -28,7 +28,11 @@ const doneLine = {
   reason: "Only the spawned doctor calls it.",
 };
 const zorp = { word: "zorp", reason: "A ledger term." };
-const landedGap = { path: "src/bootstrap.ts", export: "main", reason: "r" };
+const landedGap = {
+  path: "src/bootstrap/bootstrap.ts",
+  export: "main",
+  reason: "r",
+};
 const landedHit = { path: "docs/host.md", word: "host", reason: "r" };
 const landedTerm = { term: "Fixture term", reason: "r", ticket: "MAG-1" };
 const landedWord = { word: "apply", reason: "r" };

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/cli-error.ts";
-import { kernelPinFile, parseKernelPin } from "../../../src/kernel-pin.ts";
+import { kernelPinFile, parseKernelPin } from "../../../src/pin/pin.ts";
 import { TEMPLATE_JSON_FILE } from "../../../src/recipe.ts";
 import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
@@ -185,7 +185,7 @@ test("withTemplateUpgradeTrees refuses when regeneration writes both stamp files
   ].join("\n");
   const first = commitIn(templateRoot, "duplicate stamp base", {
     [kernelPinFile]: pinText,
-    "src/bootstrap.ts": `${duplicateStampBootstrap}\n`,
+    "src/bootstrap/bootstrap.ts": `${duplicateStampBootstrap}\n`,
   });
   const second = commitIn(templateRoot, "duplicate stamp target", {
     "README.md": "next\n",
@@ -279,7 +279,7 @@ test(
   "template upgrade apply moves an existing repository from .cli-design-template.json with old fields to a trimmed .template.json",
   async () => {
     const { templateClone } = cloneTemplateAtHead(folder);
-    const bootstrapPath = join(templateClone, "src/bootstrap.ts");
+    const bootstrapPath = join(templateClone, "src/bootstrap/bootstrap.ts");
     const newBootstrapSource = readFileSync(bootstrapPath, "utf8");
     const oldBootstrapSource = newBootstrapSource
       .replace(
@@ -302,7 +302,7 @@ test(
       'join(staging, ".cli-design-template.json")',
     );
     writeFileSync(bootstrapPath, oldBootstrapSource);
-    git(templateClone, "add", "--", "src/bootstrap.ts");
+    git(templateClone, "add", "--", "src/bootstrap/bootstrap.ts");
     git(templateClone, "commit", "--quiet", "-m", "old stamp name and fields");
     const oldStampCommit = git(templateClone, "rev-parse", "HEAD");
 
@@ -329,7 +329,7 @@ test(
     ]);
 
     writeFileSync(bootstrapPath, newBootstrapSource);
-    git(templateClone, "add", "--", "src/bootstrap.ts");
+    git(templateClone, "add", "--", "src/bootstrap/bootstrap.ts");
     git(templateClone, "commit", "--quiet", "-m", "rename and trim stamp");
     const newStampCommit = git(templateClone, "rev-parse", "HEAD");
     const branch = `template-upgrade/${oldStampCommit.slice(0, 7)}-${newStampCommit.slice(0, 7)}`;

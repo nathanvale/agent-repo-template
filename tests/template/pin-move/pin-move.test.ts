@@ -7,9 +7,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { kernelPinFile, readKernelPin } from "../../../src/kernel-pin.ts";
-import type { TrialPassed } from "../../../src/kernel-trial.ts";
-import { TrialRefusal } from "../../../src/kernel-trial.ts";
+import { kernelPinFile, readKernelPin } from "../../../src/pin/pin.ts";
+import type { TrialPassed } from "../../../src/kernel/trial.ts";
+import { TrialRefusal } from "../../../src/kernel/trial.ts";
 import { movePin, PinRefusal } from "../../../src/pin/move.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
@@ -291,7 +291,7 @@ describe("the pin move", () => {
       pinnedTemplate(copy, trialBase, carryOutIdentity);
       git(copy, "commit", "--quiet", "--all", "--allow-empty", "-m", "pin it");
       const before = git(copy, "rev-parse", "HEAD");
-      const reader = join(copy, "src/kernel-reader.ts");
+      const reader = join(copy, "src/kernel/kernel.ts");
       const held = readFileSync(reader, "utf8");
       writeFileSync(
         reader,
@@ -301,7 +301,7 @@ describe("the pin move", () => {
         ),
       );
       git(copy, "commit", "--quiet", "--all", "-m", "the renamed path");
-      const script = `const { kernelTrial } = await import(${JSON.stringify(join(copy, "src/kernel-trial.ts"))});
+      const script = `const { kernelTrial } = await import(${JSON.stringify(join(copy, "src/kernel/trial.ts"))});
 const { movePin } = await import(${JSON.stringify(join(copy, "src/pin/move.ts"))});
 const trial = await kernelTrial({ kernel: { repository: ${JSON.stringify(renaming)}, commit: ${JSON.stringify(renamed.commit)} }, folder: ${JSON.stringify(join(copy, "..", "trial"))}, kernelFrom: "clone" });
 process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JSON.stringify(renamed.commit)}).written));`;
@@ -332,16 +332,21 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
           "bun.lock",
           "package.json",
           pinFile,
-          "src/kernel-reader.ts",
+          "src/kernel/kernel.ts",
         ].sort(),
       );
       expect(
-        await callInCopy(copy, "src/bootstrap.ts", "bootstrapWithKernel", {
-          destination: join(copy, "..", "made"),
-          sourcePacket: "/abs/packets/demo",
-          kernel: { repository: renaming, commit: renamed.commit },
-          lockfile: "committed",
-        }),
+        await callInCopy(
+          copy,
+          "src/bootstrap/bootstrap.ts",
+          "bootstrapWithKernel",
+          {
+            destination: join(copy, "..", "made"),
+            sourcePacket: "/abs/packets/demo",
+            kernel: { repository: renaming, commit: renamed.commit },
+            lockfile: "committed",
+          },
+        ),
       ).toMatchObject({ returned: { status: "created" } });
     },
     trialTimeout(1),

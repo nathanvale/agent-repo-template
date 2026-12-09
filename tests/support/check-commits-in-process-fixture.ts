@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import type { Active, Run } from "../../src/commits/check.ts";
-import { kernelPinFile } from "../../src/kernel-pin.ts";
+import { kernelPinFile } from "../../src/pin/pin.ts";
 import { bunPin } from "./bun-pin.ts";
 import { ownedFolders } from "./fixture-files.ts";
 import { commitIn, git, initRepository } from "./git-fixture.ts";

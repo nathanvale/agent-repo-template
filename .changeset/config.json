@@ -23,10 +23,10 @@
     "tests/support/test-folder.ts",
     "tests/support/test-run-folder.ts",
     "scripts/test-run.ts",
-    "src/bootstrap.ts",
-    "src/bootstrap-arguments.ts",
-    "src/bootstrap-destination.ts",
-    "src/kernel-pin.ts",
+    "src/bootstrap/bootstrap.ts",
+    "src/bootstrap/arguments.ts",
+    "src/bootstrap/destination.ts",
+    "src/pin/pin.ts",
     "src/recipe.ts",
     "src/token-substitution.ts"
   ]

@@ -5,7 +5,7 @@ import {
   type TrialActive,
   trialStep,
   withStopSignals,
-} from "../kernel-trial.ts";
+} from "../kernel/trial.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { CliError } from "../cli-error.ts";
 import { checkoutRoot } from "../programs.ts";

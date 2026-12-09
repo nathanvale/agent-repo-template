@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../cli-error.ts";
-import { kernelPinFile, parseKernelPin } from "../kernel-pin.ts";
+import { kernelPinFile, parseKernelPin } from "../pin/pin.ts";
 import { TEMPLATE_JSON_FILE } from "../recipe.ts";
 import {
   decodeUtf8Strict,

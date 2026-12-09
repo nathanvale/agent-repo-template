@@ -7,7 +7,7 @@ import {
   parseKernelPin,
   readKernelPin,
   userFolderSuite,
-} from "../../../src/kernel-pin.ts";
+} from "../../../src/pin/pin.ts";
 import { frontDoorStateRoot } from "../../../src/state-home.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { spawnBounded } from "../../support/process.ts";
@@ -220,7 +220,7 @@ test("changing userFolderSuite moves both kernelCachePath and frontDoorStateRoot
     "    });",
     "  },",
     "});",
-    'const { kernelCachePath, userFolderSuite } = await import("./src/kernel-pin.ts");',
+    'const { kernelCachePath, userFolderSuite } = await import("./src/pin/pin.ts");',
     'const { frontDoorStateRoot } = await import("./src/state-home.ts");',
     "console.log(JSON.stringify({",
     "  suite: userFolderSuite(),",

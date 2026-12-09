@@ -4,7 +4,7 @@ import { chmod, cp, mkdir, rm, symlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
-import { bootstrapCommand } from "../../../src/bootstrap-command.ts";
+import { bootstrapCommand } from "../../../src/bootstrap/command.ts";
 import { cliCauses } from "../../../src/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
 import { pendingIdentity } from "../../../src/state-home.ts";

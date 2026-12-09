@@ -16,7 +16,7 @@ import {
   generatedPin,
   kernelPinFile,
   readKernelPin,
-} from "../../../src/kernel-pin.ts";
+} from "../../../src/pin/pin.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -529,7 +529,7 @@ describe("cli front door pin routes", () => {
       const kernel = siblingKernel();
       const env = remotePathEnv(kernel);
 
-      const trialPath = join(copy, "src/kernel-trial.ts");
+      const trialPath = join(copy, "src/kernel/trial.ts");
       const trialSource = readFileSync(trialPath, "utf8");
       const marker =
         "export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {";

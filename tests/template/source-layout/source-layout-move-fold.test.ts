@@ -99,11 +99,11 @@ const changedLineCases: readonly FoldRefusalCase[] = [
     folds: [declaredFold],
   },
   {
-    edit: "a fold's relative import specifier rewritten in a dynamic import",
+    edit: "a fold's relative path rewritten on a line that is not an import",
     hunks: [
       {
-        removed: ['  await import("./old-command.ts");'],
-        added: ['  await import("./thing/command.ts");'],
+        removed: ['  run("./old-command.ts", x);'],
+        added: ['  run("./thing/command.ts", x);'],
       },
     ],
     folds: [declaredFold],

@@ -40,6 +40,11 @@ const staticSideEffectImportLine = new RegExp(
 const staticExportFromLine = new RegExp(
   `^\\s*export\\s+(?:type\\s+)?${exportClause}\\s+from\\s+${modulePath}\\s*;?\\s*$`,
 );
+const dynamicImportSpecifier =
+  "(?:\"[^\"]*\"|'[^']*'|`[^`$]*(?:\\$(?!\\{)[^`$]*)*`)";
+const dynamicImportLine = new RegExp(
+  `^\\s*(?:await\\s+)?import\\(${dynamicImportSpecifier}\\)[,;]?\\s*$`,
+);
 const staticImportBlockOpen = new RegExp(
   `^\\s*(?:import|export)\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?\\{(?:\\s*${specifier}\\s*,?)*\\s*$`,
 );
@@ -180,11 +185,12 @@ function consumeDiffHeader(
   return false;
 }
 
-function isSingleLineStaticImportOrExport(content: string): boolean {
+function isSingleLineImportOrExport(content: string): boolean {
   return (
     staticImportFromLine.test(content) ||
     staticSideEffectImportLine.test(content) ||
-    staticExportFromLine.test(content)
+    staticExportFromLine.test(content) ||
+    dynamicImportLine.test(content)
   );
 }
 
@@ -194,7 +200,7 @@ function consumeImportDiffLine(
   state: DiffScanState,
 ): boolean {
   const key = isAdded ? "inAddedImport" : "inRemovedImport";
-  if (isSingleLineStaticImportOrExport(content)) {
+  if (isSingleLineImportOrExport(content)) {
     state[key] = false;
     return true;
   }

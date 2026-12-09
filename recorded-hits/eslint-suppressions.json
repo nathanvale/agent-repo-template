@@ -9,7 +9,6 @@
 "src/pin/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #367: A12 in the folded pin command; owner #368 (../kernel-pin.ts), #369 (root helpers), source clean-up ticket (the rest)","count":8}},
 "src/repository-settings/apply-command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
 "src/repository-settings/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":7}},
-"src/setup/setup.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
 "src/source-layout/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":1}},
 "src/stop-hook/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375","count":2}},
 "src/template-upgrade/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #366: A12 Subject command imports node:path and ../cli-error.ts moved from the loose arguments module; owner: source clean-up ticket","count":1}},

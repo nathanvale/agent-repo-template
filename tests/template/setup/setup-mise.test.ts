@@ -9,7 +9,7 @@ import { createMiseAdapter } from "../../../scripts/mise-adapter.ts";
 import { cliCauses } from "../../../src/shared/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
 import { pathBoundary } from "../../../src/shared/programs.ts";
-import { setupCommand } from "../../../src/setup/setup.ts";
+import { setupCommand } from "../../../src/setup/command.ts";
 import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import {
   installSkills,

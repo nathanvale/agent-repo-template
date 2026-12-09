@@ -1,19 +1,27 @@
 diff --git a/src/setup/setup.ts b/src/setup/setup.ts
-index 4139ac32..6f96cf36 100644
 --- a/src/setup/setup.ts
 +++ b/src/setup/setup.ts
-@@ -47,7 +47,7 @@ const installTimedOutRepair =
- const pendingRepair =
+@@ -34,7 +34,7 @@ const pendingRepair =
    "run bun run pending to see the unfinished change and its operation id";
- const heldRepair = `Repair: ${pendingRepair}, wait for the other setup run to finish, then run bun run setup again.`;
--const unresolvedRepair = `Repair: ${pendingRepair}, and check that unfinished change by hand. Setup for this checkout stays blocked until that case is closed.`;
-+const unresolvedRepair = `Repair: ${pendingRepair}, check the mise install state with mise which bun, then run bun run setup again.`;
- const unavailableRepair = `Repair: check that ${stateHomeVariable} points to a writable folder, then run bun run setup again.`;
- const unconfirmedRepair = `Repair: ${pendingRepair}, run mise which bun and bun --version to confirm the installed Bun, then run bun run setup again.`;
- 
-@@ -138,11 +138,8 @@ const setupStations = [
+ export const heldRepair = `Repair: ${pendingRepair}, wait for the other setup run to finish, then run bun run setup again.`;
+-export const unresolvedRepair = `Repair: ${pendingRepair}, and check that unfinished change by hand. Setup for this checkout stays blocked until that case is closed.`;
++export const unresolvedRepair = `Repair: ${pendingRepair}, check the mise install state with mise which bun, then run bun run setup again.`;
+ export const unavailableRepair = `Repair: check that ${stateHomeVariable} points to a writable folder, then run bun run setup again.`;
+ export const unconfirmedRepair = `Repair: ${pendingRepair}, run mise which bun and bun --version to confirm the installed Bun, then run bun run setup again.`;
+@@ -208,7 +208,6 @@ async function runInstallTransaction(
+       command: setupIdentity,
+       scope: { resources: [{ resource: "checkout", key: root }] },
+       facts: { root, mode: plan.kind },
+-      supersedeUnresolved: true,
+     },
+     async (transaction) => {
+       await transaction.record(
+diff --git a/src/setup/command.ts b/src/setup/command.ts
+--- a/src/setup/command.ts
++++ b/src/setup/command.ts
+@@ -112,11 +112,8 @@ const setupStations = [
      ...readOnlyDefaults,
-     commandIdentity: identity,
+     commandIdentity: setupIdentity,
      causeCode: "DOMAIN_SETUP_UNRESOLVED",
 -    trigger:
 -      "Another command left an unfinished change to this checkout, which setup cannot supersede.",
@@ -25,11 +33,3 @@ index 4139ac32..6f96cf36 100644
      repairAction: unresolvedRepair,
      independentObservable: "The state add-on refused with unresolved-case.",
    }),
-@@ -312,7 +309,6 @@ async function runInstallTransaction(
-       command: identity,
-       scope: { resources: [{ resource: "checkout", key: root }] },
-       facts: { root, mode: plan.kind },
--      supersedeUnresolved: true,
-     },
-     async (transaction) => {
-       await transaction.record(

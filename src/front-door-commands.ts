@@ -16,7 +16,7 @@ import {
 import { pathBoundary } from "./shared/programs.ts";
 import { releaseAgeWaitGateCommand } from "./release-age-wait/command.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
-import { setupCommand } from "./setup/setup.ts";
+import { setupCommand } from "./setup/command.ts";
 import {
   moveUnchangedCommand,
   pathsNamingCommand,

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   checkMoveUnchanged,
@@ -340,6 +340,50 @@ test("checkMoveUnchanged reports a src path rename plus one edited line in a tes
       },
     ],
     fileRefusals: [],
+  });
+});
+
+test("move:unchanged judges a rewrapped rename in a real repository with its own Biome and names Biome's absence", async () => {
+  const root = await initRepo();
+  const pathRef = (call: string) =>
+    `import { run } from "./run.ts";\n\ntest("names file", () => {\n${call}\n});\n`;
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    pathRef('  run("src/old-thing.ts", x);'),
+  );
+  git(root, ["add", "tests/path-ref.test.ts"]);
+  git(root, ["commit", "-m", "test: add path reference fixture"]);
+  const base = git(root, ["rev-parse", "HEAD"]);
+  await mkdir(join(root, "src/thing"), { recursive: true });
+  await rm(join(root, "src/old-thing.ts"));
+  await writeFile(
+    join(root, "src/thing/thing.ts"),
+    "export const value = 1;\n",
+  );
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    pathRef('  run(\n    "src/thing/thing.ts", x);'),
+  );
+  git(root, [
+    "add",
+    "src/old-thing.ts",
+    "src/thing/thing.ts",
+    "tests/path-ref.test.ts",
+  ]);
+  git(root, ["commit", "-m", "refactor: rename old-thing and rewrap its call"]);
+
+  const shim = join(root, "node_modules/.bin/biome");
+  const noBiome = runFrontDoor(["move", "unchanged", base, "--root", root]);
+  expect(noBiome.exitCode).toBe(3);
+  expect(`${noBiome.stdout}\n${noBiome.stderr}`).toContain(
+    `tests/path-ref.test.ts: not judged: Biome could not format tests/path-ref.test.ts: ${shim} is missing. Repair: run bun install`,
+  );
+
+  await symlink(join(ROOT, "node_modules"), join(root, "node_modules"));
+  await copyFile(join(ROOT, "biome.json"), join(root, "biome.json"));
+  expect(await checkMoveUnchanged(root, base)).toEqual({
+    kind: "unchanged",
+    mergeBase: base,
   });
 });
 

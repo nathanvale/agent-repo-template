@@ -195,3 +195,48 @@ export const patchFile: TestFile = {
   path: "tests/planted-faults/patches/thing.patch",
 };
 export const unchanged: MoveUnchangedResult = { kind: "unchanged", mergeBase };
+
+export const argvOnOneLine = [
+  '      [process.execPath, "run", "src/template-upgrade.ts", "--help"],',
+];
+
+export const argvWrapped = [
+  "      [",
+  "        process.execPath,",
+  '        "run",',
+  '        "src/template-upgrade/template-upgrade.ts",',
+  '        "--help",',
+  "      ],",
+];
+
+export const closedCallOnOneLine = ['  run("src/old-thing.ts", x);'];
+export const closedCallWrapped = ["  run(", '    "src/thing/thing.ts", x);'];
+
+export const renameOnlyHunks: readonly Hunk[] = [
+  { removed: closedCallOnOneLine, added: closedCallWrapped },
+];
+
+export const unformatted: FormatRunner = (_root, _path, text) =>
+  Promise.resolve({ kind: "formatted", text });
+
+export type RefusalCase = {
+  readonly edit: string;
+  readonly file: TestFile;
+  readonly frame: Frame;
+  readonly hunks: readonly Hunk[];
+  readonly refusalCause?: string;
+};
+
+export const literalBodies = [
+  "two  spaces",
+  "comma before closer, ]",
+  "comma before paren, )",
+  "( padded )",
+  "tab\there",
+  String.raw`escaped \QUOTE quote  inside`,
+  "{ brace , }",
+  "trailing space ",
+  "see http://x  /* y */",
+];
+
+export const literalQuotes = ['"', "'", "`"];

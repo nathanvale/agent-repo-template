@@ -134,14 +134,14 @@ async function readCheckoutContent(
     }
     return { kind: "found", text: output.stdout };
   }
-  const file = Bun.file(join(root, path));
-  if (!(await file.exists())) {
+  try {
+    return { kind: "found", text: await Bun.file(join(root, path)).text() };
+  } catch (error) {
     return {
       kind: "missing",
-      cause: `${path} is missing from the working tree`,
+      cause: `${path} could not be read from the working tree: ${errorText(error)}`,
     };
   }
-  return { kind: "found", text: await file.text() };
 }
 
 function errorText(error: unknown): string {

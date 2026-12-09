@@ -2,37 +2,30 @@ import { expect, test } from "bun:test";
 import type {
   ContentReader,
   FormatOutcome,
-  FormatRunner,
   MoveUnchangedResult,
 } from "../../../src/source-layout/source-layout.ts";
 import {
+  argvOnOneLine,
+  argvWrapped,
+  closedCallOnOneLine,
+  closedCallWrapped,
   fileText,
-  type Hunk,
+  literalBodies,
+  literalQuotes,
   judge,
   patchFile,
   patchText,
+  renameOnlyHunks,
+  type RefusalCase,
   refusedWithEveryLine,
   spawnCall,
   templateText,
   testBody,
   testFile,
-  type Frame,
-  type TestFile,
   unchanged,
+  unformatted,
   withCausesCutTo,
 } from "../../support/move-unchanged-fixture.ts";
-
-const argvOnOneLine = [
-  '      [process.execPath, "run", "src/template-upgrade.ts", "--help"],',
-];
-const argvWrapped = [
-  "      [",
-  "        process.execPath,",
-  '        "run",',
-  '        "src/template-upgrade/template-upgrade.ts",',
-  '        "--help",',
-  "      ],",
-];
 
 test("move:unchanged accepts, through the real Biome, a renamed spawn argument list the formatter wrapped to six lines with a trailing comma", async () => {
   expect(
@@ -43,14 +36,6 @@ test("move:unchanged accepts, through the real Biome, a renamed spawn argument l
     }),
   ).toEqual(unchanged);
 });
-
-type RefusalCase = {
-  readonly edit: string;
-  readonly file: TestFile;
-  readonly frame: Frame;
-  readonly hunks: readonly Hunk[];
-  readonly refusalCause?: string;
-};
 
 const refusalCases: readonly RefusalCase[] = [
   {
@@ -200,6 +185,18 @@ const refusalCases: readonly RefusalCase[] = [
     ],
   },
   {
+    edit: "a reformat that renames no path in a file whose other hunk is a rewrapped rename",
+    file: testFile,
+    frame: testBody,
+    hunks: [
+      { removed: closedCallOnOneLine, added: closedCallWrapped },
+      {
+        removed: ["  run(", '    "src/other.ts", y);'],
+        added: ['  run("src/other.ts", y);'],
+      },
+    ],
+  },
+  {
     edit: "a reformat that renames no path",
     file: testFile,
     frame: spawnCall,
@@ -240,9 +237,6 @@ test.each(refusalCases)(
     ).toEqual(refusedWithEveryLine(file, hunks, refusalCause));
   },
 );
-
-const closedCallOnOneLine = ['  run("src/old-thing.ts", x);'];
-const closedCallWrapped = ["  run(", '    "src/thing/thing.ts", x);'];
 
 test("move:unchanged accepts a wrapped rename block whose literals all close", async () => {
   expect(
@@ -356,11 +350,30 @@ test("move:unchanged treats a renamed import line behind a patch hunk's diff pre
   ).toEqual(unchanged);
 });
 
-const renameOnlyHunks: readonly Hunk[] = [
-  { removed: closedCallOnOneLine, added: closedCallWrapped },
-];
-const unformatted: FormatRunner = (_root, _path, text) =>
-  Promise.resolve({ kind: "formatted", text });
+test("move:unchanged drops import lines from both sides of a moved test file before comparing", async () => {
+  const movedFile = {
+    path: "tests/thing/thing.test.ts",
+    basePath: testFile.path,
+  };
+  const withImport = (from: string, lines: readonly string[]) =>
+    `import { value } from "${from}";\n${fileText(testBody, lines)}`;
+  const contents: ContentReader = (_root, revision) =>
+    Promise.resolve({
+      kind: "found",
+      text:
+        revision.kind === "working-tree"
+          ? withImport("../../src/thing/thing.ts", closedCallWrapped)
+          : withImport("../src/old-thing.ts", closedCallOnOneLine),
+    });
+  expect(
+    await judge({
+      file: movedFile,
+      frame: testBody,
+      hunks: renameOnlyHunks,
+      readContent: contents,
+    }),
+  ).toEqual(unchanged);
+});
 
 test("move:unchanged keeps a renamed block and names the cause when the formatter fails", async () => {
   const failure: FormatOutcome = {
@@ -420,19 +433,6 @@ test("move:unchanged keeps a renamed block and names the cause when the test fil
     ),
   );
 });
-
-const literalBodies = [
-  "two  spaces",
-  "comma before closer, ]",
-  "comma before paren, )",
-  "( padded )",
-  "tab\there",
-  String.raw`escaped \QUOTE quote  inside`,
-  "{ brace , }",
-  "trailing space ",
-  "see http://x  /* y */",
-];
-const literalQuotes = ['"', "'", "`"];
 
 test("property: move:unchanged keeps every literal byte for byte through a formatter wrap and refuses each literal edit", async () => {
   const accepted: Promise<MoveUnchangedResult>[] = [];

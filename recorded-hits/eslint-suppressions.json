@@ -73,6 +73,7 @@
 "tests/template/repository-settings/settings-command.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
 "tests/template/repository-settings/settings-definition-refusals.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
 "tests/template/repository-settings/settings-vulnerability-alerts.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
+"tests/template/source-layout/source-layout-module-paths.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}},
 "tests/template/tasks/turbo-rules.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
 "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":3}},
 "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":3}},

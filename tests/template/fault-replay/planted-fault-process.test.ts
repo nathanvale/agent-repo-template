@@ -442,7 +442,7 @@ process.exit(await child.exited);
   );
 
   test(
-    "FR.ab a SIGINT to --jobs 2 stops every fault in flight, exits 130, and leaves no process or worktree",
+    "FR.ab --jobs 2 runs two planted faults at once, and a SIGINT stops both, exits 130, and leaves no process or worktree",
     async () => {
       const { root } = await repositoryWithFault({
         "a-blocks": "^L\\.blocks ",
@@ -463,7 +463,12 @@ process.exit(await child.exited);
           "c-blocks",
         ],
         {
-          signalAt: { ledger: hang.ledger, line: "started", signal: "SIGINT" },
+          signalAt: {
+            ledger: hang.ledger,
+            line: "started",
+            signal: "SIGINT",
+            times: 2,
+          },
           env: { FAULTS_LEDGER: hang.ledger },
           boundMilliseconds: hangBound,
         },

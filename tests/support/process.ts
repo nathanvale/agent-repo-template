@@ -13,6 +13,7 @@ export type SignalAt = {
   readonly ledger: string;
   readonly line: string;
   readonly signal: "SIGTERM" | "SIGINT" | "SIGHUP";
+  readonly times?: number;
 };
 
 export type LedgerWatch = {
@@ -20,10 +21,12 @@ export type LedgerWatch = {
   readonly stop: () => void;
 };
 
-function holdsLine(ledger: string, line: string): boolean {
+function holdsLine(ledger: string, line: string, times: number): boolean {
   return (
     existsSync(ledger) &&
-    readFileSync(ledger, "utf8").split("\n").includes(line)
+    readFileSync(ledger, "utf8")
+      .split("\n")
+      .filter((held) => held === line).length >= times
   );
 }
 
@@ -40,16 +43,17 @@ export function watchLedger(
   ledger: string,
   line: string,
   boundMilliseconds: number,
+  times = 1,
 ): LedgerWatch {
   const started = Date.now();
   let poll: ReturnType<typeof setInterval> | undefined;
   const reached = new Promise<void>((resolve, reject) => {
     poll = setInterval(() => {
-      if (holdsLine(ledger, line)) resolve();
+      if (holdsLine(ledger, line, times)) resolve();
       else if (Date.now() - started >= boundMilliseconds)
         reject(
           new Error(
-            `${ledger} did not hold the line "${line}" within ${boundMilliseconds} ms.`,
+            `${ledger} did not hold the line "${line}"${times === 1 ? "" : ` ${times} times`} within ${boundMilliseconds} ms.`,
           ),
         );
       else return;
@@ -64,7 +68,12 @@ function signalOnLine(
   barrier: SignalAt,
   boundMilliseconds: number,
 ): LedgerWatch {
-  const watch = watchLedger(barrier.ledger, barrier.line, boundMilliseconds);
+  const watch = watchLedger(
+    barrier.ledger,
+    barrier.line,
+    boundMilliseconds,
+    barrier.times,
+  );
   watch.reached.then(
     () => child.signal(barrier.signal),
     () => {},

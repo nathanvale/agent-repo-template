@@ -5,9 +5,9 @@ import {
   type TrialActive,
   trialStep,
   withStopSignals,
-} from "./kernel-trial.ts";
-import { withoutRepositoryLocation } from "../scripts/git-environment.ts";
-import { CliError } from "./cli-error.ts";
+} from "../kernel-trial.ts";
+import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+import { CliError } from "../cli-error.ts";
 
 const repositoryGitMilliseconds = 20_000;
 const restoreInstallMilliseconds = 120_000;

@@ -1,7 +1,7 @@
-diff --git a/src/pin-move-branch.ts b/src/pin-move-branch.ts
+diff --git a/src/pin/move-branch.ts b/src/pin/move-branch.ts
 index 2361051f..72e0afb5 100644
---- a/src/pin-move-branch.ts
-+++ b/src/pin-move-branch.ts
+--- a/src/pin/move-branch.ts
++++ b/src/pin/move-branch.ts
 @@ -28,7 +28,6 @@ export class RepositoryPinRefusal extends Error {
      readonly reason: string,
      readonly repair: string,

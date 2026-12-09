@@ -9,7 +9,7 @@ import {
   PinRefusal,
   pinBranchCommit,
   verifyPin,
-} from "../../../src/pin-move.ts";
+} from "../../../src/pin/move.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

@@ -8,7 +8,7 @@ import {
 } from "./commits/command.ts";
 import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
 import { kernelTrialCommand } from "./kernel-trial-command.ts";
-import { pinReportCommand } from "./pin-report-command.ts";
+import { pinReportCommand } from "./pin/command.ts";
 import {
   faultReplayRunCommand,
   plantedFaultAddCommand,

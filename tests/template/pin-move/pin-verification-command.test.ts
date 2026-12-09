@@ -10,11 +10,11 @@ import {
 import { delimiter, join } from "node:path";
 import { readKernelPin } from "../../../src/kernel-pin.ts";
 import { KernelRefusal } from "../../../src/kernel-reader.ts";
-import { PinRefusal, pinBranchCommit } from "../../../src/pin-move.ts";
+import { PinRefusal, pinBranchCommit } from "../../../src/pin/move.ts";
 import {
   verifyKernelPin,
   verifyPinPlaces,
-} from "../../../src/pin-verification.ts";
+} from "../../../src/pin/verification.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, gitEnv, inherited } from "../../support/git-fixture.ts";

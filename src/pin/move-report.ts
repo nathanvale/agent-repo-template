@@ -1,10 +1,10 @@
-import { parseGitTreeEntries } from "./git-identities.ts";
-import { git } from "./kernel-reader.ts";
+import { parseGitTreeEntries } from "../git-identities.ts";
+import { git } from "../kernel-reader.ts";
 import {
   formatChangesetLines,
   readRepositoryChangesets,
   type TemplateChangesetEntry,
-} from "./template-upgrade/changesets/changesets.ts";
+} from "../template-upgrade/changesets/changesets.ts";
 
 export type PinMoveReport = {
   readonly from: string;

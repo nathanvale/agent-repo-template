@@ -1,7 +1,7 @@
-diff --git a/src/pin-move-command.ts b/src/pin-move-command.ts
+diff --git a/src/pin/move-run.ts b/src/pin/move-run.ts
 index 11111111..22222222 100644
---- a/src/pin-move-command.ts
-+++ b/src/pin-move-command.ts
+--- a/src/pin/move-run.ts
++++ b/src/pin/move-run.ts
 @@ -220,15 +220,6 @@ async function executeRepositoryMove(
                    } catch (error) {
                      const failure = toError(error);

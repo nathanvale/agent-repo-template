@@ -163,7 +163,7 @@ export default defineConfig(
     rules: { "repository/no-comments": "error" },
   },
   {
-    files: ["src/cli.ts", "src/pin-*.ts", "src/doctor.ts"],
+    files: ["src/cli.ts", "src/pin/**/*.ts", "src/doctor.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",

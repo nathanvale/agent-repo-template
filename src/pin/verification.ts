@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
-import { pinBranchCommitHeld, PinRefusal, verifyPin } from "./pin-move.ts";
+import { type KernelPin, kernelPinFile, readKernelPin } from "../kernel-pin.ts";
+import { pinBranchCommitHeld, PinRefusal, verifyPin } from "./move.ts";
 
 function ownValue(value: unknown, key: string): unknown {
   if (typeof value !== "object" || value === null) return undefined;

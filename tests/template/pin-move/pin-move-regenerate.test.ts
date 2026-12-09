@@ -13,7 +13,7 @@ import {
   parseGitChanges,
   RepositoryPinRefusal,
   repositoryGit,
-} from "../../../src/pin-move-branch.ts";
+} from "../../../src/pin/move-branch.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { commitIn, git, gitEnv, gitOutput } from "../../support/git-fixture.ts";
 import { trialBase } from "../../support/kernel-sibling.ts";
@@ -429,10 +429,10 @@ describe("pin-move --repository with a regenerate step", () => {
 
   test("no pin move repair line tells the operator to force-delete a branch or to stash", () => {
     const sources = [
-      "src/pin-move.ts",
-      "src/pin-move-branch.ts",
-      "src/pin-move-report.ts",
-      "src/pin-move-repository.ts",
+      "src/pin/move.ts",
+      "src/pin/move-branch.ts",
+      "src/pin/move-report.ts",
+      "src/pin/move-repository.ts",
     ].map((file) => ({
       file,
       forbidden:

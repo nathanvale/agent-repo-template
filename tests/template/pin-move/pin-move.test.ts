@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { kernelPinFile, readKernelPin } from "../../../src/kernel-pin.ts";
 import type { TrialPassed } from "../../../src/kernel-trial.ts";
 import { TrialRefusal } from "../../../src/kernel-trial.ts";
-import { movePin, PinRefusal } from "../../../src/pin-move.ts";
+import { movePin, PinRefusal } from "../../../src/pin/move.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -302,7 +302,7 @@ describe("the pin move", () => {
       );
       git(copy, "commit", "--quiet", "--all", "-m", "the renamed path");
       const script = `const { kernelTrial } = await import(${JSON.stringify(join(copy, "src/kernel-trial.ts"))});
-const { movePin } = await import(${JSON.stringify(join(copy, "src/pin-move.ts"))});
+const { movePin } = await import(${JSON.stringify(join(copy, "src/pin/move.ts"))});
 const trial = await kernelTrial({ kernel: { repository: ${JSON.stringify(renaming)}, commit: ${JSON.stringify(renamed.commit)} }, folder: ${JSON.stringify(join(copy, "..", "trial"))}, kernelFrom: "clone" });
 process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JSON.stringify(renamed.commit)}).written));`;
       const moved = await spawnBounded([process.execPath, "--eval", script], {

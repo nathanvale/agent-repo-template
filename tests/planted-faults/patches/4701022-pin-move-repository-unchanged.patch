@@ -1,7 +1,7 @@
-diff --git a/src/pin-move-repository.ts b/src/pin-move-repository.ts
+diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
 index 1111111..2222222 100644
---- a/src/pin-move-repository.ts
-+++ b/src/pin-move-repository.ts
+--- a/src/pin/move-repository.ts
++++ b/src/pin/move-repository.ts
 @@ -593,12 +593,6 @@ export async function moveRepositoryPin(
        kernel.commit,
      );

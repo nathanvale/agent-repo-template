@@ -4,7 +4,7 @@ import {
   type PinMoveAttempt,
   RepositoryPinRefusal,
   type repositoryGit,
-} from "../../../src/pin-move-branch.ts";
+} from "../../../src/pin/move-branch.ts";
 
 function fakeRepositoryGit(
   failingSubcommand?: "commit" | "checkout",

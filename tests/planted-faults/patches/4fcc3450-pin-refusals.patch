@@ -1,7 +1,7 @@
-diff --git a/src/pin-refusals.ts b/src/pin-refusals.ts
+diff --git a/src/pin/refusals.ts b/src/pin/refusals.ts
 index 11111111..22222222 100644
---- a/src/pin-refusals.ts
-+++ b/src/pin-refusals.ts
+--- a/src/pin/refusals.ts
++++ b/src/pin/refusals.ts
 @@ -76,7 +76,6 @@ export const verifyRefusalCauses = [
  
  export const planRefusalCauses = [

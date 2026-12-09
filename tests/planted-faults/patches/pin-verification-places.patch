@@ -1,7 +1,7 @@
-diff --git a/src/pin-verification.ts b/src/pin-verification.ts
+diff --git a/src/pin/verification.ts b/src/pin/verification.ts
 index 1111111..2222222 100644
---- a/src/pin-verification.ts
-+++ b/src/pin-verification.ts
+--- a/src/pin/verification.ts
++++ b/src/pin/verification.ts
 @@ -80,7 +80,6 @@ export function verifyPinPlaces(root: string, pin: KernelPin): void {
  
  export function verifyKernelPin(root: string, kernel: string): string {

@@ -11,15 +11,15 @@ import {
   type TrialActive,
   TrialRefusal,
   trialStep,
-} from "./kernel-trial.ts";
+} from "../kernel-trial.ts";
 import {
   type PinMoveReport,
   pinMoveReport,
   pinMoveReportText,
-} from "./pin-move-report.ts";
-import { withoutRepositoryLocation } from "../scripts/git-environment.ts";
-import { clonePin, generatedPin, type KernelPin } from "./kernel-pin.ts";
-import { type KernelSeam, openCommit, readKernel } from "./kernel-reader.ts";
+} from "./move-report.ts";
+import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+import { clonePin, generatedPin, type KernelPin } from "../kernel-pin.ts";
+import { type KernelSeam, openCommit, readKernel } from "../kernel-reader.ts";
 import {
   attemptPaths,
   changedPaths,
@@ -29,16 +29,13 @@ import {
   RepositoryPinRefusal,
   repositoryGit,
   requireRepositoryGit,
-} from "./pin-move-branch.ts";
-import {
-  type PinMoveFile,
-  pointerSkillFiles,
-} from "./pin-move-pointer-skills.ts";
-import { REGENERATE_SCRIPT } from "./recipe.ts";
+} from "./move-branch.ts";
+import { type PinMoveFile, pointerSkillFiles } from "./move-pointer-skills.ts";
+import { REGENERATE_SCRIPT } from "../recipe.ts";
 import {
   planRepositoryChangeset,
   writeRepositoryChangeset,
-} from "./template-upgrade/changesets/changeset-write.ts";
+} from "../template-upgrade/changesets/changeset-write.ts";
 
 const repositoryInstallMilliseconds = 120_000;
 const repositoryCheckMilliseconds = 240_000;

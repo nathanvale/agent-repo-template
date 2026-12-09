@@ -8,7 +8,7 @@ import {
 } from "../../../src/state-home.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
 import { stopHookCommand } from "../../../src/stop-hook/command.ts";
-import { pinMoveCommand } from "../../../src/pin-commands.ts";
+import { pinMoveCommand } from "../../../src/pin/command.ts";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";

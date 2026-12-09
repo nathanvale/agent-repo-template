@@ -1,6 +1,6 @@
-diff --git a/src/pin-move.ts b/src/pin-move.ts
---- a/src/pin-move.ts
-+++ b/src/pin-move.ts
+diff --git a/src/pin/move.ts b/src/pin/move.ts
+--- a/src/pin/move.ts
++++ b/src/pin/move.ts
 @@ -260,6 +260,8 @@ export function movePin(
    const report = pinMoveReport(repository, pin.commit, qualified.kernel.commit);
    const written: string[] = [];

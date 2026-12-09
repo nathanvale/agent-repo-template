@@ -25,6 +25,7 @@ import {
   changedPaths,
   commitPinMoveBranch,
   failedAttempt,
+  fallbackLockfileDirs,
   type PinMoveAttempt,
   RepositoryPinRefusal,
   repositoryGit,
@@ -339,11 +340,6 @@ function declaresRegenerate(packageText: string): boolean {
 }
 
 type CheckStep = readonly [string, readonly string[], number];
-
-const fallbackLockfileDirs = [
-  join(import.meta.dir, "../generated-repository"),
-  join(import.meta.dir, ".."),
-];
 
 function repositoryInstallSteps(repository: string): readonly CheckStep[] {
   return [

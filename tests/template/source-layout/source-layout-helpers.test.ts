@@ -343,6 +343,69 @@ test("checkMoveUnchanged reports a src path rename plus one edited line in a tes
   });
 });
 
+test("move:unchanged through the front door accepts a path rewritten to a declared fold and refuses it without the fold", async () => {
+  const root = await initRepo();
+  const pathRef = (path: string) =>
+    `test("names file", () => {\n  run("${path}", x);\n});\n`;
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    pathRef("src/old-thing.ts"),
+  );
+  git(root, ["add", "tests/path-ref.test.ts"]);
+  git(root, ["commit", "-m", "test: add path reference fixture"]);
+  const base = git(root, ["rev-parse", "HEAD"]);
+  await mkdir(join(root, "src/thing"), { recursive: true });
+  await rm(join(root, "src/old-thing.ts"));
+  await writeFile(
+    join(root, "src/thing/command.ts"),
+    'export function command(): string {\n  return "a folded command with no line in common with its old file";\n}\n',
+  );
+  await writeFile(
+    join(root, "tests/path-ref.test.ts"),
+    pathRef("src/thing/command.ts"),
+  );
+  git(root, [
+    "add",
+    "src/old-thing.ts",
+    "src/thing/command.ts",
+    "tests/path-ref.test.ts",
+  ]);
+  git(root, [
+    "commit",
+    "-m",
+    "refactor: fold old-thing into the thing command",
+  ]);
+  const move = ["move", "unchanged", base, "--root", root];
+
+  const withoutFold = runFrontDoor(move);
+  expect(withoutFold.exitCode).toBe(3);
+  expect(`${withoutFold.stdout}\n${withoutFold.stderr}`).toContain(
+    "DOMAIN_MOVE_UNCHANGED_CHANGED",
+  );
+
+  const folded = runFrontDoor([
+    ...move,
+    "--fold",
+    "src/old-thing.ts=src/thing/command.ts",
+  ]);
+  expect(`${folded.stdout}\n${folded.stderr}`).toContain(
+    `No non-import test line changed since ${base}.`,
+  );
+  expect(folded.exitCode).toBe(0);
+
+  const kept = runFrontDoor([
+    ...move,
+    "--fold",
+    "src/caller.ts=src/thing/command.ts",
+  ]);
+  const keptOutput = `${kept.stdout}\n${kept.stderr}`;
+  expect(kept.exitCode).toBe(3);
+  expect(keptOutput).toContain(
+    "--fold src/caller.ts=src/thing/command.ts: src/caller.ts is not deleted since the merge base. Repair:",
+  );
+  expect(keptOutput).toContain("DOMAIN_MOVE_UNCHANGED_FOLD_REFUSED");
+});
+
 test("move:unchanged judges a rewrapped rename in a real repository with its own Biome and names Biome's absence", async () => {
   const root = await initRepo();
   const pathRef = (call: string) =>
@@ -414,5 +477,40 @@ test("checkMoveUnchanged returns a git-failed refusal when reading src renames f
   expect(failed).toEqual({
     kind: "git-failed",
     detail: "fatal: bad src diff",
+  });
+});
+
+test("checkMoveUnchanged returns a git-failed refusal when reading deletions for a declared fold fails", async () => {
+  const failed = await checkMoveUnchanged(
+    "/fake-root",
+    "main",
+    {
+      ...checkoutSeams,
+      runGit: (_cwd, args) => {
+        if (args[0] === "merge-base") {
+          return {
+            exitCode: 0,
+            signalCode: null,
+            stdout: "abc1234\n",
+            stderr: "",
+          };
+        }
+        if (args.includes("--diff-filter=D")) {
+          return {
+            exitCode: 128,
+            signalCode: null,
+            stdout: "",
+            stderr: "fatal: bad deletion diff",
+          };
+        }
+        return { exitCode: 0, signalCode: null, stdout: "", stderr: "" };
+      },
+    },
+    { folds: ["src/old-thing.ts=src/thing/command.ts"] },
+  );
+
+  expect(failed).toEqual({
+    kind: "git-failed",
+    detail: "fatal: bad deletion diff",
   });
 });

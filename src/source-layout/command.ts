@@ -6,6 +6,7 @@ import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
 import { checkoutRoot } from "../programs.ts";
 import {
   checkMoveUnchanged,
+  checkoutSeams,
   findPathsNaming,
   type GitCommandRunner,
   type MoveUnchangedSeams,
@@ -22,6 +23,8 @@ const pathsNamingGitRepair =
   "pass a git checkout with --root and a valid path, then run bun run paths:naming <path> again.";
 const moveUnchangedGitRepair =
   "fetch the base revision so git merge-base succeeds, then run bun run move:unchanged <base> again.";
+const moveUnchangedFoldRepair =
+  "declare each fold as --fold <old path>=<new path> once, where the old path is deleted since the merge base and the new path exists, then run bun run move:unchanged <base> --fold <old path>=<new path> again.";
 const moveUnchangedChangedRepair =
   "revert non-import edits under tests/ so the move commit changes paths and imports only, then run bun run move:unchanged <base> again.";
 
@@ -139,6 +142,22 @@ export function pathsNamingCommand(runGit?: GitCommandRunner) {
   });
 }
 
+const foldOption = {
+  name: "--fold",
+  aliases: [],
+  summary:
+    "Declare <old path>=<new path> for a file a move folded into another, so git records no rename pair: the old path must be deleted since the merge base and the new path must exist, and the pair is substituted exactly like a git rename pair (repeatable).",
+  required: false,
+  repeatable: true,
+  value: {
+    kind: "string",
+    minLength: 3,
+    maxLength: 1024,
+    choices: null,
+    pattern: null,
+  },
+} as const;
+
 export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
   return command({
     identity: moveUnchangedIdentity,
@@ -160,7 +179,7 @@ export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
           },
         },
       ],
-      options: [rootOption],
+      options: [rootOption, foldOption],
       constraints: [],
       deadlineSupported: false,
       additionalArguments: false,
@@ -203,10 +222,41 @@ export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
         repairAction: `Repair: ${moveUnchangedGitRepair}`,
         independentObservable: "git exited non-zero or terminated on a signal.",
       }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: moveUnchangedIdentity,
+        causeCode: "DOMAIN_MOVE_UNCHANGED_FOLD_REFUSED",
+        trigger:
+          "A --fold value is not <old path>=<new path>, names an old path twice, names an old path not deleted since the merge base, or names a new path that does not exist.",
+        guidance: {
+          next: { kind: "instruction", text: moveUnchangedFoldRepair },
+        },
+        repairAction: `Repair: ${moveUnchangedFoldRepair}`,
+        independentObservable:
+          "git diff --diff-filter=D --name-only <merge-base> does not list the old path, or the new path is absent from the working tree.",
+      }),
     ],
     run: async (input, context) => {
       const root = resolve(input["--root"] ?? checkoutRoot);
-      const outcome = await checkMoveUnchanged(root, input.base, seams);
+      const outcome = await checkMoveUnchanged(
+        root,
+        input.base,
+        seams ?? checkoutSeams,
+        { folds: input["--fold"] ?? [] },
+      );
+      if (outcome.kind === "fold-refused") {
+        return context.result(
+          {
+            commandIdentity: moveUnchangedIdentity,
+            causeCode: "DOMAIN_MOVE_UNCHANGED_FOLD_REFUSED",
+          },
+          {
+            message: `move:unchanged refused a declared fold: ${outcome.detail}. Repair: ${moveUnchangedFoldRepair}`,
+            data: null,
+            effects: noChange,
+          },
+        );
+      }
       if (outcome.kind === "git-failed") {
         return context.result(
           {

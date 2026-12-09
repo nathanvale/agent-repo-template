@@ -13,6 +13,7 @@ import {
   refusePathRenameBlocks,
   type SrcRenamesResult,
 } from "./changes.ts";
+import { checkFolds, type FoldCheckResult } from "./fold.ts";
 import {
   type ContentReader,
   type FileContent,
@@ -50,6 +51,10 @@ export interface MoveUnchangedSeams {
   readonly format: FormatRunner;
 }
 
+export interface MoveUnchangedOptions {
+  readonly folds: readonly string[];
+}
+
 export type PathsNamingResult =
   | {
       readonly kind: "ok";
@@ -75,6 +80,10 @@ export type MoveUnchangedResult =
       readonly mergeBase: string;
       readonly findings: readonly MoveChangedLine[];
       readonly fileRefusals: readonly FileRefusal[];
+    }
+  | {
+      readonly kind: "fold-refused";
+      readonly detail: string;
     }
   | {
       readonly kind: "git-failed";
@@ -279,10 +288,46 @@ function readSrcRenames(
   return parseRenamesOutput(result.stdout);
 }
 
+async function readFolds(
+  root: string,
+  mergeBase: string,
+  declared: readonly string[],
+  seams: MoveUnchangedSeams,
+): Promise<
+  FoldCheckResult | { readonly kind: "git-failed"; readonly detail: string }
+> {
+  if (declared.length === 0) return { kind: "accepted", folds: new Map() };
+  const result = seams.runGit(root, [
+    "diff",
+    "--find-renames",
+    "--diff-filter=D",
+    "--name-only",
+    "--no-ext-diff",
+    "-z",
+    mergeBase,
+    "--",
+  ]);
+  if (result.signalCode !== null || result.exitCode !== 0) {
+    return {
+      kind: "git-failed",
+      detail: failureDetail(result, `git diff ${mergeBase} deletions failed`),
+    };
+  }
+  return await checkFolds(declared, {
+    deletedPaths: new Set(
+      result.stdout.split("\0").filter((path) => path.length > 0),
+    ),
+    existsAtHead: async (path) =>
+      (await seams.readContent(root, { kind: "working-tree" }, path)).kind ===
+      "found",
+  });
+}
+
 export async function checkMoveUnchanged(
   root: string,
   base: string,
   seams: MoveUnchangedSeams = checkoutSeams,
+  options: MoveUnchangedOptions = { folds: [] },
 ): Promise<MoveUnchangedResult> {
   const { runGit } = seams;
   const baseResult = runGit(root, ["merge-base", base, "HEAD"]);
@@ -293,6 +338,8 @@ export async function checkMoveUnchanged(
     };
   }
   const mergeBase = baseResult.stdout.trim();
+  const foldResult = await readFolds(root, mergeBase, options.folds, seams);
+  if (foldResult.kind !== "accepted") return foldResult;
   const diffResult = runGit(root, [
     "diff",
     "--find-renames",
@@ -314,15 +361,13 @@ export async function checkMoveUnchanged(
   }
   const renamesResult = readSrcRenames(root, mergeBase, runGit);
   if (renamesResult.kind === "git-failed") return renamesResult;
+  const renames = new Map([...renamesResult.renames, ...foldResult.folds]);
   const { findings, fileRefusals } = await judgeRefusedFiles(
-    refusePathRenameBlocks(
-      parseMoveDiffEntries(diffResult.stdout),
-      renamesResult.renames,
-    ),
+    refusePathRenameBlocks(parseMoveDiffEntries(diffResult.stdout), renames),
     {
       root,
       mergeBase,
-      renames: renamesResult.renames,
+      renames,
       readContent: seams.readContent,
       format: seams.format,
     },

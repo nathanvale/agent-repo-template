@@ -54,6 +54,7 @@
 "tests/support/pin-move-repository-fixture.ts":{"repository/subject-interface-imports":{"approved":"Issue #368: new reach-through from tests/support/pin-move-repository-fixture.ts; owner #370","count":1}},
 "tests/support/planted-fault-in-process-fixture.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
 "tests/support/process.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
+"tests/support/template-upgrade-fixture.ts":{"repository/subject-interface-imports":{"approved":"Issue #368: new reach-through from tests/support/template-upgrade-fixture.ts; owner #370","count":1}},
 "tests/template/changesets/changeset-action.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370; Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
 "tests/template/changesets/check-gated-paths.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
 "tests/template/check-commits/check-commits-in-process.test.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},

@@ -98,7 +98,7 @@ function gitAnswering(
     if (args[0] === "cat-file") {
       const path = args.at(-1)?.replace(/^HEAD:/, "") ?? "";
       return committed.includes(path)
-        ? answer("")
+        ? answer("blob\n")
         : { exitCode: 128, signalCode: null, stdout: "", stderr: "" };
     }
     if (args.includes("--diff-filter=D")) {
@@ -162,14 +162,14 @@ export type Judged = {
   readonly format?: FormatRunner;
   readonly folds?: readonly string[];
   readonly deleted?: readonly string[];
-  readonly present?: readonly string[];
+  readonly committed?: readonly string[];
 };
 
 export async function judge({
   file,
   frame,
   hunks,
-  present = [],
+  committed = [],
   readContent = contentsOf(file, frame, hunks),
   format = checkoutSeams.format,
   folds = [],
@@ -179,7 +179,7 @@ export async function judge({
     ROOT,
     "main",
     {
-      runGit: gitAnswering(testsDiff(file, hunks), deleted, present),
+      runGit: gitAnswering(testsDiff(file, hunks), deleted, committed),
       readContent,
       format,
     },

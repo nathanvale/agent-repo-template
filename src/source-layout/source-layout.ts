@@ -316,8 +316,12 @@ function readFolds(
       result.stdout.split("\0").filter((path) => path.length > 0),
     ),
     committedAtHead: (path) => {
-      const object = seams.runGit(root, ["cat-file", "-e", `HEAD:${path}`]);
-      return object.signalCode === null && object.exitCode === 0;
+      const object = seams.runGit(root, ["cat-file", "-t", `HEAD:${path}`]);
+      return (
+        object.signalCode === null &&
+        object.exitCode === 0 &&
+        object.stdout.trim() === "blob"
+      );
     },
   });
 }

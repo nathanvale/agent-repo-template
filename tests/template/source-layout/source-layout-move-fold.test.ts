@@ -22,7 +22,7 @@ const oldPath = "src/old-command.ts";
 const newPath = "src/thing/command.ts";
 const declaredFold = `${oldPath}=${newPath}`;
 const notDeleted = `--fold ${declaredFold}: ${oldPath} is not deleted since the merge base`;
-const notAtHead = `--fold ${declaredFold}: ${newPath} is not committed at HEAD`;
+const notAtHead = `--fold ${declaredFold}: ${newPath} is not a file committed at HEAD`;
 
 const rewrite: readonly Hunk[] = [
   {
@@ -39,7 +39,7 @@ test("move:unchanged accepts a deleted path rewritten to its declared fold", asy
       hunks: rewrite,
       folds: [declaredFold],
       deleted: [oldPath],
-      present: [newPath],
+      committed: [newPath],
     }),
   ).toEqual(unchanged);
 });
@@ -65,7 +65,7 @@ test("move:unchanged accepts a planted-fault patch header rewritten to its decla
       ],
       folds: [declaredFold],
       deleted: [oldPath],
-      present: [newPath],
+      committed: [newPath],
     }),
   ).toEqual(unchanged);
 });
@@ -124,7 +124,7 @@ test.each(changedLineCases)(
         hunks,
         folds,
         deleted: [oldPath],
-        present: [newPath],
+        committed: [newPath],
       }),
     ).toEqual(refusedWithEveryLine(testFile, hunks));
   },
@@ -156,7 +156,7 @@ test.each(foldStates)(
       hunks: rewrite,
       folds: [declaredFold],
       deleted: deletedSinceBase ? [oldPath] : [],
-      present: committedAtHead ? [newPath] : [],
+      committed: committedAtHead ? [newPath] : [],
     });
     expect(result).toEqual(
       refusals.length === 0
@@ -197,7 +197,7 @@ test.each([
         hunks: rewrite,
         folds,
         deleted: [oldPath],
-        present: [newPath, "src/other.ts"],
+        committed: [newPath, "src/other.ts"],
       }),
     ).toEqual({ kind: "fold-refused", detail });
   },
@@ -236,7 +236,7 @@ test.each(bentFolds)(
         ],
         folds: [text],
         deleted: [declaredOld],
-        present: [declaredNew],
+        committed: [declaredNew],
       }),
     ).toEqual({
       kind: "fold-refused",
@@ -321,5 +321,22 @@ test("move:unchanged reads a fold's new path from the HEAD commit, so an untrack
   expect(await checkMoveUnchanged(root, base, checkoutSeams, folded)).toEqual({
     kind: "unchanged",
     mergeBase: base,
+  });
+});
+
+test("move:unchanged refuses a fold whose new path is a folder committed at HEAD", async () => {
+  const { root, base } = foldRepository();
+  commitIn(root, "refactor: commit the fold target", {
+    [newPath]: "export function command(): void {}\n",
+  });
+  const folder = "src/thing";
+
+  expect(
+    await checkMoveUnchanged(root, base, checkoutSeams, {
+      folds: [`${oldPath}=${folder}`],
+    }),
+  ).toEqual({
+    kind: "fold-refused",
+    detail: `--fold ${oldPath}=${folder}: ${folder} is not a file committed at HEAD`,
   });
 });

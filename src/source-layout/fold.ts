@@ -68,7 +68,7 @@ export function checkFolds(
       refusals.push(`${fold}: ${oldPath} is not deleted since the merge base`);
     }
     if (!input.committedAtHead(newPath)) {
-      refusals.push(`${fold}: ${newPath} is not committed at HEAD`);
+      refusals.push(`${fold}: ${newPath} is not a file committed at HEAD`);
     }
   }
   if (refusals.length > 0) {

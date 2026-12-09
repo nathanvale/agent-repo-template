@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { CliError } from "../cli-error.ts";
 import { kernelPinFile, parseKernelPin } from "../kernel-pin.ts";
 import { TEMPLATE_JSON_FILE } from "../recipe.ts";
@@ -13,6 +15,15 @@ import {
 import { type KernelPinSource, resolveKernelPin } from "./kernel-pin.ts";
 
 export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
+const BOOTSTRAP_ENTRY_FILE = "src/bootstrap/bootstrap.ts";
+const OLD_BOOTSTRAP_ENTRY_FILE = "src/bootstrap.ts";
+
+export function bootstrapEntryPath(checkoutFolder: string): string {
+  const moved = join(checkoutFolder, BOOTSTRAP_ENTRY_FILE);
+  return existsSync(moved)
+    ? moved
+    : join(checkoutFolder, OLD_BOOTSTRAP_ENTRY_FILE);
+}
 const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;
 const MAX_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 2_147_483;
 const CHECK_LIMIT_SETTING_KEY = "templateUpgrade.checkTimeoutSeconds";

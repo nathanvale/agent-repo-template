@@ -18,6 +18,7 @@ import {
   withoutGitLocation,
 } from "./git.ts";
 import {
+  bootstrapEntryPath,
   OLD_TEMPLATE_JSON_FILE,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
@@ -353,12 +354,11 @@ function runBootstrapAtCommit(
     kernelRepository,
     env,
   } = request;
-  const bootstrapScript = join(cloneFolder, "src", "bootstrap.ts");
   const child = Bun.spawnSync(
     [
       process.execPath,
       "run",
-      bootstrapScript,
+      bootstrapEntryPath(cloneFolder),
       "--destination",
       destination,
       "--source-packet",

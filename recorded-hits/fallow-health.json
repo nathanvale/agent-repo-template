@@ -242,7 +242,7 @@
       },
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 1 line (508 to 509) for issue #368 (importing bootstrapEntryPath so pre-move base commits resolve src/bootstrap.ts)."
       }
     },
     "tests/template/bootstrap/bootstrap-generated-repository.test.ts": {
@@ -716,7 +716,7 @@
     "tests/support/template-upgrade-fixture.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 1 line (508 to 509) for issue #368 (importing bootstrapEntryPath so pre-move base commits resolve src/bootstrap.ts)."
       }
     },
     "tests/support/template-upgrade-fixture.ts\u0000applyWorkingTreeOverlay": {

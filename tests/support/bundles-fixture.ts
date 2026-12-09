@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin } from "../../src/kernel-pin.ts";
+import { readKernelPin } from "../../src/pin/pin.ts";
 import { parsePackage, ROOT } from "./bootstrap-cli-fixture.ts";
 import { write } from "./fixture-files.ts";
 import { gitOutput } from "./git-fixture.ts";

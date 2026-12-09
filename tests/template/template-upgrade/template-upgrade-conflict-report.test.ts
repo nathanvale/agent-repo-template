@@ -244,7 +244,7 @@ test(
   "upgrading AGENTS.md with owner text on the line after Template source removes the stamp cleanly without conflict",
   async () => {
     const { templateClone } = cloneTemplateAtHead(folder);
-    const bootstrapPath = join(templateClone, "src/bootstrap.ts");
+    const bootstrapPath = join(templateClone, "src/bootstrap/bootstrap.ts");
     const targetBootstrap = readFileSync(bootstrapPath, "utf8");
     const baseBootstrap = targetBootstrap.includes("Template source:")
       ? targetBootstrap
@@ -254,7 +254,7 @@ test(
         );
     expect(baseBootstrap).toContain("Template source:");
     writeFileSync(bootstrapPath, baseBootstrap);
-    git(templateClone, "add", "--", "src/bootstrap.ts");
+    git(templateClone, "add", "--", "src/bootstrap/bootstrap.ts");
     git(
       templateClone,
       "commit",
@@ -266,7 +266,7 @@ test(
     const baseCommit = git(templateClone, "rev-parse", "HEAD");
 
     writeFileSync(bootstrapPath, targetBootstrap);
-    git(templateClone, "add", "--", "src/bootstrap.ts");
+    git(templateClone, "add", "--", "src/bootstrap/bootstrap.ts");
     git(
       templateClone,
       "commit",

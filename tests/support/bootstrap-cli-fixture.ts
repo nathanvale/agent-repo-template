@@ -74,7 +74,7 @@ export async function invokeIn(
 ): Promise<Invocation> {
   return runCommand(
     root,
-    [process.execPath, "run", "src/bootstrap.ts", ...args],
+    [process.execPath, "run", "src/bootstrap/bootstrap.ts", ...args],
     { ...env, KERNEL_REPOSITORY: siblingKernel(root, env) },
   );
 }

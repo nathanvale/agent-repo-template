@@ -1,6 +1,6 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -394,7 +394,7 @@
    const skills = await skillGuidance(staging);
    await writeFile(

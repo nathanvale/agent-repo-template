@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { kernelCachePath, readKernelPin } from "../../../src/kernel-pin.ts";
+import { kernelCachePath, readKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git } from "../../support/git-fixture.ts";
@@ -36,7 +36,7 @@ test(
           [
             process.execPath,
             "run",
-            join(templateClone, "src/bootstrap.ts"),
+            join(templateClone, "src/bootstrap/bootstrap.ts"),
             "--destination",
             destination,
             "--source-packet",

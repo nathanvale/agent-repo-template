@@ -1,7 +1,7 @@
-diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
+diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
 index 402ac26..a07aad0 100644
---- a/src/kernel-trial.ts
-+++ b/src/kernel-trial.ts
+--- a/src/kernel/trial.ts
++++ b/src/kernel/trial.ts
 @@ -139,7 +139,7 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
        destination: join(folder, name),
        name: "kernel-trial",

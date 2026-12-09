@@ -12,7 +12,7 @@ import {
   kernelDeclarationPath,
   readKernel,
   type KernelRoot,
-} from "../../../src/kernel-reader.ts";
+} from "../../../src/kernel/kernel.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { git } from "../../support/git-fixture.ts";
 import {

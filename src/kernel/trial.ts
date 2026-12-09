@@ -1,19 +1,19 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
-import { gitEnvironment } from "../scripts/git-environment.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import {
   type Finished,
   startChild,
   streamErrorMessage,
-} from "../scripts/process-runner.ts";
+} from "../../scripts/process-runner.ts";
 import {
   publicSurfaceFile,
   readPublicSurface,
-} from "../scripts/public-surface.ts";
-import { testRunFolderVariable } from "../scripts/test-run.ts";
-import { bootstrapWithKernel } from "./bootstrap.ts";
-import { type KernelSeam, kernelDeclarationPath } from "./kernel-reader.ts";
+} from "../../scripts/public-surface.ts";
+import { testRunFolderVariable } from "../../scripts/test-run.ts";
+import { bootstrapWithKernel } from "../bootstrap/bootstrap.ts";
+import { type KernelSeam, kernelDeclarationPath } from "./kernel.ts";
 
 const passed: unique symbol = Symbol("a passed kernel trial");
 
@@ -368,7 +368,7 @@ export function exactPinnedInstallArgs(
     const nodeModulesDirs = [
       join(folder, "node_modules"),
       ...fallbackLockfileDirs.map((dir) => join(dir, "node_modules")),
-      join(import.meta.dir, "../node_modules"),
+      join(import.meta.dir, "../../node_modules"),
     ];
     const names = collectExactPinnedNames(
       direct,
@@ -389,11 +389,11 @@ export function exactPinnedInstallArgs(
 
 export function kernelTrialInstallArgs(): string[] {
   return exactPinnedInstallArgs(
-    join(import.meta.dir, "../generated-repository/settings"),
+    join(import.meta.dir, "../../generated-repository/settings"),
     [],
     [
-      join(import.meta.dir, "../generated-repository"),
-      join(import.meta.dir, ".."),
+      join(import.meta.dir, "../../generated-repository"),
+      join(import.meta.dir, "../.."),
     ],
   );
 }

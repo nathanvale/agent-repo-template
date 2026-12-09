@@ -1,7 +1,7 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
 index 1a38a57..411a10c 100644
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -551,7 +551,6 @@ function templateIdentity(args: string[]) {
      env: process.env,
      stdout: "pipe",

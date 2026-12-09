@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin, writeKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin, writeKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
@@ -164,7 +164,7 @@ describe("the kernel row's pointer skills", () => {
         [
           process.execPath,
           "run",
-          join(copy, "src/bootstrap.ts"),
+          join(copy, "src/bootstrap/bootstrap.ts"),
           "--destination",
           row.destination,
           "--source-packet",

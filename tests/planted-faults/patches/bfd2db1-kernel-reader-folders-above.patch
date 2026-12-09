@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 060d4a8..ccd52ad 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -124,7 +124,6 @@ function git(
      cwd: repository,
      env: {

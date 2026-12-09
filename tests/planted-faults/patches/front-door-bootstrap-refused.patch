@@ -1,6 +1,6 @@
-diff --git a/src/bootstrap-command.ts b/src/bootstrap-command.ts
---- a/src/bootstrap-command.ts
-+++ b/src/bootstrap-command.ts
+diff --git a/src/bootstrap/command.ts b/src/bootstrap/command.ts
+--- a/src/bootstrap/command.ts
++++ b/src/bootstrap/command.ts
 @@ -200,7 +200,7 @@ export function bootstrapCommand(
          });
        } catch (error) {

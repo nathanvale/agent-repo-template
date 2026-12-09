@@ -1,22 +1,39 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 
 const bootstrapModules = [
-  "src/bootstrap.ts",
-  "src/bootstrap-arguments.ts",
-  "src/bootstrap-destination.ts",
+  "src/bootstrap/bootstrap.ts",
+  "src/bootstrap/arguments.ts",
+  "src/bootstrap/destination.ts",
   "src/recipe.ts",
   "src/token-substitution.ts",
 ];
+
+const transpiler = new Bun.Transpiler({ loader: "ts" });
+const quotedSpecifier = /(\bfrom\s*|\bimport\s*\(\s*)(["'])(\.\.?\/[^"']+)\2/g;
+
+function withoutRelativeImports(source: string): string {
+  const imported = new Set(
+    transpiler
+      .scanImports(source)
+      .map((entry) => entry.path)
+      .filter((path) => path.startsWith("./") || path.startsWith("../")),
+  );
+  return source.replace(
+    quotedSpecifier,
+    (whole: string, lead: string, _quote: string, path: string) =>
+      imported.has(path) ? lead : whole,
+  );
+}
 
 function sourceOf(path: string): string {
   return readFileSync(join(ROOT, path), "utf8");
 }
 
-function kernelFoldersNamedIn(paths: readonly string[]): string[] {
+function kernelFoldersIn(path: string, text: string): string[] {
   const kernelFolders = [
     "src/kernel",
     "config/kernel",
@@ -25,11 +42,14 @@ function kernelFoldersNamedIn(paths: readonly string[]): string[] {
     "addons/",
     readKernelPin(ROOT).repository,
   ];
-  return paths.flatMap((path) =>
-    kernelFolders
-      .filter((folder) => sourceOf(path).includes(folder))
-      .map((folder) => `${path} names ${folder}`),
-  );
+  const source = withoutRelativeImports(text);
+  return kernelFolders
+    .filter((folder) => source.includes(folder))
+    .map((folder) => `${path} names ${folder}`);
+}
+
+function kernelFoldersNamedIn(paths: readonly string[]): string[] {
+  return paths.flatMap((path) => kernelFoldersIn(path, sourceOf(path)));
 }
 
 describe("Bootstrap holds no kernel path", () => {
@@ -38,10 +58,22 @@ describe("Bootstrap holds no kernel path", () => {
   });
 
   test("the control: the same scan finds the kernel paths the kernel reader holds", () => {
-    expect(kernelFoldersNamedIn(["src/kernel-reader.ts"])).toEqual([
-      "src/kernel-reader.ts names config/kernel",
-      "src/kernel-reader.ts names kernel/",
+    expect(kernelFoldersNamedIn(["src/kernel/kernel.ts"])).toEqual([
+      "src/kernel/kernel.ts names config/kernel",
+      "src/kernel/kernel.ts names kernel/",
     ]);
+  });
+
+  test("the control: the scan ignores only relative import specifiers, not the same text in a comment or a plain string", () => {
+    const cases: [string, string[]][] = [
+      ['import { b } from "../kernel/b.ts";\nb();', []],
+      ['const c = await import("../kernel/c.ts");', []],
+      ['// from "../kernel/d.ts"', ["module.ts names kernel/"]],
+      ['const e = "../kernel/e";', ["module.ts names kernel/"]],
+    ];
+    expect(cases.map(([text]) => kernelFoldersIn("module.ts", text))).toEqual(
+      cases.map(([, named]) => named),
+    );
   });
 });
 
@@ -55,13 +87,13 @@ describe("the kernel row starts no program of its own", () => {
       ]),
     );
     expect(started).toEqual({
-      "src/bootstrap.ts": ["Bun.spawnSync"],
-      "src/bootstrap-arguments.ts": [],
-      "src/bootstrap-destination.ts": [],
+      "src/bootstrap/bootstrap.ts": ["Bun.spawnSync"],
+      "src/bootstrap/arguments.ts": [],
+      "src/bootstrap/destination.ts": [],
       "src/recipe.ts": [],
       "src/token-substitution.ts": [],
     });
-    expect(sourceOf("src/bootstrap.ts")).toContain(
+    expect(sourceOf("src/bootstrap/bootstrap.ts")).toContain(
       'Bun.spawnSync(["git", "-C", TEMPLATE_ROOT, ...args], {',
     );
   });

@@ -10,7 +10,7 @@ import {
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startChild } from "../../../scripts/process-runner.ts";
-import { kernelPinFile, readKernelPin } from "../../../src/kernel-pin.ts";
+import { kernelPinFile, readKernelPin } from "../../../src/pin/pin.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -196,7 +196,7 @@ writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
 writeFileSync(${JSON.stringify(ledger)}, "started\\n");
 await Bun.sleep(30_000);`;
       const script = `const { withStopSignals } = await import(${JSON.stringify(join(ROOT, "src/pin/move.ts"))});
-const { trialStep } = await import(${JSON.stringify(join(ROOT, "src/kernel-trial.ts"))});
+const { trialStep } = await import(${JSON.stringify(join(ROOT, "src/kernel/trial.ts"))});
 const active = {};
 try {
   await withStopSignals(active, () => trialStep(${JSON.stringify(work)}, "held step", ["-e", ${JSON.stringify(held)}], 40_000, active));

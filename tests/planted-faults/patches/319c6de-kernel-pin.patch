@@ -1,7 +1,7 @@
-diff --git a/src/kernel-pin.ts b/src/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 1308961..9f6555a 100644
---- a/src/kernel-pin.ts
-+++ b/src/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -1,19 +1,9 @@
 -import {
 -  existsSync,
@@ -17,9 +17,9 @@ index 1308961..9f6555a 100644
  import { homedir } from "node:os";
  import { dirname, isAbsolute, join } from "node:path";
  import { pathToFileURL } from "node:url";
- import { CliError } from "./cli-error.ts";
- import { git, type KernelSeam } from "./kernel-reader.ts";
--import { withoutGitLocation } from "./template-upgrade/git.ts";
+ import { CliError } from "../cli-error.ts";
+ import { git, type KernelSeam } from "../kernel/kernel.ts";
+-import { withoutGitLocation } from "../template-upgrade/git.ts";
  
  const file = "kernel-pin.json";
  export const kernelPinFile = file;

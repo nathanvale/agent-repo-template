@@ -1,7 +1,7 @@
-diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
+diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
 index 0e2729f..acdd133 100644
---- a/src/kernel-trial.ts
-+++ b/src/kernel-trial.ts
+--- a/src/kernel/trial.ts
++++ b/src/kernel/trial.ts
 @@ -68,7 +68,7 @@ export class TrialRefusal extends Error {
      cause: string,
      code: "trial_failed" | "trial_stopped" = "trial_failed",

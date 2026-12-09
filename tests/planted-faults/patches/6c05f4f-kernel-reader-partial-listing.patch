@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 94c1df2..c6beb03 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -193,7 +193,7 @@ function entriesAt(repository: string, seam: KernelSeam): Entry[] {
      "--full-tree",
      seam.commit,

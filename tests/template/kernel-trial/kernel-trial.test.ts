@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import {
   type TrialActive,
   TrialRefusal,
   trialStep,
-} from "../../../src/kernel-trial.ts";
+} from "../../../src/kernel/trial.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import {
   ROOT,
@@ -70,7 +70,7 @@ describe("the kernel trial", () => {
       expect(
         await callInCopy(
           copy,
-          "src/kernel-trial.ts",
+          "src/kernel/trial.ts",
           "kernelTrial",
           {
             kernel: { repository, commit: trialBase },
@@ -112,7 +112,7 @@ describe("the kernel trial", () => {
         [
           process.execPath,
           "run",
-          "src/bootstrap.ts",
+          "src/bootstrap/bootstrap.ts",
           "--destination",
           destination,
           "--source-packet",
@@ -250,7 +250,7 @@ describe("the kernel trial", () => {
       expect(
         await callInCopy(
           copy,
-          "src/kernel-trial.ts",
+          "src/kernel/trial.ts",
           "kernelTrial",
           {
             kernel: {

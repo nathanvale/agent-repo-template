@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { CliError } from "../../src/cli-error.ts";
-import { readKernelPin, siblingKernelPath } from "../../src/kernel-pin.ts";
+import { readKernelPin, siblingKernelPath } from "../../src/pin/pin.ts";
 import { git, gitOutput } from "./git-fixture.ts";
 import { gitWithInput } from "./git-object-fixture.ts";
 

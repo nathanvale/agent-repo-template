@@ -4,7 +4,7 @@ import {
   trialRecordOf,
   type TrialPassed,
   withStopSignals,
-} from "../kernel-trial.ts";
+} from "../kernel/trial.ts";
 export { withStopSignals };
 import { type PinMoveReport, pinMoveReport } from "./move-report.ts";
 import {
@@ -13,13 +13,13 @@ import {
   kernelPinFile,
   readKernelPin,
   writeKernelPin,
-} from "../kernel-pin.ts";
+} from "./pin.ts";
 import {
   git,
   type KernelSeam,
   openCommit,
   repositoryAt,
-} from "../kernel-reader.ts";
+} from "../kernel/kernel.ts";
 import { KERNEL_LOCKFILE } from "../recipe.ts";
 
 export type PinMove = {

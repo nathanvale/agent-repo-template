@@ -1,7 +1,7 @@
-diff --git a/src/kernel-trial.ts b/src/kernel-trial.ts
+diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
 index 05b4950..9419de2 100644
---- a/src/kernel-trial.ts
-+++ b/src/kernel-trial.ts
+--- a/src/kernel/trial.ts
++++ b/src/kernel/trial.ts
 @@ -80,7 +80,6 @@ export async function withStopSignals<Result>(
      active.stoppedBy ??= signal;
      active.stop?.();

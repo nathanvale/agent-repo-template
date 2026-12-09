@@ -32,7 +32,7 @@ function makeTemplateRepository(files: Record<string, string>): {
 test("leaves a clean template checkout at HEAD and excludes ignored untracked files", () => {
   const { templateRoot, headCommit } = makeTemplateRepository({
     ".gitignore": "src/ignored.ts\n",
-    "src/bootstrap.ts": "export const version = 1;\n",
+    "src/bootstrap/bootstrap.ts": "export const version = 1;\n",
   });
   write(templateRoot, "src/ignored.ts", "export const ignored = true;\n");
 
@@ -47,11 +47,11 @@ test("leaves a clean template checkout at HEAD and excludes ignored untracked fi
 test("includes new untracked source files in the working-tree overlay", () => {
   const { templateRoot, headCommit } = makeTemplateRepository({
     ".gitignore": "src/ignored.ts\n",
-    "src/bootstrap.ts": 'export const name = "initial";\n',
+    "src/bootstrap/bootstrap.ts": 'export const name = "initial";\n',
   });
   write(
     templateRoot,
-    "src/bootstrap.ts",
+    "src/bootstrap/bootstrap.ts",
     'import { value } from "./helper.ts";\nexport const name = value;\n',
   );
   write(templateRoot, "src/helper.ts", 'export const value = "overlay";\n');
@@ -101,7 +101,7 @@ test("reads changed and untracked paths with NUL framing when filenames hold tab
 
 test("preserves changed symbolic links pointing to missing destinations in the overlay", () => {
   const { templateRoot } = makeTemplateRepository({
-    "src/bootstrap.ts": "export const ok = true;\n",
+    "src/bootstrap/bootstrap.ts": "export const ok = true;\n",
   });
   const linkPath = join(templateRoot, "src/missing-link");
   symlinkSync("missing-before", linkPath);

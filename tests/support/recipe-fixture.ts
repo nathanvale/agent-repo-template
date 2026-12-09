@@ -5,8 +5,8 @@ import {
   type BootstrapResult,
   bootstrapWithKernel,
   type KernelBootstrap,
-} from "../../src/bootstrap.ts";
-import { KernelRefusal } from "../../src/kernel-reader.ts";
+} from "../../src/bootstrap/bootstrap.ts";
+import { KernelRefusal } from "../../src/kernel/kernel.ts";
 import { copiesOf, type Recipe } from "../../src/recipe.ts";
 import { listFiles } from "./bootstrap-cli-fixture.ts";
 import { ownedFolders } from "./fixture-files.ts";

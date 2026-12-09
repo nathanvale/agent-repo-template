@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readKernel } from "../../../src/kernel-reader.ts";
+import { readKernel } from "../../../src/kernel/kernel.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { reasonJsonRefuses, withField } from "../../support/json-faults.ts";
 import { refusalOf, refused, repairs } from "../../support/kernel-refusal.ts";

@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { bunPin } from "../../support/bun-pin.ts";
-import { generatedPin, readKernelPin } from "../../../src/kernel-pin.ts";
+import { generatedPin, readKernelPin } from "../../../src/pin/pin.ts";
 import { invoke, requireSuccess } from "../../support/bootstrap-cli-fixture.ts";
 import {
   installedPackage,

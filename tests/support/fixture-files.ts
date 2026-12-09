@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { kernelPinFile } from "../../src/kernel-pin.ts";
+import { kernelPinFile } from "../../src/pin/pin.ts";
 import { testFolder } from "./test-folder.ts";
 
 export function write(root: string, path: string, content: string): void {
@@ -46,8 +46,8 @@ export const doctorSources: readonly string[] = [
   "src/cli-error.ts",
   "src/doctor.ts",
   "src/git-identities.ts",
-  "src/kernel-pin.ts",
-  "src/kernel-reader.ts",
+  "src/pin/pin.ts",
+  "src/kernel/kernel.ts",
   "src/template-upgrade/git.ts",
   "src/toolchain/pin.ts",
   "src/toolchain/toolchain.ts",

@@ -494,7 +494,7 @@ test("withTemplateUpgradeTrees refuses a failing bootstrap, quotes its error, na
   const failingBootstrap =
     'process.stderr.write(JSON.stringify({error:{message:"planted boom",repair:"fix it"}})); process.exit(1);\n';
   const first = commitIn(templateClone, "broken base", {
-    "src/bootstrap.ts": failingBootstrap,
+    "src/bootstrap/bootstrap.ts": failingBootstrap,
   });
   const second = commitIn(templateClone, "broken target", {
     "README.md": "next\n",

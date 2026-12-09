@@ -9,8 +9,8 @@
   `tests/support/loopback-connect-probe.ts`,
   `tests/support/test-folder.ts`, `tests/support/test-run-folder.ts`,
   `scripts/test-run.ts`, `kernel-pin.json`, `src/recipe.ts`,
-  `src/bootstrap.ts`, `src/bootstrap-arguments.ts`,
-  `src/token-substitution.ts`, or `src/kernel-pin.ts`): run
+  `src/bootstrap/bootstrap.ts`, `src/bootstrap/arguments.ts`,
+  `src/token-substitution.ts`, or `src/pin/pin.ts`): run
   `bun run --bun changeset add --minor bun-typescript-template -m "<summary>"`
   (or `--empty` when there is no consumer effect), include a later `Action:`
   line on every `major` changeset, and run `bun run check:changesets`. See

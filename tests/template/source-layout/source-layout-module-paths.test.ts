@@ -117,8 +117,8 @@ test("the module path finder reads every src form a module uses to name its own 
     resolved: ROOT,
   });
   expect(paths).toContainEqual({
-    module: "src/bootstrap.ts",
-    written: "..",
+    module: "src/bootstrap/bootstrap.ts",
+    written: "../..",
     resolved: ROOT,
   });
   expect(paths).toContainEqual({

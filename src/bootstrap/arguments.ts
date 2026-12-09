@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
-import { CliError, RUNTIME_FAILURE_REPAIR } from "./cli-error.ts";
+import { CliError, RUNTIME_FAILURE_REPAIR } from "../cli-error.ts";
 
 export interface BootstrapOptions {
   destination: string;

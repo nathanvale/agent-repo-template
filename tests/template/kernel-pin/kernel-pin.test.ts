@@ -7,7 +7,7 @@ import {
   parseKernelPin,
   readKernelPin,
   userFolderSuite,
-} from "../../../src/kernel-pin.ts";
+} from "../../../src/pin/pin.ts";
 import { frontDoorStateRoot } from "../../../src/state-home.ts";
 import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
 import { spawnBounded } from "../../support/process.ts";
@@ -212,7 +212,7 @@ test("changing userFolderSuite moves both kernelCachePath and frontDoorStateRoot
     "Bun.plugin({",
     '  name: "planted-user-folder-suite",',
     "  setup(build) {",
-    "    build.onLoad({ filter: /src\\/kernel-pin\\.ts$/ }, async ({ path }) => {",
+    "    build.onLoad({ filter: /src\\/pin\\/pin\\.ts$/ }, async ({ path }) => {",
     "      const source = await Bun.file(path).text();",
     "      const replaced = source.replace('return \"my-agent-dojo\";', 'return \"planted-suite\";');",
     '      if (replaced === source) throw new Error("expected userFolderSuite return literal");',
@@ -220,7 +220,7 @@ test("changing userFolderSuite moves both kernelCachePath and frontDoorStateRoot
     "    });",
     "  },",
     "});",
-    'const { kernelCachePath, userFolderSuite } = await import("./src/kernel-pin.ts");',
+    'const { kernelCachePath, userFolderSuite } = await import("./src/pin/pin.ts");',
     'const { frontDoorStateRoot } = await import("./src/state-home.ts");',
     "console.log(JSON.stringify({",
     "  suite: userFolderSuite(),",

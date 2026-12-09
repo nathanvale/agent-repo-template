@@ -127,7 +127,7 @@ describe("Bootstrap on the command line", () => {
         [
           process.execPath,
           "run",
-          "src/bootstrap.ts",
+          "src/bootstrap/bootstrap.ts",
           "--destination",
           row.destination,
           "--source-packet",

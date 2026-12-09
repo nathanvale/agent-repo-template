@@ -1,5 +1,5 @@
 import { parseGitTreeEntries } from "../git-identities.ts";
-import { git } from "../kernel-reader.ts";
+import { git } from "../kernel/kernel.ts";
 import {
   formatChangesetLines,
   readRepositoryChangesets,

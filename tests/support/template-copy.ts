@@ -1,7 +1,7 @@
 import { REPOSITORY_CHECK_FILES } from "../../src/recipe.ts";
 import { cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { kernelPinFile } from "../../src/kernel-pin.ts";
+import { kernelPinFile } from "../../src/pin/pin.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import {
   commit,

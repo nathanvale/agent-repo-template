@@ -14,7 +14,7 @@ import {
   repositorySettingsDriftChecks,
   type SettingsDriftOptions,
 } from "./repository-settings/repository-settings.ts";
-import { type KernelPin, kernelPinFile, readKernelPin } from "./kernel-pin.ts";
+import { type KernelPin, kernelPinFile, readKernelPin } from "./pin/pin.ts";
 import {
   decodeUtf8Strict,
   type GitCommandResult,

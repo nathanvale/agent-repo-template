@@ -23,6 +23,10 @@
         "patterns": ["src/*.ts"]
       },
       {
+        "name": "bootstrap",
+        "patterns": ["src/bootstrap/**"]
+      },
+      {
         "name": "changesets",
         "patterns": ["src/changesets/**"]
       },
@@ -33,6 +37,10 @@
       {
         "name": "flaky-tests",
         "patterns": ["src/flaky-tests/**"]
+      },
+      {
+        "name": "kernel",
+        "patterns": ["src/kernel/**"]
       },
       {
         "name": "pending",
@@ -107,9 +115,11 @@
       {
         "from": "flat",
         "allow": [
+          "bootstrap",
           "changesets",
           "commits",
           "flaky-tests",
+          "kernel",
           "pending",
           "pin",
           "planted-faults",
@@ -128,16 +138,24 @@
         ]
       },
       {
+        "from": "bootstrap",
+        "allow": ["flat", "kernel", "pin", "scripts", "template-upgrade"]
+      },
+      {
         "from": "changesets",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["flat", "pin", "process-runner", "scripts"]
       },
       {
         "from": "commits",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["flat", "kernel", "process-runner", "scripts"]
       },
       {
         "from": "flaky-tests",
         "allow": ["flat", "process-runner", "scripts"]
+      },
+      {
+        "from": "kernel",
+        "allow": ["bootstrap", "flat", "pin", "process-runner", "scripts"]
       },
       {
         "from": "pending",
@@ -145,7 +163,7 @@
       },
       {
         "from": "pin",
-        "allow": ["flat", "scripts", "template-upgrade"]
+        "allow": ["flat", "kernel", "scripts", "template-upgrade"]
       },
       {
         "from": "planted-faults",
@@ -177,7 +195,7 @@
       },
       {
         "from": "template-upgrade",
-        "allow": ["flat", "repository-settings", "scripts"]
+        "allow": ["flat", "pin", "repository-settings", "scripts"]
       },
       {
         "from": "test-area",
@@ -199,9 +217,11 @@
         "from": "scripts",
         "allow": [
           "flat",
+          "bootstrap",
           "changesets",
           "commits",
           "flaky-tests",
+          "kernel",
           "pending",
           "pin",
           "planted-faults",
@@ -222,9 +242,11 @@
         "from": "tests",
         "allow": [
           "flat",
+          "bootstrap",
           "changesets",
           "commits",
           "flaky-tests",
+          "kernel",
           "pending",
           "pin",
           "planted-faults",
@@ -265,6 +287,17 @@
           ]
         },
         {
+          "from": "bootstrap",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
           "from": "changesets",
           "callee": [
             "Bun.spawnSync",
@@ -288,6 +321,17 @@
         },
         {
           "from": "flaky-tests",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "kernel",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",

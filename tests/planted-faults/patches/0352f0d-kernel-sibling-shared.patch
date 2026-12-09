@@ -1,7 +1,7 @@
-diff --git a/src/kernel-pin.ts b/src/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 2d63cf8..7cb36f2 100644
---- a/src/kernel-pin.ts
-+++ b/src/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -129,7 +129,6 @@ export function findSiblingKernel(
      );
    const places = [

@@ -26,10 +26,15 @@ describe("the kernel row's lockfile", () => {
         KERNEL_LOCKFILE,
       ]);
       expect(
-        await callInCopy(copy, "src/bootstrap.ts", "bootstrapWithKernel", {
-          ...row.request,
-          lockfile: "committed",
-        }),
+        await callInCopy(
+          copy,
+          "src/bootstrap/bootstrap.ts",
+          "bootstrapWithKernel",
+          {
+            ...row.request,
+            lockfile: "committed",
+          },
+        ),
       ).toEqual({
         refused: {
           code: "kernel_lockfile_missing",

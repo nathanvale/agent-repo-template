@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
-import { readKernelPin } from "../../../src/kernel-pin.ts";
-import { KernelRefusal, readKernel } from "../../../src/kernel-reader.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
+import { KernelRefusal, readKernel } from "../../../src/kernel/kernel.ts";
 import {
   pinBranchCommitHeld,
   fetchBranchCommit,

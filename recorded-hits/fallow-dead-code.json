@@ -43,7 +43,7 @@
   "unlisted_dependencies": [],
   "unlisted_binaries": [],
   "duplicate_exports": [
-    "duplicate-export:git:src/kernel-reader.ts|tests/support/git-fixture.ts"
+    "duplicate-export:git:src/kernel/kernel.ts|tests/support/git-fixture.ts"
   ],
   "duplicate_export_aliases": [],
   "type_only_dependencies": [],
@@ -61,15 +61,15 @@
     "boundary-call-violation:scripts/staged-texts.ts:Bun.spawnSync",
     "boundary-call-violation:scripts/test-run.ts:Bun.spawn",
     "boundary-call-violation:scripts/test-run.ts:Bun.spawnSync",
-    "boundary-call-violation:src/bootstrap.ts:Bun.spawnSync",
+    "boundary-call-violation:src/bootstrap/bootstrap.ts:Bun.spawnSync",
     "boundary-call-violation:src/commits/check.ts:Bun.spawnSync",
     "boundary-call-violation:src/commits/labels.ts:Bun.spawnSync",
     "boundary-call-violation:src/doctor.ts:Bun.spawnSync",
-    "boundary-call-violation:src/kernel-pin.ts:Bun.spawnSync",
-    "boundary-call-violation:src/kernel-reader.ts:Bun.spawnSync",
+    "boundary-call-violation:src/kernel/kernel.ts:Bun.spawnSync",
     "boundary-call-violation:src/pin/move-branch.ts:Bun.spawnSync",
     "boundary-call-violation:src/pin/move.ts:Bun.spawnSync",
     "boundary-call-violation:src/pin/move.ts:Bun.spawnSync",
+    "boundary-call-violation:src/pin/pin.ts:Bun.spawnSync",
     "boundary-call-violation:src/planted-faults/command.ts:process.exit",
     "boundary-call-violation:src/planted-faults/git.ts:Bun.spawnSync",
     "boundary-call-violation:src/repository-settings/github-seam.ts:Bun.spawnSync",

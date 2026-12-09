@@ -1,7 +1,7 @@
 import {
   KernelRefusal,
   type KernelRefusalCode,
-} from "../../src/kernel-reader.ts";
+} from "../../src/kernel/kernel.ts";
 
 export const repairs = {
   repository:

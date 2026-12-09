@@ -6,7 +6,7 @@ import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { git } from "./git-fixture.ts";
 import { spawnBounded } from "./process.ts";
 import { testFolder } from "./test-folder.ts";
-import { readKernelPin } from "../../src/kernel-pin.ts";
+import { readKernelPin } from "../../src/pin/pin.ts";
 
 export type SetupFixture = {
   readonly root: string;

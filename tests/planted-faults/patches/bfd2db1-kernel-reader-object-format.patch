@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 060d4a8..8f2afee 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -159,7 +159,7 @@ function repositoryAt(path: string): string {
    const format = git(repository, "rev-parse", ["--show-object-format"]);
    if (!format.ok) throw missing(`git says "${format.said}".`);

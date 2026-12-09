@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 9f5f56c..917a760 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -465,7 +465,7 @@ function requireWholeRoots(
      .stdout.toString()
      .split("\n");

@@ -1,7 +1,7 @@
-diff --git a/src/kernel-pin.ts b/src/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 6f7462d..4be5285 100644
---- a/src/kernel-pin.ts
-+++ b/src/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -46,7 +46,7 @@ function entriesOf(source: string): Map<string, unknown> {
  }
  

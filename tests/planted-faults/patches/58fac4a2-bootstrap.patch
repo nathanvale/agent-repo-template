@@ -1,7 +1,7 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
 index 107618a1..8d5fdc12 100644
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -358,7 +358,7 @@ async function writeStandardsBlock(staging: string): Promise<string> {
        block,
      ),

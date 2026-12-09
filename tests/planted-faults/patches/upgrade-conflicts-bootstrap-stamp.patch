@@ -1,7 +1,7 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
 index a72ac998..9549c866 100644
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -394,7 +394,7 @@ async function writeRepositoryContext(
    const skills = await skillGuidance(staging);
    await writeFile(

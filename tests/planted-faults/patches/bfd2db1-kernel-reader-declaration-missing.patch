@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 94c1df2..7431df9 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -430,7 +430,7 @@ export function readKernel(
    const held = entries.find(({ path }) => path === declarationPath);
    if (held === undefined)

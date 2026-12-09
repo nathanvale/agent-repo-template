@@ -1,7 +1,7 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
 index 11820cc..fd4874c 100644
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -689,7 +689,7 @@ export async function bootstrapWithKernel(
    const kernel = { repository: seam.repository, commit: seam.commit };
    const sourcePacket = normalizeSourcePacket(request.sourcePacket);

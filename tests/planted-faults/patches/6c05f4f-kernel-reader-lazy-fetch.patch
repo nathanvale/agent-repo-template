@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index a86ad13..48e28a4 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -131,7 +131,6 @@ function git(
        PATH: process.env.PATH ?? "",
        GIT_CEILING_DIRECTORIES: dirname(repository),

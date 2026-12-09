@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 94c1df2..71d879f 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -250,7 +250,7 @@ function plainFile({ path, mode, id }: Entry, commit: string): GitFile {
        "kernel_entry_unsupported",
        `${path} in commit ${commit} has a name that is not UTF-8 text, and a kernel root holds files with UTF-8 names only.`,

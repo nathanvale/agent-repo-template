@@ -1,6 +1,6 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -323,9 +323,8 @@ async function skillGuidance(staging: string): Promise<string> {
    const lines: string[] = [];
    for (const name of names) {

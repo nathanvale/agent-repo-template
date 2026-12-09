@@ -1,6 +1,6 @@
-diff --git a/src/bootstrap.ts b/src/bootstrap.ts
---- a/src/bootstrap.ts
-+++ b/src/bootstrap.ts
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
 @@ -359,7 +359,7 @@
      templateDirty: templateState.dirty,
      sourcePacket: options.sourcePacket,

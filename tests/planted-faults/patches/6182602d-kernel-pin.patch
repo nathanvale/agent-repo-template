@@ -1,7 +1,7 @@
-diff --git a/src/kernel-pin.ts b/src/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 8f970500..ad70417e 100644
---- a/src/kernel-pin.ts
-+++ b/src/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -50,7 +50,7 @@ export class KernelPinRefusal extends Error {
  }
  

@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index a86ad13..3c64dca 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -402,7 +402,7 @@ function listedUnder(
    const source = sourceRoot === "" ? "" : `${sourceRoot}/`;
    const under = Buffer.from(`${source}${root}/`);

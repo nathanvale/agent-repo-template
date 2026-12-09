@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 94c1df2..f58308d 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -286,7 +286,7 @@ function checkRoots(roots: readonly string[]): void {
      if (roots.indexOf(root) !== index)
        throw new Error(`kernel root "${root}" is declared twice.`);

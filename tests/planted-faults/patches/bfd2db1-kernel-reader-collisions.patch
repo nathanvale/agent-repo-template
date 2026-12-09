@@ -1,7 +1,7 @@
-diff --git a/src/kernel-reader.ts b/src/kernel-reader.ts
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
 index 9f5f56c..d890b66 100644
---- a/src/kernel-reader.ts
-+++ b/src/kernel-reader.ts
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
 @@ -479,7 +479,6 @@ function kernelRootsOf(
    listed: ReadonlyMap<string, readonly Listed[]>,
  ): Map<string, KernelRoot> {

@@ -49,7 +49,6 @@ export const doctorSources: readonly string[] = [
   "src/pin/pin.ts",
   "src/kernel/kernel.ts",
   "src/template-upgrade/git.ts",
-  "src/toolchain/pin.ts",
   "src/toolchain/toolchain.ts",
   kernelPinFile,
   "mise.toml",

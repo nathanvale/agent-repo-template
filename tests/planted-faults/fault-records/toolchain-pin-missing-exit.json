@@ -2,6 +2,6 @@
   "id": "toolchain-pin-missing-exit",
   "patch": "tests/planted-faults/patches/toolchain-pin-missing-exit.patch",
   "testFile": "tests/template/toolchain/session-pin.test.ts",
-  "title": "^running src/toolchain/pin.ts exits 0 with the pinned version and exits 1 with no output when unpinned$",
-  "source": "issue #364: src/toolchain/pin.ts sets process.exitCode = 1 when unpinned"
+  "title": "^running src/toolchain/toolchain.ts exits 0 with the pinned version and exits 1 with no output when unpinned$",
+  "source": "issue #364: src/toolchain/toolchain.ts sets process.exitCode = 1 when unpinned"
 }

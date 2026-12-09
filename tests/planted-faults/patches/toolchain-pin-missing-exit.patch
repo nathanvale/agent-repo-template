@@ -1,6 +1,6 @@
-diff --git a/src/toolchain/pin.ts b/src/toolchain/pin.ts
---- a/src/toolchain/pin.ts
-+++ b/src/toolchain/pin.ts
+diff --git a/src/toolchain/toolchain.ts b/src/toolchain/toolchain.ts
+--- a/src/toolchain/toolchain.ts
++++ b/src/toolchain/toolchain.ts
 @@ -24,6 +24,6 @@ export function readBunPin(packageJson: unknown): string | undefined {
  
  if (import.meta.main) {

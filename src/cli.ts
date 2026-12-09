@@ -52,7 +52,7 @@ async function loadKernel() {
     import("./repository-settings/apply-command.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
-    import("./flaky-tests/record.ts"),
+    import("./flaky-tests/command.ts"),
     import("./shared/state-home.ts"),
   ]);
   return {

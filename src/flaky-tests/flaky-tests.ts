@@ -1,4 +1,7 @@
-import type { ProgramsCapability } from "agent-cli-kernel";
+import { constants } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import type { ProgramsCapability, StateCapability } from "agent-cli-kernel";
 import { station } from "agent-cli-kernel";
 import { cliCauses } from "../shared/causes.ts";
 import {
@@ -7,9 +10,20 @@ import {
   rootOption,
 } from "../shared/command-words.ts";
 import type { PathBoundary } from "../shared/programs.ts";
-import { flakyTestsFile } from "./report.ts";
+import { type FrontDoorState, resolvedPathOf } from "../shared/state-home.ts";
+import { flakyTestsFile, misplacedFlakyTestsFile } from "./report.ts";
 import type { Detection, DetectionInput } from "./rerun.ts";
 import { detectFlakyTests, rerunCount } from "./rerun.ts";
+import { flakyTestsText, recordedAfter, testWords } from "./rules.ts";
+
+export const flakyTestsFilePath = flakyTestsFile;
+export const flakyTestsRerunCount = rerunCount;
+
+const writeNoFollow =
+  constants.O_WRONLY |
+  constants.O_CREAT |
+  constants.O_TRUNC |
+  constants.O_NOFOLLOW;
 
 const packageOption = {
   name: "--package",
@@ -184,4 +198,66 @@ export async function detectOrRefuse<Refusal>(
   return detection.kind === "detected"
     ? { ok: true, detection }
     : { ok: false, refusal: refuse(detectionFailure(detection)) };
+}
+
+export function detectedFlakyTestWords(detection: Detected): {
+  readonly fresh: readonly string[];
+  readonly healed: readonly string[];
+} {
+  return {
+    fresh: detection.change.fresh.map(testWords),
+    healed: detection.change.healed.map(testWords),
+  };
+}
+
+export async function recordFlakyTestsChange(request: {
+  readonly state: FrontDoorState;
+  readonly stateCap: StateCapability<"flaky-tests.write">;
+  readonly identity: string;
+  readonly effect: "flaky-tests.write";
+  readonly detection: Detected;
+  readonly reason: string;
+  readonly fresh: readonly string[];
+  readonly removed: readonly string[];
+}) {
+  const {
+    state,
+    stateCap,
+    identity,
+    effect,
+    detection,
+    reason,
+    fresh,
+    removed,
+  } = request;
+  const root = detection.root;
+  const path = join(root, flakyTestsFile);
+  const misplaced = misplacedFlakyTestsFile(root, path);
+  if (misplaced !== null) return { kind: "misplaced", misplaced } as const;
+  const text = flakyTestsText(
+    recordedAfter(detection.recorded, detection.change, reason),
+  );
+  const outcome = await state.transaction(
+    stateCap,
+    {
+      command: identity,
+      scope: {
+        resources: [
+          { resource: "flaky-tests-file", key: resolvedPathOf(path) },
+        ],
+      },
+      facts: { root, added: fresh, removed },
+    },
+    async (transaction) => {
+      await transaction.record(
+        effect,
+        async () => {
+          await mkdir(dirname(path), { recursive: true });
+          await writeFile(path, text, { flag: writeNoFollow });
+        },
+        async () => (await readFile(path, "utf8")) === text,
+      );
+    },
+  );
+  return { kind: "transaction", outcome } as const;
 }

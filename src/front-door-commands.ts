@@ -6,7 +6,7 @@ import {
   commitsLabelsCommand,
   commitsMessageCommand,
 } from "./commits/command.ts";
-import { flakyTestsCommand } from "./flaky-tests/flaky.ts";
+import { flakyTestsCommand } from "./flaky-tests/command.ts";
 import { kernelTrialCommand } from "./kernel-trial/command.ts";
 import { pinReportCommand } from "./pin/command.ts";
 import {

@@ -1,8 +1,5 @@
-import { constants } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
-import { changing, station } from "agent-cli-kernel";
+import { changing, command, station } from "agent-cli-kernel";
 import { cliCauses } from "../shared/causes.ts";
 import { noChange, readOnlyDefaults } from "../shared/command-words.ts";
 import type { PathBoundary } from "../shared/programs.ts";
@@ -11,31 +8,30 @@ import {
   missingStateHomeMessage,
   missingStateHomeRow,
   pendingStep,
-  resolvedPathOf,
   stateHomeVariable,
 } from "../shared/state-home.ts";
-import { flakyTestsFile, misplacedFlakyTestsFile } from "./report.ts";
 import {
+  detectedFlakyTestWords,
   detectionConstraints,
   detectionFailureStations,
   detectionOptions,
   detectOrRefuse,
+  flakyTestsFilePath,
   flakyTestsReport,
+  flakyTestsRerunCount,
+  recordFlakyTestsChange,
   recordWords,
-} from "./results.ts";
-import { flakyTestsText, recordedAfter, testWords } from "./rules.ts";
+} from "./flaky-tests.ts";
 
+const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
-const identity = "bun-typescript-template.tests.flaky.record";
+const detectIdentity = "bun-typescript-template.tests.flaky";
+const recordIdentity = "bun-typescript-template.tests.flaky.record";
 const effect = "flaky-tests.write";
-const reasonRepair = `fix each named test's root cause and run ${recordWords} again; only if it cannot be fixed now, run ${recordWords} with the same --package or --all and --reason "why it flakes and who will fix it" to list it as known-flaky.`;
-const writeNoFollow =
-  constants.O_WRONLY |
-  constants.O_CREAT |
-  constants.O_TRUNC |
-  constants.O_NOFOLLOW;
 
-const unresolvedRepair = `Repair: run bun run pending to see the operation id, then check ${flakyTestsFile} by hand. It stays blocked until a qualified close exists.`;
+const newRepair = `fix the root cause of each new flaky test (shared state, test order, time, randomness or a race: tests wait on events, never on sleeps), then run bun src/cli.ts tests flaky again. Only when a test cannot be fixed now, acknowledge it with ${recordWords} --all --reason, which adds it to ${flakyTestsFilePath}.`;
+const reasonRepair = `fix each named test's root cause and run ${recordWords} again; only if it cannot be fixed now, run ${recordWords} with the same --package or --all and --reason "why it flakes and who will fix it" to list it as known-flaky.`;
+const unresolvedRepair = `Repair: run bun run pending to see the operation id, then check ${flakyTestsFilePath} by hand. It stays blocked until a qualified close exists.`;
 const unavailableRepair = `Repair: check that the state folder (${stateHomeVariable}) is a writable folder, then run tests flaky record again.`;
 const heldRepair =
   "Repair: wait for the other tests flaky record to end, then run it again.";
@@ -122,14 +118,97 @@ function outcomeToResult<Result>(
     );
   if (outcome.proof.transactionState !== "completed")
     return finish.unconfirmed(
-      `${flakyTestsFile} did not read back as written. ${unresolvedRepair}`,
+      `${flakyTestsFilePath} did not read back as written. ${unresolvedRepair}`,
       outcome.proof,
     );
   return finish.done(
-    `Wrote ${flakyTestsFile}: ${String(fresh.length)} added, ${String(removed.length)} removed.`,
+    `Wrote ${flakyTestsFilePath}: ${String(fresh.length)} added, ${String(removed.length)} removed.`,
     { ...report, added: fresh, removed },
     outcome.proof,
   );
+}
+
+export function flakyTestsCommand(parsePath: PathBoundary) {
+  return command({
+    identity: detectIdentity,
+    route: ["tests", "flaky"],
+    summary: `Rerun the repository's tests ${String(flakyTestsRerunCount)} times in random order and report every test whose results disagree, against ${flakyTestsFilePath}; changes nothing.`,
+    input: {
+      arguments: [],
+      options: detectionOptions,
+      constraints: detectionConstraints,
+      deadlineSupported: false,
+      additionalArguments: false,
+      additionalOptions: false,
+    },
+    capabilities: { programs: true },
+    stations: [
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: detectIdentity,
+        causeCode: succeeded,
+        trigger: `No test flaked that ${flakyTestsFilePath} does not already list.`,
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: `When healed lists tests, run ${recordWords} --all so ${flakyTestsFilePath} shrinks.`,
+          },
+        },
+        repairAction: null,
+        independentObservable:
+          "Every test whose reruns disagreed is listed in the flaky-tests file.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: detectIdentity,
+        causeCode: "DOMAIN_FLAKY_TESTS_NEW",
+        trigger: `A test passed and failed across the reruns, and ${flakyTestsFilePath} does not list it.`,
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: "Fix each new flaky test's root cause, then run tests flaky again.",
+          },
+        },
+        repairAction: newRepair,
+        independentObservable:
+          "A JUnit report holds a passed and a failed run of one unlisted test.",
+      }),
+      ...detectionFailureStations(detectIdentity),
+    ],
+    run: async (input, context) => {
+      const found = await detectOrRefuse(
+        context.programs,
+        parsePath,
+        input,
+        ({ causeCode, facts }) =>
+          context.result({ causeCode, commandIdentity: detectIdentity }, facts),
+      );
+      if (!found.ok) return found.refusal;
+      const report = flakyTestsReport(found.detection);
+      const { detection } = found;
+      const { fresh, healed } = detectedFlakyTestWords(detection);
+      if (fresh.length > 0)
+        return context.result(
+          {
+            commandIdentity: detectIdentity,
+            causeCode: "DOMAIN_FLAKY_TESTS_NEW",
+          },
+          {
+            message: `${String(fresh.length)} new flaky test${fresh.length === 1 ? "" : "s"}: ${fresh.join("; ")}. Repair: for ${fresh.join("; ")}, ${newRepair}`,
+            data: report,
+            effects: noChange,
+          },
+        );
+      return context.result(
+        { commandIdentity: detectIdentity, causeCode: succeeded },
+        {
+          message: `No new flaky tests across ${String(detection.packages.length)} package${detection.packages.length === 1 ? "" : "s"}; ${String(detection.change.stillFlaky.length)} known-flaky still flaking${healed.length === 0 ? "" : `; ${String(healed.length)} healed (${healed.join("; ")}): run ${recordWords} --all to drop them`}.`,
+          data: report,
+          effects: noChange,
+        },
+      );
+    },
+  });
 }
 
 export function flakyTestsRecordCommand(
@@ -138,9 +217,9 @@ export function flakyTestsRecordCommand(
   parsePath: PathBoundary,
 ) {
   return changing({
-    identity,
+    identity: recordIdentity,
     route: ["tests", "flaky", "record"],
-    summary: `Rerun the tests like tests flaky, then rewrite ${flakyTestsFile}: drop tests that stopped flaking, and add new flaky tests only with --reason.`,
+    summary: `Rerun the tests like tests flaky, then rewrite ${flakyTestsFilePath}: drop tests that stopped flaking, and add new flaky tests only with --reason.`,
     input: {
       arguments: [],
       options: [...detectionOptions, reasonOption],
@@ -158,21 +237,21 @@ export function flakyTestsRecordCommand(
     stations: [
       station(cliCauses, {
         ...readOnlyDefaults,
-        commandIdentity: identity,
+        commandIdentity: recordIdentity,
         causeCode: completed,
-        trigger: `${flakyTestsFile} reads back with healed tests dropped and acknowledged new ones added.`,
+        trigger: `${flakyTestsFilePath} reads back with healed tests dropped and acknowledged new ones added.`,
         guidance: {
           next: {
             kind: "instruction",
-            text: `Commit ${flakyTestsFile} in a reviewed pull request.`,
+            text: `Commit ${flakyTestsFilePath} in a reviewed pull request.`,
           },
         },
         repairAction: null,
-        independentObservable: `${flakyTestsFile} reads back as written.`,
+        independentObservable: `${flakyTestsFilePath} reads back as written.`,
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
-        commandIdentity: identity,
+        commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_REASON_MISSING",
         trigger: "A new test flaked and no --reason acknowledges it.",
         guidance: {
@@ -185,49 +264,54 @@ export function flakyTestsRecordCommand(
         independentObservable:
           "The reruns found an unlisted flaky test and --reason is absent.",
       }),
-      ...detectionFailureStations(identity),
+      ...detectionFailureStations(recordIdentity),
       station(cliCauses, {
         ...readOnlyDefaults,
-        commandIdentity: identity,
+        commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_UNCONFIRMED",
-        trigger: `The rewritten ${flakyTestsFile} did not read back as written.`,
-        guidance: handoff(`The ${flakyTestsFile} rewrite is not confirmed.`),
+        trigger: `The rewritten ${flakyTestsFilePath} did not read back as written.`,
+        guidance: handoff(
+          `The ${flakyTestsFilePath} rewrite is not confirmed.`,
+        ),
         repairAction: unresolvedRepair,
         independentObservable: `The ${effect} read-back returned false.`,
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
-        commandIdentity: identity,
+        commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_HELD",
-        trigger: `Another tests flaky record is rewriting ${flakyTestsFile}.`,
+        trigger: `Another tests flaky record is rewriting ${flakyTestsFilePath}.`,
         guidance: handoff("Another tests flaky record is running."),
         repairAction: heldRepair,
         independentObservable: "The state add-on refused with held-lock.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
-        commandIdentity: identity,
+        commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_UNRESOLVED",
-        trigger: `An earlier tests flaky record of ${flakyTestsFile} never finished.`,
+        trigger: `An earlier tests flaky record of ${flakyTestsFilePath} never finished.`,
         guidance: handoff("An earlier tests flaky record never finished."),
         repairAction: unresolvedRepair,
         independentObservable: "The state add-on refused with unresolved-case.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
-        commandIdentity: identity,
+        commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_UNAVAILABLE",
         trigger: "The state folder cannot take a change.",
         guidance: handoff("The state folder cannot take a change."),
         repairAction: unavailableRepair,
         independentObservable: "The state add-on refused the transaction.",
       }),
-      missingStateHomeRow(identity),
+      missingStateHomeRow(recordIdentity),
     ],
     run: async (input, context) => {
       if (home === undefined)
         return context.result(
-          { commandIdentity: identity, causeCode: "DOMAIN_STATE_HOME_UNSET" },
+          {
+            commandIdentity: recordIdentity,
+            causeCode: "DOMAIN_STATE_HOME_UNSET",
+          },
           { message: missingStateHomeMessage, data: null, effects: noChange },
         );
       const found = await detectOrRefuse(
@@ -236,19 +320,19 @@ export function flakyTestsRecordCommand(
         input,
         (failure) =>
           context.result(
-            { commandIdentity: identity, causeCode: failure.causeCode },
+            { commandIdentity: recordIdentity, causeCode: failure.causeCode },
             failure.facts,
           ),
       );
       if (!found.ok) return found.refusal;
       const { detection } = found;
-      const fresh = detection.change.fresh.map(testWords);
+      const { fresh, healed: removed } = detectedFlakyTestWords(detection);
       const report = flakyTestsReport(detection);
       const reason = input["--reason"];
       if (fresh.length > 0 && reason === undefined)
         return context.result(
           {
-            commandIdentity: identity,
+            commandIdentity: recordIdentity,
             causeCode: "DOMAIN_FLAKY_TESTS_REASON_MISSING",
           },
           {
@@ -257,64 +341,45 @@ export function flakyTestsRecordCommand(
             effects: noChange,
           },
         );
-      const root = detection.root;
-      const path = join(root, flakyTestsFile);
-      const misplaced = misplacedFlakyTestsFile(root, path);
-      if (misplaced !== null)
+      const recorded = await recordFlakyTestsChange({
+        state,
+        stateCap: context.state,
+        identity: recordIdentity,
+        effect,
+        detection,
+        reason: reason ?? "",
+        fresh,
+        removed,
+      });
+      if (recorded.kind === "misplaced")
         return context.result(
           {
-            commandIdentity: identity,
+            commandIdentity: recordIdentity,
             causeCode: "DOMAIN_FLAKY_TESTS_FILE_UNREADABLE",
           },
           {
-            message: `Nothing was written: ${flakyTestsFile} ${misplaced}. Repair: replace ${flakyTestsFile} with a regular file inside this checkout, then run the command again.`,
+            message: `Nothing was written: ${flakyTestsFilePath} ${recorded.misplaced}. Repair: replace ${flakyTestsFilePath} with a regular file inside this checkout, then run the command again.`,
             data: null,
             effects: noChange,
           },
         );
-      const text = flakyTestsText(
-        recordedAfter(detection.recorded, detection.change, reason ?? ""),
-      );
-      const removed = detection.change.healed.map(testWords);
-      const outcome = await state.transaction(
-        context.state,
-        {
-          command: identity,
-          scope: {
-            resources: [
-              { resource: "flaky-tests-file", key: resolvedPathOf(path) },
-            ],
-          },
-          facts: { root, added: fresh, removed },
-        },
-        async (transaction) => {
-          await transaction.record(
-            effect,
-            async () => {
-              await mkdir(dirname(path), { recursive: true });
-              await writeFile(path, text, { flag: writeNoFollow });
-            },
-            async () => (await readFile(path, "utf8")) === text,
-          );
-        },
-      );
-      return outcomeToResult(outcome, fresh, removed, report, {
+      return outcomeToResult(recorded.outcome, fresh, removed, report, {
         refused: (causeCode, message) =>
           context.result(
-            { commandIdentity: identity, causeCode },
+            { commandIdentity: recordIdentity, causeCode },
             { message, data: null, effects: noChange },
           ),
         unconfirmed: (message, transaction) =>
           context.result(
             {
-              commandIdentity: identity,
+              commandIdentity: recordIdentity,
               causeCode: "DOMAIN_FLAKY_TESTS_UNCONFIRMED",
             },
             { message, data: null, transaction },
           ),
         done: (message, data, transaction) =>
           context.result(
-            { commandIdentity: identity, causeCode: completed },
+            { commandIdentity: recordIdentity, causeCode: completed },
             { message, data, transaction },
           ),
       });

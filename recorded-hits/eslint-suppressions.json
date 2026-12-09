@@ -1,10 +1,7 @@
 {
 "src/bootstrap/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #368: moved from src/bootstrap-command.ts; owner: source clean-up ticket","count":3}},
 "src/cli-inventory/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #369; Issue #369: A12; owner #375","count":1}},
-"src/cli.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 and A13; owner #375","count":3}},
-"src/flaky-tests/flaky.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/flaky-tests/record.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},
-"src/front-door-commands.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2; owner #375","count":1}},
+"src/cli.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: G2 and A13; owner #375","count":2}},
 "src/kernel-trial/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #368: moved from src/kernel-trial-command.ts; owner: source clean-up ticket","count":6}},
 "src/pin/command.ts":{"repository/subject-interface-imports":{"approved":"Issue #367: A12 in the folded pin command; owner #368 (../kernel-pin.ts), #369 (root helpers), source clean-up ticket (the rest)","count":8}},
 "src/repository-settings/apply-command.ts":{"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375","count":1}},

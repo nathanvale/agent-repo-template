@@ -121,5 +121,11 @@
       "owner": "the Process runner spec"
     }
   },
-  "dupes": {}
+  "dupes": {
+    "src/pin/command.ts|src/pin/command.ts": {
+      "ticket": 367,
+      "reason": "Moved unchanged from the former pin move command module when folding pinMoveCommand into src/pin/command.ts (Decision 7); git paired that file with src/pin/move-run.ts",
+      "owner": "source clean-up ticket (#375)"
+    }
+  }
 }

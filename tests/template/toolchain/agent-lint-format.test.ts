@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import agentGatesPackage from "agent-gates/package.json" with { type: "json" };
-import { checkRoutesBlock } from "../../../src/agents-routes.ts";
+import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";

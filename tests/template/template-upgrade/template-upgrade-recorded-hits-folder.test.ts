@@ -5,7 +5,7 @@ import {
   OLD_RECORDED_HITS_FILES,
   RECORDED_HITS_FILES,
   recordedHitsPaths,
-} from "../../../src/recipe.ts";
+} from "../../../src/shared/recipe.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 

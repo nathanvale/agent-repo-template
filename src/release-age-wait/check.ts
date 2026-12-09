@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ProgramRun } from "../programs.ts";
+import type { ProgramRun } from "../shared/programs.ts";
 import {
   collectLockedVersions,
   collectPinnedVersions,

@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 import {
   decodeUtf8Strict,
   formatCommandPath,

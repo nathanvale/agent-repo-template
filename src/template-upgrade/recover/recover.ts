@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import { CliError } from "../../cli-error.ts";
+import { CliError } from "../../shared/cli-error.ts";
 import {
   formatCommandPath,
   formatTemplateUpgradeCommand,

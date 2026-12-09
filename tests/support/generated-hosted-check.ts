@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/recipe.ts";
+import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/shared/recipe.ts";
 import { readBunPin } from "../../src/toolchain/pin.ts";
 
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;

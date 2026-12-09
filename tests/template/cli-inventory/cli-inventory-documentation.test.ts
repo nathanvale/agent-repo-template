@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { documentationEntries } from "../../../src/cli-inventory.ts";
+import { documentationEntries } from "../../../src/cli-inventory/cli-inventory.ts";
 import { grown, type Tree } from "../../support/cli-inventory-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 

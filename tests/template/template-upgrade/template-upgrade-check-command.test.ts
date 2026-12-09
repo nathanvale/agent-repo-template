@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
 import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inputs.ts";
 import { main } from "../../../src/template-upgrade/template-upgrade.ts";

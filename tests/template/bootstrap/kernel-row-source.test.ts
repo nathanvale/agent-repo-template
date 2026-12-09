@@ -8,8 +8,8 @@ const bootstrapModules = [
   "src/bootstrap/bootstrap.ts",
   "src/bootstrap/arguments.ts",
   "src/bootstrap/destination.ts",
-  "src/recipe.ts",
-  "src/token-substitution.ts",
+  "src/shared/recipe.ts",
+  "src/shared/token-substitution.ts",
 ];
 
 const transpiler = new Bun.Transpiler({ loader: "ts" });
@@ -90,8 +90,8 @@ describe("the kernel row starts no program of its own", () => {
       "src/bootstrap/bootstrap.ts": ["Bun.spawnSync"],
       "src/bootstrap/arguments.ts": [],
       "src/bootstrap/destination.ts": [],
-      "src/recipe.ts": [],
-      "src/token-substitution.ts": [],
+      "src/shared/recipe.ts": [],
+      "src/shared/token-substitution.ts": [],
     });
     expect(sourceOf("src/bootstrap/bootstrap.ts")).toContain(
       'Bun.spawnSync(["git", "-C", TEMPLATE_ROOT, ...args], {',

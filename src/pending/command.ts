@@ -1,13 +1,13 @@
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
-import { noChange, readOnlyDefaults } from "../command-words.ts";
+import { cliCauses } from "../shared/causes.ts";
+import { noChange, readOnlyDefaults } from "../shared/command-words.ts";
 import {
   type FrontDoorState,
   pendingIdentity,
   missingStateHomeMessage,
   missingStateHomeRow,
-} from "../state-home.ts";
+} from "../shared/state-home.ts";
 import { readPendingChanges } from "./pending.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;

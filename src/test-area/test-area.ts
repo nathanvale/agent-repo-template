@@ -5,7 +5,7 @@ import {
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";
 import { readRepository, type TestArea } from "../../scripts/repository.ts";
-import { doctor, formatDoctorReport } from "../doctor.ts";
+import { doctor, formatDoctorReport } from "../doctor/doctor.ts";
 
 function isTest(name: string): boolean {
   return name.endsWith(".test.ts");

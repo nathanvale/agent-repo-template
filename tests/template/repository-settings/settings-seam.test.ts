@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { chmodSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { doctor } from "../../../src/doctor.ts";
-import { REPOSITORY_SETTINGS_FILES } from "../../../src/recipe.ts";
+import { doctor } from "../../../src/doctor/doctor.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../../src/shared/recipe.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
   commandSeam,

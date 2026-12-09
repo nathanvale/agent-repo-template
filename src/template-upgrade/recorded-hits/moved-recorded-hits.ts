@@ -1,5 +1,5 @@
 import { publicSurfaceFile } from "../../../scripts/surface-match.ts";
-import { OLD_RECORDED_HITS_FILES } from "../../recipe.ts";
+import { OLD_RECORDED_HITS_FILES } from "../../shared/recipe.ts";
 import {
   deleteTreeEntry,
   entriesEqual,

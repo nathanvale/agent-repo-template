@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { OLD_RECORDED_HITS_FILES } from "../../../src/recipe.ts";
+import { OLD_RECORDED_HITS_FILES } from "../../../src/shared/recipe.ts";
 import type { TemplateUpgradeRow } from "../../../src/template-upgrade/merge/merge.ts";
 import {
   findMovedPathReaders,

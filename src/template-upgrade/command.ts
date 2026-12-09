@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 
 export type TemplateUpgradeAction = "plan" | "apply" | "recover";
 

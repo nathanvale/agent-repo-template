@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startBlockMarker, endMarker } from "../../../scripts/marked-block.ts";
-import { STANDARDS_BLOCK, STANDARDS_FILE } from "../../../src/recipe.ts";
+import { STANDARDS_BLOCK, STANDARDS_FILE } from "../../../src/shared/recipe.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 

@@ -5,7 +5,7 @@ import {
   type FallowCacheCheck,
   fallowCache,
   fallowCacheLimitBytes,
-} from "../../../src/fallow-cache.ts";
+} from "../../../src/doctor/fallow-cache.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 
 const locked: string[] = [];

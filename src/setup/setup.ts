@@ -12,16 +12,16 @@ import {
   type MiseAdapter,
   type MiseInstallResult,
 } from "../../scripts/mise-adapter.ts";
-import { cliCauses } from "../causes.ts";
+import { cliCauses } from "../shared/causes.ts";
 import {
   homeOption,
   noChange,
   readOnlyDefaults,
   rootOption,
-} from "../command-words.ts";
-import { doctor } from "../doctor.ts";
-import type { PathBoundary } from "../programs.ts";
-import { checkoutRoot } from "../programs.ts";
+} from "../shared/command-words.ts";
+import { doctor } from "../doctor/doctor.ts";
+import type { PathBoundary } from "../shared/programs.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 import {
   type FrontDoorState,
   missingStateHomeMessage,
@@ -29,7 +29,7 @@ import {
   pendingStep,
   resolvedPathOf,
   stateHomeVariable,
-} from "../state-home.ts";
+} from "../shared/state-home.ts";
 import { boundedMessage, failureWords } from "../turbo/rules.ts";
 import { runTurboTasks } from "../turbo/turbo.ts";
 

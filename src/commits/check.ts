@@ -12,7 +12,7 @@ import {
   startChild,
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";
-import { doctor, formatDoctorReport } from "../doctor.ts";
+import { doctor, formatDoctorReport } from "../doctor/doctor.ts";
 import { commitMessageDashFailure, dashRepair } from "./message.ts";
 
 const stopGraceMilliseconds = 200;

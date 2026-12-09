@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkRoutesBlock } from "../../../src/agents-routes.ts";
+import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const recordedAudit: unknown = JSON.parse(

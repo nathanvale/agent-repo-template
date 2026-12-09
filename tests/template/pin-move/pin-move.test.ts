@@ -11,7 +11,7 @@ import { kernelPinFile, readKernelPin } from "../../../src/pin/pin.ts";
 import type { TrialPassed } from "../../../src/kernel/trial.ts";
 import { TrialRefusal } from "../../../src/kernel/trial.ts";
 import { movePin, PinRefusal } from "../../../src/pin/move.ts";
-import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
+import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

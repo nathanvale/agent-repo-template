@@ -17,8 +17,8 @@ async function typeCheck(change: (kernelReader: string) => string) {
   write(project, "src/kernel/kernel.ts", change(kernelReader));
   write(
     project,
-    "src/git-identities.ts",
-    readFileSync(join(repository, "src/git-identities.ts"), "utf8"),
+    "src/shared/git-identities.ts",
+    readFileSync(join(repository, "src/shared/git-identities.ts"), "utf8"),
   );
   write(
     project,

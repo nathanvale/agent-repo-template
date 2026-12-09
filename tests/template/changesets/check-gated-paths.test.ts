@@ -109,8 +109,8 @@ describe("changedFilePatterns and script predicate parity", () => {
       "src/bootstrap/arguments.ts",
       "src/bootstrap/destination.ts",
       "src/pin/pin.ts",
-      "src/recipe.ts",
-      "src/token-substitution.ts",
+      "src/shared/recipe.ts",
+      "src/shared/token-substitution.ts",
       "README.md",
       "package.json",
       "docs/template-upgrade.md",
@@ -220,33 +220,39 @@ describe("changesets gate", () => {
       );
 
       resetFixture(repo, baseSha);
-      writeFileTree(repo, { "src/recipe.ts": "export const recipe = 2;\n" });
-      git(repo, "add", "--", "src/recipe.ts");
-      writeFileTree(repo, { "src/recipe.ts": "export const recipe = 1;\n" });
+      writeFileTree(repo, {
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
+      });
+      git(repo, "add", "--", "src/shared/recipe.ts");
+      writeFileTree(repo, {
+        "src/shared/recipe.ts": "export const recipe = 1;\n",
+      });
       const stagedMasked = await checkTemplateGate(repo, "origin/main");
       expect(stagedMasked.code).toBe(3);
       expect(stagedMasked.stderr).toContain(
-        'gated path(s) (first: "src/recipe.ts")',
+        'gated path(s) (first: "src/shared/recipe.ts")',
       );
 
       resetFixture(repo, baseSha);
       commitIn(repo, "committed gated edit", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
       });
-      writeFileTree(repo, { "src/recipe.ts": "export const recipe = 1;\n" });
+      writeFileTree(repo, {
+        "src/shared/recipe.ts": "export const recipe = 1;\n",
+      });
       const workingTreeMasked = await checkTemplateGate(repo, "origin/main");
       expect(workingTreeMasked.code).toBe(3);
       expect(workingTreeMasked.stderr).toContain(
-        'gated path(s) (first: "src/recipe.ts")',
+        'gated path(s) (first: "src/shared/recipe.ts")',
       );
-      git(repo, "add", "--", "src/recipe.ts");
+      git(repo, "add", "--", "src/shared/recipe.ts");
       const stagedAndWorkingTreeMasked = await checkTemplateGate(
         repo,
         "origin/main",
       );
       expect(stagedAndWorkingTreeMasked.code).toBe(3);
       expect(stagedAndWorkingTreeMasked.stderr).toContain(
-        'gated path(s) (first: "src/recipe.ts")',
+        'gated path(s) (first: "src/shared/recipe.ts")',
       );
 
       expect((await runTemplateGate(repo, ["--unknown", "x"])).code).toBe(2);
@@ -262,7 +268,7 @@ describe("changesets gate changeset files", () => {
       const { repo, baseSha } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path and the README", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/README.md": "# Changed\n",
       });
       expect((await checkTemplateGate(repo, "origin/main")).code).toBe(3);
@@ -284,7 +290,7 @@ describe("changesets gate unreadable and ignored changeset files", () => {
       const { repo, baseSha } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
       });
       for (const name of ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]) {
         commitIn(repo, `add ${name}`, { [`.changeset/${name}`]: "---\n---\n" });
@@ -319,7 +325,7 @@ describe("changesets gate unreadable and ignored changeset files", () => {
       });
       git(repo, "update-ref", "refs/remotes/origin/main", sha);
       commitIn(repo, "edit gated path and add a changeset", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/good.md": "---\n---\n\n",
       });
       expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
@@ -336,7 +342,7 @@ describe("changesets gate boundaries", () => {
       const { repo: other } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
       });
       const hook = {
         GIT_DIR: join(other, ".git"),
@@ -349,7 +355,7 @@ describe("changesets gate boundaries", () => {
         hook,
       );
       expect(refused.code).toBe(3);
-      expect(refused.stderr).toContain('(first: "src/recipe.ts")');
+      expect(refused.stderr).toContain('(first: "src/shared/recipe.ts")');
     },
     processWatchdog(2),
   );
@@ -360,7 +366,7 @@ describe("changesets gate boundaries", () => {
       const { repo, baseSha } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
       });
       const recorded = recordedGitEnvironment(folder("check-gated-git-env-"));
       await runTemplateGate(repo, ["--base", "origin/main"], {

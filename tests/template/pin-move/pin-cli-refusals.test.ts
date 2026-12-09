@@ -17,7 +17,7 @@ import {
   pinPlanIdentity,
   pinVerifyIdentity,
 } from "../../../src/pin/refusals.ts";
-import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
+import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

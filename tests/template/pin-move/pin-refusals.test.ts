@@ -11,8 +11,8 @@ import {
 import { delimiter, join } from "node:path";
 import { TrialRefusal, trialRefusalCodes } from "../../../src/kernel/trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
-import { pinCauses } from "../../../src/causes.ts";
-import { CliError } from "../../../src/cli-error.ts";
+import { pinCauses } from "../../../src/shared/causes.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import { readKernelPin } from "../../../src/pin/pin.ts";
 import {
   KernelRefusal,

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { chmodSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { RECORDED_HITS_FILES } from "../../../src/recipe.ts";
+import { RECORDED_HITS_FILES } from "../../../src/shared/recipe.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";

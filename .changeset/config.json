@@ -27,7 +27,7 @@
     "src/bootstrap/arguments.ts",
     "src/bootstrap/destination.ts",
     "src/pin/pin.ts",
-    "src/recipe.ts",
-    "src/token-substitution.ts"
+    "src/shared/recipe.ts",
+    "src/shared/token-substitution.ts"
   ]
 }

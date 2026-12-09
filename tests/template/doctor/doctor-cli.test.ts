@@ -410,7 +410,7 @@ describe("cli front door and doctor route", () => {
     "import failure inside src/causes.ts surfaces its own error instead of reporting the kernel missing",
     async () => {
       const root = copyCliCheckout({ linkNodeModules: true });
-      const causesPath = join(root, "src/causes.ts");
+      const causesPath = join(root, "src/shared/causes.ts");
       writeFileSync(
         causesPath,
         `${readFileSync(causesPath, "utf8")}\nthrow new Error("planted failure inside causes");\n`,

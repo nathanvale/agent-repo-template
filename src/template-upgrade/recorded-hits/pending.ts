@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import { RECORDED_HITS_FILES } from "../../recipe.ts";
+import { RECORDED_HITS_FILES } from "../../shared/recipe.ts";
 import {
   asRecord,
   parseJsonObjectText,

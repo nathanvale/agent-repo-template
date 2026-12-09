@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { doctor, formatDoctorReport } from "./doctor.ts";
-import { homeOption, lintTimingOption } from "./command-words.ts";
+import { doctor, formatDoctorReport } from "./doctor/doctor.ts";
+import { homeOption, lintTimingOption } from "./shared/command-words.ts";
 
 const cliName = "bun-typescript-template";
 const doctorIdentity = `${cliName}.doctor` as const;
@@ -46,14 +46,14 @@ async function loadKernel() {
     import("agent-cli-kernel/addons/diagnostics"),
     import("agent-cli-kernel/addons/state"),
     import("agent-cli-kernel/addons/programs"),
-    import("./causes.ts"),
+    import("./shared/causes.ts"),
     import("./pin/command.ts"),
     import("./front-door-commands.ts"),
     import("./repository-settings/apply-command.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
     import("./flaky-tests/record.ts"),
-    import("./state-home.ts"),
+    import("./shared/state-home.ts"),
   ]);
   return {
     kernel,

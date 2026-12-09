@@ -9,8 +9,8 @@ import {
   templateNamesCommand,
   turborepoBlock,
   turborepoBlockName,
-} from "../../../src/agents-routes.ts";
-import { CliError } from "../../../src/cli-error.ts";
+} from "../../../src/bootstrap/agents-routes.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,

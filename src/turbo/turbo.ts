@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
 import type { ProgramsCapability } from "agent-cli-kernel";
 import { programDetails } from "agent-cli-kernel/addons/programs";
-import type { PathBoundary } from "../programs.ts";
+import type { PathBoundary } from "../shared/programs.ts";
 import type { ReportedTask } from "./rules.ts";
 import { failedTasksOf, quietFlags, summaryFileOf } from "./rules.ts";
 

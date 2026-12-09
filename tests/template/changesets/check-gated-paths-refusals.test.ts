@@ -22,7 +22,7 @@ describe("changesets gate changeset counts", () => {
       const { repo, baseSha } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path and add a pre changeset", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/pre/example.md": "---\n---\n\n",
       });
       const counted = await checkTemplateGate(repo, "origin/main");
@@ -37,7 +37,7 @@ describe("changesets gate changeset counts", () => {
       });
       git(held, "update-ref", "refs/remotes/origin/main", sha);
       commitIn(held, "edit gated path", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
       });
       writeFileTree(held, { ".changeset/old.md": "---\n---\n\nedited\n" });
       git(held, "add", "--", ".changeset/old.md");
@@ -73,7 +73,7 @@ describe("changesets gate changeset counts", () => {
       const { repo, baseSha } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path, the README and a malformed changeset", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/README.md": "# Changed\n",
         ".changeset/broken.md": "---\nthis: [is not\n---\n",
       });
@@ -97,7 +97,7 @@ describe("changesets gate refusals", () => {
       const { repo, baseSha } = createTemplateFixtureRepo();
       resetFixture(repo, baseSha);
       commitIn(repo, "edit gated path and add a changeset", {
-        "src/recipe.ts": "export const recipe = 2;\n",
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/empty-change.md": "---\n---\n\n",
       });
       const refused = await runTemplateGate(repo, ["--base", "origin/main"], {

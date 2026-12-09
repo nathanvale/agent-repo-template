@@ -3,9 +3,9 @@ import { join, resolve } from "node:path";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
-} from "../scripts/check-standards-block.ts";
-import { endMarker, startBlockMarker } from "../scripts/marked-block.ts";
-import { CliError } from "./cli-error.ts";
+} from "../../scripts/check-standards-block.ts";
+import { endMarker, startBlockMarker } from "../../scripts/marked-block.ts";
+import { CliError } from "../shared/cli-error.ts";
 
 export const turborepoBlockName = "turborepo-agent-rules";
 
@@ -65,7 +65,7 @@ function nativeCompilerPin(manifestPath: string): string | undefined {
 }
 
 export function languageServerPinMatches(
-  root: string = resolve(import.meta.dir, ".."),
+  root: string = resolve(import.meta.dir, "..", ".."),
 ): boolean {
   const templatePin = nativeCompilerPin(join(root, "package.json"));
   const generatedPin = nativeCompilerPin(

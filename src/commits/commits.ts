@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { readRepository } from "../../scripts/repository.ts";
 import { withStopSignals } from "../kernel/trial.ts";
-import { checkoutRoot } from "../programs.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 import {
   type Active,
   checkRange,

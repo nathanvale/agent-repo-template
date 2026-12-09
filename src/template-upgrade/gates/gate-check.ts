@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TemplateChangesetEntry } from "../changesets/changesets.ts";
-import { RECORDED_HITS_FILES } from "../../recipe.ts";
+import { RECORDED_HITS_FILES } from "../../shared/recipe.ts";
 import {
   isStaleRecordedHitWeedFailure,
   onlyTemplateAddedIgnorePatternFindings,

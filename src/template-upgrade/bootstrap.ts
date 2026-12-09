@@ -2,14 +2,14 @@ import { realpathSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 import {
   findSiblingKernel,
   kernelPinFile,
   readKernelPin,
   writeKernelPin,
 } from "../pin/pin.ts";
-import { TEMPLATE_JSON_FILE } from "../recipe.ts";
+import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
 import {
   decodeUtf8Strict,
   gitCommitIdentityArgs,
@@ -22,7 +22,7 @@ import {
   OLD_TEMPLATE_JSON_FILE,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
-import { PACKAGE_NAME_ENV } from "../token-substitution.ts";
+import { PACKAGE_NAME_ENV } from "../shared/token-substitution.ts";
 
 const CLONE_TIMEOUT_MS = 30_000;
 const BOOTSTRAP_TIMEOUT_MS = 30_000;

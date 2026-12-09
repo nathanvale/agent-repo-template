@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   checkMoveUnchanged,
+  type GitCommandOutput,
   type GitCommandRunner,
   type MoveUnchangedResult,
 } from "../../../src/source-layout/source-layout.ts";
@@ -40,7 +41,7 @@ function testsDiff(file: string, hunks: readonly Hunk[]): string {
 
 function gitAnswering(diff: string): GitCommandRunner {
   return (_root, args) => {
-    const answer = (stdout: string) => ({
+    const answer = (stdout: string): GitCommandOutput => ({
       exitCode: 0,
       signalCode: null,
       stdout,
@@ -97,61 +98,175 @@ test("move:unchanged accepts a renamed spawn argument list the formatter wrapped
   ).toEqual(unchanged);
 });
 
-test("move:unchanged refuses a wrapped rename block that also changes a literal", () => {
-  const hunks = [
-    {
-      removed: argvOnOneLine,
-      added: argvWrapped.map((line) => line.replace("--help", "--version")),
-    },
-  ];
-  expect(judge(testFile, hunks)).toEqual(refusedWithEveryLine(testFile, hunks));
+type RefusalCase = {
+  readonly edit: string;
+  readonly file: string;
+  readonly hunks: readonly Hunk[];
+};
+
+const refusalCases: readonly RefusalCase[] = [
+  {
+    edit: "a wrapped rename block that also changes a literal",
+    file: testFile,
+    hunks: [
+      {
+        removed: argvOnOneLine,
+        added: argvWrapped.map((line) => line.replace("--help", "--version")),
+      },
+    ],
+  },
+  {
+    edit: "whitespace changed inside a string literal beside a rename",
+    file: testFile,
+    hunks: [
+      {
+        removed: ['  expect(command).toBe("run  src/old-thing.ts");'],
+        added: ['  expect(command).toBe("run src/thing/thing.ts");'],
+      },
+    ],
+  },
+  {
+    edit: "an assertion folded into a renamed line comment",
+    file: testFile,
+    hunks: [
+      {
+        removed: ["  // reads src/old-thing.ts,", "  expect(value).toBe(1);"],
+        added: ["  // reads src/thing/thing.ts, expect(value).toBe(1);"],
+      },
+    ],
+  },
+  {
+    edit: "a block comment beside a wrapped rename",
+    file: testFile,
+    hunks: [
+      {
+        removed: [
+          '  run(/* reads src/old-thing.ts */ "x",',
+          '    "y",',
+          "  );",
+        ],
+        added: ['  run(/* reads src/thing/thing.ts */ "x", "y");'],
+      },
+    ],
+  },
+  {
+    edit: "a regex literal holding a quote before a changed literal",
+    file: testFile,
+    hunks: [
+      {
+        removed: [
+          "  ok(/'/.test(read(\"src/old-thing.ts\")), mode === 'a,  b');",
+        ],
+        added: [
+          "  ok(/'/.test(read(\"src/thing/thing.ts\")), mode === 'a, b');",
+        ],
+      },
+    ],
+  },
+  {
+    edit: "a comma dropped before a closer inside a string literal beside a rename",
+    file: testFile,
+    hunks: [
+      {
+        removed: ['  expect(text).toBe("[a, ] src/old-thing.ts");'],
+        added: ['  expect(text).toBe("[a] src/thing/thing.ts");'],
+      },
+    ],
+  },
+  {
+    edit: "whitespace changed on the second line of a template literal",
+    file: testFile,
+    hunks: [
+      {
+        removed: [
+          "  expect(text).toBe(`first src/old-thing.ts",
+          "  second,  line`);",
+        ],
+        added: [
+          "  expect(text).toBe(`first src/thing/thing.ts",
+          "  second, line`);",
+        ],
+      },
+    ],
+  },
+  {
+    edit: "whitespace changed inside a nested template literal",
+    file: testFile,
+    hunks: [
+      {
+        removed: ["  expect(text).toBe(`run ${`a,  b`} src/old-thing.ts`);"],
+        added: ["  expect(text).toBe(`run ${`a, b`} src/thing/thing.ts`);"],
+      },
+    ],
+  },
+  {
+    edit: "whitespace changed in a hunk that starts inside a template literal",
+    file: testFile,
+    hunks: [
+      {
+        removed: ['  "src/old-thing.ts",', "  two  spaces"],
+        added: ['  "src/thing/thing.ts",', "  two spaces"],
+      },
+    ],
+  },
+  {
+    edit: "two lines joined in a hunk that starts inside a template literal",
+    file: testFile,
+    hunks: [
+      {
+        removed: ['  "src/old-thing.ts"', "  line two"],
+        added: ['  "src/thing/thing.ts" line two'],
+      },
+    ],
+  },
+  {
+    edit: "a reformat that renames no path",
+    file: testFile,
+    hunks: [
+      {
+        removed: ['      [process.execPath, "run", "src/other.ts", "--help"],'],
+        added: argvWrapped.map((line) =>
+          line.replace(
+            "src/template-upgrade/template-upgrade.ts",
+            "src/other.ts",
+          ),
+        ),
+      },
+    ],
+  },
+  {
+    edit: "a changed literal on a non-import patch line beside a rename",
+    file: patchFile,
+    hunks: [
+      {
+        removed: ['-  expect(read("src/old-thing.ts  one")).toBe(1);'],
+        added: ['-  expect(read("src/thing/thing.ts one")).toBe(1);'],
+      },
+    ],
+  },
+];
+
+test.each(refusalCases)("move:unchanged refuses $edit", ({ file, hunks }) => {
+  expect(judge(file, hunks)).toEqual(refusedWithEveryLine(file, hunks));
 });
 
-test("move:unchanged refuses whitespace changed inside a string literal beside a rename", () => {
-  const hunks = [
-    {
-      removed: ['  expect(command).toBe("run  src/old-thing.ts");'],
-      added: ['  expect(command).toBe("run src/thing/thing.ts");'],
-    },
-  ];
-  expect(judge(testFile, hunks)).toEqual(refusedWithEveryLine(testFile, hunks));
-});
-
-test("move:unchanged refuses an assertion folded into a renamed comment line", () => {
-  const hunks = [
-    {
-      removed: ["  // reads src/old-thing.ts", "  expect(value).toBe(1);"],
-      added: ["  // reads src/thing/thing.ts expect(value).toBe(1);"],
-    },
-  ];
-  expect(judge(testFile, hunks)).toEqual(refusedWithEveryLine(testFile, hunks));
-});
-
-test("move:unchanged refuses a comma dropped before a closer inside a string literal beside a rename", () => {
-  const hunks = [
-    {
-      removed: ['  expect(text).toBe("[a, ] src/old-thing.ts");'],
-      added: ['  expect(text).toBe("[a] src/thing/thing.ts");'],
-    },
-  ];
-  expect(judge(testFile, hunks)).toEqual(refusedWithEveryLine(testFile, hunks));
-});
-
-test("move:unchanged refuses a reformat that renames no path", () => {
-  const hunks = [
-    {
-      removed: ['      [process.execPath, "run", "src/other.ts", "--help"],'],
-      added: [
-        "      [",
-        "        process.execPath,",
-        '        "run",',
-        '        "src/other.ts",',
-        '        "--help",',
-        "      ],",
-      ],
-    },
-  ];
-  expect(judge(testFile, hunks)).toEqual(refusedWithEveryLine(testFile, hunks));
+test("move:unchanged accepts a line comment marker inside a literal of a wrapped rename block", () => {
+  expect(
+    judge(testFile, [
+      {
+        removed: [
+          '      [process.execPath, "src/old-thing.ts", "http://x/*y*/"],',
+        ],
+        added: [
+          "      [",
+          "        process.execPath,",
+          '        "src/thing/thing.ts",',
+          '        "http://x/*y*/",',
+          "      ],",
+        ],
+      },
+    ]),
+  ).toEqual(unchanged);
 });
 
 test("move:unchanged treats a renamed import line behind a patch hunk's diff prefix as an import edit", () => {
@@ -169,18 +284,6 @@ test("move:unchanged treats a renamed import line behind a patch hunk's diff pre
   ).toEqual(unchanged);
 });
 
-test("move:unchanged refuses a changed literal on a non-import patch line beside a rename", () => {
-  const hunks = [
-    {
-      removed: ['-  expect(read("src/old-thing.ts  one")).toBe(1);'],
-      added: ['-  expect(read("src/thing/thing.ts one")).toBe(1);'],
-    },
-  ];
-  expect(judge(patchFile, hunks)).toEqual(
-    refusedWithEveryLine(patchFile, hunks),
-  );
-});
-
 const literalBodies = [
   "two  spaces",
   "comma before closer, ]",
@@ -190,6 +293,7 @@ const literalBodies = [
   String.raw`escaped \QUOTE quote  inside`,
   "{ brace , }",
   "trailing space ",
+  "see http://x  /* y */",
 ];
 const literalQuotes = ['"', "'", "`"];
 
@@ -241,5 +345,5 @@ test("property: move:unchanged keeps every literal byte for byte through a forma
     }
   }
   expect(accepted).toBe(literalQuotes.length * literalBodies.length);
-  expect(refused).toBe(literalQuotes.length * 9);
+  expect(refused).toBe(literalQuotes.length * 10);
 });

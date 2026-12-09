@@ -9,7 +9,7 @@ type BlockScan =
       readonly segments: readonly BlockSegment[];
     }
   | {
-      readonly kind: "comment";
+      readonly kind: "unjudged";
     };
 
 const quotes: ReadonlySet<string> = new Set(["'", '"', "`"]);
@@ -24,7 +24,6 @@ function literalEnd(text: string, start: number): number {
       continue;
     }
     if (char === quote) return index + 1;
-    if (char === "\n" && quote !== "`") return index;
     index += 1;
   }
   return text.length;
@@ -36,19 +35,18 @@ function scanBlock(text: string): BlockScan {
   let index = 0;
   while (index < text.length) {
     const char = text[index] ?? "";
+    if (char === "/") return { kind: "unjudged" };
     if (quotes.has(char)) {
       const end = literalEnd(text, index);
+      const literal = text.slice(index, end);
+      if (char === "`" && literal.includes("${")) return { kind: "unjudged" };
       segments.push(
         { kind: "code", text: text.slice(codeStart, index) },
-        { kind: "literal", text: text.slice(index, end) },
+        { kind: "literal", text: literal },
       );
       codeStart = end;
       index = end;
       continue;
-    }
-    const next = text[index + 1];
-    if (char === "/" && (next === "/" || next === "*")) {
-      return { kind: "comment" };
     }
     index += 1;
   }
@@ -58,16 +56,14 @@ function scanBlock(text: string): BlockScan {
 
 function normalizeCode(code: string): string {
   return code
-    .replace(/\s+/g, " ")
     .replace(/([([{])\s+/g, "$1")
-    .replace(/,?\s*([)\]}])/g, "$1");
+    .replace(/,?\s*([)\]}])/g, "$1")
+    .replace(/,\s+/g, ", ");
 }
 
-function normalizeBlock(text: string): string | undefined {
-  const scan = scanBlock(text);
-  if (scan.kind === "comment") return undefined;
-  const last = scan.segments.length - 1;
-  return scan.segments
+function normalizeSegments(segments: readonly BlockSegment[]): string {
+  const last = segments.length - 1;
+  return segments
     .map((segment, index) => {
       if (segment.kind === "literal") return segment.text;
       const code = normalizeCode(segment.text);
@@ -77,9 +73,14 @@ function normalizeBlock(text: string): string | undefined {
     .join("");
 }
 
-export function formattedBlockMatches(left: string, right: string): boolean {
-  const normalizedLeft = normalizeBlock(left);
+export function formattedBlockMatches(
+  renamedBlock: string,
+  addedBlock: string,
+): boolean {
+  const renamed = scanBlock(renamedBlock);
+  const added = scanBlock(addedBlock);
+  if (renamed.kind === "unjudged" || added.kind === "unjudged") return false;
   return (
-    normalizedLeft !== undefined && normalizedLeft === normalizeBlock(right)
+    normalizeSegments(renamed.segments) === normalizeSegments(added.segments)
   );
 }

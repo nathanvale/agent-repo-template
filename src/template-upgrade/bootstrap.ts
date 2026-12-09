@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CliError } from "../shared/cli-error.ts";
+import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
 import {
   findSiblingKernel,
   kernelPinFile,
@@ -10,13 +10,8 @@ import {
   writeKernelPin,
 } from "../pin/pin.ts";
 import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
-import {
-  decodeUtf8Strict,
-  gitCommitIdentityArgs,
-  lstatIfPresent,
-  runGitText,
-  withoutGitLocation,
-} from "./git.ts";
+import { withoutGitLocation } from "../shared/git-environment.ts";
+import { gitCommitIdentityArgs, lstatIfPresent, runGitText } from "./git.ts";
 import {
   bootstrapEntryPath,
   OLD_TEMPLATE_JSON_FILE,

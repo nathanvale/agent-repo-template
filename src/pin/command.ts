@@ -11,7 +11,7 @@ import {
 } from "../shared/command-words.ts";
 import { type KernelPin, readKernelPin, siblingKernelPath } from "./pin.ts";
 import type { KernelSeam } from "../kernel/kernel.ts";
-import type { TrialActive } from "../kernel/trial.ts";
+import type { TrialActive } from "../shared/stop-signals.ts";
 import { checkoutRoot } from "../shared/programs.ts";
 import {
   missingStateHomeMessage,

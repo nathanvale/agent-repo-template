@@ -2,11 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readKernelPin } from "../../../src/pin/pin.ts";
-import {
-  type TrialActive,
-  TrialRefusal,
-  trialStep,
-} from "../../../src/kernel/trial.ts";
+import type { TrialActive } from "../../../src/shared/stop-signals.ts";
+import { TrialRefusal, trialStep } from "../../../src/kernel/trial.ts";
 import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
 import {
   ROOT,

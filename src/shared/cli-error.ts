@@ -49,3 +49,19 @@ export function writeCliError(error: unknown, json: boolean): number {
   );
   return failure.exitCode;
 }
+
+const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+export function decodeUtf8Strict(bytes: Uint8Array, label: string): string {
+  try {
+    return STRICT_UTF8.decode(bytes);
+  } catch {
+    throw new CliError(
+      "invalid_utf8",
+      `${label} is not valid UTF-8 text`,
+      `fix or replace ${label} with valid UTF-8 text, then rerun`,
+      1,
+      false,
+    );
+  }
+}

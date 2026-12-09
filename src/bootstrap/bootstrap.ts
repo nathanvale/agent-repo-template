@@ -55,7 +55,7 @@ import {
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
 } from "../shared/recipe.ts";
-import { decodeUtf8Strict } from "../template-upgrade/git.ts";
+import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import {
   PACKAGE_NAME_ENV,
   substituteTokens,

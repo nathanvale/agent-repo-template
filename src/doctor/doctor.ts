@@ -15,11 +15,11 @@ import {
   type SettingsDriftOptions,
 } from "../repository-settings/repository-settings.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "../pin/pin.ts";
+import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import {
-  decodeUtf8Strict,
   type GitCommandResult,
-  runGitCommand,
-} from "../template-upgrade/git.ts";
+  withoutGitLocation,
+} from "../shared/git-environment.ts";
 import { readBunPin, resolveToolchain } from "../toolchain/toolchain.ts";
 
 export type CheckResult = {
@@ -163,6 +163,22 @@ export function fallowReport(output: string): FallowReport | undefined {
   return { status, checks: checks.filter((check) => check !== undefined) };
 }
 
+function runSync(
+  command: string[],
+  options: {
+    readonly cwd?: string;
+    readonly env?: Record<string, string | undefined>;
+    readonly timeout?: number;
+    readonly killSignal?: "SIGKILL";
+  },
+) {
+  return Bun.spawnSync(command, {
+    ...options,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+}
+
 export function fallowReadiness(root: string): CheckResult {
   const fallow = join(root, "node_modules/.bin/fallow");
   if (!existsSync(fallow))
@@ -171,10 +187,9 @@ export function fallowReadiness(root: string): CheckResult {
       check: "fallow",
       detail: `node_modules/.bin/fallow is missing. Repair: ${install}.`,
     };
-  const result = Bun.spawnSync(
-    [fallow, "doctor", "--format", "json", "--quiet"],
-    { cwd: root, stdout: "pipe", stderr: "pipe" },
-  );
+  const result = runSync([fallow, "doctor", "--format", "json", "--quiet"], {
+    cwd: root,
+  });
   const report = fallowReport(result.stdout.toString());
   if (report === undefined)
     return {
@@ -262,17 +277,24 @@ function firstLine(value: string): string {
 
 function gitRead(root: string, args: readonly string[]): GitRead {
   try {
+    const child = runSync(["git", "-C", root, ...args], {
+      env: withoutGitLocation({
+        ...process.env,
+        GIT_OPTIONAL_LOCKS: "0",
+        GIT_TERMINAL_PROMPT: "0",
+        LC_ALL: "C",
+      }),
+      timeout: gitTimeoutMilliseconds,
+      killSignal: "SIGKILL",
+    });
     return {
       launched: true,
-      result: runGitCommand(root, args, {
-        env: {
-          ...process.env,
-          GIT_OPTIONAL_LOCKS: "0",
-          GIT_TERMINAL_PROMPT: "0",
-          LC_ALL: "C",
-        },
-        timeoutMilliseconds: gitTimeoutMilliseconds,
-      }),
+      result: {
+        exitCode: child.exitCode,
+        stdout: new Uint8Array(child.stdout),
+        stderr: new Uint8Array(child.stderr),
+        timedOut: child.exitedDueToTimeout === true,
+      },
     };
   } catch (error) {
     return {

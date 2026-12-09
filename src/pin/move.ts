@@ -1,10 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import {
-  trialRecordOf,
-  type TrialPassed,
-  withStopSignals,
-} from "../kernel/trial.ts";
+import { trialRecordOf, type TrialPassed } from "../kernel/trial.ts";
+import { withStopSignals } from "../shared/stop-signals.ts";
 export { withStopSignals };
 import { type PinMoveReport, pinMoveReport } from "./move-report.ts";
 import {

@@ -11,7 +11,8 @@ import {
   rootOption,
 } from "../shared/command-words.ts";
 import { readKernelPin, siblingKernelPath } from "../pin/pin.ts";
-import { kernelTrial, type TrialActive, withStopSignals } from "./trial.ts";
+import { type TrialActive, withStopSignals } from "../shared/stop-signals.ts";
+import { kernelTrial } from "./trial.ts";
 import {
   pinRefusalDefinitions,
   verifyRefusalRows,

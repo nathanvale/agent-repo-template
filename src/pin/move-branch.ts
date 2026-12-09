@@ -1,11 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  exactPinnedInstallArgs,
-  type TrialActive,
-  trialStep,
-  withStopSignals,
-} from "../kernel/trial.ts";
+import { exactPinnedInstallArgs, trialStep } from "../kernel/trial.ts";
+import { type TrialActive, withStopSignals } from "../shared/stop-signals.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { checkoutRoot } from "../shared/programs.ts";

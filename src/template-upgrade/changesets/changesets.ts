@@ -6,7 +6,8 @@ import {
   parseGitTreeEntries,
 } from "../../shared/git-identities.ts";
 import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
-import { decodeUtf8Strict, type ProcessEnvMap, runGitCommand } from "../git.ts";
+import { decodeUtf8Strict } from "../../shared/cli-error.ts";
+import { type ProcessEnvMap, runGitCommand } from "../git.ts";
 
 const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const LEGACY_NOTES_FOLDER = "change-notes";

@@ -1,10 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../shared/cli-error.ts";
+import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
 import { kernelPinFile, parseKernelPin } from "../pin/pin.ts";
 import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
 import {
-  decodeUtf8Strict,
   readCommittedBytes,
   readCommittedBytesAt,
   resolveTemplateCommit,

@@ -8,10 +8,10 @@ import {
 import { join } from "node:path";
 import {
   exactPinnedInstallArgs,
-  type TrialActive,
   TrialRefusal,
   trialStep,
 } from "../kernel/trial.ts";
+import type { TrialActive } from "../shared/stop-signals.ts";
 import {
   type PinMoveReport,
   pinMoveReport,

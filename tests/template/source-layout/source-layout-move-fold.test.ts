@@ -199,6 +199,48 @@ test.each([
   },
 );
 
+const pathShapes = [
+  { shape: "an absolute path", bend: (path: string) => `/${path}` },
+  { shape: "a leading .. segment", bend: (path: string) => `../${path}` },
+  { shape: "an inner .. segment", bend: (path: string) => `src/../${path}` },
+  { shape: "a leading . segment", bend: (path: string) => `./${path}` },
+  { shape: "an inner . segment", bend: (path: string) => `src/./${path}` },
+  {
+    shape: "a doubled slash",
+    bend: (path: string) => path.replace("/", "//"),
+  },
+];
+
+const bentFolds = pathShapes.flatMap(({ shape, bend }) => [
+  { shape, side: "old", oldPath: bend(oldPath), newPath, bent: bend(oldPath) },
+  { shape, side: "new", oldPath, newPath: bend(newPath), bent: bend(newPath) },
+]);
+
+test.each(bentFolds)(
+  "property: move:unchanged refuses a fold whose $side path has $shape, even when git would admit it",
+  async ({ oldPath: declaredOld, newPath: declaredNew, bent }) => {
+    const text = `${declaredOld}=${declaredNew}`;
+    expect(
+      await judge({
+        file: testFile,
+        frame: testBody,
+        hunks: [
+          {
+            removed: [`  run("${declaredOld}", x);`],
+            added: [`  run("${declaredNew}", x);`],
+          },
+        ],
+        folds: [text],
+        deleted: [declaredOld],
+        present: [declaredNew],
+      }),
+    ).toEqual({
+      kind: "fold-refused",
+      detail: `--fold ${JSON.stringify(text)}: ${bent} is not a repository-relative path in normal form`,
+    });
+  },
+);
+
 test("checkMoveUnchanged returns a git-failed refusal when reading deletions for a declared fold fails", async () => {
   const failed = await checkMoveUnchanged(
     "/fake-root",

@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 export type FoldCheckResult =
   | {
       readonly kind: "accepted";
@@ -17,6 +19,14 @@ type ParsedFolds =
   | { readonly kind: "parsed"; readonly folds: ReadonlyMap<string, string> }
   | { readonly kind: "fold-refused"; readonly detail: string };
 
+function isNormalRelativePath(path: string): boolean {
+  return (
+    !posix.isAbsolute(path) &&
+    posix.normalize(path) === path &&
+    path.split("/").every((segment) => segment !== "." && segment !== "..")
+  );
+}
+
 function parseFolds(declared: readonly string[]): ParsedFolds {
   const folds = new Map<string, string>();
   for (const text of declared) {
@@ -25,6 +35,13 @@ function parseFolds(declared: readonly string[]): ParsedFolds {
       return {
         kind: "fold-refused",
         detail: `--fold ${JSON.stringify(text)} is not <old path>=<new path>`,
+      };
+    }
+    const bent = [oldPath, newPath].find((path) => !isNormalRelativePath(path));
+    if (bent !== undefined) {
+      return {
+        kind: "fold-refused",
+        detail: `--fold ${JSON.stringify(text)}: ${bent} is not a repository-relative path in normal form`,
       };
     }
     if (folds.has(oldPath)) {

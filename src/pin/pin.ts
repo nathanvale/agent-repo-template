@@ -11,7 +11,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 import { git, type KernelSeam } from "../kernel/kernel.ts";
 import { withoutGitLocation } from "../template-upgrade/git.ts";
 

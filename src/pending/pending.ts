@@ -1,4 +1,4 @@
-import type { FrontDoorState } from "../state-home.ts";
+import type { FrontDoorState } from "../shared/state-home.ts";
 
 export type PendingChangeRecord = {
   readonly operationId: string;

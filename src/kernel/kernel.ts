@@ -13,7 +13,7 @@ import {
   type GitFile,
   textOf,
   treeIdentity,
-} from "../git-identities.ts";
+} from "../shared/git-identities.ts";
 
 export const kernelDeclarationPath =
   "kernel/config/kernel/kernel-declaration.json";

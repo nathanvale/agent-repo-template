@@ -2,7 +2,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordedHitsFile } from "../../../scripts/glossary.ts";
-import { REPOSITORY_RECIPE_COPIES, TEMPLATE_JSON_FILE } from "../../recipe.ts";
+import {
+  REPOSITORY_RECIPE_COPIES,
+  TEMPLATE_JSON_FILE,
+} from "../../shared/recipe.ts";
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
 import { OLD_TEMPLATE_JSON_FILE } from "../inputs.ts";
 import { mergeStandardsBlock } from "../standards-block.ts";

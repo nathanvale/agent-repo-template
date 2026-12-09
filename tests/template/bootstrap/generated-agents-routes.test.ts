@@ -7,7 +7,7 @@ import {
   namingRoutesBlock,
   turborepoBlock,
   turborepoBlockName,
-} from "../../../src/agents-routes.ts";
+} from "../../../src/bootstrap/agents-routes.ts";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,

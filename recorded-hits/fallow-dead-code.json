@@ -64,7 +64,7 @@
     "boundary-call-violation:src/bootstrap/bootstrap.ts:Bun.spawnSync",
     "boundary-call-violation:src/commits/check.ts:Bun.spawnSync",
     "boundary-call-violation:src/commits/labels.ts:Bun.spawnSync",
-    "boundary-call-violation:src/doctor.ts:Bun.spawnSync",
+    "boundary-call-violation:src/doctor/doctor.ts:Bun.spawnSync",
     "boundary-call-violation:src/kernel/kernel.ts:Bun.spawnSync",
     "boundary-call-violation:src/pin/move-branch.ts:Bun.spawnSync",
     "boundary-call-violation:src/pin/move.ts:Bun.spawnSync",

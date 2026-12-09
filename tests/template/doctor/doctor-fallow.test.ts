@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cliCauses } from "../../../src/causes.ts";
+import { cliCauses } from "../../../src/shared/causes.ts";
 import { runFrontDoor } from "../../../src/cli.ts";
 import {
   doctor,
@@ -9,7 +9,7 @@ import {
   fallowReadiness,
   fallowReport,
   formatDoctorReport,
-} from "../../../src/doctor.ts";
+} from "../../../src/doctor/doctor.ts";
 import { bunPin } from "../../support/bun-pin.ts";
 import { testFolder } from "../../support/test-folder.ts";
 

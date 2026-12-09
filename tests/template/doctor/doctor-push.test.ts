@@ -5,7 +5,7 @@ import {
   type CheckResult,
   type DoctorReport,
   doctor,
-} from "../../../src/doctor.ts";
+} from "../../../src/doctor/doctor.ts";
 import {
   ownedFolders,
   write,

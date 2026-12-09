@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "bun:test";
-import { agentChecks } from "../../../src/doctor-agent.ts";
+import { agentChecks } from "../../../src/doctor/agent.ts";
 import {
   filesUnder,
   installKeys,

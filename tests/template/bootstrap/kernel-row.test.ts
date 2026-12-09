@@ -15,7 +15,7 @@ import {
   KERNEL_RECIPE,
   LINT_RULE_FILES,
   TEMPLATE_JSON_FILE,
-} from "../../../src/recipe.ts";
+} from "../../../src/shared/recipe.ts";
 import { listFiles, ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { gitResult, initRepository } from "../../support/git-fixture.ts";
 import {

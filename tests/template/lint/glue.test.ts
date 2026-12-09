@@ -5,7 +5,7 @@ import {
   KERNEL_RECIPE,
   REPOSITORY_CHECK_FILES,
   copiesOf,
-} from "../../../src/recipe.ts";
+} from "../../../src/shared/recipe.ts";
 import { root, syntaxLintRuleHits } from "../../support/template-lint.ts";
 
 const rule = "repository/scripts-are-glue";

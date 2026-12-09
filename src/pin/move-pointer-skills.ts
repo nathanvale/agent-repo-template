@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { git } from "../kernel/kernel.ts";
-import { SKILL_FOLDER } from "../recipe.ts";
+import { SKILL_FOLDER } from "../shared/recipe.ts";
 
 export type PinMoveFile = { readonly path: string; readonly text: string };
 

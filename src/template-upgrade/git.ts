@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { lstat, mkdtemp, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 
 export type ProcessEnvMap = Readonly<Record<string, string | undefined>>;
 

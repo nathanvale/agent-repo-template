@@ -7,7 +7,7 @@ import {
   type KernelBootstrap,
 } from "../../src/bootstrap/bootstrap.ts";
 import { KernelRefusal } from "../../src/kernel/kernel.ts";
-import { copiesOf, type Recipe } from "../../src/recipe.ts";
+import { copiesOf, type Recipe } from "../../src/shared/recipe.ts";
 import { listFiles } from "./bootstrap-cli-fixture.ts";
 import { ownedFolders } from "./fixture-files.ts";
 import { gitEnv } from "./git-fixture.ts";

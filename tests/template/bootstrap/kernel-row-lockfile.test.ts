@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
+import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {

@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { readKernelPin } from "../../src/pin/pin.ts";
-import { RECORDED_HITS_FILES } from "../../src/recipe.ts";
+import { RECORDED_HITS_FILES } from "../../src/shared/recipe.ts";
 import { bootstrapEntryPath } from "../../src/template-upgrade/inputs.ts";
 import { main } from "../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
@@ -210,7 +210,7 @@ function updateFixtureLintAndTestFiles(templateClone: string): void {
     join(templateClone, "config/platform-rules.mjs"),
     join(templateClone, "config/host-platform-rules.mjs"),
   );
-  const recipePath = join(templateClone, "src/recipe.ts");
+  const recipePath = join(templateClone, "src/shared/recipe.ts");
   writeFileSync(
     recipePath,
     readFileSync(recipePath, "utf8").replace(
@@ -257,7 +257,7 @@ export function commitTemplateUpgradeChanges(templateClone: string): string {
     "--",
     "generated-repository/settings/package.json",
     "config/host-platform-rules.mjs",
-    "src/recipe.ts",
+    "src/shared/recipe.ts",
     "generated-repository/settings/eslint.config.mjs",
     "generated-repository/application/tests/add-on-start-up.test.ts",
   );

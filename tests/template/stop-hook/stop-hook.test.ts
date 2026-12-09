@@ -10,10 +10,10 @@ import { join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
 import { programsAddon } from "agent-cli-kernel/addons/programs";
 import { stateAddon } from "agent-cli-kernel/addons/state";
-import { cliCauses } from "../../../src/causes.ts";
+import { cliCauses } from "../../../src/shared/causes.ts";
 import { frontDoorPaths } from "../../../src/front-door-commands.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
-import { pendingIdentity } from "../../../src/state-home.ts";
+import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import {
   stopHookCommand,
   stopHookTaskMilliseconds,

@@ -5,7 +5,7 @@ import {
   pendingStep,
   resolvedPathOf,
   missingStateHomeMessage,
-} from "../../../src/state-home.ts";
+} from "../../../src/shared/state-home.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
 import { stopHookCommand } from "../../../src/stop-hook/command.ts";
 import { pinMoveCommand } from "../../../src/pin/command.ts";

@@ -8,7 +8,7 @@ import {
   readTemplateUpgradeChangesets,
   type TemplateChangesetEntry,
 } from "./changesets/changesets.ts";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./gates/gate-check.ts";

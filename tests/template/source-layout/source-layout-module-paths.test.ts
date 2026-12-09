@@ -112,8 +112,8 @@ test("the module path finder reads every src form a module uses to name its own 
     resolved: ROOT,
   });
   expect(paths).toContainEqual({
-    module: "src/programs.ts",
-    written: "..",
+    module: "src/shared/programs.ts",
+    written: "../..",
     resolved: ROOT,
   });
   expect(paths).toContainEqual({

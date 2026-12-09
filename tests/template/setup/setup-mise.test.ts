@@ -6,11 +6,11 @@ import { programsAddon } from "agent-cli-kernel/addons/programs";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { checkToolchain } from "../../../scripts/check-toolchain.ts";
 import { createMiseAdapter } from "../../../scripts/mise-adapter.ts";
-import { cliCauses } from "../../../src/causes.ts";
+import { cliCauses } from "../../../src/shared/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
-import { pathBoundary } from "../../../src/programs.ts";
+import { pathBoundary } from "../../../src/shared/programs.ts";
 import { setupCommand } from "../../../src/setup/setup.ts";
-import { pendingIdentity } from "../../../src/state-home.ts";
+import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import {
   installSkills,
   sessionFreeEnvironment,

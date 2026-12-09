@@ -411,7 +411,7 @@ test("route modules refuse process.stdout.write", async () => {
     "src/cli.ts",
     "src/pin/move-run.ts",
     "src/pin/move-repository.ts",
-    "src/doctor.ts",
+    "src/doctor/doctor.ts",
   ]) {
     const found = await messages(filePath, 'process.stdout.write("hi\\n");\n');
     expect(found.some((entry) => entry.ruleId === "no-restricted-syntax")).toBe(

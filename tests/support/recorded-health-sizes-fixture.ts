@@ -2,7 +2,7 @@ import { readPublicSurface } from "../../scripts/public-surface.ts";
 import {
   RECORDED_HITS_FILES,
   REPOSITORY_CHECK_FILES,
-} from "../../src/recipe.ts";
+} from "../../src/shared/recipe.ts";
 import { readFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";

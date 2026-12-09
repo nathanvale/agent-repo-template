@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { CHANGESET_FOLDER, OLD_RECORDED_HITS_FILES } from "../recipe.ts";
+import { CHANGESET_FOLDER, OLD_RECORDED_HITS_FILES } from "../shared/recipe.ts";
 import { lstatIfPresent, type ProcessEnvMap, runGitText } from "./git.ts";
 import type { TemplateUpgradeRow } from "./merge/merge.ts";
 import { compareCodeUnits } from "./worktree.ts";

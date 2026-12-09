@@ -19,7 +19,7 @@ import {
 } from "../../../scripts/glossary.ts";
 import { type PublicSurface } from "../../../scripts/surface-match.ts";
 import { stagedTexts } from "../../../scripts/staged-texts.ts";
-import { KERNEL_RECIPE, LINT_RULE_FILES } from "../../../src/recipe.ts";
+import { KERNEL_RECIPE, LINT_RULE_FILES } from "../../../src/shared/recipe.ts";
 import { git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { check, namesCheckFixture, put } from "./names-check-fixture.ts";

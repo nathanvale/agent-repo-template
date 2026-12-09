@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { removeTemplateUpgradeWorktree } from "../../../src/template-upgrade/worktree-lock.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";

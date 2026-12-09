@@ -9,10 +9,10 @@ import {
   planBootstrapOnKernel,
   stageBootstrapPlan,
 } from "./bootstrap.ts";
-import { cliCauses } from "../causes.ts";
-import { CliError } from "../cli-error.ts";
-import { noChange, readOnlyDefaults } from "../command-words.ts";
-import { TEMPLATE_JSON_FILE } from "../recipe.ts";
+import { cliCauses } from "../shared/causes.ts";
+import { CliError } from "../shared/cli-error.ts";
+import { noChange, readOnlyDefaults } from "../shared/command-words.ts";
+import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
 import {
   type FrontDoorState,
   missingStateHomeMessage,
@@ -22,7 +22,7 @@ import {
   resolvedPathOf,
   stateHomeVariable,
   stateRefusalRepair,
-} from "../state-home.ts";
+} from "../shared/state-home.ts";
 
 const completed =
   "SUCCESS_COMPLETED" as const satisfies keyof typeof commonCauses;

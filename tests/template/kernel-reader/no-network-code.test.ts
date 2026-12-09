@@ -29,7 +29,7 @@ describe("the template's kernel modules hold no network code", () => {
   });
 
   test("the git identities module imports only Node's hashing module, and uses no Bun interface", () => {
-    const source = sourceOf("src/git-identities.ts");
+    const source = sourceOf("src/shared/git-identities.ts");
     expect(importsOf(source).sort()).toEqual(["node:crypto"]);
     expect(source).not.toMatch(/\bBun\b/);
     expect(source).not.toMatch(networkCode);

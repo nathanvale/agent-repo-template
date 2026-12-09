@@ -7,7 +7,7 @@ import {
   TrialRefusal,
   trialStep,
 } from "../../../src/kernel/trial.ts";
-import { KERNEL_LOCKFILE } from "../../../src/recipe.ts";
+import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
 import {
   ROOT,
   stageGeneratedRepository,

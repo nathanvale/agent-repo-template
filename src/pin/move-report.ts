@@ -1,4 +1,4 @@
-import { parseGitTreeEntries } from "../git-identities.ts";
+import { parseGitTreeEntries } from "../shared/git-identities.ts";
 import { git } from "../kernel/kernel.ts";
 import {
   formatChangesetLines,

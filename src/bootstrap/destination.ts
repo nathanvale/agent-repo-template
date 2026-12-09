@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, rename, rm, rmdir } from "node:fs/promises";
 import { isAbsolute, relative } from "node:path";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 
 const SCHEMA_VERSION = 1;
 

@@ -5,7 +5,7 @@ import { programDetails } from "agent-cli-kernel/addons/programs";
 import {
   gitHardening,
   repositoryLocation,
-} from "../scripts/git-environment.ts";
+} from "../../scripts/git-environment.ts";
 
 export type PathBoundary = (value: string) => ParsedPath;
 
@@ -22,6 +22,7 @@ const shutdownMilliseconds = 2_000;
 
 export const checkoutRoot = resolve(
   dirname(fileURLToPath(import.meta.url)),
+  "..",
   "..",
 );
 

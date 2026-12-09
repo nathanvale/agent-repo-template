@@ -1,27 +1,27 @@
 import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
-import { checkToolchain } from "../scripts/check-toolchain.ts";
-import type { MiseAdapter } from "../scripts/mise-adapter.ts";
+import { checkToolchain } from "../../scripts/check-toolchain.ts";
+import type { MiseAdapter } from "../../scripts/mise-adapter.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,
   runBun,
-} from "./advisory-runner.ts";
-import { type AgentCheckOptions, agentChecks } from "./doctor-agent.ts";
+} from "../dependency-advisory/dependency-advisory.ts";
+import { type AgentCheckOptions, agentChecks } from "./agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
 import {
   repositorySettingsDriftChecks,
   type SettingsDriftOptions,
-} from "./repository-settings/repository-settings.ts";
-import { type KernelPin, kernelPinFile, readKernelPin } from "./pin/pin.ts";
+} from "../repository-settings/repository-settings.ts";
+import { type KernelPin, kernelPinFile, readKernelPin } from "../pin/pin.ts";
 import {
   decodeUtf8Strict,
   type GitCommandResult,
   runGitCommand,
-} from "./template-upgrade/git.ts";
-import { readBunPin } from "./toolchain/pin.ts";
-import { resolveToolchain } from "./toolchain/toolchain.ts";
+} from "../template-upgrade/git.ts";
+import { readBunPin } from "../toolchain/pin.ts";
+import { resolveToolchain } from "../toolchain/toolchain.ts";
 
 export type CheckResult = {
   readonly status: "ok" | "FAIL" | "WARN";

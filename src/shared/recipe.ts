@@ -1,4 +1,4 @@
-import { standardsBlockName } from "../scripts/check-standards-block.ts";
+import { standardsBlockName } from "../../scripts/check-standards-block.ts";
 
 export const SKILL_FOLDER = ".agents/skills";
 export const GITHUB_FOLDER = ".github";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CHANGESET_FOLDER, KERNEL_RECIPE } from "../../../src/recipe.ts";
+import { CHANGESET_FOLDER, KERNEL_RECIPE } from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { copiedFiles } from "../../support/recipe-fixture.ts";
 

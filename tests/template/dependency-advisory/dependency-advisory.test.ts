@@ -6,15 +6,15 @@ import {
   type BunRun,
   dependencyAdvisoryChecks,
   runBun,
-} from "../../../src/advisory-runner.ts";
+} from "../../../src/dependency-advisory/dependency-advisory.ts";
 import {
   dependencyAdvisoryResults,
   type ProgramOutput,
   readAdvisoryReport,
   readDependencyPathReport,
   readDependencyPaths,
-} from "../../../src/dependency-advisory.ts";
-import { dependencyAdvisoryCheck } from "../../../src/doctor.ts";
+} from "../../../src/dependency-advisory/report.ts";
+import { dependencyAdvisoryCheck } from "../../../src/doctor/doctor.ts";
 import { ownedFolders, writeExecutable } from "../../support/fixture-files.ts";
 
 const fixtures = join(import.meta.dir, "../../fixtures/dependency-advisory");

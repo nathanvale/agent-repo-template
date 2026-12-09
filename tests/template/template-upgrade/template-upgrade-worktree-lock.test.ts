@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import {
   assertWorktreePathAvailableForTemplateUpgrade,
   createLockedTemplateUpgradeWorktree,

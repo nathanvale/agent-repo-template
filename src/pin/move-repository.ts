@@ -32,7 +32,7 @@ import {
   requireRepositoryGit,
 } from "./move-branch.ts";
 import { type PinMoveFile, pointerSkillFiles } from "./move-pointer-skills.ts";
-import { REGENERATE_SCRIPT } from "../recipe.ts";
+import { REGENERATE_SCRIPT } from "../shared/recipe.ts";
 import {
   planRepositoryChangeset,
   writeRepositoryChangeset,

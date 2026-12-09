@@ -4,7 +4,7 @@ import type {
   stateAddon,
   TransactionResult,
 } from "agent-cli-kernel/addons/state";
-import { noChange, rootOption } from "../command-words.ts";
+import { noChange, rootOption } from "../shared/command-words.ts";
 import {
   applyIdentity,
   applyStations,

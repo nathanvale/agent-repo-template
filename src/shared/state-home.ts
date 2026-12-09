@@ -5,7 +5,7 @@ import type { Refusal, stateAddon } from "agent-cli-kernel/addons/state";
 import { xdgBaseFolder } from "agent-cli-kernel/xdg-base";
 import { cliCauses } from "./causes.ts";
 import { readOnlyDefaults } from "./command-words.ts";
-import { userFolderSuite } from "./pin/pin.ts";
+import { userFolderSuite } from "../pin/pin.ts";
 
 export const stateHomeVariable = "TEMPLATE_STATE_HOME";
 

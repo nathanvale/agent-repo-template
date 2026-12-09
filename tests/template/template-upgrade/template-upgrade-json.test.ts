@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import { kernelPinFile, parseKernelPin } from "../../../src/pin/pin.ts";
-import { TEMPLATE_JSON_FILE } from "../../../src/recipe.ts";
+import { TEMPLATE_JSON_FILE } from "../../../src/shared/recipe.ts";
 import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
 import {

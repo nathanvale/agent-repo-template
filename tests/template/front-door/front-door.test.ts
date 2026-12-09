@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { frontDoorCommands } from "../../../src/front-door-commands.ts";
-import { pendingIdentity } from "../../../src/state-home.ts";
+import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 import { toolEnv } from "../../support/tool-env.ts";

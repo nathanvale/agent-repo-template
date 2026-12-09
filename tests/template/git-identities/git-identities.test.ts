@@ -4,7 +4,7 @@ import {
   fileModeOf,
   type GitFile,
   treeIdentity,
-} from "../../../src/git-identities.ts";
+} from "../../../src/shared/git-identities.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { initRepository } from "../../support/git-fixture.ts";
 import {

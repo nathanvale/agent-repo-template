@@ -1,0 +1,7 @@
+{
+  "id": "hosted-check-upload-hidden-files",
+  "patch": "tests/planted-faults/patches/hosted-check-upload-hidden-files.patch",
+  "testFile": "tests/template/toolchain/hosted-check-test-reports.test.ts",
+  "title": "^a one-package repository Bootstrap generates uploads the JUnit report of every package with a test script$",
+  "source": "fb0477f9 test(hosted-check): fail the JUnit upload fixture when the upload step skips hidden .test-results folders"
+}

@@ -32,7 +32,7 @@ async function loadKernel() {
     import("./doctor/command.ts"),
     import("./pin/command.ts"),
     import("./front-door-commands.ts"),
-    import("./repository-settings/apply-command.ts"),
+    import("./repository-settings/command.ts"),
     import("./pending/command.ts"),
     import("./stop-hook/command.ts"),
     import("./flaky-tests/command.ts"),

@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/workspace-packages.ts b/src/template-upgrade/workspace-packages.ts
+index 5e4b9822..3a4123d6 100644
+--- a/src/template-upgrade/workspace-packages.ts
++++ b/src/template-upgrade/workspace-packages.ts
+@@ -45,7 +45,7 @@ function readPackageJson(source: PackageJsonSource, path: string): unknown {
+     const parsed: unknown = JSON.parse(text);
+     return parsed;
+   } catch {
+-    if (source.allowConflictFallback && CONFLICT_MARKER.test(text)) {
++    if (CONFLICT_MARKER.test(text)) {
+       return readPackageJson(
+         {
+           worktree: source.repository,

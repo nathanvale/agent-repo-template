@@ -1,0 +1,7 @@
+{
+  "id": "19f58572-workspace-packages-conflict-fallback",
+  "patch": "tests/planted-faults/patches/19f58572-workspace-packages-conflict-fallback.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "the changeset writer refuses a conflicted worktree root package.json instead of reading the main checkout's$",
+  "source": "19f58572 fix(upgrade): refuse a Workspace package.json that is not valid JSON"
+}

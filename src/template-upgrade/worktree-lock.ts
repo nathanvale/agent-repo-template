@@ -408,7 +408,16 @@ export async function createLockedTemplateUpgradeWorktree(
   await mkdir(dirname(worktreePath), { recursive: true });
   runGitText(
     repository,
-    ["worktree", "add", "--quiet", "--detach", worktreePath, commit],
+    [
+      "-c",
+      "core.hooksPath=/dev/null",
+      "worktree",
+      "add",
+      "--quiet",
+      "--detach",
+      worktreePath,
+      commit,
+    ],
     {
       code: "worktree_create_failed",
       message: `cannot create worktree at ${worktreePath}`,

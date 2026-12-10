@@ -38,6 +38,8 @@ const ownFiles = [
   ".claude/skills/agent-cli-kernel",
   ".claude/skills/verify-cli",
   ".fallowrc.json",
+  ".githooks/post-checkout",
+  ".githooks/post-merge",
   ".githooks/pre-commit",
   "GLOSSARY.md",
   "GLOSSARY-MAP.md",

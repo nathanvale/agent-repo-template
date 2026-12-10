@@ -241,7 +241,7 @@ describe("bun run fault-replay", () => {
         tools,
         "bin/git",
         `#!/bin/sh
-if [ "$1" = worktree ] && [ "$2" = add ]; then
+if [ "$1 $2 $3 $4" = "-c core.hooksPath=/dev/null worktree add" ]; then
   perl -e '
     my ($replay, $shim) = @ARGV;
     if (!fork) { exit 0 }

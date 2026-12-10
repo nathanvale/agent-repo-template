@@ -47,11 +47,15 @@ function executable(path: string, script: string): string {
   return path;
 }
 
-function signalOwnGroupAtCheckoutOf(root: string, signal: string): void {
+function atCheckoutOfABlock(script: string): Record<string, string> {
+  const bin = folder("check-commits-bin-");
   executable(
-    join(root, ".git", "hooks", "post-checkout"),
-    `test ! -e block || kill -s ${signal.slice(3)} 0`,
+    join(bin, "git"),
+    `'${Bun.which("git")}' "$@" || exit
+for arg do tree=$previous; previous=$arg; done
+case " $* " in *" worktree add "*) if [ -e "$tree/block" ]; then ${script}; fi ;; esac`,
   );
+  return { PATH: `${bin}:${process.env.PATH ?? ""}` };
 }
 
 function atRemovalOfABlock(script: string): Record<string, string> {
@@ -168,12 +172,14 @@ describe("check:commits", () => {
         const { root, base, commit } = repositoryAt();
         const before = commit("green before the stop", { "a.txt": "a" });
         const stopped = commit("stop while checking out", { block: "" });
-        signalOwnGroupAtCheckoutOf(root, signal);
 
         const run = await checkCommits(
           root,
           [base.sha],
-          { CHECK_COMMITS_SINCE: base.sha },
+          {
+            CHECK_COMMITS_SINCE: base.sha,
+            ...atCheckoutOfABlock(`kill -s ${signal.slice(3)} 0`),
+          },
           { ownGroup: true },
         );
 

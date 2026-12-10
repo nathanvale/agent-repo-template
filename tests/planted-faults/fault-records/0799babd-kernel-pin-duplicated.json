@@ -1,0 +1,7 @@
+{
+  "id": "0799babd-kernel-pin-duplicated",
+  "patch": "tests/planted-faults/patches/0799babd-kernel-pin-duplicated.patch",
+  "testFile": "tests/template/kernel-pin/default-catalog-pin.test.ts",
+  "title": "^refuses the kernel listed in both the default catalog and catalogs\\.default, naming both entries$",
+  "source": "0799babd feat(kernel-pin): read the kernel Pin through the catalog in the copied checks"
+}

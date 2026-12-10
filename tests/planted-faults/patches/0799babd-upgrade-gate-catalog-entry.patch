@@ -1,0 +1,13 @@
+diff --git a/scripts/template-upgrade-gate-git.ts b/scripts/template-upgrade-gate-git.ts
+index 25f72e53..d975e606 100644
+--- a/scripts/template-upgrade-gate-git.ts
++++ b/scripts/template-upgrade-gate-git.ts
+@@ -161,7 +161,7 @@ export function readPackageKernelPin(packageJsonText: string): string {
+   const resolved = resolveKernelPin(new Map(Object.entries(parsed)));
+   if (resolved.status === "resolved") return resolved.commit;
+   const { cause, repair } = kernelPinRefusalText(resolved);
+-  throw new Error(`${cause}. Repair: ${repair}.`);
++  throw new Error(`package.json has no 40-character kernel Pin. Repair: ${repair}.`);
+ }
+ 
+ export function alignRepositoryKernelPin(

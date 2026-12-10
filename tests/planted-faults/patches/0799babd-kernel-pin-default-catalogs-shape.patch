@@ -1,0 +1,13 @@
+diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
+index a82762ed..2652745c 100644
+--- a/scripts/kernel-pin.ts
++++ b/scripts/kernel-pin.ts
+@@ -221,7 +221,7 @@ function selectNamedCatalog(
+ function resolveDefaultCatalogPin(scope: CatalogScope): ResolvedKernelPin {
+   const catalog = selectDefaultCatalog(scope);
+   const named = selectNamedCatalog(scope, DEFAULT_CATALOG_NAME);
+-  for (const container of [catalog, named]) {
++  for (const container of [catalog]) {
+     if (container.status === "malformed") {
+       return readCatalogEntry(container);
+     }

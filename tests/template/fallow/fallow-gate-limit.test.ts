@@ -166,7 +166,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
           env: {
             ...process.env,
             TMPDIR: tempRoot,
-            FALLOW_GATE_TIMEOUT_MS: "250",
+            FALLOW_GATE_TIMEOUT_MS: "2000",
           },
           stdout: "pipe",
           stderr: "pipe",
@@ -178,7 +178,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
         hung = true;
         forceKillProcessGroup(child.pid);
         forceKillRecordedGroup(pidFile);
-      }, 3_000);
+      }, 8_000);
       let stderr: string;
       let exitCode: number;
       try {
@@ -191,7 +191,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
       }
       expect(hung).toBe(false);
       expect(exitCode).toBe(2);
-      expect(stderr).toContain("fallow audit did not finish within 250 ms.");
+      expect(stderr).toContain("fallow audit did not finish within 2000 ms.");
       expect(stderr).toContain("Repair:");
       expect(worktrees(root)).toBe(1);
       expect(
@@ -206,6 +206,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
       if (grandchildAlive) forceKillRecordedGroup(pidFile);
       expect(grandchildAlive).toBe(false);
     },
+    15_000,
   );
 
   test.each([

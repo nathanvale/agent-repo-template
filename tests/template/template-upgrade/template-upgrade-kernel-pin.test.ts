@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   type KernelPinSource,
   resolveKernelPin,
-} from "../../../src/template-upgrade/kernel-pin.ts";
+} from "../../../scripts/kernel-pin.ts";
 import { trialBase } from "../../support/kernel-sibling.ts";
 
 const DEFAULT_KERNEL_PIN = `github:nathanvale/agent-cli-kernel#${trialBase}`;

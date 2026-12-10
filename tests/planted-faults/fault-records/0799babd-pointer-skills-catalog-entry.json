@@ -1,0 +1,7 @@
+{
+  "id": "0799babd-pointer-skills-catalog-entry",
+  "patch": "tests/planted-faults/patches/0799babd-pointer-skills-catalog-entry.patch",
+  "testFile": "tests/template/kernel-pin/catalog-pin-checks.test.ts",
+  "title": "^the shipped Pointer skill test reads the kernel Pin through the catalog fails naming the catalog entry when it pins no full commit or is missing$",
+  "source": "0799babd feat(kernel-pin): read the kernel Pin through the catalog in the copied checks"
+}

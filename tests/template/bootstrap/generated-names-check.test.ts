@@ -69,6 +69,7 @@ test(
       "surface-match.ts",
       "staged-texts.ts",
       "package-lister.ts",
+      "kernel-pin.ts",
       "repository.ts",
       "git-environment.ts",
       "process-runner.ts",

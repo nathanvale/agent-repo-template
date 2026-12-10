@@ -1,0 +1,13 @@
+diff --git a/scripts/template-upgrade-gate-git.ts b/scripts/template-upgrade-gate-git.ts
+index 9609338e..f4816cb4 100644
+--- a/scripts/template-upgrade-gate-git.ts
++++ b/scripts/template-upgrade-gate-git.ts
+@@ -155,7 +155,7 @@ export async function gitFileExists(
+ 
+ export function readPackageKernelPin(packageJsonText: string): string {
+   const parsed: unknown = JSON.parse(packageJsonText);
+-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
++  if (typeof parsed !== "object" || parsed === null) {
+     throw new Error(
+       "package.json is not a JSON object. Repair: restore package.json to a JSON object with the kernel Pin, then run the upgrade gate again.",
+     );

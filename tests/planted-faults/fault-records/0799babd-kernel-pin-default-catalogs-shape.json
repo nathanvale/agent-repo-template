@@ -1,0 +1,7 @@
+{
+  "id": "0799babd-kernel-pin-default-catalogs-shape",
+  "patch": "tests/planted-faults/patches/0799babd-kernel-pin-default-catalogs-shape.patch",
+  "testFile": "tests/template/kernel-pin/default-catalog-pin.test.ts",
+  "title": "^refuses a default catalog Pin when catalogs or catalogs\\.default is not an object, naming it$",
+  "source": "0799babd feat(kernel-pin): read the kernel Pin through the catalog in the copied checks"
+}

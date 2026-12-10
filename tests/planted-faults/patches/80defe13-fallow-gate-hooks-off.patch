@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index df799ff2..8f236d64 100644
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -242,8 +242,6 @@ async function gateStagedTree(
+     const added = git(
+       root,
+       [
+-        "-c",
+-        "core.hooksPath=/dev/null",
+         "worktree",
+         "add",
+         "--quiet",

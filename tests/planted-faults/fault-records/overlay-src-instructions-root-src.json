@@ -1,0 +1,7 @@
+{
+  "id": "overlay-src-instructions-root-src",
+  "patch": "tests/planted-faults/patches/overlay-src-instructions-root-src.patch",
+  "testFile": "tests/template/bootstrap/overlay-replacements.test.ts",
+  "title": "^a Workspace Bootstrap's src instructions file applies to every TypeScript file in a package's src/ and in scripts/, and to no test file$",
+  "source": "9aaaa490 feat(bootstrap): a Workspace repository's src instructions file reviews each package's src/"
+}

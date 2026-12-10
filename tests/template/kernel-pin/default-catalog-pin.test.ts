@@ -200,6 +200,7 @@ test("property-style: an entry that is not a full commit is invalid, keeps its v
     `github:nathanvale/${KERNEL}#${commitFrom(1)}0`,
     `github:nathanvale/${KERNEL}#${commitFrom(1).toUpperCase()}`,
     `#${commitFrom(1)}`,
+    `github:nathanvale/${KERNEL}#main#${commitFrom(1)}`,
     "catalog:",
     "",
     42,

@@ -1,13 +1,11 @@
 diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
-index 4411c6bf..9d4d50e7 100644
+index 813c6abe..cfb65661 100644
 --- a/src/shared/recipe.ts
 +++ b/src/shared/recipe.ts
-@@ -272,7 +272,7 @@ export function overlayTargetOf(
+@@ -261,5 +261,5 @@ export function overlayTargetOf(
+   path: string,
    frontDoorPackage: FrontDoorPackage,
  ): string {
-   return workspacePathOf(
--    OVERLAY_TARGETS.get(path)?.target ?? path,
-+    path,
-     frontDoorPackage,
-   );
+-  return workspacePathOf(OVERLAY_TARGETS.get(path) ?? path, frontDoorPackage);
++  return workspacePathOf(path, frontDoorPackage);
  }

@@ -1,0 +1,7 @@
+{
+  "id": "188f5faf-upgrade-gate-not-object",
+  "patch": "tests/planted-faults/patches/188f5faf-upgrade-gate-not-object.patch",
+  "testFile": "tests/template/kernel-pin/catalog-pin-checks.test.ts",
+  "title": "^the upgrade gate reads the kernel Pin through the catalog refuses a package.json that is an array or null, naming the repair$",
+  "source": "188f5faf fix(upgrade): name the repair when the gate's package.json is not a JSON object"
+}

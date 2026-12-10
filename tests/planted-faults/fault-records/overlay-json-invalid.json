@@ -1,0 +1,7 @@
+{
+  "id": "overlay-json-invalid",
+  "patch": "tests/planted-faults/patches/overlay-json-invalid.patch",
+  "testFile": "tests/template/bootstrap/overlay.test.ts",
+  "title": "^Overlay refusals refuses with overlay_json_invalid and writes nothing when an Overlay JSON file it merges keys into is not JSON$",
+  "source": "919e3c25 feat(bootstrap): write a Workspace repository with --front-door-package through the Path map and Overlay"
+}

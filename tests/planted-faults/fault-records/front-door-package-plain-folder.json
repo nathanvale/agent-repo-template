@@ -1,0 +1,7 @@
+{
+  "id": "front-door-package-plain-folder",
+  "patch": "tests/planted-faults/patches/front-door-package-plain-folder.patch",
+  "testFile": "tests/template/bootstrap/front-door-package.test.ts",
+  "title": "^the --front-door-package value refuses \"packages/a/b\", naming the broken rule$",
+  "source": "919e3c25 feat(bootstrap): write a Workspace repository with --front-door-package through the Path map and Overlay"
+}

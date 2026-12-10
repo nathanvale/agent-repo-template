@@ -1,0 +1,13 @@
+diff --git a/src/shared/layout.ts b/src/shared/layout.ts
+index ae16e06c..115c9237 100644
+--- a/src/shared/layout.ts
++++ b/src/shared/layout.ts
+@@ -28,7 +28,7 @@ function refused(problem: string): FrontDoorPackageRead {
+ 
+ function readFrontDoorPackage(value: string): FrontDoorPackageRead {
+   const quoted = JSON.stringify(value);
+-  if (!value.startsWith(PACKAGES_FOLDER))
++  if (!value.startsWith(PACKAGES_FOLDER) && value !== "src")
+     return refused(
+       `${FRONT_DOOR_PACKAGE_OPTION} ${quoted} is not under packages/`,
+     );

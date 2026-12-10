@@ -1,0 +1,7 @@
+{
+  "id": "overlay-path-map-source-missing",
+  "patch": "tests/planted-faults/patches/overlay-path-map-source-missing.patch",
+  "testFile": "tests/template/bootstrap/overlay.test.ts",
+  "title": "^Overlay refusals refuses with path_map_source_missing and writes nothing when the one-package recipe did not write a Path map source$",
+  "source": "919e3c25 feat(bootstrap): write a Workspace repository with --front-door-package through the Path map and Overlay"
+}

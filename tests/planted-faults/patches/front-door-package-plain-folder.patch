@@ -1,0 +1,13 @@
+diff --git a/src/shared/layout.ts b/src/shared/layout.ts
+index ae16e06c..d703835e 100644
+--- a/src/shared/layout.ts
++++ b/src/shared/layout.ts
+@@ -20,7 +20,7 @@ type FrontDoorPackageRead =
+   | { readonly ok: false; readonly problem: string };
+ 
+ const PACKAGES_FOLDER = "packages/";
+-const PLAIN_SEGMENT = /^[a-z0-9][a-z0-9._-]*$/;
++const PLAIN_SEGMENT = /^[a-z0-9][a-z0-9._/-]*$/;
+ 
+ function refused(problem: string): FrontDoorPackageRead {
+   return { ok: false, problem };

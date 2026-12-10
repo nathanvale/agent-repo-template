@@ -5,7 +5,10 @@ import { KernelPinRefusal } from "./pin.ts";
 import { KernelRefusal } from "../kernel/kernel.ts";
 import { PinRefusal } from "./move.ts";
 import { RepositoryPinRefusal } from "./move-branch.ts";
-import { type PinRefusalCause, pinRefusalDefinitions } from "./refusal-rows.ts";
+import {
+  type PinRefusalCause,
+  pinRefusalDefinitions,
+} from "../shared/pin-refusal-rows.ts";
 
 export {
   moveRefusalRows,
@@ -17,7 +20,7 @@ export {
   pinVerifyIdentity,
   planRefusalRows,
   verifyRefusalRows,
-} from "./refusal-rows.ts";
+} from "../shared/pin-refusal-rows.ts";
 
 export const pinNoChange = {
   completed: [],

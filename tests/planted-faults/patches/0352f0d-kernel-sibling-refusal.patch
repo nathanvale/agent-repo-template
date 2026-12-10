@@ -1,7 +1,7 @@
-diff --git a/src/pin/pin.ts b/src/pin/pin.ts
+diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
 index 4ec72f3..ed21b78 100644
---- a/src/pin/pin.ts
-+++ b/src/pin/pin.ts
+--- a/src/shared/kernel-pin.ts
++++ b/src/shared/kernel-pin.ts
 @@ -126,7 +126,7 @@ export function findSiblingKernel(
        : []),
    ];

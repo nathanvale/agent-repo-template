@@ -1,5 +1,5 @@
 {
-  "src/kernel-trial/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #368: moved from src/kernel-trial-command.ts; owner: source clean-up ticket","count":6}},
+  "src/kernel-trial/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #368: moved from src/kernel-trial-command.ts; owner: source clean-up ticket","count":5}},
   "src/pin/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: A12 in the folded pin command; owner #368 (../kernel-pin.ts), #369 (root helpers), source clean-up ticket (the rest)","count":8}},
   "tests/support/check-commits-in-process-fixture.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
   "tests/support/git-fixture.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},

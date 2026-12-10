@@ -1,7 +1,7 @@
-diff --git a/src/pin/pin.ts b/src/pin/pin.ts
+diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
 index 6f7462d..8d75c7e 100644
---- a/src/pin/pin.ts
-+++ b/src/pin/pin.ts
+--- a/src/shared/kernel-pin.ts
++++ b/src/shared/kernel-pin.ts
 @@ -61,7 +61,7 @@ function patternProblem(field: Field, value: string): string {
  function checkedField(entries: Map<string, unknown>, field: Field): string {
    if (!entries.has(field)) fail(`needs key "${field}". Repair: add that key.`);

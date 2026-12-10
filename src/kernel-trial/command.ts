@@ -16,7 +16,7 @@ import { kernelTrial } from "./kernel-trial.ts";
 import {
   pinRefusalDefinitions,
   verifyRefusalRows,
-} from "../pin/refusal-rows.ts";
+} from "../shared/pin-refusal-rows.ts";
 import {
   classifyRefusal,
   commitArgument,

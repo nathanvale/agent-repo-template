@@ -1,0 +1,7 @@
+{
+  "id": "4b14ac7c-changeset-packages-root-only",
+  "patch": "tests/planted-faults/patches/4b14ac7c-changeset-packages-root-only.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "on a Workspace repository the changeset writer names each Workspace package whose src/ or package.json changed$",
+  "source": "4b14ac7c feat(upgrade): name each changed Workspace package in the upgrade's changeset"
+}

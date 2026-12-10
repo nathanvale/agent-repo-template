@@ -1,0 +1,7 @@
+{
+  "id": "4b14ac7c-changesets-some-package",
+  "patch": "tests/planted-faults/patches/4b14ac7c-changesets-some-package.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "on a Workspace repository a changeset already added for every changed package covers the change$",
+  "source": "4b14ac7c feat(upgrade): name each changed Workspace package in the upgrade's changeset"
+}

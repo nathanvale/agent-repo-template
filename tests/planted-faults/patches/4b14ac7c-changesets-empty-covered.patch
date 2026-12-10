@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+index deedf555..e35dcbd5 100644
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
+@@ -283,7 +283,7 @@ export function addedChangesetsNamePackages(
+   added: readonly AddedChangeset[],
+   packageNames: readonly string[],
+ ): boolean {
+-  if (packageNames.length === 0) return added.length > 0;
++  if (packageNames.length === 0) return true;
+   return packageNames.every((packageName) =>
+     added.some((changeset) =>
+       changesetPackageLevel(changeset.text, changeset.path, packageName),

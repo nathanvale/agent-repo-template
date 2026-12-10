@@ -49,7 +49,7 @@ test("refuses the command registry importing a nested command.ts inside a Subjec
 test("allows the command registry to import a package outside src/", async () => {
   expect(
     await registryHits(
-      'import { command } from "agent-cli-kernel";\nexport const used = command;\n',
+      'import { createState } from "agent-cli-kernel/addons/state";\nexport const used = createState;\n',
     ),
   ).toEqual([]);
 });

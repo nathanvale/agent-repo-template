@@ -123,6 +123,9 @@ async function changesetVersion(
     rootChangelogEntry:
       existsSync(join(repository, "CHANGELOG.md")) &&
       readFileSync(join(repository, "CHANGELOG.md"), "utf8").includes(summary),
+    pendingChangeset: existsSync(
+      join(repository, ".changeset/workspace-change.md"),
+    ),
   };
 }
 
@@ -148,6 +151,7 @@ test(
       packages: unchangedPackages,
       packageChangelogs: [],
       rootChangelogEntry: true,
+      pendingChangeset: false,
     });
   },
   processWatchdog(2),
@@ -169,6 +173,7 @@ test(
       packages: unchangedPackages,
       packageChangelogs: [],
       rootChangelogEntry: false,
+      pendingChangeset: true,
     });
   },
   processWatchdog(2),

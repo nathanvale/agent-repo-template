@@ -55,7 +55,7 @@ describe("the hosted check", () => {
       "github.event_name == 'pull_request'",
       { contents: "read" },
       "ubuntu-latest",
-      30,
+      60,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
       { "fetch-depth": 0 },
       true,

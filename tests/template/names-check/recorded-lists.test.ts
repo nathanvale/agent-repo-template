@@ -320,6 +320,11 @@ const dodgedRuns: readonly (readonly [string, string, string])[] = [
     "bun run --silent quality:fallow --config extra-fallow.json\n",
   ],
   [
+    "generated-repository/overlay/.github/workflows/hosted-check.yml",
+    "run: bun run check:static\n",
+    "run: bun run check:static -- --health-baseline extra-exemptions.json\n",
+  ],
+  [
     ".github/workflows/mutation.yml",
     "fallow mutation --changed-since",
     "fallow mutation --health-baseline extra-exemptions.json --changed-since",

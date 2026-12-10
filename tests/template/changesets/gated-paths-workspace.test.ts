@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
 import { gatedPackage, isGatedPath } from "../../../scripts/package-lister.ts";
-import { ROOT } from "../../support/changesets-gate-fixture.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
 import {
-  commitIn,
-  git,
-  gitEnv,
-  inherited,
-  initRepository,
-} from "../../support/git-fixture.ts";
-import { processWatchdog, spawnBounded } from "../../support/process.ts";
+  generatedGateRepository,
+  runGeneratedGate,
+} from "../../support/changesets-gate-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+import { commitIn, git } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
 
 const folder = ownedFolders();
 
@@ -100,22 +95,7 @@ function createWorkspaceFixtureRepo(): {
   readonly baseSha: string;
 } {
   const repo = folder("check-gated-workspace-");
-  initRepository(repo);
-  symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
-  const { sha: baseSha } = commitIn(repo, "base", {
-    ".changeset/config.json": readFileSync(
-      join(ROOT, "generated-repository/changeset/config.json"),
-      "utf8",
-    ),
-    ".changeset/README.md": "# Changesets\n",
-    "scripts/check-gated-paths.ts": readFileSync(
-      join(ROOT, "generated-repository/scripts/check-gated-paths.ts"),
-      "utf8",
-    ),
-    "scripts/package-lister.ts": readFileSync(
-      join(ROOT, "scripts/package-lister.ts"),
-      "utf8",
-    ),
+  const baseSha = generatedGateRepository(repo, {
     "package.json": JSON.stringify({
       name: "demo-workspace",
       private: true,
@@ -133,21 +113,12 @@ function createWorkspaceFixtureRepo(): {
     "examples/sample/package.json": JSON.stringify({ name: "sample" }),
     "examples/sample/src/index.ts": "export const sample = 1;\n",
   });
-  git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
   return { repo, baseSha };
 }
 
 function resetFixture(repo: string, sha: string): void {
   git(repo, "checkout", "--force", "--quiet", "--detach", sha);
   git(repo, "clean", "-fdq", "-e", "node_modules");
-}
-
-function runGeneratedGate(repo: string) {
-  return spawnBounded([process.execPath, "scripts/check-gated-paths.ts"], {
-    cwd: repo,
-    env: { ...inherited(), ...gitEnv, NO_COLOR: "1", FORCE_COLOR: "0" },
-    processGroup: true,
-  });
 }
 
 describe("generated-repository/scripts/check-gated-paths.ts on a Workspace repository", () => {

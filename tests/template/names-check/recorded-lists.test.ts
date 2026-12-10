@@ -121,6 +121,7 @@ function readText(root: string, path: string): string {
 }
 
 const generatedSettings = "generated-repository/settings/";
+const overlayFallowConfig = "generated-repository/overlay/.fallowrc.json";
 function* walk(value: unknown, key = ""): Generator<[string, unknown]> {
   yield [key, value];
   if (typeof value === "object" && value !== null)
@@ -209,24 +210,25 @@ function fallowRunProblems(paths: readonly string[], root: string): string[] {
 }
 
 function configProblems(paths: readonly string[], root: string): string[] {
-  return [".fallowrc.json", `${generatedSettings}.fallowrc.json`].filter(
-    (config) => {
-      const folder = config.slice(0, -".fallowrc.json".length);
-      return [...walk(JSON.parse(readText(root, config)))].some(
-        ([key, value]) =>
-          key === "extends" ||
-          (/baseline|suppress/i.test(key) &&
-            !(
-              typeof value === "string" &&
-              paths.includes(`${folder}${value}`) &&
-              (folder === ""
-                ? recordedListFiles.includes(value) ||
-                  templateGuarded.has(value)
-                : generatedGuarded.has(`${folder}${value}`))
-            )),
-      );
-    },
-  );
+  return [
+    ".fallowrc.json",
+    `${generatedSettings}.fallowrc.json`,
+    overlayFallowConfig,
+  ].filter((config) => {
+    const folder = config.slice(0, -".fallowrc.json".length);
+    return [...walk(JSON.parse(readText(root, config)))].some(
+      ([key, value]) =>
+        key === "extends" ||
+        (/baseline|suppress/i.test(key) &&
+          !(
+            typeof value === "string" &&
+            paths.includes(`${folder}${value}`) &&
+            (folder === ""
+              ? recordedListFiles.includes(value) || templateGuarded.has(value)
+              : generatedGuarded.has(`${folder}${value}`))
+          )),
+    );
+  });
 }
 
 function listsIn(paths: readonly string[], settings: string) {
@@ -253,6 +255,7 @@ function unguardedLists(paths: readonly string[], root: string): string[] {
   const fallowConfigs = new Set([
     ".fallowrc.json",
     `${generatedSettings}.fallowrc.json`,
+    overlayFallowConfig,
   ]);
   return [
     ...new Set([
@@ -342,6 +345,11 @@ const dodgedRuns: readonly (readonly [string, string, string])[] = [
     ".fallowrc.json",
     '"audit": {',
     '"coverage": { "baseline": "extra.json" }, "audit": {',
+  ],
+  [
+    overlayFallowConfig,
+    '"entry": [',
+    '"audit": { "healthBaseline": "extra.json" }, "entry": [',
   ],
 ];
 

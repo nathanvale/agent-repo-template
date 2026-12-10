@@ -156,7 +156,17 @@ export async function replay(
     const added = await step(
       fault.id,
       root,
-      ["git", "worktree", "add", "--detach", "--quiet", dir, commit],
+      [
+        "git",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "worktree",
+        "add",
+        "--detach",
+        "--quiet",
+        dir,
+        commit,
+      ],
       limitMilliseconds,
     );
     if (!added.passed) throw new Error(added.output.trim());

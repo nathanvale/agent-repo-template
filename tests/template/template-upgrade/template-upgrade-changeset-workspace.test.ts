@@ -116,7 +116,7 @@ test(
 );
 
 test(
-  "on a Workspace repository a changeset already added for every changed package covers the change",
+  "on a Workspace repository a changeset already added for every changed package covers the change, and any added changeset covers a root package.json change alone",
   async () => {
     const repo = createWorkspaceRepository();
     commitIn(repo, "existing work", {
@@ -126,6 +126,7 @@ test(
     expect(
       await writeChangeset(repo, ["packages/demo/src/index.ts"]),
     ).toBeUndefined();
+    expect(await writeChangeset(repo, ["package.json"])).toBeUndefined();
 
     const uncovered = await writeChangeset(repo, [
       "packages/demo/src/index.ts",

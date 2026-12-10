@@ -8,8 +8,12 @@ import {
   repositoryChangesetReadErrorCodes,
   repositoryPackageChangeset,
 } from "./changesets.ts";
-import { formatCommandPath, lstatIfPresent, runGitCommand } from "../git.ts";
-import type { ProcessEnvMap } from "../../shared/git-environment.ts";
+import {
+  formatCommandPath,
+  lstatIfPresent,
+  type ProcessEnvMap,
+  runGitCommand,
+} from "../git.ts";
 import {
   assertNotSymlinkPath,
   compareCodeUnits,

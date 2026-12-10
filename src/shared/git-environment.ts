@@ -1,5 +1,3 @@
-export type ProcessEnvMap = Readonly<Record<string, string | undefined>>;
-
 const GIT_LOCATION_VARIABLES: readonly string[] = [
   "GIT_DIR",
   "GIT_WORK_TREE",
@@ -17,7 +15,7 @@ export interface GitCommandResult {
 }
 
 export function withoutGitLocation(
-  env: ProcessEnvMap,
+  env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string | undefined> {
   return Object.fromEntries(
     Object.entries(env).filter(

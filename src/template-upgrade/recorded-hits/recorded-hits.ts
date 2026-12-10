@@ -15,12 +15,12 @@ import {
 } from "../../shared/recipe.ts";
 import { fallowPackageChange, isFallowGatePath } from "../gates/gates.ts";
 import {
+  type ProcessEnvMap,
   readCommittedBytes,
   readCommittedBytesAt,
   runGitText,
   toolchainEnvironment,
 } from "../git.ts";
-import type { ProcessEnvMap } from "../../shared/git-environment.ts";
 import type { PackageDependencyChange } from "../merge/json-merge.ts";
 import type { TemplateUpgradeRow } from "../merge/merge.ts";
 import { checkTemplateRecordedHits } from "./file-size.ts";

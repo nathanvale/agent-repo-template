@@ -6,7 +6,7 @@ import { CHANGESET_FOLDER } from "../shared/recipe.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
-import type { ProcessEnvMap } from "../shared/git-environment.ts";
+import type { ProcessEnvMap } from "./git.ts";
 import { resolveTemplateUpgradeInputs } from "./inputs.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 

@@ -6,8 +6,11 @@ import {
 } from "../../../scripts/check-file-size.ts";
 import { CliError, decodeUtf8Strict } from "../../shared/cli-error.ts";
 import { PIN_SETTINGS } from "../../shared/recipe.ts";
-import { readCommittedBytesAt, runGitText } from "../git.ts";
-import type { ProcessEnvMap } from "../../shared/git-environment.ts";
+import {
+  type ProcessEnvMap,
+  readCommittedBytesAt,
+  runGitText,
+} from "../git.ts";
 import {
   asRecord,
   decodeJsonObjectBytes,

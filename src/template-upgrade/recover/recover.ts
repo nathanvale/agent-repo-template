@@ -4,12 +4,12 @@ import {
   formatCommandPath,
   formatTemplateUpgradeCommand,
   lstatIfPresent,
+  type ProcessEnvMap,
   resolveTemplateCommit,
   runGitCommand,
   runGitText,
   verifyGitRepository,
 } from "../git.ts";
-import type { ProcessEnvMap } from "../../shared/git-environment.ts";
 import {
   type CommittedRecoverRecord,
   findRecoverTarget,

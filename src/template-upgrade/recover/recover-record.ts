@@ -6,9 +6,9 @@ import {
   formatCommandPath,
   formatTemplateUpgradeCommand,
   lstatIfPresent,
+  type ProcessEnvMap,
   runGitCommand,
 } from "../git.ts";
-import type { ProcessEnvMap } from "../../shared/git-environment.ts";
 import {
   findGitWorktreeRecord,
   type GitWorktreeRecord,

@@ -16,8 +16,8 @@ import {
   runGitCommand,
   runGitText,
   toolchainEnvironment,
+  type ProcessEnvMap,
 } from "./git.ts";
-import type { ProcessEnvMap } from "../shared/git-environment.ts";
 
 const WORKTREE_TIMEOUT_MS = 30_000;
 const IGNORED_TREE_ENTRIES = new Set([".git", "node_modules", ".worktrees"]);

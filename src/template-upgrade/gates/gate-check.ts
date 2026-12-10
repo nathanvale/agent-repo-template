@@ -27,8 +27,7 @@ import {
   type TemplateUpgradeGateProblem,
   type TemplateUpgradeGateResult,
 } from "./gates.ts";
-import { runGitCommand } from "../git.ts";
-import type { ProcessEnvMap } from "../../shared/git-environment.ts";
+import { type ProcessEnvMap, runGitCommand } from "../git.ts";
 import type { TemplateUpgradeInputs } from "../inputs.ts";
 import {
   bunInstallArgs,

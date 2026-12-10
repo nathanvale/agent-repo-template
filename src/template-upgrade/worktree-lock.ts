@@ -6,10 +6,10 @@ import {
   formatCommandPath,
   formatTemplateUpgradeCommand,
   lstatIfPresent,
+  type ProcessEnvMap,
   runGitCommand,
   runGitText,
 } from "./git.ts";
-import type { ProcessEnvMap } from "../shared/git-environment.ts";
 import {
   assertNotSymlinkPath,
   readGitOutput,

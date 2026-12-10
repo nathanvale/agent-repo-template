@@ -3,12 +3,6 @@ import { join } from "node:path";
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import type { Layout } from "../shared/layout.ts";
 import { SKILL_FOLDER } from "../shared/recipe.ts";
-import {
-  checkRoutesBlock,
-  generatedNamesCommand,
-  namingRoutesBlock,
-  turborepoBlock,
-} from "./agents-routes.ts";
 import { lstatIfPresent } from "./destination.ts";
 
 const COMMENT_GUIDANCE = `## Comments
@@ -74,12 +68,19 @@ function workspaceGuidance(layout: Layout): string {
     : "";
 }
 
-export async function agentsFileText(
+export async function agentsFileParts(
   staging: string,
-  check: string,
-  options: { readonly layout: Layout; readonly sourcePacket: string },
-): Promise<string> {
-  const skills = await skillGuidance(staging);
-  const frontDoor = frontDoorPrefix(options.layout);
-  return `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspaceGuidance(options.layout)}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command: ${check}\nPR check, before handing back or pushing: bun run check:pr (override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock(generatedNamesCommand)}\n\n${turborepoBlock()}\n\n${COMMENT_GUIDANCE}`;
+  layout: Layout,
+): Promise<{
+  readonly skills: string;
+  readonly frontDoor: string;
+  readonly workspace: string;
+  readonly comments: string;
+}> {
+  return {
+    skills: await skillGuidance(staging),
+    frontDoor: frontDoorPrefix(layout),
+    workspace: workspaceGuidance(layout),
+    comments: COMMENT_GUIDANCE,
+  };
 }

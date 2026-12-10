@@ -2,8 +2,9 @@ import {
   checkRoutesBlock,
   generatedNamesCommand,
   namingRoutesBlock,
+  turborepoBlock,
 } from "./agents-routes.ts";
-import { agentsFileText } from "./agents-file.ts";
+import { agentsFileParts } from "./agents-file.ts";
 import {
   markedBlockOf,
   markedBlockRecord,
@@ -245,9 +246,14 @@ async function writeRepositoryContext(
     join(staging, TEMPLATE_JSON_FILE),
     `${JSON.stringify(metadata, null, 2)}\n`,
   );
+  const check = recipe.checkCommand;
+  const { skills, frontDoor, workspace, comments } = await agentsFileParts(
+    staging,
+    options.layout,
+  );
   await writeFile(
     join(staging, "AGENTS.md"),
-    await agentsFileText(staging, recipe.checkCommand, options),
+    `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspace}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command: ${check}\nPR check, before handing back or pushing: bun run check:pr (override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock(generatedNamesCommand)}\n\n${turborepoBlock()}\n\n${comments}`,
   );
 }
 

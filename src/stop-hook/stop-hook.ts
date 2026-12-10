@@ -2,8 +2,70 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import type { ProgramsCapability } from "agent-cli-kernel";
+import type { PathBoundary } from "../shared/programs.ts";
+import { boundedMessage, failureWords, runTurboTasks } from "../turbo/turbo.ts";
 
 export const blockedAttemptLimit = 3;
+
+const hookTasks = ["build", "test", "--affected"] as const;
+
+export type HookLook =
+  | { readonly passed: true; readonly words: string }
+  | {
+      readonly passed: false;
+      readonly causeCode:
+        | "DOMAIN_STOP_HOOK_BLOCKED"
+        | "DOMAIN_STOP_HOOK_PROGRAM_MISSING";
+      readonly words: string;
+      readonly output: string;
+      readonly repair: string;
+    };
+
+export async function lookAtTasks(
+  programs: ProgramsCapability,
+  parsePath: PathBoundary,
+  root: string,
+  taskMilliseconds: number,
+  fixRepair: string,
+): Promise<HookLook> {
+  const limit = String(blockedAttemptLimit);
+  const ran = await runTurboTasks(
+    programs,
+    parsePath,
+    root,
+    hookTasks,
+    taskMilliseconds,
+  );
+  if (ran.kind === "passed")
+    return { passed: true, words: "turbo run build test --affected passed" };
+  if (ran.kind === "missing")
+    return {
+      passed: false,
+      causeCode: "DOMAIN_STOP_HOOK_PROGRAM_MISSING",
+      words: `turbo cannot run (${ran.detail})`,
+      output: "",
+      repair:
+        ran.program === "turbo"
+          ? `run bun install --frozen-lockfile, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`
+          : `install the env program on PATH, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`,
+    };
+  return {
+    passed: false,
+    causeCode: "DOMAIN_STOP_HOOK_BLOCKED",
+    words: failureWords(ran.failed, ran.note),
+    output: ran.output,
+    repair: fixRepair,
+  };
+}
+
+export function formatBlockedMessage(
+  lead: string,
+  output: string,
+  repair: string,
+): string {
+  return boundedMessage(lead, output, repair);
+}
 
 export function attemptsFile(home: string, realRoot: string): string {
   const digest = createHash("sha256").update(realRoot).digest("hex");

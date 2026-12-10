@@ -1,12 +1,12 @@
 diff --git a/src/stop-hook/command.ts b/src/stop-hook/command.ts
 --- a/src/stop-hook/command.ts
 +++ b/src/stop-hook/command.ts
-@@ -337,7 +337,7 @@
+@@ -295,7 +295,7 @@
            },
          );
        return context.result(
 -        { commandIdentity: identity, causeCode: looked.causeCode },
 +        { commandIdentity: identity, causeCode: "DOMAIN_STOP_HOOK_BLOCKED" },
          {
-           message: boundedMessage(
+           message: formatBlockedMessage(
              `Stop blocked (attempt ${String(after)} of ${limit}), failed: ${looked.words}`,

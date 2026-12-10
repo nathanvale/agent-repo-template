@@ -1,10 +1,9 @@
 diff --git a/src/stop-hook/command.ts b/src/stop-hook/command.ts
 --- a/src/stop-hook/command.ts
 +++ b/src/stop-hook/command.ts
-@@ -26,7 +26,7 @@
+@@ -27,6 +27,6 @@
  const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
  const identity = "bun-typescript-template.stop-hook";
- const hookTasks = ["build", "test", "--affected"] as const;
 -export const stopHookTaskMilliseconds = 29 * 60 * 1_000;
 +export const stopHookTaskMilliseconds = 30 * 60 * 1_000;
  const limit = String(blockedAttemptLimit);

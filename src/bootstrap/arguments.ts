@@ -1,12 +1,18 @@
 import { homedir } from "node:os";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { CliError, RUNTIME_FAILURE_REPAIR } from "../shared/cli-error.ts";
+import {
+  FRONT_DOOR_PACKAGE_OPTION,
+  type Layout,
+  layoutOf,
+} from "../shared/layout.ts";
 
 export interface BootstrapOptions {
   destination: string;
   json: boolean;
   name: string;
   sourcePacket: string;
+  layout: Layout;
 }
 
 interface ParsedFlags {
@@ -14,14 +20,20 @@ interface ParsedFlags {
   json: boolean;
   name?: string;
   sourcePacket?: string;
+  frontDoorPackage?: string;
 }
 
-type ValueFlag = "destination" | "name" | "sourcePacket";
+type ValueFlag = "destination" | "name" | "sourcePacket" | "frontDoorPackage";
 
 export const HELP = `Create a Bun TypeScript repository with the kernel at the template's Pin.
 
 Usage:
-  bun run bootstrap --destination PATH --source-packet PATH_OR_URL [--name NAME] [--json]
+  bun run bootstrap --destination PATH --source-packet PATH_OR_URL [--name NAME]
+    [--front-door-package packages/NAME] [--json]
+
+With --front-door-package, Bootstrap writes a Workspace repository whose Front
+door package is that folder, beside packages/test-support and
+packages/repository-checks. Without it, Bootstrap writes one package.
 
 The generated repository names the kernel by the template's Pin, and gets the
 kernel lockfile and a pointer skill for each kernel skill. Bootstrap reads the
@@ -67,6 +79,7 @@ const VALUE_FLAGS: Record<string, ValueFlag> = {
   "--destination": "destination",
   "--name": "name",
   "--source-packet": "sourcePacket",
+  [FRONT_DOOR_PACKAGE_OPTION]: "frontDoorPackage",
 };
 
 function assignValueFlag(
@@ -234,11 +247,13 @@ export function parseArgs(argv: string[]): BootstrapOptions | "help" {
   const flags = parseFlags(argv);
   const destination = requireFlag(flags.destination);
   const sourcePacket = normalizeSourcePacket(requireFlag(flags.sourcePacket));
+  const layout = layoutOf(flags.frontDoorPackage);
 
   return {
     destination: resolve(destination),
     json: flags.json,
     name: resolveRepositoryName(destination, flags.name),
     sourcePacket,
+    layout,
   };
 }

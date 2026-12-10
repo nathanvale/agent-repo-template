@@ -18,6 +18,7 @@ import { withoutGitLocation } from "../shared/git-environment.ts";
 import { gitCommitIdentityArgs, lstatIfPresent, runGitText } from "./git.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
 import { PACKAGE_NAME_ENV } from "../shared/token-substitution.ts";
+import { FRONT_DOOR_PACKAGE_OPTION } from "../shared/layout.ts";
 
 const CLONE_TIMEOUT_MS = 30_000;
 const BOOTSTRAP_TIMEOUT_MS = 30_000;
@@ -159,6 +160,7 @@ interface BootstrapCommitRequest {
   readonly sourcePacket: string;
   readonly repositoryPinnedCommit: string;
   readonly kernelRepository: string;
+  readonly frontDoorPackage: string | undefined;
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
@@ -347,6 +349,7 @@ function runBootstrapAtCommit(
     sourcePacket,
     repositoryPinnedCommit,
     kernelRepository,
+    frontDoorPackage,
     env,
   } = request;
   const child = Bun.spawnSync(
@@ -360,6 +363,9 @@ function runBootstrapAtCommit(
       sourcePacket,
       "--name",
       repositoryName,
+      ...(frontDoorPackage === undefined
+        ? []
+        : [FRONT_DOOR_PACKAGE_OPTION, frontDoorPackage]),
       "--json",
     ],
     {
@@ -460,29 +466,26 @@ export async function withTemplateUpgradeTrees<Result>(
     await mkdtemp(join(tmpdir(), "template-upgrade-")),
   );
   try {
-    const oldFolder = await bootstrapAtCommit({
+    const request = {
       templateRoot: inputs.templateRoot,
       scratchFolder,
+      repositoryName: inputs.repositoryName,
+      packageName: inputs.packageName,
+      sourcePacket: inputs.sourcePacket,
+      repositoryPinnedCommit: inputs.repositoryPinnedCommit,
+      kernelRepository,
+      frontDoorPackage: inputs.frontDoorPackage,
+      env,
+    };
+    const oldFolder = await bootstrapAtCommit({
+      ...request,
       label: "old",
       commit: inputs.baseCommit,
-      repositoryName: inputs.repositoryName,
-      packageName: inputs.packageName,
-      sourcePacket: inputs.sourcePacket,
-      repositoryPinnedCommit: inputs.repositoryPinnedCommit,
-      kernelRepository,
-      env,
     });
     const newFolder = await bootstrapAtCommit({
-      templateRoot: inputs.templateRoot,
-      scratchFolder,
+      ...request,
       label: "new",
       commit: inputs.targetCommit,
-      repositoryName: inputs.repositoryName,
-      packageName: inputs.packageName,
-      sourcePacket: inputs.sourcePacket,
-      repositoryPinnedCommit: inputs.repositoryPinnedCommit,
-      kernelRepository,
-      env,
     });
     return await work({
       oldFolder,

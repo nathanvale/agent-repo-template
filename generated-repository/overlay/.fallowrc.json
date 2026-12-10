@@ -1,0 +1,97 @@
+{
+  "ignorePatterns": [
+    "config/agent-lint-format.mjs",
+    "config/anti-slop-bindings.mjs",
+    "config/anti-slop-rules.mjs",
+    "config/anti-slop-type-rules.mjs",
+    "config/payload-rules.mjs",
+    "config/platform-rules.mjs",
+    "config/rule-docs.mjs",
+    "config/template-rules.mjs",
+    "scripts/check-recorded-health-sizes.ts",
+    "scripts/recorded-health-growth.ts",
+    "scripts/recorded-hit-keys.ts",
+    "scripts/recorded-hits-git.ts",
+    "scripts/recorded-hits-json.ts",
+    "scripts/fallow-health-at-base-settings.ts",
+    "scripts/check-names.ts",
+    "scripts/check-toolchain.ts",
+    "scripts/mise-adapter.ts",
+    "scripts/toolchain-diagnostics.ts",
+    "scripts/toolchain-workflows.ts",
+    "scripts/check-standards-block.ts",
+    "scripts/marked-block.ts",
+    "scripts/glossary.ts",
+    "scripts/glossary-map.ts",
+    "scripts/repository-glossary.ts",
+    "scripts/glossary-additions.ts",
+    "scripts/glossary-ownership.ts",
+    "scripts/name-words.ts",
+    "scripts/name-moves.ts",
+    "scripts/plain-words.ts",
+    "scripts/public-surface.ts",
+    "scripts/public-declarations.ts",
+    "scripts/surface-match.ts",
+    "scripts/staged-texts.ts",
+    "scripts/package-lister.ts",
+    "packages/repository-checks/src/kernel-pin.ts",
+    "scripts/repository.ts",
+    "scripts/git-environment.ts",
+    "scripts/process-runner.ts",
+    "scripts/repo-settings.ts",
+    "scripts/repository-settings/github-fixture-seam.ts",
+    "scripts/repository-settings/github-seam.ts",
+    "scripts/repository-settings/ruleset-read.ts",
+    "scripts/repository-settings/ruleset-record.ts",
+    "scripts/repository-settings/settings-apply.ts",
+    "scripts/repository-settings/settings-definition.ts",
+    "scripts/repository-settings/settings-drift.ts",
+    "scripts/repository-settings/settings-read.ts",
+    "scripts/repository-settings/settings-refusal.ts",
+    "scripts/repository-settings/workflow-checks.ts"
+  ],
+  "entry": [
+    "packages/__FRONT_DOOR_PACKAGE__/tests/cli.test.ts",
+    "packages/test-support/src/loopback-connect-probe.ts",
+    "packages/test-support/src/test-run.ts"
+  ],
+  "boundaries": {
+    "zones": [
+      {
+        "name": "entry",
+        "patterns": [
+          "packages/__FRONT_DOOR_PACKAGE__/src/cli.ts",
+          "packages/__FRONT_DOOR_PACKAGE__/src/commands.ts",
+          "packages/__FRONT_DOOR_PACKAGE__/src/commands/**"
+        ]
+      },
+      {
+        "name": "rules",
+        "patterns": ["packages/__FRONT_DOOR_PACKAGE__/src/**/rules.ts"]
+      },
+      {
+        "name": "shared",
+        "patterns": ["packages/__FRONT_DOOR_PACKAGE__/src/shared/**"]
+      },
+      {
+        "name": "subject",
+        "patterns": ["packages/__FRONT_DOOR_PACKAGE__/src/*/**"],
+        "autoDiscover": ["packages/__FRONT_DOOR_PACKAGE__/src"]
+      },
+      {
+        "name": "flat",
+        "patterns": ["packages/__FRONT_DOOR_PACKAGE__/src/**"]
+      }
+    ],
+    "coverage": {
+      "allowUnmatched": [
+        "packages/*/tests/**",
+        "config/**",
+        "eslint.config.mjs",
+        "scripts/**",
+        "packages/repository-checks/src/**",
+        "packages/test-support/src/**"
+      ]
+    }
+  }
+}

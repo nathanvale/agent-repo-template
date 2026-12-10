@@ -1,0 +1,13 @@
+{
+  "name": "@repo/test-support",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./preload": "./src/test-run-folder.ts"
+  },
+  "bin": {
+    "test-run": "./test-run"
+  }
+}

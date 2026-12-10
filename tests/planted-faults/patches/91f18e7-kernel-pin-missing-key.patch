@@ -1,7 +1,7 @@
-diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 6f7462d..6ae1701 100644
---- a/src/shared/kernel-pin.ts
-+++ b/src/shared/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -59,7 +59,6 @@ function patternProblem(field: Field, value: string): string {
  }
  

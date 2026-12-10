@@ -6,17 +6,15 @@ import {
   readOnlyDefaults,
   rootOption,
 } from "../shared/command-words.ts";
-import { readKernelPin, siblingKernelPath } from "../shared/kernel-pin.ts";
 import { commitArgument, kernelOption } from "../shared/pin-command-words.ts";
-import {
-  pinRefusalDefinitions,
-  verifyRefusalRows,
-} from "../shared/pin-refusal-rows.ts";
+import { pinRefusalDefinitions } from "../shared/pin-refusal-definitions.ts";
+import { verifyRefusalRows } from "../shared/pin-refusal-rows.ts";
 import { resolveCheckoutRoot } from "../shared/programs.ts";
 import { type TrialActive, withStopSignals } from "../shared/stop-signals.ts";
 import {
   classifyTrialRefusal,
   kernelTrial,
+  resolveTrialKernel,
   withTrialFolder,
 } from "./kernel-trial.ts";
 
@@ -90,9 +88,11 @@ export function kernelTrialCommand() {
       context.signal.addEventListener("abort", onAbort, { once: true });
       try {
         return await withTrialFolder(async (folder) => {
-          const repository =
-            input["--kernel"] ?? siblingKernelPath(root, readKernelPin(root));
-          const kernel = { repository, commit: input.commit };
+          const kernel = resolveTrialKernel(
+            root,
+            input["--kernel"],
+            input.commit,
+          );
           await withStopSignals(active, () =>
             kernelTrial({ kernel, folder, active }),
           );

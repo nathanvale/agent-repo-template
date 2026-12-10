@@ -8,7 +8,7 @@ import {
   kernelPinFile,
   readKernelPin,
   writeKernelPin,
-} from "../shared/kernel-pin.ts";
+} from "../pin/pin.ts";
 import {
   bootstrapEntryPath,
   OLD_TEMPLATE_JSON_FILE,

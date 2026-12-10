@@ -1,7 +1,7 @@
-diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 6f7462d..c0d3953 100644
---- a/src/shared/kernel-pin.ts
-+++ b/src/shared/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -66,7 +66,7 @@ function checkedField(entries: Map<string, unknown>, field: Field): string {
        `${field} is ${JSON.stringify(value)}, which is not a string. Repair: write it as a string.`,
      );

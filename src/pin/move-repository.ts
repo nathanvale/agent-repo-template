@@ -19,11 +19,7 @@ import {
   type RepositoryPinMoveOutcome,
 } from "./move-report.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
-import {
-  clonePin,
-  generatedPin,
-  type KernelPin,
-} from "../shared/kernel-pin.ts";
+import { clonePin, generatedPin, type KernelPin } from "./pin.ts";
 import { type KernelSeam, openCommit, readKernel } from "../kernel/kernel.ts";
 import {
   attemptPaths,
@@ -45,8 +41,6 @@ import {
 
 const repositoryInstallMilliseconds = 120_000;
 const repositoryCheckMilliseconds = 240_000;
-
-export type { RepositoryPinMoveOutcome };
 
 function requireCleanWorkTree(repository: string): void {
   const status = requireRepositoryGit(

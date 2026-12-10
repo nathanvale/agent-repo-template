@@ -13,7 +13,7 @@ import {
   kernelPinFile,
   readKernelPin,
   writeKernelPin,
-} from "../shared/kernel-pin.ts";
+} from "./pin.ts";
 import {
   git,
   type KernelSeam,

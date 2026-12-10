@@ -1,6 +1,6 @@
 import { KernelRefusal } from "../kernel/kernel.ts";
 import { CliError } from "../shared/cli-error.ts";
-import { KernelPinRefusal } from "../shared/kernel-pin.ts";
+import { KernelPinRefusal } from "../pin/pin.ts";
 import { verifyRefusalCauses } from "../shared/pin-command-words.ts";
 import { pinRefusalCauseCode } from "../shared/pin-refusal-definitions.ts";
 

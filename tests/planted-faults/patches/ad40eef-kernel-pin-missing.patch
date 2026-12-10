@@ -1,7 +1,7 @@
-diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 6f7462d..608a207 100644
---- a/src/shared/kernel-pin.ts
-+++ b/src/shared/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -86,7 +86,7 @@ export function parseKernelPin(source: string): KernelPin {
  
  export function readKernelPin(root: string): KernelPin {

@@ -29,16 +29,18 @@ import {
 import {
   classifyMoveRefusal,
   classifyRefusal,
+  planRefusalCauses,
+} from "../../../src/pin/refusals.ts";
+import { verifyRefusalCauses } from "../../../src/shared/pin-command-words.ts";
+import {
   moveRefusalRows,
   moveStateRows,
   pinMoveIdentity,
   pinPlanIdentity,
   pinVerifyIdentity,
-  planRefusalCauses,
   planRefusalRows,
-  verifyRefusalCauses,
   verifyRefusalRows,
-} from "../../../src/pin/refusals.ts";
+} from "../../../src/shared/pin-refusal-rows.ts";
 import {
   repositoryChangesetPlanErrorCodes,
   repositoryChangesetWriteErrorCodes,

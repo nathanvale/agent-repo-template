@@ -1,7 +1,7 @@
-diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 6f7462d..02ab72c 100644
---- a/src/shared/kernel-pin.ts
-+++ b/src/shared/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
  import { join } from "node:path";
  

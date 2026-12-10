@@ -48,7 +48,7 @@ import {
   findSiblingKernel,
   generatedPin,
   readKernelPin,
-} from "../shared/kernel-pin.ts";
+} from "../pin/pin.ts";
 import { type KernelSeam, readKernel } from "../kernel/kernel.ts";
 import {
   type RecipeCopy,

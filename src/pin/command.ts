@@ -33,32 +33,30 @@ import {
   missingStateHomeRow,
 } from "../shared/state-home.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
+import type { KernelSeam } from "../kernel/kernel.ts";
+import { pinBranchCommitHeld, verifyPin } from "./move.ts";
+import { pinMoveReport, pinMoveReportText } from "./move-report.ts";
+import { moveRepositoryPin } from "./move-repository.ts";
 import {
   bindAbortStop,
-  classifyMoveRefusal,
   classifyMoveTransactionFailure,
-  classifyRefusal,
   executeRepositoryMove,
   executeTemplateMove,
-  type KernelPin,
-  type KernelSeam,
-  type moveFailedCause,
-  moveRepositoryPin,
   moveResultData,
   type MoveTransaction,
-  pinBranchCommitHeld,
-  pinMoveReport,
-  pinMoveReportText,
+  repositoryResultData,
+} from "./move-run.ts";
+import { type KernelPin, readKernelPin, siblingKernelPath } from "./pin.ts";
+import {
+  classifyMoveRefusal,
+  classifyRefusal,
+  type moveFailedCause,
   planRefusalCauses,
   type PreWriteMoveRefusalCause,
-  readKernelPin,
-  repositoryResultData,
   type RestoredMoveFailureCause,
-  siblingKernelPath,
   type stateRefusalCause,
-  verifyKernelPin,
-  verifyPin,
-} from "./pin.ts";
+} from "./refusals.ts";
+import { verifyKernelPin } from "./verification.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.pin.report";

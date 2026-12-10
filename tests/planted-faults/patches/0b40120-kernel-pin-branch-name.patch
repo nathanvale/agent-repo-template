@@ -1,7 +1,7 @@
-diff --git a/src/shared/kernel-pin.ts b/src/shared/kernel-pin.ts
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
 index 6f7462d..f571593 100644
---- a/src/shared/kernel-pin.ts
-+++ b/src/shared/kernel-pin.ts
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
 @@ -4,8 +4,7 @@ import { join } from "node:path";
  const file = "kernel-pin.json";
  const fullCommit = /^[0-9a-f]{40}$/;

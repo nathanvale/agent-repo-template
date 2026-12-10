@@ -157,7 +157,7 @@
       },
       {
         "from": "bootstrap",
-        "allow": ["kernel", "scripts", "shared"]
+        "allow": ["kernel", "pin", "scripts", "shared"]
       },
       {
         "from": "changesets",
@@ -196,7 +196,14 @@
       },
       {
         "from": "kernel-trial",
-        "allow": ["bootstrap", "kernel", "process-runner", "scripts", "shared"]
+        "allow": [
+          "bootstrap",
+          "kernel",
+          "pin",
+          "process-runner",
+          "scripts",
+          "shared"
+        ]
       },
       {
         "from": "pending",
@@ -230,7 +237,7 @@
       },
       {
         "from": "shared",
-        "allow": ["kernel", "scripts"]
+        "allow": ["kernel", "pin", "scripts"]
       },
       {
         "from": "source-layout",
@@ -246,7 +253,7 @@
       },
       {
         "from": "template-upgrade",
-        "allow": ["repository-settings", "scripts", "shared"]
+        "allow": ["pin", "repository-settings", "scripts", "shared"]
       },
       {
         "from": "test-area",

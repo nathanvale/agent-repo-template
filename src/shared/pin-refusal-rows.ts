@@ -5,8 +5,6 @@ import {
   pinRefusalDefinitions,
 } from "./pin-refusal-definitions.ts";
 
-export { pinRefusalDefinitions };
-
 export const pinVerifyIdentity = "bun-typescript-template.pin.verify" as const;
 export const pinPlanIdentity = "bun-typescript-template.pin.plan" as const;
 export const pinMoveIdentity = "bun-typescript-template.pin.move" as const;

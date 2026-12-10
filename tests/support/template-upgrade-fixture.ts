@@ -317,14 +317,7 @@ export async function bootstrapGeneratedRepository(
     throw new Error(`bootstrap failed: ${result.stderr}\n${result.stdout}`);
   }
   initRepository(destination);
-  const files = gitNulPaths(
-    destination,
-    "ls-files",
-    "--others",
-    "--exclude-standard",
-    "-z",
-  );
-  git(destination, "add", "--", ...files);
+  git(destination, "add", "--", ".");
   git(destination, "commit", "--quiet", "-m", "initial bootstrap");
   linkTemplatePackagesAndKernel(destination);
   return destination;

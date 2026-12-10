@@ -1,4 +1,5 @@
 import { readChangesets } from "@changesets/read";
+import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";
 
 const baseRef = process.env.BASE ?? "origin/main";
 const root = process.cwd();
@@ -24,33 +25,64 @@ function git(...args: readonly string[]): string {
   return run.stdout.toString();
 }
 
-function changedPaths(...range: readonly string[]): string[] {
-  return git(
-    "diff",
-    "--ignore-submodules=none",
-    "--no-renames",
-    "-z",
-    "--name-only",
-    "--no-relative",
-    ...range,
-  )
-    .split("\0")
-    .filter((path) => path !== "");
+function zeroSeparated(text: string): string[] {
+  return text.split("\0").filter((path) => path !== "");
 }
 
-function isGatedPath(path: string): boolean {
-  return path === "package.json" || path.startsWith("src/");
+function changedPaths(...range: readonly string[]): string[] {
+  return zeroSeparated(
+    git(
+      "diff",
+      "--ignore-submodules=none",
+      "--no-renames",
+      "-z",
+      "--name-only",
+      "--no-relative",
+      ...range,
+    ),
+  );
+}
+
+function readManifest(tree: string, path: string): unknown {
+  const text = git("show", `${tree}:${path}`);
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const where = tree === "" ? "the index" : tree;
+    throw new Error(
+      `${path} at ${where} is not valid JSON (${detail}). Repair: fix the JSON syntax in ${path}, then run bun run check:changesets again.`,
+      { cause: error },
+    );
+  }
+}
+
+function packagesAt(tree: string, paths: readonly string[]): string[] {
+  return paths.includes("package.json")
+    ? listWorkspacePackages(readManifest(tree, "package.json"), paths, (path) =>
+        readManifest(tree, path),
+      )
+    : ["."];
 }
 
 git("cat-file", "-e", `${baseRef}^{commit}`);
 const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+const packages = [
+  ...new Set([
+    ...packagesAt(
+      mergeBase,
+      zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+    ),
+    ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
+  ]),
+];
 const gatedPaths = [
   ...new Set([
     ...changedPaths(mergeBase, "HEAD"),
     ...changedPaths("--cached", mergeBase),
     ...changedPaths(mergeBase),
   ]),
-].filter(isGatedPath);
+].filter((path) => isGatedPath(path, packages));
 const [firstGatedPath] = gatedPaths;
 
 if (

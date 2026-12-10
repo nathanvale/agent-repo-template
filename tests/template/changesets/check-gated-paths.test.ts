@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { isGatedPath } from "../../../scripts/package-lister.ts";
 import { isGatedTemplatePath } from "../../../src/changesets/rules.ts";
 import {
   ROOT,
@@ -64,6 +65,10 @@ function createGeneratedFixtureRepo(): {
     ".changeset/README.md": "# Changesets\n",
     "scripts/check-gated-paths.ts": readFileSync(
       join(ROOT, "generated-repository/scripts/check-gated-paths.ts"),
+      "utf8",
+    ),
+    "scripts/package-lister.ts": readFileSync(
+      join(ROOT, "scripts/package-lister.ts"),
       "utf8",
     ),
     "package.json": JSON.stringify({ name: "demo-app", version: "0.0.0" }),
@@ -135,10 +140,13 @@ describe("changedFilePatterns and script predicate parity", () => {
       "utf8",
     );
     expect(scriptText).toContain(
-      'path === "package.json" || path.startsWith("src/")',
+      'import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";',
+    );
+    expect(scriptText).toContain(
+      ".filter((path) => isGatedPath(path, packages));",
     );
     const isGeneratedGated = (candidate: string) =>
-      candidate === "package.json" || candidate.startsWith("src/");
+      isGatedPath(candidate, ["."]);
 
     const sampleCandidates = [
       "package.json",

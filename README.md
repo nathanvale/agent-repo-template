@@ -36,7 +36,8 @@ From then on, `git worktree add` installs the new worktree's dependencies
 through the `post-checkout` hook, and a switch, checkout, pull or merge that
 changes `bun.lock` installs again through the `post-checkout` or `post-merge`
 hook. A fresh clone has no `core.hooksPath` yet, so run the install there by
-hand. These hooks only warn: when Bun is missing or the install fails, they
+hand. A squash merge or a rebase that changes `bun.lock` does not install; run
+the install by hand after one. These hooks only warn: when Bun is missing or the install fails, they
 print the cause and the repair, and the Git command still succeeds. The
 template's pre-push hook still refuses a push without `node_modules`.
 Generated repositories get the same `post-checkout` and `post-merge` hooks.

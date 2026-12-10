@@ -1,9 +1,9 @@
 diff --git a/src/kernel-trial/command.ts b/src/kernel-trial/command.ts
 --- a/src/kernel-trial/command.ts
 +++ b/src/kernel-trial/command.ts
-@@ -102,7 +102,7 @@ export function kernelTrialCommand() {
+@@ -98,7 +98,7 @@ export function kernelTrialCommand() {
        } catch (error) {
-         const refused = classifyRefusal(error, trialRefusalCauses);
+         const refused = classifyTrialRefusal(error);
          if (refused === undefined) throw error;
          return context.result(
 -          { commandIdentity: identity, causeCode: refused.causeCode },

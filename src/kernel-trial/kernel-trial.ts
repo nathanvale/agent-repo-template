@@ -15,6 +15,9 @@ import { testRunFolderVariable } from "../../scripts/test-run.ts";
 import { bootstrapWithKernel } from "../bootstrap/bootstrap.ts";
 import { type KernelSeam, kernelDeclarationPath } from "../kernel/kernel.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
+import { classifyTrialError, type TrialRefusalCause } from "./refusal.ts";
+
+export type { TrialRefusalCause };
 
 const passed: unique symbol = Symbol("a passed kernel trial");
 
@@ -441,4 +444,26 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
     active,
   );
   return recordOf(kernel, lockfile);
+}
+
+export async function withTrialFolder<Result>(
+  run: (folder: string) => Promise<Result>,
+): Promise<Result> {
+  const folder = mkdtempSync(join(tmpdir(), "kernel-trial-"));
+  try {
+    return await run(folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+export function classifyTrialRefusal(
+  error: unknown,
+):
+  | { readonly causeCode: TrialRefusalCause; readonly message: string }
+  | undefined {
+  return classifyTrialError(
+    error,
+    (value): value is TrialRefusal => value instanceof TrialRefusal,
+  );
 }

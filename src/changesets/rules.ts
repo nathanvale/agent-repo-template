@@ -1,5 +1,5 @@
 import { kernelPinFile } from "../pin/pin.ts";
-import { copiesOf, KERNEL_RECIPE } from "../recipe.ts";
+import { copiesOf, KERNEL_RECIPE } from "../shared/recipe.ts";
 
 const gatedExactPaths = new Set<string>([
   kernelPinFile,
@@ -7,8 +7,8 @@ const gatedExactPaths = new Set<string>([
   "src/bootstrap/arguments.ts",
   "src/bootstrap/destination.ts",
   "src/pin/pin.ts",
-  "src/recipe.ts",
-  "src/token-substitution.ts",
+  "src/shared/recipe.ts",
+  "src/shared/token-substitution.ts",
   ...copiesOf(KERNEL_RECIPE).flatMap(({ from, only }) =>
     only === undefined ? [] : only.map((name) => `${from}/${name}`),
   ),

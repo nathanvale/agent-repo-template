@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import { recordBaseFileSizeHits } from "../../../src/template-upgrade/recorded-hits/file-size.ts";
 import {
   ROOT,

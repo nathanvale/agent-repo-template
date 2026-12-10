@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
-import { resolvedPathOf } from "../state-home.ts";
+import { resolvedPathOf } from "../shared/state-home.ts";
 
 export const flakyTestsFile = "recorded-hits/flaky-tests.json";
 

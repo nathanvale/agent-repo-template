@@ -191,7 +191,7 @@ test("a generated tree matching the template's Hosted check workflow and pins ha
 
 test("a generated tree that lacks the Hosted check workflow fails, naming the workflow and the recipe table", async () => {
   expect(await problemsFor({})).toEqual([
-    "recipe has no .github/workflows/ci.yml. Repair: copy generated-repository/hosted-check into .github/workflows in KERNEL_RECIPE in src/recipe.ts.",
+    "recipe has no .github/workflows/ci.yml. Repair: copy generated-repository/hosted-check into .github/workflows in KERNEL_RECIPE in src/shared/recipe.ts.",
   ]);
 });
 

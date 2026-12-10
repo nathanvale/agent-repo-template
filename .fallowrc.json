@@ -19,8 +19,8 @@
   "boundaries": {
     "zones": [
       {
-        "name": "flat",
-        "patterns": ["src/*.ts"]
+        "name": "front-door",
+        "patterns": ["src/cli.ts", "src/front-door-commands.ts"]
       },
       {
         "name": "bootstrap",
@@ -31,8 +31,20 @@
         "patterns": ["src/changesets/**"]
       },
       {
+        "name": "cli-inventory",
+        "patterns": ["src/cli-inventory/**"]
+      },
+      {
         "name": "commits",
         "patterns": ["src/commits/**"]
+      },
+      {
+        "name": "dependency-advisory",
+        "patterns": ["src/dependency-advisory/**"]
+      },
+      {
+        "name": "doctor",
+        "patterns": ["src/doctor/**"]
       },
       {
         "name": "flaky-tests",
@@ -65,6 +77,10 @@
       {
         "name": "setup",
         "patterns": ["src/setup/**"]
+      },
+      {
+        "name": "shared",
+        "patterns": ["src/shared/**"]
       },
       {
         "name": "source-layout",
@@ -113,11 +129,13 @@
     ],
     "rules": [
       {
-        "from": "flat",
+        "from": "front-door",
         "allow": [
           "bootstrap",
           "changesets",
+          "cli-inventory",
           "commits",
+          "doctor",
           "flaky-tests",
           "kernel",
           "pending",
@@ -126,88 +144,107 @@
           "release-age-wait",
           "repository-settings",
           "setup",
+          "shared",
           "source-layout",
           "stop-hook",
           "tasks",
-          "template-upgrade",
-          "test-area",
-          "toolchain",
-          "turbo",
-          "process-runner",
-          "scripts"
+          "test-area"
         ]
       },
       {
         "from": "bootstrap",
-        "allow": ["flat", "kernel", "pin", "scripts", "template-upgrade"]
+        "allow": ["kernel", "pin", "scripts", "shared", "template-upgrade"]
       },
       {
         "from": "changesets",
-        "allow": ["flat", "pin", "process-runner", "scripts"]
+        "allow": ["pin", "scripts", "shared"]
+      },
+      {
+        "from": "cli-inventory",
+        "allow": ["shared"]
       },
       {
         "from": "commits",
-        "allow": ["flat", "kernel", "process-runner", "scripts"]
+        "allow": ["doctor", "kernel", "process-runner", "scripts", "shared"]
+      },
+      {
+        "from": "dependency-advisory",
+        "allow": ["process-runner"]
+      },
+      {
+        "from": "doctor",
+        "allow": [
+          "dependency-advisory",
+          "pin",
+          "repository-settings",
+          "scripts",
+          "template-upgrade",
+          "toolchain"
+        ]
       },
       {
         "from": "flaky-tests",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["shared"]
       },
       {
         "from": "kernel",
-        "allow": ["bootstrap", "flat", "pin", "process-runner", "scripts"]
+        "allow": ["bootstrap", "pin", "process-runner", "scripts", "shared"]
       },
       {
         "from": "pending",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["shared"]
       },
       {
         "from": "pin",
-        "allow": ["flat", "kernel", "scripts", "template-upgrade"]
+        "allow": ["kernel", "scripts", "shared", "template-upgrade"]
       },
       {
         "from": "planted-faults",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["process-runner", "scripts", "shared"]
       },
       {
         "from": "release-age-wait",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["scripts", "shared"]
       },
       {
         "from": "repository-settings",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["shared"]
       },
       {
         "from": "setup",
-        "allow": ["flat", "process-runner", "scripts", "turbo"]
+        "allow": ["doctor", "scripts", "shared", "turbo"]
+      },
+      {
+        "from": "shared",
+        "allow": ["kernel", "pin", "scripts"]
       },
       {
         "from": "source-layout",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["process-runner", "scripts", "shared"]
       },
       {
         "from": "stop-hook",
-        "allow": ["flat", "process-runner", "scripts", "turbo"]
+        "allow": ["shared", "turbo"]
       },
       {
         "from": "tasks",
-        "allow": ["flat", "process-runner", "scripts", "turbo"]
+        "allow": ["shared", "turbo"]
       },
       {
         "from": "template-upgrade",
-        "allow": ["flat", "pin", "repository-settings", "scripts"]
+        "allow": ["pin", "repository-settings", "scripts", "shared"]
       },
       {
         "from": "test-area",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["doctor", "process-runner", "scripts", "shared"]
       },
       {
         "from": "toolchain",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": []
       },
       {
         "from": "turbo",
-        "allow": ["flat", "process-runner", "scripts"]
+        "allow": ["shared"]
       },
       {
         "from": "process-runner",
@@ -215,36 +252,18 @@
       },
       {
         "from": "scripts",
-        "allow": [
-          "flat",
-          "bootstrap",
-          "changesets",
-          "commits",
-          "flaky-tests",
-          "kernel",
-          "pending",
-          "pin",
-          "planted-faults",
-          "release-age-wait",
-          "repository-settings",
-          "setup",
-          "source-layout",
-          "stop-hook",
-          "tasks",
-          "template-upgrade",
-          "test-area",
-          "toolchain",
-          "turbo",
-          "process-runner"
-        ]
+        "allow": ["pin", "process-runner", "shared", "template-upgrade"]
       },
       {
         "from": "tests",
         "allow": [
-          "flat",
+          "front-door",
           "bootstrap",
           "changesets",
+          "cli-inventory",
           "commits",
+          "dependency-advisory",
+          "doctor",
           "flaky-tests",
           "kernel",
           "pending",
@@ -253,9 +272,9 @@
           "release-age-wait",
           "repository-settings",
           "setup",
+          "shared",
           "source-layout",
           "stop-hook",
-          "tasks",
           "template-upgrade",
           "test-area",
           "toolchain",
@@ -276,7 +295,7 @@
     "calls": {
       "forbidden": [
         {
-          "from": "flat",
+          "from": "front-door",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",
@@ -309,7 +328,40 @@
           ]
         },
         {
+          "from": "cli-inventory",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
           "from": "commits",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "dependency-advisory",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "doctor",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",
@@ -398,6 +450,17 @@
         },
         {
           "from": "setup",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "shared",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",

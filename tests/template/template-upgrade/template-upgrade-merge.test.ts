@@ -7,7 +7,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { REPOSITORY_RECIPE_COPIES } from "../../../src/recipe.ts";
+import { REPOSITORY_RECIPE_COPIES } from "../../../src/shared/recipe.ts";
 import {
   classifyTemplateUpgradeFileOwner,
   diffTemplateUpgradeCopyChanges,

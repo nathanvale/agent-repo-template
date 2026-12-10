@@ -4,7 +4,7 @@ import {
   markedBlockOf,
   replaceMarkedBlock,
 } from "../../scripts/marked-block.ts";
-import { STANDARDS_BLOCK, STANDARDS_FILE } from "../recipe.ts";
+import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
 import { decodeUtf8Strict } from "./git.ts";
 import type { TreeEntry } from "./tree.ts";
 

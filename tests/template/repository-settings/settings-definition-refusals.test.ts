@@ -3,9 +3,9 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
-import { cliCauses } from "../../../src/causes.ts";
+import { cliCauses } from "../../../src/shared/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
-import { REPOSITORY_SETTINGS_FILES } from "../../../src/recipe.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../../src/shared/recipe.ts";
 import { repoSettingsApplyCommand } from "../../../src/repository-settings/apply-command.ts";
 import { repoSettingsCommand } from "../../../src/repository-settings/command.ts";
 import {
@@ -23,7 +23,7 @@ import {
   SETTINGS_DEFINITION_FILE,
 } from "../../../src/repository-settings/settings-definition.ts";
 import { readLiveSettings } from "../../../src/repository-settings/settings-read.ts";
-import { pendingIdentity } from "../../../src/state-home.ts";
+import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 

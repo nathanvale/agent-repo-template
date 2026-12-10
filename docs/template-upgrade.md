@@ -80,7 +80,7 @@ Every file or symbolic link present in the regenerated old or new tree receives 
 | Label        | Paths                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `generated`  | `.template.json`, `.cli-design-template.json`, `bun.lock`, `.claude/skills/*`                                      |
-| `repository` | Owner starting copies listed in `src/recipe.ts`: `README.md`, `src/cli.ts`, `src/commands.ts`, `tests/cli.test.ts` |
+| `repository` | Owner starting copies listed in `src/shared/recipe.ts`: `README.md`, `src/cli.ts`, `src/commands.ts`, `tests/cli.test.ts` |
 | `shared`     | Root `*.json` and `*.toml` settings (including `bunfig.toml`), `.changeset/config.json`, `.gitignore`, `.github/**`, `AGENTS.md` |
 | `template`   | All other files Bootstrap writes (`config/*`, `.agents/skills/*`, `.changeset/README.md`, `scripts/*`, `tests/*`, `eslint.config.mjs`) |
 

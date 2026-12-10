@@ -7,8 +7,8 @@ import {
   withStopSignals,
 } from "../kernel/trial.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
-import { CliError } from "../cli-error.ts";
-import { checkoutRoot } from "../programs.ts";
+import { CliError } from "../shared/cli-error.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 
 const repositoryGitMilliseconds = 20_000;
 const restoreInstallMilliseconds = 120_000;

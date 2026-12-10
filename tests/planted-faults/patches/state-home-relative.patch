@@ -1,7 +1,7 @@
-diff --git a/src/state-home.ts b/src/state-home.ts
+diff --git a/src/shared/state-home.ts b/src/shared/state-home.ts
 index b516b591..23d745f1 100644
---- a/src/state-home.ts
-+++ b/src/state-home.ts
+--- a/src/shared/state-home.ts
++++ b/src/shared/state-home.ts
 @@ -14,7 +14,7 @@ export function frontDoorStateRoot(
  ): string | undefined {
    const configured = environment[stateHomeVariable];

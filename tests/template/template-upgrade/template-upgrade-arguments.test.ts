@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
 import {
   parseTemplateUpgradeArgs,
   TEMPLATE_UPGRADE_HELP,

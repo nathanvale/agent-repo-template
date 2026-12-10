@@ -6,7 +6,7 @@ import {
   type TemplateChangesetEntry,
 } from "./changesets/changesets.ts";
 import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
-import { writeCliError } from "../cli-error.ts";
+import { writeCliError } from "../shared/cli-error.ts";
 import { templateUpgradeApply, templateUpgradePlan } from "./apply.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
 import { formatTemplateUpgradeCommand } from "./git.ts";

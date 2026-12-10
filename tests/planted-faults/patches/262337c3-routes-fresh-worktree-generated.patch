@@ -1,7 +1,7 @@
-diff --git a/src/agents-routes.ts b/src/agents-routes.ts
+diff --git a/src/bootstrap/agents-routes.ts b/src/bootstrap/agents-routes.ts
 index ae6f3abf..8f14a222 100644
---- a/src/agents-routes.ts
-+++ b/src/agents-routes.ts
+--- a/src/bootstrap/agents-routes.ts
++++ b/src/bootstrap/agents-routes.ts
 @@ -33,7 +33,7 @@ export function checkRoutesBlock(
      "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
      "- Why a package is installed: `bun why <package>`.",

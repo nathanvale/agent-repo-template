@@ -23,14 +23,14 @@ diff --git a/src/cli.ts b/src/cli.ts
 -    import("agent-cli-kernel/addons/diagnostics"),
 -    import("agent-cli-kernel/addons/state"),
 -    import("agent-cli-kernel/addons/programs"),
--    import("./causes.ts"),
+-    import("./shared/causes.ts"),
 -    import("./pin/command.ts"),
 -    import("./front-door-commands.ts"),
 -    import("./repository-settings/apply-command.ts"),
 -    import("./pending/command.ts"),
 -    import("./stop-hook/command.ts"),
 -    import("./flaky-tests/record.ts"),
--    import("./state-home.ts"),
+-    import("./shared/state-home.ts"),
 -  ]);
 -  return {
 -    kernel,
@@ -65,14 +65,14 @@ diff --git a/src/cli.ts b/src/cli.ts
 +      import("agent-cli-kernel/addons/diagnostics"),
 +      import("agent-cli-kernel/addons/state"),
 +      import("agent-cli-kernel/addons/programs"),
-+      import("./causes.ts"),
++      import("./shared/causes.ts"),
 +      import("./pin/command.ts"),
 +      import("./front-door-commands.ts"),
 +      import("./repository-settings/apply-command.ts"),
 +      import("./pending/command.ts"),
 +      import("./stop-hook/command.ts"),
 +      import("./flaky-tests/record.ts"),
-+      import("./state-home.ts"),
++      import("./shared/state-home.ts"),
 +    ]);
 +    return {
 +      kernel,

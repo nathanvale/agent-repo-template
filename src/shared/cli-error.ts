@@ -1,4 +1,4 @@
-import { KernelRefusal } from "./kernel/kernel.ts";
+import { KernelRefusal } from "../kernel/kernel.ts";
 
 const SCHEMA_VERSION = 1;
 

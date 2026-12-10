@@ -1,10 +1,14 @@
 import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import type { PathBoundary } from "../programs.ts";
-import { checkoutRoot } from "../programs.ts";
-import { cliCauses } from "../causes.ts";
-import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+import type { PathBoundary } from "../shared/programs.ts";
+import { checkoutRoot } from "../shared/programs.ts";
+import { cliCauses } from "../shared/causes.ts";
+import {
+  noChange,
+  readOnlyDefaults,
+  rootOption,
+} from "../shared/command-words.ts";
 import {
   boundedMessage,
   failureWords,

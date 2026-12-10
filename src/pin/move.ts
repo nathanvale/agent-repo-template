@@ -20,7 +20,7 @@ import {
   openCommit,
   repositoryAt,
 } from "../kernel/kernel.ts";
-import { KERNEL_LOCKFILE } from "../recipe.ts";
+import { KERNEL_LOCKFILE } from "../shared/recipe.ts";
 
 export type PinMove = {
   readonly report: PinMoveReport;

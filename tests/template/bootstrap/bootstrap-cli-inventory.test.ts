@@ -19,7 +19,7 @@ function admitCli(root: string): Promise<Invocation> {
   return runCommand(ROOT, [
     process.execPath,
     "run",
-    "src/cli-inventory.ts",
+    "src/cli-inventory/cli-inventory.ts",
     root,
   ]);
 }
@@ -163,7 +163,10 @@ for (const specimen of inventoryRegressions) {
 }
 
 async function admitExtractedCli(root: string): Promise<Invocation> {
-  const source = await readFile(join(ROOT, "src/cli-inventory.ts"), "utf8");
+  const source = await readFile(
+    join(ROOT, "src/cli-inventory/cli-inventory.ts"),
+    "utf8",
+  );
   const javascript = new Bun.Transpiler({
     loader: "ts",
     target: "bun",

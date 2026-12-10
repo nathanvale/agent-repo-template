@@ -1,6 +1,6 @@
-diff --git a/src/agents-routes.ts b/src/agents-routes.ts
---- a/src/agents-routes.ts
-+++ b/src/agents-routes.ts
+diff --git a/src/bootstrap/agents-routes.ts b/src/bootstrap/agents-routes.ts
+--- a/src/bootstrap/agents-routes.ts
++++ b/src/bootstrap/agents-routes.ts
 @@ -91,7 +91,6 @@ export function checkRoutesBlock(
      variant === "template"
        ? "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads each shard's JUnit report as `test-results-<shard>` (`gh run download <run> -n test-results-1`)."

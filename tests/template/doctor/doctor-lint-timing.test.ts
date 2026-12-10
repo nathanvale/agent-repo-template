@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import type { BunRun } from "../../../src/advisory-runner.ts";
-import { doctor, lintTimingRoute } from "../../../src/doctor.ts";
+import type { BunRun } from "../../../src/dependency-advisory/dependency-advisory.ts";
+import { doctor, lintTimingRoute } from "../../../src/doctor/doctor.ts";
 import type { SettingsSeam } from "../../../src/repository-settings/github-seam.ts";
 import { inherited } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";

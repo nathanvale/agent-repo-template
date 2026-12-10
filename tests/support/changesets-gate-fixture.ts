@@ -41,7 +41,7 @@ export function templateGateFixture() {
       ".changeset/README.md": "# Changesets\n",
       "README.md": "# Template\n",
       "generated-repository/application/src/cli.ts": "export const cli = 1;\n",
-      "src/recipe.ts": "export const recipe = 1;\n",
+      "src/shared/recipe.ts": "export const recipe = 1;\n",
       "docs/guide.md": "# Guide\n",
     });
     git(repo, "update-ref", "refs/remotes/origin/main", baseSha);

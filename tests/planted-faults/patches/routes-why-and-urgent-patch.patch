@@ -1,6 +1,6 @@
-diff --git a/src/agents-routes.ts b/src/agents-routes.ts
---- a/src/agents-routes.ts
-+++ b/src/agents-routes.ts
+diff --git a/src/bootstrap/agents-routes.ts b/src/bootstrap/agents-routes.ts
+--- a/src/bootstrap/agents-routes.ts
++++ b/src/bootstrap/agents-routes.ts
 @@ -23,8 +23,6 @@ export function checkRoutesBlock(): string {
      "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
      "- Run only what my change affects: `bunx turbo run build test --affected`.",

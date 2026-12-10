@@ -1,7 +1,7 @@
 import {
   REPOSITORY_CHECK_FILES,
   REPOSITORY_SETTINGS_FILES,
-} from "../../../src/recipe.ts";
+} from "../../../src/shared/recipe.ts";
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

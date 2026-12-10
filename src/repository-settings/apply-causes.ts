@@ -1,8 +1,8 @@
 import type { commonCauses } from "agent-cli-kernel";
 import { station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
-import { readOnlyDefaults } from "../command-words.ts";
-import { pendingStep } from "../state-home.ts";
+import { cliCauses } from "../shared/causes.ts";
+import { readOnlyDefaults } from "../shared/command-words.ts";
+import { pendingStep } from "../shared/state-home.ts";
 
 export const completed =
   "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;

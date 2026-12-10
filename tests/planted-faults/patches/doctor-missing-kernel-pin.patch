@@ -1,7 +1,7 @@
-diff --git a/src/doctor.ts b/src/doctor.ts
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
 index 1111111..2222222 100644
---- a/src/doctor.ts
-+++ b/src/doctor.ts
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
 @@ -55,6 +55,7 @@ async function bunVersion(root: string): Promise<CheckResult> {
  }
  

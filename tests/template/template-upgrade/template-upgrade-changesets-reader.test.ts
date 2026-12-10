@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../../../src/cli-error.ts";
-import { parseGitTreeEntries } from "../../../src/git-identities.ts";
+import { CliError } from "../../../src/shared/cli-error.ts";
+import { parseGitTreeEntries } from "../../../src/shared/git-identities.ts";
 import { readTemplateUpgradeChangesets } from "../../../src/template-upgrade/changesets/changesets.ts";
 import {
   createTemplateUpgradeApplyRun,

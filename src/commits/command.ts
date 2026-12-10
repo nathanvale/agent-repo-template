@@ -1,7 +1,11 @@
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
-import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+import { cliCauses } from "../shared/causes.ts";
+import {
+  noChange,
+  readOnlyDefaults,
+  rootOption,
+} from "../shared/command-words.ts";
 import {
   type CommitRangeVerdict,
   commitLabelRepairText,

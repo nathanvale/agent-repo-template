@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { inventoryApplicationClis } from "../../../src/cli-inventory.ts";
+import { inventoryApplicationClis } from "../../../src/cli-inventory/cli-inventory.ts";
 import { grown, type Tree } from "../../support/cli-inventory-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";

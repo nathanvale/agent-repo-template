@@ -2,14 +2,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { commonCauses, StateCapability } from "agent-cli-kernel";
-import { checkoutRoot } from "../programs.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 import {
   type FrontDoorState,
   refusalCauseText,
   resolvedPathOf,
   stateHomeVariable,
   stateRefusalRepair,
-} from "../state-home.ts";
+} from "../shared/state-home.ts";
 import { preparePlantedFault } from "./add.ts";
 import { faultsTouchedSince } from "./changes.ts";
 import { gitOrThrow } from "./git.ts";

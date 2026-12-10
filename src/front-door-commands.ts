@@ -1,6 +1,6 @@
 import { bootstrapCommand } from "./bootstrap/command.ts";
 import { changesetsGateCommand } from "./changesets/gate.ts";
-import { cliInventoryCheckCommand } from "./cli-inventory-command.ts";
+import { cliInventoryCheckCommand } from "./cli-inventory/command.ts";
 import {
   commitsCheckCommand,
   commitsLabelsCommand,
@@ -13,7 +13,7 @@ import {
   faultReplayRunCommand,
   plantedFaultAddCommand,
 } from "./planted-faults/command.ts";
-import { pathBoundary } from "./programs.ts";
+import { pathBoundary } from "./shared/programs.ts";
 import { releaseAgeWaitGateCommand } from "./release-age-wait/gate.ts";
 import { repoSettingsCommand } from "./repository-settings/command.ts";
 import { setupCommand } from "./setup/setup.ts";
@@ -21,7 +21,7 @@ import {
   moveUnchangedCommand,
   pathsNamingCommand,
 } from "./source-layout/command.ts";
-import type { FrontDoorState } from "./state-home.ts";
+import type { FrontDoorState } from "./shared/state-home.ts";
 import { tasksRunCommand } from "./tasks/run.ts";
 import { testAreaCommand } from "./test-area/command.ts";
 

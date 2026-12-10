@@ -1,10 +1,14 @@
 import { resolve } from "node:path";
 import type { commonCauses, ProgramsCapability } from "agent-cli-kernel";
 import { changing, station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
-import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
-import type { PathBoundary } from "../programs.ts";
-import { checkoutRoot } from "../programs.ts";
+import { cliCauses } from "../shared/causes.ts";
+import {
+  noChange,
+  readOnlyDefaults,
+  rootOption,
+} from "../shared/command-words.ts";
+import type { PathBoundary } from "../shared/programs.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 import {
   type FrontDoorState,
   pendingStep,
@@ -12,7 +16,7 @@ import {
   missingStateHomeMessage,
   missingStateHomeRow,
   stateHomeVariable,
-} from "../state-home.ts";
+} from "../shared/state-home.ts";
 import { boundedMessage, failureWords } from "../turbo/rules.ts";
 import { runTurboTasks } from "../turbo/turbo.ts";
 import {

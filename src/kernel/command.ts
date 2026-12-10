@@ -3,9 +3,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
-import { CliError } from "../cli-error.ts";
-import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
+import { cliCauses } from "../shared/causes.ts";
+import { CliError } from "../shared/cli-error.ts";
+import {
+  noChange,
+  readOnlyDefaults,
+  rootOption,
+} from "../shared/command-words.ts";
 import { readKernelPin, siblingKernelPath } from "../pin/pin.ts";
 import { kernelTrial, type TrialActive, withStopSignals } from "./trial.ts";
 import {
@@ -18,7 +22,7 @@ import {
   kernelOption,
   verifyRefusalCauses,
 } from "../pin/refusals.ts";
-import { checkoutRoot } from "../programs.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.kernel-trial" as const;

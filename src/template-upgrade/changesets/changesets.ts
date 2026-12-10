@@ -1,11 +1,11 @@
 import { parseChangesetFile } from "@changesets/parse";
-import { CliError } from "../../cli-error.ts";
+import { CliError } from "../../shared/cli-error.ts";
 import {
   fileModeOf,
   nameText,
   parseGitTreeEntries,
-} from "../../git-identities.ts";
-import { CHANGESET_FOLDER } from "../../recipe.ts";
+} from "../../shared/git-identities.ts";
+import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
 import { decodeUtf8Strict, type ProcessEnvMap, runGitCommand } from "../git.ts";
 
 const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;

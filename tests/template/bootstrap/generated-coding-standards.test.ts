@@ -6,7 +6,7 @@ import {
   markedBlockProblems,
   markedBlockRecord,
 } from "../../../scripts/marked-block.ts";
-import { STANDARDS_BLOCK } from "../../../src/recipe.ts";
+import { STANDARDS_BLOCK } from "../../../src/shared/recipe.ts";
 import {
   ROOT,
   bootstrapCliFixture,

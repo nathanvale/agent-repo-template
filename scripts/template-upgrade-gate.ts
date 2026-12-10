@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { findSiblingKernel, readKernelPin } from "../src/pin/pin.ts";
-import { TEMPLATE_JSON_FILE } from "../src/recipe.ts";
+import { TEMPLATE_JSON_FILE } from "../src/shared/recipe.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../src/template-upgrade/git.ts";
 import { OLD_TEMPLATE_JSON_FILE } from "../src/template-upgrade/inputs.ts";
 import {

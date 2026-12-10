@@ -1,7 +1,7 @@
-diff --git a/src/doctor.ts b/src/doctor.ts
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
 index 501bdcf2..13f9965b 100644
---- a/src/doctor.ts
-+++ b/src/doctor.ts
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
 @@ -296,9 +296,9 @@ function pushGitFailure(
        ? `git remote get-url --push origin exited ${String(exitCode)}.`
        : `git remote get-url --push origin exited ${String(exitCode)} (${reason}).`;

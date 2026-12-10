@@ -1,5 +1,5 @@
 import { station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
+import { cliCauses } from "../shared/causes.ts";
 
 export const pinVerifyIdentity = "bun-typescript-template.pin.verify" as const;
 export const pinPlanIdentity = "bun-typescript-template.pin.plan" as const;

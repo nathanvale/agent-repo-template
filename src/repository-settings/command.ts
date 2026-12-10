@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { command } from "agent-cli-kernel";
-import type { cliCauses } from "../causes.ts";
-import { noChange, rootOption } from "../command-words.ts";
-import { checkoutRoot } from "../programs.ts";
+import type { cliCauses } from "../shared/causes.ts";
+import { noChange, rootOption } from "../shared/command-words.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 import {
   inspectIdentity as identity,
   inspectStations,

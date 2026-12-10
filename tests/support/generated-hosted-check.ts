@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/recipe.ts";
+import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/shared/recipe.ts";
 import { readBunPin } from "../../src/toolchain/pin.ts";
 
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;
@@ -474,7 +474,7 @@ export async function generatedHostedCheckProblems(
   const path = join(generated, WORKFLOW_FILE);
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
     return [
-      `${name} has no ${WORKFLOW_FILE}. Repair: copy generated-repository/hosted-check into ${HOSTED_CHECK_FOLDER} in KERNEL_RECIPE in src/recipe.ts.`,
+      `${name} has no ${WORKFLOW_FILE}. Repair: copy generated-repository/hosted-check into ${HOSTED_CHECK_FOLDER} in KERNEL_RECIPE in src/shared/recipe.ts.`,
     ];
   const loaded = parseYamlFile(path, where);
   if (

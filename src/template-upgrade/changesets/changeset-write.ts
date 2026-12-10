@@ -1,8 +1,8 @@
 import { readdir, rename } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { CliError } from "../../cli-error.ts";
-import { parseGitTreeEntries } from "../../git-identities.ts";
-import { CHANGESET_FOLDER } from "../../recipe.ts";
+import { CliError } from "../../shared/cli-error.ts";
+import { parseGitTreeEntries } from "../../shared/git-identities.ts";
+import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
 import {
   changesetPackageLevel,
   repositoryChangesetReadErrorCodes,

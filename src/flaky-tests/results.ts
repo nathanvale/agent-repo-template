@@ -1,8 +1,12 @@
 import type { ProgramsCapability } from "agent-cli-kernel";
 import { station } from "agent-cli-kernel";
-import { cliCauses } from "../causes.ts";
-import { noChange, readOnlyDefaults, rootOption } from "../command-words.ts";
-import type { PathBoundary } from "../programs.ts";
+import { cliCauses } from "../shared/causes.ts";
+import {
+  noChange,
+  readOnlyDefaults,
+  rootOption,
+} from "../shared/command-words.ts";
+import type { PathBoundary } from "../shared/programs.ts";
 import { flakyTestsFile } from "./report.ts";
 import type { Detection, DetectionInput } from "./rerun.ts";
 import { detectFlakyTests, rerunCount } from "./rerun.ts";

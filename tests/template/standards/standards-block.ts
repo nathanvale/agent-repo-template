@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { STANDARDS_BLOCK } from "../../../src/recipe.ts";
+import { STANDARDS_BLOCK } from "../../../src/shared/recipe.ts";
 import {
   markedBlockOf,
   markedBlockRecord,

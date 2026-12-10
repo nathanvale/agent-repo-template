@@ -2,7 +2,7 @@ import {
   type SpawnChild,
   startChild,
   streamErrorMessage,
-} from "../scripts/process-runner.ts";
+} from "../../scripts/process-runner.ts";
 import {
   dependencyAdvisoryResults,
   type DependencyAdvisoryResult,
@@ -10,7 +10,7 @@ import {
   readAdvisoryReport,
   readDependencyPathReport,
   advisoryPackages,
-} from "./dependency-advisory.ts";
+} from "./report.ts";
 
 export type BunRun = (args: readonly string[]) => Promise<ProgramOutput>;
 

@@ -1,7 +1,7 @@
-diff --git a/src/fallow-cache.ts b/src/fallow-cache.ts
+diff --git a/src/doctor/fallow-cache.ts b/src/doctor/fallow-cache.ts
 index 876af15a..48267541 100644
---- a/src/fallow-cache.ts
-+++ b/src/fallow-cache.ts
+--- a/src/doctor/fallow-cache.ts
++++ b/src/doctor/fallow-cache.ts
 @@ -44,7 +44,7 @@ function folderBytes(path: string): number {
  }
  

@@ -3,7 +3,7 @@ import {
   generatedNamesCommand,
   namingRoutesBlock,
   turborepoBlock,
-} from "../agents-routes.ts";
+} from "./agents-routes.ts";
 import {
   markedBlockOf,
   markedBlockRecord,
@@ -36,7 +36,7 @@ import {
   requireDestination,
   type StagedBootstrap,
 } from "./destination.ts";
-import { CliError, writeCliError } from "../cli-error.ts";
+import { CliError, writeCliError } from "../shared/cli-error.ts";
 import {
   clonePin,
   findSiblingKernel,
@@ -54,9 +54,12 @@ import {
   STANDARDS_BLOCK,
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
-} from "../recipe.ts";
+} from "../shared/recipe.ts";
 import { decodeUtf8Strict } from "../template-upgrade/git.ts";
-import { PACKAGE_NAME_ENV, substituteTokens } from "../token-substitution.ts";
+import {
+  PACKAGE_NAME_ENV,
+  substituteTokens,
+} from "../shared/token-substitution.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 

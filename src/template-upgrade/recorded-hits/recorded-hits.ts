@@ -6,13 +6,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { CliError } from "../../cli-error.ts";
+import { CliError } from "../../shared/cli-error.ts";
 import {
   PIN_SETTINGS,
   RECORDED_HITS_FILES,
   recordedHitsPaths,
   RECORDED_HITS_SCRIPT,
-} from "../../recipe.ts";
+} from "../../shared/recipe.ts";
 import { fallowPackageChange, isFallowGatePath } from "../gates/gates.ts";
 import {
   type ProcessEnvMap,

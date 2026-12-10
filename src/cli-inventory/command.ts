@@ -1,10 +1,10 @@
 import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
-import { cliCauses } from "./causes.ts";
+import { cliCauses } from "../shared/causes.ts";
 import { inventoryApplicationClis } from "./cli-inventory.ts";
-import { noChange, readOnlyDefaults } from "./command-words.ts";
-import { checkoutRoot } from "./programs.ts";
+import { noChange, readOnlyDefaults } from "../shared/command-words.ts";
+import { checkoutRoot } from "../shared/programs.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.cli-inventory.check";

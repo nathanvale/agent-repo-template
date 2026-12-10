@@ -1,7 +1,7 @@
-diff --git a/src/advisory-runner.ts b/src/advisory-runner.ts
+diff --git a/src/dependency-advisory/dependency-advisory.ts b/src/dependency-advisory/dependency-advisory.ts
 index 9e0a95ee..f904bf98 100644
---- a/src/advisory-runner.ts
-+++ b/src/advisory-runner.ts
+--- a/src/dependency-advisory/dependency-advisory.ts
++++ b/src/dependency-advisory/dependency-advisory.ts
 @@ -50,7 +50,7 @@ export async function dependencyAdvisoryChecks(
    const installed = Object.fromEntries(
      await Promise.all(

@@ -10,7 +10,7 @@ import {
   KERNEL_RECIPE,
   LINT_RULE_FILES,
   PIN_SETTINGS,
-} from "../../../src/recipe.ts";
+} from "../../../src/shared/recipe.ts";
 import { listFiles } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { siblingKernel } from "../../support/kernel-sibling.ts";
@@ -312,7 +312,7 @@ async function compile(row: string) {
   const probe = probeFolder("recipe-compile-");
   writeFileSync(
     join(probe, "probe.ts"),
-    `import { PIN_SETTINGS, type Recipe } from ${JSON.stringify(join(ROOT, "src/recipe.ts"))};\nexport const row: Recipe = ${row};\nexport const settings = PIN_SETTINGS;\n`,
+    `import { PIN_SETTINGS, type Recipe } from ${JSON.stringify(join(ROOT, "src/shared/recipe.ts"))};\nexport const row: Recipe = ${row};\nexport const settings = PIN_SETTINGS;\n`,
   );
   writeFileSync(
     join(probe, "tsconfig.json"),

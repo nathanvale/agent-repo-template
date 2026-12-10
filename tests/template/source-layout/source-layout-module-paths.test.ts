@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { languageServerPinMatches } from "../../../src/bootstrap/agents-routes.ts";
+import { checkoutRoot } from "../../../src/shared/programs.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
 
@@ -112,8 +114,8 @@ test("the module path finder reads every src form a module uses to name its own 
     resolved: ROOT,
   });
   expect(paths).toContainEqual({
-    module: "src/programs.ts",
-    written: "..",
+    module: "src/shared/programs.ts",
+    written: "../..",
     resolved: ROOT,
   });
   expect(paths).toContainEqual({
@@ -134,4 +136,11 @@ test("every src path built from a module's own folder exists, and a parent-only 
       !existsSync(resolved) || (parentsOnly(written) && resolved !== ROOT),
   );
   expect(wrong).toEqual([]);
+});
+
+test("module-relative default roots reach the repository root", () => {
+  expect(checkoutRoot).toBe(ROOT);
+  expect(existsSync(join(checkoutRoot, "package.json"))).toBe(true);
+  expect(existsSync(join(checkoutRoot, ".git"))).toBe(true);
+  expect(languageServerPinMatches()).toBe(languageServerPinMatches(ROOT));
 });

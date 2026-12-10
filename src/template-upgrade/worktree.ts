@@ -8,7 +8,7 @@ import {
   type TemplateChangesetEntry,
 } from "./changesets/changesets.ts";
 import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
-import { CliError } from "../cli-error.ts";
+import { CliError } from "../shared/cli-error.ts";
 import {
   formatCommandPath,
   gitCommitIdentityArgs,

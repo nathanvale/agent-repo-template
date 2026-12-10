@@ -41,14 +41,14 @@ Preconditions:
   and
   `pre-commit: the names check failed on the staged names (above). Repair: rename each name it lists as its line says, using git mv so the old name leaves the commit too, and commit again. Done when bun run check:names --staged passes.`
 - **Red, lint.** Record `hook-red-comment`:
-  `printf "// Note: explain the recipe\n" >> src/recipe.ts && git add -- src/recipe.ts && git commit -q -m "refactor(recipe): explain"; status=$?; git restore --staged -- src/recipe.ts; git checkout -- src/recipe.ts; exit $status`.
+  `printf "// Note: explain the recipe\n" >> src/shared/recipe.ts && git add -- src/shared/recipe.ts && git commit -q -m "refactor(recipe): explain"; status=$?; git restore --staged -- src/shared/recipe.ts; git checkout -- src/shared/recipe.ts; exit $status`.
   Exit 1; stderr holds `error  A comment reads as permission, and the next agent builds on it.`
   and `pre-commit: lint errors above. Repair: correct each one in code, stage the change, and commit again. Done when bun run lint passes.`
 - **Red, staged type.** Record `hook-red-staged-type` in `template`.
 
   ```sh
   set -eu
-  path=src/recipe.ts
+  path=src/shared/recipe.ts
   candidate="$run/work/recipe-with-type-error"
   sed 's/checkCommand: "bun run check[^"]*",/checkCommand: 1,/' "$path" > "$candidate"
   cmp_status=0
@@ -73,7 +73,7 @@ Preconditions:
 
   ```sh
   set -eu
-  path=src/recipe.ts
+  path=src/shared/recipe.ts
   candidate="$run/work/recipe-with-valid-type"
   flag=--help
   if grep -qF 'checkCommand: "bun run check --help",' "$path"; then
@@ -163,7 +163,7 @@ Preconditions:
   Exit 0. The commit contains the 5,000-token file. The larger working copy
   remains until the recipe restores it.
 - **Red, Fallow.** Record `hook-red-fallow`:
-  `printf '\nexport const unused = 1;\n' >> src/recipe.ts && git add -- src/recipe.ts && git commit -q -m "test(recipe): add an unused export"; status=$?; git restore --staged --worktree -- src/recipe.ts; exit $status`.
+  `printf '\nexport const unused = 1;\n' >> src/shared/recipe.ts && git add -- src/shared/recipe.ts && git commit -q -m "test(recipe): add an unused export"; status=$?; git restore --staged --worktree -- src/shared/recipe.ts; exit $status`.
   Exit 1; stderr lists `unused` under `Unused exports (1)` and prints
   `pre-commit: fallow found new problems in the staged changes (above).`
 - **Green.** Record `hook-green`:

@@ -38,8 +38,8 @@ changes `bun.lock` installs again through the `post-checkout` or `post-merge`
 hook. A fresh clone has no `core.hooksPath` yet, so run the install there by
 hand. These hooks only warn: when Bun is missing or the install fails, they
 print the cause and the repair, and the Git command still succeeds. The
-pre-push hook still refuses a push without `node_modules`. Generated
-repositories get the same hooks.
+template's pre-push hook still refuses a push without `node_modules`.
+Generated repositories get the same `post-checkout` and `post-merge` hooks.
 
 This repository uses Bun 1.4.5, TypeScript 7.1.1-rc for compilation,
 TypeScript 6.0.2 for ESLint 10.15.0 with typescript-eslint 8.74.0, Biome 2.6.7

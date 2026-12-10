@@ -52,10 +52,14 @@ function changesetFiles(repo: string): string[] {
     .sort();
 }
 
-function writeChangeset(repo: string, changedPaths: readonly string[]) {
+function writeChangeset(
+  repo: string,
+  changedPaths: readonly string[],
+  worktree = repo,
+) {
   return writeRepositoryChangeset({
     repository: repo,
-    worktree: repo,
+    worktree,
     fileName: "template-upgrade-1234567.md",
     summary: "Upgraded template 7654321 to 1234567",
     env,
@@ -139,6 +143,76 @@ test(
     );
     expect(text).toContain('"demo": patch');
     expect(text).toContain('"kit": patch');
+  },
+  processWatchdog(2),
+);
+
+async function refusal(written: Promise<unknown>): Promise<unknown> {
+  try {
+    await written;
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+test(
+  "on a Workspace repository the changeset writer refuses a workspaces field that is neither an array nor an object",
+  async () => {
+    const repo = createWorkspaceRepository();
+    write(
+      repo,
+      "package.json",
+      JSON.stringify({ name: "demo-workspace", private: true, workspaces: 5 }),
+    );
+    expect(
+      await refusal(writeChangeset(repo, ["packages/demo/src/index.ts"])),
+    ).toMatchObject({
+      code: "changeset_package_missing",
+      message: `package.json: workspaces must be an array or an object with a "packages" array. (in ${repo})`,
+      repair:
+        'write workspaces as ["packages/*"] or { "packages": ["packages/*"] }.',
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "the changeset writer refuses a conflicted worktree root package.json instead of reading the main checkout's",
+  async () => {
+    const repo = createWorkspaceRepository();
+    const worktree = folder("changeset-workspace-worktree-");
+    git(repo, "worktree", "add", "--quiet", "--detach", worktree);
+    write(
+      worktree,
+      "package.json",
+      '<<<<<<< ours\n{"name":"demo-workspace","workspaces":["packages/*"]}\n=======\n{}\n>>>>>>> new\n',
+    );
+    expect(
+      await refusal(
+        writeChangeset(repo, ["packages/demo/src/index.ts"], worktree),
+      ),
+    ).toMatchObject({
+      code: "changeset_package_missing",
+      message: `package.json in ${worktree} is not valid JSON`,
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "on a Workspace repository the changeset writer refuses a Workspace package.json that is not valid JSON instead of dropping the package",
+  async () => {
+    const repo = createWorkspaceRepository();
+    write(repo, "packages/demo/package.json", "{");
+    expect(
+      await refusal(writeChangeset(repo, ["packages/demo/src/index.ts"])),
+    ).toMatchObject({
+      code: "changeset_package_missing",
+      message: `packages/demo/package.json in ${repo} is not valid JSON`,
+      repair:
+        'fix packages/demo/package.json so it is a valid JSON object with a non-empty "name", then rerun',
+    });
   },
   processWatchdog(2),
 );

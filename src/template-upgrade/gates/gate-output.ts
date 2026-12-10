@@ -1,10 +1,7 @@
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { parseCompilerTextProblems } from "./compiler-gate.ts";
-import {
-  listWorktreePackages,
-  readWorktreePackageJson,
-} from "../workspace-packages.ts";
+import { listWorktreePackages } from "../workspace-packages.ts";
 import {
   fallowGateScope,
   parseFallowGateProblems,
@@ -175,6 +172,19 @@ export function isNonGateFailureOutput(checkCommandOutput: string): boolean {
   );
 }
 
+function fallowScopePackages(worktree: string): readonly string[] {
+  try {
+    return listWorktreePackages({
+      worktree,
+      repository: worktree,
+      allowConflictFallback: false,
+      env: process.env,
+    });
+  } catch {
+    return ["."];
+  }
+}
+
 function parseGateProblemsByKind(
   gate: TemplateUpgradeGateName,
   output: string,
@@ -186,15 +196,10 @@ function parseGateProblemsByKind(
     return wrapProblems(parseFormatProblems(output, worktree));
   if (gate === "typecheck")
     return wrapProblems(parseTypecheckProblems(output, worktree));
-  const packages = listWorktreePackages(
-    worktree,
-    readWorktreePackageJson(worktree),
-    process.env,
-  );
   return parseFallowGateProblems(
     output,
     (rawPath) => normalizeWorktreePath(worktree, rawPath),
-    fallowGateScope(packages),
+    fallowGateScope(fallowScopePackages(worktree)),
   );
 }
 

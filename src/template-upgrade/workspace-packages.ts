@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   isWorkspaceRepository,
@@ -7,16 +7,59 @@ import {
 import { CliError } from "../shared/cli-error.ts";
 import { formatCommandPath, type ProcessEnvMap, runGitCommand } from "./git.ts";
 
-function readJsonFile(path: string): unknown {
+export const CONFLICT_MARKER = /^<<<<<<< ours\b/m;
+
+export interface WorktreePackagesOptions {
+  readonly worktree: string;
+  readonly repository: string;
+  readonly allowConflictFallback: boolean;
+  readonly env: ProcessEnvMap;
+}
+
+type PackageJsonSource = Omit<WorktreePackagesOptions, "env">;
+
+function packageJsonRefusal(message: string, path: string): CliError {
+  return new CliError(
+    "changeset_package_missing",
+    message,
+    `fix ${path} so it is a valid JSON object with a non-empty "name", then rerun`,
+    1,
+    false,
+  );
+}
+
+function readPackageText(root: string, path: string): string | undefined {
+  const file = join(root, path);
+  if (!existsSync(file)) return undefined;
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    return readFileSync(file, "utf8");
   } catch {
-    return undefined;
+    throw packageJsonRefusal(`cannot read ${path} in ${root}`, path);
   }
 }
 
-export function readWorktreePackageJson(worktree: string): unknown {
-  return readJsonFile(join(worktree, "package.json"));
+function readPackageJson(source: PackageJsonSource, path: string): unknown {
+  const text = readPackageText(source.worktree, path);
+  if (text === undefined) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
+  } catch {
+    if (source.allowConflictFallback && CONFLICT_MARKER.test(text)) {
+      return readPackageJson(
+        {
+          worktree: source.repository,
+          repository: source.repository,
+          allowConflictFallback: false,
+        },
+        path,
+      );
+    }
+    throw packageJsonRefusal(
+      `${path} in ${source.worktree} is not valid JSON`,
+      path,
+    );
+  }
 }
 
 function listedWorktreePaths(worktree: string, env: ProcessEnvMap): string[] {
@@ -54,31 +97,30 @@ function workspacesRefusal(worktree: string, error: unknown): CliError {
 }
 
 export function listWorktreePackages(
-  worktree: string,
-  rootManifest: unknown,
-  env: ProcessEnvMap,
+  options: WorktreePackagesOptions,
 ): readonly string[] {
+  const rootManifest = readPackageJson(options, "package.json");
   let onePackage: boolean;
   try {
     onePackage = !isWorkspaceRepository(
       listWorkspacePackages(rootManifest, []),
     );
   } catch (error) {
-    throw workspacesRefusal(worktree, error);
+    throw workspacesRefusal(options.worktree, error);
   }
   if (onePackage) return ["."];
   return listWorkspacePackages(
     rootManifest,
-    listedWorktreePaths(worktree, env),
-    (manifestPath) => readJsonFile(join(worktree, manifestPath)),
+    listedWorktreePaths(options.worktree, options.env),
+    (manifestPath) => readPackageJson(options, manifestPath),
   );
 }
 
 export function readPackageName(
-  worktree: string,
+  options: WorktreePackagesOptions,
   folder: string,
 ): string | undefined {
-  const manifest = readJsonFile(join(worktree, folder, "package.json"));
+  const manifest = readPackageJson(options, `${folder}/package.json`);
   if (typeof manifest !== "object" || manifest === null) return undefined;
   const name: unknown = Reflect.get(manifest, "name");
   return typeof name === "string" && name !== "" ? name : undefined;

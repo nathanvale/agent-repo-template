@@ -7,14 +7,13 @@ import {
 import { CliError } from "../../shared/cli-error.ts";
 import type { ProcessEnvMap } from "../git.ts";
 import {
+  CONFLICT_MARKER,
   listWorktreePackages,
   readPackageName,
-  readWorktreePackageJson,
 } from "../workspace-packages.ts";
 import { readTextIfFile } from "../worktree.ts";
 
 const PACKAGE_FILE = "package.json";
-export const CONFLICT_MARKER = /^<<<<<<< ours\b/m;
 
 export interface ChangesetPackagesOptions {
   readonly repository: string;
@@ -138,11 +137,14 @@ function rootPackageName(fields: Map<string, unknown>, root: string): string {
   return name;
 }
 
-function workspacePackageName(worktree: string, folder: string): string {
-  const name = readPackageName(worktree, folder);
+function workspacePackageName(
+  options: ChangesetPackagesOptions,
+  folder: string,
+): string {
+  const name = readPackageName(options, folder);
   if (name === undefined) {
     throw packageMissingError(
-      `${folder}/${PACKAGE_FILE} in ${worktree} does not have a non-empty string "name"`,
+      `${folder}/${PACKAGE_FILE} in ${options.worktree} does not have a non-empty string "name"`,
       `set a non-empty "name" in ${folder}/${PACKAGE_FILE}, then rerun`,
     );
   }
@@ -152,12 +154,7 @@ function workspacePackageName(worktree: string, folder: string): string {
 export async function readChangesetPackages(
   options: ChangesetPackagesOptions,
 ): Promise<readonly string[] | undefined> {
-  const packages = listWorktreePackages(
-    options.worktree,
-    readWorktreePackageJson(options.worktree) ??
-      readWorktreePackageJson(options.repository),
-    options.env,
-  );
+  const packages = listWorktreePackages(options);
   const changedFolders = new Set<string>();
   let gated = false;
   for (const path of options.changedPaths) {
@@ -172,5 +169,5 @@ export async function readChangesetPackages(
   }
   return [...changedFolders]
     .sort()
-    .map((folder) => workspacePackageName(options.worktree, folder));
+    .map((folder) => workspacePackageName(options, folder));
 }

@@ -3,10 +3,8 @@ import { basename, join } from "node:path";
 import { CliError } from "../../shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../shared/git-identities.ts";
 import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
-import {
-  CONFLICT_MARKER,
-  readChangesetPackages,
-} from "./changeset-packages.ts";
+import { CONFLICT_MARKER } from "../workspace-packages.ts";
+import { readChangesetPackages } from "./changeset-packages.ts";
 import {
   type AddedChangeset,
   addedChangesetsNamePackages,

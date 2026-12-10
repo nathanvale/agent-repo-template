@@ -1,0 +1,7 @@
+{
+  "id": "80defe13-fallow-gate-hooks-off",
+  "patch": "tests/planted-faults/patches/80defe13-fallow-gate-hooks-off.patch",
+  "testFile": "tests/template/bootstrap/generated-fallow-gate.test.ts",
+  "title": "the commit hook reports a staged weakened test",
+  "source": "80defe13 fix(worktree): open scratch worktrees with Git hooks off"
+}

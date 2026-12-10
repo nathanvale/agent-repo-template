@@ -1,0 +1,8 @@
+diff --git a/.githooks/post-merge b/.githooks/post-merge
+index 2902c101..f585e9af 100755
+--- a/.githooks/post-merge
++++ b/.githooks/post-merge
+@@ -1,2 +1,2 @@
+ #!/bin/sh
+-exec "$(dirname "$0")/post-checkout" ORIG_HEAD HEAD 1 post-merge
++exec "$(dirname "$0")/post-checkout" HEAD HEAD 1 post-merge

@@ -31,6 +31,17 @@ bun install --frozen-lockfile
 bun run check
 ```
 
+The install sets `core.hooksPath` to `.githooks` through the `prepare` script.
+From then on, `git worktree add` installs the new worktree's dependencies
+through the `post-checkout` hook, and a switch, checkout, pull or merge that
+changes `bun.lock` installs again through the `post-checkout` or `post-merge`
+hook. A fresh clone has no `core.hooksPath` yet, so run the install there by
+hand. A squash merge or a rebase that changes `bun.lock` does not install; run
+the install by hand after one. These hooks only warn: when Bun is missing or the install fails, they
+print the cause and the repair, and the Git command still succeeds. The
+template's pre-push hook still refuses a push without `node_modules`.
+Generated repositories get the same `post-checkout` and `post-merge` hooks.
+
 This repository uses Bun 1.4.5, TypeScript 7.1.1-rc for compilation,
 TypeScript 6.0.2 for ESLint 10.15.0 with typescript-eslint 8.74.0, Biome 2.6.7
 for formatting only, and native Fallow plus its semantic companion at 3.43.2.

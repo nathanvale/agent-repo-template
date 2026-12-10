@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check, main } from "../../../src/commits/check.ts";
 import {
@@ -11,7 +11,7 @@ import {
   refusal,
 } from "../../support/check-commits-in-process-fixture.ts";
 import { processWatchdog, watchLedger } from "../../support/process.ts";
-import { worktreeLines } from "../../support/git-fixture.ts";
+import { git, worktreeLines } from "../../support/git-fixture.ts";
 
 const { folder, repositoryAt, inTemporaryFolder } = createCommitCheckFixture();
 
@@ -206,6 +206,30 @@ describe("main", () => {
   );
 });
 
+test(
+  "check opens each commit's worktree with Git hooks off, though the same hook runs for a plain git worktree add",
+  async () => {
+    const { root, commit, run } = repositoryAt();
+    const checked = commit("checked with a hook configured", { "a.txt": "a" });
+    const hooks = folder("check-commits-hooks-");
+    const ran = join(hooks, "ran");
+    writeFileSync(
+      join(hooks, "post-checkout"),
+      `#!/bin/sh\necho "$PWD" >> '${ran}'\n`,
+      { mode: 0o755 },
+    );
+    git(root, "config", "core.hooksPath", hooks);
+
+    await inTemporaryFolder(() => check(run, checked));
+    expect(existsSync(ran)).toBe(false);
+
+    const plain = join(folder("check-commits-plain-"), "tree");
+    git(root, "worktree", "add", "--quiet", "--detach", plain);
+    expect(readFileSync(ran, "utf8")).toBe(`${plain}\n`);
+  },
+  processWatchdog(1),
+);
+
 describe("after a stop signal", () => {
   test(
     "check gives no verdict for the commit it was checking, naming the signal, and leaves no worktree behind",
@@ -213,11 +237,13 @@ describe("after a stop signal", () => {
       const { root, commit, run } = repositoryAt();
       const stopped = commit("stop while the worktree is added", {
         "a.txt": "a",
+        ".gitattributes": "a.txt filter=stop\n",
       });
-      writeFileSync(
-        join(root, ".git", "hooks", "post-checkout"),
-        "#!/bin/sh\nkill -s TERM $PPID\n",
-        { mode: 0o755 },
+      git(
+        root,
+        "config",
+        "filter.stop.smudge",
+        "kill -s TERM $(ps -o ppid= -p $PPID); cat",
       );
 
       await inTemporaryFolder(async (temporary) => {

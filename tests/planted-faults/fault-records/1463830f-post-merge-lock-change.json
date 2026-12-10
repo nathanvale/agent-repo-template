@@ -1,0 +1,7 @@
+{
+  "id": "1463830f-post-merge-lock-change",
+  "patch": "tests/planted-faults/patches/1463830f-post-merge-lock-change.patch",
+  "testFile": "tests/template/install-hook/install-hook.test.ts",
+  "title": "post-merge after a merge",
+  "source": "1463830f feat(githooks): install dependencies in new worktrees and when bun.lock changes"
+}

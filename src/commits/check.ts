@@ -247,6 +247,8 @@ export async function check(run: Run, commit: Commit): Promise<Checked> {
   let admin: string | undefined;
   try {
     const added = await runGit(run, [
+      "-c",
+      "core.hooksPath=/dev/null",
       "worktree",
       "add",
       "--detach",

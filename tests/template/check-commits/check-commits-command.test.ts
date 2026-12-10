@@ -141,7 +141,7 @@ describe("commits check as a front-door command", () => {
       const stub = join(bin, "git");
       writeFileSync(
         stub,
-        `#!/bin/sh\nif [ "$1 $2" = "worktree add" ]; then echo 'fatal: stubbed' >&2; exit 128; fi\nexec '${Bun.which("git")}' "$@"\n`,
+        `#!/bin/sh\nif [ "$1 $2 $3 $4" = "-c core.hooksPath=/dev/null worktree add" ]; then echo 'fatal: stubbed' >&2; exit 128; fi\nexec '${Bun.which("git")}' "$@"\n`,
         { mode: 0o755 },
       );
       const failed = await checkCommits(root, [base.sha], {

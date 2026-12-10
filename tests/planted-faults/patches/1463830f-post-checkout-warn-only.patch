@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/.githooks/post-checkout b/generated-repository/settings/.githooks/post-checkout
+index 235a9b04..4014ee62 100755
+--- a/generated-repository/settings/.githooks/post-checkout
++++ b/generated-repository/settings/.githooks/post-checkout
+@@ -6,7 +6,7 @@ from=${1:-}
+ 
+ warn() {
+   echo "$hook: $1. Repair: run bun install --frozen-lockfile in $PWD." >&2
+-  exit 0
++  exit 1
+ }
+ 
+ case $from in

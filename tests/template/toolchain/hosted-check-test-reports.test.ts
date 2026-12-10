@@ -178,6 +178,30 @@ test.each<[string, string]>([
   },
 );
 
+test("a workflow with no upload-artifact step fails once, naming the missing step", () => {
+  const root = testFolder("hosted-check-test-reports-");
+  folders.push(root);
+  const upload = ONE_PACKAGE_WORKFLOW.indexOf(
+    "      - name: Upload JUnit test report\n",
+  );
+  const next = ONE_PACKAGE_WORKFLOW.indexOf("      - name: ", upload + 1);
+  expect({ upload: upload > 0, next: next > upload }).toEqual({
+    upload: true,
+    next: true,
+  });
+  for (const [path, content] of Object.entries({
+    ...workspaceFiles,
+    ".github/workflows/ci.yml":
+      ONE_PACKAGE_WORKFLOW.slice(0, upload) + ONE_PACKAGE_WORKFLOW.slice(next),
+  })) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  expect(testReportProblems(root, "fixture")).toEqual([
+    "fixture .github/workflows/ci.yml has no actions/upload-artifact step, so the Hosted check uploads no package's JUnit report. Repair: restore the actions/upload-artifact step in generated-repository/overlay/.github/workflows/hosted-check.yml.",
+  ]);
+});
+
 test("a package gains a JUnit report to upload once it has a test script", () => {
   const uploads = ["packages/*/.test-results/junit.xml"];
   expect(problemsFor(workspaceFiles, uploads)).toEqual([]);

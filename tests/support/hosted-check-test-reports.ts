@@ -105,6 +105,10 @@ export function testReportProblems(generated: string, name: string): string[] {
     .map((folder) =>
       folder === "." ? REPORT_FILE : `${folder}/${REPORT_FILE}`,
     );
+  if (reports.length > 0 && upload === undefined)
+    return [
+      `${where} has no ${UPLOAD_ARTIFACT} step, so the Hosted check uploads no package's JUnit report. Repair: restore the ${UPLOAD_ARTIFACT} step in ${workflow}.`,
+    ];
   if (
     reports.length > 0 &&
     field(upload, "with", "include-hidden-files") !== true

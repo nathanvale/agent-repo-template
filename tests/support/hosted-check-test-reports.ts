@@ -24,10 +24,20 @@ function field(value: unknown, ...keys: readonly string[]): unknown {
   );
 }
 
-function manifestAt(generated: string, folder: string): unknown {
-  return JSON.parse(
-    readFileSync(join(generated, folder, "package.json"), "utf8"),
-  );
+function manifestAt(
+  generated: string,
+  name: string,
+  path: string,
+): { readonly manifest: unknown } | { readonly problem: string } {
+  try {
+    return {
+      manifest: JSON.parse(readFileSync(join(generated, path), "utf8")),
+    };
+  } catch (error) {
+    return {
+      problem: `${name} ${path} cannot be read as JSON (${error instanceof Error ? error.message : String(error)}). Repair: make ${path} valid JSON, or Bootstrap the repository again so it is written.`,
+    };
+  }
 }
 
 function uploadStep(document: unknown): unknown {
@@ -83,14 +93,20 @@ export function testReportProblems(generated: string, name: string): string[] {
     ];
   const read = workflowDocument(generated, where);
   if ("problem" in read) return [read.problem];
+  const root = manifestAt(generated, name, "package.json");
+  if ("problem" in root) return [root.problem];
+  const unreadable: string[] = [];
+  const manifest = (path: string): unknown => {
+    const parsed = manifestAt(generated, name, path);
+    if ("manifest" in parsed) return parsed.manifest;
+    unreadable.push(parsed.problem);
+    return undefined;
+  };
   const manifestPaths = [
     ...new Bun.Glob("**/package.json").scanSync({ cwd: generated }),
   ].filter((path) => !path.split("/").includes("node_modules"));
-  const listed = listWorkspacePackages(
-    manifestAt(generated, "."),
-    manifestPaths,
-    (path) => JSON.parse(readFileSync(join(generated, path), "utf8")),
-  );
+  const listed = listWorkspacePackages(root.manifest, manifestPaths, manifest);
+  if (unreadable.length > 0) return unreadable;
   const workflow = isWorkspaceRepository(listed)
     ? WORKSPACE_WORKFLOW
     : ONE_PACKAGE_WORKFLOW;
@@ -99,8 +115,11 @@ export function testReportProblems(generated: string, name: string): string[] {
   const reports = [...new Set([".", ...listed])]
     .filter(
       (folder) =>
-        typeof field(manifestAt(generated, folder), "scripts", "test") ===
-        "string",
+        typeof field(
+          folder === "." ? root.manifest : manifest(`${folder}/package.json`),
+          "scripts",
+          "test",
+        ) === "string",
     )
     .map((folder) =>
       folder === "." ? REPORT_FILE : `${folder}/${REPORT_FILE}`,

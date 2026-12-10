@@ -246,3 +246,20 @@ test("a Hosted check workflow that is not YAML fails, naming the workflow", () =
     /^fixture \.github\/workflows\/ci\.yml cannot be read as YAML \(.+\)\. Repair: Bootstrap the repository again, so its Hosted check workflow is written\.$/,
   );
 });
+
+test.each<[string, string]>([
+  ["the root", "package.json"],
+  ["a workspace package", "packages/demo/package.json"],
+])(
+  "a package.json in %s that is not JSON fails, naming the file",
+  (_where, path) => {
+    const problems = problemsFor({ ...workspaceFiles, [path]: "{\n" }, [
+      "**/.test-results/junit.xml",
+    ]);
+    expect(problems.length).toBe(1);
+    expect(problems[0]).toStartWith(`fixture ${path} cannot be read as JSON (`);
+    expect(problems[0]).toEndWith(
+      `). Repair: make ${path} valid JSON, or Bootstrap the repository again so it is written.`,
+    );
+  },
+);

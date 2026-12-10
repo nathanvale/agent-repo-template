@@ -141,7 +141,6 @@
           "commits",
           "doctor",
           "flaky-tests",
-          "kernel",
           "kernel-trial",
           "pending",
           "pin",
@@ -158,7 +157,7 @@
       },
       {
         "from": "bootstrap",
-        "allow": ["kernel", "pin", "scripts", "shared", "template-upgrade"]
+        "allow": ["kernel", "scripts", "shared"]
       },
       {
         "from": "changesets",
@@ -170,7 +169,7 @@
       },
       {
         "from": "commits",
-        "allow": ["doctor", "kernel", "process-runner", "scripts", "shared"]
+        "allow": ["doctor", "process-runner", "scripts", "shared"]
       },
       {
         "from": "dependency-advisory",
@@ -184,7 +183,6 @@
           "repository-settings",
           "scripts",
           "shared",
-          "template-upgrade",
           "toolchain"
         ]
       },
@@ -194,18 +192,11 @@
       },
       {
         "from": "kernel",
-        "allow": ["bootstrap", "pin", "process-runner", "scripts", "shared"]
+        "allow": ["shared"]
       },
       {
         "from": "kernel-trial",
-        "allow": [
-          "bootstrap",
-          "kernel",
-          "pin",
-          "process-runner",
-          "scripts",
-          "shared"
-        ]
+        "allow": ["bootstrap", "kernel", "process-runner", "scripts", "shared"]
       },
       {
         "from": "pending",
@@ -239,7 +230,7 @@
       },
       {
         "from": "shared",
-        "allow": ["kernel", "pin", "scripts"]
+        "allow": ["kernel", "scripts"]
       },
       {
         "from": "source-layout",
@@ -255,7 +246,7 @@
       },
       {
         "from": "template-upgrade",
-        "allow": ["pin", "repository-settings", "scripts", "shared"]
+        "allow": ["repository-settings", "scripts", "shared"]
       },
       {
         "from": "test-area",
@@ -275,7 +266,7 @@
       },
       {
         "from": "scripts",
-        "allow": ["pin", "process-runner", "shared", "template-upgrade"]
+        "allow": ["pin", "process-runner", "shared"]
       },
       {
         "from": "tests",

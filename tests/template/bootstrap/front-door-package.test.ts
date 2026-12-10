@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Layout, layoutOf } from "../../../src/shared/layout.ts";
 import {
@@ -132,42 +132,83 @@ describe("Bootstrap with a refused --front-door-package", () => {
     processWatchdog(1),
   );
 
+  async function frontDoorBootstrap(root: string, value: string) {
+    const destination = join(root, "app");
+    const run = await runCommand(
+      ROOT,
+      [
+        process.execPath,
+        "run",
+        "--silent",
+        "bootstrap",
+        "--destination",
+        destination,
+        "--source-packet",
+        "https://example.test/spec",
+        "--front-door-package",
+        value,
+        "--json",
+      ],
+      {
+        ...process.env,
+        XDG_STATE_HOME: join(root, "state"),
+        KERNEL_REPOSITORY: siblingKernel(ROOT, process.env),
+      },
+    );
+    const envelope: unknown = JSON.parse(run.stdout);
+    const result: unknown = Reflect.get(Object(envelope), "result");
+    return {
+      destination,
+      exitCode: run.exitCode,
+      causeCode: String(Reflect.get(Object(result), "causeCode")),
+      message: String(Reflect.get(Object(envelope), "message")),
+    };
+  }
+
   test(
     "the front door's bootstrap route refuses the value before any write",
     async () => {
-      const root = temporaryRoot();
-      const destination = join(root, "refused");
-      const refused = await runCommand(
-        ROOT,
-        [
-          process.execPath,
-          "run",
-          "--silent",
-          "bootstrap",
-          "--destination",
-          destination,
-          "--source-packet",
-          "https://example.test/spec",
-          "--front-door-package",
-          "packages/a/b",
-          "--json",
-        ],
-        {
-          ...process.env,
-          XDG_STATE_HOME: join(root, "state"),
-          KERNEL_REPOSITORY: siblingKernel(ROOT, process.env),
-        },
-      );
-      const envelope: unknown = JSON.parse(refused.stdout);
-      const result: unknown = Reflect.get(Object(envelope), "result");
+      const refused = await frontDoorBootstrap(temporaryRoot(), "packages/a/b");
       expect({
-        causeCode: String(Reflect.get(Object(result), "causeCode")),
-        namesValue: String(Reflect.get(Object(envelope), "message")).includes(
-          '"packages/a/b"',
-        ),
-      }).toEqual({ causeCode: "DOMAIN_BOOTSTRAP_REFUSED", namesValue: true });
-      expect(existsSync(destination)).toBe(false);
+        exitCode: refused.exitCode,
+        causeCode: refused.causeCode,
+        namesValue: refused.message.includes('"packages/a/b"'),
+        written: existsSync(refused.destination),
+      }).toEqual({
+        exitCode: 3,
+        causeCode: "DOMAIN_BOOTSTRAP_REFUSED",
+        namesValue: true,
+        written: false,
+      });
     },
     processWatchdog(1),
+  );
+
+  test(
+    "the front door's bootstrap route writes a Workspace repository for an accepted value",
+    async () => {
+      const written = await frontDoorBootstrap(
+        temporaryRoot(),
+        "packages/demo",
+      );
+      const stamp: unknown = JSON.parse(
+        readFileSync(join(written.destination, ".template.json"), "utf8"),
+      );
+      const layout: unknown = Reflect.get(Object(stamp), "layout");
+      expect({
+        exitCode: written.exitCode,
+        causeCode: written.causeCode,
+        layout,
+        frontDoor: existsSync(
+          join(written.destination, "packages/demo/src/cli.ts"),
+        ),
+      }).toEqual({
+        exitCode: 0,
+        causeCode: "SUCCESS_COMPLETED",
+        layout: { kind: "workspace", frontDoorPackage: "packages/demo" },
+        frontDoor: true,
+      });
+    },
+    processWatchdog(2),
   );
 });

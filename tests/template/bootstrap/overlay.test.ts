@@ -189,7 +189,10 @@ describe("the Overlay's JSON key overlay", () => {
           );
         }
       });
-      expect(built.exit).toBe(0);
+      expect({ exit: built.exit, error: built.error }).toEqual({
+        exit: 0,
+        error: undefined,
+      });
       const formatted = await runCommand(built.destination, [
         join(ROOT, "node_modules/.bin/biome"),
         "format",
@@ -248,6 +251,80 @@ describe("the Path map and the Overlay in a Bootstrap", () => {
         missingFromWorkspace: [],
         standIn: false,
       });
+    },
+    processWatchdog(2),
+  );
+});
+
+const copyDifferences: ReadonlyMap<
+  string,
+  readonly (readonly [string, string])[]
+> = new Map([
+  [
+    "tests/changeset-action.test.ts",
+    [
+      [
+        'const repoRoot = resolve(import.meta.dir, "..");',
+        "const repoRoot = repositoryRoot();",
+      ],
+    ],
+  ],
+  [
+    "tests/pointer-skills.test.ts",
+    [
+      [
+        'const root = join(import.meta.dir, "..");',
+        "const root = repositoryRoot();",
+      ],
+    ],
+  ],
+  [
+    "tests/support/test-run-folder.ts",
+    [
+      [
+        "bun test started without scripts/test-run.ts in a package script under CI, so its tests and their children would write to the system temp folder. Repair: make the test script bun scripts/test-run.ts, and pass test paths and bun test options after it.",
+        "bun test started without the test-run command of packages/test-support in a package script under CI, so its tests and their children would write to the system temp folder. Repair: make the package's test script test-run tests, and pass test paths and bun test options after it.",
+      ],
+      [
+        "Warning: bun test started without scripts/test-run.ts, so child processes can write outside a test run folder, into the system temp folder. bun run test is the guarded route.",
+        "Warning: bun test started without the test-run command of packages/test-support, so child processes can write outside a test run folder, into the system temp folder. bun run test in a package, or bun run test:quick at the root, is the guarded route.",
+      ],
+    ],
+  ],
+]);
+
+function withoutImports(text: string): string {
+  return text.replace(/^import [^;]*;\n/gms, "");
+}
+
+describe("the Overlay's copies of Path map files", () => {
+  test(
+    "match the one-package file they replace apart from their imports and the differences listed here",
+    async () => {
+      const onePackage = await bootstrapped("same-app");
+      const workspace = await bootstrapped(
+        "same-app",
+        "--front-door-package",
+        "packages/demo",
+      );
+      const overlay = new Set(filesUnder(join(ROOT, OVERLAY_FOLDER)));
+      const copies = [...PATH_MAP].filter(([, target]) => overlay.has(target));
+      expect(copies.length).toBeGreaterThan(5);
+      expect(
+        copies.flatMap(([source, target]) => {
+          const expected = (copyDifferences.get(source) ?? []).reduce(
+            (text, [before, after]) => text.replace(before, after),
+            withoutImports(readFileSync(join(onePackage, source), "utf8")),
+          );
+          const copy = withoutImports(
+            readFileSync(
+              join(workspace, workspacePathOf(target, "packages/demo")),
+              "utf8",
+            ),
+          );
+          return copy === expected ? [] : [`${target} differs from ${source}`];
+        }),
+      ).toEqual([]);
     },
     processWatchdog(2),
   );

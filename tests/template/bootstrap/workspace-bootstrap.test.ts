@@ -42,6 +42,32 @@ async function bootstrapped(
   return destination;
 }
 
+async function consumerTestHashes(
+  destination: string,
+): Promise<{ demo: unknown; checks: unknown }> {
+  const dry = await runIn(
+    destination,
+    ["x", "turbo", "run", "test", "--dry=json"],
+    { TURBO_TELEMETRY_DISABLED: "1" },
+  );
+  requireSuccess(dry, "turbo run test --dry=json");
+  const tasks = field(
+    JSON.parse(dry.stdout.slice(dry.stdout.indexOf("{"))),
+    "tasks",
+  );
+  const hashOf = (taskId: string): unknown =>
+    field(
+      (Array.isArray(tasks) ? tasks : []).find(
+        (task: unknown) => field(task, "taskId") === taskId,
+      ),
+      "hash",
+    );
+  return {
+    demo: hashOf("@repo/demo#test"),
+    checks: hashOf("@repo/repository-checks#test"),
+  };
+}
+
 const plantedFailingTest = `import { expect, test } from "bun:test";
 
 test("planted failure in the Front door package", () => {
@@ -51,7 +77,7 @@ test("planted failure in the Front door package", () => {
 
 describe("Bootstrap with --front-door-package packages/demo", () => {
   test(
-    "writes a Workspace repository that passes bun install --frozen-lockfile on its own output, passes bun run check once a plain install writes the bun.lock Fallow reads (until ticket 03 adds the workspace Kernel lockfile), lists its four packages, and fails check on a planted failing test in packages/demo/tests",
+    "writes a Workspace repository that passes bun install --frozen-lockfile on its own output, passes bun run check once a plain install writes the bun.lock Fallow reads (until ticket 03 adds the workspace Kernel lockfile), lists its four packages, reruns both consumers' tests when the shared test runner changes, and fails check on a planted failing test in packages/demo/tests",
     async () => {
       const destination = await bootstrapped(
         "workspace-app",
@@ -99,6 +125,17 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
       expect(json(destination, ".template.json")).toMatchObject({
         layout: { kind: "workspace", frontDoorPackage: "packages/demo" },
       });
+
+      const before = await consumerTestHashes(destination);
+      const runner = join(destination, "packages/test-support/src/test-run.ts");
+      const runnerText = readFileSync(runner, "utf8");
+      writeFileSync(runner, `${runnerText}\n`);
+      const after = await consumerTestHashes(destination);
+      writeFileSync(runner, runnerText);
+      expect({
+        demo: before.demo !== after.demo,
+        checks: before.checks !== after.checks,
+      }).toEqual({ demo: true, checks: true });
 
       writeFileSync(
         join(destination, "packages/demo/tests/planted.test.ts"),

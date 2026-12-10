@@ -278,6 +278,7 @@ export async function bootstrapGeneratedRepository(
   templateClone: string,
   baseCommit: string,
   name: string,
+  bootstrapOptions: readonly string[] = [],
 ): Promise<string> {
   const baseCheckout = join(folder("e2e-base-"), "template");
   git(
@@ -303,6 +304,7 @@ export async function bootstrapGeneratedRepository(
       "/abs/packets/e2e-demo",
       "--name",
       name,
+      ...bootstrapOptions,
       "--json",
     ],
     {

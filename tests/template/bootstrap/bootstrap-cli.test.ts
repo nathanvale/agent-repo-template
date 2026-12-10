@@ -61,7 +61,7 @@ describe("public bootstrap CLI", () => {
       expect(result.exitCode).toBe(0);
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(
-        "bun run bootstrap --destination PATH --source-packet PATH_OR_URL [--name NAME] [--json]",
+        "bun run bootstrap --destination PATH --source-packet PATH_OR_URL [--name NAME]\n    [--front-door-package packages/NAME] [--json]",
       );
       for (const retired of [
         "--profile",

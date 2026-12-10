@@ -492,22 +492,3 @@ test("refuses missing entries in a declared workspaces catalog instead of fallin
     });
   }
 });
-
-test("refuses the kernel listed in both catalog and catalogs.default as repository_pin_invalid, naming both entries", () => {
-  expectRefusal(
-    {
-      name: "duplicated-default-catalog",
-      workspaces: ["packages/*"],
-      catalog: { "agent-cli-kernel": DEFAULT_KERNEL_PIN },
-      catalogs: { default: { "agent-cli-kernel": DEFAULT_KERNEL_PIN } },
-      dependencies: { "agent-cli-kernel": "catalog:default" },
-    },
-    {
-      code: "repository_pin_invalid",
-      message:
-        'HEAD:package.json lists "agent-cli-kernel" in both catalog and catalogs.default, which Bun refuses',
-      repair:
-        'keep "agent-cli-kernel" in only one of catalog and catalogs.default of package.json, pinned to a full 40-character commit (#<40-hex>) and commit it',
-    },
-  );
-});

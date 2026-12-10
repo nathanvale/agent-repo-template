@@ -82,6 +82,7 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "surface-match.ts",
   "staged-texts.ts",
   "package-lister.ts",
+  "kernel-pin.ts",
   "repository.ts",
   "git-environment.ts",
   "process-runner.ts",

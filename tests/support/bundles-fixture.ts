@@ -111,6 +111,11 @@ export function bundleRepository(
       "utf8",
     ),
   );
+  write(
+    root,
+    "scripts/kernel-pin.ts",
+    readFileSync(join(ROOT, "scripts/kernel-pin.ts"), "utf8"),
+  );
   for (const path of kernelFiles)
     write(
       root,

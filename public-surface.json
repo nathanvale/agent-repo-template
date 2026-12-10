@@ -36,6 +36,7 @@
     "scripts/surface-match.ts",
     "scripts/staged-texts.ts",
     "scripts/package-lister.ts",
+    "scripts/kernel-pin.ts",
     "scripts/repository.ts",
     "scripts/git-environment.ts",
     "scripts/process-runner.ts",

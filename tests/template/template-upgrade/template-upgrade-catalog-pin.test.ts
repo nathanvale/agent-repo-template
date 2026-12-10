@@ -5,7 +5,7 @@ import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inpu
 import {
   type KernelPinSource,
   resolveKernelPin,
-} from "../../../src/template-upgrade/kernel-pin.ts";
+} from "../../../scripts/kernel-pin.ts";
 import { main } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -288,11 +288,12 @@ test("property-style: resolves direct, default catalog, and named catalog specif
   const { templateRoot, baseCommit, targetCommit } = makeTemplateHistory();
   const catalogNames = ["kernel", "tooling", "core-deps"];
   for (const seed of [1, 2, 3]) {
-    const pin = `github:nathanvale/agent-cli-kernel#${hexCommit(seed)}`;
+    const commit = hexCommit(seed);
+    const pin = `github:nathanvale/agent-cli-kernel#${commit}`;
     for (const entry of validPlacementsFor(pin, catalogNames)) {
       expect(resolveManifest(entry.manifest)).toEqual({
         status: "resolved",
-        value: pin,
+        commit,
         source: entry.expectedSource,
       });
     }
@@ -346,7 +347,7 @@ test("property-style: classifies missing entries and non-commit catalog specifie
         dependencies: { "agent-cli-kernel": "catalog:" },
       }),
     ).toEqual({
-      status: "resolved",
+      status: "invalid",
       value: bad,
       source: { kind: "catalog", location: "workspaces.catalog" },
     });
@@ -357,7 +358,7 @@ test("property-style: classifies missing entries and non-commit catalog specifie
         dependencies: { "agent-cli-kernel": "catalog:" },
       }),
     ).toEqual({
-      status: "resolved",
+      status: "invalid",
       value: bad,
       source: { kind: "catalog", location: "catalog" },
     });

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { bootstrapEntryPath } from "../src/shared/recipe.ts";
 import { withoutRepositoryLocation } from "./git-environment.ts";
+import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 import { startChild, streamErrorMessage } from "./process-runner.ts";
 
 export const GIT_MS = 30_000;
@@ -154,26 +155,13 @@ export async function gitFileExists(
 
 export function readPackageKernelPin(packageJsonText: string): string {
   const parsed: unknown = JSON.parse(packageJsonText);
-  if (typeof parsed !== "object" || parsed === null) {
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error("package.json is not an object.");
   }
-  const dependencies: unknown = new Map(Object.entries(parsed)).get(
-    "dependencies",
-  );
-  if (typeof dependencies !== "object" || dependencies === null) {
-    throw new Error("package.json has no dependencies object.");
-  }
-  const rawPin: unknown = new Map(Object.entries(dependencies)).get(
-    "agent-cli-kernel",
-  );
-  const match =
-    typeof rawPin === "string" ? /#([0-9a-f]{40})$/.exec(rawPin) : null;
-  if (match?.[1] === undefined) {
-    throw new Error(
-      `package.json has no 40-character kernel Pin: ${String(rawPin)}`,
-    );
-  }
-  return match[1];
+  const resolved = resolveKernelPin(new Map(Object.entries(parsed)));
+  if (resolved.status === "resolved") return resolved.commit;
+  const { cause, repair } = kernelPinRefusalText(resolved);
+  throw new Error(`${cause}. Repair: ${repair}.`);
 }
 
 export function alignRepositoryKernelPin(

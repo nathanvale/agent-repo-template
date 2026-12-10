@@ -12,7 +12,10 @@ import {
   verifyGitRepository,
   verifyTemplateAncestry,
 } from "./git.ts";
-import { type KernelPinSource, resolveKernelPin } from "./kernel-pin.ts";
+import {
+  kernelPinRefusalText,
+  resolveKernelPin,
+} from "../../scripts/kernel-pin.ts";
 
 const DEFAULT_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 900;
 const MAX_TEMPLATE_UPGRADE_CHECK_LIMIT_SECONDS = 2_147_483;
@@ -20,7 +23,6 @@ const CHECK_LIMIT_SETTING_KEY = "templateUpgrade.checkTimeoutSeconds";
 const PACKAGE_FILE = "package.json";
 const KERNEL_PACKAGE_NAME = "agent-cli-kernel";
 const FULL_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
-const KERNEL_PIN_SPECIFIER_PATTERN = /^[^#]+#([0-9a-f]{40})$/;
 const DECIMAL_COUNT_PATTERN = /^\d+$/;
 
 export interface TemplateUpgradeInputs {
@@ -150,71 +152,6 @@ function readCommittedRepositoryName(
   return readCommittedPackageName(packageFields);
 }
 
-function missingPinError(source: KernelPinSource): CliError {
-  switch (source.kind) {
-    case "dependency":
-      return new CliError(
-        "repository_pin_missing",
-        `HEAD:${PACKAGE_FILE} has no dependencies.${KERNEL_PACKAGE_NAME} Pin`,
-        `add "${KERNEL_PACKAGE_NAME}" pinned to a full 40-character commit (#<40-hex>) in ${PACKAGE_FILE} and commit it`,
-        2,
-        true,
-      );
-    case "catalog":
-      return new CliError(
-        "repository_pin_missing",
-        `HEAD:${PACKAGE_FILE} ${source.location}["${KERNEL_PACKAGE_NAME}"] is missing`,
-        `add "${KERNEL_PACKAGE_NAME}" pinned to a full 40-character commit (#<40-hex>) in ${source.location} of ${PACKAGE_FILE} and commit it`,
-        2,
-        true,
-      );
-    default: {
-      const unhandled: never = source;
-      return unhandled;
-    }
-  }
-}
-
-function invalidPinError(
-  source: KernelPinSource,
-  specifier: unknown,
-): CliError {
-  switch (source.kind) {
-    case "dependency":
-      return new CliError(
-        "repository_pin_invalid",
-        `HEAD:${PACKAGE_FILE} dependency "${KERNEL_PACKAGE_NAME}" (${JSON.stringify(specifier)}) is not pinned to a full 40-character commit`,
-        `pin "${KERNEL_PACKAGE_NAME}" to a full 40-character commit (#<40-hex>) in ${PACKAGE_FILE} and commit it`,
-        2,
-        true,
-      );
-    case "catalog":
-      return new CliError(
-        "repository_pin_invalid",
-        `HEAD:${PACKAGE_FILE} ${source.location}["${KERNEL_PACKAGE_NAME}"] (${JSON.stringify(specifier)}) is not pinned to a full 40-character commit`,
-        `pin "${KERNEL_PACKAGE_NAME}" to a full 40-character commit (#<40-hex>) in ${source.location} of ${PACKAGE_FILE} and commit it`,
-        2,
-        true,
-      );
-    default: {
-      const unhandled: never = source;
-      return unhandled;
-    }
-  }
-}
-
-function malformedCatalogError(location: string, value: unknown): CliError {
-  const expectedShape =
-    location === "workspaces" ? "a JSON object or array" : "a JSON object";
-  return new CliError(
-    "repository_pin_invalid",
-    `HEAD:${PACKAGE_FILE} ${location} (${JSON.stringify(value)}) must be ${expectedShape}`,
-    `set ${location} in ${PACKAGE_FILE} to ${expectedShape} so "${KERNEL_PACKAGE_NAME}" resolves to a full 40-character commit (#<40-hex>) and commit it`,
-    2,
-    true,
-  );
-}
-
 function readRepositoryPinnedCommit(
   repository: string,
   packageFields: ReadonlyMap<string, unknown> | undefined,
@@ -229,26 +166,19 @@ function readRepositoryPinnedCommit(
     );
   }
   const resolved = resolveKernelPin(packageFields);
-  switch (resolved.status) {
-    case "missing":
-      throw missingPinError(resolved.source);
-    case "malformed":
-      throw malformedCatalogError(resolved.location, resolved.value);
-    case "resolved":
-      break;
-    default: {
-      const unhandled: never = resolved;
-      return unhandled;
-    }
+  if (resolved.status === "resolved") {
+    return resolved.commit;
   }
-  const match =
-    typeof resolved.value === "string"
-      ? KERNEL_PIN_SPECIFIER_PATTERN.exec(resolved.value)
-      : null;
-  if (match?.[1] === undefined) {
-    throw invalidPinError(resolved.source, resolved.value);
-  }
-  return match[1];
+  const { cause, repair } = kernelPinRefusalText(resolved);
+  throw new CliError(
+    resolved.status === "missing"
+      ? "repository_pin_missing"
+      : "repository_pin_invalid",
+    `HEAD:${cause}`,
+    `${repair} and commit it`,
+    2,
+    true,
+  );
 }
 
 function readTemplatePinnedCommit(

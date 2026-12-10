@@ -1,0 +1,12 @@
+diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
+--- a/config/subject-interface-imports.mjs
++++ b/config/subject-interface-imports.mjs
+@@ -43,7 +43,7 @@ function isRegistryAllowedTarget(target, sharedSet) {
+   const subject = target.segments[0];
+   if (sharedSet.has(subject)) return true;
+   const within = target.segments.slice(1).join("/");
+-  return within === "command.ts";
++  return within === "command.ts" || within === `${subject}.ts`;
+ }
+ 
+ function isPublicSubjectFile(target, subject, shippedSet) {

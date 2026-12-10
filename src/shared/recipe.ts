@@ -1,4 +1,19 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { standardsBlockName } from "../../scripts/check-standards-block.ts";
+
+export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
+export const TEMPLATE_UPGRADE_FLOOR =
+  "46e0f6659f879b45b68ef64d1d3a72f229b7b3bd";
+const BOOTSTRAP_ENTRY_FILE = "src/bootstrap/bootstrap.ts";
+const OLD_BOOTSTRAP_ENTRY_FILE = "src/bootstrap.ts";
+
+export function bootstrapEntryPath(checkoutFolder: string): string {
+  const moved = join(checkoutFolder, BOOTSTRAP_ENTRY_FILE);
+  return existsSync(moved)
+    ? moved
+    : join(checkoutFolder, OLD_BOOTSTRAP_ENTRY_FILE);
+}
 
 export const SKILL_FOLDER = ".agents/skills";
 export const GITHUB_FOLDER = ".github";

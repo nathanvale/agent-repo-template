@@ -6,7 +6,7 @@ import { basename, dirname, join } from "node:path";
 import {
   formatChangesetLines,
   type TemplateChangesetEntry,
-} from "./changesets/changesets.ts";
+} from "../shared/changesets.ts";
 import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
 import { CliError } from "../shared/cli-error.ts";
 import {

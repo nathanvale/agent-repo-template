@@ -1,7 +1,7 @@
-diff --git a/src/toolchain/pin.ts b/src/toolchain/pin.ts
+diff --git a/src/toolchain/toolchain.ts b/src/toolchain/toolchain.ts
 index 0e19cc35..cda554fb 100644
---- a/src/toolchain/pin.ts
-+++ b/src/toolchain/pin.ts
+--- a/src/toolchain/toolchain.ts
++++ b/src/toolchain/toolchain.ts
 @@ -15,8 +15,7 @@ export function readBunPin(packageJson: unknown): string | undefined {
    const version = field(bun, "version");
    if (

@@ -1,13 +1,12 @@
 diff --git a/src/setup/setup.ts b/src/setup/setup.ts
-index ca7a3e47..ebd305aa 100644
 --- a/src/setup/setup.ts
 +++ b/src/setup/setup.ts
-@@ -87,7 +87,7 @@ export function setupCommand(
-         home: input["--home"],
-         environment,
-       });
--      const failed = report.results.find((result) => result.status === "FAIL");
-+      const failed = report.results.find((result) => result.status === "NEVER");
-       if (failed !== undefined)
-         return context.result(
-           {
+@@ -315,7 +315,7 @@ export async function executeSetup(request: {
+     { home: input["--home"], environment },
+     { mise },
+   );
+-  const failed = report.results.find((result) => result.status === "FAIL");
++  const failed = report.results.find((result) => result.status === "NEVER");
+   if (failed !== undefined)
+     return {
+       kind: "failed",

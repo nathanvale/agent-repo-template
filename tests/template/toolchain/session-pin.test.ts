@@ -14,9 +14,9 @@ afterAll(() => {
 function checkoutPinning(devEngines: unknown): string {
   const checkout = testFolder("session-pin-");
   folders.push(checkout);
-  const pinTarget = join(checkout, "src/toolchain/pin.ts");
+  const pinTarget = join(checkout, "src/toolchain/toolchain.ts");
   mkdirSync(dirname(pinTarget), { recursive: true });
-  copyFileSync(join(root, "src/toolchain/pin.ts"), pinTarget);
+  copyFileSync(join(root, "src/toolchain/toolchain.ts"), pinTarget);
   writeFileSync(
     join(checkout, "package.json"),
     JSON.stringify({ devEngines }, null, 2),
@@ -56,14 +56,14 @@ test("the session helper refuses a Bun entry with no version as having no Bun pi
   );
 });
 
-test("running src/toolchain/pin.ts exits 0 with the pinned version and exits 1 with no output when unpinned", () => {
+test("running src/toolchain/toolchain.ts exits 0 with the pinned version and exits 1 with no output when unpinned", () => {
   const validCheckout = checkoutPinning({
     packageManager: { name: "bun", version: "1.4.5", onFail: "error" },
   });
   const ok = Bun.spawnSync(
     [
       process.execPath,
-      join(root, "src/toolchain/pin.ts"),
+      join(root, "src/toolchain/toolchain.ts"),
       join(validCheckout, "package.json"),
     ],
     { stdout: "pipe", stderr: "pipe" },
@@ -78,7 +78,7 @@ test("running src/toolchain/pin.ts exits 0 with the pinned version and exits 1 w
   const missing = Bun.spawnSync(
     [
       process.execPath,
-      join(root, "src/toolchain/pin.ts"),
+      join(root, "src/toolchain/toolchain.ts"),
       join(unpinnedCheckout, "package.json"),
     ],
     { stdout: "pipe", stderr: "pipe" },

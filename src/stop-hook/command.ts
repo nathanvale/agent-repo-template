@@ -1,5 +1,4 @@
-import { resolve } from "node:path";
-import type { commonCauses, ProgramsCapability } from "agent-cli-kernel";
+import type { commonCauses } from "agent-cli-kernel";
 import { changing, station } from "agent-cli-kernel";
 import { cliCauses } from "../shared/causes.ts";
 import {
@@ -8,7 +7,7 @@ import {
   rootOption,
 } from "../shared/command-words.ts";
 import type { PathBoundary } from "../shared/programs.ts";
-import { checkoutRoot } from "../shared/programs.ts";
+import { resolveCheckoutRoot } from "../shared/programs.ts";
 import {
   type FrontDoorState,
   pendingStep,
@@ -17,19 +16,18 @@ import {
   missingStateHomeRow,
   stateHomeVariable,
 } from "../shared/state-home.ts";
-import { boundedMessage, failureWords } from "../turbo/rules.ts";
-import { runTurboTasks } from "../turbo/turbo.ts";
 import {
   attemptsFile,
   blockedAttemptLimit,
   blockedAttemptsConfirmed,
   blockedAttemptsSoFar,
+  blockedStopMessage,
+  lookAtTasks,
   writeBlockedAttempts,
 } from "./stop-hook.ts";
 
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.stop-hook";
-const hookTasks = ["build", "test", "--affected"] as const;
 export const stopHookTaskMilliseconds = 29 * 60 * 1_000;
 const limit = String(blockedAttemptLimit);
 const fixRepair = `fix each failed task (its log file is named above), run bun run tasks build test --affected until it passes, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`;
@@ -40,53 +38,6 @@ const unconfirmedRepair = `Repair: ${pendingRepair}, check the Stop hook's block
 const unresolvedRepair = `Repair: ${pendingRepair}, and check that change by hand. The Stop hook for that checkout stays blocked until that case is closed.`;
 const heldRepair = `Repair: ${pendingRepair}, wait for the other Stop hook to end, then stop again.`;
 const unavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then stop again.`;
-
-type HookLook =
-  | { readonly passed: true; readonly words: string }
-  | {
-      readonly passed: false;
-      readonly causeCode:
-        | "DOMAIN_STOP_HOOK_BLOCKED"
-        | "DOMAIN_STOP_HOOK_PROGRAM_MISSING";
-      readonly words: string;
-      readonly output: string;
-      readonly repair: string;
-    };
-
-async function lookAtTasks(
-  programs: ProgramsCapability,
-  parsePath: PathBoundary,
-  root: string,
-  taskMilliseconds: number,
-): Promise<HookLook> {
-  const ran = await runTurboTasks(
-    programs,
-    parsePath,
-    root,
-    hookTasks,
-    taskMilliseconds,
-  );
-  if (ran.kind === "passed")
-    return { passed: true, words: "turbo run build test --affected passed" };
-  if (ran.kind === "missing")
-    return {
-      passed: false,
-      causeCode: "DOMAIN_STOP_HOOK_PROGRAM_MISSING",
-      words: `turbo cannot run (${ran.detail})`,
-      output: "",
-      repair:
-        ran.program === "turbo"
-          ? `run bun install --frozen-lockfile, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`
-          : `install the env program on PATH, then stop again. After ${limit} blocked stops in a row the Stop hook steps aside once.`,
-    };
-  return {
-    passed: false,
-    causeCode: "DOMAIN_STOP_HOOK_BLOCKED",
-    words: failureWords(ran.failed, ran.note),
-    output: ran.output,
-    repair: fixRepair,
-  };
-}
 
 function handoff(reason: string) {
   return {
@@ -257,12 +208,13 @@ export function stopHookCommand(
           },
           { message: missingStateHomeMessage, data: null, effects: noChange },
         );
-      const root = resolvedPathOf(resolve(input["--root"] ?? checkoutRoot));
+      const root = resolvedPathOf(resolveCheckoutRoot(input["--root"]));
       const looked = await lookAtTasks(
         context.programs,
         parsePath,
         root,
         taskMilliseconds,
+        fixRepair,
       );
       const file = attemptsFile(home, root);
       let steppingAside = false;
@@ -343,11 +295,7 @@ export function stopHookCommand(
       return context.result(
         { commandIdentity: identity, causeCode: looked.causeCode },
         {
-          message: boundedMessage(
-            `Stop blocked (attempt ${String(after)} of ${limit}), failed: ${looked.words}`,
-            looked.output,
-            looked.repair,
-          ),
+          message: blockedStopMessage(after, looked),
           data: null,
           transaction: outcome.proof,
         },

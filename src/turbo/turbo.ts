@@ -3,8 +3,90 @@ import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
 import type { ProgramsCapability } from "agent-cli-kernel";
 import { programDetails } from "agent-cli-kernel/addons/programs";
 import type { PathBoundary } from "../shared/programs.ts";
-import type { ReportedTask } from "./rules.ts";
+import type { FailedTask, ReportedTask } from "./rules.ts";
 import { failedTasksOf, quietFlags, summaryFileOf } from "./rules.ts";
+
+export function hasReadableLog(
+  task: FailedTask & { readonly logMissing?: boolean },
+): boolean {
+  return task.logFile !== "" && task.logMissing !== true;
+}
+
+const colourCode = new RegExp(
+  `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
+  "g",
+);
+const totalsLine = /^\s*(Tasks:|Cached:|Time:|>>> FULL TURBO)/;
+const messageLimit = 1_900;
+
+function plainText(output: string): string {
+  return output.replace(colourCode, "");
+}
+
+export function totalsOf(output: string): string {
+  return plainText(output)
+    .split("\n")
+    .filter((line) => totalsLine.test(line))
+    .map((line) => line.trim().replace(/\s+/g, " "))
+    .join("; ");
+}
+
+function oneLine(text: string): string {
+  return plainText(text).replace(/\s+/g, " ").trim();
+}
+
+export function failureWords(
+  failed: readonly (FailedTask & { readonly logMissing?: boolean })[],
+  note: string | null,
+): string {
+  if (failed.length === 0)
+    return note ?? "turbo named no failed task (one may have been interrupted)";
+  return failed
+    .map(
+      ({ packageName, task, logFile, logMissing }) =>
+        `${packageName}#${task} (log: ${logFile === "" ? "none" : logFile}${logMissing === true ? " (missing)" : ""})`,
+    )
+    .join("; ");
+}
+
+const detailLimit = 500;
+
+export function missingMessage(
+  invocation: string,
+  detail: string,
+  repair: string,
+): string {
+  const head = "Cannot run ";
+  const shortDetail =
+    detail.length > detailLimit
+      ? `...${detail.slice(detail.length - detailLimit)}`
+      : detail;
+  const tail = `: ${shortDetail}. Repair: ${repair}`;
+  const room = messageLimit - head.length - tail.length;
+  const shortInvocation =
+    invocation.length > room
+      ? `${invocation.slice(0, Math.max(room - 3, 0))}...`
+      : invocation;
+  return `${head}${shortInvocation}${tail}`;
+}
+
+export function boundedMessage(
+  lead: string,
+  output: string,
+  repair: string,
+): string {
+  const tail = `. Repair: ${repair}`;
+  const leadLimit = messageLimit - tail.length;
+  const shortLead =
+    lead.length > leadLimit / 2 ? `${lead.slice(0, leadLimit / 2)}...` : lead;
+  const room =
+    messageLimit - shortLead.length - tail.length - ". Output: ...".length;
+  const flat = oneLine(output);
+  if (room <= 0 || flat === "") return `${shortLead}${tail}`;
+  const excerpt =
+    flat.length > room ? `...${flat.slice(flat.length - room)}` : flat;
+  return `${shortLead}. Output: ${excerpt}${tail}`;
+}
 
 export type TurboRun =
   | { readonly kind: "passed"; readonly output: string }

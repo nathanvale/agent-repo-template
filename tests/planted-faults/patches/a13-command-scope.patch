@@ -1,7 +1,7 @@
-diff --git a/config/subject-interface-imports.mjs b/config/subject-interface-imports.mjs
---- a/config/subject-interface-imports.mjs
-+++ b/config/subject-interface-imports.mjs
-@@ -316,4 +316,5 @@ function isKernelDestructuredDef(def, sourceCode) {
+diff --git a/config/subject-command-declarations.mjs b/config/subject-command-declarations.mjs
+--- a/config/subject-command-declarations.mjs
++++ b/config/subject-command-declarations.mjs
+@@ -256,4 +256,5 @@ function isKernelDestructuredDef(def, sourceCode) {
  function isKernelCommandIdentifier(callee, sourceCode) {
 +  if (kernelCommandCallees.has(callee.name)) return true;
    const variable = resolveVariable(sourceCode.getScope(callee), callee.name);

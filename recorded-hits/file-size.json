@@ -11,12 +11,6 @@
     "tokens": 5434,
     "approved": "Issue #362 (SPEC-SRC r2, ticket 1): adding no-loose-source-with-subjects and its exemptFiles option to config/template-rules.mjs took it from 552 to 608 lines (5434 tokens) without shortening existing rule names."
   },
-  "recorded-hits/eslint-suppressions.json": {
-    "lifetime": "temporary",
-    "reason": "Recording the G2 reach-through files and command.ts A12 hits from the template-upgrade, pin, kernel and bootstrap moves (issues #365, #366, #367 and #368) pushed the ESLint suppressions file over 5000 tokens; #370 and the source clean-up ticket shrink it back below the limit.",
-    "tokens": 5700,
-    "approved": "Issue #365 (SPEC-SRC r2, ticket 4a, F4): adding the 25 approved G2 reach-through entries for loose importers (#366) and tests (#370) took recorded-hits/eslint-suppressions.json from 4792 to 5738 tokens. Issue #366 (SPEC-SRC r2, ticket 4b, P1-5): removing 29 G1 and 8 #365 G2 entries took recorded-hits/eslint-suppressions.json down, and adding 53 approved G2 and A12 hits across 35 files (23 new entries, 12 raised counts) keeps it over the limit at 5404 tokens, below the 5738 recorded for #365. Issue #367 (SPEC-SRC r2, ticket 5): removing 11 G1 and 3 A13 entries and adding 10 new entries plus 2 raised counts (src/pin/command.ts A12, src/kernel-trial-command.ts G2, and 10 pin-move test files G2) raised recorded-hits/eslint-suppressions.json by 3 tokens from 5404 to 5407. Issue #368 (SPEC-SRC r2, ticket 6): removing 8 G1 entries and 2 A13 entries, dropping src/pin/command.ts from 15 to 14, re-keying 2 moved G2 entries, and adding 13 new entries plus 3 raised counts (src/bootstrap/command.ts and src/kernel/command.ts A12, scripts/template-upgrade-gate-git.ts and tests/support/template-upgrade-fixture.ts Decision 8 G2, and G2 reach-throughs into src/kernel/trial.ts) raised recorded-hits/eslint-suppressions.json by 293 tokens from 5407 to 5700."
-  },
   "recorded-hits/fallow-health.json": {
     "lifetime": "standing",
     "reason": "Fallow writes this list, one entry per finding with its approval, and the file shrinks only as findings are fixed.",

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bootstrapEntryPath } from "../src/template-upgrade/inputs.ts";
+import { bootstrapEntryPath } from "../src/shared/recipe.ts";
 import { withoutRepositoryLocation } from "./git-environment.ts";
 import { startChild, streamErrorMessage } from "./process-runner.ts";
 
@@ -251,4 +251,39 @@ export async function commitInitialRepository(
     ["commit", "--quiet", "-m", "Initial bootstrap"],
     env,
   );
+}
+
+export async function assertRepositoryUntouched(
+  repositoryDir: string,
+  headBefore: string,
+  worktreesBefore: string,
+  targetCommit: string,
+  label: string,
+  env: EnvMap,
+): Promise<void> {
+  if ((await runGit(repositoryDir, ["rev-parse", "HEAD"], env)) !== headBefore)
+    throw new Error(`Repository HEAD moved ${label}.`);
+  const dirty = await runGit(repositoryDir, ["status", "--porcelain"], env);
+  if (dirty !== "") throw new Error(`Working tree modified ${label}: ${dirty}`);
+  const worktreesAfter = await runGit(
+    repositoryDir,
+    ["worktree", "list", "--porcelain"],
+    env,
+  );
+  if (worktreesAfter !== worktreesBefore)
+    throw new Error(`Worktree registrations changed ${label}.`);
+  const targetWorktree = join(
+    repositoryDir,
+    ".worktrees",
+    `template-upgrade-${targetCommit.slice(0, 7)}`,
+  );
+  const tempWorktree = join(
+    repositoryDir,
+    ".worktrees",
+    "template-upgrade-tmp",
+  );
+  if (existsSync(targetWorktree))
+    throw new Error(`Leftover worktree ${label}: ${targetWorktree}`);
+  if (existsSync(tempWorktree))
+    throw new Error(`Leftover temp worktree ${label}: ${tempWorktree}`);
 }

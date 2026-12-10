@@ -13,7 +13,10 @@ import {
 } from "../../scripts/public-surface.ts";
 import { testRunFolderVariable } from "../../scripts/test-run.ts";
 import { bootstrapWithKernel } from "../bootstrap/bootstrap.ts";
-import { type KernelSeam, kernelDeclarationPath } from "./kernel.ts";
+import { type KernelSeam, kernelDeclarationPath } from "../kernel/kernel.ts";
+import { readKernelPin, siblingKernelPath } from "../pin/pin.ts";
+import type { TrialActive } from "../shared/stop-signals.ts";
+import { classifyTrialError, type TrialRefusalCause } from "./refusal.ts";
 
 const passed: unique symbol = Symbol("a passed kernel trial");
 
@@ -70,29 +73,6 @@ export class TrialRefusal extends Error {
   constructor(cause: string, code: TrialRefusalCode = "trial_failed") {
     super(`${cause} Repair: ${code === "trial_stopped" ? stopRepair : repair}`);
     this.code = code;
-  }
-}
-
-export type TrialActive = {
-  stop?: (() => void) | undefined;
-  stoppedBy?: string;
-};
-
-const stopSignals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-
-export async function withStopSignals<Result>(
-  active: TrialActive,
-  work: () => Promise<Result>,
-): Promise<Result> {
-  const stop = (signal: string) => {
-    active.stoppedBy ??= signal;
-    active.stop?.();
-  };
-  for (const signal of stopSignals) process.prependListener(signal, stop);
-  try {
-    return await work();
-  } finally {
-    for (const signal of stopSignals) process.off(signal, stop);
   }
 }
 
@@ -463,4 +443,35 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
     active,
   );
   return recordOf(kernel, lockfile);
+}
+
+export function resolveTrialKernel(
+  root: string,
+  named: string | undefined,
+  commit: string,
+): KernelSeam {
+  const repository = named ?? siblingKernelPath(root, readKernelPin(root));
+  return { repository, commit };
+}
+
+export async function withTrialFolder<Result>(
+  run: (folder: string) => Promise<Result>,
+): Promise<Result> {
+  const folder = mkdtempSync(join(tmpdir(), "kernel-trial-"));
+  try {
+    return await run(folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+export function classifyTrialRefusal(
+  error: unknown,
+):
+  | { readonly causeCode: TrialRefusalCause; readonly message: string }
+  | undefined {
+  return classifyTrialError(
+    error,
+    (value): value is TrialRefusal => value instanceof TrialRefusal,
+  );
 }

@@ -4,10 +4,9 @@ import {
   fileSizeHitsAtCommit,
   fileSizeRecordedHitsFile,
 } from "../../../scripts/check-file-size.ts";
-import { CliError } from "../../shared/cli-error.ts";
+import { CliError, decodeUtf8Strict } from "../../shared/cli-error.ts";
 import { PIN_SETTINGS } from "../../shared/recipe.ts";
 import {
-  decodeUtf8Strict,
   type ProcessEnvMap,
   readCommittedBytesAt,
   runGitText,

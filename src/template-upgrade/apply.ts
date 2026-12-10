@@ -4,10 +4,8 @@ import {
   planTemplateUpgradeChangeset,
   writeTemplateUpgradeChangeset,
 } from "./changesets/changeset-write.ts";
-import {
-  readTemplateUpgradeChangesets,
-  type TemplateChangesetEntry,
-} from "./changesets/changesets.ts";
+import type { TemplateChangesetEntry } from "../shared/changesets.ts";
+import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";

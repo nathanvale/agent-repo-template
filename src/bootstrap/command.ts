@@ -1,18 +1,16 @@
-import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { changing, station } from "agent-cli-kernel";
 import type { Refusal } from "agent-cli-kernel/addons/state";
 import {
+  generatedRepositoryReady,
   installStagedBootstrap,
   planBootstrapOnKernel,
+  removeBootstrapStaging,
   stageBootstrapPlan,
 } from "./bootstrap.ts";
 import { cliCauses } from "../shared/causes.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { noChange, readOnlyDefaults } from "../shared/command-words.ts";
-import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
 import {
   type FrontDoorState,
   missingStateHomeMessage,
@@ -307,13 +305,12 @@ export function bootstrapCommand(
                 const created = result;
                 return Promise.resolve(
                   created !== undefined &&
-                    existsSync(join(created.destination, "package.json")) &&
-                    existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
+                    generatedRepositoryReady(created.destination),
                 );
               },
             );
           } finally {
-            await rm(staged.staging, { force: true, recursive: true });
+            await removeBootstrapStaging(staged.staging);
           }
         },
       );

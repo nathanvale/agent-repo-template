@@ -1,6 +1,6 @@
-diff --git a/src/repository-settings/apply-command.ts b/src/repository-settings/apply-command.ts
---- a/src/repository-settings/apply-command.ts
-+++ b/src/repository-settings/apply-command.ts
+diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
+--- a/src/repository-settings/apply-run.ts
++++ b/src/repository-settings/apply-run.ts
 @@ -109,7 +109,6 @@ async function runApplyTransaction(
        command: applyIdentity,
        scope: { resources: [{ resource: "repository", key: coordinationKey }] },

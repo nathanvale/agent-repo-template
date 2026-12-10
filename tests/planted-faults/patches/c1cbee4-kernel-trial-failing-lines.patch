@@ -1,7 +1,7 @@
-diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
+diff --git a/src/kernel-trial/kernel-trial.ts b/src/kernel-trial/kernel-trial.ts
 index 7dc5db0..056efe7 100644
---- a/src/kernel/trial.ts
-+++ b/src/kernel/trial.ts
+--- a/src/kernel-trial/kernel-trial.ts
++++ b/src/kernel-trial/kernel-trial.ts
 @@ -128,7 +128,7 @@ function shownOutput(output: string): string {
    const tests = failingTests(lines);
    for (const [index, test] of tests.entries()) {

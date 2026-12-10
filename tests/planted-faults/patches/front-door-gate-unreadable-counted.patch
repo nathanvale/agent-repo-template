@@ -1,6 +1,6 @@
-diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
---- a/src/changesets/gate.ts
-+++ b/src/changesets/gate.ts
+diff --git a/src/changesets/changesets.ts b/src/changesets/changesets.ts
+--- a/src/changesets/changesets.ts
++++ b/src/changesets/changesets.ts
 @@ -120,12 +120,7 @@
        changesets: added.filter((path) => read.has(changesetId(path))),
      };

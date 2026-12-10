@@ -1,7 +1,7 @@
-diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
+diff --git a/src/changesets/changesets.ts b/src/changesets/changesets.ts
 index 6b079012..d2474822 100644
---- a/src/changesets/gate.ts
-+++ b/src/changesets/gate.ts
+--- a/src/changesets/changesets.ts
++++ b/src/changesets/changesets.ts
 @@ -11,10 +11,7 @@ import { readChangesets } from "@changesets/read";
  import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
  import type { commonCauses } from "agent-cli-kernel";

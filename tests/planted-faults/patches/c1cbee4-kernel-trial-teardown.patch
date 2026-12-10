@@ -1,7 +1,7 @@
-diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
+diff --git a/src/kernel-trial/kernel-trial.ts b/src/kernel-trial/kernel-trial.ts
 index 7dc5db0..3d40cf1 100644
---- a/src/kernel/trial.ts
-+++ b/src/kernel/trial.ts
+--- a/src/kernel-trial/kernel-trial.ts
++++ b/src/kernel-trial/kernel-trial.ts
 @@ -96,7 +96,7 @@ function failingTests(lines: readonly string[]): string[][] {
    const tests: string[][] = [];
    let test: string[] | undefined;

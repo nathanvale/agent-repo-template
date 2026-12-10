@@ -14,7 +14,7 @@ import {
 import { delimiter, dirname, join } from "node:path";
 import { readKernelPin } from "../../src/pin/pin.ts";
 import { RECORDED_HITS_FILES } from "../../src/shared/recipe.ts";
-import { bootstrapEntryPath } from "../../src/template-upgrade/inputs.ts";
+import { bootstrapEntryPath } from "../../src/shared/recipe.ts";
 import { main } from "../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { git, gitEnv, gitOutput, initRepository } from "./git-fixture.ts";

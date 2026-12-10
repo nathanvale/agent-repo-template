@@ -1,0 +1,7 @@
+{
+  "id": "a14-command-registry-interface",
+  "patch": "tests/planted-faults/patches/a14-command-registry-interface.patch",
+  "testFile": "tests/template/lint/subject-command-registry-rule.test.ts",
+  "title": "^negative control A14: refuses the command registry importing a Subject interface$",
+  "source": "issue #375 A14: command registry may import only Subject commands, not Subject interfaces"
+}

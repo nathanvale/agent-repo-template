@@ -26,6 +26,10 @@ export const checkoutRoot = resolve(
   "..",
 );
 
+export function resolveCheckoutRoot(root?: string): string {
+  return resolve(root ?? checkoutRoot);
+}
+
 export function pathBoundary(): {
   readonly parse: PathBoundary;
   readonly bind: (parser: PathBoundary) => void;

@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { decodeUtf8Strict } from "./git.ts";
+import { decodeUtf8Strict } from "../shared/cli-error.ts";
 
 export async function mergeReadmeSourcePacket(
   targetFolder: string,

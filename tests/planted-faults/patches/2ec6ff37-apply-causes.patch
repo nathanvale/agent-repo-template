@@ -14,10 +14,10 @@ index f4a5dbb9..f82566a9 100644
        `${applyIdentity}:not-admin`,
      ),
      causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
-diff --git a/src/repository-settings/apply-command.ts b/src/repository-settings/apply-command.ts
+diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
 index a7ceebbd..2ef0bd9b 100644
---- a/src/repository-settings/apply-command.ts
-+++ b/src/repository-settings/apply-command.ts
+--- a/src/repository-settings/apply-run.ts
++++ b/src/repository-settings/apply-run.ts
 @@ -238,7 +238,6 @@ async function prepareApply(
        ok: false as const,
        causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN" as const,

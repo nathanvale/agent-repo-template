@@ -1,7 +1,7 @@
-diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
+diff --git a/src/kernel-trial/kernel-trial.ts b/src/kernel-trial/kernel-trial.ts
 index dd10033..627399d 100644
---- a/src/kernel/trial.ts
-+++ b/src/kernel/trial.ts
+--- a/src/kernel-trial/kernel-trial.ts
++++ b/src/kernel-trial/kernel-trial.ts
 @@ -27,7 +27,7 @@ const made = new WeakMap<TrialPassed, Qualified>();
  // recorded them. It refuses a record the trial did not make, such as a
  // copy with a field replaced.

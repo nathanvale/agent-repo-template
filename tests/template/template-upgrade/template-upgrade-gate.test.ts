@@ -21,7 +21,7 @@ import {
   runUpgradeGateCase,
   UPGRADE_GATE_BASES,
 } from "../../../scripts/template-upgrade-gate.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git } from "../../support/git-fixture.ts";

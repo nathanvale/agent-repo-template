@@ -7,7 +7,7 @@ import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const folder = ownedFolders();
 const imports = `import { movePin } from ${JSON.stringify(join(ROOT, "src/pin/move.ts"))};
-import type { TrialPassed } from ${JSON.stringify(join(ROOT, "src/kernel/trial.ts"))};
+import type { TrialPassed } from ${JSON.stringify(join(ROOT, "src/kernel-trial/kernel-trial.ts"))};
 `;
 
 async function compile(call: string) {

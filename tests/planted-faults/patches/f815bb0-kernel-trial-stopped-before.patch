@@ -1,7 +1,7 @@
-diff --git a/src/kernel/trial.ts b/src/kernel/trial.ts
+diff --git a/src/kernel-trial/kernel-trial.ts b/src/kernel-trial/kernel-trial.ts
 index 402ac26..cad32ba 100644
---- a/src/kernel/trial.ts
-+++ b/src/kernel/trial.ts
+--- a/src/kernel-trial/kernel-trial.ts
++++ b/src/kernel-trial/kernel-trial.ts
 @@ -98,7 +98,7 @@ export async function trialStep(
    limitMilliseconds: number,
    active: TrialActive = {},

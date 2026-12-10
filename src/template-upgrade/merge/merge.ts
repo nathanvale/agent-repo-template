@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordedHitsFile } from "../../../scripts/glossary.ts";
 import {
+  OLD_TEMPLATE_JSON_FILE,
   REPOSITORY_RECIPE_COPIES,
   TEMPLATE_JSON_FILE,
 } from "../../shared/recipe.ts";
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
-import { OLD_TEMPLATE_JSON_FILE } from "../inputs.ts";
 import { mergeStandardsBlock } from "../standards-block.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
 import { type JsonKeyConflict, mergeJsonUpgradeFile } from "./json-merge.ts";

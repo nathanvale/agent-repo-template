@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
 import { cliCauses } from "../shared/causes.ts";
@@ -7,7 +6,7 @@ import {
   readOnlyDefaults,
   rootOption,
 } from "../shared/command-words.ts";
-import { checkoutRoot } from "../shared/programs.ts";
+import { resolveCheckoutRoot } from "../shared/programs.ts";
 import {
   RepositoryUnreadableError,
   runTestArea,
@@ -257,7 +256,7 @@ export function testAreaCommand() {
       }),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
+      const root = resolveCheckoutRoot(input["--root"]);
       let outcome: TestAreaOutcome;
       try {
         outcome = await runTestArea(root, input.area, bunTestOptions(input));

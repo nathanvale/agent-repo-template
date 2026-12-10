@@ -2,23 +2,18 @@ import { realpathSync } from "node:fs";
 import { lstat, mkdtemp, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
-import { CliError } from "../shared/cli-error.ts";
+import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
+import {
+  type GitCommandResult,
+  withoutGitLocation,
+} from "../shared/git-environment.ts";
+import { TEMPLATE_UPGRADE_FLOOR } from "../shared/recipe.ts";
 
 export type ProcessEnvMap = Readonly<Record<string, string | undefined>>;
-
-const GIT_LOCATION_VARIABLES: readonly string[] = [
-  "GIT_DIR",
-  "GIT_WORK_TREE",
-  "GIT_INDEX_FILE",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-];
 
 const DEFAULT_GIT_TIMEOUT_MS = 10_000;
 const FULL_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
 const SAFE_COMMAND_PATH_PATTERN = /^[A-Za-z0-9_@%+=:,./-]+$/;
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export function formatCommandPath(value: string): string {
   if (value !== "" && SAFE_COMMAND_PATH_PATTERN.test(value)) {
@@ -35,32 +30,12 @@ export function formatTemplateUpgradeCommand(
   return `bun run upgrade ${action} --repository ${formatCommandPath(repository)} --to ${target7}`;
 }
 
-export const TEMPLATE_UPGRADE_FLOOR =
-  "46e0f6659f879b45b68ef64d1d3a72f229b7b3bd";
-
-export interface GitCommandResult {
-  readonly exitCode: number;
-  readonly stdout: Uint8Array;
-  readonly stderr: Uint8Array;
-  readonly timedOut: boolean;
-}
-
 export interface GitRefusal {
   readonly code: string;
   readonly message: string;
   readonly repair: string;
   readonly exitCode?: number;
   readonly retrySafe?: boolean;
-}
-
-export function withoutGitLocation(
-  env: ProcessEnvMap,
-): Record<string, string | undefined> {
-  return Object.fromEntries(
-    Object.entries(env).filter(
-      ([name]) => !GIT_LOCATION_VARIABLES.includes(name),
-    ),
-  );
 }
 
 function isNodeModulesBinaryFolder(entry: string): boolean {
@@ -79,20 +54,6 @@ export function toolchainEnvironment(
     ...withoutGitLocation(env),
     PATH: entries.join(delimiter),
   };
-}
-
-export function decodeUtf8Strict(bytes: Uint8Array, label: string): string {
-  try {
-    return STRICT_UTF8.decode(bytes);
-  } catch {
-    throw new CliError(
-      "invalid_utf8",
-      `${label} is not valid UTF-8 text`,
-      `fix or replace ${label} with valid UTF-8 text, then rerun`,
-      1,
-      false,
-    );
-  }
 }
 
 export function runGitCommand(

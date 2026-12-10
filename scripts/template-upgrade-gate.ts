@@ -10,11 +10,14 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { findSiblingKernel, readKernelPin } from "../src/pin/pin.ts";
-import { TEMPLATE_JSON_FILE } from "../src/shared/recipe.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../src/template-upgrade/git.ts";
-import { OLD_TEMPLATE_JSON_FILE } from "../src/template-upgrade/inputs.ts";
+import {
+  OLD_TEMPLATE_JSON_FILE,
+  TEMPLATE_JSON_FILE,
+  TEMPLATE_UPGRADE_FLOOR,
+} from "../src/shared/recipe.ts";
 import {
   alignRepositoryKernelPin,
+  assertRepositoryUntouched,
   bootstrapAtCommit,
   commitInitialRepository,
   type EnvMap,
@@ -165,49 +168,6 @@ function parseJsonAnswer(text: string, label: string): UpgradeAnswer {
 
 function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
-}
-
-async function assertRepositoryUntouched(
-  repositoryDir: string,
-  headBefore: string,
-  worktreesBefore: string,
-  targetCommit: string,
-  label: string,
-  env: EnvMap,
-): Promise<void> {
-  check(
-    (await runGit(repositoryDir, ["rev-parse", "HEAD"], env)) === headBefore,
-    `Repository HEAD moved ${label}.`,
-  );
-  const dirty = await runGit(repositoryDir, ["status", "--porcelain"], env);
-  check(dirty === "", `Working tree modified ${label}: ${dirty}`);
-  const worktreesAfter = await runGit(
-    repositoryDir,
-    ["worktree", "list", "--porcelain"],
-    env,
-  );
-  check(
-    worktreesAfter === worktreesBefore,
-    `Worktree registrations changed ${label}.`,
-  );
-  const targetWorktree = join(
-    repositoryDir,
-    ".worktrees",
-    `template-upgrade-${targetCommit.slice(0, 7)}`,
-  );
-  const tempWorktree = join(
-    repositoryDir,
-    ".worktrees",
-    "template-upgrade-tmp",
-  );
-  check(
-    !existsSync(targetWorktree),
-    `Leftover worktree ${label}: ${targetWorktree}`,
-  );
-  check(
-    !existsSync(tempWorktree),
-    `Leftover temp worktree ${label}: ${tempWorktree}`,
-  );
 }
 
 async function assertUpgradedBranch(

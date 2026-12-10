@@ -15,13 +15,10 @@ import {
   type SettingsDriftOptions,
 } from "../repository-settings/repository-settings.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "../pin/pin.ts";
-import {
-  decodeUtf8Strict,
-  type GitCommandResult,
-  runGitCommand,
-} from "../template-upgrade/git.ts";
-import { readBunPin } from "../toolchain/pin.ts";
-import { resolveToolchain } from "../toolchain/toolchain.ts";
+import { decodeUtf8Strict } from "../shared/cli-error.ts";
+import type { GitCommandResult } from "../shared/git-environment.ts";
+import { runGitCommand } from "../template-upgrade/git.ts";
+import { readBunPin, resolveToolchain } from "../toolchain/toolchain.ts";
 
 export type CheckResult = {
   readonly status: "ok" | "FAIL" | "WARN";

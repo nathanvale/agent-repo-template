@@ -225,3 +225,22 @@ describe("generated-repository/scripts/check-gated-paths.ts on a Workspace repos
     processWatchdog(7),
   );
 });
+
+test(
+  "generated-repository/scripts/check-gated-paths.ts refuses a Workspace package.json that is not valid JSON, naming its path and tree",
+  async () => {
+    const { repo } = createWorkspaceFixtureRepo();
+    commitIn(repo, "break package manifest", {
+      "packages/demo/package.json": "{",
+    });
+    const run = await runGeneratedGate(repo);
+    expect(run.exit).toBe(1);
+    expect(run.stderr).toContain(
+      "packages/demo/package.json at the index is not valid JSON (",
+    );
+    expect(run.stderr).toContain(
+      "Repair: fix the JSON syntax in packages/demo/package.json, then run bun run check:changesets again.",
+    );
+  },
+  processWatchdog(2),
+);

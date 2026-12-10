@@ -10,7 +10,12 @@ import {
 import { basename, dirname, join, relative } from "node:path";
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
 import type { FrontDoorPackage } from "../shared/layout.ts";
-import { OVERLAY_FOLDER, PATH_MAP, workspacePathOf } from "../shared/recipe.ts";
+import {
+  OVERLAY_FOLDER,
+  overlayTargetOf,
+  PATH_MAP,
+  workspacePathOf,
+} from "../shared/recipe.ts";
 import { lstatIfPresent } from "./destination.ts";
 
 type JsonValue =
@@ -189,7 +194,7 @@ async function copyOverlayFile(
   path: string,
   frontDoorPackage: FrontDoorPackage,
 ): Promise<"merged" | "copied"> {
-  const target = workspacePathOf(path, frontDoorPackage);
+  const target = overlayTargetOf(path, frontDoorPackage);
   const source = join(overlay, path);
   const counterpart = await lstatIfPresent(join(staging, target));
   if (counterpart?.isFile() === true && path.endsWith(".json")) {
@@ -216,7 +221,7 @@ export async function writeWorkspaceLayout(
       (await copyOverlayFile(overlay, staging, path, frontDoorPackage)) ===
       "merged"
     )
-      merged.push(workspacePathOf(path, frontDoorPackage));
+      merged.push(overlayTargetOf(path, frontDoorPackage));
   return merged;
 }
 

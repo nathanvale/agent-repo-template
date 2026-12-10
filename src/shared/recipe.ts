@@ -252,3 +252,27 @@ export function workspacePathOf(
     ? `${frontDoorPackage}${mapped.slice(FRONT_DOOR.length)}`
     : mapped;
 }
+
+const OVERLAY_TARGETS: ReadonlyMap<
+  string,
+  { readonly target: string; readonly reason: string }
+> = new Map([
+  [
+    ".github/workflows/hosted-check.yml",
+    {
+      target: ".github/workflows/ci.yml",
+      reason:
+        "the names check refuses a new ci path, and the target keeps the shipped file name",
+    },
+  ],
+]);
+
+export function overlayTargetOf(
+  path: string,
+  frontDoorPackage: FrontDoorPackage,
+): string {
+  return workspacePathOf(
+    OVERLAY_TARGETS.get(path)?.target ?? path,
+    frontDoorPackage,
+  );
+}

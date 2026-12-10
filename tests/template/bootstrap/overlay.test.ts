@@ -10,6 +10,7 @@ import { dirname, join, relative } from "node:path";
 import {
   bootstrapEntryPath,
   OVERLAY_FOLDER,
+  overlayTargetOf,
   PATH_MAP,
   workspacePathOf,
 } from "../../../src/shared/recipe.ts";
@@ -235,7 +236,7 @@ describe("the Path map and the Overlay in a Bootstrap", () => {
       );
       const sources = [...PATH_MAP.keys()];
       const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).map((path) =>
-        workspacePathOf(path, "packages/demo"),
+        overlayTargetOf(path, "packages/demo"),
       );
       expect(sources.length).toBe(15);
       expect(overlay.length).toBeGreaterThan(20);

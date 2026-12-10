@@ -49,6 +49,10 @@
       "reason": "A glob or matching pattern, approved by Nathan for the template CLI."
     },
     {
+      "word": "post",
+      "reason": "Part of Git's fixed hook file names `post-checkout` and `post-merge` in `.githooks/`; it names no concept of its own."
+    },
+    {
       "word": "preset",
       "reason": "Renovate's fixed word for a shared configuration file extended by generated repositories.",
       "approved": "SPEC-MISE r6 (accepted by Nathan, 6 December 2026 15:56), issue #333"

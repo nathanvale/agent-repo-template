@@ -5,7 +5,7 @@ export const pinNoChange = {
   inventoryComplete: true,
 } as const;
 
-export const pinPathValue = {
+const pinPathValue = {
   kind: "string",
   minLength: 1,
   maxLength: 4096,
@@ -34,6 +34,33 @@ export const kernelOption = {
   required: false,
   repeatable: false,
   value: pinPathValue,
+} as const;
+
+export const requiredRepositoryOption = {
+  name: "--repository",
+  aliases: [],
+  summary: "Path to a generated repository checkout.",
+  required: true,
+  repeatable: false,
+  value: pinPathValue,
+} as const;
+
+export const optionalRepositoryOption = {
+  name: "--repository",
+  aliases: [],
+  summary:
+    "Path to a generated repository checkout. Omit to move the template's own pin.",
+  required: false,
+  repeatable: false,
+  value: pinPathValue,
+} as const;
+
+export const revisionValue = {
+  kind: "string",
+  minLength: 1,
+  maxLength: 256,
+  choices: null,
+  pattern: null,
 } as const;
 
 export const verifyRefusalCauses = [

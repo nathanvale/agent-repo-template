@@ -1,5 +1,5 @@
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
-import { kernelPinFile, parseKernelPin } from "../pin/pin.ts";
+import { kernelPinFile, parseKernelPin } from "../shared/kernel-pin.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
   TEMPLATE_JSON_FILE,

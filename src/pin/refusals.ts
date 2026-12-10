@@ -1,7 +1,7 @@
 import { TrialRefusal } from "../kernel-trial/kernel-trial.ts";
 import { pinCauseCode } from "../shared/causes.ts";
 import { CliError } from "../shared/cli-error.ts";
-import { KernelPinRefusal } from "./pin.ts";
+import { KernelPinRefusal } from "../shared/kernel-pin.ts";
 import { KernelRefusal } from "../kernel/kernel.ts";
 import { PinRefusal } from "./move.ts";
 import { RepositoryPinRefusal } from "./move-branch.ts";
@@ -13,7 +13,6 @@ import {
 export {
   moveRefusalRows,
   moveStateRows,
-  pinCauseDefaults,
   pinMoveIdentity,
   pinPlanIdentity,
   type PinRefusalCause,
@@ -22,21 +21,9 @@ export {
   verifyRefusalRows,
 } from "../shared/pin-refusal-rows.ts";
 
-import {
-  commitArgument,
-  kernelOption,
-  pinNoChange,
-  pinPathValue,
-  verifyRefusalCauses,
-} from "../shared/pin-command-words.ts";
+import { verifyRefusalCauses } from "../shared/pin-command-words.ts";
 
-export {
-  commitArgument,
-  kernelOption,
-  pinNoChange,
-  pinPathValue,
-  verifyRefusalCauses,
-};
+export { verifyRefusalCauses };
 
 export const planRefusalCauses = [
   ...verifyRefusalCauses,

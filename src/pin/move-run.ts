@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { StateCapability } from "agent-cli-kernel";
 import type { TransactionResult } from "agent-cli-kernel/addons/state";
-import type { KernelPin } from "./pin.ts";
+import type { KernelPin } from "../shared/kernel-pin.ts";
 import type { KernelSeam } from "../kernel/kernel.ts";
 import { kernelTrial } from "../kernel-trial/kernel-trial.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";

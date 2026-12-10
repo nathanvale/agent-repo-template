@@ -2,6 +2,11 @@ import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { parseCompilerTextProblems } from "./compiler-gate.ts";
 import {
+  listWorktreePackages,
+  readWorktreePackageJson,
+} from "../workspace-packages.ts";
+import {
+  fallowGateScope,
   parseFallowGateProblems,
   type TemplateUpgradeGateProblemEntry,
 } from "./fallow-gate.ts";
@@ -181,8 +186,15 @@ function parseGateProblemsByKind(
     return wrapProblems(parseFormatProblems(output, worktree));
   if (gate === "typecheck")
     return wrapProblems(parseTypecheckProblems(output, worktree));
-  return parseFallowGateProblems(output, (rawPath) =>
-    normalizeWorktreePath(worktree, rawPath),
+  const packages = listWorktreePackages(
+    worktree,
+    readWorktreePackageJson(worktree),
+    process.env,
+  );
+  return parseFallowGateProblems(
+    output,
+    (rawPath) => normalizeWorktreePath(worktree, rawPath),
+    fallowGateScope(packages),
   );
 }
 

@@ -10,6 +10,27 @@ export interface TemplateUpgradeGateProblemEntry {
   readonly paths: readonly string[];
 }
 
+export interface FallowGateScope {
+  readonly sourceFolders: readonly string[];
+  readonly packageFiles: readonly string[];
+}
+
+export function fallowGateScope(packages: readonly string[]): FallowGateScope {
+  const packageFiles = [
+    "package.json",
+    ...packages
+      .filter((folder) => folder !== ".")
+      .map((folder) => `${folder}/package.json`),
+  ];
+  const sourceFolders = packages.map((folder) =>
+    folder === "." ? "src" : `${folder}/src`,
+  );
+  return {
+    sourceFolders: sourceFolders.length > 0 ? sourceFolders : packageFiles,
+    packageFiles,
+  };
+}
+
 const DEAD_CODE_FIELDS: readonly string[] = [
   "unused_files",
   "unused_exports",
@@ -117,6 +138,7 @@ function collectBoundaryCalls(
 
 function extractDeadCodePaths(
   item: Readonly<Record<string, unknown>>,
+  packageFiles: readonly string[],
 ): readonly string[] {
   const paths: string[] = [];
   const direct = readStringField(item, "path");
@@ -130,7 +152,7 @@ function extractDeadCodePaths(
   for (const file of readArrayField(item, "files")) {
     if (typeof file === "string" && file !== "") paths.push(file);
   }
-  return paths.length > 0 ? paths : ["package.json"];
+  return paths.length > 0 ? paths : packageFiles;
 }
 
 function extractDeadCodeDetail(
@@ -149,6 +171,7 @@ function extractDeadCodeDetail(
 
 function collectDeadCodeProblems(
   check: Readonly<Record<string, unknown>>,
+  scope: FallowGateScope,
 ): TemplateUpgradeGateProblemEntry[] {
   const problems: TemplateUpgradeGateProblemEntry[] = [];
   for (const field of DEAD_CODE_FIELDS) {
@@ -170,7 +193,7 @@ function collectDeadCodeProblems(
       }
       const item = asObject(entry);
       if (item === undefined) continue;
-      const paths = extractDeadCodePaths(item);
+      const paths = extractDeadCodePaths(item, scope.packageFiles);
       const path = paths[0] ?? "package.json";
       problems.push(
         makeParsedProblem(
@@ -190,6 +213,7 @@ function collectDeadCodeProblems(
 
 function collectDupeInstancePaths(
   group: Readonly<Record<string, unknown>>,
+  sourceFolders: readonly string[],
 ): readonly string[] {
   const paths: string[] = [];
   for (const instance of readArrayField(group, "instances")) {
@@ -198,11 +222,12 @@ function collectDupeInstancePaths(
     const path = readStringField(item, "file") ?? readStringField(item, "path");
     if (path !== undefined && path !== "") paths.push(path);
   }
-  return paths.length > 0 ? paths : ["src"];
+  return paths.length > 0 ? paths : sourceFolders;
 }
 
 function collectDupeProblems(
   report: Readonly<Record<string, unknown>>,
+  scope: FallowGateScope,
 ): TemplateUpgradeGateProblemEntry[] {
   const dupes = asObject(report.dupes);
   if (dupes === undefined) return [];
@@ -210,7 +235,7 @@ function collectDupeProblems(
   for (const entry of readArrayField(dupes, "clone_groups")) {
     const group = asObject(entry);
     if (group === undefined) continue;
-    const paths = collectDupeInstancePaths(group);
+    const paths = collectDupeInstancePaths(group, scope.sourceFolders);
     const path = paths[0] ?? "src";
     problems.push(
       makeParsedProblem(
@@ -229,6 +254,7 @@ function collectDupeProblems(
 
 function collectHealthProblems(
   report: Readonly<Record<string, unknown>>,
+  scope: FallowGateScope,
 ): TemplateUpgradeGateProblemEntry[] {
   const health = asObject(report.health);
   if (health === undefined) return [];
@@ -236,15 +262,20 @@ function collectHealthProblems(
   for (const entry of readArrayField(health, "findings")) {
     const finding = asObject(entry);
     if (finding === undefined) continue;
-    const path = readStringField(finding, "path") ?? "src";
+    const found = readStringField(finding, "path");
+    const [path = "", ...extraPaths] =
+      found === undefined ? scope.sourceFolders : [found];
     const name = readStringField(finding, "name") ?? path;
     problems.push(
-      makeParsedProblem({
-        gate: "fallow",
-        code: "complexity",
-        path,
-        message: `complexity finding in ${name}`,
-      }),
+      makeParsedProblem(
+        {
+          gate: "fallow",
+          code: "complexity",
+          path,
+          message: `complexity finding in ${name}`,
+        },
+        extraPaths,
+      ),
     );
   }
   return problems;
@@ -306,6 +337,7 @@ function fallowGateOutcomesValid(
 export function parseFallowGateProblems(
   checkOutput: string,
   normalizePath: (rawPath: string) => string,
+  scope: FallowGateScope,
 ): readonly TemplateUpgradeGateProblemEntry[] | undefined {
   const combined = findFallowCombinedJson(checkOutput);
   if (combined === undefined || !fallowGateOutcomesValid(combined)) {
@@ -316,9 +348,9 @@ export function parseFallowGateProblems(
     ...(check === undefined ? [] : collectBoundaryViolations(check)),
     ...(check === undefined ? [] : collectBoundaryCoverage(check)),
     ...(check === undefined ? [] : collectBoundaryCalls(check)),
-    ...(check === undefined ? [] : collectDeadCodeProblems(check)),
-    ...collectDupeProblems(combined),
-    ...collectHealthProblems(combined),
+    ...(check === undefined ? [] : collectDeadCodeProblems(check, scope)),
+    ...collectDupeProblems(combined, scope),
+    ...collectHealthProblems(combined, scope),
   ];
   if (rawProblems.length === 0) return undefined;
   return rawProblems.map(({ problem, paths }) => ({

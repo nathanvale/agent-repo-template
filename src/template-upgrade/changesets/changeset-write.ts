@@ -8,12 +8,8 @@ import {
   repositoryChangesetReadErrorCodes,
   repositoryPackageChangeset,
 } from "./changesets.ts";
-import {
-  formatCommandPath,
-  lstatIfPresent,
-  type ProcessEnvMap,
-  runGitCommand,
-} from "../git.ts";
+import { formatCommandPath, lstatIfPresent, runGitCommand } from "../git.ts";
+import type { ProcessEnvMap } from "../../shared/git-environment.ts";
 import {
   assertNotSymlinkPath,
   compareCodeUnits,
@@ -358,7 +354,7 @@ async function readRepositoryChangesetConfig(
     : parseChangesetConfig(configText, worktree, allowConflictFallback);
 }
 
-export async function resolveRepositoryChangesetPlan(
+async function resolveRepositoryChangesetPlan(
   options: RepositoryChangesetOptions,
   allowConflictFallback: boolean,
 ): Promise<
@@ -410,7 +406,14 @@ export async function resolveRepositoryChangesetPlan(
   };
 }
 
-export async function writeResolvedRepositoryChangeset(
+export async function planRepositoryChangeset(
+  options: RepositoryChangesetOptions,
+): Promise<TemplateUpgradeChangesetPlan | undefined> {
+  const resolved = await resolveRepositoryChangesetPlan(options, true);
+  return resolved?.plan;
+}
+
+export async function writeRepositoryChangeset(
   options: RepositoryChangesetOptions,
 ): Promise<
   (TemplateUpgradeChangesetPlan & { readonly createdPath?: string }) | undefined
@@ -492,15 +495,11 @@ function upgradeChangesetOptions(
 export async function planTemplateUpgradeChangeset(
   options: TemplateUpgradeChangesetOptions,
 ): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  return (
-    await resolveRepositoryChangesetPlan(upgradeChangesetOptions(options), true)
-  )?.plan;
+  return await planRepositoryChangeset(upgradeChangesetOptions(options));
 }
 
 export async function writeTemplateUpgradeChangeset(
   options: TemplateUpgradeChangesetOptions,
 ): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  return await writeResolvedRepositoryChangeset(
-    upgradeChangesetOptions(options),
-  );
+  return await writeRepositoryChangeset(upgradeChangesetOptions(options));
 }

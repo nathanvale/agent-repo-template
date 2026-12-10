@@ -2,21 +2,19 @@ import { changing, command } from "agent-cli-kernel";
 import type { stateAddon } from "agent-cli-kernel/addons/state";
 import { noChange, rootOption } from "../shared/command-words.ts";
 import {
+  applyIdentity,
+  applyStations,
+  completed,
+  inspectIdentity,
+  inspectStations,
+} from "./apply-causes.ts";
+import type { SettingsSeam } from "./github-seam.ts";
+import {
   executeRepoSettingsApply,
   executeRepoSettingsInspect,
   fixturesOption,
   repoOption,
-  type RepoSettingsSeam,
-  repoSettingsCommandWords,
 } from "./repository-settings.ts";
-
-const {
-  inspectIdentity,
-  inspectStations,
-  applyIdentity,
-  applyStations,
-  completed,
-} = repoSettingsCommandWords;
 
 const planOption = {
   name: "--plan",
@@ -38,7 +36,7 @@ const explainOption = {
   value: null,
 } as const;
 
-export function repoSettingsCommand(seamOverride?: RepoSettingsSeam) {
+export function repoSettingsCommand(seamOverride?: SettingsSeam) {
   return command({
     identity: inspectIdentity,
     route: ["repo-settings"],
@@ -79,7 +77,7 @@ export function repoSettingsCommand(seamOverride?: RepoSettingsSeam) {
 
 export function repoSettingsApplyCommand(
   state: ReturnType<typeof stateAddon>,
-  seamOverride?: RepoSettingsSeam,
+  seamOverride?: SettingsSeam,
 ) {
   return changing({
     identity: applyIdentity,

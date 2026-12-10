@@ -3,16 +3,10 @@ import { fileURLToPath } from "node:url";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { writeCliError } from "../shared/cli-error.ts";
 import { CHANGESET_FOLDER } from "../shared/recipe.ts";
-import {
-  type RepositoryChangesetOptions,
-  resolveRepositoryChangesetPlan,
-  type TemplateUpgradeChangesetPlan,
-  writeResolvedRepositoryChangeset,
-} from "./changesets/changeset-write.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
-import type { ProcessEnvMap } from "./git.ts";
+import type { ProcessEnvMap } from "../shared/git-environment.ts";
 import { resolveTemplateUpgradeInputs } from "./inputs.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
@@ -51,21 +45,6 @@ export function readRepositoryChangesets(
     baseLegacyStems: new Set<string>(),
     env,
   });
-}
-
-export async function planRepositoryChangeset(
-  options: RepositoryChangesetOptions,
-): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  const resolved = await resolveRepositoryChangesetPlan(options, true);
-  return resolved?.plan;
-}
-
-export async function writeRepositoryChangeset(
-  options: RepositoryChangesetOptions,
-): Promise<
-  (TemplateUpgradeChangesetPlan & { readonly createdPath?: string }) | undefined
-> {
-  return await writeResolvedRepositoryChangeset(options);
 }
 
 export async function main(

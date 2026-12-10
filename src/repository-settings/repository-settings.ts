@@ -2,11 +2,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { StateCapability } from "agent-cli-kernel";
 import {
-  applyIdentity,
-  applyStations,
-  completed,
-  inspectIdentity,
-  inspectStations,
   succeeded,
   targetBindingsForCause,
   unresolvedRepair,
@@ -14,6 +9,7 @@ import {
 import {
   type ApplyEffect,
   type ApplyState,
+  type ApplyTransaction,
   classifyFailureOutcome,
   completedApplyMessage,
   prepareApply,
@@ -25,6 +21,7 @@ import {
   inspectRefusalCause,
   repairFlagsFromInput,
   resolveCommandInput,
+  type ResolvedCommandInput,
 } from "./command-input.ts";
 import {
   commandSeam,
@@ -124,17 +121,6 @@ export const fixturesOption = {
   },
 } as const;
 
-export const repoSettingsCommandWords = {
-  inspectIdentity,
-  inspectStations,
-  applyIdentity,
-  applyStations,
-  succeeded,
-  completed,
-} as const;
-
-export type RepoSettingsSeam = SettingsSeam;
-
 function serialiseDifferences(differences: readonly SettingsDrift[]) {
   return differences.map((diff) => ({
     area: diff.area,
@@ -227,6 +213,80 @@ function buildPlanOutcome(
   };
 }
 
+export type RepoSettingsInspectOutcome =
+  | {
+      readonly causeCode:
+        | Extract<ResolvedCommandInput, { readonly ok: false }>["causeCode"]
+        | (typeof inspectRefusalCause)[keyof typeof inspectRefusalCause];
+      readonly message: string;
+      readonly data: null;
+      readonly bindings:
+        | { readonly repo: string; readonly root: string }
+        | undefined;
+    }
+  | {
+      readonly causeCode: typeof succeeded;
+      readonly message: string;
+      readonly data:
+        | Extract<
+            ReturnType<typeof buildExplainOutcome>,
+            { readonly causeCode: typeof succeeded }
+          >["data"]
+        | Extract<
+            ReturnType<typeof buildPlanOutcome>,
+            { readonly causeCode: typeof succeeded }
+          >["data"];
+      readonly bindings: undefined;
+    }
+  | {
+      readonly causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT";
+      readonly message: string;
+      readonly data: Extract<
+        ReturnType<typeof buildPlanOutcome>,
+        { readonly causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT" }
+      >["data"];
+      readonly bindings: { readonly repo: string; readonly root: string };
+    };
+
+export type RepoSettingsApplyOutcome =
+  | {
+      readonly kind: "unchanged";
+      readonly causeCode:
+        | Extract<
+            Awaited<ReturnType<typeof prepareApply>>,
+            { readonly ok: false }
+          >["causeCode"]
+        | ReturnType<typeof stateCause>
+        | "DOMAIN_REPOSITORY_SETTINGS_API_FAILED";
+      readonly message: string;
+      readonly bindings?: { readonly repo: string; readonly root: string };
+    }
+  | {
+      readonly kind: "completed";
+      readonly message: string;
+      readonly data: {
+        readonly repo: string;
+        readonly applied: number;
+        readonly warnings: string[];
+      };
+      readonly transaction: Extract<
+        Extract<ApplyTransaction, { readonly kind: "ran" }>["proof"],
+        { readonly transactionState: "completed" }
+      >;
+    }
+  | {
+      readonly kind: "transaction-failed";
+      readonly causeCode: NonNullable<
+        ReturnType<typeof classifyFailureOutcome>
+      >["causeCode"];
+      readonly message: string;
+      readonly transaction: Extract<
+        ApplyTransaction,
+        { readonly kind: "ran" }
+      >["proof"];
+      readonly bindings: { readonly repo: string; readonly root: string };
+    };
+
 export async function executeRepoSettingsInspect(
   input: {
     readonly "--explain"?: boolean | undefined;
@@ -235,7 +295,7 @@ export async function executeRepoSettingsInspect(
     readonly "--fixtures"?: string | undefined;
   },
   seamOverride?: SettingsSeam,
-) {
+): Promise<RepoSettingsInspectOutcome> {
   const target = resolveCommandInput(input, seamOverride);
   if (!target.ok) {
     return {
@@ -309,7 +369,7 @@ export async function executeRepoSettingsApply(
     readonly "--fixtures"?: string | undefined;
   },
   seamOverride?: SettingsSeam,
-) {
+): Promise<RepoSettingsApplyOutcome> {
   const prepared = await prepareApply(input, seamOverride);
   if (!prepared.ok) {
     return {

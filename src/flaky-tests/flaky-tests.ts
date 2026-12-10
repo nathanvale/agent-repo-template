@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ProgramsCapability, StateCapability } from "agent-cli-kernel";
 import { station } from "agent-cli-kernel";
+import type { TransactionResult } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../shared/causes.ts";
 import {
   noChange,
@@ -15,9 +16,6 @@ import { flakyTestsFile, misplacedFlakyTestsFile } from "./report.ts";
 import type { Detection, DetectionInput } from "./rerun.ts";
 import { detectFlakyTests, rerunCount } from "./rerun.ts";
 import { flakyTestsText, recordedAfter, testWords } from "./rules.ts";
-
-export const flakyTestsFilePath = flakyTestsFile;
-export const flakyTestsRerunCount = rerunCount;
 
 const writeNoFollow =
   constants.O_WRONLY |
@@ -210,6 +208,13 @@ export function detectedFlakyTestWords(detection: Detected): {
   };
 }
 
+export type FlakyTestsRecordOutcome =
+  | { readonly kind: "misplaced"; readonly misplaced: string }
+  | {
+      readonly kind: "transaction";
+      readonly outcome: TransactionResult<"flaky-tests.write">;
+    };
+
 export async function recordFlakyTestsChange(request: {
   readonly state: FrontDoorState;
   readonly stateCap: StateCapability<"flaky-tests.write">;
@@ -219,7 +224,7 @@ export async function recordFlakyTestsChange(request: {
   readonly reason: string;
   readonly fresh: readonly string[];
   readonly removed: readonly string[];
-}) {
+}): Promise<FlakyTestsRecordOutcome> {
   const {
     state,
     stateCap,

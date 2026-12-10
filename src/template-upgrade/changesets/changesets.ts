@@ -11,7 +11,8 @@ import {
   parseGitTreeEntries,
 } from "../../shared/git-identities.ts";
 import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
-import { type ProcessEnvMap, runGitCommand } from "../git.ts";
+import { runGitCommand } from "../git.ts";
+import type { ProcessEnvMap } from "../../shared/git-environment.ts";
 
 const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const LEGACY_NOTES_FOLDER = "change-notes";

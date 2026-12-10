@@ -10,6 +10,7 @@ import {
   replaceMarkedBlock,
 } from "../../scripts/marked-block.ts";
 import { publicSurfaceFile } from "../../scripts/surface-match.ts";
+import { existsSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -31,10 +32,8 @@ import {
 import {
   type BootstrapResult,
   copyFolderContents,
-  generatedRepositoryReady,
   installStagedBootstrap,
   lstatIfPresent,
-  removeBootstrapStaging,
   requireDestination,
   type StagedBootstrap,
 } from "./destination.ts";
@@ -68,13 +67,18 @@ import {
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
-export {
-  type BootstrapResult,
-  generatedRepositoryReady,
-  installStagedBootstrap,
-  removeBootstrapStaging,
-  type StagedBootstrap,
-};
+export { type BootstrapResult, installStagedBootstrap, type StagedBootstrap };
+
+export async function removeBootstrapStaging(staging: string): Promise<void> {
+  await rm(staging, { force: true, recursive: true });
+}
+
+export function generatedRepositoryReady(destination: string): boolean {
+  return (
+    existsSync(join(destination, "package.json")) &&
+    existsSync(join(destination, TEMPLATE_JSON_FILE))
+  );
+}
 
 export interface BootstrapPlan extends BootstrapOptions {
   readonly packageName?: string;

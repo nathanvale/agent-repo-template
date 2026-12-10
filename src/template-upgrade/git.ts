@@ -10,8 +10,6 @@ import {
 } from "../shared/git-environment.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../shared/recipe.ts";
 
-export type { ProcessEnvMap };
-
 const DEFAULT_GIT_TIMEOUT_MS = 10_000;
 const FULL_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
 const SAFE_COMMAND_PATH_PATTERN = /^[A-Za-z0-9_@%+=:,./-]+$/;

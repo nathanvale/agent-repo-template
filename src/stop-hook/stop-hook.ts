@@ -59,12 +59,15 @@ export async function lookAtTasks(
   };
 }
 
-export function formatBlockedMessage(
-  lead: string,
-  output: string,
-  repair: string,
+export function blockedStopMessage(
+  attempt: number,
+  looked: Extract<HookLook, { readonly passed: false }>,
 ): string {
-  return boundedMessage(lead, output, repair);
+  return boundedMessage(
+    `Stop blocked (attempt ${String(attempt)} of ${String(blockedAttemptLimit)}), failed: ${looked.words}`,
+    looked.output,
+    looked.repair,
+  );
 }
 
 export function attemptsFile(home: string, realRoot: string): string {

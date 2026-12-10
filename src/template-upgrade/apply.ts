@@ -11,12 +11,8 @@ import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./gates/gate-check.ts";
 import { skipJsonFormatSteps } from "./merge/json-format.ts";
-import {
-  formatCommandPath,
-  lstatIfPresent,
-  type ProcessEnvMap,
-  runGitText,
-} from "./git.ts";
+import { formatCommandPath, lstatIfPresent, runGitText } from "./git.ts";
+import type { ProcessEnvMap } from "../shared/git-environment.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
 import {
   type PackageDependencyChange,

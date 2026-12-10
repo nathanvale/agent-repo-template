@@ -21,7 +21,7 @@ import {
   blockedAttemptLimit,
   blockedAttemptsConfirmed,
   blockedAttemptsSoFar,
-  formatBlockedMessage,
+  blockedStopMessage,
   lookAtTasks,
   writeBlockedAttempts,
 } from "./stop-hook.ts";
@@ -295,11 +295,7 @@ export function stopHookCommand(
       return context.result(
         { commandIdentity: identity, causeCode: looked.causeCode },
         {
-          message: formatBlockedMessage(
-            `Stop blocked (attempt ${String(after)} of ${limit}), failed: ${looked.words}`,
-            looked.output,
-            looked.repair,
-          ),
+          message: blockedStopMessage(after, looked),
           data: null,
           transaction: outcome.proof,
         },

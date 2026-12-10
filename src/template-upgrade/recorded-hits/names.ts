@@ -18,7 +18,7 @@ import {
   publicSurfaceFile,
   surfaceTexts,
 } from "../../../scripts/public-surface.ts";
-import type { ProcessEnvMap } from "../git.ts";
+import type { ProcessEnvMap } from "../../shared/git-environment.ts";
 import { recordBaseFileSizeHits } from "./file-size.ts";
 import {
   asRecord,

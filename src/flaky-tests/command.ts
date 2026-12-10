@@ -16,12 +16,12 @@ import {
   detectionFailureStations,
   detectionOptions,
   detectOrRefuse,
-  flakyTestsFilePath,
   flakyTestsReport,
-  flakyTestsRerunCount,
   recordFlakyTestsChange,
   recordWords,
 } from "./flaky-tests.ts";
+import { flakyTestsFile } from "./report.ts";
+import { rerunCount } from "./rerun.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const completed = "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
@@ -29,9 +29,9 @@ const detectIdentity = "bun-typescript-template.tests.flaky";
 const recordIdentity = "bun-typescript-template.tests.flaky.record";
 const effect = "flaky-tests.write";
 
-const newRepair = `fix the root cause of each new flaky test (shared state, test order, time, randomness or a race: tests wait on events, never on sleeps), then run bun src/cli.ts tests flaky again. Only when a test cannot be fixed now, acknowledge it with ${recordWords} --all --reason, which adds it to ${flakyTestsFilePath}.`;
+const newRepair = `fix the root cause of each new flaky test (shared state, test order, time, randomness or a race: tests wait on events, never on sleeps), then run bun src/cli.ts tests flaky again. Only when a test cannot be fixed now, acknowledge it with ${recordWords} --all --reason, which adds it to ${flakyTestsFile}.`;
 const reasonRepair = `fix each named test's root cause and run ${recordWords} again; only if it cannot be fixed now, run ${recordWords} with the same --package or --all and --reason "why it flakes and who will fix it" to list it as known-flaky.`;
-const unresolvedRepair = `Repair: run bun run pending to see the operation id, then check ${flakyTestsFilePath} by hand. It stays blocked until a qualified close exists.`;
+const unresolvedRepair = `Repair: run bun run pending to see the operation id, then check ${flakyTestsFile} by hand. It stays blocked until a qualified close exists.`;
 const unavailableRepair = `Repair: check that the state folder (${stateHomeVariable}) is a writable folder, then run tests flaky record again.`;
 const heldRepair =
   "Repair: wait for the other tests flaky record to end, then run it again.";
@@ -118,11 +118,11 @@ function outcomeToResult<Result>(
     );
   if (outcome.proof.transactionState !== "completed")
     return finish.unconfirmed(
-      `${flakyTestsFilePath} did not read back as written. ${unresolvedRepair}`,
+      `${flakyTestsFile} did not read back as written. ${unresolvedRepair}`,
       outcome.proof,
     );
   return finish.done(
-    `Wrote ${flakyTestsFilePath}: ${String(fresh.length)} added, ${String(removed.length)} removed.`,
+    `Wrote ${flakyTestsFile}: ${String(fresh.length)} added, ${String(removed.length)} removed.`,
     { ...report, added: fresh, removed },
     outcome.proof,
   );
@@ -132,7 +132,7 @@ export function flakyTestsCommand(parsePath: PathBoundary) {
   return command({
     identity: detectIdentity,
     route: ["tests", "flaky"],
-    summary: `Rerun the repository's tests ${String(flakyTestsRerunCount)} times in random order and report every test whose results disagree, against ${flakyTestsFilePath}; changes nothing.`,
+    summary: `Rerun the repository's tests ${String(rerunCount)} times in random order and report every test whose results disagree, against ${flakyTestsFile}; changes nothing.`,
     input: {
       arguments: [],
       options: detectionOptions,
@@ -147,11 +147,11 @@ export function flakyTestsCommand(parsePath: PathBoundary) {
         ...readOnlyDefaults,
         commandIdentity: detectIdentity,
         causeCode: succeeded,
-        trigger: `No test flaked that ${flakyTestsFilePath} does not already list.`,
+        trigger: `No test flaked that ${flakyTestsFile} does not already list.`,
         guidance: {
           next: {
             kind: "instruction",
-            text: `When healed lists tests, run ${recordWords} --all so ${flakyTestsFilePath} shrinks.`,
+            text: `When healed lists tests, run ${recordWords} --all so ${flakyTestsFile} shrinks.`,
           },
         },
         repairAction: null,
@@ -162,7 +162,7 @@ export function flakyTestsCommand(parsePath: PathBoundary) {
         ...readOnlyDefaults,
         commandIdentity: detectIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_NEW",
-        trigger: `A test passed and failed across the reruns, and ${flakyTestsFilePath} does not list it.`,
+        trigger: `A test passed and failed across the reruns, and ${flakyTestsFile} does not list it.`,
         guidance: {
           next: {
             kind: "instruction",
@@ -219,7 +219,7 @@ export function flakyTestsRecordCommand(
   return changing({
     identity: recordIdentity,
     route: ["tests", "flaky", "record"],
-    summary: `Rerun the tests like tests flaky, then rewrite ${flakyTestsFilePath}: drop tests that stopped flaking, and add new flaky tests only with --reason.`,
+    summary: `Rerun the tests like tests flaky, then rewrite ${flakyTestsFile}: drop tests that stopped flaking, and add new flaky tests only with --reason.`,
     input: {
       arguments: [],
       options: [...detectionOptions, reasonOption],
@@ -239,15 +239,15 @@ export function flakyTestsRecordCommand(
         ...readOnlyDefaults,
         commandIdentity: recordIdentity,
         causeCode: completed,
-        trigger: `${flakyTestsFilePath} reads back with healed tests dropped and acknowledged new ones added.`,
+        trigger: `${flakyTestsFile} reads back with healed tests dropped and acknowledged new ones added.`,
         guidance: {
           next: {
             kind: "instruction",
-            text: `Commit ${flakyTestsFilePath} in a reviewed pull request.`,
+            text: `Commit ${flakyTestsFile} in a reviewed pull request.`,
           },
         },
         repairAction: null,
-        independentObservable: `${flakyTestsFilePath} reads back as written.`,
+        independentObservable: `${flakyTestsFile} reads back as written.`,
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -269,10 +269,8 @@ export function flakyTestsRecordCommand(
         ...readOnlyDefaults,
         commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_UNCONFIRMED",
-        trigger: `The rewritten ${flakyTestsFilePath} did not read back as written.`,
-        guidance: handoff(
-          `The ${flakyTestsFilePath} rewrite is not confirmed.`,
-        ),
+        trigger: `The rewritten ${flakyTestsFile} did not read back as written.`,
+        guidance: handoff(`The ${flakyTestsFile} rewrite is not confirmed.`),
         repairAction: unresolvedRepair,
         independentObservable: `The ${effect} read-back returned false.`,
       }),
@@ -280,7 +278,7 @@ export function flakyTestsRecordCommand(
         ...readOnlyDefaults,
         commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_HELD",
-        trigger: `Another tests flaky record is rewriting ${flakyTestsFilePath}.`,
+        trigger: `Another tests flaky record is rewriting ${flakyTestsFile}.`,
         guidance: handoff("Another tests flaky record is running."),
         repairAction: heldRepair,
         independentObservable: "The state add-on refused with held-lock.",
@@ -289,7 +287,7 @@ export function flakyTestsRecordCommand(
         ...readOnlyDefaults,
         commandIdentity: recordIdentity,
         causeCode: "DOMAIN_FLAKY_TESTS_UNRESOLVED",
-        trigger: `An earlier tests flaky record of ${flakyTestsFilePath} never finished.`,
+        trigger: `An earlier tests flaky record of ${flakyTestsFile} never finished.`,
         guidance: handoff("An earlier tests flaky record never finished."),
         repairAction: unresolvedRepair,
         independentObservable: "The state add-on refused with unresolved-case.",
@@ -358,7 +356,7 @@ export function flakyTestsRecordCommand(
             causeCode: "DOMAIN_FLAKY_TESTS_FILE_UNREADABLE",
           },
           {
-            message: `Nothing was written: ${flakyTestsFilePath} ${recorded.misplaced}. Repair: replace ${flakyTestsFilePath} with a regular file inside this checkout, then run the command again.`,
+            message: `Nothing was written: ${flakyTestsFile} ${recorded.misplaced}. Repair: replace ${flakyTestsFile} with a regular file inside this checkout, then run the command again.`,
             data: null,
             effects: noChange,
           },

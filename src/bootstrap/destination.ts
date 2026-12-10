@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import { cp, lstat, mkdir, readdir, rename, rm, rmdir } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { CliError } from "../shared/cli-error.ts";
-import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
 
 const SCHEMA_VERSION = 1;
 
@@ -121,17 +119,6 @@ export async function copyFolderContents(
       recursive: entry.isDirectory(),
     });
   }
-}
-
-export async function removeBootstrapStaging(staging: string): Promise<void> {
-  await rm(staging, { force: true, recursive: true });
-}
-
-export function generatedRepositoryReady(destination: string): boolean {
-  return (
-    existsSync(join(destination, "package.json")) &&
-    existsSync(join(destination, TEMPLATE_JSON_FILE))
-  );
 }
 
 export async function installStagedBootstrap(

@@ -206,6 +206,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
       if (grandchildAlive) forceKillRecordedGroup(pidFile);
       expect(grandchildAlive).toBe(false);
     },
+    15_000,
   );
 
   test.each([

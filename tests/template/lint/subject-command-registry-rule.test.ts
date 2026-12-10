@@ -36,6 +36,24 @@ test("refuses the command registry importing an internal file from a Subject fol
   );
 });
 
+test("refuses the command registry importing a nested command.ts inside a Subject folder", async () => {
+  const hits = await registryHits(
+    'import { nested } from "./tasks/sub/command.ts";\nexport const used = nested;\n',
+  );
+  expect(hits).toHaveLength(1);
+  expect(hits[0]?.message).toBe(
+    "Command registry src/front-door-commands.ts may import only Subject command ./tasks/command.ts from Subject folder src/tasks/ (got ./tasks/sub/command.ts). Repair: import from ./tasks/command.ts (or src/shared/) instead.",
+  );
+});
+
+test("allows the command registry to import a package outside src/", async () => {
+  expect(
+    await registryHits(
+      'import { command } from "agent-cli-kernel";\nexport const used = command;\n',
+    ),
+  ).toEqual([]);
+});
+
 test("allows the command registry to import from src/shared/", async () => {
   expect(
     await registryHits(

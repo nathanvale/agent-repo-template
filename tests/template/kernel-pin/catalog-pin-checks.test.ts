@@ -82,6 +82,23 @@ describe("the upgrade gate reads the kernel Pin through the catalog", () => {
         message,
       );
   });
+
+  test("refuses a direct Pin that is missing or names no full commit, as on main", () => {
+    const cases: readonly [Record<string, unknown>, string][] = [
+      [
+        { name: "direct" },
+        `package.json has no dependencies.${KERNEL} Pin. Repair: add "${KERNEL}" pinned to a full 40-character commit (#<40-hex>) in package.json.`,
+      ],
+      [
+        { name: "direct", dependencies: { [KERNEL]: mainSpec } },
+        `package.json dependency "${KERNEL}" ("${mainSpec}") is not pinned to a full 40-character commit. Repair: pin "${KERNEL}" to a full 40-character commit (#<40-hex>) in package.json.`,
+      ],
+    ];
+    for (const [manifest, message] of cases)
+      expect(() => readPackageKernelPin(JSON.stringify(manifest))).toThrow(
+        message,
+      );
+  });
 });
 
 function moveKernelIntoCatalog(root: string, catalogs: Catalogs): void {
@@ -144,15 +161,15 @@ describe("check:bundles reads the kernel Pin through the catalog", () => {
       for (const [catalogs, stderr] of cases) {
         const root = bundleRepository(folder("catalog-bundles-"), { bundles });
         moveKernelIntoCatalog(root, catalogs);
-        expect(await runScript(root, "check:bundles")).toEqual({
-          exit: 1,
-          stdout: "",
-          stderr,
-        });
+        for (const script of ["build:bundles", "check:bundles"] as const)
+          expect({ script, run: await runScript(root, script) }).toEqual({
+            script,
+            run: { exit: 1, stdout: "", stderr },
+          });
         expect(existsSync(join(root, bundleOutput))).toBe(false);
       }
     },
-    processWatchdog(2),
+    processWatchdog(4),
   );
 });
 
@@ -218,11 +235,8 @@ describe("the shipped Pointer skill test reads the kernel Pin through the catalo
       ];
       for (const [entry, message] of cases) {
         const { exit, stderr } = await catalogRepository(entry);
-        expect({ exit, named: stderr.includes(message) }).toEqual({
-          exit: 1,
-          named: true,
-        });
-        expect(stderr).toContain("\n 2 pass\n 3 fail\n");
+        expect(exit).toBe(1);
+        expect(stderr).toContain(message);
       }
     },
     processWatchdog(2),

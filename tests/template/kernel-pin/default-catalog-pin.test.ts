@@ -57,9 +57,9 @@ const defaultCatalogPlaces: readonly DefaultCatalogPlace[] = [
   },
 ];
 
-const defaultSpecifiers = ["catalog:", "catalog:default"];
+const defaultSpecifiers = ["catalog:", "catalog:default", "catalog: "];
 
-test("property-style: catalog:default and a catalogs.default entry resolve like catalog: in every default catalog place", () => {
+test("property-style: catalog:default, a blank catalog name and a catalogs.default entry resolve like catalog: in every default catalog place", () => {
   let checked = 0;
   for (const seed of [1, 2, 3, 4, 5]) {
     const commit = commitFrom(seed);
@@ -80,7 +80,7 @@ test("property-style: catalog:default and a catalogs.default entry resolve like 
         checked += 1;
       }
   }
-  expect(checked).toBe(40);
+  expect(checked).toBe(60);
 });
 
 test("refuses the kernel listed in both the default catalog and catalogs.default, naming both entries", () => {
@@ -138,6 +138,37 @@ test("a catalogs.default with no kernel entry beside a catalog that has one reso
     commit,
     source: { kind: "catalog", location: "catalog" },
   });
+});
+
+test("refuses a default catalog Pin when catalogs or catalogs.default is not an object, naming it", () => {
+  const commit = commitFrom(7);
+  const cases: readonly [Record<string, unknown>, string, unknown][] = [
+    [
+      {
+        workspaces: {
+          packages: WORKSPACE_PACKAGES,
+          catalog: { [KERNEL]: pinOf(commit) },
+          catalogs: [],
+        },
+      },
+      "workspaces.catalogs",
+      [],
+    ],
+    [
+      {
+        workspaces: WORKSPACE_PACKAGES,
+        catalog: { [KERNEL]: pinOf(commit) },
+        catalogs: { default: "not-an-object" },
+      },
+      "catalogs.default",
+      "not-an-object",
+    ],
+  ];
+  for (const specifier of defaultSpecifiers)
+    for (const [manifest, location, value] of cases)
+      expect(
+        resolveManifest({ ...manifest, dependencies: { [KERNEL]: specifier } }),
+      ).toEqual({ status: "malformed", location, value });
 });
 
 test("names the default catalog entry it read when the kernel is missing from it", () => {

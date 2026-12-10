@@ -273,7 +273,7 @@ export function resolveKernelPin(
         : undefined,
     packageFields,
   };
-  const catalogName = value.slice(CATALOG_PREFIX.length);
+  const catalogName = value.slice(CATALOG_PREFIX.length).trim();
   if (catalogName === "" || catalogName === DEFAULT_CATALOG_NAME) {
     return resolveDefaultCatalogPin(scope);
   }

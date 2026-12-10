@@ -128,17 +128,19 @@ export function testReportProblems(generated: string, name: string): string[] {
     return [
       `${where} has no ${UPLOAD_ARTIFACT} step, so the Hosted check uploads no package's JUnit report. Repair: restore the ${UPLOAD_ARTIFACT} step in ${workflow}.`,
     ];
-  if (
-    reports.length > 0 &&
-    field(upload, "with", "include-hidden-files") !== true
-  )
-    return [
-      `${where} uploads JUnit reports from hidden .test-results folders without include-hidden-files: true, so upload-artifact skips them and the Hosted check loses every package's test results. Repair: set include-hidden-files: true on the upload step in ${workflow}.`,
-    ];
-  return reports
-    .filter((report) => !uploaded(report, patterns))
-    .map(
-      (report) =>
-        `${where} does not upload ${report}, the JUnit report its package's test script writes under CI, so the Hosted check loses that package's test results. Repair: set the upload step's path to **/${REPORT_FILE} in ${workflow}.`,
-    );
+  const hiddenFiles =
+    reports.length > 0 && field(upload, "with", "include-hidden-files") !== true
+      ? [
+          `${where} uploads JUnit reports from hidden .test-results folders without include-hidden-files: true, so upload-artifact skips them and the Hosted check loses every package's test results. Repair: set include-hidden-files: true on the upload step in ${workflow}.`,
+        ]
+      : [];
+  return [
+    ...hiddenFiles,
+    ...reports
+      .filter((report) => !uploaded(report, patterns))
+      .map(
+        (report) =>
+          `${where} does not upload ${report}, the JUnit report its package's test script writes under CI, so the Hosted check loses that package's test results. Repair: set the upload step's path to **/${REPORT_FILE} in ${workflow}.`,
+      ),
+  ];
 }

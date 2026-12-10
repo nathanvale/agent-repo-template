@@ -178,6 +178,26 @@ test.each<[string, string]>([
   },
 );
 
+test("an upload step that leaves out include-hidden-files and misses reports fails for each", () => {
+  const root = testFolder("hosted-check-test-reports-");
+  folders.push(root);
+  const hidden = "          include-hidden-files: true\n";
+  const workflow = workflowUploading([".test-results/junit.xml"]);
+  expect(workflow).toContain(hidden);
+  for (const [path, content] of Object.entries({
+    ...workspaceFiles,
+    ".github/workflows/ci.yml": workflow.replace(hidden, ""),
+  })) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  expect(testReportProblems(root, "fixture")).toEqual([
+    "fixture .github/workflows/ci.yml uploads JUnit reports from hidden .test-results folders without include-hidden-files: true, so upload-artifact skips them and the Hosted check loses every package's test results. Repair: set include-hidden-files: true on the upload step in generated-repository/overlay/.github/workflows/hosted-check.yml.",
+    missing("packages/demo/.test-results/junit.xml", "overlay"),
+    missing("packages/repository-checks/.test-results/junit.xml", "overlay"),
+  ]);
+});
+
 test("a workflow with no upload-artifact step fails once, naming the missing step", () => {
   const root = testFolder("hosted-check-test-reports-");
   folders.push(root);

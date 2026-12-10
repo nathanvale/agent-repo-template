@@ -141,7 +141,7 @@ function parseChangesetFrontmatter(
   }
 }
 
-export function changesetPackageLevel(
+function changesetPackageLevel(
   raw: string,
   path: string,
   packageName: string,
@@ -274,13 +274,29 @@ export function readTemplateUpgradeChangesets(
   });
 }
 
-export function repositoryPackageChangeset(
+export interface AddedChangeset {
+  readonly path: string;
+  readonly text: string;
+}
+
+export function addedChangesetsNamePackages(
+  added: readonly AddedChangeset[],
+  packageNames: readonly string[],
+): boolean {
+  if (packageNames.length === 0) return added.length > 0;
+  return packageNames.every((packageName) =>
+    added.some((changeset) =>
+      changesetPackageLevel(changeset.text, changeset.path, packageName),
+    ),
+  );
+}
+
+export function repositoryAddedChangesets(
   repositoryRoot: string,
   fromCommit: string,
   toCommit: string,
-  packageName: string,
   env: ProcessEnvMap = process.env,
-): boolean {
+): readonly AddedChangeset[] {
   const targetChangesets = listTreeAt(
     repositoryRoot,
     toCommit,
@@ -288,7 +304,7 @@ export function repositoryPackageChangeset(
     env,
   );
   if (targetChangesets.size === 0) {
-    return false;
+    return [];
   }
   const baseChangesets = listTreeAt(
     repositoryRoot,
@@ -296,6 +312,7 @@ export function repositoryPackageChangeset(
     CHANGESET_FOLDER,
     env,
   );
+  const added: AddedChangeset[] = [];
   for (const [rawPath, meta] of targetChangesets) {
     if (!rawPath.startsWith(CHANGESET_PREFIX) || baseChangesets.has(rawPath)) {
       continue;
@@ -306,10 +323,10 @@ export function repositoryPackageChangeset(
     }
     const file = decodeChangesetFilename(rawFile);
     const path = `${CHANGESET_PREFIX}${file}`;
-    const raw = readChangesetBlob(repositoryRoot, path, meta, env);
-    if (changesetPackageLevel(raw, path, packageName)) {
-      return true;
-    }
+    added.push({
+      path,
+      text: readChangesetBlob(repositoryRoot, path, meta, env),
+    });
   }
-  return false;
+  return added;
 }

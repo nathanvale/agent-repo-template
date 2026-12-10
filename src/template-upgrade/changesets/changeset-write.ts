@@ -4,9 +4,14 @@ import { CliError } from "../../shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../shared/git-identities.ts";
 import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
 import {
-  changesetPackageLevel,
+  CONFLICT_MARKER,
+  readChangesetPackages,
+} from "./changeset-packages.ts";
+import {
+  type AddedChangeset,
+  addedChangesetsNamePackages,
+  repositoryAddedChangesets,
   repositoryChangesetReadErrorCodes,
-  repositoryPackageChangeset,
 } from "./changesets.ts";
 import {
   formatCommandPath,
@@ -26,10 +31,8 @@ import {
 
 const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const CHANGESET_CONFIG_FILE = "config.json";
-const PACKAGE_FILE = "package.json";
 const DEFAULT_BASE_BRANCH = "main";
 const CHANGESET_TIMEOUT_MS = 30_000;
-const CONFLICT_MARKER = /^<<<<<<< ours\b/m;
 
 export const repositoryChangesetPlanErrorCodes = [
   ...repositoryChangesetReadErrorCodes,
@@ -48,7 +51,7 @@ export const repositoryChangesetWriteErrorCodes = [
 
 export interface TemplateUpgradeChangesetPlan {
   readonly path: string;
-  readonly level: "patch";
+  readonly level: "patch" | "none";
   readonly summary: string;
 }
 
@@ -124,42 +127,6 @@ function parseChangesetConfig(
   return { baseBranch, changedFilePatterns };
 }
 
-function matchesChangedFilePatterns(
-  path: string,
-  patterns: readonly string[],
-): boolean {
-  if (patterns.length === 0) {
-    return false;
-  }
-  const positive: string[] = [];
-  const negative: string[] = [];
-  for (const pattern of patterns) {
-    if (pattern.startsWith("!")) {
-      const stripped = pattern.slice(1);
-      if (stripped !== "") {
-        negative.push(stripped);
-      }
-    } else {
-      positive.push(pattern);
-    }
-  }
-  if (!positive.some((pattern) => new Bun.Glob(pattern).match(path))) {
-    return false;
-  }
-  return !negative.some((pattern) => new Bun.Glob(pattern).match(path));
-}
-
-function isGatedChangesetPath(
-  path: string,
-  patterns: readonly string[],
-): boolean {
-  return (
-    path === PACKAGE_FILE ||
-    path.startsWith("src/") ||
-    matchesChangedFilePatterns(path, patterns)
-  );
-}
-
 async function listWorktreeChangesetFiles(
   worktree: string,
 ): Promise<readonly string[]> {
@@ -205,141 +172,42 @@ function listHeadChangesetPaths(
   return new Set(parseGitTreeEntries(Buffer.from(result.stdout)).keys());
 }
 
-async function hasAddedWorktreeChangeset(
+async function addedWorktreeChangesets(
   worktree: string,
-  packageName: string,
   env: ProcessEnvMap,
-): Promise<boolean> {
+): Promise<readonly AddedChangeset[]> {
   const headPaths = listHeadChangesetPaths(worktree, env);
-  const currentFiles = await listWorktreeChangesetFiles(worktree);
-  for (const file of currentFiles) {
-    const relativePath = `${CHANGESET_PREFIX}${file}`;
-    if (headPaths.has(relativePath)) {
-      continue;
-    }
-    const text = await readTextIfFile(join(worktree, CHANGESET_FOLDER, file));
-    if (
-      text !== undefined &&
-      changesetPackageLevel(text, relativePath, packageName)
-    ) {
-      return true;
-    }
+  const added: AddedChangeset[] = [];
+  for (const file of await listWorktreeChangesetFiles(worktree)) {
+    const path = `${CHANGESET_PREFIX}${file}`;
+    const text = headPaths.has(path)
+      ? undefined
+      : await readTextIfFile(join(worktree, CHANGESET_FOLDER, file));
+    if (text !== undefined) added.push({ path, text });
   }
-  return false;
+  return added;
 }
 
-function hasCommittedChangesetSinceBase(
+function committedChangesetsSinceBase(
   repository: string,
   baseBranch: string,
-  packageName: string,
   env: ProcessEnvMap,
-): boolean {
+): readonly AddedChangeset[] {
   const baseRef =
     resolveRefIfPresent(repository, `origin/${baseBranch}`, env) ??
     resolveRefIfPresent(repository, baseBranch, env);
-  if (baseRef === undefined) {
-    return false;
-  }
   const head = resolveRefIfPresent(repository, "HEAD", env);
-  if (head === undefined) {
-    return false;
+  if (baseRef === undefined || head === undefined) {
+    return [];
   }
   const mergeBase = readGitOutput(
     repository,
     ["merge-base", baseRef, head],
     env,
   );
-  if (mergeBase === undefined || mergeBase === head) {
-    return false;
-  }
-  return repositoryPackageChangeset(
-    repository,
-    mergeBase,
-    head,
-    packageName,
-    env,
-  );
-}
-
-function packageMissingError(message: string, repair: string): CliError {
-  return new CliError("changeset_package_missing", message, repair, 1, false);
-}
-
-function parsePackageJsonFields(
-  packageText: string,
-  root: string,
-  allowConflictFallback: boolean,
-): Map<string, unknown> | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(packageText);
-  } catch {
-    if (allowConflictFallback && CONFLICT_MARKER.test(packageText)) {
-      return undefined;
-    }
-    throw packageMissingError(
-      `${PACKAGE_FILE} in ${root} is not valid JSON`,
-      `fix ${PACKAGE_FILE} so it is a valid JSON object with a non-empty "name", then rerun`,
-    );
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw packageMissingError(
-      `${PACKAGE_FILE} in ${root} must be a JSON object`,
-      `fix ${PACKAGE_FILE} so it is a valid JSON object with a non-empty "name", then rerun`,
-    );
-  }
-  return new Map<string, unknown>(Object.entries(parsed));
-}
-
-async function readPackageNameFromRoot(
-  root: string,
-  allowConflictFallback: boolean,
-): Promise<string | undefined> {
-  const packageText = await readTextIfFile(join(root, PACKAGE_FILE));
-  if (packageText === undefined) {
-    throw packageMissingError(
-      `cannot read ${PACKAGE_FILE} in ${root} to write a changeset`,
-      `restore ${PACKAGE_FILE} with a non-empty "name", then rerun`,
-    );
-  }
-  const fields = parsePackageJsonFields(
-    packageText,
-    root,
-    allowConflictFallback,
-  );
-  if (fields === undefined) {
-    return undefined;
-  }
-  const name = fields.get("name");
-  if (typeof name !== "string" || name.trim() === "") {
-    throw packageMissingError(
-      `${PACKAGE_FILE} in ${root} does not have a non-empty string "name"`,
-      `set a non-empty "name" in ${PACKAGE_FILE}, then rerun`,
-    );
-  }
-  return name;
-}
-
-async function readWorktreePackageName(
-  worktree: string,
-  repository: string,
-  allowConflictFallback: boolean,
-): Promise<string> {
-  const fromWorktree = await readPackageNameFromRoot(
-    worktree,
-    allowConflictFallback,
-  );
-  if (fromWorktree !== undefined) {
-    return fromWorktree;
-  }
-  const fromRepository = await readPackageNameFromRoot(repository, false);
-  if (fromRepository === undefined) {
-    throw packageMissingError(
-      `cannot read ${PACKAGE_FILE} in ${repository} to write a changeset`,
-      `restore ${PACKAGE_FILE} with a non-empty "name", then rerun`,
-    );
-  }
-  return fromRepository;
+  return mergeBase === undefined || mergeBase === head
+    ? []
+    : repositoryAddedChangesets(repository, mergeBase, head, env);
 }
 
 async function readRepositoryChangesetConfig(
@@ -364,7 +232,7 @@ async function resolveRepositoryChangesetPlan(
 ): Promise<
   | {
       readonly plan: TemplateUpgradeChangesetPlan;
-      readonly packageName: string;
+      readonly packageNames: readonly string[];
     }
   | undefined
 > {
@@ -376,37 +244,31 @@ async function resolveRepositoryChangesetPlan(
   if (config === undefined) {
     return undefined;
   }
-  const changedPaths = options.changedPaths ?? readWorktreePaths(worktree, env);
-  if (
-    !changedPaths.some((path) =>
-      isGatedChangesetPath(path, config.changedFilePatterns),
-    )
-  ) {
+  const packageNames = await readChangesetPackages({
+    repository,
+    worktree,
+    changedPaths: options.changedPaths ?? readWorktreePaths(worktree, env),
+    changedFilePatterns: config.changedFilePatterns,
+    allowConflictFallback,
+    env,
+  });
+  if (packageNames === undefined) {
     return undefined;
   }
-  const packageName = await readWorktreePackageName(
-    worktree,
-    repository,
-    allowConflictFallback,
-  );
-  const covered =
-    (await hasAddedWorktreeChangeset(worktree, packageName, env)) ||
-    hasCommittedChangesetSinceBase(
-      repository,
-      config.baseBranch,
-      packageName,
-      env,
-    );
-  if (covered) {
+  const added = [
+    ...(await addedWorktreeChangesets(worktree, env)),
+    ...committedChangesetsSinceBase(repository, config.baseBranch, env),
+  ];
+  if (addedChangesetsNamePackages(added, packageNames)) {
     return undefined;
   }
   return {
     plan: Object.freeze({
       path: `${CHANGESET_PREFIX}${fileName}`,
-      level: "patch" as const,
+      level: packageNames.length === 0 ? "none" : "patch",
       summary,
     }),
-    packageName,
+    packageNames,
   };
 }
 
@@ -426,21 +288,16 @@ export async function writeRepositoryChangeset(
   if (resolved === undefined) {
     return undefined;
   }
-  const { plan, packageName } = resolved;
+  const { plan, packageNames } = resolved;
+  const releases =
+    packageNames.length === 0
+      ? ["--empty"]
+      : ["--patch", packageNames.join(",")];
   const { worktree, env } = options;
   const beforeFiles = new Set(await listWorktreeChangesetFiles(worktree));
   const run = runBunStep({
     worktree,
-    args: [
-      "run",
-      "--bun",
-      "changeset",
-      "add",
-      "--patch",
-      packageName,
-      "-m",
-      plan.summary,
-    ],
+    args: ["run", "--bun", "changeset", "add", ...releases, "-m", plan.summary],
     timeoutMilliseconds: CHANGESET_TIMEOUT_MS,
     env,
   });
@@ -449,7 +306,7 @@ export async function writeRepositoryChangeset(
     throw new CliError(
       "changeset_add_failed",
       `cannot write changeset ${plan.path} with changeset add${detail}`,
-      `ensure dependencies are installed in ${formatCommandPath(worktree)} or add ${plan.path} with bun run --bun changeset add --patch ${packageName} -m ${JSON.stringify(plan.summary)}, then rerun`,
+      `ensure dependencies are installed in ${formatCommandPath(worktree)} or add ${plan.path} with bun run --bun changeset add ${releases.join(" ")} -m ${JSON.stringify(plan.summary)}, then rerun`,
       1,
       false,
     );

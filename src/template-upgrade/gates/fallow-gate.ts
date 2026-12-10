@@ -138,7 +138,6 @@ function collectBoundaryCalls(
 
 function extractDeadCodePaths(
   item: Readonly<Record<string, unknown>>,
-  packageFiles: readonly string[],
 ): readonly string[] {
   const paths: string[] = [];
   const direct = readStringField(item, "path");
@@ -152,7 +151,7 @@ function extractDeadCodePaths(
   for (const file of readArrayField(item, "files")) {
     if (typeof file === "string" && file !== "") paths.push(file);
   }
-  return paths.length > 0 ? paths : packageFiles;
+  return paths;
 }
 
 function extractDeadCodeDetail(
@@ -193,7 +192,8 @@ function collectDeadCodeProblems(
       }
       const item = asObject(entry);
       if (item === undefined) continue;
-      const paths = extractDeadCodePaths(item, scope.packageFiles);
+      const found = extractDeadCodePaths(item);
+      const paths = found.length > 0 ? found : scope.packageFiles;
       const path = paths[0] ?? "package.json";
       problems.push(
         makeParsedProblem(

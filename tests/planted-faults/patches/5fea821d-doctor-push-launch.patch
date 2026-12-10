@@ -1,29 +1,23 @@
 diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
+index 501bdcf2..799485b7 100644
 --- a/src/doctor/doctor.ts
 +++ b/src/doctor/doctor.ts
-@@ -276,30 +276,23 @@ function firstLine(value: string): string {
+@@ -259,25 +259,18 @@ function firstLine(value: string): string {
  }
  
  function gitRead(root: string, args: readonly string[]): GitRead {
 -  try {
--    const child = runSync(["git", "-C", root, ...args], {
--      env: withoutGitLocation({
--        ...process.env,
--        GIT_OPTIONAL_LOCKS: "0",
--        GIT_TERMINAL_PROMPT: "0",
--        LC_ALL: "C",
--      }),
--      timeout: gitTimeoutMilliseconds,
--      killSignal: "SIGKILL",
--    });
 -    return {
 -      launched: true,
--      result: {
--        exitCode: child.exitCode,
--        stdout: new Uint8Array(child.stdout),
--        stderr: new Uint8Array(child.stderr),
--        timedOut: child.exitedDueToTimeout === true,
--      },
+-      result: runGitCommand(root, args, {
+-        env: {
+-          ...process.env,
+-          GIT_OPTIONAL_LOCKS: "0",
+-          GIT_TERMINAL_PROMPT: "0",
+-          LC_ALL: "C",
+-        },
+-        timeoutMilliseconds: gitTimeoutMilliseconds,
+-      }),
 -    };
 -  } catch (error) {
 -    return {
@@ -31,24 +25,17 @@ diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
 -      reason: error instanceof Error ? error.message : String(error),
 -    };
 -  }
-+  const child = runSync(["git", "-C", root, ...args], {
-+    env: withoutGitLocation({
-+      ...process.env,
-+      GIT_OPTIONAL_LOCKS: "0",
-+      GIT_TERMINAL_PROMPT: "0",
-+      LC_ALL: "C",
-+    }),
-+    timeout: gitTimeoutMilliseconds,
-+    killSignal: "SIGKILL",
-+  });
 +  return {
 +    launched: true,
-+    result: {
-+      exitCode: child.exitCode,
-+      stdout: new Uint8Array(child.stdout),
-+      stderr: new Uint8Array(child.stderr),
-+      timedOut: child.exitedDueToTimeout === true,
-+    },
++    result: runGitCommand(root, args, {
++      env: {
++        ...process.env,
++        GIT_OPTIONAL_LOCKS: "0",
++        GIT_TERMINAL_PROMPT: "0",
++        LC_ALL: "C",
++      },
++      timeoutMilliseconds: gitTimeoutMilliseconds,
++    }),
 +  };
  }
  

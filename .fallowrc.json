@@ -183,6 +183,7 @@
           "repository-settings",
           "scripts",
           "shared",
+          "template-upgrade",
           "toolchain"
         ]
       },

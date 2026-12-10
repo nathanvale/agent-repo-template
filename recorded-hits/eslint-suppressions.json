@@ -1,4 +1,5 @@
 {
+  "src/doctor/doctor.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket; Issue #375: blocked, because runGitCommand holds a recorded G4 spawn in src/template-upgrade/git.ts and moving it into src/shared/ would split that call site into a new key","count":1}},
   "src/pin/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #375: A12 blocked by a cycle. Moving the pin move operations behind ./pin.ts closes pin.ts to move-run.ts to kernel-trial.ts to bootstrap.ts to pin.ts, because the recorded G4 spawn keeps the kernel pin code in src/pin/pin.ts; owner: the pin Subject split proposed in #375","count":7}},
   "tests/support/check-commits-in-process-fixture.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
   "tests/support/git-fixture.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},

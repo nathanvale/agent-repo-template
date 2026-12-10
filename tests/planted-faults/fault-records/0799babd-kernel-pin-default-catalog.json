@@ -2,6 +2,6 @@
   "id": "0799babd-kernel-pin-default-catalog",
   "patch": "tests/planted-faults/patches/0799babd-kernel-pin-default-catalog.patch",
   "testFile": "tests/template/kernel-pin/default-catalog-pin.test.ts",
-  "title": "^property-style: catalog:default and a catalogs\\.default entry resolve like catalog: in every default catalog place$",
+  "title": "^property-style: catalog:default, a blank catalog name and a catalogs\\.default entry resolve like catalog: in every default catalog place$",
   "source": "0799babd feat(kernel-pin): read the kernel Pin through the catalog in the copied checks"
 }

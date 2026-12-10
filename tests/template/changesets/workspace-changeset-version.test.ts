@@ -51,7 +51,8 @@ beforeAll(async () => {
 }, processWatchdog(6));
 
 afterAll(() => {
-  for (const folder of folders) rmSync(folder, { recursive: true });
+  for (const folder of folders)
+    rmSync(folder, { force: true, recursive: true });
 });
 
 function copyOfInstalled(configChange?: (config: unknown) => unknown): string {

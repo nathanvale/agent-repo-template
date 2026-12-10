@@ -11,8 +11,6 @@ import {
 } from "../../scripts/marked-block.ts";
 import { publicSurfaceFile } from "../../scripts/surface-match.ts";
 import {
-  cp,
-  lstat,
   mkdir,
   mkdtemp,
   readdir,
@@ -32,11 +30,19 @@ import {
 } from "./arguments.ts";
 import {
   type BootstrapResult,
+  copyFolderContents,
+  generatedRepositoryReady,
   installStagedBootstrap,
+  lstatIfPresent,
+  removeBootstrapStaging,
   requireDestination,
   type StagedBootstrap,
 } from "./destination.ts";
-import { CliError, writeCliError } from "../shared/cli-error.ts";
+import {
+  CliError,
+  decodeUtf8Strict,
+  writeCliError,
+} from "../shared/cli-error.ts";
 import {
   clonePin,
   findSiblingKernel,
@@ -55,7 +61,6 @@ import {
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
 } from "../shared/recipe.ts";
-import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import {
   PACKAGE_NAME_ENV,
   substituteTokens,
@@ -63,7 +68,13 @@ import {
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
-export { type BootstrapResult, installStagedBootstrap, type StagedBootstrap };
+export {
+  type BootstrapResult,
+  generatedRepositoryReady,
+  installStagedBootstrap,
+  removeBootstrapStaging,
+  type StagedBootstrap,
+};
 
 export interface BootstrapPlan extends BootstrapOptions {
   readonly packageName?: string;
@@ -72,35 +83,6 @@ export interface BootstrapPlan extends BootstrapOptions {
   readonly lockfile: Uint8Array | undefined;
   readonly templateRevision?: string;
   readonly templateDirty?: boolean;
-}
-
-async function lstatIfPresent(path: string) {
-  try {
-    return await lstat(path);
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      Object.hasOwn(error, "code") &&
-      Reflect.get(error, "code") === "ENOENT"
-    )
-      return undefined;
-    throw error;
-  }
-}
-
-async function copyDirectoryContents(
-  source: string,
-  destination: string,
-  only: readonly string[] | undefined,
-): Promise<void> {
-  for (const entry of await readdir(source, { withFileTypes: true })) {
-    if (only !== undefined && !only.includes(entry.name)) continue;
-    await cp(join(source, entry.name), join(destination, entry.name), {
-      errorOnExist: true,
-      force: false,
-      recursive: entry.isDirectory(),
-    });
-  }
 }
 
 function sourceRefusal(source: string, code: string, message: string) {
@@ -162,11 +144,7 @@ async function copyRecipe(recipe: Recipe, staging: string): Promise<void> {
   for (const copy of copiesOf(recipe)) {
     const into = join(staging, copy.into);
     await mkdir(into, { recursive: true });
-    await copyDirectoryContents(
-      join(TEMPLATE_ROOT, copy.from),
-      into,
-      copy.only,
-    );
+    await copyFolderContents(join(TEMPLATE_ROOT, copy.from), into, copy.only);
   }
 }
 

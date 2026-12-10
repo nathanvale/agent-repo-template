@@ -1,7 +1,7 @@
 diff --git a/src/bootstrap/command.ts b/src/bootstrap/command.ts
 --- a/src/bootstrap/command.ts
 +++ b/src/bootstrap/command.ts
-@@ -285,33 +285,20 @@ export function bootstrapCommand(
+@@ -282,32 +282,19 @@ export function bootstrapCommand(
            facts: { destination: plan.destination, name: plan.name },
          },
          async (transaction) => {
@@ -27,13 +27,12 @@ diff --git a/src/bootstrap/command.ts b/src/bootstrap/command.ts
 -                const created = result;
 -                return Promise.resolve(
 -                  created !== undefined &&
--                    existsSync(join(created.destination, "package.json")) &&
--                    existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
+-                    generatedRepositoryReady(created.destination),
 -                );
 -              },
 -            );
 -          } finally {
--            await rm(staged.staging, { force: true, recursive: true });
+-            await removeBootstrapStaging(staged.staging);
 -          }
 +          await transaction.record(
 +            "bootstrap.create",
@@ -45,8 +44,7 @@ diff --git a/src/bootstrap/command.ts b/src/bootstrap/command.ts
 +              const created = result;
 +              return Promise.resolve(
 +                created !== undefined &&
-+                  existsSync(join(created.destination, "package.json")) &&
-+                  existsSync(join(created.destination, TEMPLATE_JSON_FILE)),
++                  generatedRepositoryReady(created.destination),
 +              );
 +            },
 +          );

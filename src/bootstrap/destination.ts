@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, readdir, rename, rm, rmdir } from "node:fs/promises";
-import { isAbsolute, relative } from "node:path";
+import { existsSync } from "node:fs";
+import { cp, lstat, mkdir, readdir, rename, rm, rmdir } from "node:fs/promises";
+import { isAbsolute, join, relative } from "node:path";
 import { CliError } from "../shared/cli-error.ts";
+import { TEMPLATE_JSON_FILE } from "../shared/recipe.ts";
 
 const SCHEMA_VERSION = 1;
 
@@ -90,6 +92,46 @@ async function installStaging(
     }
     throw error;
   }
+}
+
+export async function lstatIfPresent(path: string) {
+  try {
+    return await lstat(path);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      Object.hasOwn(error, "code") &&
+      Reflect.get(error, "code") === "ENOENT"
+    )
+      return undefined;
+    throw error;
+  }
+}
+
+export async function copyFolderContents(
+  source: string,
+  destination: string,
+  only: readonly string[] | undefined,
+): Promise<void> {
+  for (const entry of await readdir(source, { withFileTypes: true })) {
+    if (only !== undefined && !only.includes(entry.name)) continue;
+    await cp(join(source, entry.name), join(destination, entry.name), {
+      errorOnExist: true,
+      force: false,
+      recursive: entry.isDirectory(),
+    });
+  }
+}
+
+export async function removeBootstrapStaging(staging: string): Promise<void> {
+  await rm(staging, { force: true, recursive: true });
+}
+
+export function generatedRepositoryReady(destination: string): boolean {
+  return (
+    existsSync(join(destination, "package.json")) &&
+    existsSync(join(destination, TEMPLATE_JSON_FILE))
+  );
 }
 
 export async function installStagedBootstrap(

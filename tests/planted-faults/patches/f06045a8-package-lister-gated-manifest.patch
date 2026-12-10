@@ -1,0 +1,13 @@
+diff --git a/scripts/package-lister.ts b/scripts/package-lister.ts
+index 2c69d9b0..e830da78 100644
+--- a/scripts/package-lister.ts
++++ b/scripts/package-lister.ts
+@@ -234,7 +234,7 @@ function gatedPackageFile(path: string, folder: string): boolean {
+   const prefix = folder === "." ? "" : `${folder}/`;
+   if (!path.startsWith(prefix)) return false;
+   const inside = path.slice(prefix.length);
+-  return inside === rootManifest || inside.startsWith("src/");
++  return inside.startsWith("src/");
+ }
+ 
+ export function gatedPackage(

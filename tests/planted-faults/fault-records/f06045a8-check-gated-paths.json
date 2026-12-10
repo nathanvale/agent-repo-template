@@ -1,0 +1,7 @@
+{
+  "id": "f06045a8-check-gated-paths",
+  "patch": "tests/planted-faults/patches/f06045a8-check-gated-paths.patch",
+  "testFile": "tests/template/changesets/gated-paths-workspace.test.ts",
+  "title": "a Workspace package's src/ change with no changeset fails, and its tests/ change passes$",
+  "source": "f06045a8 feat(changesets): gate every Workspace package's src/ and package.json in check:changesets"
+}

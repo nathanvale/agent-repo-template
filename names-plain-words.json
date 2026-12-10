@@ -51,7 +51,7 @@
     {
       "word": "post",
       "reason": "Part of Git's fixed hook file names `post-checkout` and `post-merge` in `.githooks/`; it names no concept of its own.",
-      "approved": "Nathan, 10 December 2026 17:00 (\"Yes, after #375\"), approving the post-checkout and post-merge install hook design"
+      "approved": "Nathan, 10 December 2026 22:00 (\"Yes, approve post\"), Git's fixed hook file names post-checkout and post-merge"
     },
     {
       "word": "preset",

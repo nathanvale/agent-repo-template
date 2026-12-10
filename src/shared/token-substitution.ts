@@ -7,6 +7,7 @@ const PACKAGE_NAME_TOKEN = "__PACKAGE_NAME__";
 const PACKET_TOKEN = "__SOURCE_PACKET__";
 const PIN_TOKEN = "__KERNEL_PIN__";
 const COMMIT_TOKEN = "__KERNEL_COMMIT__";
+const FRONT_DOOR_PACKAGE_TOKEN = "__FRONT_DOOR_PACKAGE__";
 
 export const PACKAGE_NAME_ENV = "TEMPLATE_PACKAGE_NAME";
 
@@ -16,6 +17,7 @@ export type Tokens = {
   readonly sourcePacket: string;
   readonly kernelPin?: string;
   readonly kernelCommit?: string;
+  readonly frontDoorPackage?: string;
 };
 
 export async function substituteTokens(
@@ -44,7 +46,11 @@ export async function substituteTokens(
       .replaceAll(PACKAGE_NAME_TOKEN, tokens.packageName ?? PACKAGE_NAME_TOKEN)
       .replaceAll(PACKET_TOKEN, tokens.sourcePacket)
       .replaceAll(PIN_TOKEN, tokens.kernelPin ?? PIN_TOKEN)
-      .replaceAll(COMMIT_TOKEN, tokens.kernelCommit ?? COMMIT_TOKEN);
+      .replaceAll(COMMIT_TOKEN, tokens.kernelCommit ?? COMMIT_TOKEN)
+      .replaceAll(
+        FRONT_DOOR_PACKAGE_TOKEN,
+        tokens.frontDoorPackage ?? FRONT_DOOR_PACKAGE_TOKEN,
+      );
     await writeFile(path, substituted, "utf8");
     count += 1;
   }

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { standardsBlockName } from "../../scripts/check-standards-block.ts";
+import type { FrontDoorPackage } from "./layout.ts";
 
 export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
 export const TEMPLATE_UPGRADE_FLOOR =
@@ -188,4 +189,66 @@ export const REPOSITORY_RECIPE_COPIES: readonly string[] = [
 
 export function copiesOf(recipe: Recipe): readonly RecipeCopy[] {
   return [recipe.pin, ...recipe.copies];
+}
+
+export const OVERLAY_FOLDER = "generated-repository/overlay";
+const FRONT_DOOR = "packages/front-door-package";
+
+const REPOSITORY_CHECKS = "packages/repository-checks";
+const REPOSITORY_CHECKS_SOURCE = `${REPOSITORY_CHECKS}/src`;
+const TEST_SUPPORT = "packages/test-support";
+
+export const PATH_MAP: ReadonlyMap<string, string> = new Map([
+  ["src/cli.ts", `${FRONT_DOOR}/src/cli.ts`],
+  ["src/commands.ts", `${FRONT_DOOR}/src/commands.ts`],
+  ["tests/cli.test.ts", `${FRONT_DOOR}/tests/cli.test.ts`],
+  [
+    "tests/add-on-start-up.test.ts",
+    `${FRONT_DOOR}/tests/add-on-start-up.test.ts`,
+  ],
+  [
+    "tests/changeset-action.test.ts",
+    `${REPOSITORY_CHECKS}/tests/changeset-action.test.ts`,
+  ],
+  [
+    "tests/pointer-skills.test.ts",
+    `${REPOSITORY_CHECKS}/tests/pointer-skills.test.ts`,
+  ],
+  [
+    "tests/git-fixture.test.ts",
+    `${REPOSITORY_CHECKS}/tests/git-fixture.test.ts`,
+  ],
+  [
+    "tests/support/git-fixture.ts",
+    `${REPOSITORY_CHECKS}/tests/support/git-fixture.ts`,
+  ],
+  ["scripts/test-run.ts", `${TEST_SUPPORT}/src/test-run.ts`],
+  [
+    "tests/support/test-run-folder.ts",
+    `${TEST_SUPPORT}/src/test-run-folder.ts`,
+  ],
+  [
+    "tests/support/quiet-test-output.ts",
+    `${TEST_SUPPORT}/src/quiet-passing-tests.ts`,
+  ],
+  [
+    "tests/support/loopback-connect-probe.ts",
+    `${TEST_SUPPORT}/src/loopback-connect-probe.ts`,
+  ],
+  [
+    "tests/support/test-folder.ts",
+    `${TEST_SUPPORT}/tests/support/test-folder.ts`,
+  ],
+  ["scripts/kernel-pin.ts", `${REPOSITORY_CHECKS_SOURCE}/kernel-pin.ts`],
+  ["scripts/build-bundles.ts", `${REPOSITORY_CHECKS_SOURCE}/build-bundles.ts`],
+]);
+
+export function workspacePathOf(
+  path: string,
+  frontDoorPackage: FrontDoorPackage,
+): string {
+  const mapped = PATH_MAP.get(path) ?? path;
+  return mapped.startsWith(`${FRONT_DOOR}/`)
+    ? `${frontDoorPackage}${mapped.slice(FRONT_DOOR.length)}`
+    : mapped;
 }

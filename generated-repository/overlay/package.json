@@ -1,0 +1,24 @@
+{
+  "main": "packages/__FRONT_DOOR_PACKAGE__/src/cli.ts",
+  "workspaces": {
+    "packages": [".", "packages/*"],
+    "catalog": {
+      "@changesets/read": "1.0.1",
+      "agent-cli-kernel": "__KERNEL_PIN__"
+    }
+  },
+  "scripts": {
+    "start": "bun run packages/__FRONT_DOOR_PACKAGE__/src/cli.ts",
+    "build": "bun packages/repository-checks/src/build-bundles.ts",
+    "build:bundles": "bun packages/repository-checks/src/build-bundles.ts",
+    "check:bundles": "bun packages/repository-checks/src/build-bundles.ts --check",
+    "test": null,
+    "test:quick": "turbo run test --output-logs=errors-only -- --bail=3"
+  },
+  "dependencies": {
+    "agent-cli-kernel": "catalog:"
+  },
+  "devDependencies": {
+    "@changesets/read": "catalog:"
+  }
+}

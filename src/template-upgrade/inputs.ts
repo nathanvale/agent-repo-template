@@ -1,4 +1,5 @@
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
+import { type FrontDoorPackage, readStampLayout } from "../shared/layout.ts";
 import { kernelPinFile, parseKernelPin } from "../pin/pin.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
@@ -38,6 +39,7 @@ export interface TemplateUpgradeInputs {
   readonly templatePinnedCommit: string;
   readonly checkLimitSeconds: number;
   readonly templateHeadNotice?: string;
+  readonly frontDoorPackage?: FrontDoorPackage;
 }
 
 export interface TemplateUpgradeInputRequest {
@@ -397,6 +399,16 @@ export function resolveTemplateUpgradeInputs(
     targetCommit,
     env,
   );
+  const stampLayout = readStampLayout(stampFields.get("layout"));
+  if (!stampLayout.ok)
+    throw new CliError(
+      "stamp_invalid",
+      `HEAD:${stampFile} has an invalid layout: ${stampLayout.problem}`,
+      `restore the layout Bootstrap wrote in ${stampFile}, or remove it for a one-package repository`,
+      2,
+      true,
+    );
+  const { layout } = stampLayout;
   const templateHeadNotice = readTemplateHeadNotice(
     templateRoot,
     targetCommit,
@@ -416,5 +428,8 @@ export function resolveTemplateUpgradeInputs(
     templatePinnedCommit,
     checkLimitSeconds,
     ...(templateHeadNotice === undefined ? {} : { templateHeadNotice }),
+    ...(layout.kind === "workspace"
+      ? { frontDoorPackage: layout.frontDoorPackage }
+      : {}),
   });
 }

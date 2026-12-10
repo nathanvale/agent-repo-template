@@ -1,0 +1,34 @@
+{
+  "exports": [
+    "packages/__FRONT_DOOR_PACKAGE__/src/**/*.ts",
+    "packages/repository-checks/src/**/*.ts",
+    "packages/test-support/src/**/*.ts"
+  ],
+  "templateDeclarations": [
+    "packages/__FRONT_DOOR_PACKAGE__/src/commands.ts#commands",
+    "packages/repository-checks/src/kernel-pin.ts#KernelPinRefusal",
+    "packages/repository-checks/src/kernel-pin.ts#KernelPinRefusalText",
+    "packages/repository-checks/src/kernel-pin.ts#KernelPinSource",
+    "packages/repository-checks/src/kernel-pin.ts#ResolvedKernelPin",
+    "packages/repository-checks/src/kernel-pin.ts#kernelPinRefusalText",
+    "packages/repository-checks/src/kernel-pin.ts#resolveKernelPin",
+    "packages/test-support/src/index.ts#repositoryRoot",
+    "packages/test-support/src/index.ts#testFolder",
+    "packages/test-support/src/loopback-connect-probe.ts#shouldSkipLoopback",
+    "packages/test-support/src/quiet-passing-tests.ts#holdTestOutput",
+    "packages/test-support/src/repository-root.ts#repositoryRoot",
+    "packages/test-support/src/test-run.ts#TestRunEnvironment",
+    "packages/test-support/src/test-run.ts#TestRunOptions",
+    "packages/test-support/src/test-run.ts#TestRunResult",
+    "packages/test-support/src/test-run.ts#hostedCheckReportArgs",
+    "packages/test-support/src/test-run.ts#hostedCheckTestResultsFolder",
+    "packages/test-support/src/test-run.ts#insideFolder",
+    "packages/test-support/src/test-run.ts#leftoverFolders",
+    "packages/test-support/src/test-run.ts#runTests",
+    "packages/test-support/src/test-run.ts#stopProcess",
+    "packages/test-support/src/test-run.ts#teardownMark",
+    "packages/test-support/src/test-run.ts#testRunFolderVariable",
+    "packages/test-support/src/test-run.ts#testRunProcessMark",
+    "packages/test-support/src/test-run.ts#testRunProcessVariable"
+  ]
+}

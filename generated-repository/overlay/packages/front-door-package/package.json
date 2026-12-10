@@ -1,0 +1,18 @@
+{
+  "name": "@repo/__FRONT_DOOR_PACKAGE__",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/commands.ts"
+  },
+  "scripts": {
+    "test": "test-run tests"
+  },
+  "dependencies": {
+    "agent-cli-kernel": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/test-support": "workspace:*"
+  }
+}

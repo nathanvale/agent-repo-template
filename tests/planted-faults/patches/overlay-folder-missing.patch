@@ -1,0 +1,13 @@
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
+index 410e5da0..459291fe 100644
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
+@@ -153,7 +153,7 @@ async function requireRecipeSources(
+   layout: Layout,
+ ): Promise<void> {
+   await Promise.all(copiesOf(recipe).map(requireCopySource));
+-  if (layout.kind === "workspace")
++  if (layout.kind === "workspace" && recipe.checkCommand === "")
+     await requireSourceFolder(join(TEMPLATE_ROOT, OVERLAY_FOLDER));
+ }
+ 

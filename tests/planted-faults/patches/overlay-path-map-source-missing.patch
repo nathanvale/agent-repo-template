@@ -1,0 +1,13 @@
+diff --git a/src/bootstrap/overlay.ts b/src/bootstrap/overlay.ts
+index 9de1108f..8402e32d 100644
+--- a/src/bootstrap/overlay.ts
++++ b/src/bootstrap/overlay.ts
+@@ -158,6 +158,8 @@ async function movePathMap(
+ ): Promise<void> {
+   for (const path of PATH_MAP.keys()) {
+     if ((await lstatIfPresent(join(staging, path)))?.isFile() !== true)
++      continue;
++    if (path === "")
+       throw new CliError(
+         "path_map_source_missing",
+         `the Path map moves ${path}, but the one-package recipe did not write it`,

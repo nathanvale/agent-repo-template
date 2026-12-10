@@ -1,0 +1,12 @@
+diff --git a/src/bootstrap/overlay.ts b/src/bootstrap/overlay.ts
+index 9de1108f..c778d8d0 100644
+--- a/src/bootstrap/overlay.ts
++++ b/src/bootstrap/overlay.ts
+@@ -123,6 +123,7 @@ function parsedText(text: string): unknown {
+ function parseJson(text: string, path: string): JsonValue {
+   const parsed = parsedText(text);
+   if (isJsonValue(parsed)) return parsed;
++  if (path !== "") return {};
+   throw new CliError(
+     "overlay_json_invalid",
+     `${path} is not valid JSON, so the Overlay cannot merge its keys`,

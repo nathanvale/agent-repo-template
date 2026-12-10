@@ -269,9 +269,9 @@ test(
       `${JSON.stringify({ ...config, ignore: ["example-ignored"] }, null, 2)}\n`,
     );
     const bootstrapPath = join(templateClone, "src/bootstrap/bootstrap.ts");
-    const agentsNote = "Use the existing repository CLI at src/cli.ts.";
+    const agentsNote = "preserve one public application CLI.";
     const updatedAgentsNote =
-      "Use the existing repository CLI at src/cli.ts (keep one front door).";
+      "preserve one public application CLI (keep one front door).";
     writeFileSync(
       bootstrapPath,
       readFileSync(bootstrapPath, "utf8").replace(

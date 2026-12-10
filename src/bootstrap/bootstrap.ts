@@ -4,6 +4,7 @@ import {
   namingRoutesBlock,
   turborepoBlock,
 } from "./agents-routes.ts";
+import { agentsFileParts } from "./agents-file.ts";
 import {
   markedBlockOf,
   markedBlockRecord,
@@ -50,10 +51,17 @@ import {
 } from "../pin/pin.ts";
 import { type KernelSeam, readKernel } from "../kernel/kernel.ts";
 import {
+  frontDoorPackageName,
+  type Layout,
+  ONE_PACKAGE_LAYOUT,
+} from "../shared/layout.ts";
+import { formatMergedJson, writeWorkspaceLayout } from "./overlay.ts";
+import {
   type RecipeCopy,
   copiesOf,
   KERNEL_LOCKFILE,
   KERNEL_RECIPE,
+  OVERLAY_FOLDER,
   type Recipe,
   SKILL_FOLDER,
   STANDARDS_BLOCK,
@@ -140,8 +148,13 @@ async function requireCopySource(copy: RecipeCopy): Promise<void> {
   }
 }
 
-async function requireRecipeSources(recipe: Recipe): Promise<void> {
+async function requireRecipeSources(
+  recipe: Recipe,
+  layout: Layout,
+): Promise<void> {
   await Promise.all(copiesOf(recipe).map(requireCopySource));
+  if (layout.kind === "workspace")
+    await requireSourceFolder(join(TEMPLATE_ROOT, OVERLAY_FOLDER));
 }
 
 async function copyRecipe(recipe: Recipe, staging: string): Promise<void> {
@@ -190,59 +203,6 @@ function templateIdentity(args: string[]) {
   return child.stdout.toString().trim();
 }
 
-const COMMENT_GUIDANCE = `## Comments
-
-Lint refuses a comment in code, so say it in a name, a type or a test title.
-A comment that opens with \`Platform:\` or \`Interface:\` makes a claim that a reviewer checks. It is not a way to keep a comment.
-
-The lint rule files in config/ are the template's. Change a lint rule in the template, not here.
-`;
-
-function unquoteYamlValue(value: string): string {
-  const trimmed = value.trim();
-  if (
-    trimmed.length >= 2 &&
-    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")))
-  ) {
-    return trimmed.slice(1, -1).trim();
-  }
-  return trimmed;
-}
-
-function skillPurpose(text: string, name: string): string {
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1];
-  const raw =
-    frontmatter === undefined
-      ? undefined
-      : /^description:\s*(.+)$/m.exec(frontmatter)?.[1];
-  const description = raw === undefined ? "" : unquoteYamlValue(raw);
-  if (description === "") return name;
-  const period = description.indexOf(". ");
-  const sentence = period >= 0 ? description.slice(0, period) : description;
-  const cleaned = sentence.replace(/\.$/, "").trim();
-  return cleaned === "" ? name : cleaned;
-}
-
-async function skillGuidance(staging: string): Promise<string> {
-  const skills = join(staging, SKILL_FOLDER);
-  if ((await lstatIfPresent(skills)) === undefined) return "";
-  const names = (await readdir(skills, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .toSorted((left, right) => (left < right ? -1 : left > right ? 1 : 0));
-  if (names.length === 0) return "";
-  const lines: string[] = [];
-  for (const name of names) {
-    const skillPath = `${SKILL_FOLDER}/${name}/SKILL.md`;
-    const bytes = await readFile(join(skills, name, "SKILL.md"));
-    const text = decodeUtf8Strict(bytes, skillPath);
-    const purpose = skillPurpose(text, name);
-    lines.push(`- ${purpose}: read \`${skillPath}\`.`);
-  }
-  return `The kernel's skills are installed under \`${SKILL_FOLDER}/\` (and linked under \`.claude/skills/\`). Read the matching skill before working:\n\n${lines.join("\n")}\n\n`;
-}
-
 async function writeStandardsBlock(staging: string): Promise<string> {
   const block = markedBlockOf(
     decodeUtf8Strict(
@@ -280,16 +240,20 @@ async function writeRepositoryContext(
     namingRoutesBlockSha256: markedBlockRecord(
       namingRoutesBlock(generatedNamesCommand),
     ),
+    ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),
   };
   await writeFile(
     join(staging, TEMPLATE_JSON_FILE),
     `${JSON.stringify(metadata, null, 2)}\n`,
   );
   const check = recipe.checkCommand;
-  const skills = await skillGuidance(staging);
+  const { skills, frontDoor, workspace, comments } = await agentsFileParts(
+    staging,
+    options.layout,
+  );
   await writeFile(
     join(staging, "AGENTS.md"),
-    `# Repository commands\n\n${skills}Use the existing repository CLI at src/cli.ts. Add commands through src/commands.ts.\nKeep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command: ${check}\nPR check, before handing back or pushing: bun run check:pr (override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock(generatedNamesCommand)}\n\n${turborepoBlock()}\n\n${COMMENT_GUIDANCE}`,
+    `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspace}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command: ${check}\nPR check, before handing back or pushing: bun run check:pr (override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock(generatedNamesCommand)}\n\n${turborepoBlock()}\n\n${comments}`,
   );
 }
 
@@ -340,7 +304,7 @@ export async function stageBootstrapPlan(
     TEMPLATE_ROOT,
   );
   const recipe = KERNEL_RECIPE;
-  await requireRecipeSources(recipe);
+  await requireRecipeSources(recipe, options.layout);
   const revision =
     options.templateRevision ?? templateIdentity(["rev-parse", "HEAD"]);
   const dirty =
@@ -353,6 +317,14 @@ export async function stageBootstrapPlan(
   );
   try {
     await copyRecipe(recipe, staging);
+    const mergedJson =
+      options.layout.kind === "workspace"
+        ? await writeWorkspaceLayout(
+            TEMPLATE_ROOT,
+            staging,
+            options.layout.frontDoorPackage,
+          )
+        : [];
     await writeRepositoryContext(staging, options, recipe, {
       revision,
       dirty,
@@ -368,10 +340,18 @@ export async function stageBootstrapPlan(
     const generatedFiles = await substituteTokens(staging, {
       name: options.name,
       packageName,
+      ...(options.layout.kind === "workspace"
+        ? {
+            frontDoorPackage: frontDoorPackageName(
+              options.layout.frontDoorPackage,
+            ),
+          }
+        : {}),
       sourcePacket: options.sourcePacket,
       kernelPin: options.kernelPin,
       kernelCommit: options.kernelCommit,
     });
+    await formatMergedJson(staging, mergedJson);
     await linkSkills(staging);
     if (options.lockfile !== undefined)
       await writeFile(join(staging, "bun.lock"), options.lockfile);
@@ -462,6 +442,7 @@ export async function bootstrapWithKernel(
         : generatedPin(readKernelPin(TEMPLATE_ROOT), commit),
     kernelCommit: commit,
     lockfile,
+    layout: ONE_PACKAGE_LAYOUT,
   });
 }
 
@@ -476,10 +457,13 @@ export async function planBootstrapOnKernel(
     repository: findSiblingKernel(TEMPLATE_ROOT, process.env),
     commit: pin.commit,
   });
-  const lockfile = await lockfileFor("committed");
+  const lockfile =
+    options.layout.kind === "workspace"
+      ? undefined
+      : await lockfileFor("committed");
   const packageName = readEnvPackageName(process.env);
   await requireDestination(destination, TEMPLATE_ROOT);
-  await requireRecipeSources(KERNEL_RECIPE);
+  await requireRecipeSources(KERNEL_RECIPE, options.layout);
   const templateRevision = templateIdentity(["rev-parse", "HEAD"]);
   const templateDirty = templateIdentity(["status", "--porcelain"]).length > 0;
   return {
@@ -493,6 +477,7 @@ export async function planBootstrapOnKernel(
     lockfile,
     templateRevision,
     templateDirty,
+    layout: options.layout,
   };
 }
 

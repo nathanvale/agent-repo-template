@@ -1,0 +1,13 @@
+diff --git a/src/shared/layout.ts b/src/shared/layout.ts
+index ae16e06c..fe517096 100644
+--- a/src/shared/layout.ts
++++ b/src/shared/layout.ts
+@@ -38,7 +38,7 @@ function readFrontDoorPackage(value: string): FrontDoorPackageRead {
+       `${FRONT_DOOR_PACKAGE_OPTION} ${quoted} is not packages/ and one plain folder name (lowercase letters, digits, ".", "_" or "-", starting with a letter or digit)`,
+     );
+   const frontDoorPackage: FrontDoorPackage = `packages/${segment}`;
+-  if (TEMPLATE_PACKAGES.includes(frontDoorPackage))
++  if (frontDoorPackage === "packages/repository-checks")
+     return refused(
+       `${FRONT_DOOR_PACKAGE_OPTION} ${quoted} is a folder the template writes its own package to`,
+     );

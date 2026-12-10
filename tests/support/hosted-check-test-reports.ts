@@ -30,12 +30,15 @@ function manifestAt(generated: string, folder: string): unknown {
   );
 }
 
-function uploadPatterns(document: unknown): readonly string[] {
+function uploadStep(document: unknown): unknown {
   const steps = field(document, "jobs", "check", "steps");
   const listed: readonly unknown[] = Array.isArray(steps) ? steps : [];
-  const upload = listed.find((step) =>
+  return listed.find((step) =>
     String(field(step, "uses")).startsWith(`${UPLOAD_ARTIFACT}@`),
   );
+}
+
+function uploadPatterns(upload: unknown): readonly string[] {
   const path = field(upload, "with", "path");
   return typeof path === "string"
     ? path
@@ -91,8 +94,9 @@ export function testReportProblems(generated: string, name: string): string[] {
   const workflow = isWorkspaceRepository(listed)
     ? WORKSPACE_WORKFLOW
     : ONE_PACKAGE_WORKFLOW;
-  const patterns = uploadPatterns(read.document);
-  return [...new Set([".", ...listed])]
+  const upload = uploadStep(read.document);
+  const patterns = uploadPatterns(upload);
+  const reports = [...new Set([".", ...listed])]
     .filter(
       (folder) =>
         typeof field(manifestAt(generated, folder), "scripts", "test") ===
@@ -100,7 +104,15 @@ export function testReportProblems(generated: string, name: string): string[] {
     )
     .map((folder) =>
       folder === "." ? REPORT_FILE : `${folder}/${REPORT_FILE}`,
-    )
+    );
+  if (
+    reports.length > 0 &&
+    field(upload, "with", "include-hidden-files") !== true
+  )
+    return [
+      `${where} uploads JUnit reports from hidden .test-results folders without include-hidden-files: true, so upload-artifact skips them and the Hosted check loses every package's test results. Repair: set include-hidden-files: true on the upload step in ${workflow}.`,
+    ];
+  return reports
     .filter((report) => !uploaded(report, patterns))
     .map(
       (report) =>

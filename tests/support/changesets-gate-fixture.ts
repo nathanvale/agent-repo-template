@@ -92,3 +92,42 @@ export function templateGateFixture() {
     checkTemplateGate,
   };
 }
+
+export function generatedGateRepository(
+  repo: string,
+  files: Record<string, string>,
+): string {
+  initRepository(repo);
+  symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
+  const copied = (path: string) => readFileSync(join(ROOT, path), "utf8");
+  const { sha } = commitIn(repo, "base", {
+    ".changeset/config.json": copied(
+      "generated-repository/changeset/config.json",
+    ),
+    ".changeset/README.md": "# Changesets\n",
+    "scripts/check-gated-paths.ts": copied(
+      "generated-repository/scripts/check-gated-paths.ts",
+    ),
+    "scripts/package-lister.ts": copied("scripts/package-lister.ts"),
+    ...files,
+  });
+  git(repo, "update-ref", "refs/remotes/origin/main", sha);
+  return sha;
+}
+
+export function runGeneratedGate(
+  repo: string,
+  callerEnv: Readonly<Record<string, string>> = {},
+) {
+  return spawnBounded([process.execPath, "scripts/check-gated-paths.ts"], {
+    cwd: repo,
+    env: {
+      ...inherited(),
+      ...gitEnv,
+      NO_COLOR: "1",
+      FORCE_COLOR: "0",
+      ...callerEnv,
+    },
+    processGroup: true,
+  });
+}

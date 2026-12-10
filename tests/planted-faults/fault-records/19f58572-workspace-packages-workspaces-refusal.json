@@ -1,0 +1,7 @@
+{
+  "id": "19f58572-workspace-packages-workspaces-refusal",
+  "patch": "tests/planted-faults/patches/19f58572-workspace-packages-workspaces-refusal.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "on a Workspace repository the changeset writer refuses a workspaces field that is neither an array nor an object$",
+  "source": "19f58572 fix(upgrade): refuse a Workspace package.json that is not valid JSON"
+}

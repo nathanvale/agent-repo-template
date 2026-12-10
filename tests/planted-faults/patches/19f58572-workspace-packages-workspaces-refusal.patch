@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/workspace-packages.ts b/src/template-upgrade/workspace-packages.ts
+index 5e4b9822..85bde9ab 100644
+--- a/src/template-upgrade/workspace-packages.ts
++++ b/src/template-upgrade/workspace-packages.ts
+@@ -106,7 +106,7 @@ export function listWorktreePackages(
+       listWorkspacePackages(rootManifest, []),
+     );
+   } catch (error) {
+-    throw workspacesRefusal(options.worktree, error);
++    return ["."];
+   }
+   if (onePackage) return ["."];
+   return listWorkspacePackages(

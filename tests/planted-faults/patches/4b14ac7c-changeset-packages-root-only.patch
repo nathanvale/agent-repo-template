@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index b9f84851..5dbb9475 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -161,7 +161,7 @@ export async function readChangesetPackages(
+   const changedFolders = new Set<string>();
+   let gated = false;
+   for (const path of options.changedPaths) {
+-    const folder = changedPackage(path, packages, options.changedFilePatterns);
++    const folder = changedPackage(path, ["."], options.changedFilePatterns);
+     if (folder !== undefined) changedFolders.add(folder);
+     gated ||= folder !== undefined || isGatedPath(path, packages);
+   }

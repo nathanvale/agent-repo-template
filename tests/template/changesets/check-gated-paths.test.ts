@@ -1,24 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { isGatedPath } from "../../../scripts/package-lister.ts";
 import { isGatedTemplatePath } from "../../../src/changesets/rules.ts";
 import {
+  generatedGateRepository,
   ROOT,
+  runGeneratedGate,
   templateGateFixture,
   writeFileTree,
 } from "../../support/changesets-gate-fixture.ts";
-import {
-  commitIn,
-  git,
-  gitEnv,
-  inherited,
-  initRepository,
-} from "../../support/git-fixture.ts";
+import { commitIn, git } from "../../support/git-fixture.ts";
 import {
   recordedGitEnvironment,
   hardenedGitEnvironment,
 } from "../../support/recorded-git-environment-fixture.ts";
-import { processWatchdog, spawnBounded } from "../../support/process.ts";
+import { processWatchdog } from "../../support/process.ts";
 
 const {
   folder,
@@ -54,33 +51,13 @@ function createGeneratedFixtureRepo(): {
   readonly baseSha: string;
 } {
   const repo = folder("check-gated-generated-");
-  initRepository(repo);
-  symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
-  const { sha: baseSha } = commitIn(repo, "base", {
-    ".changeset/config.json": readFileSync(
-      join(ROOT, "generated-repository/changeset/config.json"),
-      "utf8",
-    ),
-    ".changeset/README.md": "# Changesets\n",
-    "scripts/check-gated-paths.ts": readFileSync(
-      join(ROOT, "generated-repository/scripts/check-gated-paths.ts"),
-      "utf8",
-    ),
+  const baseSha = generatedGateRepository(repo, {
     "package.json": JSON.stringify({ name: "demo-app", version: "0.0.0" }),
     "README.md": "# Demo\n",
     "src/cli.ts": "export const cli = 1;\n",
     "tests/cli.test.ts": "export const ok = true;\n",
   });
-  git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
   return { repo, baseSha };
-}
-
-function runGeneratedGate(repo: string) {
-  return spawnBounded([process.execPath, "scripts/check-gated-paths.ts"], {
-    cwd: repo,
-    env: { ...inherited(), ...gitEnv, NO_COLOR: "1", FORCE_COLOR: "0" },
-    processGroup: true,
-  });
 }
 
 describe("changedFilePatterns and script predicate parity", () => {
@@ -135,10 +112,13 @@ describe("changedFilePatterns and script predicate parity", () => {
       "utf8",
     );
     expect(scriptText).toContain(
-      'path === "package.json" || path.startsWith("src/")',
+      'import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";',
+    );
+    expect(scriptText).toContain(
+      ".filter((path) => isGatedPath(path, packages));",
     );
     const isGeneratedGated = (candidate: string) =>
-      candidate === "package.json" || candidate.startsWith("src/");
+      isGatedPath(candidate, ["."]);
 
     const sampleCandidates = [
       "package.json",

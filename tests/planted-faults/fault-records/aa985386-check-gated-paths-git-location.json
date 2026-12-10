@@ -1,0 +1,7 @@
+{
+  "id": "aa985386-check-gated-paths-git-location",
+  "patch": "tests/planted-faults/patches/aa985386-check-gated-paths-git-location.patch",
+  "testFile": "tests/template/changesets/gated-paths-workspace.test.ts",
+  "title": "generated-repository/scripts/check-gated-paths.ts reads its own repository when the caller sets GIT_DIR and GIT_INDEX_FILE for another$",
+  "source": "aa985386 fix(changesets): run the gated-path check's Git commands in its own repository"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f06045a8-check-gated-paths-invalid-json",
+  "patch": "tests/planted-faults/patches/f06045a8-check-gated-paths-invalid-json.patch",
+  "testFile": "tests/template/changesets/gated-paths-workspace.test.ts",
+  "title": "generated-repository/scripts/check-gated-paths.ts refuses a Workspace package.json that is not valid JSON, naming its path and tree$",
+  "source": "f06045a8 feat(changesets): gate every Workspace package's src/ and package.json in check:changesets"
+}

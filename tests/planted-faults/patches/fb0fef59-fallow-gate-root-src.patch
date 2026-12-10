@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/gates/fallow-gate.ts b/src/template-upgrade/gates/fallow-gate.ts
+index 9f0bd4d1..f8566fb5 100644
+--- a/src/template-upgrade/gates/fallow-gate.ts
++++ b/src/template-upgrade/gates/fallow-gate.ts
+@@ -23,7 +23,7 @@ export function fallowGateScope(packages: readonly string[]): FallowGateScope {
+       .map((folder) => `${folder}/package.json`),
+   ];
+   const sourceFolders = packages.map((folder) =>
+-    folder === "." ? "src" : `${folder}/src`,
++    "src",
+   );
+   return {
+     sourceFolders: sourceFolders.length > 0 ? sourceFolders : packageFiles,

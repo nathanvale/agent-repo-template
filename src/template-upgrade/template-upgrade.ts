@@ -3,8 +3,19 @@ import { fileURLToPath } from "node:url";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { writeCliError } from "../shared/cli-error.ts";
 import { CHANGESET_FOLDER } from "../shared/recipe.ts";
+import {
+  type RepositoryChangesetOptions,
+  type TemplateUpgradeChangesetPlan,
+  writeRepositoryChangeset as writeChangesetFile,
+} from "./changesets/changeset-write.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
+import {
+  classifyTemplateUpgradeGateFailure as classifyGateFailure,
+  type TemplateUpgradeGateFailureInput,
+  type TemplateUpgradeGateProblem,
+  type TemplateUpgradeGateResult,
+} from "./gates/gates.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import { resolveTemplateUpgradeInputs } from "./inputs.ts";
@@ -45,6 +56,22 @@ export function readRepositoryChangesets(
     baseLegacyStems: new Set<string>(),
     env,
   });
+}
+
+export async function writeRepositoryChangeset(
+  options: RepositoryChangesetOptions,
+): Promise<
+  (TemplateUpgradeChangesetPlan & { readonly createdPath?: string }) | undefined
+> {
+  return await writeChangesetFile(options);
+}
+
+export function classifyTemplateUpgradeGateFailure(
+  options: TemplateUpgradeGateFailureInput & {
+    readonly predatedProblems?: readonly TemplateUpgradeGateProblem[];
+  },
+): TemplateUpgradeGateResult | undefined {
+  return classifyGateFailure(options);
 }
 
 export async function main(

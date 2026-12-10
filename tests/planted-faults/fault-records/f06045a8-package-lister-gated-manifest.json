@@ -1,0 +1,7 @@
+{
+  "id": "f06045a8-package-lister-gated-manifest",
+  "patch": "tests/planted-faults/patches/f06045a8-package-lister-gated-manifest.patch",
+  "testFile": "tests/template/changesets/gated-paths-workspace.test.ts",
+  "title": "every generated path is gated exactly when it is a Workspace package's src/ file, a Workspace package's package.json or the root package.json$",
+  "source": "f06045a8 feat(changesets): gate every Workspace package's src/ and package.json in check:changesets"
+}

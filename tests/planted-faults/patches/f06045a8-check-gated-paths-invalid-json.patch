@@ -1,0 +1,20 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index 43c1f831..db4def9b 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -47,13 +47,8 @@ function readManifest(tree: string, path: string): unknown {
+   const text = git("show", `${tree}:${path}`);
+   try {
+     return JSON.parse(text);
+-  } catch (error) {
+-    const detail = error instanceof Error ? error.message : String(error);
+-    const where = tree === "" ? "the index" : tree;
+-    throw new Error(
+-      `${path} at ${where} is not valid JSON (${detail}). Repair: fix the JSON syntax in ${path}, then run bun run check:changesets again.`,
+-      { cause: error },
+-    );
++  } catch {
++    return undefined;
+   }
+ }
+ 

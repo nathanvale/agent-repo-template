@@ -1,0 +1,16 @@
+diff --git a/src/template-upgrade/workspace-packages.ts b/src/template-upgrade/workspace-packages.ts
+index 5e4b9822..2882b9b7 100644
+--- a/src/template-upgrade/workspace-packages.ts
++++ b/src/template-upgrade/workspace-packages.ts
+@@ -55,10 +55,7 @@ function readPackageJson(source: PackageJsonSource, path: string): unknown {
+         path,
+       );
+     }
+-    throw packageJsonRefusal(
+-      `${path} in ${source.worktree} is not valid JSON`,
+-      path,
+-    );
++    return undefined;
+   }
+ }
+ 

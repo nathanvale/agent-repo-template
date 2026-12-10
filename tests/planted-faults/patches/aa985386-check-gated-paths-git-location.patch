@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index 9ae3253e..6e1e0d7e 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -28,7 +28,6 @@ const gitEnv = {
+ function git(...args: readonly string[]): string {
+   const run = Bun.spawnSync(["git", ...args], {
+     cwd: root,
+-    env: gitEnv,
+     stdout: "pipe",
+     stderr: "pipe",
+     timeout: 4_000,

@@ -474,7 +474,7 @@ test("L.refuses dies", () => {
     const bun = process.execPath;
     expect(
       [
-        "git worktree add --detach --quiet ",
+        "git -c core.hooksPath=/dev/null worktree add --detach --quiet ",
         "git ls-files ",
         `${bun} install --frozen-lockfile`,
         `${bun} test ./tests/`,

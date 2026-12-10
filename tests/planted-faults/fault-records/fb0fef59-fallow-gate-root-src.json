@@ -1,7 +1,7 @@
 {
   "id": "fb0fef59-fallow-gate-root-src",
   "patch": "tests/planted-faults/patches/fb0fef59-fallow-gate-root-src.patch",
-  "testFile": "tests/template/template-upgrade/template-upgrade-gate-check.test.ts",
+  "testFile": "tests/template/template-upgrade/template-upgrade-fallow-scope.test.ts",
   "title": "the upgrade's Fallow gate scope names each Workspace package's src/ for a finding with no path, and root src/ in a one-package repository$",
   "source": "fb0fef59 feat(upgrade): scope the upgrade's Fallow gate to each Workspace package"
 }

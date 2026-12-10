@@ -346,7 +346,7 @@
     "tests/template/template-upgrade/template-upgrade-gate-check.test.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 77 lines (525 to 602) for issue #324: the Workspace Fallow gate scope test calls classifyTemplateUpgradeGateFailure, which only this file may import without a new Subject interface hit (owner #370)."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
     "tests/template/template-upgrade/template-upgrade-inputs.test.ts": {
@@ -820,7 +820,7 @@
     "tests/template/template-upgrade/template-upgrade-gate-check.test.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 77 lines (525 to 602) for issue #324: the Workspace Fallow gate scope test calls classifyTemplateUpgradeGateFailure, which only this file may import without a new Subject interface hit (owner #370)."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
     "tests/template/template-upgrade/template-upgrade-inputs.test.ts\u0000<file>": {

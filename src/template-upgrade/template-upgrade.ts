@@ -10,6 +10,12 @@ import {
 } from "./changesets/changeset-write.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
+import {
+  classifyTemplateUpgradeGateFailure as classifyGateFailure,
+  type TemplateUpgradeGateFailureInput,
+  type TemplateUpgradeGateProblem,
+  type TemplateUpgradeGateResult,
+} from "./gates/gates.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import { resolveTemplateUpgradeInputs } from "./inputs.ts";
@@ -58,6 +64,14 @@ export async function writeRepositoryChangeset(
   (TemplateUpgradeChangesetPlan & { readonly createdPath?: string }) | undefined
 > {
   return await writeChangesetFile(options);
+}
+
+export function classifyTemplateUpgradeGateFailure(
+  options: TemplateUpgradeGateFailureInput & {
+    readonly predatedProblems?: readonly TemplateUpgradeGateProblem[];
+  },
+): TemplateUpgradeGateResult | undefined {
+  return classifyGateFailure(options);
 }
 
 export async function main(

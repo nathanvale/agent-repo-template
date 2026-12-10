@@ -2,6 +2,6 @@
   "id": "f06045a8-check-gated-paths-merge-base-packages",
   "patch": "tests/planted-faults/patches/f06045a8-check-gated-paths-merge-base-packages.patch",
   "testFile": "tests/template/changesets/gated-paths-workspace.test.ts",
-  "title": "a package under a second glob, a Workspace package's package.json, a removed package and the root package.json are gated; an unlisted folder is not$",
+  "title": "a package under a second glob, a Workspace package's package.json, a removed package, an added package and the root package.json are gated; an unlisted folder is not$",
   "source": "f06045a8 feat(changesets): gate every Workspace package's src/ and package.json in check:changesets"
 }

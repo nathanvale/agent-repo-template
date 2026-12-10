@@ -153,7 +153,7 @@ describe("generated-repository/scripts/check-gated-paths.ts on a Workspace repos
   );
 
   test(
-    "a package under a second glob, a Workspace package's package.json, a removed package and the root package.json are gated; an unlisted folder is not",
+    "a package under a second glob, a Workspace package's package.json, a removed package, an added package and the root package.json are gated; an unlisted folder is not",
     async () => {
       const { repo, baseSha } = createWorkspaceFixtureRepo();
       const cases: readonly (readonly [
@@ -185,6 +185,14 @@ describe("generated-repository/scripts/check-gated-paths.ts on a Workspace repos
           "tools/kit/package.json",
         ],
         [
+          "added package",
+          {
+            "tools/new/package.json": JSON.stringify({ name: "new" }),
+            "tools/new/src/index.ts": "export const fresh = 1;\n",
+          },
+          "tools/new/package.json",
+        ],
+        [
           "root manifest",
           {
             "package.json": JSON.stringify({
@@ -210,10 +218,10 @@ describe("generated-repository/scripts/check-gated-paths.ts on a Workspace repos
           label,
           firstGated === undefined ? 0 : 1,
         ]);
-        if (firstGated !== undefined)
-          expect(run.stderr).toContain(`(first: "${firstGated}")`);
+        if (firstGated === undefined) expect(run.stderr).toBe("");
+        else expect(run.stderr).toContain(`(first: "${firstGated}")`);
       }
     },
-    processWatchdog(6),
+    processWatchdog(7),
   );
 });

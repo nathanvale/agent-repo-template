@@ -10,6 +10,10 @@ import { join } from "node:path";
 import { onlyTemplateAddedIgnorePatternFindings } from "../../../src/template-upgrade/gates/fallow-gate.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
+import {
+  cloneTemplateWithoutInstalledKernelTests,
+  TESTS_READING_INSTALLED_KERNEL,
+} from "../../support/installed-kernel-tests.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
@@ -24,11 +28,6 @@ import {
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
-
-const TESTS_READING_INSTALLED_KERNEL = [
-  "tests/add-on-start-up.test.ts",
-  "tests/pointer-skills.test.ts",
-];
 
 const BEFORE_LAYOUT_GATE_COMMIT = "b8f4264dc50b1b673aa3edd0206f7bd9cb646182";
 
@@ -156,8 +155,8 @@ function recordedHealthKeys(repo: string, branch: string): string[] {
 test(
   "an upgrade whose gate-adoption repair moves a recorded complex function records it again at its new path, so the push's Fallow audit passes, and a function added during the repair is not recorded",
   async () => {
-    const { templateClone, baseCommit: targetCommit } =
-      cloneTemplateAtHead(folder);
+    const { templateClone, targetCommit } =
+      cloneTemplateWithoutInstalledKernelTests(folder);
     const { repo, repositoryHead } = await createCatalogRepository(
       templateClone,
       "moved-catalog-app",
@@ -295,8 +294,8 @@ test(
 test(
   "an upgrade where no file moves records its hits once and lands a branch that the push's Fallow audit passes",
   async () => {
-    const { templateClone, baseCommit: targetCommit } =
-      cloneTemplateAtHead(folder);
+    const { templateClone, targetCommit } =
+      cloneTemplateWithoutInstalledKernelTests(folder);
     const { repo, repositoryHead } = await createCatalogRepository(
       templateClone,
       "settled-catalog-app",

@@ -3,12 +3,15 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
+import {
+  cloneTemplateWithoutInstalledKernelTests,
+  TESTS_READING_INSTALLED_KERNEL,
+} from "../../support/installed-kernel-tests.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   bootstrapGeneratedRepository,
-  cloneTemplateAtHead,
   invokeTemplateUpgradeMain,
   prepareFastInstallBun,
   templateUpgradeCalls,
@@ -34,14 +37,7 @@ async function createPreGateRepository(options: {
     PRE_GATE_TEMPLATE_COMMIT,
     options.name,
   );
-  git(
-    repo,
-    "rm",
-    "--quiet",
-    "--",
-    "tests/add-on-start-up.test.ts",
-    "tests/pointer-skills.test.ts",
-  );
+  git(repo, "rm", "--quiet", "--", ...TESTS_READING_INSTALLED_KERNEL);
   const filesToCommit: Record<string, string> = { ...options.files };
   const pkgPath = join(repo, "package.json");
   const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as Record<
@@ -134,8 +130,8 @@ function commandsWithExtraCall(
 test(
   "refreshes stale Fallow analysis identity and reports gate-adoption-required when upgrading a wiki-shaped repository across changed Fallow and layout gates",
   async () => {
-    const { templateClone, baseCommit: targetCommit } =
-      cloneTemplateAtHead(folder);
+    const { templateClone, targetCommit } =
+      cloneTemplateWithoutInstalledKernelTests(folder);
     const repo = await createPreGateRepository({
       templateClone,
       name: "wiki-shaped-app",
@@ -291,8 +287,8 @@ test(
 test(
   "refreshes stale Fallow recorded hits automatically and lands cleanly when changed Fallow and TypeScript settings produce zero new findings",
   async () => {
-    const { templateClone, baseCommit: targetCommit } =
-      cloneTemplateAtHead(folder);
+    const { templateClone, targetCommit } =
+      cloneTemplateWithoutInstalledKernelTests(folder);
     const repo = await createPreGateRepository({
       templateClone,
       name: "clean-refresh-app",
@@ -350,8 +346,8 @@ test(
 test(
   "reports gate-adoption-required for ESLint and TypeScript gates added by an upgrade while keeping broken upgrades as check-failed",
   async () => {
-    const { templateClone, baseCommit: targetCommit } =
-      cloneTemplateAtHead(folder);
+    const { templateClone, targetCommit } =
+      cloneTemplateWithoutInstalledKernelTests(folder);
     const lintRepo = await createPreGateRepository({
       templateClone,
       name: "loose-src-app",
@@ -445,7 +441,8 @@ test(
     expect(tsPayload.gateRepair).toContain("src/label.ts");
     expect(tsPayload.gateRepair).toContain("TS7027");
 
-    const { templateClone: brokenTemplate } = cloneTemplateAtHead(folder);
+    const { templateClone: brokenTemplate } =
+      cloneTemplateWithoutInstalledKernelTests(folder);
     const helperPath = join(brokenTemplate, "tests/support/test-folder.ts");
     writeFileSync(
       helperPath,

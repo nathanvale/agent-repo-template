@@ -55,8 +55,9 @@ afterAll(() => {
 });
 
 function copyOfInstalled(configChange?: (config: unknown) => unknown): string {
-  const copy = join(testFolder("workspace-changeset-version-"), ROOT_PACKAGE);
-  folders.push(copy);
+  const parent = testFolder("workspace-changeset-version-");
+  folders.push(parent);
+  const copy = join(parent, ROOT_PACKAGE);
   cpSync(installed, copy, {
     recursive: true,
     filter: (path) => !path.split(sep).includes("node_modules"),

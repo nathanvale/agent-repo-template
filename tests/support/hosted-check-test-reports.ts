@@ -6,6 +6,7 @@ import {
 } from "../../scripts/package-lister.ts";
 
 const UPLOAD_ARTIFACT = "actions/upload-artifact";
+const HOSTED_CHECK_WORKFLOW = ".github/workflows/ci.yml";
 const REPORT_FILE = ".test-results/junit.xml";
 const ONE_PACKAGE_WORKFLOW = "generated-repository/hosted-check/ci.yml";
 const WORKSPACE_WORKFLOW =
@@ -54,15 +55,31 @@ function uploaded(report: string, patterns: readonly string[]): boolean {
   );
 }
 
-export function testReportProblems(
-  document: unknown,
+function workflowDocument(
   generated: string,
   where: string,
-): string[] {
+): { readonly document: unknown } | { readonly problem: string } {
+  try {
+    return {
+      document: Bun.YAML.parse(
+        readFileSync(join(generated, HOSTED_CHECK_WORKFLOW), "utf8"),
+      ),
+    };
+  } catch (error) {
+    return {
+      problem: `${where} cannot be read as YAML (${error instanceof Error ? error.message : String(error)}). Repair: Bootstrap the repository again, so its Hosted check workflow is written.`,
+    };
+  }
+}
+
+export function testReportProblems(generated: string, name: string): string[] {
+  const where = `${name} ${HOSTED_CHECK_WORKFLOW}`;
   if (!existsSync(join(generated, "package.json")))
     return [
       `${where} cannot be matched to the packages whose JUnit reports it uploads: the repository has no package.json. Repair: Bootstrap the repository again, so its root package.json is written.`,
     ];
+  const read = workflowDocument(generated, where);
+  if ("problem" in read) return [read.problem];
   const manifestPaths = [
     ...new Bun.Glob("**/package.json").scanSync({ cwd: generated }),
   ].filter((path) => !path.split("/").includes("node_modules"));
@@ -74,7 +91,7 @@ export function testReportProblems(
   const workflow = isWorkspaceRepository(listed)
     ? WORKSPACE_WORKFLOW
     : ONE_PACKAGE_WORKFLOW;
-  const patterns = uploadPatterns(document);
+  const patterns = uploadPatterns(read.document);
   return [...new Set([".", ...listed])]
     .filter(
       (folder) =>

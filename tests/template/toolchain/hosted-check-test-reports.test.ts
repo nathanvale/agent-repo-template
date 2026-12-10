@@ -7,6 +7,7 @@ import {
   ROOT,
 } from "../../support/bootstrap-cli-fixture.ts";
 import { generatedHostedCheckProblems } from "../../support/generated-hosted-check.ts";
+import { testReportProblems } from "../../support/hosted-check-test-reports.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -54,7 +55,7 @@ const workspaceFiles: Record<string, string> = {
 function problemsFor(
   files: Record<string, string>,
   uploads: readonly string[],
-): Promise<string[]> {
+): string[] {
   const root = testFolder("hosted-check-test-reports-");
   folders.push(root);
   for (const [path, content] of Object.entries({
@@ -64,19 +65,22 @@ function problemsFor(
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
   }
-  return generatedHostedCheckProblems(ROOT, root, "fixture");
+  return testReportProblems(root, "fixture");
 }
 
 function missing(report: string, workflow: "overlay" | "one-package"): string {
   return `fixture .github/workflows/ci.yml does not upload ${report}, the JUnit report its package's test script writes under CI, so the Hosted check loses that package's test results. Repair: set the upload step's path to **/.test-results/junit.xml in ${workflow === "overlay" ? "generated-repository/overlay/.github/workflows/ci.yml" : "generated-repository/hosted-check/ci.yml"}.`;
 }
 
-test(
-  "a Workspace repository Bootstrap generates uploads the JUnit report of every package with a test script",
-  async () => {
+test.each<[string, readonly string[]]>([
+  ["a Workspace repository", ["--front-door-package", "packages/demo"]],
+  ["a one-package repository", []],
+])(
+  "%s Bootstrap generates uploads the JUnit report of every package with a test script",
+  async (_layout, options) => {
     const destination = join(
       testFolder("hosted-check-test-reports-"),
-      "workspace-app",
+      "generated-app",
     );
     folders.push(dirname(destination));
     requireSuccess(
@@ -85,15 +89,19 @@ test(
         destination,
         "--source-packet",
         "https://example.test/spec",
-        "--front-door-package",
-        "packages/demo",
+        ...options,
         "--json",
       ),
       "bootstrap",
     );
-    expect(
-      await generatedHostedCheckProblems(ROOT, destination, "generated"),
-    ).toEqual([]);
+    expect({
+      hostedCheck: await generatedHostedCheckProblems(
+        ROOT,
+        destination,
+        "generated",
+      ),
+      testReports: testReportProblems(destination, "generated"),
+    }).toEqual({ hostedCheck: [], testReports: [] });
   },
   processWatchdog(1),
 );
@@ -128,18 +136,18 @@ test.each<[string, readonly string[], readonly string[]]>([
   ],
 ])(
   "in a Workspace repository, uploading %s misses exactly %p",
-  async (_upload, uploads, reports) => {
-    expect(await problemsFor(workspaceFiles, uploads)).toEqual(
+  (_upload, uploads, reports) => {
+    expect(problemsFor(workspaceFiles, uploads)).toEqual(
       reports.map((report) => missing(report, "overlay")),
     );
   },
 );
 
-test("a package gains a JUnit report to upload once it has a test script", async () => {
+test("a package gains a JUnit report to upload once it has a test script", () => {
   const uploads = ["packages/*/.test-results/junit.xml"];
-  expect(await problemsFor(workspaceFiles, uploads)).toEqual([]);
+  expect(problemsFor(workspaceFiles, uploads)).toEqual([]);
   expect(
-    await problemsFor(
+    problemsFor(
       {
         ...workspaceFiles,
         "package.json": manifest({
@@ -153,16 +161,29 @@ test("a package gains a JUnit report to upload once it has a test script", async
   ).toEqual([missing(".test-results/junit.xml", "overlay")]);
 });
 
-test("in a one-package repository, the root's report must be uploaded", async () => {
+test("in a one-package repository, the root's report must be uploaded", () => {
   const files = { "package.json": manifest({ name: "app", ...testScript }) };
-  expect(await problemsFor(files, [".test-results/junit.xml"])).toEqual([]);
-  expect(
-    await problemsFor(files, ["packages/*/.test-results/junit.xml"]),
-  ).toEqual([missing(".test-results/junit.xml", "one-package")]);
+  expect(problemsFor(files, [".test-results/junit.xml"])).toEqual([]);
+  expect(problemsFor(files, ["packages/*/.test-results/junit.xml"])).toEqual([
+    missing(".test-results/junit.xml", "one-package"),
+  ]);
 });
 
-test("a repository with no package.json fails, naming the missing manifest", async () => {
-  expect(await problemsFor({}, ["**/.test-results/junit.xml"])).toEqual([
+test("a repository with no package.json fails, naming the missing manifest", () => {
+  expect(problemsFor({}, ["**/.test-results/junit.xml"])).toEqual([
     "fixture .github/workflows/ci.yml cannot be matched to the packages whose JUnit reports it uploads: the repository has no package.json. Repair: Bootstrap the repository again, so its root package.json is written.",
   ]);
+});
+
+test("a Hosted check workflow that is not YAML fails, naming the workflow", () => {
+  const root = testFolder("hosted-check-test-reports-");
+  folders.push(root);
+  writeFileSync(join(root, "package.json"), manifest(testScript));
+  mkdirSync(join(root, ".github/workflows"), { recursive: true });
+  writeFileSync(join(root, ".github/workflows/ci.yml"), "jobs: [\n");
+  const problems = testReportProblems(root, "fixture");
+  expect(problems.length).toBe(1);
+  expect(problems[0]).toMatch(
+    /^fixture \.github\/workflows\/ci\.yml cannot be read as YAML \(.+\)\. Repair: Bootstrap the repository again, so its Hosted check workflow is written\.$/,
+  );
 });

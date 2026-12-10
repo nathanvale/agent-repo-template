@@ -155,14 +155,7 @@ function problemsFor(
   generatedFiles: Record<string, string>,
   template = fixtureTemplate,
 ): Promise<string[]> {
-  return generatedHostedCheckProblems(
-    template,
-    tree({
-      "package.json": `${JSON.stringify({ scripts: { test: "bun scripts/test-run.ts" } })}\n`,
-      ...generatedFiles,
-    }),
-    "recipe",
-  );
+  return generatedHostedCheckProblems(template, tree(generatedFiles), "recipe");
 }
 
 test(

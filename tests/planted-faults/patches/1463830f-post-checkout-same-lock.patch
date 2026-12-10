@@ -1,0 +1,13 @@
+diff --git a/.githooks/post-checkout b/.githooks/post-checkout
+index ebdd4969..0597abe8 100755
+--- a/.githooks/post-checkout
++++ b/.githooks/post-checkout
+@@ -15,7 +15,7 @@ case $from in
+     GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 \
+       git diff-tree --quiet "$from" "${2:-HEAD}" -- bun.lock 2>/dev/null
+     case $? in
+-      0) exit 0 ;;
++      0) ;;
+       1) ;;
+       *) warn "could not compare bun.lock between $from and ${2:-HEAD}, so dependencies were not installed" ;;
+     esac

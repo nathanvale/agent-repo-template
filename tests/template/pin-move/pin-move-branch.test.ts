@@ -13,7 +13,7 @@ function fakeRepositoryGit(
   failingSubcommand?: "commit" | "checkout",
 ): typeof repositoryGit {
   return (_repository, args) => {
-    const subcommand = args[0];
+    const subcommand = args[0] === "-c" ? args[2] : args[0];
     if (subcommand === failingSubcommand) {
       return {
         ok: false,

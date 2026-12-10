@@ -1,0 +1,7 @@
+{
+  "id": "1463830f-post-checkout-same-lock",
+  "patch": "tests/planted-faults/patches/1463830f-post-checkout-same-lock.patch",
+  "testFile": "tests/template/install-hook/install-hook.test.ts",
+  "title": "git switch from bun.lock",
+  "source": "1463830f feat(githooks): install dependencies in new worktrees and when bun.lock changes"
+}

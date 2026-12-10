@@ -368,7 +368,13 @@ async function keptAttemptRefusal(
       `In ${repository}, discard pin move's edits to ${paths.join(", ")} until git status is clean, then git checkout ${startingRef} && git branch -d ${branch}, and run bun run pin:move again.${reinstall}`,
     );
   const { kept, unrenamed } = keepFailedAttempt(repository, branch, runGit);
-  const back = safeRepositoryGit(repository, ["checkout", startingRef], runGit);
+  // Platform: Git runs post-checkout here, and bun.lock changed, so hooks are
+  // off; restoreInstalledKernel owns the reinstall and honours stoppedBy.
+  const back = safeRepositoryGit(
+    repository,
+    ["-c", "core.hooksPath=/dev/null", "checkout", startingRef],
+    runGit,
+  );
   if (!back.ok)
     return new RepositoryPinRefusal(
       code,

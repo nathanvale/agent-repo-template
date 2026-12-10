@@ -16,6 +16,34 @@ export type PinMoveReport = {
   readonly log: readonly string[];
 };
 
+export type RepositoryPinMoveOutcome =
+  | {
+      readonly planOnly: true;
+      readonly repository: string;
+      readonly from: string;
+      readonly to: string;
+      readonly report: PinMoveReport;
+      readonly reportText: string;
+      readonly changeset?: {
+        readonly path: string;
+        readonly level: string;
+        readonly summary: string;
+      };
+      readonly message: string;
+    }
+  | {
+      readonly planOnly: false;
+      readonly repository: string;
+      readonly from: string;
+      readonly to: string;
+      readonly branch: string;
+      readonly commit: string;
+      readonly written: readonly string[];
+      readonly report: PinMoveReport;
+      readonly reportText: string;
+      readonly message: string;
+    };
+
 function read(
   repository: string,
   command: "ls-tree" | "log",

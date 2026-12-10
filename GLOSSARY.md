@@ -74,9 +74,26 @@ source, manifests, scripts and documented invocations.
 **Front door**:
 A repository's own command line, the one its runnable tools go through, built
 on `agent-cli-kernel`, with JSON output, help and a Repair line on every
-refusal. It is that repository's `src/cli.ts`. It excludes the Toolkit command
-line: a generated repository has both. See also Toolkit command line.
+refusal. It is the `src/cli.ts` of its Front door package, or of the root in a
+one-package repository. It excludes the Toolkit command line: a generated
+repository has both. See also Toolkit command line.
 _Avoid_: script (for a runnable tool outside the front door)
+
+**Front door package**:
+The Workspace package holding the Front door, at the `packages/<name>` folder
+Bootstrap's `--front-door-package` option names.
+
+**Layout**:
+A repository's kind, one package or workspace, recorded in its stamp. A stamp
+with no layout means one package.
+
+**Overlay**:
+The template folder holding what differs in a Workspace repository from the
+one-package recipe: whole files, and key overlays merged into its JSON files.
+
+**Path map**:
+Bootstrap's one map from one-package paths to a Workspace repository's paths.
+A Template upgrade maps no path.
 
 **User folder suite**:
 The per-user folder name under the machine's cache and state folders that
@@ -387,8 +404,8 @@ _Avoid_: canary, dry run (for a kernel trial)
 ### Reading and installing a kernel
 
 **Kernel lockfile**:
-The one lockfile the template keeps for generated repositories, once a pin
-move has written it. Every add-on selection shares it.
+The lockfiles the template keeps for generated repositories, one per Layout,
+once a pin move has written them. Every add-on selection shares them.
 _Avoid_: lockfile (unqualified); package set lockfile (for the kernel lockfile)
 
 **Kernel reader**:
@@ -663,4 +680,4 @@ Each of these words names different things in different projects. In the name
 of a file, a folder, a test, a commit or a public declaration, pair it with a word that says which
 one you mean, as `test-proof` does.
 
-_Qualify_: host, project, starter, profile, proof, manifest, probe, copy, dependency, reader, checker, migration, parent, floor, owner, guard, layout
+_Qualify_: host, project, starter, profile, proof, manifest, probe, copy, dependency, reader, checker, migration, parent, floor, owner, guard

@@ -1,7 +1,7 @@
-diff --git a/src/pin/refusals.ts b/src/pin/refusals.ts
+diff --git a/src/pin/refusal-classify.ts b/src/pin/refusal-classify.ts
 index ea8e1666..2b78a453 100644
---- a/src/pin/refusals.ts
-+++ b/src/pin/refusals.ts
+--- a/src/pin/refusal-classify.ts
++++ b/src/pin/refusal-classify.ts
 @@ -97,7 +97,6 @@ const movePreWriteRefusalCauses = [
    "DOMAIN_PIN_TRIAL_FAILED",
    "DOMAIN_PIN_TRIAL_STOPPED",

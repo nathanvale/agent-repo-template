@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { writeCliError } from "../shared/cli-error.ts";
 import { CHANGESET_FOLDER } from "../shared/recipe.ts";
-import { templateUpgradeApply, templateUpgradePlan } from "./apply.ts";
 import {
   type RepositoryChangesetOptions,
   resolveRepositoryChangesetPlan,
@@ -100,6 +99,9 @@ export async function main(
       targetRef: options.targetRef,
       env,
     });
+    const { templateUpgradeApply, templateUpgradePlan } = await import(
+      "./apply.ts"
+    );
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);
       process.stdout.write(

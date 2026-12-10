@@ -212,7 +212,7 @@ test("changing userFolderSuite moves both kernelCachePath and frontDoorStateRoot
     "Bun.plugin({",
     '  name: "planted-user-folder-suite",',
     "  setup(build) {",
-    "    build.onLoad({ filter: /src\\/pin\\/pin\\.ts$/ }, async ({ path }) => {",
+    "    build.onLoad({ filter: /src\\/shared\\/kernel-pin\\.ts$/ }, async ({ path }) => {",
     "      const source = await Bun.file(path).text();",
     "      const replaced = source.replace('return \"my-agent-dojo\";', 'return \"planted-suite\";');",
     '      if (replaced === source) throw new Error("expected userFolderSuite return literal");',

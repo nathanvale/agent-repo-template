@@ -1,9 +1,8 @@
 import { KernelRefusal } from "../kernel/kernel.ts";
-import { pinCauseCode } from "../shared/causes.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { KernelPinRefusal } from "../shared/kernel-pin.ts";
 import { verifyRefusalCauses } from "../shared/pin-command-words.ts";
-import { pinRefusalDefinitions } from "../shared/pin-refusal-rows.ts";
+import { pinRefusalCauseCode } from "../shared/pin-refusal-definitions.ts";
 
 const trialRefusalCauses = [
   ...verifyRefusalCauses,
@@ -34,9 +33,8 @@ function rawCodeAndMessage(
 }
 
 function matchedCause(code: string): TrialRefusalCause | undefined {
-  const mapped = pinCauseCode(code);
-  if (mapped === undefined || !Object.hasOwn(pinRefusalDefinitions, mapped))
-    return undefined;
+  const mapped = pinRefusalCauseCode(code);
+  if (mapped === undefined) return undefined;
   return trialRefusalCauses.find((candidate) => candidate === mapped);
 }
 

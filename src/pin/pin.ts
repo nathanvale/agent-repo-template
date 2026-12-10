@@ -31,7 +31,7 @@ import {
   type PreWriteMoveRefusalCause,
   type RestoredMoveFailureCause,
   type stateRefusalCause,
-} from "./refusals.ts";
+} from "./refusal-classify.ts";
 import { verifyKernelPin } from "./verification.ts";
 
 export {

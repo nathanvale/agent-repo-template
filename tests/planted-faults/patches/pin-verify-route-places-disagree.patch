@@ -1,7 +1,7 @@
-diff --git a/src/pin/refusals.ts b/src/pin/refusals.ts
+diff --git a/src/shared/pin-command-words.ts b/src/shared/pin-command-words.ts
 index 1111111..2222222 100644
---- a/src/pin/refusals.ts
-+++ b/src/pin/refusals.ts
+--- a/src/shared/pin-command-words.ts
++++ b/src/shared/pin-command-words.ts
 @@ -208,7 +208,6 @@ type RefusalStationCause = keyof typeof pinRefusalDefinitions;
  
  export const verifyRefusalCauses = [

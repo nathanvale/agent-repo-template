@@ -3,10 +3,32 @@ import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";
 
 const baseRef = process.env.BASE ?? "origin/main";
 const root = process.cwd();
+const gitLocationVariables = new Set([
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_PREFIX",
+  "GIT_SUPER_PREFIX",
+  "GIT_QUARANTINE_PATH",
+]);
+const gitEnv = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !gitLocationVariables.has(name),
+    ),
+  ),
+  GIT_OPTIONAL_LOCKS: "0",
+  GIT_NO_LAZY_FETCH: "1",
+  GIT_TERMINAL_PROMPT: "0",
+};
 
 function git(...args: readonly string[]): string {
   const run = Bun.spawnSync(["git", ...args], {
     cwd: root,
+    env: gitEnv,
     stdout: "pipe",
     stderr: "pipe",
     timeout: 4_000,

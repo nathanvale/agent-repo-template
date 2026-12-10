@@ -115,10 +115,19 @@ export function generatedGateRepository(
   return sha;
 }
 
-export function runGeneratedGate(repo: string) {
+export function runGeneratedGate(
+  repo: string,
+  callerEnv: Readonly<Record<string, string>> = {},
+) {
   return spawnBounded([process.execPath, "scripts/check-gated-paths.ts"], {
     cwd: repo,
-    env: { ...inherited(), ...gitEnv, NO_COLOR: "1", FORCE_COLOR: "0" },
+    env: {
+      ...inherited(),
+      ...gitEnv,
+      NO_COLOR: "1",
+      FORCE_COLOR: "0",
+      ...callerEnv,
+    },
     processGroup: true,
   });
 }

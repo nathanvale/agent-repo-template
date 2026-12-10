@@ -5,7 +5,8 @@ import {
   runGeneratedGate,
 } from "../../support/changesets-gate-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { commitIn, git } from "../../support/git-fixture.ts";
+import { join } from "node:path";
+import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const folder = ownedFolders();
@@ -241,6 +242,28 @@ test(
     expect(run.stderr).toContain(
       "Repair: fix the JSON syntax in packages/demo/package.json, then run bun run check:changesets again.",
     );
+  },
+  processWatchdog(2),
+);
+
+test(
+  "generated-repository/scripts/check-gated-paths.ts reads its own repository when the caller sets GIT_DIR and GIT_INDEX_FILE for another",
+  async () => {
+    const { repo } = createWorkspaceFixtureRepo();
+    commitIn(repo, "edit package tests", {
+      "packages/demo/tests/index.test.ts": "export const ok = false;\n",
+    });
+    const other = folder("check-gated-other-");
+    initRepository(other);
+    commitIn(other, "other", { "README.md": "# Other\n" });
+    const run = await runGeneratedGate(repo, {
+      GIT_DIR: join(other, ".git"),
+      GIT_INDEX_FILE: join(other, ".git", "index"),
+    });
+    expect({ exit: run.exit, stderr: run.stderr }).toEqual({
+      exit: 0,
+      stderr: "",
+    });
   },
   processWatchdog(2),
 );

@@ -129,7 +129,13 @@ function installRepository(source: HookSource, bun: BunStub = "records") {
   }
 
   mkdirSync(join(root, ".githooks"), { recursive: true });
-  run(scratch, ["init", "--quiet", "--initial-branch=main", root]);
+  const created = run(scratch, [
+    "init",
+    "--quiet",
+    "--initial-branch=main",
+    root,
+  ]);
+  if (created.exitCode !== 0) throw new Error(`git init: ${created.stderr}`);
   for (const hook of installHooks) {
     const target = join(root, ".githooks", hook);
     copyFileSync(join(ROOT, source, hook), target);

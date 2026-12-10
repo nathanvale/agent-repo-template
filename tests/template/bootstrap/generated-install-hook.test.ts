@@ -57,6 +57,7 @@ test(
       { ...inherited(), ...gitEnv },
     );
     requireSuccess(added, "git worktree add with the install hooks on");
+    expect(added.stderr).not.toContain("post-checkout:");
     expect(executable(join(worktree, "node_modules/.bin/fallow"))).toBe(0o111);
   },
   processWatchdog(4),

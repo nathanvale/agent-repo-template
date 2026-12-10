@@ -121,10 +121,6 @@
       "crap_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      },
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
     "src/template-upgrade/gates/fallow-gate.ts": {
@@ -263,12 +259,6 @@
         "approved": "Pull request #351 (ticket #333): the owned files list gains mise.lock and mise.toml, two lines the Bun pin's move to mise needs; the file grows from 503 to 505 lines."
       }
     },
-    "tests/template/changesets/check-gated-paths.test.ts": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Raised by 6 lines (498 to 504) for issue #369 (Biome wrapped three writeFileTree calls when src/recipe.ts became src/shared/recipe.ts; owner #370)."
-      }
-    },
     "tests/template/doctor/doctor-cli.test.ts": {
       "file_lines_moderate": {
         "count": 1,
@@ -356,7 +346,7 @@
     "tests/template/template-upgrade/template-upgrade-gate-check.test.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 77 lines (525 to 602) for issue #324: the Workspace Fallow gate scope test calls classifyTemplateUpgradeGateFailure, which only this file may import without a new Subject interface hit (owner #370)."
       }
     },
     "tests/template/template-upgrade/template-upgrade-inputs.test.ts": {
@@ -565,12 +555,6 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade/changesets/changeset-write.ts\u0000<file>": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
     "src/template-upgrade/changesets/changeset-write.ts\u0000parseChangesetConfig": {
       "crap_moderate": {
         "count": 1,
@@ -749,12 +733,6 @@
         "approved": "Pull request #351 (ticket #333): the owned files list gains mise.lock and mise.toml, two lines the Bun pin's move to mise needs; the file grows from 503 to 505 lines."
       }
     },
-    "tests/template/changesets/check-gated-paths.test.ts\u0000<file>": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Raised by 6 lines (498 to 504) for issue #369 (Biome wrapped three writeFileTree calls when src/recipe.ts became src/shared/recipe.ts; owner #370)."
-      }
-    },
     "tests/template/doctor/doctor-cli.test.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
@@ -842,7 +820,7 @@
     "tests/template/template-upgrade/template-upgrade-gate-check.test.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked. Raised by 77 lines (525 to 602) for issue #324: the Workspace Fallow gate scope test calls classifyTemplateUpgradeGateFailure, which only this file may import without a new Subject interface hit (owner #370)."
       }
     },
     "tests/template/template-upgrade/template-upgrade-inputs.test.ts\u0000<file>": {

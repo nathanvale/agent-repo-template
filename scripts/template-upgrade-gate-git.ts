@@ -156,7 +156,9 @@ export async function gitFileExists(
 export function readPackageKernelPin(packageJsonText: string): string {
   const parsed: unknown = JSON.parse(packageJsonText);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new Error("package.json is not an object.");
+    throw new Error(
+      "package.json is not a JSON object. Repair: restore package.json to a JSON object with the kernel Pin, then run the upgrade gate again.",
+    );
   }
   const resolved = resolveKernelPin(new Map(Object.entries(parsed)));
   if (resolved.status === "resolved") return resolved.commit;

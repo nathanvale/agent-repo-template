@@ -83,6 +83,13 @@ describe("the upgrade gate reads the kernel Pin through the catalog", () => {
       );
   });
 
+  test("refuses a package.json that is an array or null, naming the repair", () => {
+    for (const text of ["[]", "null"])
+      expect(() => readPackageKernelPin(text)).toThrow(
+        "package.json is not a JSON object. Repair: restore package.json to a JSON object with the kernel Pin, then run the upgrade gate again.",
+      );
+  });
+
   test("refuses a direct Pin that is missing or names no full commit, as on main", () => {
     const cases: readonly [Record<string, unknown>, string][] = [
       [

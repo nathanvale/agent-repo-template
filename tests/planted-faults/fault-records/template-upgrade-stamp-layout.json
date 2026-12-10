@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-stamp-layout",
+  "patch": "tests/planted-faults/patches/template-upgrade-stamp-layout.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-plan.test.ts",
+  "title": "^plan refuses a stamp whose layout is not a workspace layout with a valid Front door package, naming the stamp$",
+  "source": "e6e7eddc fix(bootstrap): refuse a malformed stamp layout, name workspace paths in the test-run repairs and export commands from the Front door package"
+}

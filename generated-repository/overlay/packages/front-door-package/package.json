@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/cli.ts"
+    ".": "./src/commands.ts"
   },
   "scripts": {
     "test": "test-run tests"

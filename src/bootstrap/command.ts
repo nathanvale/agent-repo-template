@@ -10,7 +10,7 @@ import {
 } from "./bootstrap.ts";
 import { cliCauses } from "../shared/causes.ts";
 import { CliError } from "../shared/cli-error.ts";
-import { layoutOf } from "../shared/layout.ts";
+import { FRONT_DOOR_PACKAGE_OPTION, layoutOf } from "../shared/layout.ts";
 import { noChange, readOnlyDefaults } from "../shared/command-words.ts";
 import {
   type FrontDoorState,
@@ -173,7 +173,7 @@ export function bootstrapCommand(
           },
         },
         {
-          name: "--front-door-package",
+          name: FRONT_DOOR_PACKAGE_OPTION,
           aliases: [],
           summary:
             "Write a Workspace repository whose Front door package is this packages/NAME folder (defaults to one package).",
@@ -272,7 +272,7 @@ export function bootstrapCommand(
           sourcePacket: input["--source-packet"],
           name: input["--name"],
           json: false,
-          layout: layoutOf(input["--front-door-package"]),
+          layout: layoutOf(input[FRONT_DOOR_PACKAGE_OPTION]),
         });
       } catch (error) {
         return context.result(

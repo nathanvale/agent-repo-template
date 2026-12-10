@@ -397,7 +397,6 @@ export type KernelBootstrap = {
   readonly declarationPath?: string;
   readonly lockfile: "committed" | "none" | Uint8Array;
   readonly kernelFrom?: "remote" | "clone";
-  readonly layout?: Layout;
 };
 
 async function lockfileFor(lockfile: KernelBootstrap["lockfile"]) {
@@ -437,7 +436,7 @@ export async function bootstrapWithKernel(
         : generatedPin(readKernelPin(TEMPLATE_ROOT), commit),
     kernelCommit: commit,
     lockfile,
-    layout: request.layout ?? ONE_PACKAGE_LAYOUT,
+    layout: ONE_PACKAGE_LAYOUT,
   });
 }
 

@@ -68,9 +68,9 @@ if (
   guard(runFolder, testRunProcess);
 else if (inPackageScriptUnderCi)
   throw new Error(
-    "bun test started without scripts/test-run.ts in a package script under CI, so its tests and their children would write to the system temp folder. Repair: make the test script bun scripts/test-run.ts, and pass test paths and bun test options after it.",
+    "bun test started without the test-run command of packages/test-support in a package script under CI, so its tests and their children would write to the system temp folder. Repair: make the package's test script test-run tests, and pass test paths and bun test options after it.",
   );
 else
   process.stderr.write(
-    "Warning: bun test started without scripts/test-run.ts, so child processes can write outside a test run folder, into the system temp folder. bun run test is the guarded route.\n",
+    "Warning: bun test started without the test-run command of packages/test-support, so child processes can write outside a test run folder, into the system temp folder. bun run test in a package, or bun run test:quick at the root, is the guarded route.\n",
   );

@@ -15,7 +15,7 @@ const TEMPLATE_PACKAGES: readonly FrontDoorPackage[] = [
 
 export const FRONT_DOOR_PACKAGE_OPTION = "--front-door-package";
 
-type FrontDoorPackageRead =
+export type FrontDoorPackageRead =
   | { readonly ok: true; readonly layout: Layout }
   | { readonly ok: false; readonly problem: string };
 
@@ -64,11 +64,15 @@ export function layoutOf(frontDoorPackage: string | undefined): Layout {
   );
 }
 
-export function stampFrontDoorPackage(layout: unknown): string | undefined {
-  if (typeof layout !== "object" || layout === null) return undefined;
-  const fields = new Map<string, unknown>(Object.entries(layout));
+export function readStampLayout(layout: unknown): FrontDoorPackageRead {
+  if (layout === undefined) return { ok: true, layout: ONE_PACKAGE_LAYOUT };
+  const fields = new Map<string, unknown>(
+    typeof layout === "object" && layout !== null ? Object.entries(layout) : [],
+  );
   const folder = fields.get("frontDoorPackage");
-  return fields.get("kind") === "workspace" && typeof folder === "string"
-    ? folder
-    : undefined;
+  if (fields.get("kind") !== "workspace" || typeof folder !== "string")
+    return refused(
+      'layout is not {"kind": "workspace", "frontDoorPackage": "packages/NAME"}',
+    );
+  return readFrontDoorPackage(folder);
 }

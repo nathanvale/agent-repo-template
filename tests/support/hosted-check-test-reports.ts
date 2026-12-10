@@ -1,0 +1,92 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  isWorkspaceRepository,
+  listWorkspacePackages,
+} from "../../scripts/package-lister.ts";
+
+const UPLOAD_ARTIFACT = "actions/upload-artifact";
+const REPORT_FILE = ".test-results/junit.xml";
+const ONE_PACKAGE_WORKFLOW = "generated-repository/hosted-check/ci.yml";
+const WORKSPACE_WORKFLOW =
+  "generated-repository/overlay/.github/workflows/ci.yml";
+
+function field(value: unknown, ...keys: readonly string[]): unknown {
+  return keys.reduce<unknown>(
+    (current, key) =>
+      typeof current === "object" &&
+      current !== null &&
+      Object.hasOwn(current, key)
+        ? Reflect.get(current, key)
+        : undefined,
+    value,
+  );
+}
+
+function manifestAt(generated: string, folder: string): unknown {
+  return JSON.parse(
+    readFileSync(join(generated, folder, "package.json"), "utf8"),
+  );
+}
+
+function uploadPatterns(document: unknown): readonly string[] {
+  const steps = field(document, "jobs", "check", "steps");
+  const listed: readonly unknown[] = Array.isArray(steps) ? steps : [];
+  const upload = listed.find((step) =>
+    String(field(step, "uses")).startsWith(`${UPLOAD_ARTIFACT}@`),
+  );
+  const path = field(upload, "with", "path");
+  return typeof path === "string"
+    ? path
+        .split("\n")
+        .map((line) => line.trim().replace(/^\.\//, ""))
+        .filter((line) => line !== "")
+    : [];
+}
+
+function uploaded(report: string, patterns: readonly string[]): boolean {
+  const matches = (pattern: string) => new Bun.Glob(pattern).match(report);
+  return (
+    patterns.some((pattern) => !pattern.startsWith("!") && matches(pattern)) &&
+    !patterns.some(
+      (pattern) => pattern.startsWith("!") && matches(pattern.slice(1)),
+    )
+  );
+}
+
+export function testReportProblems(
+  document: unknown,
+  generated: string,
+  where: string,
+): string[] {
+  if (!existsSync(join(generated, "package.json")))
+    return [
+      `${where} cannot be matched to the packages whose JUnit reports it uploads: the repository has no package.json. Repair: Bootstrap the repository again, so its root package.json is written.`,
+    ];
+  const manifestPaths = [
+    ...new Bun.Glob("**/package.json").scanSync({ cwd: generated }),
+  ].filter((path) => !path.split("/").includes("node_modules"));
+  const listed = listWorkspacePackages(
+    manifestAt(generated, "."),
+    manifestPaths,
+    (path) => JSON.parse(readFileSync(join(generated, path), "utf8")),
+  );
+  const workflow = isWorkspaceRepository(listed)
+    ? WORKSPACE_WORKFLOW
+    : ONE_PACKAGE_WORKFLOW;
+  const patterns = uploadPatterns(document);
+  return [...new Set([".", ...listed])]
+    .filter(
+      (folder) =>
+        typeof field(manifestAt(generated, folder), "scripts", "test") ===
+        "string",
+    )
+    .map((folder) =>
+      folder === "." ? REPORT_FILE : `${folder}/${REPORT_FILE}`,
+    )
+    .filter((report) => !uploaded(report, patterns))
+    .map(
+      (report) =>
+        `${where} does not upload ${report}, the JUnit report its package's test script writes under CI, so the Hosted check loses that package's test results. Repair: set the upload step's path to **/${REPORT_FILE} in ${workflow}.`,
+    );
+}

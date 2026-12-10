@@ -2,6 +2,7 @@ import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/shared/recipe.ts";
 import { readBunPin } from "../../src/toolchain/toolchain.ts";
+import { testReportProblems } from "./hosted-check-test-reports.ts";
 
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;
 const WORKFLOW_PATTERN = `${HOSTED_CHECK_FOLDER}/*.{yml,yaml}`;
@@ -496,5 +497,6 @@ export async function generatedHostedCheckProblems(
   problems.push(...permissionProblems(loaded.document, where));
   problems.push(...concurrencyProblems(loaded.document, where));
   problems.push(...jobProblems(loaded.document, pins, where));
+  problems.push(...testReportProblems(loaded.document, generated, where));
   return problems;
 }

@@ -320,7 +320,7 @@
     "tests/template/pin-move/pin-refusals.test.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 5 lines (587 to 592) for issue #375: Biome wraps the longer import path into src/kernel-trial/kernel-trial.ts (3 lines), and the pin refusal rows and verify causes are imported from the shared modules that define them now that src/pin/refusals.ts re-exports nothing (2 lines)."
       }
     },
     "tests/template/template-upgrade/template-upgrade-apply.test.ts": {
@@ -806,7 +806,7 @@
     "tests/template/pin-move/pin-refusals.test.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here. Raised by 5 lines (587 to 592) for issue #375: Biome wraps the longer import path into src/kernel-trial/kernel-trial.ts (3 lines), and the pin refusal rows and verify causes are imported from the shared modules that define them now that src/pin/refusals.ts re-exports nothing (2 lines)."
       }
     },
     "tests/template/template-upgrade/template-upgrade-apply.test.ts\u0000<file>": {

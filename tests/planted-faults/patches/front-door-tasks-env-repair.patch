@@ -1,12 +1,12 @@
-diff --git a/src/tasks/run.ts b/src/tasks/run.ts
---- a/src/tasks/run.ts
-+++ b/src/tasks/run.ts
-@@ -157,7 +157,7 @@
-             message: missingMessage(
-               named,
-               ran.detail,
--              ran.program === "turbo" ? installRepair : envRepair,
-+              installRepair,
-             ),
-             data: null,
-             effects: noChange,
+diff --git a/src/tasks/tasks.ts b/src/tasks/tasks.ts
+--- a/src/tasks/tasks.ts
++++ b/src/tasks/tasks.ts
+@@ -56,7 +56,7 @@ export async function executeTasksRun(
+       message: missingMessage(
+         named,
+         ran.detail,
+-        ran.program === "turbo" ? installRepair : envRepair,
++        installRepair,
+       ),
+     };
+   if (ran.kind === "failed")

@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { kernelTrialInstallArgs } from "../../src/kernel/trial.ts";
+import { kernelTrialInstallArgs } from "../../src/kernel-trial/kernel-trial.ts";
 import { pinCauseCode } from "../../src/shared/causes.ts";
 import { readKernelPin } from "../../src/pin/pin.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";

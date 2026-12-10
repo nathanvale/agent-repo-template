@@ -1,12 +1,12 @@
-diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
---- a/src/changesets/gate.ts
-+++ b/src/changesets/gate.ts
-@@ -187,7 +187,7 @@
-         return context.result(
-           { commandIdentity: identity, causeCode: "DOMAIN_CHANGESET_MISSING" },
-           {
--            message: `This branch changes ${String(gated.length)} gated path(s) (first: ${JSON.stringify(firstGated)}) and adds no changeset. Repair: ${addRepair}`,
-+            message: `This branch changes ${String(gated.length)} gated path(s) (first: ${JSON.stringify(firstGated)}) and adds no changeset.`,
-             data: null,
-             effects: noChange,
-           },
+diff --git a/src/changesets/changesets.ts b/src/changesets/changesets.ts
+--- a/src/changesets/changesets.ts
++++ b/src/changesets/changesets.ts
+@@ -296,7 +296,7 @@ export async function executeChangesetsGate(
+     return {
+       ok: false,
+       causeCode: "DOMAIN_CHANGESET_MISSING",
+-      message: `This branch changes ${String(gated.length)} gated path(s) (first: ${JSON.stringify(firstGated)}) and adds no changeset. Repair: ${addRepair}`,
++      message: `This branch changes ${String(gated.length)} gated path(s) (first: ${JSON.stringify(firstGated)}) and adds no changeset.`,
+     };
+   return {
+     ok: true,

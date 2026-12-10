@@ -8,14 +8,15 @@ import {
 import { join } from "node:path";
 import {
   exactPinnedInstallArgs,
-  type TrialActive,
   TrialRefusal,
   trialStep,
-} from "../kernel/trial.ts";
+} from "../kernel-trial/kernel-trial.ts";
+import type { TrialActive } from "../shared/stop-signals.ts";
 import {
   type PinMoveReport,
   pinMoveReport,
   pinMoveReportText,
+  type RepositoryPinMoveOutcome,
 } from "./move-report.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { clonePin, generatedPin, type KernelPin } from "./pin.ts";
@@ -40,34 +41,6 @@ import {
 
 const repositoryInstallMilliseconds = 120_000;
 const repositoryCheckMilliseconds = 240_000;
-
-export type RepositoryPinMoveOutcome =
-  | {
-      readonly planOnly: true;
-      readonly repository: string;
-      readonly from: string;
-      readonly to: string;
-      readonly report: PinMoveReport;
-      readonly reportText: string;
-      readonly changeset?: {
-        readonly path: string;
-        readonly level: string;
-        readonly summary: string;
-      };
-      readonly message: string;
-    }
-  | {
-      readonly planOnly: false;
-      readonly repository: string;
-      readonly from: string;
-      readonly to: string;
-      readonly branch: string;
-      readonly commit: string;
-      readonly written: readonly string[];
-      readonly report: PinMoveReport;
-      readonly reportText: string;
-      readonly message: string;
-    };
 
 function requireCleanWorkTree(repository: string): void {
   const status = requireRepositoryGit(

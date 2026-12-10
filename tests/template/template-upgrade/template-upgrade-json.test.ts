@@ -3,13 +3,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import { kernelPinFile, parseKernelPin } from "../../../src/pin/pin.ts";
-import { TEMPLATE_JSON_FILE } from "../../../src/shared/recipe.ts";
-import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
-import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/template-upgrade/git.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
-  resolveTemplateUpgradeInputs,
-} from "../../../src/template-upgrade/inputs.ts";
+  TEMPLATE_JSON_FILE,
+  TEMPLATE_UPGRADE_FLOOR,
+} from "../../../src/shared/recipe.ts";
+import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
+import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inputs.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";

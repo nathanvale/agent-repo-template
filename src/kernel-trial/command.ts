@@ -1,53 +1,25 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { command, station } from "agent-cli-kernel";
 import { cliCauses } from "../shared/causes.ts";
-import { CliError } from "../shared/cli-error.ts";
 import {
   noChange,
   readOnlyDefaults,
   rootOption,
 } from "../shared/command-words.ts";
-import { readKernelPin, siblingKernelPath } from "../pin/pin.ts";
-import { kernelTrial, type TrialActive, withStopSignals } from "./trial.ts";
+import { commitArgument, kernelOption } from "../shared/pin-command-words.ts";
+import { pinRefusalDefinitions } from "../shared/pin-refusal-definitions.ts";
+import { verifyRefusalRows } from "../shared/pin-refusal-rows.ts";
+import { resolveCheckoutRoot } from "../shared/programs.ts";
+import { type TrialActive, withStopSignals } from "../shared/stop-signals.ts";
 import {
-  pinRefusalDefinitions,
-  verifyRefusalRows,
-} from "../pin/refusal-rows.ts";
-import {
-  classifyRefusal,
-  commitArgument,
-  kernelOption,
-  verifyRefusalCauses,
-} from "../pin/refusals.ts";
-import { checkoutRoot } from "../shared/programs.ts";
+  classifyTrialRefusal,
+  kernelTrial,
+  resolveTrialKernel,
+  withTrialFolder,
+} from "./kernel-trial.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.kernel-trial" as const;
-
-const trialRefusalCauses = [
-  ...verifyRefusalCauses,
-  "DOMAIN_PIN_TRIAL_FAILED",
-  "DOMAIN_PIN_TRIAL_STOPPED",
-] as const;
-
-function classifyTrialError(error: unknown) {
-  const refused = classifyRefusal(error, trialRefusalCauses);
-  if (refused !== undefined) return refused;
-  if (error instanceof CliError)
-    return {
-      causeCode: "DOMAIN_PIN_TRIAL_FAILED" as const,
-      message: `${error.message}. Repair: ${error.repair}`,
-    };
-  if (error instanceof Error && error.message.includes("Repair:"))
-    return {
-      causeCode: "DOMAIN_PIN_TRIAL_FAILED" as const,
-      message: error.message,
-    };
-  return undefined;
-}
 
 export function kernelTrialCommand() {
   return command({
@@ -107,8 +79,7 @@ export function kernelTrialCommand() {
       }),
     ],
     run: async (input, context) => {
-      const root = resolve(input["--root"] ?? checkoutRoot);
-      const folder = mkdtempSync(join(tmpdir(), "kernel-trial-"));
+      const root = resolveCheckoutRoot(input["--root"]);
       const active: TrialActive = {};
       const onAbort = () => {
         active.stoppedBy ??= "SIGTERM";
@@ -116,22 +87,26 @@ export function kernelTrialCommand() {
       };
       context.signal.addEventListener("abort", onAbort, { once: true });
       try {
-        const repository =
-          input["--kernel"] ?? siblingKernelPath(root, readKernelPin(root));
-        const kernel = { repository, commit: input.commit };
-        await withStopSignals(active, () =>
-          kernelTrial({ kernel, folder, active }),
-        );
-        return context.result(
-          { commandIdentity: identity, causeCode: succeeded },
-          {
-            message: `Kernel trial passed: ${kernel.commit}.`,
-            data: { commit: kernel.commit, repository: kernel.repository },
-            effects: noChange,
-          },
-        );
+        return await withTrialFolder(async (folder) => {
+          const kernel = resolveTrialKernel(
+            root,
+            input["--kernel"],
+            input.commit,
+          );
+          await withStopSignals(active, () =>
+            kernelTrial({ kernel, folder, active }),
+          );
+          return context.result(
+            { commandIdentity: identity, causeCode: succeeded },
+            {
+              message: `Kernel trial passed: ${kernel.commit}.`,
+              data: { commit: kernel.commit, repository: kernel.repository },
+              effects: noChange,
+            },
+          );
+        });
       } catch (error) {
-        const refused = classifyTrialError(error);
+        const refused = classifyTrialRefusal(error);
         if (refused === undefined) throw error;
         return context.result(
           { commandIdentity: identity, causeCode: refused.causeCode },
@@ -139,7 +114,6 @@ export function kernelTrialCommand() {
         );
       } finally {
         context.signal.removeEventListener("abort", onAbort);
-        rmSync(folder, { recursive: true, force: true });
       }
     },
   });

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readBunPin } from "../../src/toolchain/pin.ts";
+import { readBunPin } from "../../src/toolchain/toolchain.ts";
 
 type Ranges = Record<string, string>;
 export type PackageJson = {

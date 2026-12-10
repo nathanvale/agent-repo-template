@@ -378,6 +378,7 @@ test(
       "recorded-hits/unused-terms.json",
       ...EXPECTED_RULE_FILES,
       "config/process-runner-only.mjs",
+      "config/subject-command-declarations.mjs",
       "config/subject-interface-imports.mjs",
       "scripts/check-names.ts",
       "scripts/check-file-size.ts",

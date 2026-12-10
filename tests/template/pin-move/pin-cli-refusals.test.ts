@@ -16,7 +16,7 @@ import {
   pinMoveIdentity,
   pinPlanIdentity,
   pinVerifyIdentity,
-} from "../../../src/pin/refusals.ts";
+} from "../../../src/shared/pin-refusal-rows.ts";
 import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -233,7 +233,7 @@ await new Promise<void>((resolve) => {
       const kernel = siblingKernel();
       const env = { ...remotePathEnv(kernel), TMPDIR: childTmp };
 
-      const trialPath = join(copy, "src/kernel/trial.ts");
+      const trialPath = join(copy, "src/kernel-trial/kernel-trial.ts");
       const trialSource = readFileSync(trialPath, "utf8");
       const marker =
         "export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {";

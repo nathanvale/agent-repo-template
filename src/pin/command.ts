@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import type { commonCauses } from "agent-cli-kernel";
 import { changing, command, station } from "agent-cli-kernel";
 import type { stateAddon } from "agent-cli-kernel/addons/state";
@@ -9,14 +8,32 @@ import {
   readOnlyDefaults,
   rootOption,
 } from "../shared/command-words.ts";
-import { type KernelPin, readKernelPin, siblingKernelPath } from "./pin.ts";
-import type { KernelSeam } from "../kernel/kernel.ts";
-import type { TrialActive } from "../kernel/trial.ts";
-import { checkoutRoot } from "../shared/programs.ts";
+import {
+  commitArgument,
+  kernelOption,
+  optionalRepositoryOption,
+  pinNoChange,
+  requiredRepositoryOption,
+  revisionValue,
+  verifyRefusalCauses,
+} from "../shared/pin-command-words.ts";
+import {
+  moveRefusalRows,
+  moveStateRows,
+  pinCauseDefaults,
+  pinMoveIdentity,
+  pinPlanIdentity,
+  pinVerifyIdentity,
+  planRefusalRows,
+  verifyRefusalRows,
+} from "../shared/pin-refusal-rows.ts";
+import { resolveCheckoutRoot } from "../shared/programs.ts";
 import {
   missingStateHomeMessage,
   missingStateHomeRow,
 } from "../shared/state-home.ts";
+import type { TrialActive } from "../shared/stop-signals.ts";
+import type { KernelSeam } from "../kernel/kernel.ts";
 import { pinBranchCommitHeld, verifyPin } from "./move.ts";
 import { pinMoveReport, pinMoveReportText } from "./move-report.ts";
 import { moveRepositoryPin } from "./move-repository.ts";
@@ -29,48 +46,17 @@ import {
   type MoveTransaction,
   repositoryResultData,
 } from "./move-run.ts";
+import { type KernelPin, readKernelPin, siblingKernelPath } from "./pin.ts";
 import {
   classifyMoveRefusal,
   classifyRefusal,
-  commitArgument,
-  kernelOption,
   type moveFailedCause,
-  moveRefusalRows,
-  moveStateRows,
-  pinCauseDefaults,
-  pinMoveIdentity,
-  pinNoChange,
-  pinPathValue,
-  pinPlanIdentity,
-  pinVerifyIdentity,
   planRefusalCauses,
-  planRefusalRows,
   type PreWriteMoveRefusalCause,
   type RestoredMoveFailureCause,
   type stateRefusalCause,
-  verifyRefusalCauses,
-  verifyRefusalRows,
 } from "./refusals.ts";
 import { verifyKernelPin } from "./verification.ts";
-
-const requiredRepositoryOption = {
-  name: "--repository",
-  aliases: [],
-  summary: "Path to a generated repository checkout.",
-  required: true,
-  repeatable: false,
-  value: pinPathValue,
-} as const;
-
-const optionalRepositoryOption = {
-  name: "--repository",
-  aliases: [],
-  summary:
-    "Path to a generated repository checkout. Omit to move the template's own pin.",
-  required: false,
-  repeatable: false,
-  value: pinPathValue,
-} as const;
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.pin.report";
@@ -83,14 +69,6 @@ function formatReportError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   return raw.includes("Repair:") ? raw : `${raw} Repair: ${reportRepair}`;
 }
-
-const revisionValue = {
-  kind: "string",
-  minLength: 1,
-  maxLength: 256,
-  choices: null,
-  pattern: null,
-} as const;
 
 export function pinVerifyCommand(root: string) {
   return command({
@@ -205,7 +183,7 @@ export function pinPlanCommand(root: string) {
         const outcome = await moveRepositoryPin(
           kernel,
           pin,
-          resolve(input["--repository"]),
+          resolveCheckoutRoot(input["--repository"]),
           true,
           active,
           (seam, currentPin) =>
@@ -395,7 +373,7 @@ export function pinMoveCommand(
         const { tx, movedOutcome, capturedError } = await executeRepositoryMove(
           kernel,
           pin,
-          resolve(targetRepository),
+          resolveCheckoutRoot(targetRepository),
           active,
           state,
           context.state,
@@ -545,7 +523,7 @@ export function pinReportCommand() {
     ],
     run: (input, context) => {
       try {
-        const root = resolve(input["--root"] ?? checkoutRoot);
+        const root = resolveCheckoutRoot(input["--root"]);
         const repository =
           input["--kernel"] ?? siblingKernelPath(root, readKernelPin(root));
         const report = pinMoveReport(repository, input.from, input.to);

@@ -2,13 +2,13 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readChangesets } from "@changesets/read";
-import { readBunPin } from "../../../src/toolchain/pin.ts";
+import { readBunPin } from "../../../src/toolchain/toolchain.ts";
 import { bunPin } from "../../support/bun-pin.ts";
 import {
   formatChangesetLines,
-  readTemplateUpgradeChangesets,
   type TemplateChangesetEntry,
-} from "../../../src/template-upgrade/changesets/changesets.ts";
+} from "../../../src/shared/changesets.ts";
+import { readTemplateUpgradeChangesets } from "../../../src/template-upgrade/changesets/changesets.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,

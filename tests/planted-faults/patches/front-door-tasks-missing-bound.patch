@@ -1,6 +1,6 @@
-diff --git a/src/turbo/rules.ts b/src/turbo/rules.ts
---- a/src/turbo/rules.ts
-+++ b/src/turbo/rules.ts
+diff --git a/src/turbo/turbo.ts b/src/turbo/turbo.ts
+--- a/src/turbo/turbo.ts
++++ b/src/turbo/turbo.ts
 @@ -90,7 +90,7 @@
    const tail = `: ${shortDetail}. Repair: ${repair}`;
    const room = messageLimit - head.length - tail.length;

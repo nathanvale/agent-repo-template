@@ -1,7 +1,7 @@
-diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
---- a/src/template-upgrade/changesets/changesets.ts
-+++ b/src/template-upgrade/changesets/changesets.ts
-@@ -45,9 +45,7 @@ function compareEntries(
+diff --git a/src/shared/changesets.ts b/src/shared/changesets.ts
+--- a/src/shared/changesets.ts
++++ b/src/shared/changesets.ts
+@@ -28,9 +28,7 @@ export function compareChangesetEntries(
    left: TemplateChangesetEntry,
    right: TemplateChangesetEntry,
  ): number {
@@ -11,4 +11,4 @@ diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrad
 +  return compareCodeUnits(left.file, right.file);
  }
  
- function listTreeAt(
+ function summaryWithoutAction(summary: string): string {

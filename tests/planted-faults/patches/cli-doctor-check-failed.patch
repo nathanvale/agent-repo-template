@@ -1,8 +1,8 @@
-diff --git a/src/cli.ts b/src/cli.ts
+diff --git a/src/doctor/command.ts b/src/doctor/command.ts
 index 1111111..2222222 100644
---- a/src/cli.ts
-+++ b/src/cli.ts
-@@ -134,7 +134,7 @@ async function runFrontDoor(argv: readonly string[]): Promise<void> {
+--- a/src/doctor/command.ts
++++ b/src/doctor/command.ts
+@@ -94,7 +94,7 @@ export function doctorCommand(root: string) {
        return context.result(
          {
            commandIdentity: doctorIdentity,
@@ -10,4 +10,4 @@ index 1111111..2222222 100644
 +          causeCode: "SUCCESS_UNCHANGED",
          },
          {
-           message: summary,
+           message: formatDoctorReport(report).trimEnd(),

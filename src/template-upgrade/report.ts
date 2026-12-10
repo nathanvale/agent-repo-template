@@ -1,5 +1,5 @@
 import type { TemplateUpgradeChangesetPlan } from "./changesets/changeset-write.ts";
-import type { TemplateChangesetEntry } from "./changesets/changesets.ts";
+import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { HOSTED_CHECK_WORKFLOW_FILE } from "../repository-settings/workflow-checks.ts";
 import {
   findHostedCheckMissingSteps,

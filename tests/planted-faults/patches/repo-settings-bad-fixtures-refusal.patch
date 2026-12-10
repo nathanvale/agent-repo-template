@@ -1,7 +1,7 @@
-diff --git a/src/repository-settings/command.ts b/src/repository-settings/command.ts
+diff --git a/src/repository-settings/command-input.ts b/src/repository-settings/command-input.ts
 index 8ffcd813..1f8bdfaa 100644
---- a/src/repository-settings/command.ts
-+++ b/src/repository-settings/command.ts
+--- a/src/repository-settings/command-input.ts
++++ b/src/repository-settings/command-input.ts
 @@ -162,20 +162,7 @@ export function resolveCommandInput(
      return { ok: true, root, slug, seam: seamOverride };
    if (input["--fixtures"] !== undefined) {

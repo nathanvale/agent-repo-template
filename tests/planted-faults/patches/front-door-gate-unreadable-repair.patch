@@ -1,6 +1,6 @@
-diff --git a/src/changesets/gate.ts b/src/changesets/gate.ts
---- a/src/changesets/gate.ts
-+++ b/src/changesets/gate.ts
+diff --git a/src/changesets/changesets.ts b/src/changesets/changesets.ts
+--- a/src/changesets/changesets.ts
++++ b/src/changesets/changesets.ts
 @@ -249,7 +249,7 @@ function readFailureMessage(read: {
  }): string {
    return read.cause === "DOMAIN_CHANGESETS_SCRATCH_FAILED"

@@ -5,7 +5,7 @@ import {
   replaceMarkedBlock,
 } from "../../scripts/marked-block.ts";
 import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
-import { decodeUtf8Strict } from "./git.ts";
+import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import type { TreeEntry } from "./tree.ts";
 
 function blockOf(entry: TreeEntry): string | undefined {

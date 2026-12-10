@@ -1,0 +1,13 @@
+diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
+index a82762ed..0d2e48b2 100644
+--- a/scripts/kernel-pin.ts
++++ b/scripts/kernel-pin.ts
+@@ -230,7 +230,7 @@ function resolveDefaultCatalogPin(scope: CatalogScope): ResolvedKernelPin {
+     (container) => kernelEntryOf(container) !== undefined,
+   );
+   const [first, second] = listed;
+-  if (first !== undefined && second !== undefined) {
++  if (first !== undefined && second !== undefined && first === second) {
+     return {
+       status: "duplicated",
+       locations: [first.location, second.location],

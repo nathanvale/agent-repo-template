@@ -1,0 +1,7 @@
+{
+  "id": "0799babd-build-bundles-catalog-entry",
+  "patch": "tests/planted-faults/patches/0799babd-build-bundles-catalog-entry.patch",
+  "testFile": "tests/template/kernel-pin/catalog-pin-checks.test.ts",
+  "title": "^check:bundles reads the kernel Pin through the catalog refuses a non-commit catalog entry and a missing one, naming the catalog entry, and writes nothing$",
+  "source": "0799babd feat(kernel-pin): read the kernel Pin through the catalog in the copied checks"
+}

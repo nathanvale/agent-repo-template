@@ -1,0 +1,13 @@
+diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
+index a82762ed..9ee084dd 100644
+--- a/scripts/kernel-pin.ts
++++ b/scripts/kernel-pin.ts
+@@ -274,7 +274,7 @@ export function resolveKernelPin(
+     packageFields,
+   };
+   const catalogName = value.slice(CATALOG_PREFIX.length).trim();
+-  if (catalogName === "" || catalogName === DEFAULT_CATALOG_NAME) {
++  if (catalogName === "") {
+     return resolveDefaultCatalogPin(scope);
+   }
+   return readCatalogEntry(selectNamedCatalog(scope, catalogName));

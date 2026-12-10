@@ -1,0 +1,14 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 0d1bc21e..95ca1f4c 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -76,8 +76,7 @@ function pinnedKernelCommit(manifest: unknown): string {
+   );
+   if (resolved.status === "resolved") return resolved.commit;
+   if (
+-    (resolved.status === "missing" || resolved.status === "invalid") &&
+-    resolved.source.kind === "dependency"
++    (resolved.status === "missing" || resolved.status === "invalid")
+   )
+     throw new Refusal(
+       "bundle_kernel_mismatch",

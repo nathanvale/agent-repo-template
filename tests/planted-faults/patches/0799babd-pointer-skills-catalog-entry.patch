@@ -1,0 +1,14 @@
+diff --git a/generated-repository/application/tests/pointer-skills.test.ts b/generated-repository/application/tests/pointer-skills.test.ts
+index b725c829..11514811 100644
+--- a/generated-repository/application/tests/pointer-skills.test.ts
++++ b/generated-repository/application/tests/pointer-skills.test.ts
+@@ -38,8 +38,7 @@ function pinnedCommit(): string {
+   );
+   if (resolved.status === "resolved") return resolved.commit;
+   if (
+-    (resolved.status === "missing" || resolved.status === "invalid") &&
+-    resolved.source.kind === "dependency"
++    (resolved.status === "missing" || resolved.status === "invalid")
+   )
+     throw new Error(
+       `package.json pins no full kernel commit: its agent-cli-kernel dependency is ${JSON.stringify(ownValue(ownValue(manifest, "dependencies"), "agent-cli-kernel"))}. Repair: write the dependency as github:nathanvale/agent-cli-kernel#<full 40-character commit>.`,

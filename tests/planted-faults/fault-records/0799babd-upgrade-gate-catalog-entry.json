@@ -1,0 +1,7 @@
+{
+  "id": "0799babd-upgrade-gate-catalog-entry",
+  "patch": "tests/planted-faults/patches/0799babd-upgrade-gate-catalog-entry.patch",
+  "testFile": "tests/template/kernel-pin/catalog-pin-checks.test.ts",
+  "title": "^the upgrade gate reads the kernel Pin through the catalog refuses a non-commit entry, a missing entry and a duplicated entry, naming the catalog entry$",
+  "source": "0799babd feat(kernel-pin): read the kernel Pin through the catalog in the copied checks"
+}

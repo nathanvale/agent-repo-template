@@ -1,5 +1,5 @@
-import { resolve } from "node:path";
 import { CliError } from "../shared/cli-error.ts";
+import { resolveCheckoutRoot } from "../shared/programs.ts";
 
 export type TemplateUpgradeAction = "plan" | "apply" | "recover";
 
@@ -140,7 +140,7 @@ export function parseTemplateUpgradeArgs(
   }
   return Object.freeze({
     action,
-    repository: resolve(flags.repository),
+    repository: resolveCheckoutRoot(flags.repository),
     targetRef: flags.targetRef ?? "HEAD",
     skipCheckCommand: flags.skipCheckCommand,
     json: flags.json,

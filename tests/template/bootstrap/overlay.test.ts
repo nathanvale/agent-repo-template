@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative } from "node:path";
 import {
   bootstrapEntryPath,
   OVERLAY_FOLDER,
@@ -279,6 +285,19 @@ const copyDifferences: ReadonlyMap<
     ],
   ],
   [
+    "scripts/test-run.ts",
+    [
+      [
+        "Repair: make temporary files under os.tmpdir() (testFolder in tests/support/test-folder.ts)",
+        "Repair: make temporary files under os.tmpdir() (testFolder from @repo/test-support, in packages/test-support/tests/support/test-folder.ts)",
+      ],
+      [
+        'bun test did not load tests/support/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["./tests/support/test-run-folder.ts"] under [test] in bunfig.toml.',
+        'bun test did not load packages/test-support/src/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["@repo/test-support/preload"] under [test] in the package\'s bunfig.toml.',
+      ],
+    ],
+  ],
+  [
     "tests/support/test-run-folder.ts",
     [
       [
@@ -299,7 +318,7 @@ function withoutImports(text: string): string {
 
 describe("the Overlay's copies of Path map files", () => {
   test(
-    "match the one-package file they replace apart from their imports and the differences listed here",
+    "match the one-package file they replace apart from their imports and the differences listed here, and every file listed here has an Overlay copy",
     async () => {
       const onePackage = await bootstrapped("same-app");
       const workspace = await bootstrapped(
@@ -310,6 +329,11 @@ describe("the Overlay's copies of Path map files", () => {
       const overlay = new Set(filesUnder(join(ROOT, OVERLAY_FOLDER)));
       const copies = [...PATH_MAP].filter(([, target]) => overlay.has(target));
       expect(copies.length).toBeGreaterThan(5);
+      expect(
+        [...copyDifferences.keys()].filter(
+          (source) => !copies.some(([copied]) => copied === source),
+        ),
+      ).toEqual([]);
       expect(
         copies.flatMap(([source, target]) => {
           const expected = (copyDifferences.get(source) ?? []).reduce(
@@ -332,6 +356,32 @@ describe("the Overlay's copies of Path map files", () => {
 
 describe("Overlay refusals", () => {
   test(
+    "refuses with recipe_source_missing and writes nothing when the template has no Overlay folder",
+    async () => {
+      const built = await bootstrappedFromChangedTemplate((templateClone) => {
+        rmSync(join(templateClone, OVERLAY_FOLDER), {
+          force: true,
+          recursive: true,
+        });
+      });
+      expect({
+        exit: built.exit,
+        code: field(built.error, "code"),
+        message: field(built.error, "message"),
+        written: existsSync(built.destination),
+        leftBeside: readdirSync(dirname(built.destination)),
+      }).toEqual({
+        exit: 1,
+        code: "recipe_source_missing",
+        message: `recipe folder is missing: ${OVERLAY_FOLDER}`,
+        written: false,
+        leftBeside: [],
+      });
+    },
+    processWatchdog(2),
+  );
+
+  test(
     "refuses with path_map_source_missing and writes nothing when the one-package recipe did not write a Path map source",
     async () => {
       const built = await bootstrappedFromChangedTemplate((templateClone) => {
@@ -351,12 +401,14 @@ describe("Overlay refusals", () => {
         code: field(built.error, "code"),
         message: field(built.error, "message"),
         written: existsSync(built.destination),
+        leftBeside: readdirSync(dirname(built.destination)),
       }).toEqual({
         exit: 1,
         code: "path_map_source_missing",
         message:
           "the Path map moves scripts/no-such-file.ts, but the one-package recipe did not write it",
         written: false,
+        leftBeside: [],
       });
     },
     processWatchdog(2),
@@ -376,11 +428,13 @@ describe("Overlay refusals", () => {
         code: field(built.error, "code"),
         message: field(built.error, "message"),
         written: existsSync(built.destination),
+        leftBeside: readdirSync(dirname(built.destination)),
       }).toEqual({
         exit: 1,
         code: "overlay_json_invalid",
         message: `${OVERLAY_FOLDER}/tsconfig.json is not valid JSON, so the Overlay cannot merge its keys`,
         written: false,
+        leftBeside: [],
       });
     },
     processWatchdog(2),

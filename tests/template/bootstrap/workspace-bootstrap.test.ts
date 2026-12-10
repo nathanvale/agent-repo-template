@@ -51,7 +51,7 @@ test("planted failure in the Front door package", () => {
 
 describe("Bootstrap with --front-door-package packages/demo", () => {
   test(
-    "writes a Workspace repository that installs, passes bun run check, lists its four packages, and fails check on a planted failing test in packages/demo/tests",
+    "writes a Workspace repository that passes bun install --frozen-lockfile on its own output, passes bun run check once a plain install writes the bun.lock Fallow reads (until ticket 03 adds the workspace Kernel lockfile), lists its four packages, and fails check on a planted failing test in packages/demo/tests",
     async () => {
       const destination = await bootstrapped(
         "workspace-app",
@@ -60,12 +60,13 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
       );
       stageGeneratedRepository(destination);
       requireSuccess(
-        await runIn(destination, ["install"], {}),
-        "first install writes the workspace lockfile",
-      );
-      requireSuccess(
         await runIn(destination, ["install", "--frozen-lockfile"], {}),
-        "frozen install",
+        "frozen install on Bootstrap's own output",
+      );
+      expect(existsSync(join(destination, "bun.lock"))).toBe(false);
+      requireSuccess(
+        await runIn(destination, ["install"], {}),
+        "plain install writes the bun.lock that Fallow's dependency override check reads",
       );
       requireSuccess(
         await runIn(destination, ["run", "check"], {}),
@@ -141,26 +142,54 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
     },
     processWatchdog(1),
   );
+  test(
+    "writes an AGENTS.md that names the CLI and commands under packages/demo/src and says the kernel stays in the root dependencies",
+    async () => {
+      const destination = await bootstrapped(
+        "workspace-agents",
+        "--front-door-package",
+        "packages/demo",
+      );
+      const agents = readFileSync(join(destination, "AGENTS.md"), "utf8");
+      expect({
+        frontDoor: agents.includes(
+          "Use the existing repository CLI at packages/demo/src/cli.ts. Add commands through packages/demo/src/commands.ts.",
+        ),
+        kernelStays: agents.includes(
+          "The kernel stays in the root package.json dependencies",
+        ),
+        neverMoved: agents.includes("never move it into a package"),
+      }).toEqual({ frontDoor: true, kernelStays: true, neverMoved: true });
+    },
+    processWatchdog(1),
+  );
 });
 
 describe("Bootstrap without --front-door-package", () => {
   test(
-    "writes one package: no packages folder, no workspaces, no catalog and no layout in the stamp",
+    "writes one package: no packages folder, no workspaces, no catalog, no layout in the stamp, and an AGENTS.md naming src/cli.ts without the workspace kernel rule",
     async () => {
       const destination = await bootstrapped("one-package-app");
       const root = json(destination, "package.json");
+      const agents = readFileSync(join(destination, "AGENTS.md"), "utf8");
       expect({
         packages: existsSync(join(destination, "packages")),
         workspaces: field(root, "workspaces"),
         catalog: field(root, "catalog"),
         layout: field(json(destination, ".template.json"), "layout"),
         frontDoor: existsSync(join(destination, "src/cli.ts")),
+        agentsFrontDoor: agents.includes(
+          "Use the existing repository CLI at src/cli.ts. Add commands through src/commands.ts.",
+        ),
+        agentsKernelRule: agents.includes("The kernel stays in the root"),
       }).toEqual({
         packages: false,
         workspaces: undefined,
         catalog: undefined,
         layout: undefined,
         frontDoor: true,
+        agentsFrontDoor: true,
+        agentsKernelRule: false,
       });
     },
     processWatchdog(1),

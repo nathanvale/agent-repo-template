@@ -115,3 +115,41 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "plan refuses a stamp whose layout kind is not workspace, even beside a valid Front door package, naming the stamp",
+  async () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const repo = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "wrong-kind-app",
+      ["--front-door-package", "packages/demo"],
+    );
+    const stamp: unknown = JSON.parse(
+      readFileSync(join(repo, ".template.json"), "utf8"),
+    );
+    commitIn(repo, "give the stamp's layout another kind", {
+      ".template.json": `${JSON.stringify({ ...Object(stamp), layout: { kind: "one-package", frontDoorPackage: "packages/demo" } }, null, 2)}\n`,
+    });
+    const planned = await invokeTemplateUpgradeMain(
+      captureStream(process.stdout),
+      captureStream(process.stderr),
+      ["plan", "--repository", repo, "--to", baseCommit, "--json"],
+      { templateRoot: templateClone, env: templateUpgradeEnv() },
+    );
+    const error = field(JSON.parse(planned.stderr || "{}"), "error");
+    expect({
+      exitCode: planned.exitCode,
+      code: field(error, "code"),
+      message: field(error, "message"),
+    }).toEqual({
+      exitCode: 2,
+      code: "stamp_invalid",
+      message:
+        'HEAD:.template.json has an invalid layout: layout is not {"kind": "workspace", "frontDoorPackage": "packages/NAME"}',
+    });
+  },
+  processWatchdog(2),
+);

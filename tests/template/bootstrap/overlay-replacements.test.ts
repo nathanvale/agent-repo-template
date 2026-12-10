@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { OVERLAY_FOLDER } from "../../../src/shared/recipe.ts";
 import {
@@ -20,7 +20,7 @@ const replacements: ReadonlyMap<
   }
 > = new Map([
   [
-    ".github/workflows/ci.yml",
+    ".github/workflows/hosted-check.yml",
     {
       recipe: "generated-repository/hosted-check/ci.yml",
       differences: [
@@ -67,6 +67,41 @@ test("the Overlay's replacements of recipe files match the file they replace apa
   ).toEqual([]);
 });
 
+async function workspaceBootstrap(): Promise<string> {
+  const destination = join(temporaryRoot(), "workspace-app");
+  requireSuccess(
+    await invoke(
+      "--destination",
+      destination,
+      "--source-packet",
+      "https://example.test/spec",
+      "--front-door-package",
+      "packages/demo",
+      "--json",
+    ),
+    "bootstrap",
+  );
+  return destination;
+}
+
+test(
+  "a Workspace Bootstrap writes the Overlay's hosted-check.yml as .github/workflows/ci.yml, and leaves no hosted-check.yml",
+  async () => {
+    const workflows = join(await workspaceBootstrap(), ".github/workflows");
+    expect({
+      ci: readFileSync(join(workflows, "ci.yml"), "utf8"),
+      hostedCheck: existsSync(join(workflows, "hosted-check.yml")),
+    }).toEqual({
+      ci: readFileSync(
+        join(ROOT, OVERLAY_FOLDER, ".github/workflows/hosted-check.yml"),
+        "utf8",
+      ),
+      hostedCheck: false,
+    });
+  },
+  processWatchdog(1),
+);
+
 function typeScriptFiles(root: string): string[] {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
@@ -81,19 +116,7 @@ function isSourceFile(path: string): boolean {
 test(
   "a Workspace Bootstrap's src instructions file applies to every TypeScript file in a package's src/ and in scripts/, and to no test file",
   async () => {
-    const destination = join(temporaryRoot(), "workspace-app");
-    requireSuccess(
-      await invoke(
-        "--destination",
-        destination,
-        "--source-packet",
-        "https://example.test/spec",
-        "--front-door-package",
-        "packages/demo",
-        "--json",
-      ),
-      "bootstrap",
-    );
+    const destination = await workspaceBootstrap();
     const instructions = readFileSync(
       join(destination, ".github/instructions/src.instructions.md"),
       "utf8",

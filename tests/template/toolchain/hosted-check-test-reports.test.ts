@@ -69,7 +69,7 @@ function problemsFor(
 }
 
 function missing(report: string, workflow: "overlay" | "one-package"): string {
-  return `fixture .github/workflows/ci.yml does not upload ${report}, the JUnit report its package's test script writes under CI, so the Hosted check loses that package's test results. Repair: set the upload step's path to **/.test-results/junit.xml in ${workflow === "overlay" ? "generated-repository/overlay/.github/workflows/ci.yml" : "generated-repository/hosted-check/ci.yml"}.`;
+  return `fixture .github/workflows/ci.yml does not upload ${report}, the JUnit report its package's test script writes under CI, so the Hosted check loses that package's test results. Repair: set the upload step's path to **/.test-results/junit.xml in ${workflow === "overlay" ? "generated-repository/overlay/.github/workflows/hosted-check.yml" : "generated-repository/hosted-check/ci.yml"}.`;
 }
 
 test.each<[string, readonly string[]]>([
@@ -173,7 +173,7 @@ test.each<[string, string]>([
       writeFileSync(join(root, path), content);
     }
     expect(testReportProblems(root, "fixture")).toEqual([
-      "fixture .github/workflows/ci.yml uploads JUnit reports from hidden .test-results folders without include-hidden-files: true, so upload-artifact skips them and the Hosted check loses every package's test results. Repair: set include-hidden-files: true on the upload step in generated-repository/overlay/.github/workflows/ci.yml.",
+      "fixture .github/workflows/ci.yml uploads JUnit reports from hidden .test-results folders without include-hidden-files: true, so upload-artifact skips them and the Hosted check loses every package's test results. Repair: set include-hidden-files: true on the upload step in generated-repository/overlay/.github/workflows/hosted-check.yml.",
     ]);
   },
 );

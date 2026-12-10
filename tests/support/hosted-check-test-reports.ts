@@ -10,7 +10,7 @@ const HOSTED_CHECK_WORKFLOW = ".github/workflows/ci.yml";
 const REPORT_FILE = ".test-results/junit.xml";
 const ONE_PACKAGE_WORKFLOW = "generated-repository/hosted-check/ci.yml";
 const WORKSPACE_WORKFLOW =
-  "generated-repository/overlay/.github/workflows/ci.yml";
+  "generated-repository/overlay/.github/workflows/hosted-check.yml";
 
 function field(value: unknown, ...keys: readonly string[]): unknown {
   return keys.reduce<unknown>(

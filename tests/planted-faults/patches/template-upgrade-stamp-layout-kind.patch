@@ -1,0 +1,13 @@
+diff --git a/src/shared/layout.ts b/src/shared/layout.ts
+index 87930e09..a9969343 100644
+--- a/src/shared/layout.ts
++++ b/src/shared/layout.ts
+@@ -70,7 +70,7 @@ export function readStampLayout(layout: unknown): FrontDoorPackageRead {
+     typeof layout === "object" && layout !== null ? Object.entries(layout) : [],
+   );
+   const folder = fields.get("frontDoorPackage");
+-  if (fields.get("kind") !== "workspace" || typeof folder !== "string")
++  if (typeof folder !== "string")
+     return refused(
+       'layout is not {"kind": "workspace", "frontDoorPackage": "packages/NAME"}',
+     );

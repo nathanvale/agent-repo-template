@@ -1,0 +1,7 @@
+{
+  "id": "overlay-folder-missing",
+  "patch": "tests/planted-faults/patches/overlay-folder-missing.patch",
+  "testFile": "tests/template/bootstrap/overlay.test.ts",
+  "title": "^Overlay refusals refuses with recipe_source_missing and writes nothing when the template has no Overlay folder$",
+  "source": "919e3c25 feat(bootstrap): write a Workspace repository with --front-door-package through the Path map and Overlay"
+}

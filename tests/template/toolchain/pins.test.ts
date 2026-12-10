@@ -63,6 +63,7 @@ test("every template workflow uses jdx/mise-action@v5 matching min_version with 
     "generated-repository/hosted-check/ci.yml",
     "generated-repository/hosted-check/mutation.yml",
     "generated-repository/copilot-setup/copilot-setup-steps.yml",
+    "generated-repository/overlay/.github/workflows/ci.yml",
   ].map((file) => ({
     file,
     content: readFileSync(join(root, file), "utf8"),

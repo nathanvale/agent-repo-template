@@ -13,7 +13,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { faultResultStoreVariable } from "../../scripts/test-run.ts";
 import { templateCacheFolder } from "../shared/state-home.ts";
 import { gitOrThrow, sourceAt } from "./git.ts";
-import { hunksOf, patchText, place, quoted } from "./patch.ts";
+import { hunksOf, patchTextAt, place, quoted } from "./patch.ts";
 import { type Fault, recordFilePath } from "./records.ts";
 import type { Verdict } from "./verdict.ts";
 
@@ -72,7 +72,7 @@ export function faultKeyAt(
   const blobs = blobIds(root, commit);
   const atCommit = sourceAt(root, commit);
   return (fault) => {
-    const patch = atCommit.read(fault.patch) ?? patchText(root, fault);
+    const patch = patchTextAt(atCommit, root, fault);
     const placement = place(fault.patch, patch, atCommit);
     const paths = new Set([
       recordFilePath(fault.id),

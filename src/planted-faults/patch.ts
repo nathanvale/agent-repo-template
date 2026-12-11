@@ -230,6 +230,16 @@ export function patchText(root: string, fault: FaultPatch): string {
   return readFileSync(path, "utf8");
 }
 
+// Interface: the patch text a commit holds, or the working tree's when the
+// commit does not hold it, so the Fault key and the replay read the same text.
+export function patchTextAt(
+  at: Source,
+  root: string,
+  fault: FaultPatch,
+): string {
+  return at.read(fault.patch) ?? patchText(root, fault);
+}
+
 export function sourceIn(dir: string, tracked: ReadonlySet<string>): Source {
   const texts = new Map<string, string | undefined>();
   const read = (path: string) => {

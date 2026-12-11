@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  addEditingFault,
   addNestingFault,
   faultResultStoreVariable,
   nestedVerdicts,
@@ -121,6 +122,36 @@ describe("the Fault result store", () => {
     expect(mixed.exit).toBe(0);
     expectNoLeftovers(root, mixed.temporary);
   }, 40_000);
+
+  test(
+    "FS.h a patch edited in the working tree mid-run is not replayed, so the stored entry describes the patch the key names",
+    async () => {
+      const { root, id, killed } = await repositoryWithFault({});
+      const editing = addEditingFault(root, killed, stalePatch);
+      const store = storeFolder();
+      const env = { [faultResultStoreVariable]: store };
+
+      const first = await faultReplay(root, ["--id", editing, "--id", id], {
+        env,
+      });
+      expect(verdicts(first.lines)).toEqual([
+        `KILLED ${editing}`,
+        `KILLED ${id}`,
+      ]);
+      expect(first.exit).toBe(0);
+      expect(
+        storeEntries(store)
+          .map((entry) => entry.id)
+          .toSorted(),
+      ).toEqual([editing, id].toSorted());
+
+      const second = await faultReplay(root, [id], { env });
+      expect(verdicts(second.lines)).toEqual([`STALE ${id}`]);
+      expect(second.exit).toBe(3);
+      expectNoLeftovers(root, second.temporary);
+    },
+    timeout,
+  );
 
   test("FS.b SURVIVED, STALE, BROKEN and TIMEOUT write no entry, and one SURVIVED beside a remembered fault exits 3", async () => {
     const { root, id, killed } = await repositoryWithFault({

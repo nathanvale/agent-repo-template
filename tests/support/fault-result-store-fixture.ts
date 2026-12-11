@@ -89,6 +89,48 @@ export function addNestingFault(
   return nestingFaultId;
 }
 
+const editingFaultId = "edits";
+
+// Interface: the editing fault's test rewrites a patch in the repository's
+// working tree while the replay runs, after the snapshot commit was taken.
+export function addEditingFault(
+  root: string,
+  record: { readonly patch: string; readonly source: string },
+  edited: string,
+): string {
+  write(
+    root,
+    "tests/edit.test.ts",
+    `import { expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { limit } from "../src/limit.ts";
+
+test("E.edits a patch mid-run", () => {
+  writeFileSync(${JSON.stringify(join(root, record.patch))}, ${JSON.stringify(edited)});
+  expect(() => limit(Number.NaN)).toThrow("limit must be a number");
+});
+`,
+  );
+  write(
+    root,
+    `tests/planted-faults/fault-records/${editingFaultId}.json`,
+    `${JSON.stringify(
+      {
+        id: editingFaultId,
+        patch: record.patch,
+        testFile: "tests/edit.test.ts",
+        title: "^E\\.edits ",
+        source: record.source,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  gitOutput(root, "add", "--", "tests");
+  gitOutput(root, "commit", "--quiet", "-m", "record the editing fault");
+  return editingFaultId;
+}
+
 export function nestedVerdicts(ledger: string): string[] {
   if (!existsSync(ledger)) return [];
   return [

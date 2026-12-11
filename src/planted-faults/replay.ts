@@ -13,8 +13,14 @@ import {
   openFaultResultStore,
   type FaultResult,
 } from "./fault-result-store.ts";
-import { commitWorkingTreeInScratchIndex } from "./git.ts";
-import { patchText, place, quoted, replantRepair, sourceIn } from "./patch.ts";
+import { commitWorkingTreeInScratchIndex, sourceAt } from "./git.ts";
+import {
+  patchTextAt,
+  place,
+  quoted,
+  replantRepair,
+  sourceIn,
+} from "./patch.ts";
 import {
   type Fault,
   faultRecordsFolder,
@@ -155,7 +161,7 @@ export async function replay(
   commit: string,
   limitMilliseconds: number,
 ): Promise<Verdict> {
-  const patch = patchText(root, fault);
+  const patch = patchTextAt(sourceAt(root, commit), root, fault);
   const folder = mkdtempSync(join(tmpdir(), "fault-replay-"));
   const dir = join(folder, "tree");
   const inTree = (argv: readonly string[], without?: readonly string[]) =>

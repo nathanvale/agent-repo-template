@@ -1,9 +1,6 @@
 import { rmdir } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  planTemplateUpgradeChangeset,
-  writeTemplateUpgradeChangeset,
-} from "./changesets/changeset-write.ts";
+import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import { CliError } from "../shared/cli-error.ts";
@@ -29,19 +26,15 @@ import {
   type TemplateUpgradeCopyChange,
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
-import { findMovedPathReaders } from "./moved-paths.ts";
 import {
   noCheckTemplateUpgradeSteps,
   recordedHitsRequestFor,
 } from "./recorded-hits/recorded-hits.ts";
-import { planGlossaryContractRefusals } from "./recorded-hits/names.ts";
 import {
   createTemplateUpgradeApplyRun,
-  createTemplateUpgradePlanResult,
   skipTemplateUpgradeSteps,
   type TemplateUpgradeApplyRun,
   type TemplateUpgradeApplyStep,
-  type TemplateUpgradePlanResult,
 } from "./report.ts";
 import {
   assertTargetWorktreeMatchesHead,
@@ -53,7 +46,6 @@ import {
   removeTemplateUpgradeWorktree,
 } from "./worktree-lock.ts";
 import {
-  assertNotSymlinkPath,
   compareCodeUnits,
   findConflictMarkerFiles,
   readGitOutput,
@@ -153,130 +145,6 @@ async function tryFinishCommittedWorktree(
     commit: worktreeHead,
     changesets,
     steps: skipTemplateUpgradeSteps("recovered committed worktree"),
-  });
-}
-
-async function executePlanInWorktree(options: {
-  readonly inputs: TemplateUpgradeInputs;
-  readonly changesets: readonly TemplateChangesetEntry[];
-  readonly oldFolder: string;
-  readonly newFolder: string;
-  readonly planWorktree: string;
-  readonly env: ProcessEnvMap;
-}): Promise<TemplateUpgradePlanResult> {
-  const { inputs, changesets, oldFolder, newFolder, planWorktree, env } =
-    options;
-  const beforePackage = await readTextIfFile(
-    join(planWorktree, "package.json"),
-  );
-  const mergedJsonTexts = new Map<string, string>();
-  const rows = await mergeTemplateUpgradeTrees(
-    oldFolder,
-    newFolder,
-    planWorktree,
-    env,
-    new Set<string>(),
-    mergedJsonTexts,
-  );
-  const afterPackage =
-    mergedJsonTexts.get("package.json") ??
-    (await readTextIfFile(join(planWorktree, "package.json")));
-  const dependencyDiff = readPackageChanges(beforePackage, afterPackage);
-  const templateCopyChanges = await diffTemplateUpgradeCopyChanges(
-    oldFolder,
-    newFolder,
-    rows,
-    env,
-  );
-  const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
-    oldFolder,
-    newFolder,
-  );
-  const conflicts = rows
-    .filter((row) => isTemplateUpgradeConflict(row.outcome))
-    .map((row) => row.path);
-  const sharedMerges = rows
-    .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
-    .map((row) => row.path);
-  const movedPathReaders = await findMovedPathReaders({
-    worktree: planWorktree,
-    rows,
-    env,
-  });
-  const upgradeChangeset = await planTemplateUpgradeChangeset({
-    repository: inputs.repository,
-    worktree: planWorktree,
-    baseCommit: inputs.baseCommit,
-    targetCommit: inputs.targetCommit,
-    env,
-  });
-  return createTemplateUpgradePlanResult({
-    inputs,
-    status: conflicts.length > 0 ? "conflicts" : "planned",
-    rows,
-    conflicts: Object.freeze(conflicts),
-    sharedMerges: Object.freeze(sharedMerges),
-    dependencyChanges: dependencyDiff.changes,
-    ...(dependencyDiff.unavailableReason === undefined
-      ? {}
-      : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
-    templateCopyChanges,
-    changesets,
-    addedFallowIgnorePatterns: addedIgnorePatterns,
-    predictedRefusals: planGlossaryContractRefusals(planWorktree),
-    packageJsonText: afterPackage ?? beforePackage,
-    movedPathReaders,
-    ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
-  });
-}
-
-export async function templateUpgradePlan(
-  inputs: TemplateUpgradeInputs,
-  env: ProcessEnvMap = process.env,
-): Promise<TemplateUpgradePlanResult> {
-  if (inputs.baseCommit === inputs.targetCommit) {
-    return createTemplateUpgradePlanResult({
-      inputs,
-      status: "up-to-date",
-      rows: Object.freeze([]),
-      conflicts: Object.freeze([]),
-      sharedMerges: Object.freeze([]),
-      dependencyChanges: Object.freeze([]),
-      templateCopyChanges: Object.freeze([]),
-      changesets: Object.freeze([]),
-    });
-  }
-  const changesets = readTemplateUpgradeChangesets(
-    inputs.templateRoot,
-    inputs.baseCommit,
-    inputs.targetCommit,
-    env,
-  );
-  await assertNotSymlinkPath(
-    join(inputs.repository, ".worktrees"),
-    ".worktrees",
-  );
-  return await withTemplateUpgradeTrees(inputs, env, async (trees) => {
-    const planWorktree = join(trees.scratchFolder, "plan-worktree");
-    await createLockedTemplateUpgradeWorktree({
-      repository: inputs.repository,
-      worktreePath: planWorktree,
-      commit: inputs.repositoryHead,
-      targetCommit: inputs.targetCommit,
-      env,
-    });
-    try {
-      return await executePlanInWorktree({
-        inputs,
-        changesets,
-        oldFolder: trees.oldFolder,
-        newFolder: trees.newFolder,
-        planWorktree,
-        env,
-      });
-    } finally {
-      await removeTemplateUpgradeWorktree(inputs.repository, planWorktree, env);
-    }
   });
 }
 

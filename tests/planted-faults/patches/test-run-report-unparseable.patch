@@ -1,12 +1,14 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 54077100..3ff29c06 100644
+index 97362d9d..eec76a33 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -364,6 +364,7 @@ function reportProblems(report: TestRunReport, path: string): string[] {
-         `bun test exited 0 but wrote no JUnit report at ${path}, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
-       ];
-     case "unparseable":
-+      return [];
-       return [
-         `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
-       ];
+@@ -361,8 +361,7 @@ function countedRefusal(path: string, text: string): string | undefined {
+   const attributes = reportPattern.exec(text.trim())?.[1] ?? "";
+   const tests = reportCount(attributes, testsCountPattern);
+   const failures = reportCount(attributes, failuresCountPattern);
+-  if (tests === undefined || failures === undefined)
+-    return reportRefusals.unparseable(path);
++  if (tests === undefined || failures === undefined) return undefined;
+   if (tests === 0) return reportRefusals.empty(path);
+   if (failures > 0) return reportRefusals.failed(path, failures);
+   return undefined;

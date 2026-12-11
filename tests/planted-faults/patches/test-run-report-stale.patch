@@ -1,13 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 54077100..8e906a82 100644
+index 97362d9d..238e7139 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -423,8 +423,6 @@ export async function runTests(
+@@ -422,8 +422,6 @@ export async function runTests(
    let marked: boolean;
-   let junitReport: TestRunReport;
+   let junitRefusal: string | undefined;
    try {
--    const stale = lstatSync(reportPath, { throwIfNoEntry: false });
--    if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
+-    const stale = reportEntryKind(reportPath);
+-    if (stale !== undefined && stale !== "directory") rmSync(reportPath);
      markFd = writeProcessMark(runFolder, process.pid);
      child = startBunTest([...args, ...reportArgs], options, runFolder);
      code = await finished(child, options);

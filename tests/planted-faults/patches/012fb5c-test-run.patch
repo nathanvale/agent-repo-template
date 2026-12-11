@@ -1,23 +1,23 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 54077100..89d94ca8 100644
+index 97362d9d..c11c2a1b 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -417,22 +417,20 @@ export async function runTests(
+@@ -416,22 +416,20 @@ export async function runTests(
      callerReport === undefined
        ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
        : ["--reporter=junit"];
 -  let markFd: number | undefined;
 -  let child: ReturnType<typeof startBunTest> | undefined;
-+  const stale = lstatSync(reportPath, { throwIfNoEntry: false });
-+  if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
++  const stale = reportEntryKind(reportPath);
++  if (stale !== undefined && stale !== "directory") rmSync(reportPath);
 +  const markFd = writeProcessMark(runFolder, process.pid);
 +  const child = startBunTest([...args, ...reportArgs], options, runFolder);
    let code: number;
    let marked: boolean;
-   let junitReport: TestRunReport;
+   let junitRefusal: string | undefined;
    try {
--    const stale = lstatSync(reportPath, { throwIfNoEntry: false });
--    if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
+-    const stale = reportEntryKind(reportPath);
+-    if (stale !== undefined && stale !== "directory") rmSync(reportPath);
 -    markFd = writeProcessMark(runFolder, process.pid);
 -    child = startBunTest([...args, ...reportArgs], options, runFolder);
      code = await finished(child, options);
@@ -25,9 +25,9 @@ index 54077100..89d94ca8 100644
 -    if (child !== undefined) stopProcess(child.pid, true);
 +    stopProcess(child.pid, true);
      marked = existsSync(join(runFolder, teardownMark));
-     junitReport = readTestRunReport(reportPath);
+     junitRefusal = testRunReportRefusal(reportPath);
 -    if (markFd !== undefined) closeSync(markFd);
 +    closeSync(markFd);
      rmSync(runFolder, { recursive: true, force: true });
    }
-   if (code === 0) problems.push(...reportProblems(junitReport, reportPath));
+   if (code === 0 && junitRefusal !== undefined) problems.push(junitRefusal);

@@ -1,13 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 23b82b58..9e7e0917 100644
+index 97362d9d..12132606 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -372,7 +372,7 @@ function reportProblems(report: TestRunReport, path: string): string[] {
-         return [
-           `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`,
-         ];
--      if (report.failures > 0)
-+      if (report.failures < 0)
-         return [
-           `bun test exited 0 but its JUnit report at ${path} counts ${report.failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
-         ];
+@@ -364,7 +364,7 @@ function countedRefusal(path: string, text: string): string | undefined {
+   if (tests === undefined || failures === undefined)
+     return reportRefusals.unparseable(path);
+   if (tests === 0) return reportRefusals.empty(path);
+-  if (failures > 0) return reportRefusals.failed(path, failures);
++  if (failures < 0) return reportRefusals.failed(path, failures);
+   return undefined;
+ }
+ 

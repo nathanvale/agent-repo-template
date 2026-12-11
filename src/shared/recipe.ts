@@ -289,6 +289,8 @@ export function workspaceLockfileOf(
   frontDoorPackage: FrontDoorPackage,
 ): string {
   return lockfile
-    .replaceAll(packageNameOf(FRONT_DOOR), packageNameOf(frontDoorPackage))
-    .replaceAll(`${FRONT_DOOR}"`, `${frontDoorPackage}"`);
+    .replaceAll(packageNameOf(FRONT_DOOR), () =>
+      packageNameOf(frontDoorPackage),
+    )
+    .replaceAll(`${FRONT_DOOR}"`, () => `${frontDoorPackage}"`);
 }

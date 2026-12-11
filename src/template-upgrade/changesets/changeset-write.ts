@@ -89,6 +89,12 @@ function isCandidateChangesetName(name: string): boolean {
   return name.endsWith(".md") && !name.includes("/") && name !== "README.md";
 }
 
+const CONFLICTED_CONFIG: ChangesetConfig = {
+  baseBranch: DEFAULT_BASE_BRANCH,
+  changedFilePatterns: [],
+  ignoredPackages: [],
+};
+
 function parseChangesetConfig(
   text: string,
   worktree: string,
@@ -100,11 +106,7 @@ function parseChangesetConfig(
     parsed = JSON.parse(text);
   } catch {
     if (allowConflictFallback && CONFLICT_MARKER.test(text)) {
-      return {
-        baseBranch: DEFAULT_BASE_BRANCH,
-        changedFilePatterns: [],
-        ignoredPackages: [],
-      };
+      return CONFLICTED_CONFIG;
     }
     throw new CliError(
       "changeset_config_invalid",

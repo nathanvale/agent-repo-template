@@ -162,7 +162,7 @@ describe("the Fault result store", () => {
 
       const fresh = await faultReplay(root, [id, "--fresh"], { env });
       expect(verdicts(fresh.lines)).toEqual([`KILLED ${id}`]);
-      expect(fresh.stdout).not.toContain("remembered KILLED");
+      expect(fresh.stderr).not.toContain(rememberedLine(1));
       expect(fresh.exit).toBe(0);
       const [after, ...others] = storeEntries(store);
       expect(others).toEqual([]);

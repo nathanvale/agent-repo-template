@@ -156,10 +156,8 @@ async function versionedPackageNames(
   options: ChangesetPackagesOptions,
   names: readonly string[],
 ): Promise<readonly string[]> {
-  const ignored = (name: string) =>
-    options.ignoredPackages.some((pattern) =>
-      new Bun.Glob(pattern).match(name),
-    );
+  const globs = options.ignoredPackages.map((pattern) => new Bun.Glob(pattern));
+  const ignored = (name: string) => globs.some((glob) => glob.match(name));
   if (!names.some(ignored)) return names;
   const { fields, root } = await readRootManifest(options);
   const rootName = rootPackageName(fields, root);

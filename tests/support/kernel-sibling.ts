@@ -28,16 +28,11 @@ export function siblingKernel(
   const named = environment.KERNEL_REPOSITORY;
   if (named !== undefined && named !== "") return named;
   const pin = readKernelPin(root);
-  const objects = git(
-    root,
-    "rev-parse",
-    "--path-format=absolute",
-    "--git-common-dir",
-  );
   const places = [
-    ...new Set(
-      [root, dirname(objects)].map((at) => siblingKernelPath(at, pin)),
-    ),
+    ...new Set([
+      join(dirname(root), pin.repository),
+      siblingKernelPath(root, pin),
+    ]),
   ];
   const found = places.find((place) => existsSync(place));
   if (found !== undefined) return found;

@@ -30,7 +30,7 @@ export const kernelOption = {
   name: "--kernel",
   aliases: [],
   summary:
-    "Path to the kernel repository clone. Defaults to the sibling clone beside the template.",
+    "Path to the kernel repository clone. Defaults to the clone beside the template's main checkout, also from a linked worktree.",
   required: false,
   repeatable: false,
   value: pinPathValue,

@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { CliError } from "../shared/cli-error.ts";
 import { git, type KernelSeam } from "../kernel/kernel.ts";
@@ -123,8 +123,24 @@ export function readKernelPin(root: string): KernelPin {
   return parseKernelPin(source);
 }
 
+// Platform: every linked worktree shares its main checkout's git folder, which
+// git names <main>/.git. A worktree lives at <main>/.worktrees/<name>, so the
+// sibling clone sits beside the main checkout, never beside the worktree. A
+// folder git does not hold, or whose git folder has another name, keeps root.
+function mainCheckout(root: string): string {
+  const shared = git(root, "rev-parse", [
+    "--path-format=absolute",
+    "--git-common-dir",
+  ]);
+  if (!shared.ok) return root;
+  const common = shared.stdout.toString().slice(0, -1);
+  if (basename(common) !== ".git") return root;
+  const main = dirname(common);
+  return realpathSync(main) === realpathSync(root) ? root : main;
+}
+
 export function siblingKernelPath(root: string, { repository }: KernelPin) {
-  return join(dirname(root), repository);
+  return join(dirname(mainCheckout(root)), repository);
 }
 
 export function userFolderSuite(): string {
@@ -253,8 +269,8 @@ export function findSiblingKernel(
       false,
     );
   const places = [
+    join(dirname(root), pin.repository),
     siblingKernelPath(root, pin),
-    siblingKernelPath(dirname(shared.stdout.toString().trim()), pin),
   ];
   const found = places.find((place) => existsSync(place));
   if (found !== undefined) return found;

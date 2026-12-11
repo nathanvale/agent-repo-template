@@ -216,3 +216,72 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "in a template Workspace repository a change to an ignored @repo package names the root package, the repository's one version, and a package changesets versions keeps its own name",
+  async () => {
+    const repo = folder("changeset-ignored-");
+    initRepository(repo);
+    symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
+    const { sha } = commitIn(repo, "base", {
+      ".gitignore": "node_modules\n",
+      ".changeset/config.json": JSON.stringify({
+        ...JSON.parse(
+          readFileSync(
+            join(ROOT, "generated-repository/changeset/config.json"),
+            "utf8",
+          ),
+        ),
+        ...JSON.parse(
+          readFileSync(
+            join(ROOT, "generated-repository/overlay/.changeset/config.json"),
+            "utf8",
+          ),
+        ),
+      }),
+      ".changeset/README.md": "# Changesets\n",
+      "bun.lock": "",
+      "package.json": JSON.stringify({
+        name: "demo-app",
+        version: "0.0.0",
+        private: true,
+        workspaces: { packages: [".", "packages/*", "tools/*"] },
+      }),
+      "packages/test-support/package.json": JSON.stringify({
+        name: "@repo/test-support",
+        version: "0.0.0",
+        private: true,
+      }),
+      "packages/test-support/src/index.ts": "export const support = 1;\n",
+      "tools/kit/package.json": JSON.stringify({
+        name: "kit",
+        version: "0.0.0",
+      }),
+      "tools/kit/src/index.ts": "export const kit = 1;\n",
+    });
+    git(repo, "update-ref", "refs/remotes/origin/main", sha);
+    git(repo, "checkout", "--quiet", "-b", "template-upgrade/workspace");
+    write(
+      repo,
+      "packages/test-support/src/index.ts",
+      "export const support = 2;\n",
+    );
+    write(repo, "tools/kit/src/index.ts", "export const kit = 2;\n");
+
+    const written = await writeChangeset(repo, [
+      "packages/test-support/src/index.ts",
+      "tools/kit/src/index.ts",
+    ]);
+
+    expect(written).toMatchObject({ level: "patch" });
+    expect(
+      readFileSync(
+        join(repo, ".changeset/template-upgrade-1234567.md"),
+        "utf8",
+      ),
+    ).toBe(
+      '---\n"demo-app": patch\n"kit": patch\n---\n\nUpgraded template 7654321 to 1234567\n',
+    );
+  },
+  processWatchdog(2),
+);

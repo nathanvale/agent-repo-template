@@ -20,6 +20,7 @@ export interface ChangesetPackagesOptions {
   readonly worktree: string;
   readonly changedPaths: readonly string[];
   readonly changedFilePatterns: readonly string[];
+  readonly ignoredPackages: readonly string[];
   readonly allowConflictFallback: boolean;
   readonly env: ProcessEnvMap;
 }
@@ -151,6 +152,20 @@ function workspacePackageName(
   return name;
 }
 
+async function versionedPackageNames(
+  options: ChangesetPackagesOptions,
+  names: readonly string[],
+): Promise<readonly string[]> {
+  const ignored = (name: string) =>
+    options.ignoredPackages.some((pattern) =>
+      new Bun.Glob(pattern).match(name),
+    );
+  if (!names.some(ignored)) return names;
+  const { fields, root } = await readRootManifest(options);
+  const rootName = rootPackageName(fields, root);
+  return [...new Set(names.map((name) => (ignored(name) ? rootName : name)))];
+}
+
 export async function readChangesetPackages(
   options: ChangesetPackagesOptions,
 ): Promise<readonly string[] | undefined> {
@@ -167,7 +182,10 @@ export async function readChangesetPackages(
     const { fields, root } = await readRootManifest(options);
     return [rootPackageName(fields, root)];
   }
-  return [...changedFolders]
-    .sort()
-    .map((folder) => workspacePackageName(options, folder));
+  return await versionedPackageNames(
+    options,
+    [...changedFolders]
+      .sort()
+      .map((folder) => workspacePackageName(options, folder)),
+  );
 }

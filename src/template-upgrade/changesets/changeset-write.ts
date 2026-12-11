@@ -73,6 +73,16 @@ export interface RepositoryChangesetOptions {
 interface ChangesetConfig {
   readonly baseBranch: string;
   readonly changedFilePatterns: readonly string[];
+  readonly ignoredPackages: readonly string[];
+}
+
+function stringEntries(raw: unknown): readonly string[] {
+  return Array.isArray(raw)
+    ? raw.filter(
+        (entry): entry is string =>
+          typeof entry === "string" && entry.trim() !== "",
+      )
+    : [];
 }
 
 function isCandidateChangesetName(name: string): boolean {
@@ -90,7 +100,11 @@ function parseChangesetConfig(
     parsed = JSON.parse(text);
   } catch {
     if (allowConflictFallback && CONFLICT_MARKER.test(text)) {
-      return { baseBranch: DEFAULT_BASE_BRANCH, changedFilePatterns: [] };
+      return {
+        baseBranch: DEFAULT_BASE_BRANCH,
+        changedFilePatterns: [],
+        ignoredPackages: [],
+      };
     }
     throw new CliError(
       "changeset_config_invalid",
@@ -115,14 +129,11 @@ function parseChangesetConfig(
     typeof rawBase === "string" && rawBase.trim() !== ""
       ? rawBase.trim()
       : DEFAULT_BASE_BRANCH;
-  const rawPatterns = fields.get("changedFilePatterns");
-  const changedFilePatterns = Array.isArray(rawPatterns)
-    ? rawPatterns.filter(
-        (entry): entry is string =>
-          typeof entry === "string" && entry.trim() !== "",
-      )
-    : [];
-  return { baseBranch, changedFilePatterns };
+  return {
+    baseBranch,
+    changedFilePatterns: stringEntries(fields.get("changedFilePatterns")),
+    ignoredPackages: stringEntries(fields.get("ignore")),
+  };
 }
 
 async function listWorktreeChangesetFiles(
@@ -247,6 +258,7 @@ async function resolveRepositoryChangesetPlan(
     worktree,
     changedPaths: options.changedPaths ?? readWorktreePaths(worktree, env),
     changedFilePatterns: config.changedFilePatterns,
+    ignoredPackages: config.ignoredPackages,
     allowConflictFallback,
     env,
   });

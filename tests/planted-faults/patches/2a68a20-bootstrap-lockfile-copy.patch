@@ -1,13 +1,11 @@
-diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
-index 11820cc..b55ee6a 100644
---- a/src/bootstrap/bootstrap.ts
-+++ b/src/bootstrap/bootstrap.ts
-@@ -661,7 +661,7 @@ export type KernelBootstrap = {
- 
- async function lockfileFor(lockfile: KernelBootstrap["lockfile"]) {
-   if (lockfile !== "committed")
--    return lockfile === "none" ? undefined : lockfile.slice();
-+    return lockfile === "none" ? undefined : lockfile;
-   const path = join(TEMPLATE_ROOT, KERNEL_LOCKFILE);
-   if ((await lstatIfPresent(path))?.isFile() !== true)
-     throw new CliError(
+diff --git a/src/bootstrap/kernel-lockfile.ts b/src/bootstrap/kernel-lockfile.ts
+--- a/src/bootstrap/kernel-lockfile.ts
++++ b/src/bootstrap/kernel-lockfile.ts
+@@ -33,6 +33,6 @@
+   const lockfile =
+     request === "committed"
+       ? await committedLockfile(templateRoot, layout)
+-      : request.slice();
++      : request;
+   return layout.kind === "workspace"
+     ? new TextEncoder().encode(

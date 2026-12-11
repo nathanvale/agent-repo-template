@@ -1,0 +1,7 @@
+{
+  "id": "workspace-kernel-lockfile-folder",
+  "patch": "tests/planted-faults/patches/workspace-kernel-lockfile-folder.patch",
+  "testFile": "tests/template/bootstrap/workspace-lockfile.test.ts",
+  "title": "for packages/demo names that folder and @repo/<folder> in place of the Overlay's own, and changes nothing else$",
+  "source": "a hand-planted fault for ticket 328, a second Kernel lockfile for the workspace layout"
+}

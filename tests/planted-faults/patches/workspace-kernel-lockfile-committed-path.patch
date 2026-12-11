@@ -1,0 +1,6 @@
+diff --git a/src/bootstrap/kernel-lockfile.ts b/src/bootstrap/kernel-lockfile.ts
+--- a/src/bootstrap/kernel-lockfile.ts
++++ b/src/bootstrap/kernel-lockfile.ts
+@@ -1,1 +1,1 @@
+-  const committed = kernelLockfilePathOf(layout);
++  const committed = kernelLockfilePathOf({ kind: "one-package" });

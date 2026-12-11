@@ -1,0 +1,7 @@
+{
+  "id": "workspace-kernel-lockfile-committed-path",
+  "patch": "tests/planted-faults/patches/workspace-kernel-lockfile-committed-path.patch",
+  "testFile": "tests/template/bootstrap/kernel-row-lockfile.test.ts",
+  "title": "a Workspace Bootstrap asked for the committed kernel lockfile of a template that holds only the one-package one is refused, naming the workspace Kernel lockfile, before any staging folder exists$",
+  "source": "a hand-planted fault for ticket 328, a second Kernel lockfile for the workspace layout"
+}

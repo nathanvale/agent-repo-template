@@ -1,0 +1,7 @@
+diff --git a/src/bootstrap/kernel-lockfile.ts b/src/bootstrap/kernel-lockfile.ts
+--- a/src/bootstrap/kernel-lockfile.ts
++++ b/src/bootstrap/kernel-lockfile.ts
+@@ -37,2 +37,2 @@
+-  return layout.kind === "workspace"
++  return layout.kind !== "workspace"
+     ? new TextEncoder().encode(

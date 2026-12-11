@@ -1,0 +1,7 @@
+{
+  "id": "workspace-kernel-lockfile-release-age-wait",
+  "patch": "tests/planted-faults/patches/workspace-kernel-lockfile-release-age-wait.patch",
+  "testFile": "tests/template/release-age-wait/release-age-wait-gate.test.ts",
+  "title": "refuses a young package version planted in generated-repository/workspace/bun\\.lock, a lockfile the template keeps$",
+  "source": "a hand-planted fault for ticket 328, a second Kernel lockfile for the workspace layout"
+}

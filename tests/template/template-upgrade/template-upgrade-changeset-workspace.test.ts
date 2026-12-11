@@ -383,3 +383,21 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "the changeset writer refuses an ignored package's change when the root package is not a Workspace package, instead of naming a package Changesets cannot find",
+  async () => {
+    const repo = createWorkspaceRepository();
+    writeIgnore(repo, ["kit"]);
+    expect(
+      await refusal(writeChangeset(repo, ["tools/kit/src/index.ts"])),
+    ).toMatchObject({
+      code: "changeset_package_missing",
+      message: `.changeset/config.json ignores kit, and package.json in ${repo} does not list "." in workspaces, so no package Changesets versions can carry the change`,
+      repair:
+        'add "." to workspaces in package.json so the root package carries an ignored package\'s change, or remove kit from "ignore" in .changeset/config.json, then rerun',
+    });
+    expect(changesetFiles(repo)).toEqual([]);
+  },
+  processWatchdog(2),
+);

@@ -217,13 +217,35 @@ function workspacePackageName(
   return name;
 }
 
+function listsRootPackage(fields: Map<string, unknown>): boolean {
+  const workspaces = fields.get("workspaces");
+  const patterns =
+    typeof workspaces === "object" &&
+    workspaces !== null &&
+    !Array.isArray(workspaces)
+      ? new Map<string, unknown>(Object.entries(workspaces)).get("packages")
+      : workspaces;
+  return (
+    Array.isArray(patterns) &&
+    patterns.some((pattern) => pattern === "." || pattern === "./")
+  );
+}
+
 async function versionedPackageNames(
   options: ChangesetPackagesOptions,
   names: readonly string[],
 ): Promise<readonly string[]> {
   const ignored = (name: string) => isIgnored(name, options.ignoredPackages);
-  if (!names.some(ignored)) return names;
+  const ignoredNames = names.filter(ignored);
+  if (ignoredNames.length === 0) return names;
   const { fields, root } = await readRootManifest(options);
+  if (!listsRootPackage(fields)) {
+    const listed = ignoredNames.join(", ");
+    throw packageMissingError(
+      `${CHANGESET_CONFIG_PATH} ignores ${listed}, and ${PACKAGE_FILE} in ${root} does not list "." in workspaces, so no package Changesets versions can carry the change`,
+      `add "." to workspaces in ${PACKAGE_FILE} so the root package carries an ignored package's change, or remove ${listed} from "ignore" in ${CHANGESET_CONFIG_PATH}, then rerun`,
+    );
+  }
   const rootName = rootPackageName(fields, root);
   return [...new Set(names.map((name) => (ignored(name) ? rootName : name)))];
 }

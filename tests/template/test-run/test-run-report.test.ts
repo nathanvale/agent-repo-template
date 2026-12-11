@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { runTests } from "../../../scripts/test-run.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -27,7 +34,7 @@ test("passes", () => { expect(1).toBe(1); });
 `;
 
 const missingReport = (path: string) =>
-  `bun test exited 0 but wrote no JUnit report at ${path}, so the test run stopped before its end and later tests never ran: a test or the code under test called process.exit, or the run held no test. Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`;
+  `bun test exited 0 but wrote no JUnit report at ${path}, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`;
 
 const unparseableReport = (path: string) =>
   `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`;
@@ -211,6 +218,62 @@ test(
         "tests/fails.test.ts": laterFailure,
       }),
     ).toEqual({ exit: 1, text: "" });
+  },
+  processWatchdog(1),
+);
+
+test(
+  "a caller's --reporter-outfile without --reporter=junit still gets a JUnit report, so a passing run passes and an early exit fails",
+  async () => {
+    const reports = folder("test-run-outfile-");
+    const passed = join(reports, "passed.xml");
+    const exited = join(reports, "exited.xml");
+    const passingRun = await runIn({ "tests/passes.test.ts": passing }, [
+      `--reporter-outfile=${passed}`,
+    ]);
+    const exitingRun = await runIn({ "tests/a-early.test.ts": earlyExit }, [
+      "--reporter-outfile",
+      exited,
+    ]);
+    expect({
+      passingRun,
+      passedReport:
+        existsSync(passed) &&
+        readFileSync(passed, "utf8").includes(
+          '<testsuites name="bun test" tests="1"',
+        ),
+      exitingRun,
+    }).toEqual({
+      passingRun: { exit: 0, text: "" },
+      passedReport: true,
+      exitingRun: { exit: 1, text: missingReport(exited) },
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "a symbolic link left at the caller's report path is removed before bun test starts, never followed, so a report it points at cannot pass an early exit",
+  async () => {
+    const reports = folder("test-run-link-");
+    const report = join(reports, "junit.xml");
+    const target = join(reports, "earlier.xml");
+    const earlier = bunReport("1", "0");
+    writeFileSync(target, earlier);
+    symlinkSync(target, report);
+    const run = await runIn({ "tests/a-early.test.ts": earlyExit }, [
+      "--reporter=junit",
+      `--reporter-outfile=${report}`,
+    ]);
+    expect({
+      run,
+      link: lstatSync(report, { throwIfNoEntry: false }) !== undefined,
+      target: readFileSync(target, "utf8"),
+    }).toEqual({
+      run: { exit: 1, text: missingReport(report) },
+      link: false,
+      target: earlier,
+    });
   },
   processWatchdog(1),
 );

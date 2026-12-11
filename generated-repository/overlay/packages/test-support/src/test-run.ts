@@ -361,7 +361,7 @@ function reportProblems(report: TestRunReport, path: string): string[] {
   switch (report.kind) {
     case "missing":
       return [
-        `bun test exited 0 but wrote no JUnit report at ${path}, so the test run stopped before its end and later tests never ran: a test or the code under test called process.exit, or the run held no test. Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
+        `bun test exited 0 but wrote no JUnit report at ${path}, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
       ];
     case "unparseable":
       return [
@@ -416,15 +416,15 @@ export async function runTests(
   const reportArgs =
     callerReport === undefined
       ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
-      : [];
+      : ["--reporter=junit"];
   let markFd: number | undefined;
   let child: ReturnType<typeof startBunTest> | undefined;
   let code: number;
   let marked: boolean;
   let junitReport: TestRunReport;
   try {
-    if (lstatSync(reportPath, { throwIfNoEntry: false })?.isFile())
-      rmSync(reportPath);
+    const stale = lstatSync(reportPath, { throwIfNoEntry: false });
+    if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
     markFd = writeProcessMark(runFolder, process.pid);
     child = startBunTest([...args, ...reportArgs], options, runFolder);
     code = await finished(child, options);

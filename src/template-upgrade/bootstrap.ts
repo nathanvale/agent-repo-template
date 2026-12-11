@@ -18,7 +18,8 @@ import { withoutGitLocation } from "../shared/git-environment.ts";
 import { gitCommitIdentityArgs, lstatIfPresent, runGitText } from "./git.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
 import { PACKAGE_NAME_ENV } from "../shared/token-substitution.ts";
-import { FRONT_DOOR_PACKAGE_OPTION } from "../shared/layout.ts";
+import { FRONT_DOOR_PACKAGE_OPTION, type Layout } from "../shared/layout.ts";
+import { bootstrapFailure } from "./bootstrap-refusal.ts";
 
 const CLONE_TIMEOUT_MS = 30_000;
 const BOOTSTRAP_TIMEOUT_MS = 30_000;
@@ -28,42 +29,6 @@ export interface TemplateUpgradeTrees {
   readonly oldFolder: string;
   readonly newFolder: string;
   readonly scratchFolder: string;
-}
-
-function readRecordField(record: unknown, key: string): unknown {
-  if (typeof record !== "object" || record === null || Array.isArray(record)) {
-    return undefined;
-  }
-  return new Map<string, unknown>(Object.entries(record)).get(key);
-}
-
-function parseBootstrapErrorDetail(text: string): string | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const errorField = readRecordField(parsed, "error");
-  const message = readRecordField(errorField, "message");
-  if (typeof message !== "string" || message === "") {
-    return undefined;
-  }
-  const repair = readRecordField(errorField, "repair");
-  return typeof repair === "string" && repair !== ""
-    ? `${message} (${repair})`
-    : message;
-}
-
-function summarizeBootstrapFailure(stderr: string, stdout: string): string {
-  const trimmedStderr = stderr.trim();
-  if (trimmedStderr !== "") {
-    return parseBootstrapErrorDetail(trimmedStderr) ?? trimmedStderr;
-  }
-  const trimmedStdout = stdout.trim();
-  return trimmedStdout === ""
-    ? "bootstrap exited with no output"
-    : trimmedStdout;
 }
 
 async function resolveBootstrappedStampFile(
@@ -160,7 +125,7 @@ interface BootstrapCommitRequest {
   readonly sourcePacket: string;
   readonly repositoryPinnedCommit: string;
   readonly kernelRepository: string;
-  readonly frontDoorPackage: string | undefined;
+  readonly layout: Layout;
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
@@ -349,7 +314,7 @@ function runBootstrapAtCommit(
     sourcePacket,
     repositoryPinnedCommit,
     kernelRepository,
-    frontDoorPackage,
+    layout,
     env,
   } = request;
   const child = Bun.spawnSync(
@@ -363,9 +328,9 @@ function runBootstrapAtCommit(
       sourcePacket,
       "--name",
       repositoryName,
-      ...(frontDoorPackage === undefined
-        ? []
-        : [FRONT_DOOR_PACKAGE_OPTION, frontDoorPackage]),
+      ...(layout.kind === "workspace"
+        ? [FRONT_DOOR_PACKAGE_OPTION, layout.frontDoorPackage]
+        : []),
       "--json",
     ],
     {
@@ -391,17 +356,10 @@ function runBootstrapAtCommit(
     );
   }
   if (child.exitCode !== 0) {
-    const detail = summarizeBootstrapFailure(
-      new TextDecoder("utf-8").decode(child.stderr),
-      new TextDecoder("utf-8").decode(child.stdout),
-    );
-    throw new CliError(
-      "regeneration_failed",
-      `${label} bootstrap at ${commit.slice(0, 7)} with Pin ${repositoryPinnedCommit.slice(0, 7)} failed: ${detail}`,
-      `ensure KERNEL_REPOSITORY holds Pin ${repositoryPinnedCommit.slice(0, 7)}, or move the repository's Pin if template commit ${commit.slice(0, 7)} requires a newer kernel commit, then rerun`,
-      1,
-      false,
-    );
+    throw bootstrapFailure(request, {
+      stderr: new TextDecoder("utf-8").decode(child.stderr),
+      stdout: new TextDecoder("utf-8").decode(child.stdout),
+    });
   }
 }
 
@@ -474,7 +432,7 @@ export async function withTemplateUpgradeTrees<Result>(
       sourcePacket: inputs.sourcePacket,
       repositoryPinnedCommit: inputs.repositoryPinnedCommit,
       kernelRepository,
-      frontDoorPackage: inputs.frontDoorPackage,
+      layout: inputs.layout,
       env,
     };
     const oldFolder = await bootstrapAtCommit({

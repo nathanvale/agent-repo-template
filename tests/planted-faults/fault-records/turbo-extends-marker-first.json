@@ -1,0 +1,7 @@
+{
+  "id": "turbo-extends-marker-first",
+  "patch": "tests/planted-faults/patches/turbo-extends-marker-first.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-turbo-extends.test.ts",
+  "title": "^a Package Configuration array starting with \\$TURBO_EXTENDS\\$, changed on both sides, merges with the marker first, every kept and added item once, and no removed item$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

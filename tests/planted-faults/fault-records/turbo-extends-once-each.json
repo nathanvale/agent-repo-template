@@ -1,0 +1,7 @@
+{
+  "id": "turbo-extends-once-each",
+  "patch": "tests/planted-faults/patches/turbo-extends-once-each.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-turbo-extends.test.ts",
+  "title": "^a \\$TURBO_EXTENDS\\$ array changed on both sides with a repeated item on either side merges each kept or added item once, keeping the marker first and the owner's order$",
+  "source": "7eb1b464 fix(template-upgrade): merge each $TURBO_EXTENDS$ array item once"
+}

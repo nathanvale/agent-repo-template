@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/turbo-extends.ts b/src/template-upgrade/merge/turbo-extends.ts
+index 6dd1c4d2..99194d68 100644
+--- a/src/template-upgrade/merge/turbo-extends.ts
++++ b/src/template-upgrade/merge/turbo-extends.ts
+@@ -27,7 +27,7 @@ export function mergeTurboExtendsArray(
+   const nextKeys = keysOf(next);
+   const kept = ours.filter((item) => {
+     const key = JSON.stringify(item);
+-    return !baseKeys.has(key) || nextKeys.has(key);
++    return !baseKeys.has(key) || oursKeys.has(key);
+   });
+   const added = next.filter((item) => {
+     const key = JSON.stringify(item);

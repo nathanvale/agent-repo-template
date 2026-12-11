@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-option-missing-refusal",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-option-missing-refusal.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-plan.test.ts",
+  "title": "^plan names --front-door-package in regeneration_failed when the base commit's Bootstrap does not accept it$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

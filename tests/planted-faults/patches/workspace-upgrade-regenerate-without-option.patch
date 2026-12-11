@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/bootstrap.ts b/src/template-upgrade/bootstrap.ts
+index 2d4e4bdf..58848023 100644
+--- a/src/template-upgrade/bootstrap.ts
++++ b/src/template-upgrade/bootstrap.ts
+@@ -328,7 +328,7 @@ function runBootstrapAtCommit(
+       sourcePacket,
+       "--name",
+       repositoryName,
+-      ...(layout.kind === "workspace"
++      ...(layout.kind === "one-package"
+         ? [FRONT_DOOR_PACKAGE_OPTION, layout.frontDoorPackage]
+         : []),
+       "--json",

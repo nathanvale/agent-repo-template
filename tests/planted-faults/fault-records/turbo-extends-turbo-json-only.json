@@ -1,0 +1,7 @@
+{
+  "id": "turbo-extends-turbo-json-only",
+  "patch": "tests/planted-faults/patches/turbo-extends-turbo-json-only.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-turbo-extends.test.ts",
+  "title": "^only a turbo\\.json merges a \\$TURBO_EXTENDS\\$ array changed on both sides; the same array in package\\.json or \\.changeset/config\\.json conflicts$",
+  "source": "18af8b22 fix(template-upgrade): merge $TURBO_EXTENDS$ arrays only in turbo.json"
+}

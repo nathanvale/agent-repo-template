@@ -4,7 +4,11 @@ import { CliError } from "../../shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../shared/git-identities.ts";
 import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
 import { CONFLICT_MARKER } from "../workspace-packages.ts";
-import { readChangesetPackages } from "./changeset-packages.ts";
+import {
+  type IgnoredPackage,
+  parseIgnoredPackages,
+  readChangesetPackages,
+} from "./changeset-packages.ts";
 import {
   type AddedChangeset,
   addedChangesetsNamePackages,
@@ -73,11 +77,27 @@ export interface RepositoryChangesetOptions {
 interface ChangesetConfig {
   readonly baseBranch: string;
   readonly changedFilePatterns: readonly string[];
+  readonly ignoredPackages: readonly IgnoredPackage[];
+}
+
+function stringEntries(raw: unknown): readonly string[] {
+  return Array.isArray(raw)
+    ? raw.filter(
+        (entry): entry is string =>
+          typeof entry === "string" && entry.trim() !== "",
+      )
+    : [];
 }
 
 function isCandidateChangesetName(name: string): boolean {
   return name.endsWith(".md") && !name.includes("/") && name !== "README.md";
 }
+
+const CONFLICTED_CONFIG: ChangesetConfig = {
+  baseBranch: DEFAULT_BASE_BRANCH,
+  changedFilePatterns: [],
+  ignoredPackages: [],
+};
 
 function parseChangesetConfig(
   text: string,
@@ -90,7 +110,7 @@ function parseChangesetConfig(
     parsed = JSON.parse(text);
   } catch {
     if (allowConflictFallback && CONFLICT_MARKER.test(text)) {
-      return { baseBranch: DEFAULT_BASE_BRANCH, changedFilePatterns: [] };
+      return CONFLICTED_CONFIG;
     }
     throw new CliError(
       "changeset_config_invalid",
@@ -115,14 +135,14 @@ function parseChangesetConfig(
     typeof rawBase === "string" && rawBase.trim() !== ""
       ? rawBase.trim()
       : DEFAULT_BASE_BRANCH;
-  const rawPatterns = fields.get("changedFilePatterns");
-  const changedFilePatterns = Array.isArray(rawPatterns)
-    ? rawPatterns.filter(
-        (entry): entry is string =>
-          typeof entry === "string" && entry.trim() !== "",
-      )
-    : [];
-  return { baseBranch, changedFilePatterns };
+  return {
+    baseBranch,
+    changedFilePatterns: stringEntries(fields.get("changedFilePatterns")),
+    ignoredPackages: parseIgnoredPackages(
+      fields.get("ignore"),
+      `${configPath} in ${worktree}`,
+    ),
+  };
 }
 
 async function listWorktreeChangesetFiles(
@@ -247,6 +267,7 @@ async function resolveRepositoryChangesetPlan(
     worktree,
     changedPaths: options.changedPaths ?? readWorktreePaths(worktree, env),
     changedFilePatterns: config.changedFilePatterns,
+    ignoredPackages: config.ignoredPackages,
     allowConflictFallback,
     env,
   });

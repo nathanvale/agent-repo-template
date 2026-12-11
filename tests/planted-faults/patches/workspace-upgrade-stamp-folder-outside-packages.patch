@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/inputs.ts b/src/template-upgrade/inputs.ts
+index 833d81c3..fa59a007 100644
+--- a/src/template-upgrade/inputs.ts
++++ b/src/template-upgrade/inputs.ts
+@@ -373,7 +373,7 @@ export function resolveTemplateUpgradeInputs(
+   }
+ 
+   const stampLayout = readStampLayout(stampFields.get("layout"));
+-  if (!stampLayout.ok)
++  if (!stampLayout.ok && stampLayout.problem.startsWith("layout is not"))
+     throw new CliError(
+       "stamp_invalid",
+       `HEAD:${stampFile} has an invalid layout: ${stampLayout.problem}`,

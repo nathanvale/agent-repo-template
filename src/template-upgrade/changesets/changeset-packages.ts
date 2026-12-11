@@ -5,6 +5,7 @@ import {
   isWorkspaceRepository,
 } from "../../../scripts/package-lister.ts";
 import { CliError } from "../../shared/cli-error.ts";
+import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
 import type { ProcessEnvMap } from "../git.ts";
 import {
   CONFLICT_MARKER,
@@ -14,12 +15,21 @@ import {
 import { readTextIfFile } from "../worktree.ts";
 
 const PACKAGE_FILE = "package.json";
+const CHANGESET_CONFIG_PATH = `${CHANGESET_FOLDER}/config.json`;
+const NAME_PART = "[a-z0-9~-][a-z0-9._~-]*";
+const PACKAGE_NAME = new RegExp(`^(?:@${NAME_PART}/)?${NAME_PART}$`, "i");
+const SCOPE_GLOB = new RegExp(`^(@${NAME_PART}/)\\*$`, "i");
+
+export type IgnoredPackage =
+  | { readonly kind: "name"; readonly name: string }
+  | { readonly kind: "scope"; readonly scope: string };
 
 export interface ChangesetPackagesOptions {
   readonly repository: string;
   readonly worktree: string;
   readonly changedPaths: readonly string[];
   readonly changedFilePatterns: readonly string[];
+  readonly ignoredPackages: readonly IgnoredPackage[];
   readonly allowConflictFallback: boolean;
   readonly env: ProcessEnvMap;
 }
@@ -60,6 +70,62 @@ function changedPackage(
       );
     })
   );
+}
+
+function configInvalidError(message: string, repair: string): CliError {
+  return new CliError("changeset_config_invalid", message, repair, 1, false);
+}
+
+function parseIgnoredPackage(entry: string, where: string): IgnoredPackage {
+  const scope = SCOPE_GLOB.exec(entry)?.[1];
+  if (scope !== undefined) return { kind: "scope", scope };
+  if (PACKAGE_NAME.test(entry)) return { kind: "name", name: entry };
+  throw configInvalidError(
+    `${where}: ignore entry ${JSON.stringify(entry)} is not a package name or an "@scope/*" glob, the only forms the upgrade matches as Changesets does`,
+    `list each ignored package by its name or as "@scope/*" in ${CHANGESET_CONFIG_PATH}, then rerun`,
+  );
+}
+
+export function parseIgnoredPackages(
+  raw: unknown,
+  where: string,
+): readonly IgnoredPackage[] {
+  if (raw === undefined) return [];
+  if (
+    !Array.isArray(raw) ||
+    !raw.every((entry) => typeof entry === "string" && entry !== "")
+  ) {
+    throw configInvalidError(
+      `${where}: "ignore" must be an array of non-empty strings`,
+      'write "ignore" as an array of package names or "@scope/*" globs, such as ["@repo/*"], then rerun',
+    );
+  }
+  return raw.map((entry: string) => parseIgnoredPackage(entry, where));
+}
+
+function isIgnored(
+  name: string,
+  ignoredPackages: readonly IgnoredPackage[],
+): boolean {
+  return ignoredPackages.some((ignored) => {
+    switch (ignored.kind) {
+      case "name":
+        return name === ignored.name;
+      case "scope": {
+        const rest = name.slice(ignored.scope.length);
+        return (
+          name.startsWith(ignored.scope) &&
+          rest !== "" &&
+          !rest.startsWith(".") &&
+          !rest.includes("/")
+        );
+      }
+      default: {
+        const unhandled: never = ignored;
+        return unhandled;
+      }
+    }
+  });
 }
 
 function packageMissingError(message: string, repair: string): CliError {
@@ -151,6 +217,39 @@ function workspacePackageName(
   return name;
 }
 
+function listsRootPackage(fields: Map<string, unknown>): boolean {
+  const workspaces = fields.get("workspaces");
+  const patterns =
+    typeof workspaces === "object" &&
+    workspaces !== null &&
+    !Array.isArray(workspaces)
+      ? new Map<string, unknown>(Object.entries(workspaces)).get("packages")
+      : workspaces;
+  return (
+    Array.isArray(patterns) &&
+    patterns.some((pattern) => pattern === "." || pattern === "./")
+  );
+}
+
+async function versionedPackageNames(
+  options: ChangesetPackagesOptions,
+  names: readonly string[],
+): Promise<readonly string[]> {
+  const ignored = (name: string) => isIgnored(name, options.ignoredPackages);
+  const ignoredNames = names.filter(ignored);
+  if (ignoredNames.length === 0) return names;
+  const { fields, root } = await readRootManifest(options);
+  if (!listsRootPackage(fields)) {
+    const listed = ignoredNames.join(", ");
+    throw packageMissingError(
+      `${CHANGESET_CONFIG_PATH} ignores ${listed}, and ${PACKAGE_FILE} in ${root} does not list "." in workspaces, so no package Changesets versions can carry the change`,
+      `add "." to workspaces in ${PACKAGE_FILE} so the root package carries an ignored package's change, or remove ${listed} from "ignore" in ${CHANGESET_CONFIG_PATH}, then rerun`,
+    );
+  }
+  const rootName = rootPackageName(fields, root);
+  return [...new Set(names.map((name) => (ignored(name) ? rootName : name)))];
+}
+
 export async function readChangesetPackages(
   options: ChangesetPackagesOptions,
 ): Promise<readonly string[] | undefined> {
@@ -167,7 +266,10 @@ export async function readChangesetPackages(
     const { fields, root } = await readRootManifest(options);
     return [rootPackageName(fields, root)];
   }
-  return [...changedFolders]
-    .sort()
-    .map((folder) => workspacePackageName(options, folder));
+  return await versionedPackageNames(
+    options,
+    [...changedFolders]
+      .sort()
+      .map((folder) => workspacePackageName(options, folder)),
+  );
 }

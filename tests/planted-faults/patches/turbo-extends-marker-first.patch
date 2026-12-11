@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/turbo-extends.ts b/src/template-upgrade/merge/turbo-extends.ts
+index bb17addb..2d1f96e2 100644
+--- a/src/template-upgrade/merge/turbo-extends.ts
++++ b/src/template-upgrade/merge/turbo-extends.ts
+@@ -41,7 +41,7 @@ export function mergeTurboExtendsArray(
+     const key = JSON.stringify(item);
+     return !baseKeys.has(key) && !oursKeys.has(key);
+   });
+-  return onceEach([...kept, ...added]);
++  return onceEach([...added, ...kept]);
+ }
+ 
+ function onceEach(items: readonly JsonValue[]): readonly JsonValue[] {

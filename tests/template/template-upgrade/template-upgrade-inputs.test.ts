@@ -2,10 +2,8 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError, decodeUtf8Strict } from "../../../src/shared/cli-error.ts";
-import {
-  templateUpgradeApply,
-  templateUpgradePlan,
-} from "../../../src/template-upgrade/apply.ts";
+import { templateUpgradeApply } from "../../../src/template-upgrade/apply.ts";
+import { templateUpgradePlan } from "../../../src/template-upgrade/template-upgrade.ts";
 import { withTemplateUpgradeTrees } from "../../../src/template-upgrade/bootstrap.ts";
 import { withoutGitLocation } from "../../../src/shared/git-environment.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../../../src/shared/recipe.ts";

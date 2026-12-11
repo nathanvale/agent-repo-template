@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index 5f9ade97..76c0bab2 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -79,7 +79,7 @@ function configInvalidError(message: string, repair: string): CliError {
+ function parseIgnoredPackage(entry: string, where: string): IgnoredPackage {
+   const scope = SCOPE_GLOB.exec(entry)?.[1];
+   if (scope !== undefined) return { kind: "scope", scope };
+-  if (PACKAGE_NAME.test(entry)) return { kind: "name", name: entry };
++  if (entry !== "") return { kind: "name", name: entry };
+   throw configInvalidError(
+     `${where}: ignore entry ${JSON.stringify(entry)} is not a package name or an "@scope/*" glob, the only forms the upgrade matches as Changesets does`,
+     `list each ignored package by its name or as "@scope/*" in ${CHANGESET_CONFIG_PATH}, then rerun`,

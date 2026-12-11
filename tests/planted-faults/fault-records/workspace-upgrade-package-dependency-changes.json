@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-package-dependency-changes",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-package-dependency-changes.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-plan.test.ts",
+  "title": "^plan and apply on a Workspace repository report a Workspace package's new devDependency, so bun install excludes it from the release-age wait$",
+  "source": "af6a0ca6 fix(template-upgrade): read dependency changes from every Workspace package"
+}

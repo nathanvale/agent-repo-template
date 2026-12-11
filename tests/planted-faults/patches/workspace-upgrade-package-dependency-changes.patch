@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/package-changes.ts b/src/template-upgrade/merge/package-changes.ts
+index 1184fef0..b51518b2 100644
+--- a/src/template-upgrade/merge/package-changes.ts
++++ b/src/template-upgrade/merge/package-changes.ts
+@@ -67,7 +67,7 @@ export async function readRepositoryPackageChanges(options: {
+     mergedJsonTexts,
+   );
+   const workspacePaths = [
+-    ...new Set([...before.workspaceTexts.keys(), ...after.keys()]),
++    ...new Set<string>(),
+   ].sort(compareCodeUnits);
+   const results = [
+     readPackageChanges(before.rootText, afterRootText),

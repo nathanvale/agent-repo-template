@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/layout-paths.ts b/src/template-upgrade/merge/layout-paths.ts
+index 1a6c9745..6d45297e 100644
+--- a/src/template-upgrade/merge/layout-paths.ts
++++ b/src/template-upgrade/merge/layout-paths.ts
+@@ -31,7 +31,7 @@ export function isRecipeCopyPath(
+     (path) =>
+       (layout.kind === "one-package"
+         ? path
+-        : workspacePathOf(path, layout.frontDoorPackage)) === relativePath,
++        : path) === relativePath,
+   );
+ }
+ 

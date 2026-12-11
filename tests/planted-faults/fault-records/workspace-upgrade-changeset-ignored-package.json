@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-changeset-ignored-package",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-changeset-ignored-package.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "^in a template Workspace repository a change to an ignored @repo package names the root package, the repository's one version, and a package changesets versions keeps its own name$",
+  "source": "e5acb938 fix(template-upgrade): name the root package for a Workspace package the changeset config ignores"
+}

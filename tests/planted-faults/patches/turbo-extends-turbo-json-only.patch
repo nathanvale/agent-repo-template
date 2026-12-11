@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/turbo-extends.ts b/src/template-upgrade/merge/turbo-extends.ts
+index f3502fea..cf8300ee 100644
+--- a/src/template-upgrade/merge/turbo-extends.ts
++++ b/src/template-upgrade/merge/turbo-extends.ts
+@@ -6,7 +6,7 @@ const TURBO_CONFIG_FILE = "turbo.json";
+ export function isTurboConfigPath(relativePath: string): boolean {
+   return (
+     relativePath === TURBO_CONFIG_FILE ||
+-    relativePath.endsWith(`/${TURBO_CONFIG_FILE}`)
++    relativePath.endsWith(".json")
+   );
+ }
+ 

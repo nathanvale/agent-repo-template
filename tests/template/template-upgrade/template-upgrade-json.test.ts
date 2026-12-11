@@ -30,6 +30,7 @@ import {
   invokeTemplateUpgradeMain,
   templateUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
+import { ONE_PACKAGE_LAYOUT } from "../../../src/shared/layout.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -208,6 +209,7 @@ test("withTemplateUpgradeTrees refuses when regeneration writes both stamp files
         repositoryPinnedCommit: pinnedCommit,
         templatePinnedCommit: pinnedCommit,
         checkLimitSeconds: 900,
+        layout: ONE_PACKAGE_LAYOUT,
       },
       { ...gitEnv, KERNEL_REPOSITORY: folder("stamp-kernel-") },
       () => Promise.resolve("unreachable"),

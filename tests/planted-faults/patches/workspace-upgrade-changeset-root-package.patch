@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index 5f9ade97..3de1600a 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -227,7 +227,7 @@ function listsRootPackage(fields: Map<string, unknown>): boolean {
+       : workspaces;
+   return (
+     Array.isArray(patterns) &&
+-    patterns.some((pattern) => pattern === "." || pattern === "./")
++    patterns.length > 0
+   );
+ }
+ 

@@ -43,7 +43,7 @@ function samplePackageDocuments() {
 
 test("preserves repository key order and inserts a new key after its nearest earlier neighbour from new", () => {
   const { base, next, ours } = samplePackageDocuments();
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual([]);
   const parsed = JSON.parse(result.mergedText) as Record<string, unknown>;
   expect(Object.keys(parsed)).toEqual([
@@ -78,7 +78,7 @@ test("inserts a new first key at index zero when it has no earlier neighbour in 
   const base = { b: 1, c: 2 };
   const next = { a: 0, b: 1, c: 2 };
   const ours = { c: 2, b: 1, custom: true };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual([]);
   expect(Object.keys(JSON.parse(result.mergedText) as object)).toEqual([
     "a",
@@ -92,7 +92,7 @@ test("deletes a key removed in new when unchanged in ours", () => {
   const base = { keep: 1, removeMe: 2 };
   const next = { keep: 1 };
   const ours = { keep: 1, removeMe: 2, mine: 3 };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual([]);
   expect(JSON.parse(result.mergedText)).toEqual({ keep: 1, mine: 3 });
 });
@@ -101,7 +101,7 @@ test("keeps an owner deletion when new leaves the key unchanged and accepts iden
   const base = { dropByOwner: 1, bothChanged: "v1", keep: true };
   const next = { dropByOwner: 1, bothChanged: "v2", keep: true };
   const ours = { bothChanged: "v2", keep: true };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual([]);
   expect(JSON.parse(result.mergedText)).toEqual({
     bothChanged: "v2",
@@ -113,7 +113,7 @@ test("renders an empty object when owner and new delete the remaining keys", () 
   const base = { ownerDeleted: 1, newDeleted: 2 };
   const next = { ownerDeleted: 1 };
   const ours = { newDeleted: 2 };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual([]);
   expect(result.mergedText).toBe("{}\n");
   expect(result.markedText).toBe("{}\n");
@@ -123,7 +123,7 @@ test("marks delete-versus-modify conflicts on both sides without dropping the su
   const base = { deletedInOurs: 1, deletedInNew: 2 };
   const next = { deletedInOurs: 3 };
   const ours = { deletedInNew: 4 };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual(["$.deletedInOurs", "$.deletedInNew"]);
   expect(result.conflicts).toEqual([
     { path: "$.deletedInOurs", base: 1, next: 3 },
@@ -151,7 +151,7 @@ test("recursively merges nested objects added on both sides when base is not an 
   const base = { settings: "legacy" };
   const next = { settings: { templateKey: true } };
   const ours = { settings: { ownerKey: 1 } };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual([]);
   expect(JSON.parse(result.mergedText)).toEqual({
     settings: { templateKey: true, ownerKey: 1 },
@@ -175,7 +175,7 @@ test("records a conflict path, values, and member-level markers when all three d
       "owner-tool": "1.0.0",
     },
   };
-  const result = mergeJsonDocuments(ours, base, next);
+  const result = mergeJsonDocuments(ours, base, next, "package.json");
   expect(result.conflictPaths).toEqual(["$.devDependencies.@biomejs/biome"]);
   expect(result.conflicts).toEqual([
     {
@@ -206,8 +206,15 @@ test("records a conflict path, values, and member-level markers when all three d
 });
 
 test("tryMergeJsonText returns undefined when any document is not valid JSON", () => {
-  expect(tryMergeJsonText("{invalid", "{}", "{}")).toBeUndefined();
-  const valid = tryMergeJsonText('{"a":1}', '{"a":1}', '{"a":2}');
+  expect(
+    tryMergeJsonText("{invalid", "{}", "{}", "package.json"),
+  ).toBeUndefined();
+  const valid = tryMergeJsonText(
+    '{"a":1}',
+    '{"a":1}',
+    '{"a":2}',
+    "package.json",
+  );
   expect(valid).toEqual({
     mergedText: '{\n  "a": 2\n}\n',
     markedText: '{\n  "a": 2\n}\n',

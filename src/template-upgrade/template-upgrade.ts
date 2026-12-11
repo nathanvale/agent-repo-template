@@ -17,8 +17,18 @@ import {
   type TemplateUpgradeGateResult,
 } from "./gates/gates.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
+import { bunInstallArgs } from "./merge/json-format.ts";
+import {
+  type JsonMergeResult,
+  type PackageDependencyChange,
+  tryMergeJsonText,
+} from "./merge/json-merge.ts";
 import type { ProcessEnvMap } from "./git.ts";
-import { resolveTemplateUpgradeInputs } from "./inputs.ts";
+import {
+  resolveTemplateUpgradeInputs,
+  type TemplateUpgradeInputs,
+} from "./inputs.ts";
+import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -74,6 +84,30 @@ export function classifyTemplateUpgradeGateFailure(
   return classifyGateFailure(options);
 }
 
+export function mergeTemplateUpgradeJson(
+  oursText: string,
+  baseText: string,
+  nextText: string,
+  relativePath: string,
+): JsonMergeResult | undefined {
+  return tryMergeJsonText(oursText, baseText, nextText, relativePath);
+}
+
+export function templateUpgradeInstallArguments(
+  worktree: string,
+  dependencyChanges: readonly PackageDependencyChange[],
+): readonly string[] {
+  return bunInstallArgs(worktree, dependencyChanges);
+}
+
+export async function templateUpgradePlan(
+  inputs: TemplateUpgradeInputs,
+  env: ProcessEnvMap = process.env,
+): Promise<TemplateUpgradePlanResult> {
+  const { planTemplateUpgrade } = await import("./plan.ts");
+  return await planTemplateUpgrade(inputs, env);
+}
+
 export async function main(
   argv: readonly string[],
   runtime: TemplateUpgradeRuntime = {},
@@ -105,9 +139,6 @@ export async function main(
       targetRef: options.targetRef,
       env,
     });
-    const { templateUpgradeApply, templateUpgradePlan } = await import(
-      "./apply.ts"
-    );
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);
       process.stdout.write(
@@ -115,6 +146,7 @@ export async function main(
       );
       return 0;
     }
+    const { templateUpgradeApply } = await import("./apply.ts");
     const execution = await templateUpgradeApply(inputs, {
       skipCheckCommand: options.skipCheckCommand,
       env,

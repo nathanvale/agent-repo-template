@@ -59,7 +59,6 @@ import { formatMergedJson, writeWorkspaceLayout } from "./overlay.ts";
 import {
   type RecipeCopy,
   copiesOf,
-  KERNEL_LOCKFILE,
   KERNEL_RECIPE,
   OVERLAY_FOLDER,
   type Recipe,
@@ -68,6 +67,10 @@ import {
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
 } from "../shared/recipe.ts";
+import {
+  kernelLockfileFor,
+  type KernelLockfileRequest,
+} from "./kernel-lockfile.ts";
 import {
   PACKAGE_NAME_ENV,
   substituteTokens,
@@ -401,35 +404,22 @@ export type KernelBootstrap = {
   readonly sourcePacket: string;
   readonly kernel: KernelSeam;
   readonly declarationPath?: string;
-  readonly lockfile: "committed" | "none" | Uint8Array;
+  readonly lockfile: KernelLockfileRequest;
   readonly kernelFrom?: "remote" | "clone";
+  readonly layout?: Layout;
 };
-
-async function lockfileFor(lockfile: KernelBootstrap["lockfile"]) {
-  if (lockfile !== "committed")
-    return lockfile === "none" ? undefined : lockfile.slice();
-  const path = join(TEMPLATE_ROOT, KERNEL_LOCKFILE);
-  if ((await lstatIfPresent(path))?.isFile() !== true)
-    throw new CliError(
-      "kernel_lockfile_missing",
-      `the template has no kernel lockfile at ${KERNEL_LOCKFILE}`,
-      "run bun run pin:move with the pinned commit to write it, then run Bootstrap again",
-      1,
-      false,
-    );
-  return new Uint8Array(await readFile(path));
-}
 
 export async function bootstrapWithKernel(
   request: KernelBootstrap,
 ): Promise<BootstrapResult> {
   const { destination, packageName, declarationPath, kernelFrom } = request;
   const { kernel: seam, lockfile: given } = request;
+  const layout = request.layout ?? ONE_PACKAGE_LAYOUT;
   const kernel = { repository: seam.repository, commit: seam.commit };
   const sourcePacket = normalizeSourcePacket(request.sourcePacket);
   const name = resolveRepositoryName(destination, request.name);
   const { commit } = readKernel(kernel, declarationPath);
-  const lockfile = await lockfileFor(given);
+  const lockfile = await kernelLockfileFor(TEMPLATE_ROOT, given, layout);
   return bootstrap({
     destination: resolve(destination),
     json: false,
@@ -442,7 +432,7 @@ export async function bootstrapWithKernel(
         : generatedPin(readKernelPin(TEMPLATE_ROOT), commit),
     kernelCommit: commit,
     lockfile,
-    layout: ONE_PACKAGE_LAYOUT,
+    layout,
   });
 }
 
@@ -457,10 +447,11 @@ export async function planBootstrapOnKernel(
     repository: findSiblingKernel(TEMPLATE_ROOT, process.env),
     commit: pin.commit,
   });
-  const lockfile =
-    options.layout.kind === "workspace"
-      ? undefined
-      : await lockfileFor("committed");
+  const lockfile = await kernelLockfileFor(
+    TEMPLATE_ROOT,
+    "committed",
+    options.layout,
+  );
   const packageName = readEnvPackageName(process.env);
   await requireDestination(destination, TEMPLATE_ROOT);
   await requireRecipeSources(KERNEL_RECIPE, options.layout);

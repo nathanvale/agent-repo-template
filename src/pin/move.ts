@@ -20,7 +20,10 @@ import {
   openCommit,
   repositoryAt,
 } from "../kernel/kernel.ts";
-import { KERNEL_LOCKFILE } from "../shared/recipe.ts";
+import {
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../shared/recipe.ts";
 
 export type PinMove = {
   readonly report: PinMoveReport;
@@ -276,6 +279,23 @@ function writeTemplatePackagePin(
   return true;
 }
 
+function writeKernelLockfile(
+  template: string,
+  path: string,
+  bytes: Uint8Array,
+): boolean {
+  const lockfile = join(template, path);
+  if (
+    !existsSync(lockfile) ||
+    Buffer.compare(readFileSync(lockfile), bytes) !== 0
+  ) {
+    mkdirSync(dirname(lockfile), { recursive: true });
+    writeFileSync(lockfile, bytes);
+    return true;
+  }
+  return false;
+}
+
 export function movePin(
   trial: TrialPassed,
   template: string,
@@ -287,15 +307,16 @@ export function movePin(
   openCommit({ repository, commit: pin.commit });
   const report = pinMoveReport(repository, pin.commit, qualified.kernel.commit);
   const written: string[] = [];
-  const lockfile = join(template, KERNEL_LOCKFILE);
-  if (
-    !existsSync(lockfile) ||
-    Buffer.compare(readFileSync(lockfile), qualified.lockfile) !== 0
-  ) {
-    mkdirSync(dirname(lockfile), { recursive: true });
-    writeFileSync(lockfile, qualified.lockfile);
+  if (writeKernelLockfile(template, KERNEL_LOCKFILE, qualified.lockfile))
     written.push(KERNEL_LOCKFILE);
-  }
+  if (
+    writeKernelLockfile(
+      template,
+      WORKSPACE_KERNEL_LOCKFILE,
+      qualified.workspaceLockfile,
+    )
+  )
+    written.push(WORKSPACE_KERNEL_LOCKFILE);
   if (
     writeTemplateLockfile(
       template,

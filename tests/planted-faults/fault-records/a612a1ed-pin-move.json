@@ -2,6 +2,6 @@
   "id": "a612a1ed-pin-move",
   "patch": "tests/planted-faults/patches/a612a1ed-pin-move.patch",
   "testFile": "tests/template/pin-move/pin-move-command.test.ts",
-  "title": "run at the pinned commit on a template with no lockfile",
+  "title": "run at the pinned commit on a template with no kernel lockfiles",
   "source": "a612a1ed fix(pin): skip rewriting template bun.lock when it already pins the target commit"
 }

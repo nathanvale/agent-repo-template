@@ -64,7 +64,7 @@ jobs:
           name: test-results
           path: "**/.test-results/junit.xml"
           include-hidden-files: true
-          # Warn, not error: `turbo run test --affected` and Turbo cache hits can run no package test,
+          # Warn, not error: `turbo run test --affected` can select no package,
           # so no report is written. The test run in each package still refuses a run that ended early.
           if-no-files-found: warn
       - name: Check Fallow recorded hits did not grow

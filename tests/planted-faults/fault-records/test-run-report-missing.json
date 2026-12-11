@@ -1,0 +1,7 @@
+{
+  "id": "test-run-report-missing",
+  "patch": "tests/planted-faults/patches/test-run-report-missing.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^a test that calls process\\.exit\\(0\\) before a failing test makes bun test exit 0, and the test run fails naming the early exit$",
+  "source": "ticket 407: the Test run fails a run whose JUnit report is missing after bun test exits 0"
+}

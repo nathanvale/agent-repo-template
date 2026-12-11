@@ -1,0 +1,7 @@
+{
+  "id": "test-run-outfile-option",
+  "patch": "tests/planted-faults/patches/test-run-outfile-option.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^a --reporter-outfile followed by another option is refused before bun test starts, and a file named like that option is left in place$",
+  "source": "PR 409 review: a --reporter-outfile with no value or another option after it is refused, never resolved as a path"
+}

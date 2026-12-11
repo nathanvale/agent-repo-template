@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 97362d9d..12132606 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -364,7 +364,7 @@ function countedRefusal(path: string, text: string): string | undefined {
+   if (tests === undefined || failures === undefined)
+     return reportRefusals.unparseable(path);
+   if (tests === 0) return reportRefusals.empty(path);
+-  if (failures > 0) return reportRefusals.failed(path, failures);
++  if (failures < 0) return reportRefusals.failed(path, failures);
+   return undefined;
+ }
+ 

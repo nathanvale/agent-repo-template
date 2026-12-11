@@ -154,7 +154,7 @@ jobs:
           name: test-results-${{ matrix.shard }}
           path: .test-results/junit.xml
           include-hidden-files: true
-          if-no-files-found: warn
+          if-no-files-found: error
   fault-replay:
     if: github.event_name == 'pull_request'
     permissions:

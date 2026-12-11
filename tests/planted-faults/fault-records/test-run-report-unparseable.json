@@ -1,0 +1,7 @@
+{
+  "id": "test-run-report-unparseable",
+  "patch": "tests/planted-faults/patches/test-run-report-unparseable.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^a caller's JUnit report that is cut short or lacks a count fails the test run as not complete$",
+  "source": "ticket 407: the Test run fails a run whose JUnit report is not complete"
+}

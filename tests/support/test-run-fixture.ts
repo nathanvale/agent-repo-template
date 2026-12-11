@@ -15,6 +15,7 @@ export function outsideTestRun(
     TMP: undefined,
     TEMP: undefined,
     CI: undefined,
+    GITHUB_ACTIONS: undefined,
     npm_lifecycle_event: undefined,
     [testRunFolderVariable]: undefined,
     ...extra,

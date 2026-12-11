@@ -423,22 +423,27 @@ test(
   processWatchdog(2),
 );
 
-test("the template and generated repository workflows upload JUnit artifacts on every run", () => {
-  const templateWorkflow = readFileSync(
-    join(ROOT, ".github", "workflows", "ci.yml"),
-    "utf8",
-  );
-  expect(templateWorkflow).toContain(
-    "      - name: Upload shard JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results-${{ matrix.shard }}\n          path: .test-results/junit.xml\n          include-hidden-files: true",
-  );
-
-  const generatedWorkflow = readFileSync(
-    join(ROOT, "generated-repository", "hosted-check", "ci.yml"),
-    "utf8",
-  );
-  expect(generatedWorkflow).toContain(
-    "      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: .test-results/junit.xml\n          include-hidden-files: true",
-  );
+test("the workflows upload JUnit artifacts on every run; the template and one-package workflows fail a test job that wrote none, the Workspace overlay only warns", () => {
+  const uploads = [
+    [
+      ".github/workflows/ci.yml",
+      "      - name: Upload shard JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results-${{ matrix.shard }}\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          if-no-files-found: error\n",
+    ],
+    [
+      "generated-repository/hosted-check/ci.yml",
+      "      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          if-no-files-found: error\n",
+    ],
+    [
+      "generated-repository/overlay/.github/workflows/hosted-check.yml",
+      '      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: "**/.test-results/junit.xml"\n          include-hidden-files: true\n          # Warn, not error: `turbo run test --affected` can select no package,\n          # so no report is written. The test run in each package still refuses a run that ended early.\n          if-no-files-found: warn\n',
+    ],
+  ] as const;
+  expect(
+    uploads.map(([path, step]) => ({
+      path,
+      uploadsAndFails: readFileSync(join(ROOT, path), "utf8").includes(step),
+    })),
+  ).toEqual(uploads.map(([path]) => ({ path, uploadsAndFails: true })));
 });
 
 test("both bunfig.toml, turbo.json and .gitignore carry the agent test-output settings", () => {

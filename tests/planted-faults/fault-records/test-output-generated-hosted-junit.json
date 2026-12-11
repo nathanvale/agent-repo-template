@@ -2,6 +2,6 @@
   "id": "test-output-generated-hosted-junit",
   "patch": "tests/planted-faults/patches/test-output-generated-hosted-junit.patch",
   "testFile": "tests/template/test-run/test-output.test.ts",
-  "title": "^the template and generated repository workflows upload JUnit artifacts on every run$",
+  "title": "^the workflows upload JUnit artifacts on every run; the template and one-package workflows fail a test job that wrote none, the Workspace overlay only warns$",
   "source": "ticket 266: generated Hosted check uploads JUnit report as test-results"
 }

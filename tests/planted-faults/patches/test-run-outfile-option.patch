@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index acd2c1e4..0cf0c2b8 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -465,7 +465,7 @@ function outfileOf(args: readonly string[]): string | undefined {
+   if (at < 0) return undefined;
+   const next = args[at + 1] ?? "";
+   const inline = outfilePattern.exec(args[at] ?? "")?.[1];
+-  return inline ?? (next.startsWith("-") ? "" : next);
++  return inline ?? next;
+ }
+ 
+ export function hostedCheckReportArgs(

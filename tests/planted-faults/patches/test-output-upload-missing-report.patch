@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 637ac633..381f23f2 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -154,7 +154,7 @@ jobs:
+           name: test-results-${{ matrix.shard }}
+           path: .test-results/junit.xml
+           include-hidden-files: true
+-          if-no-files-found: error
++          if-no-files-found: warn
+   fault-replay:
+     if: github.event_name == 'pull_request'
+     permissions:

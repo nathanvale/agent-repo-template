@@ -1,26 +1,29 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index acd2c1e4..6704a1d7 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -370,19 +370,17 @@
-     mkdtempSync(join(parent, `${runFolderPrefix}${process.pid}-`)),
+@@ -418,20 +418,18 @@ export async function runTests(
+     callerReport ?? join(runFolder, ".test-run-report.xml"),
    );
-   const problems: string[] = [];
+   const reportArgs = ["--reporter=junit", `--reporter-outfile=${reportPath}`];
 -  let markFd: number | undefined;
 -  let child: ReturnType<typeof startBunTest> | undefined;
 +  const markFd = writeProcessMark(runFolder, process.pid);
-+  const child = startBunTest(args, options, runFolder);
++  const child = startBunTest([...args, ...reportArgs], options, runFolder);
    let code: number;
    let marked: boolean;
+   let junitRefusal: string | undefined;
    try {
 -    markFd = writeProcessMark(runFolder, process.pid);
--    child = startBunTest(args, options, runFolder);
+-    child = startBunTest([...args, ...reportArgs], options, runFolder);
      code = await finished(child, options);
    } finally {
 -    if (child !== undefined) stopProcess(child.pid, true);
 +    stopProcess(child.pid, true);
      marked = existsSync(join(runFolder, teardownMark));
+     junitRefusal = testRunReportRefusal(reportPath);
 -    if (markFd !== undefined) closeSync(markFd);
 +    closeSync(markFd);
      rmSync(runFolder, { recursive: true, force: true });
    }
-   if (code === 0 && !marked)
+   if (code === 0 && junitRefusal !== undefined) problems.push(junitRefusal);

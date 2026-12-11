@@ -33,7 +33,7 @@ const unparseableReport = (path: string) =>
   `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`;
 
 const emptyReport = (path: string) =>
-  `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: add a test, or widen the path or -t filter so it selects one; then run the tests again.`;
+  `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`;
 
 const failedReport = (path: string, failures: number) =>
   `bun test exited 0 but its JUnit report at ${path} counts ${failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`;
@@ -126,7 +126,7 @@ test(
 );
 
 const exitCalls = ["process.exit(0)", "process.exit()"] as const;
-const exitPlaces: Readonly<Record<string, (call: string) => string>> = {
+const exitPlaces = {
   "module load": (call) => `test("passes", () => {});\n${call};\n`,
   beforeAll: (call) =>
     `beforeAll(() => { ${call}; });\ntest("passes", () => {});\n`,
@@ -136,7 +136,10 @@ const exitPlaces: Readonly<Record<string, (call: string) => string>> = {
     `afterEach(() => { ${call}; });\ntest("passes", () => {});\n`,
   afterAll: (call) =>
     `afterAll(() => { ${call}; });\ntest("passes", () => {});\n`,
-};
+} as const satisfies Readonly<Record<string, (call: string) => string>>;
+
+const exitingFile = (body: string) =>
+  `import { afterAll, afterEach, beforeAll, test } from "bun:test";\n${body}`;
 
 test(
   "every place a test file can call process.exit with code 0 fails the test run, while the same file without the call passes",
@@ -151,7 +154,7 @@ test(
         call,
         ...(await runIn({
           "tests/a-first.test.ts": passing,
-          "tests/b-exits.test.ts": `import { afterAll, afterEach, beforeAll, test } from "bun:test";\n${body}`,
+          "tests/b-exits.test.ts": exitingFile(body),
         })),
       });
     expect(results).toEqual(
@@ -162,14 +165,41 @@ test(
         text: missingReport("<run folder>/.test-run-report.xml"),
       })),
     );
-    expect(
-      await runIn({
-        "tests/a-first.test.ts": passing,
-        "tests/b-exits.test.ts": `import { afterAll, afterEach, beforeAll, test } from "bun:test";\n${exitPlaces["a test"]?.("void 0") ?? ""}`,
-      }),
-    ).toEqual({ exit: 0, text: "" });
+    const controls = [];
+    for (const [place, body] of Object.entries(exitPlaces))
+      controls.push({
+        place,
+        ...(await runIn({
+          "tests/a-first.test.ts": passing,
+          "tests/b-exits.test.ts": exitingFile(body("void 0")),
+        })),
+      });
+    expect(controls).toEqual(
+      Object.keys(exitPlaces).map((place) => ({ place, exit: 0, text: "" })),
+    );
   },
-  processWatchdog(11),
+  processWatchdog(16),
+);
+
+test(
+  "under --parallel=2, an early exit in a lone test file fails the test run, and bun test itself fails one beside another file",
+  async () => {
+    const exiting = {
+      "tests/b-exits.test.ts": exitingFile(
+        exitPlaces.afterAll("process.exit(0)"),
+      ),
+    };
+    expect([
+      await runIn(exiting, ["--parallel=2"]),
+      await runIn({ ...exiting, "tests/a-first.test.ts": passing }, [
+        "--parallel=2",
+      ]),
+    ]).toEqual([
+      { exit: 1, text: missingReport("<run folder>/.test-run-report.xml") },
+      { exit: 1, text: "" },
+    ]);
+  },
+  processWatchdog(2),
 );
 
 test(
@@ -221,7 +251,7 @@ test(
   async () => {
     const complete = await forgedRun(bunReport("1", "0"));
     const noTests = await forgedRun(bunReport("0", "0"));
-    const failed = await forgedRun(bunReport("1", "2"));
+    const failed = await forgedRun(bunReport("1", "1"));
     expect([complete, noTests, failed].map(({ written }) => written)).toEqual([
       true,
       true,
@@ -230,7 +260,7 @@ test(
     expect([complete.run, noTests.run, failed.run]).toEqual([
       { exit: 0, text: "" },
       { exit: 1, text: emptyReport(noTests.report) },
-      { exit: 1, text: failedReport(failed.report, 2) },
+      { exit: 1, text: failedReport(failed.report, 1) },
     ]);
   },
   processWatchdog(3),
@@ -242,25 +272,36 @@ test(
     const whole = bunReport("1", "0");
     const closing = whole.lastIndexOf("</testsuites>");
     const cuts = [0, 40, whole.indexOf("<testsuite "), closing, closing + 5];
-    const broken = [
-      ...cuts.map((cut) => whole.slice(0, cut)),
-      whole.replace(' tests="1" assertions', " assertions"),
-      whole.replace(
-        ' failures="0" skipped="0" time="0.01">\n  <testsuite',
-        ' skipped="0" time="0.01">\n  <testsuite',
-      ),
-      whole.replace(' tests="1" assertions="1"', ' tests="one" assertions="1"'),
-      whole.replaceAll("testsuites", "testsuite"),
+    const broken: readonly (readonly [string, string])[] = [
+      ...cuts.map((cut) => [`cut at ${cut}`, whole.slice(0, cut)] as const),
+      ["no tests count", whole.replace(' tests="1" assertions', " assertions")],
+      [
+        "no failures count",
+        whole.replace(
+          ' failures="0" skipped="0" time="0.01">\n  <testsuite',
+          ' skipped="0" time="0.01">\n  <testsuite',
+        ),
+      ],
+      [
+        "a count that is not a number",
+        whole.replace(
+          ' tests="1" assertions="1"',
+          ' tests="one" assertions="1"',
+        ),
+      ],
+      ["no testsuites root", whole.replaceAll("testsuites", "testsuite")],
     ];
     const results = [];
-    for (const text of broken) results.push(await forgedRun(text));
+    for (const [variant, text] of broken)
+      results.push({ variant, ...(await forgedRun(text)) });
     expect(
-      results.map(({ run, report, written }) => ({
-        written,
-        run: { ...run, text: run.text === unparseableReport(report) },
-      })),
+      results.map(({ variant, run, written }) => ({ variant, written, run })),
     ).toEqual(
-      broken.map(() => ({ written: true, run: { exit: 1, text: true } })),
+      results.map(({ variant, report }) => ({
+        variant,
+        written: true,
+        run: { exit: 1, text: unparseableReport(report) },
+      })),
     );
   },
   processWatchdog(9),

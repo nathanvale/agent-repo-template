@@ -339,6 +339,7 @@ function reportCount(attributes: string, pattern: RegExp): number | undefined {
   return Number.isSafeInteger(count) ? count : undefined;
 }
 
+// Platform: Bun JUnit reports open with one <testsuites> root; generated repositories carry no XML parser, so this reads only that root.
 function readTestRunReport(path: string): TestRunReport {
   let text: string;
   try {
@@ -357,24 +358,23 @@ function readTestRunReport(path: string): TestRunReport {
 }
 
 function reportProblems(report: TestRunReport, path: string): string[] {
-  const exited = "bun test exited 0 but";
   switch (report.kind) {
     case "missing":
       return [
-        `${exited} wrote no JUnit report at ${path}, so the test run stopped before its end and later tests never ran: a test or the code under test called process.exit, or the run held no test. Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
+        `bun test exited 0 but wrote no JUnit report at ${path}, so the test run stopped before its end and later tests never ran: a test or the code under test called process.exit, or the run held no test. Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
       ];
     case "unparseable":
       return [
-        `${exited} its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
+        `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
       ];
     case "counted":
       if (report.tests === 0)
         return [
-          `${exited} its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: add a test, or widen the path or -t filter so it selects one; then run the tests again.`,
+          `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`,
         ];
       if (report.failures > 0)
         return [
-          `${exited} its JUnit report at ${path} counts ${report.failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
+          `bun test exited 0 but its JUnit report at ${path} counts ${report.failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
         ];
       return [];
     default: {
@@ -421,20 +421,21 @@ export async function runTests(
   let child: ReturnType<typeof startBunTest> | undefined;
   let code: number;
   let marked: boolean;
-  let report: TestRunReport;
+  let junitReport: TestRunReport;
   try {
-    rmSync(reportPath, { force: true });
+    if (lstatSync(reportPath, { throwIfNoEntry: false })?.isFile())
+      rmSync(reportPath);
     markFd = writeProcessMark(runFolder, process.pid);
     child = startBunTest([...args, ...reportArgs], options, runFolder);
     code = await finished(child, options);
   } finally {
     if (child !== undefined) stopProcess(child.pid, true);
     marked = existsSync(join(runFolder, teardownMark));
-    report = readTestRunReport(reportPath);
+    junitReport = readTestRunReport(reportPath);
     if (markFd !== undefined) closeSync(markFd);
     rmSync(runFolder, { recursive: true, force: true });
   }
-  if (code === 0) problems.push(...reportProblems(report, reportPath));
+  if (code === 0) problems.push(...reportProblems(junitReport, reportPath));
   if (code === 0 && !marked)
     problems.push(
       `bun test did not load packages/test-support/src/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["@repo/test-support/preload"] under [test] in the package's bunfig.toml.`,
@@ -460,7 +461,6 @@ export async function runTests(
 export const hostedCheckTestResultsFolder = ".test-results";
 
 const outfilePattern = /^--reporter-outfile(?:=([\s\S]*))?$/;
-
 function reporterOutfile(args: readonly string[]): string | undefined {
   const at = args.findLastIndex((arg) => outfilePattern.test(arg));
   if (at < 0) return undefined;

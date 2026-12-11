@@ -1,23 +1,19 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 97362d9d..c11c2a1b 100644
+index acd2c1e4..6704a1d7 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -416,22 +416,20 @@ export async function runTests(
-     callerReport === undefined
-       ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
-       : ["--reporter=junit"];
+@@ -418,20 +418,18 @@ export async function runTests(
+     callerReport ?? join(runFolder, ".test-run-report.xml"),
+   );
+   const reportArgs = ["--reporter=junit", `--reporter-outfile=${reportPath}`];
 -  let markFd: number | undefined;
 -  let child: ReturnType<typeof startBunTest> | undefined;
-+  const stale = reportEntryKind(reportPath);
-+  if (stale !== undefined && stale !== "directory") rmSync(reportPath);
 +  const markFd = writeProcessMark(runFolder, process.pid);
 +  const child = startBunTest([...args, ...reportArgs], options, runFolder);
    let code: number;
    let marked: boolean;
    let junitRefusal: string | undefined;
    try {
--    const stale = reportEntryKind(reportPath);
--    if (stale !== undefined && stale !== "directory") rmSync(reportPath);
 -    markFd = writeProcessMark(runFolder, process.pid);
 -    child = startBunTest([...args, ...reportArgs], options, runFolder);
      code = await finished(child, options);

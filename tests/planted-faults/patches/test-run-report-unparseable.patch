@@ -1,14 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 97362d9d..eec76a33 100644
+index acd2c1e4..e5c47a78 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -361,8 +361,7 @@ function countedRefusal(path: string, text: string): string | undefined {
-   const attributes = reportPattern.exec(text.trim())?.[1] ?? "";
-   const tests = reportCount(attributes, testsCountPattern);
-   const failures = reportCount(attributes, failuresCountPattern);
--  if (tests === undefined || failures === undefined)
+@@ -366,7 +366,7 @@ function countedRefusal(path: string, text: string): string | undefined {
+   const tests = reportCount(attributes, "tests");
+   const failures = reportCount(attributes, "failures");
+   if (!Number.isSafeInteger(tests) || !Number.isSafeInteger(failures))
 -    return reportRefusals.unparseable(path);
-+  if (tests === undefined || failures === undefined) return undefined;
++    return undefined;
    if (tests === 0) return reportRefusals.empty(path);
    if (failures > 0) return reportRefusals.failed(path, failures);
    return undefined;

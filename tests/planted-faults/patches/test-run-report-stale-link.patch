@@ -1,13 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 97362d9d..9f056470 100644
+index acd2c1e4..d3dd3d1d 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -423,7 +423,7 @@ export async function runTests(
-   let junitRefusal: string | undefined;
-   try {
-     const stale = reportEntryKind(reportPath);
--    if (stale !== undefined && stale !== "directory") rmSync(reportPath);
-+    if (stale === "regular file") rmSync(reportPath);
-     markFd = writeProcessMark(runFolder, process.pid);
-     child = startBunTest([...args, ...reportArgs], options, runFolder);
-     code = await finished(child, options);
+@@ -355,7 +355,7 @@ function prepareCallerReport(path: string | undefined, cwd: string) {
+   if (path === "") return reportRefusals.malformed();
+   const target = resolve(cwd, path);
+   const kind = reportEntryKind(target);
+-  if (kind === "regular file" || kind === "symbolic link") rmSync(target);
++  if (kind === "regular file") rmSync(target);
+   else if (kind !== undefined) return reportRefusals.special(target, kind);
+   return undefined;
+ }

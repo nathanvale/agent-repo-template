@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { runTests } from "../../../scripts/test-run.ts";
+import { runTests, stopProcess } from "../../../scripts/test-run.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import {
@@ -285,9 +285,17 @@ const specialReport = (path: string, kind: string) =>
   `bun test exited 0 but its JUnit report path ${path} holds a ${kind}, not a regular file, so the test run did not read it and cannot show that it reached its end. Repair: remove the ${kind} at ${path}, make sure no test or code under test creates anything at that path, then run the tests again.`;
 
 const fifoMaking = `import { test } from "bun:test";
-test("makes a FIFO at the report path, then exits early", () => {
-  const made = Bun.spawnSync(["mkfifo", process.env.FIFO_REPORT ?? ""]);
+import { writeFileSync } from "node:fs";
+test("makes a FIFO at the report path with a writer waiting on it, then exits early", () => {
+  const fifo = process.env.FIFO_REPORT ?? "";
+  const made = Bun.spawnSync(["mkfifo", fifo]);
   if (made.exitCode !== 0) throw new Error(made.stderr.toString());
+  const writer = Bun.spawn(["sh", "-c", 'exec 3>"$0"', fifo], {
+    detached: true,
+    stdio: ["ignore", "ignore", "ignore"],
+  });
+  writer.unref();
+  writeFileSync(process.env.FIFO_WRITER ?? "", String(writer.pid));
   process.exit(0);
 });
 `;
@@ -314,21 +322,28 @@ async function spawnedRun(
 test.skipIf(withoutMkfifo)(
   "a FIFO a test leaves at the caller's report path is refused promptly and never read, so the test run cannot hang on it",
   async () => {
-    const report = join(folder("test-run-fifo-"), "junit.xml");
-    const run = await spawnedRun(
-      { "tests/fifo.test.ts": fifoMaking },
-      ["./tests/fifo.test.ts", `--reporter-outfile=${report}`],
-      { FIFO_REPORT: report },
-    );
-    expect({
-      exit: run.exit,
-      stderr: run.stderr,
-      fifo: lstatSync(report).isFIFO(),
-    }).toEqual({
-      exit: 1,
-      stderr: `${specialReport(report, "FIFO")}\n`,
-      fifo: true,
-    });
+    const reports = folder("test-run-fifo-");
+    const report = join(reports, "junit.xml");
+    const writer = join(reports, "writer.pid");
+    try {
+      const run = await spawnedRun(
+        { "tests/fifo.test.ts": fifoMaking },
+        ["./tests/fifo.test.ts", `--reporter-outfile=${report}`],
+        { FIFO_REPORT: report, FIFO_WRITER: writer },
+      );
+      expect({
+        exit: run.exit,
+        stderr: run.stderr,
+        fifo: lstatSync(report).isFIFO(),
+      }).toEqual({
+        exit: 1,
+        stderr: `${specialReport(report, "FIFO")}\n`,
+        fifo: true,
+      });
+    } finally {
+      if (existsSync(writer))
+        stopProcess(Number(readFileSync(writer, "utf8")), false);
+    }
   },
   processWatchdog(1),
 );

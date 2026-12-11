@@ -199,15 +199,11 @@ export function openFaultResultStore({
   commit,
   environment,
   fresh,
-  parts = faultKeyParts,
-  now = () => new Date(),
 }: {
   readonly root: string;
   readonly commit: string;
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly fresh: boolean;
-  readonly parts?: FaultKeyParts;
-  readonly now?: () => Date;
 }): FaultResultStore {
   const location = storeLocation(environment);
   if (location.kind === "off") return noStore([]);
@@ -217,7 +213,7 @@ export function openFaultResultStore({
   let keyFor: ((fault: Fault) => FaultKey) | undefined;
   const keyOf = (fault: Fault): FaultKey | undefined => {
     try {
-      keyFor ??= faultKeyAt(root, commit, parts);
+      keyFor ??= faultKeyAt(root, commit, faultKeyParts);
       return keyFor(fault);
     } catch {
       return undefined;
@@ -252,8 +248,8 @@ export function openFaultResultStore({
             verdict: verdict.kind,
             failing: verdict.failing,
             commit,
-            bunVersion: parts.bunVersion,
-            time: now().toISOString(),
+            bunVersion: faultKeyParts.bunVersion,
+            time: new Date().toISOString(),
           })}\n`,
         );
       } catch (error) {

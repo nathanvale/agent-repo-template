@@ -285,3 +285,101 @@ test(
   },
   processWatchdog(2),
 );
+
+function writeIgnore(repo: string, ignore: unknown): void {
+  const config: unknown = JSON.parse(
+    readFileSync(join(repo, ".changeset/config.json"), "utf8"),
+  );
+  write(
+    repo,
+    ".changeset/config.json",
+    JSON.stringify(Object.assign({}, config, { ignore })),
+  );
+}
+
+async function refusals(
+  repo: string,
+  ignores: readonly unknown[],
+): Promise<unknown[]> {
+  const refused: unknown[] = [];
+  for (const ignore of ignores) {
+    writeIgnore(repo, ignore);
+    refused.push(
+      await refusal(writeChangeset(repo, ["tools/kit/src/index.ts"])),
+    );
+  }
+  return refused;
+}
+
+test(
+  "the changeset writer refuses a .changeset/config.json ignore that is not an array of non-empty strings instead of dropping it",
+  async () => {
+    const repo = createWorkspaceRepository();
+    const malformed = ["kit", { kit: true }, null, [5], ["kit", ""]];
+    expect(await refusals(repo, malformed)).toMatchObject(
+      malformed.map(() => ({
+        code: "changeset_config_invalid",
+        message: `.changeset/config.json in ${repo}: "ignore" must be an array of non-empty strings`,
+        repair:
+          'write "ignore" as an array of package names or "@scope/*" globs, such as ["@repo/*"], then rerun',
+      })),
+    );
+    expect(changesetFiles(repo)).toEqual([]);
+  },
+  processWatchdog(2),
+);
+
+test(
+  "the changeset writer refuses an ignore entry that is neither a package name nor an @scope/* glob, and names the root package for an ignored package name",
+  async () => {
+    const repo = createWorkspaceRepository();
+    const unsupported = [
+      "!kit",
+      "@repo/**",
+      "{kit,demo}",
+      "k?t",
+      "*",
+      "@repo/te*",
+      "tools/kit",
+      " kit",
+    ];
+    expect(
+      await refusals(
+        repo,
+        unsupported.map((entry) => [entry]),
+      ),
+    ).toMatchObject(
+      unsupported.map((entry) => ({
+        code: "changeset_config_invalid",
+        message: `.changeset/config.json in ${repo}: ignore entry ${JSON.stringify(entry)} is not a package name or an "@scope/*" glob, the only forms the upgrade matches as Changesets does`,
+        repair:
+          'list each ignored package by its name or as "@scope/*" in .changeset/config.json, then rerun',
+      })),
+    );
+    expect(changesetFiles(repo)).toEqual([]);
+
+    write(
+      repo,
+      "package.json",
+      JSON.stringify({
+        name: "demo-workspace",
+        version: "0.0.0",
+        private: true,
+        workspaces: [".", "packages/*", "tools/*"],
+      }),
+    );
+    writeIgnore(repo, ["kit"]);
+    expect(
+      await writeChangeset(repo, ["tools/kit/src/index.ts"]),
+    ).toMatchObject({ level: "patch" });
+    expect(
+      readFileSync(
+        join(repo, ".changeset/template-upgrade-1234567.md"),
+        "utf8",
+      ),
+    ).toBe(
+      '---\n"demo-workspace": patch\n---\n\nUpgraded template 7654321 to 1234567\n',
+    );
+  },
+  processWatchdog(2),
+);

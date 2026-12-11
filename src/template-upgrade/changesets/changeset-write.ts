@@ -4,7 +4,11 @@ import { CliError } from "../../shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../shared/git-identities.ts";
 import { CHANGESET_FOLDER } from "../../shared/recipe.ts";
 import { CONFLICT_MARKER } from "../workspace-packages.ts";
-import { readChangesetPackages } from "./changeset-packages.ts";
+import {
+  type IgnoredPackage,
+  parseIgnoredPackages,
+  readChangesetPackages,
+} from "./changeset-packages.ts";
 import {
   type AddedChangeset,
   addedChangesetsNamePackages,
@@ -73,7 +77,7 @@ export interface RepositoryChangesetOptions {
 interface ChangesetConfig {
   readonly baseBranch: string;
   readonly changedFilePatterns: readonly string[];
-  readonly ignoredPackages: readonly string[];
+  readonly ignoredPackages: readonly IgnoredPackage[];
 }
 
 function stringEntries(raw: unknown): readonly string[] {
@@ -134,7 +138,10 @@ function parseChangesetConfig(
   return {
     baseBranch,
     changedFilePatterns: stringEntries(fields.get("changedFilePatterns")),
-    ignoredPackages: stringEntries(fields.get("ignore")),
+    ignoredPackages: parseIgnoredPackages(
+      fields.get("ignore"),
+      `${configPath} in ${worktree}`,
+    ),
   };
 }
 

@@ -189,6 +189,14 @@ describe("replayOutput", () => {
     },
   );
 
+  test("keeps the count line inside the kernel's one-line limit when many verdicts are not KILLED", () => {
+    const reports = Array.from({ length: 40 }, () => failing("SURVIVED"));
+    const shown = replayOutput(reports, [summary])
+      .replaceAll("\n", " ")
+      .slice(0, kernelLineLimit);
+    expect(shown).toContain(summary.trim());
+  });
+
   test("keeps every report whole and in order when all are KILLED", () => {
     const reports = [killed(1), killed(2)];
     expect(replayOutput(reports, [summary])).toBe(

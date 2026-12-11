@@ -308,8 +308,8 @@ export function replayOutput(
   });
   if (failed.length === 0) return [...kills, ...trailing].join("");
   return [
-    ...failed.map(({ headline }) => headline),
     ...trailing,
+    ...failed.map(({ headline }) => headline),
     ...kills,
     ...failed.map(({ detail }) => detail),
   ].join("");

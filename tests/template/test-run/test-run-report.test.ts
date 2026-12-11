@@ -298,10 +298,7 @@ test("makes a FIFO at the report path with a writer waiting on it, then exits ea
   const fifo = process.env.FIFO_REPORT ?? "";
   const made = Bun.spawnSync(["mkfifo", fifo]);
   if (made.exitCode !== 0) throw new Error(made.stderr.toString());
-  const writer = Bun.spawn(["sh", "-c", 'exec 3>"$0"', fifo], {
-    detached: true,
-    stdio: ["ignore", "ignore", "ignore"],
-  });
+  const writer = Bun.spawn(["sh", "-c", 'exec 3>"$0"', fifo], { detached: true, stdio: ["ignore", "ignore", "ignore"] });
   writer.unref();
   writeFileSync(process.env.FIFO_WRITER ?? "", String(writer.pid));
   process.exit(0);
@@ -394,11 +391,10 @@ test(
       ["./tests/marks.test.ts", "--reporter-outfile", "--reporter=dots"],
       { RAN_MARK: ran },
     );
-    const named = join(run.root, "--reporter=dots");
     expect({
       exit: run.exit,
       stderr: run.stderr,
-      kept: existsSync(named) && readFileSync(named, "utf8"),
+      kept: readFileSync(join(run.root, "--reporter=dots"), "utf8"),
       ran: existsSync(ran),
     }).toEqual({
       exit: 1,

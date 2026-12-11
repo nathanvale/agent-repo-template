@@ -145,7 +145,7 @@ export function replayOutcomeFacts(outcome: ReplayOutcome) {
     causeCode: outcome.passed
       ? succeeded
       : ("DOMAIN_FAULT_REPLAY_FAILED" as const),
-    message: outcome.output.trimEnd(),
+    message: outcome.message.trimEnd(),
     data: {
       killed: outcome.killed,
       total: outcome.total,

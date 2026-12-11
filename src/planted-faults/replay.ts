@@ -340,6 +340,7 @@ export type ReplayOutcome =
       readonly remembered: number;
       readonly verdicts: readonly (ReplayVerdict | FaultResultVerdict)[];
       readonly output: string;
+      readonly message: string;
     }
   | {
       readonly kind: "aborted";
@@ -380,6 +381,7 @@ export async function runReplay(
   );
   const started = performance.now();
   let killed = 0;
+  const chunks: string[] = [];
   const reports: Report[] = [];
   const verdicts: { readonly id: string; readonly kind: Verdict["kind"] }[] =
     [];
@@ -402,15 +404,14 @@ export async function runReplay(
       const verdict = await replay(root, fault, commit, limitMilliseconds);
       haltIfStopped(fault.id);
       store.record(fault, verdict);
-      reports.push({
-        kind: verdict.kind,
-        text: formatReport(
-          fault,
-          verdict,
-          (performance.now() - begun) / 1000,
-          limitMilliseconds,
-        ),
-      });
+      const text = formatReport(
+        fault,
+        verdict,
+        (performance.now() - begun) / 1000,
+        limitMilliseconds,
+      );
+      chunks.push(text);
+      reports.push({ kind: verdict.kind, text });
       verdicts.push({ id: fault.id, kind: verdict.kind });
       if (verdict.kind === "KILLED") killed += 1;
     }
@@ -422,7 +423,7 @@ export async function runReplay(
       killed,
       total: chosen.length,
       verdicts,
-      output: replayOutput(reports, []),
+      output: chunks.join(""),
     };
   } finally {
     for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
@@ -447,15 +448,12 @@ export async function runReplay(
     ),
   ]);
   const seconds = (performance.now() - started) / 1000;
-  const trailing = [
-    ...(recalled.length > 0 ? [rememberedLine(recalled.length)] : []),
-    ...(replaying.length > 0
-      ? [
-          `${killed} of ${replaying.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / replaying.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
-        ]
-      : []),
-    ...store.notes().map((note) => `${note}\n`),
-  ];
+  if (recalled.length > 0) chunks.push(rememberedLine(recalled.length));
+  if (replaying.length > 0)
+    chunks.push(
+      `${killed} of ${replaying.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / replaying.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
+    );
+  chunks.push(...store.notes().map((note) => `${note}\n`));
   return {
     kind: "done",
     passed: killed + recalled.length === chosen.length,
@@ -463,7 +461,8 @@ export async function runReplay(
     total: chosen.length,
     remembered: recalled.length,
     verdicts: chosen.flatMap((fault) => verdictsById.get(fault.id) ?? []),
-    output: replayOutput(reports, trailing),
+    output: chunks.join(""),
+    message: replayOutput(reports, chunks.slice(reports.length)),
   };
 }
 

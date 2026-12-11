@@ -45,6 +45,7 @@ async function executePlanInWorktree(options: {
     env,
     new Set<string>(),
     mergedJsonTexts,
+    inputs.layout,
   );
   const afterPackage =
     mergedJsonTexts.get("package.json") ??

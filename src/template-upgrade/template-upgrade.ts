@@ -17,6 +17,7 @@ import {
   type TemplateUpgradeGateResult,
 } from "./gates/gates.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
+import { type JsonMergeResult, tryMergeJsonText } from "./merge/json-merge.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import {
   resolveTemplateUpgradeInputs,
@@ -76,6 +77,14 @@ export function classifyTemplateUpgradeGateFailure(
   },
 ): TemplateUpgradeGateResult | undefined {
   return classifyGateFailure(options);
+}
+
+export function mergeTemplateUpgradeJson(
+  oursText: string,
+  baseText: string,
+  nextText: string,
+): JsonMergeResult | undefined {
+  return tryMergeJsonText(oursText, baseText, nextText);
 }
 
 export async function templateUpgradePlan(

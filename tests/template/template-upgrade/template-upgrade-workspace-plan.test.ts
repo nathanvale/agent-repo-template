@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { commitIn, git } from "../../support/git-fixture.ts";
+import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
@@ -32,7 +32,7 @@ function planRows(stdout: string): string[] {
 }
 
 test(
-  "plan on a Workspace repository regenerates both trees with its Front door package, so template changes land at workspace paths with no conflict",
+  "plan on a Workspace repository regenerates both trees with its Front door package, so template changes land at workspace paths with no conflict and the Front door package's starting copies keep the repository label",
   async () => {
     const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
     const repo = await bootstrapGeneratedRepository(
@@ -70,8 +70,8 @@ test(
       rows: [
         "already-applied CODING_STANDARDS.md",
         "take .template.json",
-        "take packages/demo/src/commands.ts",
         "take packages/test-support/src/repository-root.ts",
+        "template-copy-changed packages/demo/src/commands.ts",
       ],
     });
   },
@@ -149,6 +149,135 @@ test(
       code: "stamp_invalid",
       message:
         'HEAD:.template.json has an invalid layout: layout is not {"kind": "workspace", "frontDoorPackage": "packages/NAME"}',
+    });
+  },
+  processWatchdog(2),
+);
+
+function stampWith(repo: string, fields: Record<string, unknown>): string {
+  const stamp: unknown = JSON.parse(
+    readFileSync(join(repo, ".template.json"), "utf8"),
+  );
+  return `${JSON.stringify({ ...Object(stamp), ...fields }, null, 2)}\n`;
+}
+
+function repositoryState(repo: string) {
+  return {
+    worktrees: gitOutput(repo, "worktree", "list", "--porcelain")
+      .split("\n")
+      .filter((line) => line.startsWith("worktree ")).length,
+    branches: gitOutput(repo, "branch", "--format=%(refname:short)").trim(),
+    status: gitOutput(repo, "status", "--porcelain", "--ignored=no"),
+    worktreesFolder: existsSync(join(repo, ".worktrees")),
+  };
+}
+
+test(
+  "apply refuses a stamp whose Front door package is ../x before any write",
+  async () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const repo = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "outside-folder-app",
+      ["--front-door-package", "packages/demo"],
+    );
+    commitIn(repo, "plant a stamp folder outside packages", {
+      ".template.json": stampWith(repo, {
+        layout: { kind: "workspace", frontDoorPackage: "../x" },
+      }),
+    });
+    const { sha: targetCommit } = commitIn(
+      templateClone,
+      "a template change to upgrade to",
+      {
+        "generated-repository/overlay/packages/test-support/src/repository-root.ts": `${git(templateClone, "show", "HEAD:generated-repository/overlay/packages/test-support/src/repository-root.ts")}\nexport const planProbe = "changed";\n`,
+      },
+    );
+    const before = repositoryState(repo);
+    const applied = await invokeTemplateUpgradeMain(
+      captureStream(process.stdout),
+      captureStream(process.stderr),
+      [
+        "apply",
+        "--repository",
+        repo,
+        "--to",
+        targetCommit,
+        "--no-check",
+        "--json",
+      ],
+      { templateRoot: templateClone, env: templateUpgradeEnv() },
+    );
+    const error = field(JSON.parse(applied.stderr || "{}"), "error");
+    expect({
+      exitCode: applied.exitCode,
+      stdout: applied.stdout,
+      code: field(error, "code"),
+      message: field(error, "message"),
+      after: repositoryState(repo),
+    }).toEqual({
+      exitCode: 2,
+      stdout: "",
+      code: "stamp_invalid",
+      message:
+        'HEAD:.template.json has an invalid layout: --front-door-package "../x" is not under packages/',
+      after: before,
+    });
+    expect(before).toEqual({
+      worktrees: 1,
+      branches: "main",
+      status: "",
+      worktreesFolder: false,
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "plan names --front-door-package in regeneration_failed when the base commit's Bootstrap does not accept it",
+  async () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const repo = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "early-base-app",
+      ["--front-door-package", "packages/demo"],
+    );
+    const optionCommit = git(
+      templateClone,
+      "log",
+      "--diff-filter=A",
+      "--format=%H",
+      "--",
+      "src/shared/layout.ts",
+    )
+      .split("\n")
+      .at(-1);
+    const earlyBase = git(templateClone, "rev-parse", `${optionCommit}^`);
+    commitIn(repo, "record a base commit from before the option", {
+      ".template.json": stampWith(repo, { templateRevision: earlyBase }),
+    });
+    const planned = await invokeTemplateUpgradeMain(
+      captureStream(process.stdout),
+      captureStream(process.stderr),
+      ["plan", "--repository", repo, "--to", baseCommit, "--json"],
+      { templateRoot: templateClone, env: templateUpgradeEnv() },
+    );
+    const error = field(JSON.parse(planned.stderr || "{}"), "error");
+    expect({
+      exitCode: planned.exitCode,
+      code: field(error, "code"),
+      message: field(error, "message"),
+      repair: field(error, "repair"),
+    }).toEqual({
+      exitCode: 1,
+      code: "regeneration_failed",
+      message: `old bootstrap at ${earlyBase.slice(0, 7)} does not accept --front-door-package, so it cannot regenerate this Workspace repository`,
+      repair:
+        "record in .template.json the templateRevision of a template commit whose Bootstrap accepts --front-door-package, such as the commit a fresh Workspace Bootstrap was made from, then rerun",
     });
   },
   processWatchdog(2),

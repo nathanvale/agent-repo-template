@@ -2,11 +2,16 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordedHitsFile } from "../../../scripts/glossary.ts";
+import { type Layout, ONE_PACKAGE_LAYOUT } from "../../shared/layout.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
-  REPOSITORY_RECIPE_COPIES,
   TEMPLATE_JSON_FILE,
 } from "../../shared/recipe.ts";
+import {
+  isPackageJsonPath,
+  isRecipeCopyPath,
+  isSharedPath,
+} from "./layout-paths.ts";
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
 import { mergeStandardsBlock } from "../standards-block.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
@@ -25,8 +30,6 @@ import {
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 
 const LOCK_FILE = "bun.lock";
-const PACKAGE_FILE = "package.json";
-const REPOSITORY_COPIES = new Set(REPOSITORY_RECIPE_COPIES);
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export type TemplateUpgradeFileOwner =
@@ -81,6 +84,7 @@ function isTemplateStampPath(relativePath: string): boolean {
 
 export function classifyTemplateUpgradeFileOwner(
   relativePath: string,
+  layout: Layout = ONE_PACKAGE_LAYOUT,
 ): TemplateUpgradeFileOwner {
   if (
     isTemplateStampPath(relativePath) ||
@@ -89,20 +93,8 @@ export function classifyTemplateUpgradeFileOwner(
   ) {
     return "generated";
   }
-  if (REPOSITORY_COPIES.has(relativePath)) {
-    return "repository";
-  }
-  if (
-    (!relativePath.includes("/") &&
-      (relativePath.endsWith(".json") || relativePath.endsWith(".toml"))) ||
-    relativePath === ".changeset/config.json" ||
-    relativePath === ".gitignore" ||
-    relativePath.startsWith(".github/") ||
-    relativePath === "AGENTS.md"
-  ) {
-    return "shared";
-  }
-  return "template";
+  if (isRecipeCopyPath(relativePath, layout)) return "repository";
+  return isSharedPath(relativePath, layout) ? "shared" : "template";
 }
 
 export function isTemplateUpgradeConflict(
@@ -502,6 +494,7 @@ export async function mergeTemplateUpgradeTrees(
   env: Readonly<Record<string, string | undefined>> = process.env,
   keyMergedPaths = new Set<string>(),
   mergedJsonTexts = new Map<string, string>(),
+  layout: Layout = ONE_PACKAGE_LAYOUT,
 ): Promise<readonly TemplateUpgradeRow[]> {
   const [oldPaths, newPaths] = await Promise.all([
     listTreePaths(oldFolder),
@@ -532,7 +525,7 @@ export async function mergeTemplateUpgradeTrees(
     if (relativePath === LOCK_FILE) {
       continue;
     }
-    const ownerLabel = classifyTemplateUpgradeFileOwner(relativePath);
+    const ownerLabel = classifyTemplateUpgradeFileOwner(relativePath, layout);
     const merged = await mergeSinglePath({
       relativePath,
       ownerLabel,
@@ -560,11 +553,12 @@ export async function mergeTemplateUpgradeTrees(
     );
   }
   if (allPaths.includes(LOCK_FILE)) {
-    const packageRow = rowByPath.get(PACKAGE_FILE);
-    const packageChanged =
-      packageRow !== undefined &&
-      packageRow.outcome !== "untouched" &&
-      packageRow.outcome !== "already-applied";
+    const packageChanged = [...rowByPath.values()].some(
+      (row) =>
+        isPackageJsonPath(row.path, layout) &&
+        row.outcome !== "untouched" &&
+        row.outcome !== "already-applied",
+    );
     rowByPath.set(
       LOCK_FILE,
       Object.freeze({

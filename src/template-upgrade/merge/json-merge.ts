@@ -2,7 +2,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gitMergeFile } from "../git.ts";
 import { mergeDuplicatesMember } from "./json-keys.ts";
-import { assertNoSymlinkAncestors } from "../worktree.ts";
+import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
+import { mergeTurboExtendsArray } from "./turbo-extends.ts";
 
 export type JsonValue =
   | null
@@ -68,10 +69,6 @@ function equalJson(
   right: JsonValue | undefined,
 ): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
-}
-
-function compareCodeUnits(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 function formatJsonIndented(value: JsonValue, indent: number): string {
@@ -187,6 +184,8 @@ function mergeJsonObjectMember(options: {
   if (equalJson(baseValue, oursValue) || equalJson(oursValue, nextValue)) {
     return cleanJsonMember(key, nextValue, indent);
   }
+  const extended = mergeTurboExtendsArray(baseValue, oursValue, nextValue);
+  if (extended !== undefined) return cleanJsonMember(key, extended, indent);
   if (isJsonObject(oursValue) && isJsonObject(nextValue)) {
     const child = mergeJsonObjects({
       ours: oursValue,

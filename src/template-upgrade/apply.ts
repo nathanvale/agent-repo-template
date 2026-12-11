@@ -461,6 +461,7 @@ async function applyTemplateUpgradeInTrees(
       env,
       keyMergedPaths,
       mergedJsonTexts,
+      inputs.layout,
     );
     const templateCopyChanges = await diffTemplateUpgradeCopyChanges(
       oldFolder,

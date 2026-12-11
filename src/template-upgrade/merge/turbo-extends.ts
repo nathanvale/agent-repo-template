@@ -41,5 +41,15 @@ export function mergeTurboExtendsArray(
     const key = JSON.stringify(item);
     return !baseKeys.has(key) && !oursKeys.has(key);
   });
-  return [...kept, ...added];
+  return onceEach([...kept, ...added]);
+}
+
+function onceEach(items: readonly JsonValue[]): readonly JsonValue[] {
+  const emitted = new Set<string>();
+  return items.filter((item) => {
+    const key = JSON.stringify(item);
+    if (emitted.has(key)) return false;
+    emitted.add(key);
+    return true;
+  });
 }

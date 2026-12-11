@@ -78,32 +78,64 @@ function mergedItems(text: string | undefined, field: string): unknown[] {
   return Array.isArray(items) ? items : [];
 }
 
-function mergeCase(random: () => number, field: string) {
+function withDuplicates(
+  random: () => number,
+  items: readonly string[],
+): string[] {
+  return [...items, ...items.filter(() => random() < 0.4)];
+}
+
+function onceEach(items: readonly unknown[]): unknown[] {
+  return [...new Set(items)];
+}
+
+function mergeCase(random: () => number, field: string, duplicates: boolean) {
   const base = pick(random, ITEMS);
   const ours = changed(random, base);
   const next = changed(random, base);
+  const sides = duplicates
+    ? {
+        base: withDuplicates(random, base),
+        ours: withDuplicates(random, ours.items),
+        next: withDuplicates(random, next.items),
+      }
+    : { base, ours: ours.items, next: next.items };
   const merged = mergeTemplateUpgradeJson(
-    configuration(field, ours.items),
-    configuration(field, base),
-    configuration(field, next.items),
+    configuration(field, sides.ours),
+    configuration(field, sides.base),
+    configuration(field, sides.next),
     PACKAGE_TURBO,
   );
   const removed = new Set([...ours.removed, ...next.removed]);
   const kept = base.filter((item) => !removed.has(item));
+  const expectedItems = new Set([...kept, ...ours.added, ...next.added]);
   const [first, ...rest] = mergedItems(merged?.mergedText, field);
-  const inputs = { field, base, ours: ours.items, next: next.items };
+  const inputs = { field, ...sides };
   return {
+    changedOnBothSides:
+      new Set(
+        [sides.base, sides.ours, sides.next].map((items) =>
+          JSON.stringify(items),
+        ),
+      ).size === 3,
+    duplicated:
+      onceEach(sides.ours).length < sides.ours.length ||
+      onceEach(sides.next).length < sides.next.length,
     actual: {
       inputs,
       conflicts: merged?.conflictPaths,
       first,
-      rest: rest.map(String).sort(),
+      rest: duplicates ? rest : rest.map(String).sort(),
     },
     expected: {
       inputs,
       conflicts: [],
       first: TURBO_EXTENDS,
-      rest: [...new Set([...kept, ...ours.added, ...next.added])].sort(),
+      rest: duplicates
+        ? onceEach([...sides.ours, ...sides.next]).filter((item) =>
+            expectedItems.has(String(item)),
+          )
+        : [...expectedItems].sort(),
     },
   };
 }
@@ -111,7 +143,20 @@ function mergeCase(random: () => number, field: string) {
 test("a Package Configuration array starting with $TURBO_EXTENDS$, changed on both sides, merges with the marker first, every kept and added item once, and no removed item", () => {
   const random = seeded(329);
   const cases = Array.from({ length: CASES }, (_, index) =>
-    mergeCase(random, FIELDS[index % FIELDS.length] ?? "outputs"),
+    mergeCase(random, FIELDS[index % FIELDS.length] ?? "outputs", false),
+  );
+  expect(cases.map((one) => one.actual)).toEqual(
+    cases.map((one) => one.expected),
+  );
+});
+
+test("a $TURBO_EXTENDS$ array changed on both sides with a repeated item on either side merges each kept or added item once, keeping the marker first and the owner's order", () => {
+  const random = seeded(408);
+  const cases = Array.from({ length: CASES }, (_, index) =>
+    mergeCase(random, FIELDS[index % FIELDS.length] ?? "outputs", true),
+  ).filter((one) => one.changedOnBothSides);
+  expect(cases.filter((one) => one.duplicated).length).toBeGreaterThan(
+    CASES / 4,
   );
   expect(cases.map((one) => one.actual)).toEqual(
     cases.map((one) => one.expected),

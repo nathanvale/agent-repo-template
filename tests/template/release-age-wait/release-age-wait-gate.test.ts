@@ -219,6 +219,42 @@ describe("release-age-wait gate via front door", () => {
     expect(ran.message).toContain(youngAllowedAt);
   });
 
+  test.each([
+    "bun.lock",
+    "generated-repository/bun.lock",
+    "generated-repository/workspace/bun.lock",
+  ])(
+    "refuses a young package version planted in %s, a lockfile the template keeps",
+    (path) => {
+      const { repo, baseSha, timesFile } = createFixtureRepo({
+        baseFiles: {
+          [path]: baseLockfile({
+            fallow: ["fallow@3.51.0", "", {}, "sha512-base"],
+          }),
+        },
+        branchFiles: {
+          [path]: baseLockfile({
+            fallow: ["fallow@3.51.0", "", {}, "sha512-base"],
+            "fallow/tiny-dep": ["tiny-dep@1.2.3", "", {}, "sha512-new"],
+          }),
+        },
+        times: {
+          "tiny-dep": { "1.2.3": youngPublishedAt },
+        },
+      });
+      const ran = runGate(repo, baseSha, timesFile);
+      expect({ exitCode: ran.exitCode, result: ran.result }).toMatchObject({
+        exitCode: 3,
+        result: {
+          causeCode: "DOMAIN_RELEASE_AGE_WAIT_UNMET",
+          outcome: "refused",
+        },
+      });
+      expect(ran.message).toContain(`tiny-dep@1.2.3 (${path}) published`);
+      expect(ran.message).toContain(youngAllowedAt);
+    },
+  );
+
   test("reads minimumReleaseAge from bunfig.toml in Nh and numeric seconds forms", () => {
     const publishTwoHoursAgo = "2026-12-04T10:00:00.000Z";
     const hoursFixture = createFixtureRepo({

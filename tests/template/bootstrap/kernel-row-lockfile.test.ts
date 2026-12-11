@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
+import type { Layout } from "../../../src/shared/layout.ts";
+import {
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -16,6 +20,17 @@ import { callInCopy, templateCopy } from "../../support/template-copy.ts";
 
 const run = kernelRowFixture();
 const folder = ownedFolders();
+const workspace: Layout = {
+  kind: "workspace",
+  frontDoorPackage: "packages/demo",
+};
+
+function field(value: unknown, ...keys: readonly string[]): unknown {
+  return keys.reduce<unknown>(
+    (current, key) => Reflect.get(Object(current), key),
+    value,
+  );
+}
 
 describe("the kernel row's lockfile", () => {
   test(
@@ -45,6 +60,57 @@ describe("the kernel row's lockfile", () => {
     },
     processWatchdog(1),
   );
+
+  test(
+    "a Workspace Bootstrap asked for the committed kernel lockfile of a template that holds only the one-package one is refused, naming the workspace Kernel lockfile, before any staging folder exists",
+    async () => {
+      const row = run();
+      const copy = templateCopy(folder("kernel-row-template-"), [
+        "generated-repository/workspace/bun.lock",
+      ]);
+      expect(
+        await callInCopy(
+          copy,
+          "src/bootstrap/bootstrap.ts",
+          "bootstrapWithKernel",
+          { ...row.request, lockfile: "committed", layout: workspace },
+        ),
+      ).toEqual({
+        refused: {
+          code: "kernel_lockfile_missing",
+          message:
+            "the template has no kernel lockfile at generated-repository/workspace/bun.lock",
+        },
+      });
+      expect(leftBehind(row)).toBe("no folder");
+    },
+    processWatchdog(1),
+  );
+
+  test("the template's workspace Kernel lockfile reaches a Workspace repository written for its Front door package, and nothing else changes", async () => {
+    const { destination, request } = run();
+    await bootstrapRow({
+      ...request,
+      lockfile: "committed",
+      layout: workspace,
+    });
+    const written = readFileSync(join(destination, "bun.lock"), "utf8");
+    const committed = readFileSync(
+      join(ROOT, WORKSPACE_KERNEL_LOCKFILE),
+      "utf8",
+    );
+    expect({
+      frontDoor: field(
+        Bun.JSONC.parse(written),
+        "workspaces",
+        "packages/demo",
+        "name",
+      ),
+      others: written
+        .replaceAll("@repo/demo", "@repo/front-door-package")
+        .replaceAll("packages/demo", "packages/front-door-package"),
+    }).toEqual({ frontDoor: "@repo/demo", others: committed });
+  });
 
   test("the template's kernel lockfile reaches the generated repository byte for byte", async () => {
     const { destination, request } = run();

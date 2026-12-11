@@ -1,7 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { standardsBlockName } from "../../scripts/check-standards-block.ts";
-import type { FrontDoorPackage } from "./layout.ts";
+import {
+  type FrontDoorPackage,
+  frontDoorPackageName,
+  type Layout,
+} from "./layout.ts";
 
 export const OLD_TEMPLATE_JSON_FILE = ".cli-design-template.json";
 export const TEMPLATE_UPGRADE_FLOOR =
@@ -144,6 +148,8 @@ export const KERNEL_RECIPE: Recipe = {
 };
 
 export const KERNEL_LOCKFILE = "generated-repository/bun.lock";
+export const WORKSPACE_KERNEL_LOCKFILE =
+  "generated-repository/workspace/bun.lock";
 export const TEMPLATE_JSON_FILE = ".template.json";
 export const STANDARDS_FILE = "CODING_STANDARDS.md";
 export const STANDARDS_BLOCK = standardsBlockName;
@@ -192,7 +198,12 @@ export function copiesOf(recipe: Recipe): readonly RecipeCopy[] {
 }
 
 export const OVERLAY_FOLDER = "generated-repository/overlay";
-const FRONT_DOOR = "packages/front-door-package";
+const FRONT_DOOR: FrontDoorPackage = "packages/front-door-package";
+
+export const OVERLAY_WORKSPACE_LAYOUT: Layout = {
+  kind: "workspace",
+  frontDoorPackage: FRONT_DOOR,
+};
 
 const REPOSITORY_CHECKS = "packages/repository-checks";
 const REPOSITORY_CHECKS_SOURCE = `${REPOSITORY_CHECKS}/src`;
@@ -262,4 +273,24 @@ export function overlayTargetOf(
   frontDoorPackage: FrontDoorPackage,
 ): string {
   return workspacePathOf(OVERLAY_TARGETS.get(path) ?? path, frontDoorPackage);
+}
+
+export function kernelLockfilePathOf(layout: Layout): string {
+  return layout.kind === "workspace"
+    ? WORKSPACE_KERNEL_LOCKFILE
+    : KERNEL_LOCKFILE;
+}
+
+const packageNameOf = (frontDoorPackage: FrontDoorPackage) =>
+  `@repo/${frontDoorPackageName(frontDoorPackage)}`;
+
+export function workspaceLockfileOf(
+  lockfile: string,
+  frontDoorPackage: FrontDoorPackage,
+): string {
+  return lockfile
+    .replaceAll(packageNameOf(FRONT_DOOR), () =>
+      packageNameOf(frontDoorPackage),
+    )
+    .replaceAll(`${FRONT_DOOR}"`, () => `${frontDoorPackage}"`);
 }

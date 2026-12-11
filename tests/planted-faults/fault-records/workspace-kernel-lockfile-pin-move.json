@@ -1,0 +1,7 @@
+{
+  "id": "workspace-kernel-lockfile-pin-move",
+  "patch": "tests/planted-faults/patches/workspace-kernel-lockfile-pin-move.patch",
+  "testFile": "tests/template/pin-move/pin-move.test.ts",
+  "title": "leaves both kernel lockfiles naming the kernel at the same commit, the one the pin moved to$",
+  "source": "a hand-planted fault for ticket 328, a second Kernel lockfile for the workspace layout"
+}

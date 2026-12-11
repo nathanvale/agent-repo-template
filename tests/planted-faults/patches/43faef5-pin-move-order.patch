@@ -1,19 +1,17 @@
 diff --git a/src/pin/move.ts b/src/pin/move.ts
 --- a/src/pin/move.ts
 +++ b/src/pin/move.ts
-@@ -260,6 +260,8 @@ export function movePin(
+@@ -308,11 +308,11 @@
    const report = pinMoveReport(repository, pin.commit, qualified.kernel.commit);
    const written: string[] = [];
-   const lockfile = join(template, KERNEL_LOCKFILE);
 +  if (writeKernelPin(template, { ...pin, commit: qualified.kernel.commit }))
 +    written.push(kernelPinFile);
+   if (writeKernelLockfile(template, KERNEL_LOCKFILE, qualified.lockfile))
+     written.push(KERNEL_LOCKFILE);
    if (
-     !existsSync(lockfile) ||
-     Buffer.compare(readFileSync(lockfile), qualified.lockfile) !== 0
-@@ -276,8 +278,6 @@ export function movePin(
+@@ -329,5 +331,3 @@ export function movePin(
    if (writeTemplatePackagePin(template, pin, qualified.kernel.commit))
      written.push("package.json");
 -  if (writeKernelPin(template, { ...pin, commit: qualified.kernel.commit }))
 -    written.push(kernelPinFile);
    return { report, written };
- }

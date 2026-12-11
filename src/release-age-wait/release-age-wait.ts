@@ -12,12 +12,17 @@ import {
   type ReleaseAgeWait,
 } from "./rules.ts";
 import { lookupPackageTimes, type PackageTimesResult } from "./seam.ts";
+import {
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../shared/recipe.ts";
 
 const monitoredFiles = [
   { path: "package.json", kind: "manifest" },
   { path: "generated-repository/settings/package.json", kind: "manifest" },
   { path: "bun.lock", kind: "lockfile" },
-  { path: "generated-repository/bun.lock", kind: "lockfile" },
+  { path: KERNEL_LOCKFILE, kind: "lockfile" },
+  { path: WORKSPACE_KERNEL_LOCKFILE, kind: "lockfile" },
 ] as const;
 
 type MonitoredFile = (typeof monitoredFiles)[number];

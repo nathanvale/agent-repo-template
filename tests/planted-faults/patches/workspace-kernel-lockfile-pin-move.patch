@@ -1,0 +1,15 @@
+diff --git a/src/pin/move.ts b/src/pin/move.ts
+--- a/src/pin/move.ts
++++ b/src/pin/move.ts
+@@ -310,11 +310,3 @@
+     written.push(KERNEL_LOCKFILE);
+-  if (
+-    writeKernelLockfile(
+-      template,
+-      WORKSPACE_KERNEL_LOCKFILE,
+-      qualified.workspaceLockfile,
+-    )
+-  )
+-    written.push(WORKSPACE_KERNEL_LOCKFILE);
+   if (
+     writeTemplateLockfile(

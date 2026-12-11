@@ -1,0 +1,6 @@
+diff --git a/src/release-age-wait/release-age-wait.ts b/src/release-age-wait/release-age-wait.ts
+--- a/src/release-age-wait/release-age-wait.ts
++++ b/src/release-age-wait/release-age-wait.ts
+@@ -1,2 +1,1 @@
+   { path: KERNEL_LOCKFILE, kind: "lockfile" },
+-  { path: WORKSPACE_KERNEL_LOCKFILE, kind: "lockfile" },

@@ -11,7 +11,10 @@ import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startChild } from "../../../scripts/process-runner.ts";
 import { kernelPinFile, readKernelPin } from "../../../src/pin/pin.ts";
-import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
+import {
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -48,7 +51,10 @@ const folder = ownedFolders();
 const { carryOutIdentity } = readKernelPin(ROOT);
 
 function copyPinnedAt(commit: string): string {
-  const copy = templateCopy(folder("pin-move-command-"), [KERNEL_LOCKFILE]);
+  const copy = templateCopy(folder("pin-move-command-"), [
+    KERNEL_LOCKFILE,
+    WORKSPACE_KERNEL_LOCKFILE,
+  ]);
   pinnedTemplate(copy, commit, carryOutIdentity);
   if (!existsSync(join(copy, "node_modules"))) {
     symlinkSync(join(ROOT, "node_modules"), join(copy, "node_modules"));
@@ -146,7 +152,7 @@ describe("the pin move command", () => {
   );
 
   test(
-    "run at the pinned commit on a template with no lockfile, writes the lockfile from a kernel trial that installs from GitHub, leaves the pin unchanged, prints the pin move report, and run again writes nothing",
+    "run at the pinned commit on a template with no kernel lockfiles, writes both from a kernel trial that installs from GitHub, leaves the pin unchanged, prints the pin move report, and run again writes nothing",
     async () => {
       const copy = copyPinnedAt(trialBase);
       const pin = readFileSync(join(copy, kernelPinFile), "utf8");
@@ -160,11 +166,11 @@ describe("the pin move command", () => {
         stderr: "",
       });
       expect(run.stdout).toContain(
-        `Pin move report: ${trialBase} to ${trialBase} Written in the template, kernel lockfile first and pin last (1):   ${KERNEL_LOCKFILE} Kernel files added (0): Kernel files changed (0): Kernel files removed (0): Kernel log (0):`,
+        `Pin move report: ${trialBase} to ${trialBase} Written in the template, kernel lockfile first and pin last (2):   ${KERNEL_LOCKFILE}   ${WORKSPACE_KERNEL_LOCKFILE} Kernel files added (0): Kernel files changed (0): Kernel files removed (0): Kernel log (0):`,
       );
       expect(
         gitOutput(copy, "status", "--porcelain", "--untracked-files=all"),
-      ).toBe(`?? ${KERNEL_LOCKFILE}\n`);
+      ).toBe(`?? ${KERNEL_LOCKFILE}\n?? ${WORKSPACE_KERNEL_LOCKFILE}\n`);
       expect(readFileSync(join(copy, kernelPinFile), "utf8")).toBe(pin);
       expect(readFileSync(join(copy, KERNEL_LOCKFILE), "utf8")).toContain(
         `"agent-cli-kernel": "github:nathanvale/agent-cli-kernel#${trialBase}"`,
@@ -180,7 +186,7 @@ describe("the pin move command", () => {
       );
       expect(
         gitOutput(copy, "status", "--porcelain", "--untracked-files=all"),
-      ).toBe(`?? ${KERNEL_LOCKFILE}\n`);
+      ).toBe(`?? ${KERNEL_LOCKFILE}\n?? ${WORKSPACE_KERNEL_LOCKFILE}\n`);
     },
     trialTimeout(2),
   );

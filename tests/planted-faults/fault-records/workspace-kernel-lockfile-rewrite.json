@@ -1,0 +1,7 @@
+{
+  "id": "workspace-kernel-lockfile-rewrite",
+  "patch": "tests/planted-faults/patches/workspace-kernel-lockfile-rewrite.patch",
+  "testFile": "tests/template/bootstrap/kernel-row-lockfile.test.ts",
+  "title": "the template's workspace Kernel lockfile reaches a Workspace repository written for its Front door package, and nothing else changes$",
+  "source": "a hand-planted fault for ticket 328, a second Kernel lockfile for the workspace layout"
+}

@@ -1,0 +1,11 @@
+diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
+--- a/src/shared/recipe.ts
++++ b/src/shared/recipe.ts
+@@ -291,6 +291,5 @@ export function workspaceLockfileOf(
+   return lockfile
+     .replaceAll(packageNameOf(FRONT_DOOR), () =>
+       packageNameOf(frontDoorPackage),
+-    )
+-    .replaceAll(`${FRONT_DOOR}"`, () => `${frontDoorPackage}"`);
++    );
+ }

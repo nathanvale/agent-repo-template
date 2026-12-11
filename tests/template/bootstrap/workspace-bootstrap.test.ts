@@ -68,6 +68,16 @@ async function consumerTestHashes(
   };
 }
 
+const deadAddress = "http://127.0.0.1:9";
+const blocked: Record<string, string> = {
+  HTTPS_PROXY: deadAddress,
+  HTTP_PROXY: deadAddress,
+  https_proxy: deadAddress,
+  http_proxy: deadAddress,
+  NO_PROXY: "",
+  no_proxy: "",
+};
+
 const plantedFailingTest = `import { expect, test } from "bun:test";
 
 test("planted failure in the Front door package", () => {
@@ -77,23 +87,48 @@ test("planted failure in the Front door package", () => {
 
 describe("Bootstrap with --front-door-package packages/demo", () => {
   test(
-    "writes a Workspace repository that passes bun install --frozen-lockfile on its own output, passes bun run check once a plain install writes the bun.lock Fallow reads (until ticket 03 adds the workspace Kernel lockfile), lists its four packages, reruns both consumers' tests when the shared test runner changes, and fails check on a planted failing test in packages/demo/tests",
+    "writes a Workspace repository with the workspace Kernel lockfile for packages/demo, which installs with --frozen-lockfile from Bun's cache with the network blocked and unchanged, then passes bun run check with no plain install between, lists its four packages, reruns both consumers' tests when the shared test runner changes, and fails check on a planted failing test in packages/demo/tests",
     async () => {
+      const cached = await bootstrapped(
+        "workspace-cache",
+        "--front-door-package",
+        "packages/demo",
+      );
+      stageGeneratedRepository(cached);
+      const cold = await runIn(cached, ["install", "--frozen-lockfile"], {
+        ...blocked,
+        BUN_INSTALL_CACHE_DIR: join(temporaryRoot(), "empty-bun-cache"),
+      });
+      expect(
+        cold.exitCode,
+        `control: a frozen install from an empty Bun cache must fail with the network blocked, or the blocked step below proves nothing. Output: ${cold.stderr}`,
+      ).not.toBe(0);
+      requireSuccess(
+        await runIn(cached, ["install", "--frozen-lockfile"], {}),
+        "frozen install with the network open, so Bun's cache holds every locked package",
+      );
       const destination = await bootstrapped(
         "workspace-app",
         "--front-door-package",
         "packages/demo",
       );
       stageGeneratedRepository(destination);
+      const written = readFileSync(join(destination, "bun.lock"), "utf8");
+      const locked: unknown = Bun.JSONC.parse(written);
+      expect({
+        frontDoor: field(locked, "workspaces", "packages/demo", "name"),
+        entry: field(locked, "packages", "@repo/demo"),
+        overlayFolderLeft: written.includes("front-door-package"),
+      }).toEqual({
+        frontDoor: "@repo/demo",
+        entry: ["@repo/demo@workspace:packages/demo"],
+        overlayFolderLeft: false,
+      });
       requireSuccess(
-        await runIn(destination, ["install", "--frozen-lockfile"], {}),
-        "frozen install on Bootstrap's own output",
+        await runIn(destination, ["install", "--frozen-lockfile"], blocked),
+        "frozen install with the network blocked, from the lockfile Bootstrap wrote",
       );
-      expect(existsSync(join(destination, "bun.lock"))).toBe(false);
-      requireSuccess(
-        await runIn(destination, ["install"], {}),
-        "plain install writes the bun.lock that Fallow's dependency override check reads",
-      );
+      expect(readFileSync(join(destination, "bun.lock"), "utf8")).toBe(written);
       requireSuccess(
         await runIn(destination, ["run", "check"], {}),
         "fresh Workspace repository passes bun run check",

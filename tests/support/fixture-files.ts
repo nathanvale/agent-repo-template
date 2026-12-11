@@ -30,7 +30,7 @@ export function ownedFolders(): (prefix: string) => string {
   const folders: string[] = [];
   afterEach(() => {
     for (const folder of folders.splice(0)) rmSync(folder, { recursive: true });
-  });
+  }, 60_000);
   return (prefix) => {
     const path = testFolder(prefix);
     folders.push(path);

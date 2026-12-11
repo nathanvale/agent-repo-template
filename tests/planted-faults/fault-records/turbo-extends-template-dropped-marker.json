@@ -1,0 +1,7 @@
+{
+  "id": "turbo-extends-template-dropped-marker",
+  "patch": "tests/planted-faults/patches/turbo-extends-template-dropped-marker.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-turbo-extends.test.ts",
+  "title": "^an array whose owner or template dropped \\$TURBO_EXTENDS\\$ still conflicts when both sides changed it, and so does an array without the marker$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

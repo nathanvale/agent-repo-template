@@ -81,7 +81,10 @@ test(
       "tests/a-early.test.ts": earlyExit,
       "tests/b-later.test.ts": laterFailure,
     });
-    const files = ["tests/a-early.test.ts", "tests/b-later.test.ts"];
+    // Platform: bun test runs ./ paths in argument order, but treats a bare
+    // tests/... argument as a filter run in directory order, which differs
+    // between macOS and Linux.
+    const files = ["./tests/a-early.test.ts", "./tests/b-later.test.ts"];
     const plain = await spawnBounded([process.execPath, "test", ...files], {
       cwd: root,
       env: outsideTestRun(temp),

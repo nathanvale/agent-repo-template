@@ -116,7 +116,7 @@ test("a Package Configuration array starting with $TURBO_EXTENDS$, changed on bo
   );
 });
 
-test("an array whose owner dropped $TURBO_EXTENDS$ still conflicts when both sides changed it, and so does an array without the marker", () => {
+test("an array whose owner or template dropped $TURBO_EXTENDS$ still conflicts when both sides changed it, and so does an array without the marker", () => {
   const conflicts = (ours: unknown[], base: unknown[], next: unknown[]) =>
     mergeTemplateUpgradeJson(
       JSON.stringify({ outputs: ours }),
@@ -129,10 +129,19 @@ test("an array whose owner dropped $TURBO_EXTENDS$ still conflicts when both sid
       [TURBO_EXTENDS, "dist/**"],
       [TURBO_EXTENDS, "dist/**", ".cache/**"],
     ),
+    templateDroppedMarker: conflicts(
+      [TURBO_EXTENDS, "dist/**", "coverage/**"],
+      [TURBO_EXTENDS, "dist/**"],
+      ["dist/**", ".cache/**"],
+    ),
     noMarker: conflicts(
       ["dist/**", "coverage/**"],
       ["dist/**"],
       ["dist/**", ".cache/**"],
     ),
-  }).toEqual({ ownerDroppedMarker: ["$.outputs"], noMarker: ["$.outputs"] });
+  }).toEqual({
+    ownerDroppedMarker: ["$.outputs"],
+    templateDroppedMarker: ["$.outputs"],
+    noMarker: ["$.outputs"],
+  });
 });

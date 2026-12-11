@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { processWatchdog } from "../../support/process.ts";
 import {
@@ -379,5 +379,113 @@ process.exit(await child.exited);
       expectNoLeftovers(root, run.temporary);
     },
     timeout,
+  );
+  test(
+    "FR.aa --jobs 2 gives each planted fault the verdict --jobs 1 gives, in the same order, and a STALE fault still fails the run",
+    async () => {
+      const { root, id } = await repositoryWithFault({
+        blocks: "^L\\.blocks ",
+        weak: "^L\\.weak ",
+        red: "^L\\.red ",
+      });
+      const recordsFolder = "tests/planted-faults/fault-records";
+      const killed = JSON.parse(
+        readFileSync(join(root, `${recordsFolder}/${id}.json`), "utf8"),
+      ) as { readonly patch: string };
+      write(
+        root,
+        "tests/planted-faults/patches/stale.patch",
+        readFileSync(join(root, killed.patch), "utf8").replaceAll(
+          "must be",
+          "has to be",
+        ),
+      );
+      write(
+        root,
+        `${recordsFolder}/stale.json`,
+        `${JSON.stringify({ ...killed, id: "stale", patch: "tests/planted-faults/patches/stale.patch" }, null, 2)}\n`,
+      );
+      gitOutput(root, "add", "--", "tests/planted-faults");
+      gitOutput(root, "commit", "--quiet", "-m", "record a stale fault");
+      const ids = ["blocks", id, "weak", "red", "stale"];
+      const expected = [
+        "TIMEOUT blocks",
+        `KILLED ${id}`,
+        "SURVIVED weak",
+        "BROKEN red",
+        "STALE stale",
+      ];
+      const replayWith = (jobs: string) => {
+        const hang = hangLedger();
+        return faultReplay(
+          root,
+          ["--jobs", jobs, ...ids.flatMap((each) => ["--id", each])],
+          {
+            env: {
+              FAULTS_LEDGER: hang.ledger,
+              FAULT_REPLAY_STEP_SECONDS: String(stepSeconds),
+            },
+            boundMilliseconds: hangBound,
+          },
+        );
+      };
+      const one = await replayWith("1");
+      expect(verdicts(one.lines)).toEqual(expected);
+      expect(one.exit).toBe(3);
+      expectNoLeftovers(root, one.temporary);
+      const two = await replayWith("2");
+      expect(verdicts(two.lines)).toEqual(expected);
+      expect(two.exit).toBe(3);
+      expectNoLeftovers(root, two.temporary);
+    },
+    2 * hangBound + 10_000,
+  );
+
+  test(
+    "FR.ab --jobs 2 runs two planted faults at once, and a SIGINT stops both, exits 130, and leaves no process or worktree",
+    async () => {
+      const { root } = await repositoryWithFault({
+        "a-blocks": "^L\\.blocks ",
+        "b-blocks": "^L\\.blocks ",
+        "c-blocks": "^L\\.blocks ",
+      });
+      const hang = hangLedger();
+      const run = await faultReplay(
+        root,
+        [
+          "--jobs",
+          "2",
+          "--id",
+          "a-blocks",
+          "--id",
+          "b-blocks",
+          "--id",
+          "c-blocks",
+        ],
+        {
+          signalAt: {
+            ledger: hang.ledger,
+            line: "started",
+            signal: "SIGINT",
+            times: { count: 2, orAfterMilliseconds: 10_000 },
+          },
+          env: { FAULTS_LEDGER: hang.ledger },
+          boundMilliseconds: hangBound,
+        },
+      );
+      expect(hang.lines().filter((line) => line === "started")).toEqual([
+        "started",
+        "started",
+      ]);
+      expect(run.stderr).toContain(
+        "Stopped by SIGINT while replaying a-blocks, so it has no verdict.\n",
+      );
+      expect(verdicts(run.lines)).toEqual([]);
+      expect(run.exit).toBe(130);
+      for (const { pid } of ledgered(run.pids))
+        expect(await exited(pid)).toBe(true);
+      expectNoLeftovers(root, run.temporary);
+    },
+    hangBound + 10_000,
   );
 });

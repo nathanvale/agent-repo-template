@@ -19,7 +19,11 @@ import { judged, testRun, type Verdict } from "./verdict.ts";
 export { type Fault } from "./records.ts";
 
 const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
-const active: { stop?: () => void; stoppedBy?: (typeof signals)[number] } = {};
+type Tracker = { stop?: () => void };
+const active: {
+  readonly running: Set<Tracker>;
+  stoppedBy?: (typeof signals)[number];
+} = { running: new Set() };
 const stepLimitVariable = "FAULT_REPLAY_STEP_SECONDS";
 const defaultStepLimitSeconds = 300;
 
@@ -62,8 +66,10 @@ async function step(
   cwd: string,
   argv: readonly string[],
   limitMilliseconds: number,
+  tracker: Tracker,
   without?: readonly string[],
 ) {
+  haltIfStopped(id);
   const outcome =
     argv[0] === "git"
       ? await (async () => {
@@ -72,7 +78,7 @@ async function step(
             env: gitEnvironment(process.env),
             limitMilliseconds,
           });
-          active.stop = child.stop;
+          tracker.stop = child.stop;
           try {
             const finished = await child.finished;
             return {
@@ -80,10 +86,10 @@ async function step(
               output: finished.stdout + finished.stderr,
             };
           } finally {
-            delete active.stop;
+            delete tracker.stop;
           }
         })()
-      : await runWithOwnTools(argv, cwd, active, {
+      : await runWithOwnTools(argv, cwd, tracker, {
           limitMilliseconds,
           without,
         });
@@ -150,8 +156,10 @@ export async function replay(
   const patch = patchText(root, fault);
   const folder = mkdtempSync(join(tmpdir(), "fault-replay-"));
   const dir = join(folder, "tree");
+  const tracker: Tracker = {};
+  active.running.add(tracker);
   const inTree = (argv: readonly string[], without?: readonly string[]) =>
-    step(fault.id, dir, argv, limitMilliseconds, without);
+    step(fault.id, dir, argv, limitMilliseconds, tracker, without);
   try {
     const added = await step(
       fault.id,
@@ -168,6 +176,7 @@ export async function replay(
         commit,
       ],
       limitMilliseconds,
+      tracker,
     );
     if (!added.passed) throw new Error(added.output.trim());
     const listed = await inTree(["git", "ls-files", "-z"]);
@@ -207,6 +216,7 @@ export async function replay(
       return { kind: "TIMEOUT", step: error.step };
     throw error;
   } finally {
+    active.running.delete(tracker);
     await removeWorktree(root, folder, dir, limitMilliseconds);
   }
 }
@@ -289,11 +299,75 @@ export type ReplayOutcome =
       readonly output: string;
     };
 
+export const jobsLimit = 64;
+
+type Replayed = {
+  readonly fault: Fault;
+  readonly verdict: Verdict;
+  readonly seconds: number;
+};
+
+async function replayQueue(
+  root: string,
+  chosen: readonly Fault[],
+  commit: string,
+  limitMilliseconds: number,
+  jobs: number,
+): Promise<{
+  readonly replayed: readonly (Replayed | undefined)[];
+  readonly failure?: { readonly error: unknown };
+  readonly stoppedAt?: number;
+}> {
+  const replayed: (Replayed | undefined)[] = chosen.map(() => undefined);
+  let next = 0;
+  let failure: { readonly error: unknown } | undefined;
+  let stoppedAt: number | undefined;
+  const stopped = (index: number) => {
+    stoppedAt = Math.min(stoppedAt ?? index, index);
+  };
+  const worker = async () => {
+    while (failure === undefined && active.stoppedBy === undefined) {
+      const index = next;
+      next += 1;
+      const fault = chosen[index];
+      if (fault === undefined) return;
+      const begun = performance.now();
+      try {
+        const verdict = await replay(root, fault, commit, limitMilliseconds);
+        if (active.stoppedBy !== undefined) stopped(index);
+        else
+          replayed[index] = {
+            fault,
+            verdict,
+            seconds: (performance.now() - begun) / 1000,
+          };
+      } catch (error) {
+        if (error instanceof StoppedBySignal || active.stoppedBy !== undefined)
+          stopped(index);
+        else failure ??= { error };
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(jobs, chosen.length) }, worker),
+  );
+  return {
+    replayed,
+    ...(failure === undefined ? {} : { failure }),
+    ...(stoppedAt === undefined ? {} : { stoppedAt }),
+  };
+}
+
 export async function runReplay(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
+  jobs = 1,
 ): Promise<ReplayOutcome> {
+  if (!Number.isInteger(jobs) || jobs < 1 || jobs > jobsLimit)
+    throw new Error(
+      `--jobs is ${String(jobs)}. Repair: pass a whole number from 1 to ${jobsLimit}.`,
+    );
   const faults = readRecordsOrThrow(root);
   const byId = new Map<string, Fault>(faults.map((fault) => [fault.id, fault]));
   const unknown = ids.filter((id) => !byId.has(id));
@@ -309,10 +383,6 @@ export async function runReplay(
   const limitMilliseconds = stepLimitMilliseconds(env);
   const commit = commitWorkingTreeInScratchIndex(root);
   const started = performance.now();
-  let killed = 0;
-  const chunks: string[] = [];
-  const verdicts: { readonly id: string; readonly kind: Verdict["kind"] }[] =
-    [];
   const prior = signals.map(
     (signal) => [signal, process.listeners(signal)] as const,
   );
@@ -321,46 +391,55 @@ export async function runReplay(
     const onSignal = () => {
       active.stoppedBy ??= signal;
       process.exitCode = 128 + constants.signals[active.stoppedBy];
-      active.stop?.();
+      for (const tracker of active.running) tracker.stop?.();
     };
     process.on(signal, onSignal);
     return [signal, onSignal] as const;
   });
+  const workers = Math.min(jobs, chosen.length);
+  let queued: Awaited<ReturnType<typeof replayQueue>>;
   try {
-    for (const fault of chosen) {
-      const begun = performance.now();
-      const verdict = await replay(root, fault, commit, limitMilliseconds);
-      haltIfStopped(fault.id);
-      chunks.push(
-        formatReport(
-          fault,
-          verdict,
-          (performance.now() - begun) / 1000,
-          limitMilliseconds,
-        ),
+    queued = await replayQueue(
+      root,
+      chosen,
+      commit,
+      limitMilliseconds,
+      workers,
+    );
+    const signal = active.stoppedBy;
+    if (signal !== undefined)
+      throw new StoppedBySignal(
+        signal,
+        chosen[queued.stoppedAt ?? chosen.length - 1]?.id ?? "",
       );
-      verdicts.push({ id: fault.id, kind: verdict.kind });
-      if (verdict.kind === "KILLED") killed += 1;
-    }
-  } catch (error) {
-    if (error instanceof StoppedBySignal) throw error;
-    return {
-      kind: "aborted",
-      error,
-      killed,
-      total: chosen.length,
-      verdicts,
-      output: chunks.join(""),
-    };
   } finally {
     for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
     for (const [signal, saved] of prior)
       for (const listener of saved) process.on(signal, listener);
     delete active.stoppedBy;
   }
+  const done = queued.replayed.filter((entry) => entry !== undefined);
+  const chunks = done.map(({ fault, verdict, seconds }) =>
+    formatReport(fault, verdict, seconds, limitMilliseconds),
+  );
+  const verdicts = done.map(({ fault, verdict }) => ({
+    id: fault.id,
+    kind: verdict.kind,
+  }));
+  const killed = verdicts.filter((entry) => entry.kind === "KILLED").length;
+  if (queued.failure !== undefined)
+    return {
+      kind: "aborted",
+      error: queued.failure.error,
+      killed,
+      total: chosen.length,
+      verdicts,
+      output: chunks.join(""),
+    };
   const seconds = (performance.now() - started) / 1000;
+  const parallel = workers > 1 ? `, ${workers} at a time` : "";
   chunks.push(
-    `${killed} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
+    `${killed} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}${parallel}.\n`,
   );
   return {
     kind: "done",
@@ -376,8 +455,9 @@ export async function replayAll(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
+  jobs = 1,
 ): Promise<number> {
-  const outcome = await runReplay(root, ids, env);
+  const outcome = await runReplay(root, ids, env, jobs);
   if (outcome.kind === "unknown") {
     process.stderr.write(
       `No fault record ${outcome.unknown.join(", ")} in ${faultRecordsFolder}. Repair: pass an id that folder lists.\n`,

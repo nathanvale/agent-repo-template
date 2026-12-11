@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+index 9e9fd29f..8ef44d7d 100644
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -394,7 +394,7 @@ export async function runReplay(
+       chosen,
+       commit,
+       limitMilliseconds,
+-      workers,
++      1,
+     );
+     const signal = active.stoppedBy;
+     if (signal !== undefined)

@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+index 9e9fd29f..1b53ad83 100644
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -326,7 +326,7 @@ async function replayQueue(
+         const verdict = await replay(root, fault, commit, limitMilliseconds);
+         if (active.stoppedBy !== undefined) stopped(index);
+         else
+-          replayed[index] = {
++          replayed[replayed.findIndex((entry) => entry === undefined)] = {
+             fault,
+             verdict,
+             seconds: (performance.now() - begun) / 1000,

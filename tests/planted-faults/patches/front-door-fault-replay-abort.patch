@@ -1,20 +1,21 @@
 diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+index 9e9fd29f..12d582fa 100644
 --- a/src/planted-faults/replay.ts
 +++ b/src/planted-faults/replay.ts
-@@ -460,16 +460,6 @@
-       verdicts.push({ id: fault.id, kind: verdict.kind });
-       if (verdict.kind === "KILLED") killed += 1;
-     }
--  } catch (error) {
--    if (error instanceof StoppedBySignal) throw error;
+@@ -417,15 +417,7 @@ export async function runReplay(
+     kind: verdict.kind,
+   }));
+   const killed = verdicts.filter((entry) => entry.kind === "KILLED").length;
+-  if (queued.failure !== undefined)
 -    return {
 -      kind: "aborted",
--      error,
+-      error: queued.failure.error,
 -      killed,
 -      total: chosen.length,
 -      verdicts,
 -      output: chunks.join(""),
 -    };
-   } finally {
-     for (const [signal, onSignal] of listeners) process.off(signal, onSignal);
-     for (const [signal, saved] of prior)
++  if (queued.failure !== undefined) throw queued.failure.error;
+   const seconds = (performance.now() - started) / 1000;
+   const parallel = workers > 1 ? `, ${workers} at a time` : "";
+   chunks.push(

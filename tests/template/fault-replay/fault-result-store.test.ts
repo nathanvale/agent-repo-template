@@ -149,6 +149,12 @@ describe("the Fault result store", () => {
       expect(verdicts(second.lines)).toEqual([`STALE ${id}`]);
       expect(second.exit).toBe(3);
       expectNoLeftovers(root, second.temporary);
+
+      gitOutput(root, "checkout", "--", killed.patch);
+      const restored = await faultReplay(root, [id], { env });
+      expect(verdicts(restored.lines)).toEqual([]);
+      expect(restored.lines.join("\n")).toContain(rememberedLine(1));
+      expect(restored.exit).toBe(0);
     },
     timeout,
   );

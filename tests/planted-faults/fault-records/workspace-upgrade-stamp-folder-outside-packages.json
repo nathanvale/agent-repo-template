@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-stamp-folder-outside-packages",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-stamp-folder-outside-packages.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-plan.test.ts",
+  "title": "^apply refuses a stamp whose Front door package is ../x before any write$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

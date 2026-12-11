@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index dc49c772..1bdc8d3f 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -160,7 +160,7 @@ async function versionedPackageNames(
+     options.ignoredPackages.some((pattern) =>
+       new Bun.Glob(pattern).match(name),
+     );
+-  if (!names.some(ignored)) return names;
++  if (names.length > 0) return names;
+   const { fields, root } = await readRootManifest(options);
+   const rootName = rootPackageName(fields, root);
+   return [...new Set(names.map((name) => (ignored(name) ? rootName : name)))];

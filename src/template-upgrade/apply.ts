@@ -1,9 +1,6 @@
 import { rmdir } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  planTemplateUpgradeChangeset,
-  writeTemplateUpgradeChangeset,
-} from "./changesets/changeset-write.ts";
+import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import { CliError } from "../shared/cli-error.ts";
@@ -18,10 +15,7 @@ import {
   runGitText,
 } from "./git.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
-import {
-  type PackageDependencyChange,
-  readPackageChanges,
-} from "./merge/json-merge.ts";
+import type { PackageDependencyChange } from "./merge/json-merge.ts";
 import {
   diffTemplateUpgradeCopyChanges,
   isTemplateUpgradeConflict,
@@ -29,19 +23,20 @@ import {
   type TemplateUpgradeCopyChange,
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
-import { findMovedPathReaders } from "./moved-paths.ts";
+import {
+  type PackageFilesBefore,
+  readPackageFilesBefore,
+  readRepositoryPackageChanges,
+} from "./merge/package-changes.ts";
 import {
   noCheckTemplateUpgradeSteps,
   recordedHitsRequestFor,
 } from "./recorded-hits/recorded-hits.ts";
-import { planGlossaryContractRefusals } from "./recorded-hits/names.ts";
 import {
   createTemplateUpgradeApplyRun,
-  createTemplateUpgradePlanResult,
   skipTemplateUpgradeSteps,
   type TemplateUpgradeApplyRun,
   type TemplateUpgradeApplyStep,
-  type TemplateUpgradePlanResult,
 } from "./report.ts";
 import {
   assertTargetWorktreeMatchesHead,
@@ -53,7 +48,6 @@ import {
   removeTemplateUpgradeWorktree,
 } from "./worktree-lock.ts";
 import {
-  assertNotSymlinkPath,
   compareCodeUnits,
   findConflictMarkerFiles,
   readGitOutput,
@@ -156,130 +150,6 @@ async function tryFinishCommittedWorktree(
   });
 }
 
-async function executePlanInWorktree(options: {
-  readonly inputs: TemplateUpgradeInputs;
-  readonly changesets: readonly TemplateChangesetEntry[];
-  readonly oldFolder: string;
-  readonly newFolder: string;
-  readonly planWorktree: string;
-  readonly env: ProcessEnvMap;
-}): Promise<TemplateUpgradePlanResult> {
-  const { inputs, changesets, oldFolder, newFolder, planWorktree, env } =
-    options;
-  const beforePackage = await readTextIfFile(
-    join(planWorktree, "package.json"),
-  );
-  const mergedJsonTexts = new Map<string, string>();
-  const rows = await mergeTemplateUpgradeTrees(
-    oldFolder,
-    newFolder,
-    planWorktree,
-    env,
-    new Set<string>(),
-    mergedJsonTexts,
-  );
-  const afterPackage =
-    mergedJsonTexts.get("package.json") ??
-    (await readTextIfFile(join(planWorktree, "package.json")));
-  const dependencyDiff = readPackageChanges(beforePackage, afterPackage);
-  const templateCopyChanges = await diffTemplateUpgradeCopyChanges(
-    oldFolder,
-    newFolder,
-    rows,
-    env,
-  );
-  const addedIgnorePatterns = await readAddedFallowIgnorePatterns(
-    oldFolder,
-    newFolder,
-  );
-  const conflicts = rows
-    .filter((row) => isTemplateUpgradeConflict(row.outcome))
-    .map((row) => row.path);
-  const sharedMerges = rows
-    .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
-    .map((row) => row.path);
-  const movedPathReaders = await findMovedPathReaders({
-    worktree: planWorktree,
-    rows,
-    env,
-  });
-  const upgradeChangeset = await planTemplateUpgradeChangeset({
-    repository: inputs.repository,
-    worktree: planWorktree,
-    baseCommit: inputs.baseCommit,
-    targetCommit: inputs.targetCommit,
-    env,
-  });
-  return createTemplateUpgradePlanResult({
-    inputs,
-    status: conflicts.length > 0 ? "conflicts" : "planned",
-    rows,
-    conflicts: Object.freeze(conflicts),
-    sharedMerges: Object.freeze(sharedMerges),
-    dependencyChanges: dependencyDiff.changes,
-    ...(dependencyDiff.unavailableReason === undefined
-      ? {}
-      : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
-    templateCopyChanges,
-    changesets,
-    addedFallowIgnorePatterns: addedIgnorePatterns,
-    predictedRefusals: planGlossaryContractRefusals(planWorktree),
-    packageJsonText: afterPackage ?? beforePackage,
-    movedPathReaders,
-    ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
-  });
-}
-
-export async function templateUpgradePlan(
-  inputs: TemplateUpgradeInputs,
-  env: ProcessEnvMap = process.env,
-): Promise<TemplateUpgradePlanResult> {
-  if (inputs.baseCommit === inputs.targetCommit) {
-    return createTemplateUpgradePlanResult({
-      inputs,
-      status: "up-to-date",
-      rows: Object.freeze([]),
-      conflicts: Object.freeze([]),
-      sharedMerges: Object.freeze([]),
-      dependencyChanges: Object.freeze([]),
-      templateCopyChanges: Object.freeze([]),
-      changesets: Object.freeze([]),
-    });
-  }
-  const changesets = readTemplateUpgradeChangesets(
-    inputs.templateRoot,
-    inputs.baseCommit,
-    inputs.targetCommit,
-    env,
-  );
-  await assertNotSymlinkPath(
-    join(inputs.repository, ".worktrees"),
-    ".worktrees",
-  );
-  return await withTemplateUpgradeTrees(inputs, env, async (trees) => {
-    const planWorktree = join(trees.scratchFolder, "plan-worktree");
-    await createLockedTemplateUpgradeWorktree({
-      repository: inputs.repository,
-      worktreePath: planWorktree,
-      commit: inputs.repositoryHead,
-      targetCommit: inputs.targetCommit,
-      env,
-    });
-    try {
-      return await executePlanInWorktree({
-        inputs,
-        changesets,
-        oldFolder: trees.oldFolder,
-        newFolder: trees.newFolder,
-        planWorktree,
-        env,
-      });
-    } finally {
-      await removeTemplateUpgradeWorktree(inputs.repository, planWorktree, env);
-    }
-  });
-}
-
 async function inspectExistingTemplateUpgradeBranch(
   session: ApplySession,
 ): Promise<TemplateUpgradeApplyRun | undefined> {
@@ -359,7 +229,7 @@ async function hasModifiedTargetWorktree(
 
 async function prepareTemplateUpgradeWorktree(
   session: ApplySession,
-  beforePackage: string | undefined,
+  before: PackageFilesBefore,
   rows: readonly TemplateUpgradeRow[],
   templateCopyChanges: readonly TemplateUpgradeCopyChange[],
 ): Promise<
@@ -388,7 +258,13 @@ async function prepareTemplateUpgradeWorktree(
     const afterPackage = await readTextIfFile(
       join(targetWorktree, "package.json"),
     );
-    const dependencyDiff = readPackageChanges(beforePackage, afterPackage);
+    const dependencyDiff = await readRepositoryPackageChanges({
+      before,
+      afterRootText: afterPackage,
+      worktree: targetWorktree,
+      layout: inputs.layout,
+      mergedJsonTexts: new Map(),
+    });
     return {
       kind: "stopped",
       run: createTemplateUpgradeApplyRun({
@@ -489,7 +365,7 @@ async function publishTemplateUpgradeBranch(
 
 async function finalizeTemplateUpgradeWorktree(
   session: ApplySession,
-  beforePackage: string | undefined,
+  before: PackageFilesBefore,
   usingResolved: boolean,
   rows: readonly TemplateUpgradeRow[],
   templateCopyChanges: readonly TemplateUpgradeCopyChange[],
@@ -504,7 +380,13 @@ async function finalizeTemplateUpgradeWorktree(
     ? await readTextIfFile(join(targetWorktree, "package.json"))
     : (mergedJsonTexts.get("package.json") ??
       (await readTextIfFile(join(targetWorktree, "package.json"))));
-  const dependencyDiff = readPackageChanges(beforePackage, afterPackage);
+  const dependencyDiff = await readRepositoryPackageChanges({
+    before,
+    afterRootText: afterPackage,
+    worktree: targetWorktree,
+    layout: inputs.layout,
+    mergedJsonTexts: usingResolved ? new Map() : mergedJsonTexts,
+  });
   const mergeData: ApplyMergeData = {
     rows,
     dependencyChanges: dependencyDiff.changes,
@@ -513,7 +395,7 @@ async function finalizeTemplateUpgradeWorktree(
       : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
     templateCopyChanges,
     addedFallowIgnorePatterns: addedIgnorePatterns,
-    beforePackage,
+    beforePackage: before.rootText,
     afterPackage,
     newLockfileText,
     keyMergedPaths: [...keyMergedPaths].sort(compareCodeUnits),
@@ -581,8 +463,9 @@ async function applyTemplateUpgradeInTrees(
   });
   let temporaryMoved = false;
   try {
-    const beforePackage = await readTextIfFile(
-      join(temporaryWorktree, "package.json"),
+    const before = await readPackageFilesBefore(
+      temporaryWorktree,
+      inputs.layout,
     );
     const keyMergedPaths = new Set<string>();
     const mergedJsonTexts = new Map<string, string>();
@@ -593,6 +476,7 @@ async function applyTemplateUpgradeInTrees(
       env,
       keyMergedPaths,
       mergedJsonTexts,
+      inputs.layout,
     );
     const templateCopyChanges = await diffTemplateUpgradeCopyChanges(
       oldFolder,
@@ -607,7 +491,7 @@ async function applyTemplateUpgradeInTrees(
     const newLockfileText = await readTextIfFile(join(newFolder, "bun.lock"));
     const prepared = await prepareTemplateUpgradeWorktree(
       session,
-      beforePackage,
+      before,
       rows,
       templateCopyChanges,
     );
@@ -617,7 +501,7 @@ async function applyTemplateUpgradeInTrees(
     }
     return await finalizeTemplateUpgradeWorktree(
       session,
-      beforePackage,
+      before,
       prepared.usingResolved,
       rows,
       templateCopyChanges,

@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/merge/layout-paths.ts b/src/template-upgrade/merge/layout-paths.ts
+index 1a6c9745..af8c20fd 100644
+--- a/src/template-upgrade/merge/layout-paths.ts
++++ b/src/template-upgrade/merge/layout-paths.ts
+@@ -54,6 +54,6 @@ export function isPackageJsonPath(
+ ): boolean {
+   return (
+     relativePath === PACKAGE_FILE ||
+-    workspacePackageFile(relativePath, layout) === PACKAGE_FILE
++    false
+   );
+ }

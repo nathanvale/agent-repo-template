@@ -216,3 +216,188 @@ test(
   },
   processWatchdog(2),
 );
+
+test(
+  "in a template Workspace repository a change to an ignored @repo package names the root package, the repository's one version, and a package changesets versions keeps its own name",
+  async () => {
+    const repo = folder("changeset-ignored-");
+    initRepository(repo);
+    symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
+    const { sha } = commitIn(repo, "base", {
+      ".gitignore": "node_modules\n",
+      ".changeset/config.json": JSON.stringify({
+        ...JSON.parse(
+          readFileSync(
+            join(ROOT, "generated-repository/changeset/config.json"),
+            "utf8",
+          ),
+        ),
+        ...JSON.parse(
+          readFileSync(
+            join(ROOT, "generated-repository/overlay/.changeset/config.json"),
+            "utf8",
+          ),
+        ),
+      }),
+      ".changeset/README.md": "# Changesets\n",
+      "bun.lock": "",
+      "package.json": JSON.stringify({
+        name: "demo-app",
+        version: "0.0.0",
+        private: true,
+        workspaces: { packages: [".", "packages/*", "tools/*"] },
+      }),
+      "packages/test-support/package.json": JSON.stringify({
+        name: "@repo/test-support",
+        version: "0.0.0",
+        private: true,
+      }),
+      "packages/test-support/src/index.ts": "export const support = 1;\n",
+      "tools/kit/package.json": JSON.stringify({
+        name: "kit",
+        version: "0.0.0",
+      }),
+      "tools/kit/src/index.ts": "export const kit = 1;\n",
+    });
+    git(repo, "update-ref", "refs/remotes/origin/main", sha);
+    git(repo, "checkout", "--quiet", "-b", "template-upgrade/workspace");
+    write(
+      repo,
+      "packages/test-support/src/index.ts",
+      "export const support = 2;\n",
+    );
+    write(repo, "tools/kit/src/index.ts", "export const kit = 2;\n");
+
+    const written = await writeChangeset(repo, [
+      "packages/test-support/src/index.ts",
+      "tools/kit/src/index.ts",
+    ]);
+
+    expect(written).toMatchObject({ level: "patch" });
+    expect(
+      readFileSync(
+        join(repo, ".changeset/template-upgrade-1234567.md"),
+        "utf8",
+      ),
+    ).toBe(
+      '---\n"demo-app": patch\n"kit": patch\n---\n\nUpgraded template 7654321 to 1234567\n',
+    );
+  },
+  processWatchdog(2),
+);
+
+function writeIgnore(repo: string, ignore: unknown): void {
+  const config: unknown = JSON.parse(
+    readFileSync(join(repo, ".changeset/config.json"), "utf8"),
+  );
+  write(
+    repo,
+    ".changeset/config.json",
+    JSON.stringify(Object.assign({}, config, { ignore })),
+  );
+}
+
+async function refusals(
+  repo: string,
+  ignores: readonly unknown[],
+): Promise<unknown[]> {
+  const refused: unknown[] = [];
+  for (const ignore of ignores) {
+    writeIgnore(repo, ignore);
+    refused.push(
+      await refusal(writeChangeset(repo, ["tools/kit/src/index.ts"])),
+    );
+  }
+  return refused;
+}
+
+test(
+  "the changeset writer refuses a .changeset/config.json ignore that is not an array of non-empty strings instead of dropping it",
+  async () => {
+    const repo = createWorkspaceRepository();
+    const malformed = ["kit", { kit: true }, null, [5], ["kit", ""]];
+    expect(await refusals(repo, malformed)).toMatchObject(
+      malformed.map(() => ({
+        code: "changeset_config_invalid",
+        message: `.changeset/config.json in ${repo}: "ignore" must be an array of non-empty strings`,
+        repair:
+          'write "ignore" as an array of package names or "@scope/*" globs, such as ["@repo/*"], then rerun',
+      })),
+    );
+    expect(changesetFiles(repo)).toEqual([]);
+  },
+  processWatchdog(2),
+);
+
+test(
+  "the changeset writer refuses an ignore entry that is neither a package name nor an @scope/* glob, and names the root package for an ignored package name",
+  async () => {
+    const repo = createWorkspaceRepository();
+    const unsupported = [
+      "!kit",
+      "@repo/**",
+      "{kit,demo}",
+      "k?t",
+      "*",
+      "@repo/te*",
+      "tools/kit",
+      " kit",
+    ];
+    expect(
+      await refusals(
+        repo,
+        unsupported.map((entry) => [entry]),
+      ),
+    ).toMatchObject(
+      unsupported.map((entry) => ({
+        code: "changeset_config_invalid",
+        message: `.changeset/config.json in ${repo}: ignore entry ${JSON.stringify(entry)} is not a package name or an "@scope/*" glob, the only forms the upgrade matches as Changesets does`,
+        repair:
+          'list each ignored package by its name or as "@scope/*" in .changeset/config.json, then rerun',
+      })),
+    );
+    expect(changesetFiles(repo)).toEqual([]);
+
+    write(
+      repo,
+      "package.json",
+      JSON.stringify({
+        name: "demo-workspace",
+        version: "0.0.0",
+        private: true,
+        workspaces: [".", "packages/*", "tools/*"],
+      }),
+    );
+    writeIgnore(repo, ["kit"]);
+    expect(
+      await writeChangeset(repo, ["tools/kit/src/index.ts"]),
+    ).toMatchObject({ level: "patch" });
+    expect(
+      readFileSync(
+        join(repo, ".changeset/template-upgrade-1234567.md"),
+        "utf8",
+      ),
+    ).toBe(
+      '---\n"demo-workspace": patch\n---\n\nUpgraded template 7654321 to 1234567\n',
+    );
+  },
+  processWatchdog(2),
+);
+
+test(
+  "the changeset writer refuses an ignored package's change when the root package is not a Workspace package, instead of naming a package Changesets cannot find",
+  async () => {
+    const repo = createWorkspaceRepository();
+    writeIgnore(repo, ["kit"]);
+    expect(
+      await refusal(writeChangeset(repo, ["tools/kit/src/index.ts"])),
+    ).toMatchObject({
+      code: "changeset_package_missing",
+      message: `.changeset/config.json ignores kit, and package.json in ${repo} does not list "." in workspaces, so no package Changesets versions can carry the change`,
+      repair:
+        'add "." to workspaces in package.json so the root package carries an ignored package\'s change, or remove kit from "ignore" in .changeset/config.json, then rerun',
+    });
+    expect(changesetFiles(repo)).toEqual([]);
+  },
+  processWatchdog(2),
+);

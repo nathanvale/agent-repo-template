@@ -21,6 +21,7 @@ import {
   commitObjects,
   stageRawPath,
 } from "../../support/git-object-fixture.ts";
+import { ONE_PACKAGE_LAYOUT } from "../../../src/shared/layout.ts";
 
 const folder = ownedFolders();
 
@@ -148,6 +149,7 @@ test("readTemplateUpgradeChangesets handles empty trees, cross-boundary stem ded
     repositoryPinnedCommit: "a".repeat(40),
     templatePinnedCommit: "a".repeat(40),
     checkLimitSeconds: 900,
+    layout: ONE_PACKAGE_LAYOUT,
     templateHeadNotice:
       "Warning: template checkout HEAD is 1 commit behind origin/main. Repair: run git pull in the template, or pass --to origin/main.",
   };

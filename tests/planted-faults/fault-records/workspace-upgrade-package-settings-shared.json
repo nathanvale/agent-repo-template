@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-package-settings-shared",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-package-settings-shared.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-apply.test.ts",
+  "title": "^apply on a Workspace repository merges a package package.json changed on both sides by key, keeps \\$TURBO_EXTENDS\\$ first in a package turbo.json changed on both sides, and regenerates bun.lock for the package change$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

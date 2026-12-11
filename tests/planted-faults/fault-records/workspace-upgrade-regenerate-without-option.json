@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-regenerate-without-option",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-regenerate-without-option.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-apply.test.ts",
+  "title": "^apply on a Workspace repository lands a test-support file, a copied check and its scripts line, an overlay manifest key and a root settings file at workspace paths with no conflict$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

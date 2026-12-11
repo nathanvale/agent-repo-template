@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/layout-paths.ts b/src/template-upgrade/merge/layout-paths.ts
+index 1a6c9745..285a7ec3 100644
+--- a/src/template-upgrade/merge/layout-paths.ts
++++ b/src/template-upgrade/merge/layout-paths.ts
+@@ -37,7 +37,7 @@ export function isRecipeCopyPath(
+ 
+ export function isSharedPath(relativePath: string, layout: Layout): boolean {
+   const packageFile = workspacePackageFile(relativePath, layout);
+-  if (packageFile !== undefined) return PACKAGE_SETTINGS_FILES.has(packageFile);
++  if (packageFile !== undefined) return false;
+   return (
+     (!relativePath.includes("/") &&
+       (relativePath.endsWith(".json") || relativePath.endsWith(".toml"))) ||

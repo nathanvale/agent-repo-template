@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index 5f9ade97..5176619f 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -90,7 +90,7 @@ export function parseIgnoredPackages(
+   raw: unknown,
+   where: string,
+ ): readonly IgnoredPackage[] {
+-  if (raw === undefined) return [];
++  if (!Array.isArray(raw)) return [];
+   if (
+     !Array.isArray(raw) ||
+     !raw.every((entry) => typeof entry === "string" && entry !== "")

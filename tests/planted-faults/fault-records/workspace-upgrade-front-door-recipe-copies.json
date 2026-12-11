@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-front-door-recipe-copies",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-front-door-recipe-copies.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-workspace-plan.test.ts",
+  "title": "^plan on a Workspace repository regenerates both trees with its Front door package, so template changes land at workspace paths with no conflict and the Front door package's starting copies keep the repository label$",
+  "source": "a692a3fa feat(template-upgrade): regenerate a Workspace repository with its layout (SPEC-2 ticket 04)"
+}

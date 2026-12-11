@@ -400,6 +400,22 @@ export async function runReplay(
       for (const listener of saved) process.on(signal, listener);
     delete active.stoppedBy;
   }
+  const verdictsById = new Map<string, ReplayVerdict | FaultResultVerdict>([
+    ...verdicts.map((verdict) => [verdict.id, verdict] as const),
+    ...recalled.map(
+      ({ fault, time, key }) =>
+        [
+          fault.id,
+          {
+            id: fault.id,
+            kind: "KILLED",
+            remembered: true,
+            time,
+            key: key.slice(0, 12),
+          },
+        ] as const,
+    ),
+  ]);
   const seconds = (performance.now() - started) / 1000;
   if (recalled.length > 0) chunks.push(rememberedLine(recalled.length));
   if (replaying.length > 0)
@@ -413,18 +429,7 @@ export async function runReplay(
     killed: killed + recalled.length,
     total: chosen.length,
     remembered: recalled.length,
-    verdicts: [
-      ...recalled.map(
-        ({ fault, time, key }): FaultResultVerdict => ({
-          id: fault.id,
-          kind: "KILLED",
-          remembered: true,
-          time,
-          key: key.slice(0, 12),
-        }),
-      ),
-      ...verdicts,
-    ],
+    verdicts: chosen.flatMap((fault) => verdictsById.get(fault.id) ?? []),
     output: chunks.join(""),
   };
 }

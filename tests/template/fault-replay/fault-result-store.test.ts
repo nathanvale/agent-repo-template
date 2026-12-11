@@ -90,6 +90,38 @@ describe("the Fault result store", () => {
     timeout,
   );
 
+  test("FS.g data.verdicts follows the selected order when a replayed fault comes before a remembered one", async () => {
+    const { root, id } = await repositoryWithFault({ again: "^L\\.refuses " });
+    const store = storeFolder();
+    const env = { [faultResultStoreVariable]: store };
+    await faultReplay(root, [id], { env });
+    const [entry] = storeEntries(store);
+
+    const mixed = await faultReplay(
+      root,
+      ["--id", "again", "--id", id, "--json"],
+      { env },
+    );
+    expect(verdicts(mixed.lines)).toEqual(["KILLED again"]);
+    expect(resultOf(mixed).result.data).toEqual({
+      killed: 2,
+      total: 2,
+      remembered: 1,
+      verdicts: [
+        { id: "again", kind: "KILLED" },
+        {
+          id,
+          kind: "KILLED",
+          remembered: true,
+          time: entry?.time,
+          key: entry?.key.slice(0, 12),
+        },
+      ],
+    });
+    expect(mixed.exit).toBe(0);
+    expectNoLeftovers(root, mixed.temporary);
+  }, 40_000);
+
   test("FS.b SURVIVED, STALE, BROKEN and TIMEOUT write no entry, and one SURVIVED beside a remembered fault exits 3", async () => {
     const { root, id, killed } = await repositoryWithFault({
       weak: "^L\\.weak ",

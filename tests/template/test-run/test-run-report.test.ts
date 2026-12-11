@@ -282,7 +282,15 @@ test(
 );
 
 const specialReport = (path: string, kind: string) =>
-  `bun test exited 0 but its JUnit report path ${path} holds a ${kind}, not a regular file, so the test run did not read it and cannot show that it reached its end. Repair: remove the ${kind} at ${path}, make sure no test or code under test creates anything at that path, then run the tests again.`;
+  `The JUnit report path ${path} holds a ${kind}, not a regular file, so the test run left it untouched and cannot read a report there. Repair: give --reporter-outfile a path that is free or holds a regular file, make sure no test or code under test creates anything at that path, then run the tests again.`;
+
+const malformedOutfile =
+  "--reporter-outfile gives bun test no report path (its value is empty, missing or another option), so the test run cannot check a report. Repair: give the path in the same argument, as --reporter-outfile=<path>, then run the tests again.";
+
+const marking = `import { test } from "bun:test";
+import { writeFileSync } from "node:fs";
+test("marks that bun test ran", () => { writeFileSync(process.env.RAN_MARK ?? "", ""); });
+`;
 
 const fifoMaking = `import { test } from "bun:test";
 import { writeFileSync } from "node:fs";
@@ -309,14 +317,16 @@ async function spawnedRun(
   extra: Readonly<Record<string, string>> = {},
 ) {
   const temp = folder("test-run-temp-");
-  return await spawnBounded(
+  const root = testRunSpecimen(folder, tests);
+  const run = await spawnBounded(
     [process.execPath, "scripts/test-run.ts", ...args],
     {
-      cwd: testRunSpecimen(folder, tests),
+      cwd: root,
       env: outsideTestRun(temp, extra),
       boundMilliseconds: runBound,
     },
   );
+  return { ...run, root };
 }
 
 test.skipIf(withoutMkfifo)(
@@ -349,17 +359,52 @@ test.skipIf(withoutMkfifo)(
 );
 
 test.skipIf(withoutMkfifo)(
-  "a FIFO left at the caller's report path before the run is removed before bun test starts, so bun test writes its report and a passing run passes",
+  "a FIFO at the caller's report path is refused before bun test starts, and left in place",
   async () => {
-    const report = join(folder("test-run-fifo-"), "junit.xml");
+    const reports = folder("test-run-fifo-");
+    const report = join(reports, "junit.xml");
+    const ran = join(reports, "ran");
     expect(Bun.spawnSync(["mkfifo", report]).exitCode).toBe(0);
-    const run = await spawnedRun({ "tests/passes.test.ts": passing }, [
-      "./tests/passes.test.ts",
-      `--reporter-outfile=${report}`,
-    ]);
-    expect({ exit: run.exit, regular: lstatSync(report).isFile() }).toEqual({
-      exit: 0,
-      regular: true,
+    const run = await spawnedRun(
+      { "tests/marks.test.ts": marking },
+      ["./tests/marks.test.ts", `--reporter-outfile=${report}`],
+      { RAN_MARK: ran },
+    );
+    expect({
+      exit: run.exit,
+      stderr: run.stderr,
+      fifo: lstatSync(report).isFIFO(),
+      ran: existsSync(ran),
+    }).toEqual({
+      exit: 1,
+      stderr: `${specialReport(report, "FIFO")}\n`,
+      fifo: true,
+      ran: false,
+    });
+  },
+  processWatchdog(1),
+);
+
+test(
+  "a --reporter-outfile followed by another option is refused before bun test starts, and a file named like that option is left in place",
+  async () => {
+    const ran = join(folder("test-run-mark-"), "ran");
+    const run = await spawnedRun(
+      { "tests/marks.test.ts": marking, "--reporter=dots": "kept\n" },
+      ["./tests/marks.test.ts", "--reporter-outfile", "--reporter=dots"],
+      { RAN_MARK: ran },
+    );
+    const named = join(run.root, "--reporter=dots");
+    expect({
+      exit: run.exit,
+      stderr: run.stderr,
+      kept: existsSync(named) && readFileSync(named, "utf8"),
+      ran: existsSync(ran),
+    }).toEqual({
+      exit: 1,
+      stderr: `${malformedOutfile}\n`,
+      kept: "kept\n",
+      ran: false,
     });
   },
   processWatchdog(1),

@@ -24,7 +24,6 @@ export const testRunFolderVariable = "TEST_RUN_FOLDER";
 export const testRunProcessVariable = "TEST_RUN_PID";
 export const teardownMark = ".test-run-teardown";
 export const testRunProcessMark = ".test-run-process";
-const testRunReport = ".test-run-report.xml";
 
 const bareTempMilliseconds = 10_000;
 const signalGraceMilliseconds = 2_000;
@@ -326,7 +325,9 @@ const reportRefusals = {
   unparseable: (path: string) =>
     `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
   special: (path: string, kind: string) =>
-    `bun test exited 0 but its JUnit report path ${path} holds a ${kind}, not a regular file, so the test run did not read it and cannot show that it reached its end. Repair: remove the ${kind} at ${path}, make sure no test or code under test creates anything at that path, then run the tests again.`,
+    `The JUnit report path ${path} holds a ${kind}, not a regular file, so the test run left it untouched and cannot read a report there. Repair: give --reporter-outfile a path that is free or holds a regular file, make sure no test or code under test creates anything at that path, then run the tests again.`,
+  malformed: () =>
+    `--reporter-outfile gives bun test no report path (its value is empty, missing or another option), so the test run cannot check a report. Repair: give the path in the same argument, as --reporter-outfile=<path>, then run the tests again.`,
   empty: (path: string) =>
     `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`,
   failed: (path: string, failures: number) =>
@@ -335,33 +336,36 @@ const reportRefusals = {
 
 const reportPattern =
   /^(?:<\?xml\b[^>]*\?>\s*)?<testsuites\b([^>]*)>[\s\S]*<\/testsuites>$/;
-const testsCountPattern = /\stests="(\d+)"/;
-const failuresCountPattern = /\sfailures="(\d+)"/;
-
-function reportCount(attributes: string, pattern: RegExp): number | undefined {
-  const count = Number(pattern.exec(attributes)?.[1]);
-  return Number.isSafeInteger(count) ? count : undefined;
-}
+const reportCount = (attributes: string, name: string) =>
+  Number(new RegExp(`\\s${name}="(\\d+)"`).exec(attributes)?.[1]);
 
 function reportEntryKind(path: string): string | undefined {
   const stats = lstatSync(path, { throwIfNoEntry: false });
   if (stats === undefined) return undefined;
   if (stats.isFile()) return "regular file";
-  if (stats.isFIFO()) return "FIFO";
-  if (stats.isDirectory()) return "directory";
   if (stats.isSymbolicLink()) return "symbolic link";
+  if (stats.isDirectory()) return "directory";
+  if (stats.isFIFO()) return "FIFO";
   if (stats.isSocket()) return "socket";
-  if (stats.isCharacterDevice()) return "character device";
-  if (stats.isBlockDevice()) return "block device";
-  return "special file";
+  return "device";
+}
+
+function prepareCallerReport(path: string | undefined, cwd: string) {
+  if (path === undefined) return undefined;
+  if (path === "") return reportRefusals.malformed();
+  const target = resolve(cwd, path);
+  const kind = reportEntryKind(target);
+  if (kind === "regular file" || kind === "symbolic link") rmSync(target);
+  else if (kind !== undefined) return reportRefusals.special(target, kind);
+  return undefined;
 }
 
 // Platform: Bun JUnit reports open with one <testsuites> root; generated repositories carry no XML parser, so this reads only that root.
 function countedRefusal(path: string, text: string): string | undefined {
   const attributes = reportPattern.exec(text.trim())?.[1] ?? "";
-  const tests = reportCount(attributes, testsCountPattern);
-  const failures = reportCount(attributes, failuresCountPattern);
-  if (tests === undefined || failures === undefined)
+  const tests = reportCount(attributes, "tests");
+  const failures = reportCount(attributes, "failures");
+  if (!Number.isSafeInteger(tests) || !Number.isSafeInteger(failures))
     return reportRefusals.unparseable(path);
   if (tests === 0) return reportRefusals.empty(path);
   if (failures > 0) return reportRefusals.failed(path, failures);
@@ -372,15 +376,11 @@ function testRunReportRefusal(path: string): string | undefined {
   const kind = reportEntryKind(path);
   if (kind === undefined) return reportRefusals.missing(path);
   if (kind !== "regular file") return reportRefusals.special(path, kind);
-  let text: string;
   try {
-    text = readFileSync(path, "utf8");
-  } catch (error) {
-    return missingCodes.has(Reflect.get(Object(error), "code"))
-      ? reportRefusals.missing(path)
-      : reportRefusals.unparseable(path);
+    return countedRefusal(path, readFileSync(path, "utf8"));
+  } catch {
+    return reportRefusals.unparseable(path);
   }
-  return countedRefusal(path, text);
 }
 
 function testRunResult(
@@ -397,6 +397,12 @@ export async function runTests(
   args: readonly string[],
   options: TestRunOptions,
 ): Promise<TestRunResult> {
+  const callerReport = outfileOf(args);
+  const refusal = prepareCallerReport(callerReport, options.cwd);
+  if (refusal !== undefined) {
+    options.report(refusal);
+    return { exitCode: 1, signalCode: null };
+  }
   const before = new Map(
     options.leftoverFolders.map((folder) => [folder, namesIn(folder)]),
   );
@@ -407,23 +413,17 @@ export async function runTests(
     mkdtempSync(join(parent, `${runFolderPrefix}${process.pid}-`)),
   );
   const problems: string[] = [];
-  const callerReport = reporterOutfile(args);
   const reportPath = resolve(
     options.cwd,
-    callerReport ?? join(runFolder, testRunReport),
+    callerReport ?? join(runFolder, ".test-run-report.xml"),
   );
-  const reportArgs =
-    callerReport === undefined
-      ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
-      : ["--reporter=junit"];
+  const reportArgs = ["--reporter=junit", `--reporter-outfile=${reportPath}`];
   let markFd: number | undefined;
   let child: ReturnType<typeof startBunTest> | undefined;
   let code: number;
   let marked: boolean;
   let junitRefusal: string | undefined;
   try {
-    const stale = reportEntryKind(reportPath);
-    if (stale !== undefined && stale !== "directory") rmSync(reportPath);
     markFd = writeProcessMark(runFolder, process.pid);
     child = startBunTest([...args, ...reportArgs], options, runFolder);
     code = await finished(child, options);
@@ -460,10 +460,12 @@ export async function runTests(
 export const hostedCheckTestResultsFolder = ".test-results";
 
 const outfilePattern = /^--reporter-outfile(?:=([\s\S]*))?$/;
-function reporterOutfile(args: readonly string[]): string | undefined {
+function outfileOf(args: readonly string[]): string | undefined {
   const at = args.findLastIndex((arg) => outfilePattern.test(arg));
   if (at < 0) return undefined;
-  return outfilePattern.exec(args[at] ?? "")?.[1] ?? args[at + 1] ?? "";
+  const next = args[at + 1] ?? "";
+  const inline = outfilePattern.exec(args[at] ?? "")?.[1];
+  return inline ?? (next.startsWith("-") ? "" : next);
 }
 
 export function hostedCheckReportArgs(
@@ -471,8 +473,7 @@ export function hostedCheckReportArgs(
   cwd: string,
   existingArgs: readonly string[] = [],
 ): string[] {
-  if (env.CI !== "true" || reporterOutfile(existingArgs) !== undefined)
-    return [];
+  if (env.CI !== "true" || outfileOf(existingArgs) !== undefined) return [];
   const folder = join(cwd, hostedCheckTestResultsFolder);
   mkdirSync(folder, { recursive: true });
   return [

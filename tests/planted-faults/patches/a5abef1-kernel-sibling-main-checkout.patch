@@ -1,0 +1,13 @@
+diff --git a/src/pin/pin.ts b/src/pin/pin.ts
+index 9e18306f..25de91e4 100644
+--- a/src/pin/pin.ts
++++ b/src/pin/pin.ts
+@@ -140,7 +140,7 @@ function mainCheckout(root: string): string {
+ }
+ 
+ export function siblingKernelPath(root: string, { repository }: KernelPin) {
+-  return join(dirname(mainCheckout(root)), repository);
++  return join(dirname(root), repository);
+ }
+ 
+ export function userFolderSuite(): string {

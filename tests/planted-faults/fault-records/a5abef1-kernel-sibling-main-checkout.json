@@ -1,0 +1,7 @@
+{
+  "id": "a5abef1-kernel-sibling-main-checkout",
+  "patch": "tests/planted-faults/patches/a5abef1-kernel-sibling-main-checkout.patch",
+  "testFile": "tests/template/pin-move/pin-kernel-sibling.test.ts",
+  "title": "from a linked worktree inside the repository's .worktrees folder, is the clone beside the main checkout$",
+  "source": "a5abef1 fix(pin): find the kernel clone beside the main checkout from a linked worktree"
+}

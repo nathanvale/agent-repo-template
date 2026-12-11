@@ -5,8 +5,8 @@ index 2d63cf8..7cb36f2 100644
 @@ -129,7 +129,6 @@ export function findSiblingKernel(
      );
    const places = [
-     siblingKernelPath(root, pin),
--    siblingKernelPath(dirname(shared.stdout.toString().trim()), pin),
+     join(dirname(root), pin.repository),
+-    siblingKernelPath(root, pin),
    ];
    const found = places.find((place) => existsSync(place));
    if (found !== undefined) return found;

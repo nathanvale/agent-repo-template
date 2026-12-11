@@ -11,7 +11,10 @@ import { kernelPinFile, readKernelPin } from "../../../src/pin/pin.ts";
 import type { TrialPassed } from "../../../src/kernel-trial/kernel-trial.ts";
 import { TrialRefusal } from "../../../src/kernel-trial/kernel-trial.ts";
 import { movePin, PinRefusal } from "../../../src/pin/move.ts";
-import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
+import {
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../../../src/shared/recipe.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -84,10 +87,42 @@ afterAll(() => {
 }, 60_000);
 
 function bytesOf(template: string) {
-  const lockfile = join(template, KERNEL_LOCKFILE);
+  const held = (path: string) =>
+    existsSync(join(template, path))
+      ? readFileSync(join(template, path))
+      : "none";
   return {
-    lockfile: existsSync(lockfile) ? readFileSync(lockfile) : "none",
+    lockfile: held(KERNEL_LOCKFILE),
+    workspaceLockfile: held(WORKSPACE_KERNEL_LOCKFILE),
     pin: readFileSync(join(template, pinFile), "utf8"),
+  };
+}
+
+function trialBytes(trial: TrialPassed) {
+  return {
+    lockfile: Buffer.from(trial.lockfile),
+    workspaceLockfile: Buffer.from(trial.workspaceLockfile),
+  };
+}
+
+function kernelEntriesOf(template: string) {
+  const read = (path: string, ...keys: readonly string[]): unknown =>
+    keys.reduce<unknown>(
+      (value, key) => Reflect.get(Object(value), key),
+      Bun.JSONC.parse(readFileSync(join(template, path), "utf8")),
+    );
+  return {
+    onePackage: read(
+      KERNEL_LOCKFILE,
+      "workspaces",
+      "",
+      "dependencies",
+      "agent-cli-kernel",
+    ),
+    workspace: read(WORKSPACE_KERNEL_LOCKFILE, "catalog", "agent-cli-kernel"),
+    resolved: [KERNEL_LOCKFILE, WORKSPACE_KERNEL_LOCKFILE].map((path) =>
+      read(path, "packages", "agent-cli-kernel", "0"),
+    ),
   };
 }
 
@@ -121,22 +156,25 @@ describe("the pin move", () => {
       });
       expect(bytesOf(template)).toEqual(before);
       trial.lockfile.fill(0);
+      trial.workspaceLockfile.fill(0);
       expect(Object.isFrozen(trial) && Object.isFrozen(trial.kernel)).toBe(
         true,
       );
       movePin(trial, template, branchCommit);
-      expect(bytesOf(template).lockfile).toEqual(
-        Buffer.from((await trialAt(changed)).lockfile),
+      expect(bytesOf(template)).toMatchObject(
+        trialBytes(await trialAt(changed)),
       );
-      expect(Buffer.from(trial.lockfile).every((byte) => byte === 0)).toBe(
-        false,
-      );
+      expect(
+        [trial.lockfile, trial.workspaceLockfile].map((bytes) =>
+          Buffer.from(bytes).every((byte) => byte === 0),
+        ),
+      ).toEqual([false, false]);
     },
     trialTimeout(1),
   );
 
   test(
-    "given a passed trial of the pinned commit, writes its lockfile into a template that has none, and leaves the pin unchanged",
+    "given a passed trial of the pinned commit, writes both its lockfiles into a template that has none, and leaves the pin unchanged",
     async () => {
       const template = pinnedTemplate(
         folder("pin-move-"),
@@ -149,9 +187,9 @@ describe("the pin move", () => {
         template,
         branchCommit,
       );
-      expect(written).toEqual([KERNEL_LOCKFILE]);
+      expect(written).toEqual([KERNEL_LOCKFILE, WORKSPACE_KERNEL_LOCKFILE]);
       expect(bytesOf(template)).toEqual({
-        lockfile: Buffer.from((await trialAt(trialBase)).lockfile),
+        ...trialBytes(await trialAt(trialBase)),
         pin,
       });
     },
@@ -168,7 +206,13 @@ describe("the pin move", () => {
       );
       movePin(await trialAt(changed), template, branchCommit);
       const before = bytesOf(template);
-      for (const path of [KERNEL_LOCKFILE, "bun.lock", "package.json", pinFile])
+      for (const path of [
+        KERNEL_LOCKFILE,
+        WORKSPACE_KERNEL_LOCKFILE,
+        "bun.lock",
+        "package.json",
+        pinFile,
+      ])
         chmodSync(join(template, path), 0o444);
       expect(
         movePin(await trialAt(changed), template, branchCommit).written,
@@ -193,12 +237,13 @@ describe("the pin move", () => {
       );
       expect(written).toEqual([
         KERNEL_LOCKFILE,
+        WORKSPACE_KERNEL_LOCKFILE,
         "bun.lock",
         "package.json",
         pinFile,
       ]);
-      expect(bytesOf(template).lockfile).toEqual(
-        Buffer.from((await trialAt(changed)).lockfile),
+      expect(bytesOf(template)).toMatchObject(
+        trialBytes(await trialAt(changed)),
       );
       expect(readKernelPin(template).commit).toBe(changed);
       expect(report).toEqual({
@@ -227,12 +272,43 @@ describe("the pin move", () => {
       chmodSync(join(template, pinFile), 0o444);
       const trial = await trialAt(changed);
       expect(() => movePin(trial, template, branchCommit)).toThrow("EACCES");
-      expect(bytesOf(template)).toEqual({
-        lockfile: Buffer.from((await trialAt(changed)).lockfile),
-        pin,
-      });
+      expect(bytesOf(template)).toEqual({ ...trialBytes(trial), pin });
     },
     trialTimeout(1),
+  );
+
+  test(
+    "leaves both kernel lockfiles naming the kernel at the same commit, the one the pin moved to",
+    async () => {
+      const template = pinnedTemplate(
+        folder("pin-move-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      movePin(await trialAt(trialBase), template, branchCommit);
+      const before = kernelEntriesOf(template);
+      movePin(await trialAt(changed), template, branchCommit);
+      const after = kernelEntriesOf(template);
+      expect({
+        before: [before.onePackage, before.workspace].map((entry) =>
+          String(entry).endsWith(`#${trialBase}`),
+        ),
+        after: [after.onePackage, after.workspace].map((entry) =>
+          String(entry).endsWith(`#${changed}`),
+        ),
+        same: [
+          after.onePackage === after.workspace,
+          after.resolved[0] === after.resolved[1],
+        ],
+        moved: after.resolved[0] !== before.resolved[0],
+      }).toEqual({
+        before: [true, true],
+        after: [true, true],
+        same: [true, true],
+        moved: true,
+      });
+    },
+    trialTimeout(2),
   );
 
   test(
@@ -285,7 +361,7 @@ describe("the pin move", () => {
   );
 
   test(
-    "to a kernel commit whose folders were renamed passes, and the template changes only the pin, the lockfile and the one place that holds the kernel declaration's path, after which Bootstrap reads the renamed kernel",
+    "to a kernel commit whose folders were renamed passes, and the template changes only the pin, the lockfiles and the one place that holds the kernel declaration's path, after which Bootstrap reads the renamed kernel",
     async () => {
       const copy = templateCopy(folder("pin-move-"));
       pinnedTemplate(copy, trialBase, carryOutIdentity);
@@ -315,6 +391,7 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
         exit: 0,
         stdout: JSON.stringify([
           KERNEL_LOCKFILE,
+          WORKSPACE_KERNEL_LOCKFILE,
           "bun.lock",
           "package.json",
           pinFile,
@@ -329,6 +406,7 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
       ).toEqual(
         [
           KERNEL_LOCKFILE,
+          WORKSPACE_KERNEL_LOCKFILE,
           "bun.lock",
           "package.json",
           pinFile,

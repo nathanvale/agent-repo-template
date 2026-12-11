@@ -9,7 +9,10 @@ import {
   userFolderSuite,
 } from "../../../src/pin/pin.ts";
 import { frontDoorStateRoot } from "../../../src/shared/state-home.ts";
-import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
+import {
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../../../src/shared/recipe.ts";
 import { spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -55,6 +58,32 @@ test("the template's kernel lockfile names the kernel by the Pin at the pinned c
   expect(lockfile.match(/^ {8}"agent-cli-kernel": "([^"]+)",$/m)?.[1]).toBe(
     generatedPin(pin, pin.commit),
   );
+});
+
+test("the template's workspace kernel lockfile names the kernel by the Pin at the pinned commit, in full, in its catalog block, which the root and the Front door package follow", () => {
+  const pin = readKernelPin(root);
+  const lockfile: unknown = Bun.JSONC.parse(
+    readFileSync(join(root, WORKSPACE_KERNEL_LOCKFILE), "utf8"),
+  );
+  const read = (...keys: readonly string[]): unknown =>
+    keys.reduce<unknown>(
+      (value, key) => Reflect.get(Object(value), key),
+      lockfile,
+    );
+  expect({
+    catalog: read("catalog", "agent-cli-kernel"),
+    root: read("workspaces", "", "dependencies", "agent-cli-kernel"),
+    frontDoor: read(
+      "workspaces",
+      "packages/front-door-package",
+      "dependencies",
+      "agent-cli-kernel",
+    ),
+  }).toEqual({
+    catalog: generatedPin(pin, pin.commit),
+    root: "catalog:",
+    frontDoor: "catalog:",
+  });
 });
 
 test("a kernel pin with its five fields is read as written, and frozen", () => {

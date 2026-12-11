@@ -423,22 +423,26 @@ test(
   processWatchdog(2),
 );
 
-test("the template and generated repository workflows upload JUnit artifacts on every run", () => {
-  const templateWorkflow = readFileSync(
-    join(ROOT, ".github", "workflows", "ci.yml"),
-    "utf8",
-  );
-  expect(templateWorkflow).toContain(
-    "      - name: Upload shard JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results-${{ matrix.shard }}\n          path: .test-results/junit.xml\n          include-hidden-files: true",
-  );
-
-  const generatedWorkflow = readFileSync(
-    join(ROOT, "generated-repository", "hosted-check", "ci.yml"),
-    "utf8",
-  );
-  expect(generatedWorkflow).toContain(
-    "      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: .test-results/junit.xml\n          include-hidden-files: true",
-  );
+test("the template and generated repository workflows upload JUnit artifacts on every run and fail a test job that wrote none", () => {
+  const uploads = [
+    [
+      ".github/workflows/ci.yml",
+      "      - name: Upload shard JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results-${{ matrix.shard }}\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          if-no-files-found: error\n",
+    ],
+    [
+      "generated-repository/hosted-check/ci.yml",
+      "      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          if-no-files-found: error\n",
+    ],
+    [
+      "generated-repository/overlay/.github/workflows/hosted-check.yml",
+      '      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: "**/.test-results/junit.xml"\n          include-hidden-files: true\n          if-no-files-found: error\n',
+    ],
+  ] as const;
+  expect(
+    uploads.map(([path, step]) =>
+      readFileSync(join(ROOT, path), "utf8").includes(step),
+    ),
+  ).toEqual([true, true, true]);
 });
 
 test("both bunfig.toml, turbo.json and .gitignore carry the agent test-output settings", () => {

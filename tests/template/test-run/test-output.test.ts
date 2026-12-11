@@ -423,7 +423,7 @@ test(
   processWatchdog(2),
 );
 
-test("the template and generated repository workflows upload JUnit artifacts on every run and fail a test job that wrote none", () => {
+test("the workflows upload JUnit artifacts on every run; the template and one-package workflows fail a test job that wrote none, the Workspace overlay only warns", () => {
   const uploads = [
     [
       ".github/workflows/ci.yml",
@@ -435,7 +435,7 @@ test("the template and generated repository workflows upload JUnit artifacts on 
     ],
     [
       "generated-repository/overlay/.github/workflows/hosted-check.yml",
-      '      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: "**/.test-results/junit.xml"\n          include-hidden-files: true\n          if-no-files-found: error\n',
+      '      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: "**/.test-results/junit.xml"\n          include-hidden-files: true\n          # Warn, not error: `turbo run test --affected` and Turbo cache hits can run no package test,\n          # so no report is written. The test run in each package still refuses a run that ended early.\n          if-no-files-found: warn\n',
     ],
   ] as const;
   expect(

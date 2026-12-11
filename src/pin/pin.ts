@@ -125,8 +125,8 @@ export function readKernelPin(root: string): KernelPin {
 
 // Platform: every linked worktree shares its main checkout's git folder, which
 // git names <main>/.git. A worktree lives at <main>/.worktrees/<name>, so the
-// sibling clone sits beside the main checkout, never beside the worktree. A
-// folder git does not hold, or whose git folder has another name, keeps root.
+// default sibling clone sits beside the main checkout, not beside the worktree.
+// A folder git does not hold, or whose git folder has another name, keeps root.
 function mainCheckout(root: string): string {
   const shared = git(root, "rev-parse", [
     "--path-format=absolute",

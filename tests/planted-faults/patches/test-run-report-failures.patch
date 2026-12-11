@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 23ee4818..fe520a92 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -372,7 +372,7 @@ function reportProblems(report: TestRunReport, path: string): string[] {
+         return [
+           `${exited} its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: add a test, or widen the path or -t filter so it selects one; then run the tests again.`,
+         ];
+-      if (report.failures > 0)
++      if (report.failures < 0)
+         return [
+           `${exited} its JUnit report at ${path} counts ${report.failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
+         ];

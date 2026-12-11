@@ -1,0 +1,12 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 23ee4818..df21d5a1 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -423,7 +423,6 @@ export async function runTests(
+   let marked: boolean;
+   let report: TestRunReport;
+   try {
+-    rmSync(reportPath, { force: true });
+     markFd = writeProcessMark(runFolder, process.pid);
+     child = startBunTest([...args, ...reportArgs], options, runFolder);
+     code = await finished(child, options);

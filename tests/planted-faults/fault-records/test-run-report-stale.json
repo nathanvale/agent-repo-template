@@ -1,0 +1,7 @@
+{
+  "id": "test-run-report-stale",
+  "patch": "tests/planted-faults/patches/test-run-report-stale.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^under CI, the early exit fails the test run through the Hosted check's JUnit report, even when an earlier run left one there$",
+  "source": "ticket 407: the Test run removes a stale JUnit report before bun test starts"
+}

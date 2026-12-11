@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 23ee4818..5a0c652a 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -368,7 +368,7 @@ function reportProblems(report: TestRunReport, path: string): string[] {
+         `${exited} its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
+       ];
+     case "counted":
+-      if (report.tests === 0)
++      if (report.tests < 0)
+         return [
+           `${exited} its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: add a test, or widen the path or -t filter so it selects one; then run the tests again.`,
+         ];

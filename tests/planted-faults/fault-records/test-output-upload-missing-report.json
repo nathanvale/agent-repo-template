@@ -1,0 +1,7 @@
+{
+  "id": "test-output-upload-missing-report",
+  "patch": "tests/planted-faults/patches/test-output-upload-missing-report.patch",
+  "testFile": "tests/template/test-run/test-output.test.ts",
+  "title": "^the template and generated repository workflows upload JUnit artifacts on every run and fail a test job that wrote none$",
+  "source": "ticket 407: the Hosted check's JUnit upload fails when a test job wrote no report"
+}

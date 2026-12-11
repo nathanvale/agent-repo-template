@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
@@ -187,6 +187,35 @@ test(
       "entry(ies) in the system temp folder, outside the test run folder:",
     );
     expect(run.stderr).toContain(`\n  ${leftover}\n`);
+  },
+  processWatchdog(1),
+);
+
+test(
+  "a strict test run names a new entry it cannot read inside instead of crashing on it",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const stateDir = folder("test-run-state-");
+    const leftover = join(stateDir, "planted-unreadable-leftover");
+    const root = specimen({
+      "tests/unreadable.test.ts": `import { test } from "bun:test";\nimport { chmodSync, mkdirSync } from "node:fs";\ntest("leaves an unreadable folder", () => { mkdirSync(${JSON.stringify(leftover)}); chmodSync(${JSON.stringify(leftover)}, 0o000); });\n`,
+    });
+    try {
+      const run = await spawnBounded(
+        [process.execPath, "scripts/test-run.ts"],
+        {
+          cwd: root,
+          env: outsideTestRun(temp, { STATE_TEST_DIR: stateDir, CI: "true" }),
+        },
+      );
+      expect({
+        exit: run.exit,
+        named: run.stderr.includes(`\n  ${leftover}\n`),
+        crashed: run.stderr.includes("EACCES"),
+      }).toEqual({ exit: 1, named: true, crashed: false });
+    } finally {
+      if (existsSync(leftover)) chmodSync(leftover, 0o700);
+    }
   },
   processWatchdog(1),
 );

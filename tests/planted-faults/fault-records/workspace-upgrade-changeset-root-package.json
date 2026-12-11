@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-changeset-root-package",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-changeset-root-package.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "^the changeset writer refuses an ignored package's change when the root package is not a Workspace package, instead of naming a package Changesets cannot find$",
+  "source": "53674649 fix(template-upgrade): refuse an ignored package's change when the root is not a Workspace package"
+}

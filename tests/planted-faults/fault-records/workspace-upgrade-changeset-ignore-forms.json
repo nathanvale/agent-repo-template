@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-changeset-ignore-forms",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-changeset-ignore-forms.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "^the changeset writer refuses an ignore entry that is neither a package name nor an @scope/\\* glob, and names the root package for an ignored package name$",
+  "source": "6a495476 fix(template-upgrade): read changeset ignore as Changesets does or refuse it"
+}

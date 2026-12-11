@@ -1,0 +1,7 @@
+{
+  "id": "workspace-upgrade-changeset-ignore-array",
+  "patch": "tests/planted-faults/patches/workspace-upgrade-changeset-ignore-array.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "^the changeset writer refuses a \\.changeset/config\\.json ignore that is not an array of non-empty strings instead of dropping it$",
+  "source": "6a495476 fix(template-upgrade): read changeset ignore as Changesets does or refuse it"
+}

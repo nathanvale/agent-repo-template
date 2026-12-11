@@ -320,14 +320,18 @@ function leftoverProblems(
   return [];
 }
 
-type TestRunReport =
-  | { readonly kind: "missing" }
-  | { readonly kind: "unparseable" }
-  | {
-      readonly kind: "counted";
-      readonly tests: number;
-      readonly failures: number;
-    };
+const reportRefusals = {
+  missing: (path: string) =>
+    `bun test exited 0 but wrote no JUnit report at ${path}, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
+  unparseable: (path: string) =>
+    `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
+  special: (path: string, kind: string) =>
+    `bun test exited 0 but its JUnit report path ${path} holds a ${kind}, not a regular file, so the test run did not read it and cannot show that it reached its end. Repair: remove the ${kind} at ${path}, make sure no test or code under test creates anything at that path, then run the tests again.`,
+  empty: (path: string) =>
+    `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`,
+  failed: (path: string, failures: number) =>
+    `bun test exited 0 but its JUnit report at ${path} counts ${failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
+};
 
 const reportPattern =
   /^(?:<\?xml\b[^>]*\?>\s*)?<testsuites\b([^>]*)>[\s\S]*<\/testsuites>$/;
@@ -339,49 +343,44 @@ function reportCount(attributes: string, pattern: RegExp): number | undefined {
   return Number.isSafeInteger(count) ? count : undefined;
 }
 
+function reportEntryKind(path: string): string | undefined {
+  const stats = lstatSync(path, { throwIfNoEntry: false });
+  if (stats === undefined) return undefined;
+  if (stats.isFile()) return "regular file";
+  if (stats.isFIFO()) return "FIFO";
+  if (stats.isDirectory()) return "directory";
+  if (stats.isSymbolicLink()) return "symbolic link";
+  if (stats.isSocket()) return "socket";
+  if (stats.isCharacterDevice()) return "character device";
+  if (stats.isBlockDevice()) return "block device";
+  return "special file";
+}
+
 // Platform: Bun JUnit reports open with one <testsuites> root; generated repositories carry no XML parser, so this reads only that root.
-function readTestRunReport(path: string): TestRunReport {
+function countedRefusal(path: string, text: string): string | undefined {
+  const attributes = reportPattern.exec(text.trim())?.[1] ?? "";
+  const tests = reportCount(attributes, testsCountPattern);
+  const failures = reportCount(attributes, failuresCountPattern);
+  if (tests === undefined || failures === undefined)
+    return reportRefusals.unparseable(path);
+  if (tests === 0) return reportRefusals.empty(path);
+  if (failures > 0) return reportRefusals.failed(path, failures);
+  return undefined;
+}
+
+function testRunReportRefusal(path: string): string | undefined {
+  const kind = reportEntryKind(path);
+  if (kind === undefined) return reportRefusals.missing(path);
+  if (kind !== "regular file") return reportRefusals.special(path, kind);
   let text: string;
   try {
     text = readFileSync(path, "utf8");
   } catch (error) {
     return missingCodes.has(Reflect.get(Object(error), "code"))
-      ? { kind: "missing" }
-      : { kind: "unparseable" };
+      ? reportRefusals.missing(path)
+      : reportRefusals.unparseable(path);
   }
-  const attributes = reportPattern.exec(text.trim())?.[1] ?? "";
-  const tests = reportCount(attributes, testsCountPattern);
-  const failures = reportCount(attributes, failuresCountPattern);
-  if (tests === undefined || failures === undefined)
-    return { kind: "unparseable" };
-  return { kind: "counted", tests, failures };
-}
-
-function reportProblems(report: TestRunReport, path: string): string[] {
-  switch (report.kind) {
-    case "missing":
-      return [
-        `bun test exited 0 but wrote no JUnit report at ${path}, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
-      ];
-    case "unparseable":
-      return [
-        `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
-      ];
-    case "counted":
-      if (report.tests === 0)
-        return [
-          `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`,
-        ];
-      if (report.failures > 0)
-        return [
-          `bun test exited 0 but its JUnit report at ${path} counts ${report.failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
-        ];
-      return [];
-    default: {
-      const unhandled: never = report;
-      throw new Error(`Unhandled test run report: ${String(unhandled)}`);
-    }
-  }
+  return countedRefusal(path, text);
 }
 
 function testRunResult(
@@ -421,21 +420,21 @@ export async function runTests(
   let child: ReturnType<typeof startBunTest> | undefined;
   let code: number;
   let marked: boolean;
-  let junitReport: TestRunReport;
+  let junitRefusal: string | undefined;
   try {
-    const stale = lstatSync(reportPath, { throwIfNoEntry: false });
-    if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
+    const stale = reportEntryKind(reportPath);
+    if (stale !== undefined && stale !== "directory") rmSync(reportPath);
     markFd = writeProcessMark(runFolder, process.pid);
     child = startBunTest([...args, ...reportArgs], options, runFolder);
     code = await finished(child, options);
   } finally {
     if (child !== undefined) stopProcess(child.pid, true);
     marked = existsSync(join(runFolder, teardownMark));
-    junitReport = readTestRunReport(reportPath);
+    junitRefusal = testRunReportRefusal(reportPath);
     if (markFd !== undefined) closeSync(markFd);
     rmSync(runFolder, { recursive: true, force: true });
   }
-  if (code === 0) problems.push(...reportProblems(junitReport, reportPath));
+  if (code === 0 && junitRefusal !== undefined) problems.push(junitRefusal);
   if (code === 0 && !marked)
     problems.push(
       `bun test did not load tests/support/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["./tests/support/test-run-folder.ts"] under [test] in bunfig.toml.`,

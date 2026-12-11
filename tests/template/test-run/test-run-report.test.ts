@@ -281,6 +281,75 @@ test(
   processWatchdog(1),
 );
 
+const specialReport = (path: string, kind: string) =>
+  `bun test exited 0 but its JUnit report path ${path} holds a ${kind}, not a regular file, so the test run did not read it and cannot show that it reached its end. Repair: remove the ${kind} at ${path}, make sure no test or code under test creates anything at that path, then run the tests again.`;
+
+const fifoMaking = `import { test } from "bun:test";
+test("makes a FIFO at the report path, then exits early", () => {
+  const made = Bun.spawnSync(["mkfifo", process.env.FIFO_REPORT ?? ""]);
+  if (made.exitCode !== 0) throw new Error(made.stderr.toString());
+  process.exit(0);
+});
+`;
+
+// Platform: mkfifo is a POSIX tool; on a platform without it (Windows) these FIFO tests skip.
+const withoutMkfifo = Bun.which("mkfifo") === null;
+
+async function spawnedRun(
+  tests: Readonly<Record<string, string>>,
+  args: readonly string[],
+  extra: Readonly<Record<string, string>> = {},
+) {
+  const temp = folder("test-run-temp-");
+  return await spawnBounded(
+    [process.execPath, "scripts/test-run.ts", ...args],
+    {
+      cwd: testRunSpecimen(folder, tests),
+      env: outsideTestRun(temp, extra),
+      boundMilliseconds: runBound,
+    },
+  );
+}
+
+test.skipIf(withoutMkfifo)(
+  "a FIFO a test leaves at the caller's report path is refused promptly and never read, so the test run cannot hang on it",
+  async () => {
+    const report = join(folder("test-run-fifo-"), "junit.xml");
+    const run = await spawnedRun(
+      { "tests/fifo.test.ts": fifoMaking },
+      ["./tests/fifo.test.ts", `--reporter-outfile=${report}`],
+      { FIFO_REPORT: report },
+    );
+    expect({
+      exit: run.exit,
+      stderr: run.stderr,
+      fifo: lstatSync(report).isFIFO(),
+    }).toEqual({
+      exit: 1,
+      stderr: `${specialReport(report, "FIFO")}\n`,
+      fifo: true,
+    });
+  },
+  processWatchdog(1),
+);
+
+test.skipIf(withoutMkfifo)(
+  "a FIFO left at the caller's report path before the run is removed before bun test starts, so bun test writes its report and a passing run passes",
+  async () => {
+    const report = join(folder("test-run-fifo-"), "junit.xml");
+    expect(Bun.spawnSync(["mkfifo", report]).exitCode).toBe(0);
+    const run = await spawnedRun({ "tests/passes.test.ts": passing }, [
+      "./tests/passes.test.ts",
+      `--reporter-outfile=${report}`,
+    ]);
+    expect({ exit: run.exit, regular: lstatSync(report).isFile() }).toEqual({
+      exit: 0,
+      regular: true,
+    });
+  },
+  processWatchdog(1),
+);
+
 function bunReport(tests: string, failures: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="bun test" tests="${tests}" assertions="1" failures="${failures}" skipped="0" time="0.01">

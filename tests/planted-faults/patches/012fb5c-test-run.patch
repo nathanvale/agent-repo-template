@@ -1,26 +1,33 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 23b82b58..64cb6063 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -370,19 +370,17 @@
-     mkdtempSync(join(parent, `${runFolderPrefix}${process.pid}-`)),
-   );
-   const problems: string[] = [];
+@@ -417,22 +417,20 @@ export async function runTests(
+     callerReport === undefined
+       ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
+       : [];
 -  let markFd: number | undefined;
 -  let child: ReturnType<typeof startBunTest> | undefined;
++  if (lstatSync(reportPath, { throwIfNoEntry: false })?.isFile())
++    rmSync(reportPath);
 +  const markFd = writeProcessMark(runFolder, process.pid);
-+  const child = startBunTest(args, options, runFolder);
++  const child = startBunTest([...args, ...reportArgs], options, runFolder);
    let code: number;
    let marked: boolean;
+   let junitReport: TestRunReport;
    try {
+-    if (lstatSync(reportPath, { throwIfNoEntry: false })?.isFile())
+-      rmSync(reportPath);
 -    markFd = writeProcessMark(runFolder, process.pid);
--    child = startBunTest(args, options, runFolder);
+-    child = startBunTest([...args, ...reportArgs], options, runFolder);
      code = await finished(child, options);
    } finally {
 -    if (child !== undefined) stopProcess(child.pid, true);
 +    stopProcess(child.pid, true);
      marked = existsSync(join(runFolder, teardownMark));
+     junitReport = readTestRunReport(reportPath);
 -    if (markFd !== undefined) closeSync(markFd);
 +    closeSync(markFd);
      rmSync(runFolder, { recursive: true, force: true });
    }
-   if (code === 0 && !marked)
+   if (code === 0) problems.push(...reportProblems(junitReport, reportPath));

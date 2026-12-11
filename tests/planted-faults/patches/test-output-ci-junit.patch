@@ -1,11 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 23b82b58..d4b9e26e 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -387,13 +387,7 @@ export function hostedCheckReportArgs(
+@@ -472,14 +472,7 @@ export function hostedCheckReportArgs(
    cwd: string,
    existingArgs: readonly string[] = [],
  ): string[] {
--  if (env.CI !== "true" || hasReporterOutfile(existingArgs)) return [];
+-  if (env.CI !== "true" || reporterOutfile(existingArgs) !== undefined)
+-    return [];
 -  const folder = join(cwd, hostedCheckTestResultsFolder);
 -  mkdirSync(folder, { recursive: true });
 -  return [

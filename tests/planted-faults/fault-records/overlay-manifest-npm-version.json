@@ -1,0 +1,7 @@
+{
+  "id": "overlay-manifest-npm-version",
+  "patch": "tests/planted-faults/patches/overlay-manifest-npm-version.patch",
+  "testFile": "tests/template/bootstrap/overlay-rules.test.ts",
+  "title": "^the Overlay's package files hold only catalog: and workspace:\\* specifiers, \\$TURBO_EXTENDS\\$ first in every task array, and only \\[test\\] in bunfig\\.toml$",
+  "source": "67816b4c test(bootstrap): guard the Overlay's package specifiers, Package Configuration arrays and bunfig sections"
+}

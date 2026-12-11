@@ -1,0 +1,13 @@
+diff --git a/generated-repository/overlay/packages/repository-checks/package.json b/generated-repository/overlay/packages/repository-checks/package.json
+index eed26597..eea2b76c 100644
+--- a/generated-repository/overlay/packages/repository-checks/package.json
++++ b/generated-repository/overlay/packages/repository-checks/package.json
+@@ -7,7 +7,7 @@
+     "test": "test-run tests"
+   },
+   "dependencies": {
+-    "@changesets/read": "catalog:"
++    "@changesets/read": "1.0.1"
+   },
+   "devDependencies": {
+     "@repo/test-support": "workspace:*"

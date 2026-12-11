@@ -1,0 +1,7 @@
+{
+  "id": "overlay-workflow-target-dropped",
+  "patch": "tests/planted-faults/patches/overlay-workflow-target-dropped.patch",
+  "testFile": "tests/template/bootstrap/overlay-replacements.test.ts",
+  "title": "^a Workspace Bootstrap writes the Overlay's hosted-check\\.yml as \\.github/workflows/ci\\.yml, and leaves no hosted-check\\.yml$",
+  "source": "fab5262d feat(bootstrap): a Workspace repository's Hosted check uploads every package's JUnit report"
+}

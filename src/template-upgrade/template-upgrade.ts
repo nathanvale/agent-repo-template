@@ -83,8 +83,9 @@ export function mergeTemplateUpgradeJson(
   oursText: string,
   baseText: string,
   nextText: string,
+  relativePath: string,
 ): JsonMergeResult | undefined {
-  return tryMergeJsonText(oursText, baseText, nextText);
+  return tryMergeJsonText(oursText, baseText, nextText, relativePath);
 }
 
 export async function templateUpgradePlan(

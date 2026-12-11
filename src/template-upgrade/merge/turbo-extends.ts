@@ -1,6 +1,14 @@
 import type { JsonValue } from "./json-merge.ts";
 
 const TURBO_EXTENDS = "$TURBO_EXTENDS$";
+const TURBO_CONFIG_FILE = "turbo.json";
+
+export function isTurboConfigPath(relativePath: string): boolean {
+  return (
+    relativePath === TURBO_CONFIG_FILE ||
+    relativePath.endsWith(`/${TURBO_CONFIG_FILE}`)
+  );
+}
 
 function startsWithTurboExtends(
   value: JsonValue | undefined,

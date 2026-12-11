@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { gitMergeFile } from "../git.ts";
 import { mergeDuplicatesMember } from "./json-keys.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
-import { mergeTurboExtendsArray } from "./turbo-extends.ts";
+import { isTurboConfigPath, mergeTurboExtendsArray } from "./turbo-extends.ts";
 
 export type JsonValue =
   | null
@@ -175,6 +175,7 @@ function mergeJsonObjectMember(options: {
   readonly path: string;
   readonly conflicts: JsonKeyConflict[];
   readonly indent: number;
+  readonly turboConfig: boolean;
 }): MergedObjectMember {
   const { key, oursValue, baseValue, nextValue, path, conflicts, indent } =
     options;
@@ -184,7 +185,9 @@ function mergeJsonObjectMember(options: {
   if (equalJson(baseValue, oursValue) || equalJson(oursValue, nextValue)) {
     return cleanJsonMember(key, nextValue, indent);
   }
-  const extended = mergeTurboExtendsArray(baseValue, oursValue, nextValue);
+  const extended = options.turboConfig
+    ? mergeTurboExtendsArray(baseValue, oursValue, nextValue)
+    : undefined;
   if (extended !== undefined) return cleanJsonMember(key, extended, indent);
   if (isJsonObject(oursValue) && isJsonObject(nextValue)) {
     const child = mergeJsonObjects({
@@ -194,6 +197,7 @@ function mergeJsonObjectMember(options: {
       path,
       conflicts,
       indent,
+      turboConfig: options.turboConfig,
     });
     return {
       entry: [key, child.value],
@@ -214,6 +218,7 @@ function mergeJsonObjects(options: {
   readonly path: string;
   readonly conflicts: JsonKeyConflict[];
   readonly indent: number;
+  readonly turboConfig: boolean;
 }): {
   readonly value: JsonObject;
   readonly marked: string;
@@ -239,6 +244,7 @@ function mergeJsonObjects(options: {
       path: `${path}.${key}`,
       conflicts,
       indent: indent + 2,
+      turboConfig: options.turboConfig,
     });
     if (result.entry !== undefined) {
       entries.push(result.entry);
@@ -257,19 +263,12 @@ export function mergeJsonDocuments(
   ours: JsonValue,
   base: JsonValue,
   next: JsonValue,
+  relativePath: string,
 ): JsonMergeResult {
   const conflicts: JsonKeyConflict[] = [];
-  if (equalJson(base, next)) {
-    const mergedText = `${JSON.stringify(ours, null, 2)}\n`;
-    return Object.freeze({
-      mergedText,
-      markedText: mergedText,
-      conflictPaths: Object.freeze([]),
-      conflicts: Object.freeze([]),
-    });
-  }
-  if (equalJson(base, ours) || equalJson(ours, next)) {
-    const mergedText = `${JSON.stringify(next, null, 2)}\n`;
+  const nextUnchanged = equalJson(base, next);
+  if (nextUnchanged || equalJson(base, ours) || equalJson(ours, next)) {
+    const mergedText = `${JSON.stringify(nextUnchanged ? ours : next, null, 2)}\n`;
     return Object.freeze({
       mergedText,
       markedText: mergedText,
@@ -285,6 +284,7 @@ export function mergeJsonDocuments(
       path: "$",
       conflicts,
       indent: 0,
+      turboConfig: isTurboConfigPath(relativePath),
     });
     return Object.freeze({
       mergedText: `${JSON.stringify(merged.value, null, 2)}\n`,
@@ -321,6 +321,7 @@ export function tryMergeJsonText(
   oursText: string,
   baseText: string,
   nextText: string,
+  relativePath: string,
 ): JsonMergeResult | undefined {
   const ours = parseJsonValue(oursText);
   const base = parseJsonValue(baseText);
@@ -328,7 +329,7 @@ export function tryMergeJsonText(
   if (!ours.ok || !base.ok || !next.ok) {
     return undefined;
   }
-  return mergeJsonDocuments(ours.value, base.value, next.value);
+  return mergeJsonDocuments(ours.value, base.value, next.value, relativePath);
 }
 
 function sectionRecord(
@@ -486,7 +487,7 @@ export async function mergeJsonUpgradeFile(options: {
           : "conflict",
     };
   }
-  const json = tryMergeJsonText(oursText, oldText, newText);
+  const json = tryMergeJsonText(oursText, oldText, newText, relativePath);
   if (json !== undefined) {
     options.mergedJsonTexts.set(relativePath, json.mergedText);
     options.keyMergedPaths.add(relativePath);

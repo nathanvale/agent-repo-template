@@ -14,6 +14,7 @@ const ITEMS = [
 ];
 const FIELDS = ["outputs", "inputs", "dependsOn", "env"];
 const CASES = 400;
+const PACKAGE_TURBO = "packages/demo/turbo.json";
 
 function seeded(seed: number): () => number {
   let state = seed;
@@ -85,6 +86,7 @@ function mergeCase(random: () => number, field: string) {
     configuration(field, ours.items),
     configuration(field, base),
     configuration(field, next.items),
+    PACKAGE_TURBO,
   );
   const removed = new Set([...ours.removed, ...next.removed]);
   const kept = base.filter((item) => !removed.has(item));
@@ -122,6 +124,7 @@ test("an array whose owner or template dropped $TURBO_EXTENDS$ still conflicts w
       JSON.stringify({ outputs: ours }),
       JSON.stringify({ outputs: base }),
       JSON.stringify({ outputs: next }),
+      PACKAGE_TURBO,
     )?.conflictPaths;
   expect({
     ownerDroppedMarker: conflicts(
@@ -143,5 +146,30 @@ test("an array whose owner or template dropped $TURBO_EXTENDS$ still conflicts w
     ownerDroppedMarker: ["$.outputs"],
     templateDroppedMarker: ["$.outputs"],
     noMarker: ["$.outputs"],
+  });
+});
+
+test("only a turbo.json merges a $TURBO_EXTENDS$ array changed on both sides; the same array in package.json or .changeset/config.json conflicts", () => {
+  const conflicts = (relativePath: string) =>
+    mergeTemplateUpgradeJson(
+      JSON.stringify({ files: [TURBO_EXTENDS, "dist/**", "coverage/**"] }),
+      JSON.stringify({ files: [TURBO_EXTENDS, "dist/**"] }),
+      JSON.stringify({ files: [TURBO_EXTENDS, "dist/**", ".cache/**"] }),
+      relativePath,
+    )?.conflictPaths;
+  expect({
+    rootTurbo: conflicts("turbo.json"),
+    packageTurbo: conflicts(PACKAGE_TURBO),
+    rootPackage: conflicts("package.json"),
+    workspacePackage: conflicts("packages/demo/package.json"),
+    changesetConfig: conflicts(".changeset/config.json"),
+    turboNamedFolder: conflicts("turbo.json/package.json"),
+  }).toEqual({
+    rootTurbo: [],
+    packageTurbo: [],
+    rootPackage: ["$.files"],
+    workspacePackage: ["$.files"],
+    changesetConfig: ["$.files"],
+    turboNamedFolder: ["$.files"],
   });
 });

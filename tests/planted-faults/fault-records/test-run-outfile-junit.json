@@ -1,0 +1,7 @@
+{
+  "id": "test-run-outfile-junit",
+  "patch": "tests/planted-faults/patches/test-run-outfile-junit.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^a caller's --reporter-outfile without --reporter=junit still gets a JUnit report, so a passing run passes and an early exit fails$",
+  "source": "ticket 407 review: the Test run asks bun test for JUnit whenever it reads the caller's report path"
+}

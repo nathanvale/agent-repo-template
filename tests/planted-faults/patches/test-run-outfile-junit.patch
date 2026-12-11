@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 54077100..cd1b8dd6 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -416,7 +416,7 @@ export async function runTests(
+   const reportArgs =
+     callerReport === undefined
+       ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
+-      : ["--reporter=junit"];
++      : [];
+   let markFd: number | undefined;
+   let child: ReturnType<typeof startBunTest> | undefined;
+   let code: number;

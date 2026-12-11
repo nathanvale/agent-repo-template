@@ -1,0 +1,7 @@
+{
+  "id": "test-run-report-stale-link",
+  "patch": "tests/planted-faults/patches/test-run-report-stale-link.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^a symbolic link left at the caller's report path is removed before bun test starts, never followed, so a report it points at cannot pass an early exit$",
+  "source": "ticket 407 review: the Test run removes a symbolic link left at the report path, never following it"
+}

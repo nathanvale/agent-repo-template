@@ -1,23 +1,23 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 23b82b58..64cb6063 100644
+index 54077100..89d94ca8 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
 @@ -417,22 +417,20 @@ export async function runTests(
      callerReport === undefined
        ? ["--reporter=junit", `--reporter-outfile=${reportPath}`]
-       : [];
+       : ["--reporter=junit"];
 -  let markFd: number | undefined;
 -  let child: ReturnType<typeof startBunTest> | undefined;
-+  if (lstatSync(reportPath, { throwIfNoEntry: false })?.isFile())
-+    rmSync(reportPath);
++  const stale = lstatSync(reportPath, { throwIfNoEntry: false });
++  if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
 +  const markFd = writeProcessMark(runFolder, process.pid);
 +  const child = startBunTest([...args, ...reportArgs], options, runFolder);
    let code: number;
    let marked: boolean;
    let junitReport: TestRunReport;
    try {
--    if (lstatSync(reportPath, { throwIfNoEntry: false })?.isFile())
--      rmSync(reportPath);
+-    const stale = lstatSync(reportPath, { throwIfNoEntry: false });
+-    if (stale?.isFile() || stale?.isSymbolicLink()) rmSync(reportPath);
 -    markFd = writeProcessMark(runFolder, process.pid);
 -    child = startBunTest([...args, ...reportArgs], options, runFolder);
      code = await finished(child, options);

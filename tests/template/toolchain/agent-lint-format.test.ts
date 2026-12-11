@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import agentGatesPackage from "agent-gates/package.json" with { type: "json" };
+import { glossaryFilesOf, mapFile } from "../../../scripts/glossary-map.ts";
 import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
@@ -356,6 +357,9 @@ test(
   async () => {
     const dir = scratch("agent-hook-");
     initRepository(dir);
+    const mappedGlossaries = glossaryFilesOf(
+      readFileSync(join(root, mapFile), "utf8"),
+    );
     for (const rel of [
       ".githooks/pre-commit",
       "biome.json",
@@ -364,11 +368,8 @@ test(
       "tsconfig.json",
       "tsconfig.base.json",
       "package.json",
-      "GLOSSARY.md",
-      "GLOSSARY-MAP.md",
-      "docs/agents/GLOSSARY.md",
-      "src/repository-settings/GLOSSARY.md",
-      "src/commits/GLOSSARY.md",
+      mapFile,
+      ...mappedGlossaries,
       "glossary-ownership.json",
       "names-plain-words.json",
       "recorded-hits/file-size.json",
@@ -417,11 +418,8 @@ test(
       "--",
       ".gitignore",
       "notes.txt",
-      "GLOSSARY.md",
-      "GLOSSARY-MAP.md",
-      "docs/agents/GLOSSARY.md",
-      "src/repository-settings/GLOSSARY.md",
-      "src/commits/GLOSSARY.md",
+      mapFile,
+      ...mappedGlossaries,
       "glossary-ownership.json",
       "names-plain-words.json",
       "recorded-hits/file-size.json",

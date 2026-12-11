@@ -28,6 +28,12 @@ const replacements: ReadonlyMap<
           "          path: .test-results/junit.xml\n",
           '          path: "**/.test-results/junit.xml"\n',
         ],
+        [
+          "          if-no-files-found: error\n",
+          "          # Warn, not error: `turbo run test --affected` can select no package,\n" +
+            "          # so no report is written. The test run in each package still refuses a run that ended early.\n" +
+            "          if-no-files-found: warn\n",
+        ],
       ],
     },
   ],

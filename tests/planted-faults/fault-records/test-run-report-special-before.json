@@ -1,0 +1,7 @@
+{
+  "id": "test-run-report-special-before",
+  "patch": "tests/planted-faults/patches/test-run-report-special-before.patch",
+  "testFile": "tests/template/test-run/test-run-report.test.ts",
+  "title": "^a FIFO at the caller's report path is refused before bun test starts, and left in place$",
+  "source": "PR 409 review: the Test run removes a caller's report path only when it is a regular file or a symbolic link, and refuses any other kind before bun test starts"
+}

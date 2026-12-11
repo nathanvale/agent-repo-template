@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, readdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
@@ -214,7 +214,7 @@ test(
         crashed: run.stderr.includes("EACCES"),
       }).toEqual({ exit: 1, named: true, crashed: false });
     } finally {
-      chmodSync(leftover, 0o700);
+      if (existsSync(leftover)) chmodSync(leftover, 0o700);
     }
   },
   processWatchdog(1),

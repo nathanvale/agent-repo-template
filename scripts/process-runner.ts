@@ -192,22 +192,23 @@ export async function runWithOwnTools(
   {
     limitMilliseconds,
     without = [],
+    overrides = {},
   }: {
     readonly limitMilliseconds?: number | undefined;
     readonly without?: readonly string[] | undefined;
+    readonly overrides?: Readonly<Record<string, string>> | undefined;
   } = {},
 ) {
   const child = startChild(argv, {
     cwd,
-    ...(without.length === 0
-      ? {}
-      : {
-          env: Object.fromEntries(
-            Object.entries(ownTools(process.env)).filter(
-              ([name]) => !without.includes(name),
-            ),
-          ),
-        }),
+    env: {
+      ...Object.fromEntries(
+        Object.entries(ownTools(process.env)).filter(
+          ([name]) => !without.includes(name),
+        ),
+      ),
+      ...overrides,
+    },
     limitMilliseconds,
   });
   tracker.stop = child.stop;

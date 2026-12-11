@@ -1,0 +1,195 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import {
+  addNestingFault,
+  faultResultStoreVariable,
+  nestedVerdicts,
+  resultOf,
+  storeEntries,
+} from "../../support/fault-result-store-fixture.ts";
+import { write } from "../../support/fixture-files.ts";
+import { gitOutput } from "../../support/git-fixture.ts";
+import {
+  createPlantedFaultFixture,
+  expectNoLeftovers,
+  timeout,
+  verdicts,
+} from "../../support/planted-fault-fixture.ts";
+
+const { faultReplay, folder, hangLedger, repositoryWithFault } =
+  createPlantedFaultFixture();
+
+const rememberedLine = (count: number) =>
+  `${count} planted faults remembered KILLED in the Fault result store, so they were not replayed. Run bun run fault-replay --fresh to replay them.`;
+
+function storeFolder(): string {
+  return join(folder("fault-result-store-"), "store");
+}
+
+const stalePatch = `--- a/src/limit.ts
++++ b/src/limit.ts
+@@ -1,3 +1,2 @@
+ export function limit(value: number): number {
+-  if (Number.isFinite(value)) throw new TypeError("no such line");
+   return value;
+`;
+
+function addStaleFault(root: string, record: object): void {
+  write(root, "tests/planted-faults/patches/stale.patch", stalePatch);
+  write(
+    root,
+    "tests/planted-faults/fault-records/stale.json",
+    `${JSON.stringify({ ...record, id: "stale", patch: "tests/planted-faults/patches/stale.patch" }, null, 2)}\n`,
+  );
+  gitOutput(root, "add", "--", "tests/planted-faults");
+  gitOutput(root, "commit", "--quiet", "-m", "record a stale fault");
+}
+
+describe("the Fault result store", () => {
+  test(
+    "FS.a a second replay of the same selection remembers each KILLED fault, replays none, prints one count line and exits 0",
+    async () => {
+      const { root, id } = await repositoryWithFault({});
+      const store = storeFolder();
+      const env = { [faultResultStoreVariable]: store };
+      expect(existsSync(store)).toBe(false);
+
+      const first = await faultReplay(root, [id], { env });
+      expect(verdicts(first.lines)).toEqual([`KILLED ${id}`]);
+      expect(first.exit).toBe(0);
+      const [entry, ...others] = storeEntries(store);
+      expect(others).toEqual([]);
+      expect(entry?.id).toBe(id);
+      expect(entry?.verdict).toBe("KILLED");
+      expect(entry?.key).toMatch(/^[0-9a-f]{64}$/);
+      expect(entry?.failing).toEqual(["L.refuses NaN"]);
+
+      const second = await faultReplay(root, [id, "--json"], { env });
+      expect(verdicts(second.lines)).toEqual([]);
+      const result = resultOf(second);
+      expect(result.message).toBe(rememberedLine(1));
+      expect(result.result.data).toEqual({
+        killed: 1,
+        total: 1,
+        remembered: 1,
+        verdicts: [
+          {
+            id,
+            kind: "KILLED",
+            remembered: true,
+            time: entry?.time,
+            key: entry?.key.slice(0, 12),
+          },
+        ],
+      });
+      expect(second.exit).toBe(0);
+      expect(storeEntries(store)).toEqual(entry === undefined ? [] : [entry]);
+      expectNoLeftovers(root, second.temporary);
+    },
+    timeout,
+  );
+
+  test("FS.b SURVIVED, STALE, BROKEN and TIMEOUT write no entry, and one SURVIVED beside a remembered fault exits 3", async () => {
+    const { root, id, killed } = await repositoryWithFault({
+      weak: "^L\\.weak ",
+      red: "^L\\.red ",
+      blocks: "^L\\.blocks ",
+    });
+    addStaleFault(root, killed);
+    const store = storeFolder();
+    const hang = hangLedger();
+    const env = {
+      [faultResultStoreVariable]: store,
+      FAULTS_LEDGER: hang.ledger,
+      FAULT_REPLAY_STEP_SECONDS: "3",
+    };
+    const ids = [id, "weak", "red", "stale", "blocks"];
+
+    const first = await faultReplay(
+      root,
+      ids.flatMap((each) => ["--id", each]),
+      { env, boundMilliseconds: 30_000 },
+    );
+    expect(verdicts(first.lines).toSorted()).toEqual(
+      [
+        `KILLED ${id}`,
+        "SURVIVED weak",
+        "BROKEN red",
+        "STALE stale",
+        "TIMEOUT blocks",
+      ].toSorted(),
+    );
+    expect(first.exit).toBe(3);
+    expect(storeEntries(store).map((entry) => entry.id)).toEqual([id]);
+
+    const second = await faultReplay(root, [id, "weak"], { env });
+    expect(verdicts(second.lines)).toEqual(["SURVIVED weak"]);
+    expect(second.stderr).toContain(rememberedLine(1));
+    expect(second.stderr).toMatch(/ 0 of 1 planted faults KILLED in /);
+    expect(second.exit).toBe(3);
+    expectNoLeftovers(root, second.temporary);
+  }, 60_000);
+
+  test(
+    "FS.c a failed replay under --fresh removes the fault's entry",
+    async () => {
+      const { root, id } = await repositoryWithFault({});
+      const store = storeFolder();
+      const env = { [faultResultStoreVariable]: store };
+      await faultReplay(root, [id], { env });
+      expect(storeEntries(store).map((entry) => entry.id)).toEqual([id]);
+
+      const failed = await faultReplay(root, [id, "--fresh"], {
+        env: { ...env, FAULT_REPLAY_STEP_SECONDS: "0.001" },
+      });
+      expect(verdicts(failed.lines)).toEqual([`TIMEOUT ${id}`]);
+      expect(failed.exit).toBe(3);
+      expect(storeEntries(store)).toEqual([]);
+      expectNoLeftovers(root, failed.temporary);
+    },
+    timeout,
+  );
+
+  test(
+    "FS.d --fresh replays a remembered fault and rewrites its entry",
+    async () => {
+      const { root, id } = await repositoryWithFault({});
+      const store = storeFolder();
+      const env = { [faultResultStoreVariable]: store };
+      await faultReplay(root, [id], { env });
+      const [before] = storeEntries(store);
+
+      const fresh = await faultReplay(root, [id, "--fresh"], { env });
+      expect(verdicts(fresh.lines)).toEqual([`KILLED ${id}`]);
+      expect(fresh.stdout).not.toContain("remembered KILLED");
+      expect(fresh.exit).toBe(0);
+      const [after, ...others] = storeEntries(store);
+      expect(others).toEqual([]);
+      expect(after?.key).toBe(before?.key ?? "");
+      expect(after?.time).not.toBe(before?.time ?? "");
+      expectNoLeftovers(root, fresh.temporary);
+    },
+    timeout,
+  );
+
+  test(
+    "FS.e a nested replay inside a replayed fault's test writes nothing to the outer run's store",
+    async () => {
+      const { root, id, killed } = await repositoryWithFault({});
+      const nesting = addNestingFault(root, killed);
+      const store = storeFolder();
+      const ledger = join(folder("fault-result-store-nested-"), "ledger");
+
+      const run = await faultReplay(root, [nesting], {
+        env: { [faultResultStoreVariable]: store, NESTED_LEDGER: ledger },
+      });
+      expect(verdicts(run.lines)).toEqual([`KILLED ${nesting}`]);
+      expect(nestedVerdicts(ledger)).toEqual([`KILLED ${id}`, `KILLED ${id}`]);
+      expect(run.exit).toBe(0);
+      expect(storeEntries(store).map((entry) => entry.id)).toEqual([nesting]);
+      expectNoLeftovers(root, run.temporary);
+    },
+    timeout,
+  );
+});

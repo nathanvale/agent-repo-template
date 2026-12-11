@@ -7,6 +7,12 @@ import {
   startChild,
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";
+import { faultResultStoreVariable } from "../../scripts/test-run.ts";
+import {
+  type FaultResultStore,
+  openFaultResultStore,
+  type FaultResult,
+} from "./fault-result-store.ts";
 import { commitWorkingTreeInScratchIndex } from "./git.ts";
 import { patchText, place, quoted, replantRepair, sourceIn } from "./patch.ts";
 import {
@@ -22,6 +28,7 @@ const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
 const active: { stop?: () => void; stoppedBy?: (typeof signals)[number] } = {};
 const stepLimitVariable = "FAULT_REPLAY_STEP_SECONDS";
 const defaultStepLimitSeconds = 300;
+const isolated = { [faultResultStoreVariable]: "off" } as const;
 
 export function stepLimitMilliseconds(
   env: Readonly<Record<string, string | undefined>>,
@@ -69,7 +76,7 @@ async function step(
       ? await (async () => {
           const child = startChild(argv, {
             cwd,
-            env: gitEnvironment(process.env),
+            env: { ...gitEnvironment(process.env), ...isolated },
             limitMilliseconds,
           });
           active.stop = child.stop;
@@ -86,6 +93,7 @@ async function step(
       : await runWithOwnTools(argv, cwd, active, {
           limitMilliseconds,
           without,
+          overrides: isolated,
         });
   haltIfStopped(id);
   const shown = argv.filter((arg) => !arg.startsWith("--reporter")).join(" ");
@@ -263,6 +271,35 @@ export function report(
   );
 }
 
+export type ReplayVerdict = {
+  readonly id: string;
+  readonly kind: Verdict["kind"];
+};
+
+// Interface: a remembered fault reports the Verdict KILLED an earlier replay of
+// the same Fault key gave, with that replay's time and the key's first 12 digits.
+export type FaultResultVerdict = {
+  readonly id: string;
+  readonly kind: "KILLED";
+  readonly remembered: true;
+  readonly time: string;
+  readonly key: string;
+};
+
+function rememberedLine(count: number): string {
+  return `${count} planted faults remembered KILLED in the Fault result store, so they were not replayed. Run bun run fault-replay --fresh to replay them.\n`;
+}
+
+function recall(
+  store: FaultResultStore,
+  chosen: readonly Fault[],
+): readonly (FaultResult & { readonly fault: Fault })[] {
+  return chosen.flatMap((fault) => {
+    const found = store.remembered(fault);
+    return found === undefined ? [] : [{ ...found, fault }];
+  });
+}
+
 export type ReplayOutcome =
   | { readonly kind: "unknown"; readonly unknown: readonly string[] }
   | { readonly kind: "empty" }
@@ -271,10 +308,8 @@ export type ReplayOutcome =
       readonly passed: boolean;
       readonly killed: number;
       readonly total: number;
-      readonly verdicts: readonly {
-        readonly id: string;
-        readonly kind: Verdict["kind"];
-      }[];
+      readonly remembered: number;
+      readonly verdicts: readonly (ReplayVerdict | FaultResultVerdict)[];
       readonly output: string;
     }
   | {
@@ -293,6 +328,7 @@ export async function runReplay(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
+  { fresh = false }: { readonly fresh?: boolean } = {},
 ): Promise<ReplayOutcome> {
   const faults = readRecordsOrThrow(root);
   const byId = new Map<string, Fault>(faults.map((fault) => [fault.id, fault]));
@@ -308,6 +344,11 @@ export async function runReplay(
   if (chosen.length === 0) return { kind: "empty" };
   const limitMilliseconds = stepLimitMilliseconds(env);
   const commit = commitWorkingTreeInScratchIndex(root);
+  const store = openFaultResultStore({ root, commit, environment: env, fresh });
+  const recalled = recall(store, chosen);
+  const replaying = chosen.filter(
+    (fault) => !recalled.some((each) => each.fault.id === fault.id),
+  );
   const started = performance.now();
   let killed = 0;
   const chunks: string[] = [];
@@ -327,10 +368,11 @@ export async function runReplay(
     return [signal, onSignal] as const;
   });
   try {
-    for (const fault of chosen) {
+    for (const fault of replaying) {
       const begun = performance.now();
       const verdict = await replay(root, fault, commit, limitMilliseconds);
       haltIfStopped(fault.id);
+      store.record(fault, verdict);
       chunks.push(
         formatReport(
           fault,
@@ -359,15 +401,30 @@ export async function runReplay(
     delete active.stoppedBy;
   }
   const seconds = (performance.now() - started) / 1000;
-  chunks.push(
-    `${killed} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
-  );
+  if (recalled.length > 0) chunks.push(rememberedLine(recalled.length));
+  if (replaying.length > 0)
+    chunks.push(
+      `${killed} of ${replaying.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / replaying.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
+    );
+  chunks.push(...store.notes().map((note) => `${note}\n`));
   return {
     kind: "done",
-    passed: killed === chosen.length,
-    killed,
+    passed: killed + recalled.length === chosen.length,
+    killed: killed + recalled.length,
     total: chosen.length,
-    verdicts,
+    remembered: recalled.length,
+    verdicts: [
+      ...recalled.map(
+        ({ fault, time, key }): FaultResultVerdict => ({
+          id: fault.id,
+          kind: "KILLED",
+          remembered: true,
+          time,
+          key: key.slice(0, 12),
+        }),
+      ),
+      ...verdicts,
+    ],
     output: chunks.join(""),
   };
 }

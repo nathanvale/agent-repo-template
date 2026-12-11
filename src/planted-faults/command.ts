@@ -116,6 +116,15 @@ export function faultReplayRunCommand() {
           repeatable: false,
           value: idValue,
         },
+        {
+          name: "--fresh",
+          aliases: [],
+          summary:
+            "Replay every selected planted fault even when the Fault result store remembers it KILLED, and rewrite its entries.",
+          required: false,
+          repeatable: false,
+          value: null,
+        },
         rootOption,
       ],
       constraints: [
@@ -133,10 +142,11 @@ export function faultReplayRunCommand() {
         commandIdentity: replayIdentity,
         causeCode: succeeded,
         trigger:
-          "Every selected planted fault was KILLED, or no fault was touched since --changed-since.",
+          "Every selected planted fault was KILLED or remembered KILLED, or no fault was touched since --changed-since.",
         guidance: { next: { kind: "done" } },
         repairAction: null,
-        independentObservable: "Every replayed fault produced verdict KILLED.",
+        independentObservable:
+          "Every selected fault produced verdict KILLED in this replay, or was remembered KILLED from an earlier replay of the same Fault key.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -185,7 +195,7 @@ export function faultReplayRunCommand() {
             { commandIdentity: replayIdentity, causeCode: succeeded },
             {
               message: `No planted fault patches a file changed since ${selection.short}, so there is nothing to replay.`,
-              data: { killed: 0, total: 0, verdicts: [] },
+              data: { killed: 0, total: 0, remembered: 0, verdicts: [] },
               effects: noChange,
             },
           );
@@ -193,6 +203,7 @@ export function faultReplayRunCommand() {
           root,
           selection.ids,
           process.env,
+          { fresh: input["--fresh"] === true },
         );
         const { causeCode, message, data } = replayOutcomeFacts(outcome);
         return context.result(

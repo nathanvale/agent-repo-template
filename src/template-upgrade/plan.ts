@@ -6,12 +6,15 @@ import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
-import { readPackageChanges } from "./merge/json-merge.ts";
 import {
   diffTemplateUpgradeCopyChanges,
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
 } from "./merge/merge.ts";
+import {
+  readPackageFilesBefore,
+  readRepositoryPackageChanges,
+} from "./merge/package-changes.ts";
 import { findMovedPathReaders } from "./moved-paths.ts";
 import { planGlossaryContractRefusals } from "./recorded-hits/names.ts";
 import {
@@ -34,9 +37,7 @@ async function executePlanInWorktree(options: {
 }): Promise<TemplateUpgradePlanResult> {
   const { inputs, changesets, oldFolder, newFolder, planWorktree, env } =
     options;
-  const beforePackage = await readTextIfFile(
-    join(planWorktree, "package.json"),
-  );
+  const before = await readPackageFilesBefore(planWorktree, inputs.layout);
   const mergedJsonTexts = new Map<string, string>();
   const rows = await mergeTemplateUpgradeTrees(
     oldFolder,
@@ -50,7 +51,13 @@ async function executePlanInWorktree(options: {
   const afterPackage =
     mergedJsonTexts.get("package.json") ??
     (await readTextIfFile(join(planWorktree, "package.json")));
-  const dependencyDiff = readPackageChanges(beforePackage, afterPackage);
+  const dependencyDiff = await readRepositoryPackageChanges({
+    before,
+    afterRootText: afterPackage,
+    worktree: planWorktree,
+    layout: inputs.layout,
+    mergedJsonTexts,
+  });
   const templateCopyChanges = await diffTemplateUpgradeCopyChanges(
     oldFolder,
     newFolder,
@@ -93,7 +100,7 @@ async function executePlanInWorktree(options: {
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
     predictedRefusals: planGlossaryContractRefusals(planWorktree),
-    packageJsonText: afterPackage ?? beforePackage,
+    packageJsonText: afterPackage ?? before.rootText,
     movedPathReaders,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
   });

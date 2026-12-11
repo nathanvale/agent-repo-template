@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { templateUpgradeInstallArguments } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
+  applyNoCheckJsonArgs,
   bootstrapGeneratedRepository,
   cloneTemplateAtHead,
   invokeTemplateUpgradeMain,
@@ -76,6 +78,93 @@ test(
     });
   },
   processWatchdog(4),
+);
+
+test(
+  "plan and apply on a Workspace repository report a Workspace package's new devDependency, so bun install excludes it from the release-age wait",
+  async () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const repo = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "workspace-dependency-app",
+      ["--front-door-package", "packages/demo"],
+    );
+    const manifest =
+      "generated-repository/overlay/packages/test-support/package.json";
+    const { sha: targetCommit } = commitIn(
+      templateClone,
+      "add a devDependency to a Workspace package",
+      {
+        [manifest]: `${JSON.stringify(
+          {
+            ...Object(
+              JSON.parse(git(templateClone, "show", `HEAD:${manifest}`)),
+            ),
+            devDependencies: { "is-odd": "3.0.1" },
+          },
+          null,
+          2,
+        )}\n`,
+      },
+    );
+    const run = (args: string[]) =>
+      invokeTemplateUpgradeMain(
+        captureStream(process.stdout),
+        captureStream(process.stderr),
+        args,
+        { templateRoot: templateClone, env: templateUpgradeEnv() },
+      );
+    const planned = await run([
+      "plan",
+      "--repository",
+      repo,
+      "--to",
+      targetCommit,
+      "--json",
+    ]);
+    const applied = await run(applyNoCheckJsonArgs(repo, targetCommit));
+    const plannedChanges = field(
+      JSON.parse(planned.stdout),
+      "dependencyChanges",
+    );
+    const appliedChanges = field(
+      JSON.parse(applied.stdout),
+      "dependencyChanges",
+    );
+    expect({
+      exitCodes: [planned.exitCode, applied.exitCode],
+      stderr: `${planned.stderr}${applied.stderr}`,
+      plannedChanges,
+      appliedChanges,
+      installArguments: templateUpgradeInstallArguments(
+        folder("workspace-install-arguments-"),
+        Array.isArray(appliedChanges) ? appliedChanges : [],
+      ),
+    }).toEqual({
+      exitCodes: [0, 0],
+      stderr: "",
+      plannedChanges: [
+        {
+          section: "devDependencies",
+          packageName: "is-odd",
+          before: null,
+          after: "3.0.1",
+        },
+      ],
+      appliedChanges: [
+        {
+          section: "devDependencies",
+          packageName: "is-odd",
+          before: null,
+          after: "3.0.1",
+        },
+      ],
+      installArguments: ["install", "--minimum-release-age-excludes=is-odd"],
+    });
+  },
+  processWatchdog(6),
 );
 
 test(

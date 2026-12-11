@@ -17,7 +17,12 @@ import {
   type TemplateUpgradeGateResult,
 } from "./gates/gates.ts";
 import { formatApply, formatPlan, formatRecover } from "./format-report.ts";
-import { type JsonMergeResult, tryMergeJsonText } from "./merge/json-merge.ts";
+import { bunInstallArgs } from "./merge/json-format.ts";
+import {
+  type JsonMergeResult,
+  type PackageDependencyChange,
+  tryMergeJsonText,
+} from "./merge/json-merge.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import {
   resolveTemplateUpgradeInputs,
@@ -86,6 +91,13 @@ export function mergeTemplateUpgradeJson(
   relativePath: string,
 ): JsonMergeResult | undefined {
   return tryMergeJsonText(oursText, baseText, nextText, relativePath);
+}
+
+export function templateUpgradeInstallArguments(
+  worktree: string,
+  dependencyChanges: readonly PackageDependencyChange[],
+): readonly string[] {
+  return bunInstallArgs(worktree, dependencyChanges);
 }
 
 export async function templateUpgradePlan(

@@ -439,10 +439,11 @@ test("the template and generated repository workflows upload JUnit artifacts on 
     ],
   ] as const;
   expect(
-    uploads.map(([path, step]) =>
-      readFileSync(join(ROOT, path), "utf8").includes(step),
-    ),
-  ).toEqual([true, true, true]);
+    uploads.map(([path, step]) => ({
+      path,
+      uploadsAndFails: readFileSync(join(ROOT, path), "utf8").includes(step),
+    })),
+  ).toEqual(uploads.map(([path]) => ({ path, uploadsAndFails: true })));
 });
 
 test("both bunfig.toml, turbo.json and .gitignore carry the agent test-output settings", () => {

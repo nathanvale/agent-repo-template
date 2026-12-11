@@ -1,12 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 6fc08c8a..7ef4d06e 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -190,7 +190,7 @@
+@@ -242,7 +242,7 @@ function leftoversOf(
        .map((name) => join(folder, name))
        .filter(
          (path) =>
--          path !== runFolder && !isLiveRunFolder(path) && ownedBy(path, owner),
-+          path !== runFolder && !path.split("/").at(-1)?.startsWith(runFolderPrefix) && ownedBy(path, owner),
+-          path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
++          path !== runFolder && ownedBy(path, owner) && !path.split("/").at(-1)?.startsWith(runFolderPrefix),
        ),
    );
  }

@@ -1,0 +1,11 @@
+diff --git a/generated-repository/overlay/.github/instructions/src.instructions.md b/generated-repository/overlay/.github/instructions/src.instructions.md
+index b4e579e3..97558534 100644
+--- a/generated-repository/overlay/.github/instructions/src.instructions.md
++++ b/generated-repository/overlay/.github/instructions/src.instructions.md
+@@ -1,5 +1,5 @@
+ ---
+-applyTo: "packages/*/src/**/*.ts,scripts/**/*.ts"
++applyTo: "src/**/*.ts,scripts/**/*.ts"
+ excludeAgent: "cloud-agent"
+ ---
+ 

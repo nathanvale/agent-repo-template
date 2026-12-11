@@ -10,6 +10,7 @@ import { dirname, join, relative } from "node:path";
 import {
   bootstrapEntryPath,
   OVERLAY_FOLDER,
+  overlayTargetOf,
   PATH_MAP,
   workspacePathOf,
 } from "../../../src/shared/recipe.ts";
@@ -223,6 +224,25 @@ describe("the Overlay's JSON key overlay", () => {
   );
 });
 
+describe("the Overlay target of an Overlay path", () => {
+  test("is overlayTargetOf, not workspacePathOf: hosted-check.yml goes to .github/workflows/ci.yml, and Front door package files go to the Front door package", () => {
+    const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).toSorted();
+    const hostedCheck = ".github/workflows/hosted-check.yml";
+    expect(overlay).toContain(hostedCheck);
+    expect({
+      targets: overlay.map((path) => overlayTargetOf(path, "packages/demo")),
+      workspacePath: workspacePathOf(hostedCheck, "packages/demo"),
+    }).toEqual({
+      targets: overlay.map((path) =>
+        path === hostedCheck
+          ? ".github/workflows/ci.yml"
+          : path.replace(/^packages\/front-door-package\//, "packages/demo/"),
+      ),
+      workspacePath: hostedCheck,
+    });
+  });
+});
+
 describe("the Path map and the Overlay in a Bootstrap", () => {
   test(
     "moves every Path map path the one-package recipe writes, and writes every Overlay file at its workspace path",
@@ -235,7 +255,7 @@ describe("the Path map and the Overlay in a Bootstrap", () => {
       );
       const sources = [...PATH_MAP.keys()];
       const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).map((path) =>
-        workspacePathOf(path, "packages/demo"),
+        overlayTargetOf(path, "packages/demo"),
       );
       expect(sources.length).toBe(15);
       expect(overlay.length).toBeGreaterThan(20);
@@ -342,7 +362,7 @@ describe("the Overlay's copies of Path map files", () => {
           );
           const copy = withoutImports(
             readFileSync(
-              join(workspace, workspacePathOf(target, "packages/demo")),
+              join(workspace, overlayTargetOf(target, "packages/demo")),
               "utf8",
             ),
           );

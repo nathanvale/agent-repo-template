@@ -1,5 +1,10 @@
 const generatedSettings = "generated-repository/settings/";
 
+const generatedHostedCheckRuns: readonly string[] = [
+  "bun run check:static",
+  'if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then\n  if [ "${EVENT_NAME:-}" != "pull_request" ]; then\n    echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."\n    exit 0\n  fi\n  echo "::error::Fallow recorded-hits growth check cannot run: base commit \'${BASE:-empty}\' is missing from this checkout. Repair: check out with fetch-depth: 0, then rerun the job."\n  exit 1\nfi\nbun run check:branch\n',
+];
+
 export const fallowRuns = new Map<string, readonly string[]>([
   [
     "package.json",
@@ -41,12 +46,10 @@ export const fallowRuns = new Map<string, readonly string[]>([
     ],
   ],
   [".github/workflows/macos-nightly.yml", ["bun run check"]],
+  ["generated-repository/hosted-check/ci.yml", generatedHostedCheckRuns],
   [
-    "generated-repository/hosted-check/ci.yml",
-    [
-      "bun run check:static",
-      'if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then\n  if [ "${EVENT_NAME:-}" != "pull_request" ]; then\n    echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."\n    exit 0\n  fi\n  echo "::error::Fallow recorded-hits growth check cannot run: base commit \'${BASE:-empty}\' is missing from this checkout. Repair: check out with fetch-depth: 0, then rerun the job."\n  exit 1\nfi\nbun run check:branch\n',
-    ],
+    "generated-repository/overlay/.github/workflows/hosted-check.yml",
+    generatedHostedCheckRuns,
   ],
 ]);
 

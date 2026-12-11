@@ -1,0 +1,14 @@
+diff --git a/generated-repository/overlay/packages/front-door-package/turbo.json b/generated-repository/overlay/packages/front-door-package/turbo.json
+index 4b27bee5..4aec7650 100644
+--- a/generated-repository/overlay/packages/front-door-package/turbo.json
++++ b/generated-repository/overlay/packages/front-door-package/turbo.json
+@@ -3,7 +3,8 @@
+   "extends": ["//"],
+   "tasks": {
+     "test": {
+-      "dependsOn": ["$TURBO_EXTENDS$", "^build"]
++      "dependsOn": ["$TURBO_EXTENDS$", "^build"],
++      "outputs": [".test-results/**", "$TURBO_EXTENDS$"]
+     }
+   }
+ }

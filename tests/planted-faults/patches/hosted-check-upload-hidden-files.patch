@@ -1,0 +1,12 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+index ffd8c6d7..4084376d 100644
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -63,7 +63,6 @@ jobs:
+         with:
+           name: test-results
+           path: .test-results/junit.xml
+-          include-hidden-files: true
+           if-no-files-found: warn
+       - name: Check Fallow recorded hits did not grow
+         if: github.event_name != 'schedule'

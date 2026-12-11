@@ -1,0 +1,7 @@
+{
+  "id": "overlay-changeset-ignore-repo-packages",
+  "patch": "tests/planted-faults/patches/overlay-changeset-ignore-repo-packages.patch",
+  "testFile": "tests/template/changesets/workspace-changeset-version.test.ts",
+  "title": "^in a Bootstrapped Workspace repository, changeset version with a changeset naming @repo/demo gives that package no version$",
+  "source": "f7da8b06 test(changesets): in a Bootstrapped Workspace repository, changeset version bumps only the root"
+}

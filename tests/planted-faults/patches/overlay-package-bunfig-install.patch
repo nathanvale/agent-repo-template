@@ -1,0 +1,11 @@
+diff --git a/generated-repository/overlay/packages/front-door-package/bunfig.toml b/generated-repository/overlay/packages/front-door-package/bunfig.toml
+index 2ee1894a..3e6ceba6 100644
+--- a/generated-repository/overlay/packages/front-door-package/bunfig.toml
++++ b/generated-repository/overlay/packages/front-door-package/bunfig.toml
+@@ -5,3 +5,6 @@ coverage = true
+ coverageReporter = ["lcov"]
+ coverageDir = ".coverage"
+ coveragePathIgnorePatterns = ["tests/**"]
++
++[install]
++minimumReleaseAge = "1d"

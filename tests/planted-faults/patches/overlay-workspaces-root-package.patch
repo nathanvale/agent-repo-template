@@ -1,0 +1,13 @@
+diff --git a/generated-repository/overlay/package.json b/generated-repository/overlay/package.json
+index 7dbb2ead..28aee716 100644
+--- a/generated-repository/overlay/package.json
++++ b/generated-repository/overlay/package.json
+@@ -1,7 +1,7 @@
+ {
+   "main": "packages/__FRONT_DOOR_PACKAGE__/src/cli.ts",
+   "workspaces": {
+-    "packages": [".", "packages/*"],
++    "packages": ["packages/*"],
+     "catalog": {
+       "@changesets/read": "1.0.1",
+       "agent-cli-kernel": "__KERNEL_PIN__"

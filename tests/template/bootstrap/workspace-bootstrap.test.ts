@@ -95,6 +95,14 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
         "packages/demo",
       );
       stageGeneratedRepository(cached);
+      const cold = await runIn(cached, ["install", "--frozen-lockfile"], {
+        ...blocked,
+        BUN_INSTALL_CACHE_DIR: join(temporaryRoot(), "empty-bun-cache"),
+      });
+      expect(
+        cold.exitCode,
+        `control: a frozen install from an empty Bun cache must fail with the network blocked, or the blocked step below proves nothing. Output: ${cold.stderr}`,
+      ).not.toBe(0);
       requireSuccess(
         await runIn(cached, ["install", "--frozen-lockfile"], {}),
         "frozen install with the network open, so Bun's cache holds every locked package",

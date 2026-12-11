@@ -51,7 +51,7 @@ describe("a pin move without a passed kernel trial", () => {
     async () => {
       expect(
         await compile(
-          'export type Unused = TrialPassed;\nmovePin({ kernel: { repository: "/kernel", commit: "0".repeat(40) }, lockfile: new Uint8Array() }, "/template", "0".repeat(40));',
+          'export type Unused = TrialPassed;\nmovePin({ kernel: { repository: "/kernel", commit: "0".repeat(40) }, lockfile: new Uint8Array(), workspaceLockfile: new Uint8Array() }, "/template", "0".repeat(40));',
         ),
       ).toEqual({ exit: 2, errors: ["line 4: TS2741"] });
     },

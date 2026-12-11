@@ -20,7 +20,7 @@ function field(value: unknown, ...keys: readonly string[]): unknown {
 
 describe("the kernel trial's workspace layout", () => {
   test(
-    "installs a Workspace repository whose Front door package is packages/front-door-package, records the lockfile that install made, and installs those exact bytes frozen in a second Workspace repository",
+    "installs a Workspace repository whose Front door package is packages/front-door-package, records the lockfile that install made, and a second Workspace repository given those bytes installs them and keeps them unchanged",
     async () => {
       const work = folder("kernel-trial-");
       const repository = kernelClone(work, trialBase);

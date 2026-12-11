@@ -53,6 +53,8 @@ const segments = [
   "zzz",
   "front-door-package-2",
   "front-door",
+  "a$&b",
+  "a$$b",
   ...generatedSegments(328, 24),
 ];
 

@@ -1,8 +1,7 @@
 diff --git a/generated-repository/scripts/fallow-process.ts b/generated-repository/scripts/fallow-process.ts
-index d97b3474..e8b52b29 100644
 --- a/generated-repository/scripts/fallow-process.ts
 +++ b/generated-repository/scripts/fallow-process.ts
-@@ -20,30 +20,12 @@ function milliseconds(value: number): Milliseconds {
+@@ -20,30 +20,12 @@
    return value;
  }
  
@@ -33,45 +32,50 @@ index d97b3474..e8b52b29 100644
  function parseFallowLimit(
    env: Env,
    makeFailure: (reason: string, repair: string) => Error,
-@@ -102,33 +84,21 @@ export async function runFallowProcess(
-     stderr: "pipe",
-     detached: true,
-   });
+@@ -94,7 +76,7 @@
+ ): Promise<ProcessResult> {
+   const limitMs = parseFallowLimit(env, makeFailure);
+   const graceMs = Math.min(fallowGraceMilliseconds, limitMs);
 -  const stopState: { current: StopReason } = { current: { kind: "none" } };
 +  let timedOut = false;
+   let groupLeader: number | undefined;
    let escalation: ReturnType<typeof setTimeout> | undefined;
-   let markStopped = () => {};
-   const stopRequested = new Promise<void>((resolveStop) => {
-     markStopped = resolveStop;
-   });
+   let limitTimer: ReturnType<typeof setTimeout> | undefined;
+@@ -105,20 +87,12 @@
+   function signalFallow(signal: "SIGTERM" | "SIGKILL"): void {
+     if (groupLeader !== undefined) signalProcessGroup(groupLeader, signal);
+   }
 -  function stopChildGroup(
 -    reason: Exclude<StopReason, { readonly kind: "none" }>,
 -  ): void {
 -    if (stopState.current.kind !== "none") return;
 -    stopState.current = reason;
-+  const limitTimer = setTimeout(() => {
++  function stopChildGroup(): void {
 +    timedOut = true;
      markStopped();
-     signalProcessGroup(child.pid, "SIGTERM");
-     escalation = setTimeout(
-       () => signalProcessGroup(child.pid, "SIGKILL"),
-       graceMs,
-     );
--  }
+     signalFallow("SIGTERM");
+     escalation = setTimeout(() => signalFallow("SIGKILL"), graceMs);
+   }
 -  const signalListeners = terminationSignals.map((signal) => {
 -    const listener = (): void => stopChildGroup({ kind: "signal", signal });
 -    process.on(signal, listener);
 -    return [signal, listener] as const;
 -  });
--  const limitTimer = setTimeout(
--    () => stopChildGroup({ kind: "timeout" }),
--    limitMs,
--  );
-+  }, limitMs);
-   const out = collectOutput(child.stdout);
-   const err = collectOutput(child.stderr);
    try {
-@@ -136,27 +106,12 @@ export async function runFallowProcess(
+     const child = Bun.spawn([fallow, "audit", ...args], {
+       cwd: tree,
+@@ -129,37 +103,19 @@
+       detached: true,
+     });
+     groupLeader = child.pid;
+-    limitTimer = setTimeout(
+-      () => stopChildGroup({ kind: "timeout" }),
+-      limitMs,
+-    );
++    limitTimer = setTimeout(stopChildGroup, limitMs);
+     const out = collectOutput(child.stdout);
+     const err = collectOutput(child.stderr);
+     await Promise.race([
        Promise.all([out.closed, err.closed, child.exited]),
        stopRequested.then(() => child.exited),
      ]);
@@ -105,7 +109,7 @@ index d97b3474..e8b52b29 100644
      }
      const exitCode = await child.exited;
      if (child.signalCode !== null)
-@@ -168,7 +123,5 @@ export async function runFallowProcess(
+@@ -171,7 +127,5 @@
    } finally {
      clearTimeout(limitTimer);
      clearTimeout(escalation);

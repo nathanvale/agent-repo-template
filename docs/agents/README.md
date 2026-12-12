@@ -28,13 +28,18 @@ command, then run `bun src/cli.ts commits message --from-env`:
 `PR_TITLE="$(gh pr view <n> --json title --jq .title)" PR_BODY="$(gh pr view <n> --json body --jq .body)" bun src/cli.ts commits message --from-env`.
 `bun run check:commits <base>` remains available to install, type-check and
 lint each commit locally. For a red `fault-replay` job, run
-`bun run fault-replay <id>`.
+`bun run fault-replay <id>`; add `--fresh` to replay it even when the Fault
+result store remembers it KILLED.
 
 `bun run doctor` verifies the pinned Bun, the installed toolchain, fallow's
 readiness and the machine's load, and names a repair for each failure.
 
 A fault replay gives each planted fault one verdict: KILLED, SURVIVED, STALE,
-BROKEN or TIMEOUT. The per-commit check gives each commit GREEN or RED.
+BROKEN or TIMEOUT. A remembered fault is not replayed: it reports the KILLED
+verdict an earlier replay of the same Fault key stored, and the replay counts
+it apart. The pull request `fault-replay` job restores and saves that store;
+the nightly replays every fault with `--fresh`. The per-commit check gives each
+commit GREEN or RED.
 
 The names check runs as a test, as a hook when a file is created, and at
 commit.

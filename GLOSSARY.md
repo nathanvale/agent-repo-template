@@ -538,11 +538,6 @@ _Avoid_: mutant, mutation, canary (for a planted fault)
 The entry that names a Planted fault, the test that must catch it, and the
 commit it undoes. See also Fault replay.
 
-**Fault replay**:
-A run that applies each selected Planted fault's patch in a temporary worktree,
-where the test its Fault record names must pass without the patch and fail with
-it. Each patch yields a Verdict.
-
 **Anchor**:
 The text that places one changed region of a Planted fault's patch: the lines the
 region removes or, when it only adds lines, the unchanged lines next to it. See
@@ -571,10 +566,6 @@ _Avoid_: rejection (for a refusal)
 **Repair**:
 The next step a failure message tells the reader to take.
 _Avoid_: fix (for the step; a fix is a commit)
-
-**Verdict**:
-The result of judging one thing once: one planted fault in a fault replay, or
-one commit at the commit message check.
 
 **Doctor**:
 The command that checks, before work starts, that a checkout can run the

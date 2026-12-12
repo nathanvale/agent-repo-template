@@ -1,8 +1,20 @@
 # Planted faults glossary
 
-This glossary owns the words of the Fault result store under
-`src/planted-faults`. Planted fault, Fault record, Fault replay, Verdict and
-Anchor are defined in the root [GLOSSARY.md](../../GLOSSARY.md).
+This glossary owns the words of Fault replay and the Fault result store under
+`src/planted-faults`. Planted fault, Fault record and Anchor are defined in the
+root [GLOSSARY.md](../../GLOSSARY.md).
+
+**Fault replay**:
+A run that applies each selected Planted fault's patch in a temporary worktree,
+where the test its Fault record names must pass without the patch and fail with
+it. Each patch yields a Verdict, except a remembered fault (see Fault result
+store), which reports the earlier KILLED Verdict of its Fault key and is not
+replayed. `--fresh` replays every selected fault; the nightly runs that way.
+
+**Verdict**:
+The result of judging one thing once: one planted fault in a fault replay, or
+one commit at the commit message check. A remembered fault reports an earlier
+Verdict, from a real replay of the same Fault key, not a new one.
 
 **Fault key**:
 The hash that names everything one Planted fault's Fault replay reads to reach

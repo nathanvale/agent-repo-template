@@ -268,7 +268,7 @@ describe("the kernel row", () => {
       recordedHits,
     }).toEqual({
       check:
-        "bun run check:static && ( bun scripts/skip-branch-gates.ts || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+        "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
       qualityFallow:
         "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       recordHits:

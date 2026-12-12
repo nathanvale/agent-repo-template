@@ -75,7 +75,7 @@ test(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
     expect(scripts.check).toBe(
-      "bun run check:static && ( bun scripts/skip-branch-gates.ts || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+      "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
     );
     expect(scripts["check:pr"]).toBe("BRANCH_GATES=required bun run check");
     expect(scripts["check:branch"]).toContain("bun run check:changesets");

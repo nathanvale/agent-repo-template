@@ -6,7 +6,7 @@ index b38b2e53..7eaa6597 100644
    },
    "scripts": {
      "start": "bun --no-env-file run src/cli.ts",
--    "check": "bun run check:static && ( bun scripts/skip-branch-gates.ts || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+-    "check": "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
 +    "check": "bun run check:static && turbo run build test --output-logs=errors-only",
      "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
      "build": "bun scripts/build-bundles.ts",

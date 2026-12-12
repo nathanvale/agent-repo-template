@@ -123,7 +123,10 @@ test("the generated check runs the branch gates after the static checks and befo
     ),
   );
   expect(scripts.check).toBe(
-    "bun run check:static && ( bun scripts/skip-branch-gates.ts || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+    "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
   );
   expect(scripts["check:pr"]).toBe("BRANCH_GATES=required bun run check");
+  expect(scripts["check:skip-branch-gates"]).toBe(
+    "bun scripts/skip-branch-gates.ts",
+  );
 });

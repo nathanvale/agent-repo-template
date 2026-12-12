@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-entry-moves-edited-rename",
+  "patch": "tests/planted-faults/patches/fallow-gate-entry-moves-edited-rename.patch",
+  "testFile": "tests/template/fallow/fallow-gate-entry-moves.test.ts",
+  "title": "^the Fallow gate on a moved entry a move that also edits the file is refused and names the entry$",
+  "source": "issue 410: the Fallow gate accepts a moved entry only for an unchanged rename"
+}

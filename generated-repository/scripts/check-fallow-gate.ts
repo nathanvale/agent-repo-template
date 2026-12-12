@@ -9,6 +9,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import {
+  asRecord,
+  findAuditReport,
+  hasZeroOtherIssues,
+} from "./fallow-audit-report.ts";
+import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
 import { runFallowProcess } from "./fallow-process.ts";
 
 const repositoryLocation = new Set(
@@ -159,6 +165,13 @@ function stagedIndexOverride(
     : {};
 }
 
+function stagedTreeOrHead(root: string, env: Env): string {
+  const override = stagedIndexOverride(root, env);
+  const outside = (env.GIT_INDEX_FILE ?? "") !== "" && !override.GIT_INDEX_FILE;
+  const tree = outside ? undefined : git(root, ["write-tree"], env, override);
+  return tree?.code === 0 ? tree.stdout : "HEAD";
+}
+
 function stagedCommit(root: string, env: Env): string {
   const tree = git(root, ["write-tree"], env, stagedIndexOverride(root, env));
   if (tree.code !== 0)
@@ -216,17 +229,18 @@ async function gateStagedTree(
     }
     const audit = planGate(root, "HEAD", env);
     say(audit.notice ?? "");
-    const allowed = allowedUpgradePatterns(
+    const allowed = allowedPatterns(
       root,
       audit.base,
       "HEAD",
       env,
       false,
+      stagedTreeOrHead(root, env),
     );
     const args = [
       "--staged",
       ...common,
-      ...(allowed.size > 0 ? ["--format", "json"] : []),
+      ...(allows(allowed) ? ["--format", "json"] : []),
     ];
     return acceptAllowedFindings(
       await runFallow(root, root, args, env),
@@ -235,7 +249,7 @@ async function gateStagedTree(
   }
   const commit = stagedCommit(root, env);
   const audit = planGate(root, commit, env);
-  const allowed = allowedUpgradePatterns(root, audit.base, commit, env, false);
+  const allowed = allowedPatterns(root, audit.base, commit, env, false);
   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
   const tree = join(scratch, "tree");
   try {
@@ -263,7 +277,7 @@ async function gateStagedTree(
       "--base",
       audit.base,
       ...common,
-      ...(allowed.size > 0 ? ["--format", "json"] : []),
+      ...(allows(allowed) ? ["--format", "json"] : []),
     ];
     return acceptAllowedFindings(
       await runFallow(root, tree, args, withoutRepositoryLocation(env)),
@@ -288,56 +302,6 @@ function allowedUpgradeIgnorePatterns(env: Env): ReadonlySet<string> {
     parsed.filter(
       (entry): entry is string => typeof entry === "string" && entry !== "",
     ),
-  );
-}
-
-type Rec = Readonly<Record<string, unknown>>;
-
-function asRecord(value: unknown): Rec | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return undefined;
-  return Object.fromEntries(Object.entries(value));
-}
-
-function findAuditReport(stdout: string): Rec | undefined {
-  let parsed: Rec | undefined;
-  for (const line of stdout.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) continue;
-    try {
-      const obj = asRecord(JSON.parse(trimmed));
-      if (obj?.kind === "audit") parsed = obj;
-    } catch {
-      continue;
-    }
-  }
-  return parsed;
-}
-
-function isEmptyList(value: unknown): boolean {
-  return value == null || (Array.isArray(value) && value.length === 0);
-}
-
-function hasZeroOtherIssues(parsed: Rec): boolean {
-  const s = asRecord(parsed.summary);
-  if (
-    !s ||
-    s.dead_code_issues !== 0 ||
-    s.complexity_findings !== 0 ||
-    s.duplication_clone_groups !== 0 ||
-    s.dead_code_has_errors === true ||
-    s.dead_code_skipped === true ||
-    s.complexity_skipped === true ||
-    s.duplication_skipped === true
-  )
-    return false;
-  const dc = asRecord(parsed.dead_code);
-  const cx = asRecord(parsed.complexity);
-  const dp = asRecord(parsed.duplication);
-  return (
-    (!dc || dc.total_issues === 0) &&
-    (!cx || (isEmptyList(cx.findings) && isEmptyList(cx.styling_findings))) &&
-    (!dp || isEmptyList(dp.clone_groups))
   );
 }
 
@@ -404,9 +368,37 @@ function allowedUpgradePatterns(
   return allowed;
 }
 
+type Allowance = {
+  readonly upgrade: ReadonlySet<string>;
+  readonly moved: MovedEntries;
+};
+
+function allows(allowance: Allowance): boolean {
+  return allowance.upgrade.size > 0 || allowance.moved.size > 0;
+}
+
+function allowedPatterns(
+  root: string,
+  base: string,
+  head: string,
+  env: Env,
+  clean: boolean,
+  movedTo: string = head,
+): Allowance {
+  const upgrade = allowedUpgradePatterns(root, base, head, env, clean);
+  if (
+    clean &&
+    git(root, ["diff", "--quiet", head, "--", ".fallowrc.json"], env).code !== 0
+  )
+    return { upgrade, moved: new Map() };
+  const read = (args: readonly string[]) => git(root, args, env);
+  return { upgrade, moved: readMovedEntries(read, base, movedTo) };
+}
+
 function isAllowedIgnoreFinding(
   entry: unknown,
   allowed: ReadonlySet<string>,
+  moved: MovedEntries,
 ): boolean {
   const f = asRecord(entry);
   if (
@@ -418,6 +410,7 @@ function isAllowedIgnoreFinding(
   if (f.kind === "ignore-pattern") {
     const m = ignorePatternEvidence.exec(f.evidence);
     if (!m?.[1] || !m[2]) return false;
+    if (moved.get(m[1])?.has(m[2].trim())) return true;
     const key =
       m[1] === "ignorePatterns" ? m[2].trim() : `${m[1]}: ${m[2].trim()}`;
     return allowed.has(key);
@@ -434,23 +427,22 @@ function isAllowedIgnoreFinding(
 
 function onlyAllowedIgnoreFindings(
   stdout: string,
-  allowed: ReadonlySet<string>,
+  allowance: Allowance,
 ): boolean {
-  if (allowed.size === 0) return false;
+  if (!allows(allowance)) return false;
   const parsed = findAuditReport(stdout);
   if (parsed?.verdict !== "fail" || !hasZeroOtherIssues(parsed)) return false;
   const diffRisk = asRecord(parsed.diff_risk);
   const findings = Array.isArray(diffRisk?.findings) ? diffRisk.findings : [];
   return (
     findings.length > 0 &&
-    findings.every((entry) => isAllowedIgnoreFinding(entry, allowed))
+    findings.every((entry) =>
+      isAllowedIgnoreFinding(entry, allowance.upgrade, allowance.moved),
+    )
   );
 }
 
-function acceptAllowedFindings(
-  result: Finished,
-  allowed: ReadonlySet<string>,
-): Finished {
+function acceptAllowedFindings(result: Finished, allowed: Allowance): Finished {
   if (result.code !== 0 && onlyAllowedIgnoreFindings(result.stdout, allowed))
     return { stdout: result.stdout, stderr: result.stderr, code: 0 };
   return result;
@@ -480,7 +472,7 @@ export async function runFallowGate(
       ["--base", audit.base, ...common, "--format", "json"],
       withoutRepositoryLocation(env),
     );
-    const allowed = allowedUpgradePatterns(tree, audit.base, "HEAD", env, true);
+    const allowed = allowedPatterns(tree, audit.base, "HEAD", env, true);
     return acceptAllowedFindings(result, allowed);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

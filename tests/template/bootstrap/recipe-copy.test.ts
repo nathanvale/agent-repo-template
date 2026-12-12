@@ -36,6 +36,8 @@ describe("the recipe", () => {
         "scripts/toolchain-diagnostics.ts",
         "scripts/toolchain-workflows.ts",
         "scripts/check-fallow-gate.ts",
+        "scripts/fallow-audit-report.ts",
+        "scripts/fallow-entry-moves.ts",
         "scripts/fallow-process.ts",
         "scripts/check-standards-block.ts",
         "scripts/marked-block.ts",

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/fallow-entry-moves.ts b/generated-repository/scripts/fallow-entry-moves.ts
+index 31ee068a..b1967fcf 100644
+--- a/generated-repository/scripts/fallow-entry-moves.ts
++++ b/generated-repository/scripts/fallow-entry-moves.ts
+@@ -87,7 +87,7 @@ function isMove(
+   const matched = matching(to, after.files);
+   return (
+     keepsShape(from, to, moves) &&
+-    matched.length === destinations.size &&
++    true &&
+     matched.every((file) => destinations.has(file))
+   );
+ }

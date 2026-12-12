@@ -1,0 +1,18 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index e2d375a7..ed56b563 100644
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -410,7 +410,12 @@ function isAllowedIgnoreFinding(
+   if (f.kind === "ignore-pattern") {
+     const m = ignorePatternEvidence.exec(f.evidence);
+     if (!m?.[1] || !m[2]) return false;
+-    if (moved.get(m[1])?.has(m[2].trim())) return true;
++    const flat = (kind: string, pattern: string) =>
++      kind === "ignorePatterns" ? pattern : `${kind}: ${pattern}`;
++    const movedKeys = [...moved].flatMap(([kind, patterns]) =>
++      [...patterns].map((pattern) => flat(kind, pattern)),
++    );
++    if (movedKeys.includes(flat(m[1], m[2].trim()))) return true;
+     const key =
+       m[1] === "ignorePatterns" ? m[2].trim() : `${m[1]}: ${m[2].trim()}`;
+     return allowed.has(key);

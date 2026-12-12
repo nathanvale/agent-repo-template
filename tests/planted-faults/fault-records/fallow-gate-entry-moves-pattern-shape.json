@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-entry-moves-pattern-shape",
+  "patch": "tests/planted-faults/patches/fallow-gate-entry-moves-pattern-shape.patch",
+  "testFile": "tests/template/fallow/fallow-entry-moves.test.ts",
+  "title": "^readMovedEntries over generated moves a pattern widened to a folder glob that matches only the moved files is refused, in every kind$",
+  "source": "issue 410 review P1: a moved entry's pattern is the old pattern with the renamed folder prefix swapped"
+}

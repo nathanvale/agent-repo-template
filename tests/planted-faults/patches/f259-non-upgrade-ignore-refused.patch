@@ -1,10 +1,9 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index e2d375a7..4de45fee 100644
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -418,17 +418,16 @@ function isAllowedIgnoreFinding(
-   if (f.kind === "ignore-pattern") {
-     const m = ignorePatternEvidence.exec(f.evidence);
-     if (!m?.[1] || !m[2]) return false;
+@@ -413,7 +413,7 @@ function isAllowedIgnoreFinding(
+     if (moved.get(m[1])?.has(m[2].trim())) return true;
      const key =
        m[1] === "ignorePatterns" ? m[2].trim() : `${m[1]}: ${m[2].trim()}`;
 -    return allowed.has(key);
@@ -12,19 +11,11 @@ diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repos
    }
    if (f.kind === "rule-severity") {
      const ev = f.evidence.trim();
-     const rule = ev.split(":")[0]?.trim() ?? "";
-     return (
-       !protectedRules.has(rule) && allowed.has(`${ruleSeverityPrefix}${ev}`)
-     );
-   }
-   return false;
- }
- 
- function onlyAllowedIgnoreFindings(
+@@ -429,7 +429,6 @@ function onlyAllowedIgnoreFindings(
    stdout: string,
-   allowed: ReadonlySet<string>,
+   allowance: Allowance,
  ): boolean {
--  if (allowed.size === 0) return false;
+-  if (!allows(allowance)) return false;
    const parsed = findAuditReport(stdout);
    if (parsed?.verdict !== "fail" || !hasZeroOtherIssues(parsed)) return false;
    const diffRisk = asRecord(parsed.diff_risk);

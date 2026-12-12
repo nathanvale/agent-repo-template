@@ -76,6 +76,8 @@ const ownFiles = [
   "scripts/build-bundles.ts",
   "scripts/check-commit-labels.ts",
   "scripts/check-fallow-gate.ts",
+  "scripts/fallow-audit-report.ts",
+  "scripts/fallow-entry-moves.ts",
   "scripts/fallow-process.ts",
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",

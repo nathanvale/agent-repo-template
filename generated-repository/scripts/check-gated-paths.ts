@@ -33,28 +33,63 @@ function packagesAt(tree: string, paths: readonly string[]): string[] {
     : ["."];
 }
 
+function repositoryGatedPaths(
+  tree: string,
+  paths: readonly string[],
+): Bun.Glob[] | string {
+  if (!paths.includes("package.json")) return [];
+  const changesets: unknown = Reflect.get(
+    Object(readManifest(tree, "package.json")),
+    "changesets",
+  );
+  if (changesets === undefined) return [];
+  const patterns: unknown =
+    typeof changesets === "object" && changesets !== null
+      ? Reflect.get(changesets, "gatedPaths")
+      : null;
+  if (patterns === undefined) return [];
+  if (
+    Array.isArray(patterns) &&
+    patterns.every((pattern) => typeof pattern === "string" && pattern !== "")
+  )
+    return patterns.map((pattern: string) => new Bun.Glob(pattern));
+  return `package.json changesets is ${JSON.stringify(changesets)}, which gives no gatedPaths list of path patterns, so the changeset check cannot tell which of this repository's own paths need a changeset. Repair: write "changesets": { "gatedPaths": ["skills/**"] } with one non-empty glob pattern per path, or remove it, then run bun run check:changesets again.\n`;
+}
+
 if (import.meta.main) {
   git("cat-file", "-e", `${baseRef}^{commit}`);
   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+  const trees = [
+    [
+      mergeBase,
+      zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+    ],
+    ["", zeroSeparated(git("ls-files", "-z"))],
+  ] as const;
   const packages = [
-    ...new Set([
-      ...packagesAt(
-        mergeBase,
-        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
-      ),
-      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
-    ]),
+    ...new Set(trees.flatMap(([tree, paths]) => packagesAt(tree, paths))),
   ];
+  const read = trees.map(([tree, paths]) => repositoryGatedPaths(tree, paths));
+  const listed = read.flatMap((globs) =>
+    typeof globs === "string" ? [] : globs,
+  );
+  const refusal = read.findLast((globs) => typeof globs === "string");
   const gatedPaths = [
     ...new Set([
       ...changedPaths(mergeBase, "HEAD"),
       ...changedPaths("--cached", mergeBase),
       ...changedPaths(mergeBase),
     ]),
-  ].filter((path) => isGatedPath(path, packages));
+  ].filter(
+    (path) =>
+      isGatedPath(path, packages) || listed.some((glob) => glob.match(path)),
+  );
   const [firstGatedPath] = gatedPaths;
 
-  if (
+  if (refusal !== undefined) {
+    process.stderr.write(refusal);
+    process.exitCode = 1;
+  } else if (
     firstGatedPath !== undefined &&
     (await readChangesets(root, baseRef)).length === 0
   ) {

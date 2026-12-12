@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -82,7 +82,7 @@ if (import.meta.main) {
+     ]),
+   ].filter(
+     (path) =>
+-      isGatedPath(path, packages) || listed.some((glob) => glob.match(path)),
++      isGatedPath(path, packages) || listed.some(() => false),
+   );
+   const [firstGatedPath] = gatedPaths;
+ 

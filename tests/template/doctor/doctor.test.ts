@@ -24,6 +24,7 @@ describe("doctor", () => {
     return {
       exitCode: result.exitCode,
       stdout: result.stdout,
+      output: `${result.stderr}${result.stdout}`,
       line,
       repair: line?.split("Repair: ")[1],
     };
@@ -35,9 +36,9 @@ describe("doctor", () => {
   ])(
     "a running Bun %s the pin fails, naming both versions and the repair",
     (_order, pin) => {
-      const { exitCode, stdout, line } = bunRepair(pin);
+      const { exitCode, stdout, output, line } = bunRepair(pin);
 
-      expect(exitCode).toBe(3);
+      expect(exitCode, output).toBe(3);
       expect(stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
       expect(line).toBe(
         `FAIL bun: found Bun ${Bun.version}, pinned ${pin}. Repair: run each command as mise exec bun@${pin} -- <command>. If mise reports bun@${pin} missing, run mise install --locked first. In a hosted check, pin bun = "${pin}" in mise.toml so mise install --locked installs it.`,

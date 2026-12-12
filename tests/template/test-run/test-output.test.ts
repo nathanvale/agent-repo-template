@@ -224,7 +224,7 @@ test("a passing test prints no pass line and no console output, and a failing te
     dir,
     {},
   );
-  expect(exitCode).toBe(1);
+  expect(exitCode, output).toBe(1);
   expect(output).not.toContain("(pass)");
   expect(output).toContain("(fail) failing test that logs");
   expect(output).toContain("failing-test-log-line");

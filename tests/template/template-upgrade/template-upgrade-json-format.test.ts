@@ -334,6 +334,7 @@ async function rerunAfterOwnerReplacesMergedFallow(
   replace: (mergedPath: string, repo: string) => void,
 ): Promise<{
   readonly exitCode: number;
+  readonly output: string;
   readonly payload: TemplateUpgradeApplyResult;
   readonly repo: string;
 }> {
@@ -380,6 +381,7 @@ async function rerunAfterOwnerReplacesMergedFallow(
   });
   return {
     exitCode: second.exitCode,
+    output: `${second.stderr}${second.stdout}`,
     payload: JSON.parse(second.stdout) as TemplateUpgradeApplyResult,
     repo,
   };
@@ -388,7 +390,7 @@ async function rerunAfterOwnerReplacesMergedFallow(
 test(
   "apply skips a key-merged .fallowrc.json the owner replaced with a link to a tracked JSON file, so the original repository keeps its bytes",
   async () => {
-    const { exitCode, payload, repo } =
+    const { exitCode, output, payload, repo } =
       await rerunAfterOwnerReplacesMergedFallow(
         "linked-app",
         { "data/settings.json": SPLIT_ITEMS },
@@ -401,7 +403,7 @@ test(
       SPLIT_ITEMS,
     );
     expect(git(repo, "status", "--porcelain=v1")).toBe("");
-    expect(exitCode).toBe(0);
+    expect(exitCode, output).toBe(0);
     expect(payload.status).toBe("applied");
     expect(payload.steps).toContainEqual({
       command: "biome format --write",
@@ -416,7 +418,7 @@ test(
 test(
   "apply skips a key-merged .fallowrc.json the owner replaced with a hard link to a tracked JSON file, so the original repository keeps its bytes",
   async () => {
-    const { exitCode, payload, repo } =
+    const { exitCode, output, payload, repo } =
       await rerunAfterOwnerReplacesMergedFallow(
         "hard-linked-app",
         { "data/settings.json": SPLIT_ITEMS },
@@ -429,7 +431,7 @@ test(
       SPLIT_ITEMS,
     );
     expect(git(repo, "status", "--porcelain=v1")).toBe("");
-    expect(exitCode).toBe(0);
+    expect(exitCode, output).toBe(0);
     expect(payload.steps).toContainEqual({
       command: "biome format --write",
       ran: false,
@@ -443,7 +445,7 @@ test(
 test(
   "apply skips a key-merged .fallowrc.json the owner replaced with a folder, so the JSON files in it keep their bytes",
   async () => {
-    const { exitCode, payload, repo } =
+    const { exitCode, output, payload, repo } =
       await rerunAfterOwnerReplacesMergedFallow(
         "folder-app",
         {},
@@ -456,7 +458,7 @@ test(
     expect(
       committedText(repo, payload.branch, ".fallowrc.json/nested.json"),
     ).toBe(SPLIT_ITEMS);
-    expect(exitCode).toBe(0);
+    expect(exitCode, output).toBe(0);
     expect(payload.steps).toContainEqual({
       command: "biome format --write",
       ran: false,

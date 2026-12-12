@@ -636,7 +636,7 @@ test("refuses non-positive-integer templateUpgrade.checkTimeoutSeconds before an
     ["apply", "--repository", beforeWorkRepo, "--to", targetCommit, "--json"],
     { templateRoot: ROOT, env: gitEnv },
   );
-  expect(exitCode).toBe(2);
+  expect(exitCode, `${stderr()}${stdout()}`).toBe(2);
   expect(stdout()).toBe("");
   expect(JSON.parse(stderr())).toMatchObject({
     status: "refused",

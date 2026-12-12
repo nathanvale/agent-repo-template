@@ -135,7 +135,7 @@ test("--against refuses a recorded unused term the base revision does not list",
     }),
   );
   const { stderr, code } = await check(root, ["--against", "HEAD"]);
-  expect(code).toBe(1);
+  expect(code, stderr).toBe(1);
   expect(stderr).toStartWith(
     `${recordedUnusedTermsFile} adds a recorded unused term "Another term", which HEAD does not record`,
   );

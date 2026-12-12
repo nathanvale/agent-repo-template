@@ -85,7 +85,9 @@ describe("a bootstrapped repository's Fallow gate", () => {
     async () => {
       const destination = await bootstrapRepository(true);
       await edit(destination, "tests/cli.test.ts", (text) =>
-        text.replace("\ntest(", `\n${skip}(`),
+        text
+          .replace("\ntest(", `\n${skip}(`)
+          .replace('from any folder"', 'from any folder [skip: planted]"'),
       );
       const refused = await runIn(destination, ["run", "check"], gitEnv);
       expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(

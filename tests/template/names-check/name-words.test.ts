@@ -29,7 +29,7 @@ import {
 import { stagedTexts, treeTexts } from "../../../scripts/staged-texts.ts";
 import { git } from "../../support/git-fixture.ts";
 import { stageRawPath } from "../../support/git-object-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 import {
   checkNames,
   fixtureRepository,
@@ -231,10 +231,7 @@ test(
       stderr: "pipe",
       timeout: 4_000,
     });
-    expect(
-      fifo.exitCode,
-      `${fifo.stderr.toString()}${fifo.stdout.toString()}`,
-    ).toBe(0);
+    expect(fifo.exitCode, runOutput(fifo)).toBe(0);
     await refused(root, "not a regular file");
   },
   processWatchdog(1),

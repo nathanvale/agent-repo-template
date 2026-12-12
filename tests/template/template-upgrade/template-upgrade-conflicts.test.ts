@@ -14,7 +14,7 @@ import {
   gitOutput,
   gitResult,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   applyNoCheckJsonArgs,
@@ -83,7 +83,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(2);
+    expect(first.exitCode, runOutput(first)).toBe(2);
     const payload = JSON.parse(first.stdout) as {
       status: string;
       conflicts: string[];
@@ -105,16 +105,14 @@ test(
       args,
       runtime,
     );
-    expect(unchanged.exitCode, `${unchanged.stderr}${unchanged.stdout}`).toBe(
-      2,
-    );
+    expect(unchanged.exitCode, runOutput(unchanged)).toBe(2);
     expect(
       readFileSync(conflictFile, "utf8").match(/^<<<<<<< ours$/gm)?.length,
     ).toBe(1);
 
     writeFileSync(conflictFile, setup.ownerContent);
     const kept = await invokeTemplateUpgradeMain(stdout, stderr, args, runtime);
-    expect(kept.exitCode, `${kept.stderr}${kept.stdout}`).toBe(0);
+    expect(kept.exitCode, runOutput(kept)).toBe(0);
     expect(JSON.parse(kept.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -148,7 +146,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(2);
+    expect(first.exitCode, runOutput(first)).toBe(2);
     const worktree = (JSON.parse(first.stdout) as { worktree: string })
       .worktree;
     rmSync(join(worktree, "tests/pointer-skills.test.ts"));
@@ -158,7 +156,7 @@ test(
       args,
       runtime,
     );
-    expect(deleted.exitCode, `${deleted.stderr}${deleted.stdout}`).toBe(0);
+    expect(deleted.exitCode, runOutput(deleted)).toBe(0);
     expect(JSON.parse(deleted.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -193,7 +191,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(2);
+    expect(first.exitCode, runOutput(first)).toBe(2);
     const payload = JSON.parse(first.stdout) as {
       status: string;
       conflicts: string[];
@@ -218,10 +216,7 @@ test(
       args,
       runtime,
     );
-    expect(
-      inProgress.exitCode,
-      `${inProgress.stderr}${inProgress.stdout}`,
-    ).toBe(5);
+    expect(inProgress.exitCode, runOutput(inProgress)).toBe(5);
     expect(JSON.parse(inProgress.stdout)).toMatchObject({
       status: "resolution-in-progress",
       conflicts: ["tests/add-on-start-up.test.ts"],
@@ -234,7 +229,7 @@ test(
       args,
       runtime,
     );
-    expect(taken.exitCode, `${taken.stderr}${taken.stdout}`).toBe(0);
+    expect(taken.exitCode, runOutput(taken)).toBe(0);
     expect(JSON.parse(taken.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -268,7 +263,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(2);
+    expect(first.exitCode, runOutput(first)).toBe(2);
     const worktree = (JSON.parse(first.stdout) as { worktree: string })
       .worktree;
     rmSync(join(worktree, "tests/add-on-start-up.test.ts"));
@@ -278,7 +273,7 @@ test(
       args,
       runtime,
     );
-    expect(dropped.exitCode, `${dropped.stderr}${dropped.stdout}`).toBe(0);
+    expect(dropped.exitCode, runOutput(dropped)).toBe(0);
     expect(JSON.parse(dropped.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -313,7 +308,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(2);
+    expect(first.exitCode, runOutput(first)).toBe(2);
     const worktree = (JSON.parse(first.stdout) as { worktree: string })
       .worktree;
     git(
@@ -331,7 +326,7 @@ test(
       args,
       runtime,
     );
-    expect(resolved.exitCode, `${resolved.stderr}${resolved.stdout}`).toBe(0);
+    expect(resolved.exitCode, runOutput(resolved)).toBe(0);
     expect(resolved.stderr).toBe("");
     expect(JSON.parse(resolved.stdout)).toMatchObject({
       status: "applied",
@@ -374,7 +369,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(2);
+    expect(first.exitCode, runOutput(first)).toBe(2);
     const worktree = (JSON.parse(first.stdout) as { worktree: string })
       .worktree;
     writeFileSync(
@@ -390,7 +385,7 @@ test(
       args,
       runtime,
     );
-    expect(applied.exitCode, `${applied.stderr}${applied.stdout}`).toBe(0);
+    expect(applied.exitCode, runOutput(applied)).toBe(0);
     expect(applied.stderr).toBe("");
     expect(JSON.parse(applied.stdout)).toMatchObject({
       status: "applied",
@@ -401,10 +396,7 @@ test(
     );
     const gone = `${setup.branch}:${deletedMagic}`;
     const cat = gitResult(setup.repo, "cat-file", "-e", gone);
-    expect(
-      cat.exitCode,
-      `${cat.stderr.toString()}${cat.stdout.toString()}`,
-    ).not.toBe(0);
+    expect(cat.exitCode, runOutput(cat)).not.toBe(0);
     expect(gitOutput(setup.repo, "show", `${setup.branch}:${addedMagic}`)).toBe(
       "added literal file\n",
     );
@@ -453,10 +445,7 @@ test(
       ],
       runtime,
     );
-    expect(
-      planJsonRun.exitCode,
-      `${planJsonRun.stderr}${planJsonRun.stdout}`,
-    ).toBe(0);
+    expect(planJsonRun.exitCode, runOutput(planJsonRun)).toBe(0);
     const planPayload = JSON.parse(planJsonRun.stdout) as {
       status: string;
       conflicts: string[];
@@ -476,10 +465,7 @@ test(
       ["plan", "--repository", setup.repo, "--to", setup.targetCommit],
       runtime,
     );
-    expect(
-      planTextRun.exitCode,
-      `${planTextRun.stderr}${planTextRun.stdout}`,
-    ).toBe(0);
+    expect(planTextRun.exitCode, runOutput(planTextRun)).toBe(0);
     expect(planTextRun.stdout).toContain(binaryRow?.reason ?? "missing");
 
     const applyArgs = applyNoCheckJsonArgs(setup.repo, setup.targetCommit);
@@ -489,7 +475,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(applyRun.exitCode, `${applyRun.stderr}${applyRun.stdout}`).toBe(0);
+    expect(applyRun.exitCode, runOutput(applyRun)).toBe(0);
     expect(JSON.parse(applyRun.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -510,7 +496,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(rerun.exitCode, `${rerun.stderr}${rerun.stdout}`).toBe(0);
+    expect(rerun.exitCode, runOutput(rerun)).toBe(0);
     expect(JSON.parse(rerun.stdout)).toMatchObject({ status: "already-done" });
   },
   processWatchdog(4),

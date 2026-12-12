@@ -134,14 +134,12 @@ test(
     const { env } = prepareFastInstallBun(folder, "skills-shaped-bun-");
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
-
     const run = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-
     const payload = JSON.parse(run.stdout) as TemplateUpgradeApplyResult;
     expect(payload.checkCommandOutput).toBeUndefined();
     expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);

@@ -8,7 +8,7 @@ import {
   gitOutput,
   worktrees,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   applyNoCheckJsonArgs,
@@ -244,7 +244,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(planRun.exitCode, `${planRun.stderr}${planRun.stdout}`).toBe(0);
+    expect(planRun.exitCode, runOutput(planRun)).toBe(0);
     expect(planRun.stderr).toBe("");
     const planJson = JSON.parse(planRun.stdout) as PlanJson;
     expect(planJson.status).toBe("conflicts");
@@ -271,10 +271,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(
-      planTextRun.exitCode,
-      `${planTextRun.stderr}${planTextRun.stdout}`,
-    ).toBe(0);
+    expect(planTextRun.exitCode, runOutput(planTextRun)).toBe(0);
     expect(planTextRun.stdout).toContain(
       `Template upgrade plan: ${base7} -> ${target7}`,
     );
@@ -341,7 +338,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(firstRun.exitCode, `${firstRun.stderr}${firstRun.stdout}`).toBe(2);
+    expect(firstRun.exitCode, runOutput(firstRun)).toBe(2);
     expect(firstRun.stderr).toBe("");
     expect(JSON.parse(firstRun.stdout)).toMatchObject({
       status: "conflicts",
@@ -358,9 +355,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(secondRun.exitCode, `${secondRun.stderr}${secondRun.stdout}`).toBe(
-      2,
-    );
+    expect(secondRun.exitCode, runOutput(secondRun)).toBe(2);
     expect(JSON.parse(secondRun.stdout)).toMatchObject({
       status: "conflicts",
       conflicts: ["tests/add-on-start-up.test.ts"],
@@ -379,7 +374,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(halfRun.exitCode, `${halfRun.stderr}${halfRun.stdout}`).toBe(5);
+    expect(halfRun.exitCode, runOutput(halfRun)).toBe(5);
     expect(JSON.parse(halfRun.stdout)).toMatchObject({
       status: "resolution-in-progress",
       conflicts: ["tests/add-on-start-up.test.ts"],
@@ -418,10 +413,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(
-      resolvedRun.exitCode,
-      `${resolvedRun.stderr}${resolvedRun.stdout}`,
-    ).toBe(0);
+    expect(resolvedRun.exitCode, runOutput(resolvedRun)).toBe(0);
     expect(JSON.parse(resolvedRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -441,7 +433,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(againRun.exitCode, `${againRun.stderr}${againRun.stdout}`).toBe(0);
+    expect(againRun.exitCode, runOutput(againRun)).toBe(0);
     expect(JSON.parse(againRun.stdout)).toMatchObject({
       status: "already-done",
       branch,
@@ -492,10 +484,7 @@ test(
       applyNoCheckJsonArgs(cleanRepo2, targetCommit),
       runtime,
     );
-    expect(
-      convergeRun.exitCode,
-      `${convergeRun.stderr}${convergeRun.stdout}`,
-    ).toBe(0);
+    expect(convergeRun.exitCode, runOutput(convergeRun)).toBe(0);
     expect(JSON.parse(convergeRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -523,10 +512,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(
-      planJsonRun.exitCode,
-      `${planJsonRun.stderr}${planJsonRun.stdout}`,
-    ).toBe(0);
+    expect(planJsonRun.exitCode, runOutput(planJsonRun)).toBe(0);
     const planJson = JSON.parse(planJsonRun.stdout) as PlanJson;
     expect(planJson.status).toBe("planned");
     expect(planJson.conflicts).toEqual([]);
@@ -555,10 +541,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(
-      planTextRun.exitCode,
-      `${planTextRun.stderr}${planTextRun.stdout}`,
-    ).toBe(0);
+    expect(planTextRun.exitCode, runOutput(planTextRun)).toBe(0);
     expect(planTextRun.stdout).toContain("template-copy-changed");
     expect(planTextRun.stdout).toContain(
       "diff --git old/README.md new/README.md",
@@ -589,10 +572,7 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--no-check"],
       { templateRoot: templateClone, env },
     );
-    expect(
-      applyTextRun.exitCode,
-      `${applyTextRun.stderr}${applyTextRun.stdout}`,
-    ).toBe(0);
+    expect(applyTextRun.exitCode, runOutput(applyTextRun)).toBe(0);
     expect(applyTextRun.stdout).toContain(`created branch ${branch}`);
     expect(applyTextRun.stdout).toContain("README.md");
     expect(applyTextRun.stdout).toContain("bun run upgrade plan");

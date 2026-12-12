@@ -28,7 +28,7 @@ import {
   initRepository,
   worktrees,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   applyNoCheckJsonArgs,
@@ -117,7 +117,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(4);
+    expect(run.exitCode, runOutput(run)).toBe(4);
     expect(run.stdout).toBe("");
     const body = parseRefusal(run.stderr);
     expect(body.status).toBe("refused");
@@ -162,9 +162,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(lockedRun.exitCode, `${lockedRun.stderr}${lockedRun.stdout}`).toBe(
-      4,
-    );
+    expect(lockedRun.exitCode, runOutput(lockedRun)).toBe(4);
     expect(lockedRun.stdout).toBe("");
     const locked = parseRefusal(lockedRun.stderr);
     expect(locked.status).toBe("refused");
@@ -184,9 +182,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(folderRun.exitCode, `${folderRun.stderr}${folderRun.stdout}`).toBe(
-      4,
-    );
+    expect(folderRun.exitCode, runOutput(folderRun)).toBe(4);
     const inDir = parseRefusal(folderRun.stderr);
     expect(inDir.error.code, inDir.error.message).toBe("worktree_not_owned");
     expect(inDir.error.message).toContain(setup.temporaryWorktree);
@@ -204,7 +200,7 @@ test(
       fileSetup.applyArgs,
       fileSetup.runtime,
     );
-    expect(fileRun.exitCode, `${fileRun.stderr}${fileRun.stdout}`).toBe(4);
+    expect(fileRun.exitCode, runOutput(fileRun)).toBe(4);
     const asFile = parseRefusal(fileRun.stderr);
     expect(asFile.error.code, asFile.error.message).toBe("worktree_not_owned");
     expect(asFile.error.message).toContain(fileSetup.temporaryWorktree);
@@ -238,10 +234,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(
-      unlockedRun.exitCode,
-      `${unlockedRun.stderr}${unlockedRun.stdout}`,
-    ).toBe(4);
+    expect(unlockedRun.exitCode, runOutput(unlockedRun)).toBe(4);
     expect(unlockedRun.stdout).toBe("");
     const noLock = parseRefusal(unlockedRun.stderr);
     expect(noLock.status).toBe("refused");
@@ -268,10 +261,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(
-      foreignLockRun.exitCode,
-      `${foreignLockRun.stderr}${foreignLockRun.stdout}`,
-    ).toBe(4);
+    expect(foreignLockRun.exitCode, runOutput(foreignLockRun)).toBe(4);
     const other = parseRefusal(foreignLockRun.stderr);
     expect(other.error.code, other.error.message).toBe("worktree_not_owned");
     expect(other.error.message).toContain(setup.targetWorktree);
@@ -331,10 +321,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(
-      conflictRun.exitCode,
-      `${conflictRun.stderr}${conflictRun.stdout}`,
-    ).toBe(2);
+    expect(conflictRun.exitCode, runOutput(conflictRun)).toBe(2);
     expect(existsSync(setup.temporaryWorktree)).toBe(false);
     expect(existsSync(setup.targetWorktree)).toBe(true);
     const porcelain = gitOutput(setup.repo, "worktree", "list", "--porcelain");
@@ -349,10 +336,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(
-      rerunUnchanged.exitCode,
-      `${rerunUnchanged.stderr}${rerunUnchanged.stdout}`,
-    ).toBe(2);
+    expect(rerunUnchanged.exitCode, runOutput(rerunUnchanged)).toBe(2);
     const porcelainAfterRerun = gitOutput(
       setup.repo,
       "worktree",
@@ -373,10 +357,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(
-      resolvedRun.exitCode,
-      `${resolvedRun.stderr}${resolvedRun.stdout}`,
-    ).toBe(0);
+    expect(resolvedRun.exitCode, runOutput(resolvedRun)).toBe(0);
     expect(JSON.parse(resolvedRun.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -403,7 +384,7 @@ test(
       applyNoCheckJsonArgs(refRepo, setup.targetCommit),
       setup.runtime,
     );
-    expect(refRun.exitCode, `${refRun.stderr}${refRun.stdout}`).toBe(0);
+    expect(refRun.exitCode, runOutput(refRun)).toBe(0);
     const expectedTree = git(refRepo, "rev-parse", `${setup.branch}^{tree}`);
 
     git(
@@ -434,9 +415,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(converged.exitCode, `${converged.stderr}${converged.stdout}`).toBe(
-      0,
-    );
+    expect(converged.exitCode, runOutput(converged)).toBe(0);
     expect(JSON.parse(converged.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -461,7 +440,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(0);
+    expect(first.exitCode, runOutput(first)).toBe(0);
 
     git(
       setup.repo,
@@ -488,7 +467,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(rerun.exitCode, `${rerun.stderr}${rerun.stdout}`).toBe(0);
+    expect(rerun.exitCode, runOutput(rerun)).toBe(0);
     const payload = JSON.parse(rerun.stdout) as {
       status: string;
       worktree?: string;

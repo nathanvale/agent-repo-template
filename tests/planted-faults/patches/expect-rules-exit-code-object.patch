@@ -1,0 +1,13 @@
+diff --git a/config/expect-rules.mjs b/config/expect-rules.mjs
+index 1de150a0..6cd1a7cd 100644
+--- a/config/expect-rules.mjs
++++ b/config/expect-rules.mjs
+@@ -175,7 +175,7 @@ function objectHoldsExitCode(object) {
+     .filter((property) => property.type === "Property")
+     .map(patternKey);
+   return (
+-    keys.some((key) => exitFields.has(key)) &&
++    false &&
+     !keys.some((key) => runTextFields.has(key))
+   );
+ }

@@ -205,7 +205,7 @@ test("languageServerPinMatches refuses an invalid or unreadable manifest with a 
   }
   expect(parseCaught).toBeInstanceOf(CliError);
   if (parseCaught instanceof CliError) {
-    expect(parseCaught.code).toBe("manifest_invalid_json");
+    expect(parseCaught.code, parseCaught.message).toBe("manifest_invalid_json");
     expect(parseCaught.message).toContain(badManifest);
     expect(parseCaught.repair).toContain(`restore ${badManifest}`);
   }
@@ -219,7 +219,7 @@ test("languageServerPinMatches refuses an invalid or unreadable manifest with a 
   }
   expect(readCaught).toBeInstanceOf(CliError);
   if (readCaught instanceof CliError) {
-    expect(readCaught.code).toBe("manifest_unreadable");
+    expect(readCaught.code, readCaught.message).toBe("manifest_unreadable");
     expect(readCaught.message).toContain(badManifest);
     expect(readCaught.repair).toContain(`restore ${badManifest}`);
   }

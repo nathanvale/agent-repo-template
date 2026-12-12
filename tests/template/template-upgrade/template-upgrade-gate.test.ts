@@ -68,7 +68,7 @@ test(
       targetCommit: resolved.targetCommit,
       kernelRepository: siblingKernel(),
     });
-    expect(result.code).toBe("base_commit_unsupported");
+    expect(result).toMatchObject({ code: "base_commit_unsupported" });
   },
   processWatchdog(4),
 );
@@ -233,7 +233,8 @@ test(
     );
     expect(result.timedOut).toBe(true);
     const descendantPid = Number(readUtf8Strict(pidFile).trim());
-    expect(Number.isInteger(descendantPid) && descendantPid > 0).toBe(true);
+    expect(Number.isInteger(descendantPid)).toBe(true);
+    expect(descendantPid).toBeGreaterThan(0);
     expect(await gone(descendantPid, 2_000)).toBe(true);
   },
   processWatchdog(1),

@@ -87,6 +87,7 @@ const ownFiles = [
   "scripts/recorded-hits-json.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
+  "scripts/rewrites/expect-messages.ts",
   "scripts/commit-labels/labels.ts",
   ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),
   "scripts/test-run.ts",
@@ -428,7 +429,6 @@ describe("the kernel row", () => {
       mkdirSync(join(destination, "notes"), { recursive: true });
       writeFileSync(join(destination, "notes/frontmatter.md"), frontmatterNote);
       writeFileSync(join(destination, "notes/plain.md"), plainNote);
-
       const markdownPaths = [
         ".agents/skills/agent-cli-kernel/SKILL.md",
         ".agents/skills/verify-cli/SKILL.md",

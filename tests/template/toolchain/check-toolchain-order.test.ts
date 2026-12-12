@@ -224,7 +224,10 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
       [process.execPath, join(REPO_ROOT, "scripts/check-toolchain.ts")],
       { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
     );
-    expect(pass.exitCode).toBe(0);
+    expect(
+      pass.exitCode,
+      `${pass.stderr.toString()}${pass.stdout.toString()}`,
+    ).toBe(0);
     expect(new TextDecoder().decode(pass.stdout)).toBe("");
     expect(new TextDecoder().decode(pass.stderr)).toBe("");
 
@@ -237,7 +240,10 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
       [process.execPath, join(REPO_ROOT, "scripts/check-toolchain.ts")],
       { cwd: brokenDir, stdout: "pipe", stderr: "pipe" },
     );
-    expect(fail.exitCode).toBe(1);
+    expect(
+      fail.exitCode,
+      `${fail.stderr.toString()}${fail.stdout.toString()}`,
+    ).toBe(1);
     const stderr = new TextDecoder().decode(fail.stderr);
     expect(stderr).toContain("D8:");
     expect(stderr).toContain(

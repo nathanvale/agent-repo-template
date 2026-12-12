@@ -24,6 +24,8 @@ const {
   runTemplateGate,
   checkTemplateGate,
 } = templateGateFixture();
+const output = (run: { stderr: string; stdout: string }) =>
+  `${run.stderr}${run.stdout}`;
 
 type ChangesetConfig = {
   readonly changedFilePatterns?: readonly string[];
@@ -78,6 +80,7 @@ describe("changedFilePatterns and script predicate parity", () => {
       "config/anti-slop-bindings.mjs",
       "config/anti-slop-rules.mjs",
       "config/anti-slop-type-rules.mjs",
+      "config/expect-rules.mjs",
       "config/payload-rules.mjs",
       "config/platform-rules.mjs",
       "config/template-rules.mjs",
@@ -154,7 +157,7 @@ describe("changesets gate", () => {
           "export const cli = 2;\n",
       });
       const unnoted = await checkTemplateGate(repo, "origin/main");
-      expect(unnoted.code).toBe(3);
+      expect(unnoted.code, output(unnoted)).toBe(3);
       expect(unnoted.stderr).toContain(
         'This branch changes 1 gated path(s) (first: "generated-repository/application/src/cli.ts") and adds no changeset. Repair:',
       );
@@ -162,11 +165,13 @@ describe("changesets gate", () => {
       commitIn(repo, "add empty changeset", {
         ".changeset/empty-change.md": "---\n---\n\n",
       });
-      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
+      const emptyChangeset = await checkTemplateGate(repo, "origin/main");
+      expect(emptyChangeset.code, output(emptyChangeset)).toBe(0);
 
       resetFixture(repo, baseSha);
       commitIn(repo, "non-gated edit", { "README.md": "# Updated\n" });
-      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
+      const nonGated = await checkTemplateGate(repo, "origin/main");
+      expect(nonGated.code, output(nonGated)).toBe(0);
 
       resetFixture(repo, baseSha);
       mkdirSync(join(repo, "moved"), { recursive: true });
@@ -178,7 +183,7 @@ describe("changesets gate", () => {
       );
       git(repo, "commit", "--quiet", "-m", "rename out");
       const renamedOut = await checkTemplateGate(repo, "origin/main");
-      expect(renamedOut.code).toBe(3);
+      expect(renamedOut.code, output(renamedOut)).toBe(3);
       expect(renamedOut.stderr).toContain(
         'gated path(s) (first: "generated-repository/application/src/cli.ts")',
       );
@@ -186,7 +191,7 @@ describe("changesets gate", () => {
       resetFixture(repo, baseSha);
       commitIn(repo, "dot-file", { "generated-repository/.dot": "x\n" });
       const dotFile = await checkTemplateGate(repo, "origin/main");
-      expect(dotFile.code).toBe(3);
+      expect(dotFile.code, output(dotFile)).toBe(3);
       expect(dotFile.stderr).toContain(
         'gated path(s) (first: "generated-repository/.dot")',
       );
@@ -194,7 +199,7 @@ describe("changesets gate", () => {
       resetFixture(repo, baseSha);
       commitIn(repo, "non-ascii", { "generated-repository/café.txt": "x\n" });
       const nonAscii = await checkTemplateGate(repo, "origin/main");
-      expect(nonAscii.code).toBe(3);
+      expect(nonAscii.code, output(nonAscii)).toBe(3);
       expect(nonAscii.stderr).toContain(
         'gated path(s) (first: "generated-repository/café.txt")',
       );
@@ -208,7 +213,7 @@ describe("changesets gate", () => {
         "src/shared/recipe.ts": "export const recipe = 1;\n",
       });
       const stagedMasked = await checkTemplateGate(repo, "origin/main");
-      expect(stagedMasked.code).toBe(3);
+      expect(stagedMasked.code, output(stagedMasked)).toBe(3);
       expect(stagedMasked.stderr).toContain(
         'gated path(s) (first: "src/shared/recipe.ts")',
       );
@@ -221,7 +226,7 @@ describe("changesets gate", () => {
         "src/shared/recipe.ts": "export const recipe = 1;\n",
       });
       const workingTreeMasked = await checkTemplateGate(repo, "origin/main");
-      expect(workingTreeMasked.code).toBe(3);
+      expect(workingTreeMasked.code, output(workingTreeMasked)).toBe(3);
       expect(workingTreeMasked.stderr).toContain(
         'gated path(s) (first: "src/shared/recipe.ts")',
       );
@@ -230,12 +235,16 @@ describe("changesets gate", () => {
         repo,
         "origin/main",
       );
-      expect(stagedAndWorkingTreeMasked.code).toBe(3);
+      expect(
+        stagedAndWorkingTreeMasked.code,
+        output(stagedAndWorkingTreeMasked),
+      ).toBe(3);
       expect(stagedAndWorkingTreeMasked.stderr).toContain(
         'gated path(s) (first: "src/shared/recipe.ts")',
       );
 
-      expect((await runTemplateGate(repo, ["--unknown", "x"])).code).toBe(2);
+      const unknownFlag = await runTemplateGate(repo, ["--unknown", "x"]);
+      expect(unknownFlag.code, output(unknownFlag)).toBe(2);
     },
     processWatchdog(4),
   );
@@ -251,10 +260,11 @@ describe("changesets gate changeset files", () => {
         "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/README.md": "# Changed\n",
       });
-      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(3);
+      const readmeOnly = await checkTemplateGate(repo, "origin/main");
+      expect(readmeOnly.code, output(readmeOnly)).toBe(3);
       writeFileTree(repo, { ".changeset/untracked.md": "---\n---\n\n" });
       const counted = await checkTemplateGate(repo, "origin/main");
-      expect(counted.code).toBe(0);
+      expect(counted.code, output(counted)).toBe(0);
       expect(JSON.parse(counted.stdout)).toMatchObject({
         result: { data: { changesets: [".changeset/untracked.md"] } },
       });
@@ -282,7 +292,7 @@ describe("changesets gate unreadable and ignored changeset files", () => {
         ".changeset/broken.md": "---\nthis: [is not\n---\n",
       });
       const malformed = await checkTemplateGate(repo, "origin/main");
-      expect(malformed.code).toBe(3);
+      expect(malformed.code, output(malformed)).toBe(3);
       expect(JSON.parse(malformed.stdout)).toMatchObject({
         result: { causeCode: "DOMAIN_CHANGESET_UNREADABLE" },
       });
@@ -308,7 +318,8 @@ describe("changesets gate unreadable and ignored changeset files", () => {
         "src/shared/recipe.ts": "export const recipe = 2;\n",
         ".changeset/good.md": "---\n---\n\n",
       });
-      expect((await checkTemplateGate(repo, "origin/main")).code).toBe(0);
+      const good = await checkTemplateGate(repo, "origin/main");
+      expect(good.code, output(good)).toBe(0);
     },
     processWatchdog(2),
   );
@@ -334,7 +345,7 @@ describe("changesets gate boundaries", () => {
         ["--base", "origin/main"],
         hook,
       );
-      expect(refused.code).toBe(3);
+      expect(refused.code, output(refused)).toBe(3);
       expect(refused.stderr).toContain('(first: "src/shared/recipe.ts")');
     },
     processWatchdog(2),
@@ -378,7 +389,7 @@ describe("changesets gate boundaries", () => {
       git(repo, "add", "--", "docs");
       git(repo, "commit", "--quiet", "-m", "many paths");
       const cut = await runTemplateGate(repo, ["--base", "origin/main"]);
-      expect(cut.code).toBe(3);
+      expect(cut.code, output(cut)).toBe(3);
       expect(cut.stderr).toContain("so its list may be cut short");
       expect(cut.stderr).toContain("Repair: pass a --base nearer");
     },
@@ -392,7 +403,7 @@ describe("changesets gate boundaries", () => {
       const missing = await runTemplateGate(repo, ["--base", "origin/main"], {
         PATH: join(repo, "no-such-folder"),
       });
-      expect(missing.code).toBe(3);
+      expect(missing.code, output(missing)).toBe(3);
       expect(missing.stderr).toContain(
         "git is not on PATH. Repair: Install git so it is on PATH.",
       );
@@ -410,7 +421,7 @@ describe("changesets gate boundaries", () => {
       const missing = await runTemplateGate(repo, ["--base", "origin/main"], {
         PATH: gitOnly,
       });
-      expect(missing.code).toBe(3);
+      expect(missing.code, output(missing)).toBe(3);
       expect(missing.stderr).toContain(
         "env is not on PATH. Repair: Install the system env program (part of coreutils) so it is on PATH.",
       );

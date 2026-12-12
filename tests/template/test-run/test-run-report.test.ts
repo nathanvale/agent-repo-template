@@ -283,15 +283,12 @@ test(
 
 const specialReport = (path: string, kind: string) =>
   `The JUnit report path ${path} holds a ${kind}, not a regular file, so the test run left it untouched and cannot read a report there. Repair: give --reporter-outfile a path that is free or holds a regular file, make sure no test or code under test creates anything at that path, then run the tests again.`;
-
 const malformedOutfile =
   "--reporter-outfile gives bun test no report path (its value is empty, missing or another option), so the test run cannot check a report. Repair: give the path in the same argument, as --reporter-outfile=<path>, then run the tests again.";
-
 const marking = `import { test } from "bun:test";
 import { writeFileSync } from "node:fs";
 test("marks that bun test ran", () => { writeFileSync(process.env.RAN_MARK ?? "", ""); });
 `;
-
 const fifoMaking = `import { test } from "bun:test";
 import { writeFileSync } from "node:fs";
 test("makes a FIFO at the report path with a writer waiting on it, then exits early", () => {
@@ -361,7 +358,11 @@ test.skipIf(withoutMkfifo)(
     const reports = folder("test-run-fifo-");
     const report = join(reports, "junit.xml");
     const ran = join(reports, "ran");
-    expect(Bun.spawnSync(["mkfifo", report]).exitCode).toBe(0);
+    const mkfifo = Bun.spawnSync(["mkfifo", report]);
+    expect(
+      mkfifo.exitCode,
+      `${mkfifo.stderr.toString()}${mkfifo.stdout.toString()}`,
+    ).toBe(0);
     const run = await spawnedRun(
       { "tests/marks.test.ts": marking },
       ["./tests/marks.test.ts", `--reporter-outfile=${report}`],

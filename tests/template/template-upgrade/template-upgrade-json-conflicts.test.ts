@@ -331,7 +331,10 @@ async function expectRerunHoldsMarkers(
     conflicts: string[];
     worktree: string;
   };
-  expect({ exitCode: first.exitCode, ...firstPayload }).toMatchObject({
+  expect(
+    { exitCode: first.exitCode, ...firstPayload },
+    `${first.stderr}${first.stdout}`,
+  ).toMatchObject({
     exitCode: 2,
     status: "conflicts",
     conflicts: [".fallowrc.json"],
@@ -348,17 +351,27 @@ async function expectRerunHoldsMarkers(
     `${readFileSync(join(worktree, "README.md"), "utf8")}\nOwner note.\n`,
   );
   const rerun = await invokeTemplateUpgradeMain(stdout, stderr, args, runtime);
-  expect({
-    exitCode: rerun.exitCode,
-    ...(JSON.parse(rerun.stdout) as object),
-  }).toMatchObject({
+  expect(
+    {
+      exitCode: rerun.exitCode,
+      ...(JSON.parse(rerun.stdout) as object),
+    },
+    `${rerun.stderr}${rerun.stdout}`,
+  ).toMatchObject({
     exitCode: 5,
     status: "resolution-in-progress",
     conflicts: [".fallowrc.json"],
   });
+  const branchLookup = gitResult(
+    repo,
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `refs/heads/${branch}`,
+  );
   expect(
-    gitResult(repo, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`)
-      .exitCode,
+    branchLookup.exitCode,
+    `${branchLookup.stderr.toString()}${branchLookup.stdout.toString()}`,
   ).not.toBe(0);
   expect(readFileSync(join(worktree, ".fallowrc.json"), "utf8")).toBe(
     shape.marked,

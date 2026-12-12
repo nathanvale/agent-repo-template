@@ -157,9 +157,8 @@ describe("the pin move", () => {
       expect(bytesOf(template)).toEqual(before);
       trial.lockfile.fill(0);
       trial.workspaceLockfile.fill(0);
-      expect(Object.isFrozen(trial) && Object.isFrozen(trial.kernel)).toBe(
-        true,
-      );
+      expect(Object.isFrozen(trial)).toBe(true);
+      expect(Object.isFrozen(trial.kernel)).toBe(true);
       movePin(trial, template, branchCommit);
       expect(bytesOf(template)).toMatchObject(
         trialBytes(await trialAt(changed)),

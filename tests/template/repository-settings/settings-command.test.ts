@@ -209,7 +209,10 @@ test("generated-repository repo-settings script refuses conflicting mode flags a
     [process.execPath, scriptPath, "--plan", "--apply"],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
-  expect(conflicting.exitCode).toBe(2);
+  expect(
+    conflicting.exitCode,
+    `${conflicting.stderr.toString()}${conflicting.stdout.toString()}`,
+  ).toBe(2);
   expect(conflicting.stderr.toString()).toContain("Conflicting mode flags");
   expect(conflicting.stderr.toString()).toContain("Repair:");
 
@@ -217,7 +220,10 @@ test("generated-repository repo-settings script refuses conflicting mode flags a
     [process.execPath, scriptPath, "--plan", "--fixtures"],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
-  expect(missingFixtures.exitCode).toBe(2);
+  expect(
+    missingFixtures.exitCode,
+    `${missingFixtures.stderr.toString()}${missingFixtures.stdout.toString()}`,
+  ).toBe(2);
   expect(missingFixtures.stderr.toString()).toContain(
     "Missing value for --fixtures",
   );
@@ -227,7 +233,10 @@ test("generated-repository repo-settings script refuses conflicting mode flags a
     [process.execPath, scriptPath, "--repo", "--plan"],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
-  expect(missingRepoBeforeFlag.exitCode).toBe(2);
+  expect(
+    missingRepoBeforeFlag.exitCode,
+    `${missingRepoBeforeFlag.stderr.toString()}${missingRepoBeforeFlag.stdout.toString()}`,
+  ).toBe(2);
   expect(missingRepoBeforeFlag.stderr.toString()).toContain(
     "Missing value for --repo",
   );
@@ -251,7 +260,10 @@ test("repo-settings apply JSON next carries target repo and root bindings and re
     ],
     { cwd: ROOT, stdout: "pipe", stderr: "pipe" },
   );
-  expect(proc.exitCode).toBe(3);
+  expect(
+    proc.exitCode,
+    `${proc.stderr.toString()}${proc.stdout.toString()}`,
+  ).toBe(3);
   const envelope = JSON.parse(proc.stdout.toString()) as {
     readonly message: string;
     readonly result: {
@@ -303,7 +315,10 @@ test("formatRepairCommand quotes shell-unsafe flag values so sh -c delivers them
     ],
     { stdout: "pipe", stderr: "pipe" },
   );
-  expect(shellProbe.exitCode).toBe(0);
+  expect(
+    shellProbe.exitCode,
+    `${shellProbe.stderr.toString()}${shellProbe.stdout.toString()}`,
+  ).toBe(0);
   expect(shellProbe.stdout.toString()).toBe(trickyPath);
 
   const unsafeValues = [
@@ -338,7 +353,10 @@ test("formatRepairCommand quotes shell-unsafe flag values so sh -c delivers them
       ],
       { stdout: "pipe", stderr: "pipe" },
     );
-    expect(probe.exitCode).toBe(0);
+    expect(
+      probe.exitCode,
+      `${probe.stderr.toString()}${probe.stdout.toString()}`,
+    ).toBe(0);
     expect(probe.stdout.toString()).toBe(value);
   }
 });

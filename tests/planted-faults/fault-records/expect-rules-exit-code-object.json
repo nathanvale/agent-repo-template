@@ -1,0 +1,7 @@
+{
+  "id": "expect-rules-exit-code-object",
+  "patch": "tests/planted-faults/patches/expect-rules-exit-code-object.patch",
+  "testFile": "tests/template/lint/expect-rules.test.ts",
+  "title": "require-exit-code-message refuses expect\\(\\{ caller, exitCode \\}\\)\\.toEqual",
+  "source": "issue #426: require-exit-code-message refuses an object literal that holds an exit code"
+}

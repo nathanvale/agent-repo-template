@@ -1,0 +1,13 @@
+diff --git a/config/expect-rules.mjs b/config/expect-rules.mjs
+index 1de150a0..f6e739b9 100644
+--- a/config/expect-rules.mjs
++++ b/config/expect-rules.mjs
+@@ -168,7 +168,7 @@ function calleeName(call) {
+   return callee.type === "MemberExpression" ? nameOf(callee) : undefined;
+ }
+ 
+-const readsExitCode = (call) => /exitcode/i.test(calleeName(call) ?? "");
++const readsExitCode = (call) => false;
+ 
+ function objectHoldsExitCode(object) {
+   const keys = object.properties

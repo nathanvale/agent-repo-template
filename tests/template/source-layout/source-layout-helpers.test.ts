@@ -100,7 +100,7 @@ test("findPathsNaming lists every tracked file naming a path by full path or bas
     root,
     "--json",
   ]);
-  expect(cli.exitCode).toBe(0);
+  expect(cli.exitCode, `${cli.stderr}${cli.stdout}`).toBe(0);
   const parsed = JSON.parse(cli.stdout) as {
     readonly result: { readonly data: { readonly paths: readonly string[] } };
   };
@@ -155,7 +155,7 @@ test("checkMoveUnchanged passes when a move updates only import/from lines under
   expect(outcome).toEqual({ kind: "unchanged", mergeBase: base });
 
   const cli = runFrontDoor(["move", "unchanged", base, "--root", root]);
-  expect(cli.exitCode).toBe(0);
+  expect(cli.exitCode, `${cli.stderr}${cli.stdout}`).toBe(0);
 });
 
 test("checkMoveUnchanged negative control: fails when a move changes one toBe value under tests/", async () => {
@@ -180,7 +180,7 @@ test("checkMoveUnchanged negative control: fails when a move changes one toBe va
   }
 
   const cli = runFrontDoor(["move", "unchanged", base, "--root", root]);
-  expect(cli.exitCode).toBe(3);
+  expect(cli.exitCode, `${cli.stderr}${cli.stdout}`).toBe(3);
   expect(`${cli.stdout}\n${cli.stderr}`).toContain("tests/old-thing.test.ts");
   expect(`${cli.stdout}\n${cli.stderr}`).toContain("toBe(2)");
   expect(`${cli.stdout}\n${cli.stderr}`).toContain("Repair:");
@@ -378,7 +378,10 @@ test("move:unchanged through the front door accepts a path rewritten to a declar
   const move = ["move", "unchanged", base, "--root", root];
 
   const withoutFold = runFrontDoor(move);
-  expect(withoutFold.exitCode).toBe(3);
+  expect(
+    withoutFold.exitCode,
+    `${withoutFold.stderr}${withoutFold.stdout}`,
+  ).toBe(3);
   expect(`${withoutFold.stdout}\n${withoutFold.stderr}`).toContain(
     "DOMAIN_MOVE_UNCHANGED_CHANGED",
   );
@@ -391,7 +394,7 @@ test("move:unchanged through the front door accepts a path rewritten to a declar
   expect(`${folded.stdout}\n${folded.stderr}`).toContain(
     `No non-import test line changed since ${base}.`,
   );
-  expect(folded.exitCode).toBe(0);
+  expect(folded.exitCode, `${folded.stderr}${folded.stdout}`).toBe(0);
 
   const kept = runFrontDoor([
     ...move,
@@ -399,7 +402,7 @@ test("move:unchanged through the front door accepts a path rewritten to a declar
     "src/caller.ts=src/thing/command.ts",
   ]);
   const keptOutput = `${kept.stdout}\n${kept.stderr}`;
-  expect(kept.exitCode).toBe(3);
+  expect(kept.exitCode, `${kept.stderr}${kept.stdout}`).toBe(3);
   expect(keptOutput).toContain(
     "--fold src/caller.ts=src/thing/command.ts: src/caller.ts is not deleted since the merge base. Repair:",
   );
@@ -437,7 +440,7 @@ test("move:unchanged judges a rewrapped rename in a real repository with its own
 
   const shim = join(root, "node_modules/.bin/biome");
   const noBiome = runFrontDoor(["move", "unchanged", base, "--root", root]);
-  expect(noBiome.exitCode).toBe(3);
+  expect(noBiome.exitCode, `${noBiome.stderr}${noBiome.stdout}`).toBe(3);
   expect(`${noBiome.stdout}\n${noBiome.stderr}`).toContain(
     `tests/path-ref.test.ts: not judged: Biome could not format tests/path-ref.test.ts: ${shim} is missing. Repair: run bun install`,
   );

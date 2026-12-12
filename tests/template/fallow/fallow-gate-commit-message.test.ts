@@ -112,7 +112,8 @@ test(
     expect(git(root, "log", "-1", "--format=%B")).toContain(
       "Fallow skip list changes:\n- adds `.turbo/**` to Fallow's skip list",
     );
-    expect((await gate(root)).code).toBe(0);
+    const gated = await gate(root);
+    expect(gated.code, `${gated.stderr}${gated.stdout}`).toBe(0);
   },
   shellMilliseconds,
 );
@@ -123,12 +124,12 @@ test(
     const root = stagedUpgrade();
     const lost = messageFile(subject);
     const refused = shell(`git -C ${root} commit -F ${lost}`);
-    expect(refused.code).not.toBe(0);
+    expect(refused.code, refused.output).not.toBe(0);
     expect(refused.output).toContain(".turbo/**");
     const forced = shell(`git -C ${root} commit --no-verify -F ${lost}`);
     expect(forced.code, forced.output).toBe(0);
     const done = await gate(root);
-    expect(done.code).toBe(1);
+    expect(done.code, `${done.stderr}${done.stdout}`).toBe(1);
     expect(done.stdout).toContain(".turbo/**");
   },
   shellMilliseconds,

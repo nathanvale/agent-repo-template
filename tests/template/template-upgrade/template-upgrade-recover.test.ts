@@ -105,9 +105,11 @@ test(
       applyNoCheckJsonArgs(setup.repo, setup.targetCommit),
       setup.runtime,
     );
-    expect(blocked.exitCode).toBe(4);
+    expect(blocked.exitCode, `${blocked.stderr}${blocked.stdout}`).toBe(4);
     const blockedErr = parseRefusal(blocked.stderr).error;
-    expect(blockedErr.code).toBe("worktree_exists_other_head");
+    expect(blockedErr.code, blockedErr.message).toBe(
+      "worktree_exists_other_head",
+    );
     expect(blockedErr.repair).toContain(
       `bun run upgrade recover --repository ${setup.repo} --to ${setup.target7}`,
     );
@@ -120,7 +122,9 @@ test(
       "forbidden --force on worktree remove",
     );
     const recovered = await setup.runRecover(loggingGit.env);
-    expect(recovered.exitCode).toBe(0);
+    expect(recovered.exitCode, `${recovered.stderr}${recovered.stdout}`).toBe(
+      0,
+    );
     expect(recovered.stderr).toBe("");
     const payload = parseRecover(recovered.stdout);
     expect(payload).toEqual({
@@ -153,7 +157,7 @@ test(
     expect(gitOutput(setup.repo, "status", "--porcelain=v1")).toBe("");
 
     const repeat = await setup.runRecover();
-    expect(repeat.exitCode).toBe(4);
+    expect(repeat.exitCode, `${repeat.stderr}${repeat.stdout}`).toBe(4);
     expect(repeat.stdout).toBe("");
     expect(parseRefusal(repeat.stderr)).toMatchObject({
       status: "refused",
@@ -167,7 +171,7 @@ test(
       applyNoCheckJsonArgs(setup.repo, setup.targetCommit),
       setup.runtime,
     );
-    expect(followUp.exitCode).toBe(0);
+    expect(followUp.exitCode, `${followUp.stderr}${followUp.stdout}`).toBe(0);
     expect(JSON.parse(followUp.stdout)).toMatchObject({
       action: "apply",
       status: "applied",
@@ -203,7 +207,7 @@ test(
       ["recover", "--repository", setup.repo, "--to", setup.targetCommit],
       setup.runtime,
     );
-    expect(textRun.exitCode).toBe(0);
+    expect(textRun.exitCode, `${textRun.stderr}${textRun.stdout}`).toBe(0);
     expect(textRun.stderr).toBe("");
     const branch3 = `template-upgrade/${setup.target7}-failed-3`;
     const patch3 = join(
@@ -282,7 +286,10 @@ test(
       ["apply", "--repository", setup.repo, "--to", setup.targetCommit],
       { templateRoot: setup.templateClone, env: setup.failCheckBun.env },
     );
-    expect(textFailure.exitCode).toBe(1);
+    expect(
+      textFailure.exitCode,
+      `${textFailure.stderr}${textFailure.stdout}`,
+    ).toBe(1);
     expect(textFailure.stdout).toContain(
       `bun run upgrade recover --repository ${qRepo} --to ${setup.target7}`,
     );
@@ -296,16 +303,20 @@ test(
       applyNoCheckJsonArgs(setup.repo, setup.targetCommit),
       setup.runtime,
     );
-    expect(otherHead.exitCode).toBe(4);
+    expect(otherHead.exitCode, `${otherHead.stderr}${otherHead.stdout}`).toBe(
+      4,
+    );
     const otherErr = parseRefusal(otherHead.stderr).error;
-    expect(otherErr.code).toBe("worktree_exists_other_head");
+    expect(otherErr.code, otherErr.message).toBe("worktree_exists_other_head");
     expect(otherErr.repair).toContain(
       `bun run upgrade recover --repository ${qRepo} --to ${setup.target7}`,
     );
     expect(otherErr.repair).toContain(qWorktree);
 
     const recovered = await setup.runRecover();
-    expect(recovered.exitCode).toBe(0);
+    expect(recovered.exitCode, `${recovered.stderr}${recovered.stdout}`).toBe(
+      0,
+    );
     expect(parseRecover(recovered.stdout).rerunCommand).toBe(
       `bun run upgrade apply --repository ${qRepo} --to ${setup.target7}`,
     );
@@ -318,9 +329,9 @@ test(
     expect(shellCheck.stdout).toBe(setup.repo);
 
     const missing = await setup.runRecover();
-    expect(missing.exitCode).toBe(4);
+    expect(missing.exitCode, `${missing.stderr}${missing.stdout}`).toBe(4);
     const missingErr = parseRefusal(missing.stderr).error;
-    expect(missingErr.code).toBe("worktree_missing");
+    expect(missingErr.code, missingErr.message).toBe("worktree_missing");
     expect(missingErr.repair).toContain(`git -C ${qRepo} worktree list`);
     expect(missingErr.repair).toContain(
       `bun run upgrade apply --repository ${qRepo} --to ${setup.target7}`,

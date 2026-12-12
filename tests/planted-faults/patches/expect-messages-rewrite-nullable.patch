@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/rewrites/expect-messages.ts b/generated-repository/scripts/rewrites/expect-messages.ts
+index 778a9ed7..7a1898c5 100644
+--- a/generated-repository/scripts/rewrites/expect-messages.ts
++++ b/generated-repository/scripts/rewrites/expect-messages.ts
+@@ -96,7 +96,7 @@ function streamRead(
+   const nullable = path.endsWith("?.") || present !== type;
+   if (isText(present)) return message(`${path}${stream}`);
+   if (isTextBuffer(present))
+-    return message(`${path}${stream}${nullable ? "?." : "."}toString()`);
++    return message(`${path}${stream}.toString()`);
+   return leftover(`${stream} is ${checker.typeToString(present)}, not text`);
+ }
+ 

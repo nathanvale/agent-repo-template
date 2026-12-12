@@ -29,7 +29,7 @@ import {
 import { stagedTexts, treeTexts } from "../../../scripts/staged-texts.ts";
 import { git } from "../../support/git-fixture.ts";
 import { stageRawPath } from "../../support/git-object-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 import {
   checkNames,
   fixtureRepository,
@@ -165,7 +165,7 @@ test("git name boundaries refuse invalid UTF-8 bytes and preserve valid U+FFFD a
     "invalid\n",
   );
   const staged = await check(root, ["--staged"]);
-  expect(staged.code).toBe(2);
+  expect(staged.code, staged.stderr).toBe(2);
   expect(staged.stderr).toContain("not valid UTF-8");
   git(root, "commit", "--quiet", "-m", "invalid utf8 name");
   expect(thrownBy(() => treeTexts(root, "HEAD", () => true))).toContain(
@@ -205,6 +205,12 @@ test("deleting names-plain-words.json when HEAD has it exits 2 for given-path an
   ).toEqual({ code: 0, stderr: "" });
 });
 
+async function refused(root: string, text: string) {
+  const out = await check(root, ["src/gizmo.ts"]);
+  expect(out.code, out.stderr).toBe(2);
+  expect(out.stderr).toContain(text);
+}
+
 test(
   "reading names-plain-words.json refuses a symlink, directory, or FIFO without blocking",
   async () => {
@@ -213,15 +219,11 @@ test(
     write(target, "words.json", samplePlainWords);
     rmSync(join(root, plainWordsFile));
     symlinkSync(join(target, "words.json"), join(root, plainWordsFile));
-    const linkOutcome = await check(root, ["src/gizmo.ts"]);
-    expect(linkOutcome.code).toBe(2);
-    expect(linkOutcome.stderr).toContain("symbolic link");
+    await refused(root, "symbolic link");
 
     rmSync(join(root, plainWordsFile));
     mkdirSync(join(root, plainWordsFile));
-    const dirOutcome = await check(root, ["src/gizmo.ts"]);
-    expect(dirOutcome.code).toBe(2);
-    expect(dirOutcome.stderr).toContain("not a regular file");
+    await refused(root, "not a regular file");
 
     rmSync(join(root, plainWordsFile), { recursive: true });
     const fifo = Bun.spawnSync(["mkfifo", join(root, plainWordsFile)], {
@@ -229,10 +231,8 @@ test(
       stderr: "pipe",
       timeout: 4_000,
     });
-    expect(fifo.exitCode).toBe(0);
-    const fifoOutcome = await check(root, ["src/gizmo.ts"]);
-    expect(fifoOutcome.code).toBe(2);
-    expect(fifoOutcome.stderr).toContain("not a regular file");
+    expect(fifo.exitCode, runOutput(fifo)).toBe(0);
+    await refused(root, "not a regular file");
   },
   processWatchdog(1),
 );
@@ -481,7 +481,7 @@ test("NW.d planted-fault patch filenames under tests/planted-faults/patches/ are
 test("unknown-word refusals start their repair line with Look in the glossary first", async () => {
   const root = plainWordsRepository();
   const outcome = await check(root, ["src/gizmo.ts"]);
-  expect(outcome.code).toBe(1);
+  expect(outcome.code, outcome.stderr).toBe(1);
   expect(outcome.stderr).toContain(
     "Repair: Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (the plain-words list or a new glossary entry), for the repository owner's decision.",
   );
@@ -502,9 +502,8 @@ test("in-process exports and treeTexts work directly", async () => {
   ]);
   expect(await stagedNameWordProblems(root)).toEqual([]);
   expect(await againstNameWordProblems(root, "HEAD")).toEqual([]);
-  expect(
-    gitInNamesCheck(root, ["rev-parse", "--verify", "HEAD"]).exitCode,
-  ).toBe(0);
+  const { exitCode, stderr } = gitInNamesCheck(root, ["rev-parse", "HEAD"]);
+  expect(exitCode, String(stderr)).toBe(0);
   expect(thrownBy(() => treeTexts(root, "missing-ref", () => true))).toContain(
     "could not read the public surface at missing-ref",
   );

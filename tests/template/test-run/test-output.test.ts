@@ -224,7 +224,7 @@ test("a passing test prints no pass line and no console output, and a failing te
     dir,
     {},
   );
-  expect(exitCode).toBe(1);
+  expect(exitCode, output).toBe(1);
   expect(output).not.toContain("(pass)");
   expect(output).toContain("(fail) failing test that logs");
   expect(output).toContain("failing-test-log-line");
@@ -280,29 +280,32 @@ test("test-run writes a JUnit report under CI, skips it outside CI, and keeps a 
     join(dir, ".test-results", "junit.xml");
   const customReport = join(customDir, "custom-junit.xml");
 
-  expect(
-    run([process.execPath, testRunScript, "fixture.test.ts"], ciDir, {
+  const ciRun = run(
+    [process.execPath, testRunScript, "fixture.test.ts"],
+    ciDir,
+    {
       CI: "true",
-    }).exitCode,
-  ).toBe(1);
-  expect(
-    run([process.execPath, testRunScript, "fixture.test.ts"], localDir, {
-      CI: "",
-    }).exitCode,
-  ).toBe(1);
-  expect(
-    run(
-      [
-        process.execPath,
-        testRunScript,
-        "fixture.test.ts",
-        "--reporter=junit",
-        `--reporter-outfile=${customReport}`,
-      ],
-      customDir,
-      { CI: "true" },
-    ).exitCode,
-  ).toBe(1);
+    },
+  );
+  expect(ciRun.exitCode, ciRun.output).toBe(1);
+  const localRun = run(
+    [process.execPath, testRunScript, "fixture.test.ts"],
+    localDir,
+    { CI: "" },
+  );
+  expect(localRun.exitCode, localRun.output).toBe(1);
+  const customRun = run(
+    [
+      process.execPath,
+      testRunScript,
+      "fixture.test.ts",
+      "--reporter=junit",
+      `--reporter-outfile=${customReport}`,
+    ],
+    customDir,
+    { CI: "true" },
+  );
+  expect(customRun.exitCode, customRun.output).toBe(1);
 
   expect(readFileSync(defaultReport(ciDir), "utf8")).toContain(
     'name="failing test that logs"',
@@ -338,7 +341,7 @@ test("test:quick stops after 3 failures while full test runs all 5", () => {
       dir,
       { CI: "" },
     );
-    expect(quick.exitCode).toBe(1);
+    expect(quick.exitCode, quick.output).toBe(1);
     expect(quick.output).toContain("Ran 3 tests across 1 file.");
     expect(quick.output).toContain("Bailed out after 3 failures");
     expect(quick.output).not.toContain("planted failure 4");
@@ -347,7 +350,7 @@ test("test:quick stops after 3 failures while full test runs all 5", () => {
   const full = run([process.execPath, testRunScript, "fixture.test.ts"], dir, {
     CI: "",
   });
-  expect(full.exitCode).toBe(1);
+  expect(full.exitCode, full.output).toBe(1);
   expect(full.output).toContain(" 5 fail\n");
 });
 

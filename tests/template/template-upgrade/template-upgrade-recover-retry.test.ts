@@ -10,7 +10,7 @@ import {
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, gitOutput } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   createFailedApplyWorktree,
@@ -44,8 +44,8 @@ test(
       "simulated branch create failure",
     );
     const failRun = await setup.runRecover(failingBranchGit.env);
-    expect(failRun.exitCode).toBe(1);
-    expect(parseRefusal(failRun.stderr).error.code).toBe(
+    expect(failRun.exitCode, runOutput(failRun)).toBe(1);
+    expect(parseRefusal(failRun.stderr).error.code, failRun.stderr).toBe(
       "branch_create_failed",
     );
     const savedCommit = git(setup.targetWorktree, "rev-parse", "HEAD");
@@ -53,7 +53,7 @@ test(
     expect(git(setup.repo, "branch", "--list", setup.branch1)).toBe("");
 
     const retryRun = await setup.runRecover();
-    expect(retryRun.exitCode).toBe(0);
+    expect(retryRun.exitCode, runOutput(retryRun)).toBe(0);
     const retryPayload = parseRecover(retryRun.stdout);
     expect(retryPayload.branch).toBe(setup.branch1);
     expect(retryPayload.commit).toBe(savedCommit);
@@ -90,16 +90,17 @@ test(
       'printf "%s" "$*" | grep -q "worktree unlock"',
       "simulated unlock refusal",
     );
-    expect((await setup.runRecover(failUnlockGit.env)).exitCode).toBe(1);
+    const setupRun = await setup.runRecover(failUnlockGit.env);
+    expect(setupRun.exitCode, runOutput(setupRun)).toBe(1);
     const savedCommit = git(setup.repo, "rev-parse", setup.branch1);
     const fullPatch = readFileSync(setup.patch1);
     expect(fullPatch.length).toBeGreaterThan(20);
 
     writeFileSync(setup.patch1, fullPatch.subarray(0, 10));
     const mismatchRun = await setup.runRecover();
-    expect(mismatchRun.exitCode).toBe(1);
+    expect(mismatchRun.exitCode, runOutput(mismatchRun)).toBe(1);
     const mismatchErr = parseRefusal(mismatchRun.stderr).error;
-    expect(mismatchErr.code).toBe("worktree_patch_failed");
+    expect(mismatchErr.code, mismatchErr.message).toBe("worktree_patch_failed");
     expect(mismatchErr.message).toContain("does not match");
     expect(mismatchErr.message).toContain(setup.branch1);
     expect(mismatchErr.message).toContain(savedCommit.slice(0, 7));
@@ -110,7 +111,7 @@ test(
 
     rmSync(setup.patch1);
     const cleanRetry = await setup.runRecover();
-    expect(cleanRetry.exitCode).toBe(0);
+    expect(cleanRetry.exitCode, runOutput(cleanRetry)).toBe(0);
     const retryPayload = parseRecover(cleanRetry.stdout);
     expect(retryPayload.branch).toBe(setup.branch1);
     expect(retryPayload.commit).toBe(savedCommit);
@@ -135,12 +136,10 @@ test(
     chmodSync(lockedSubdir, 0o555);
     try {
       const blocked = await preflight.runRecover();
-      expect(blocked.exitCode).toBe(1);
-      const blockedErr = parseRefusal(blocked.stderr).error;
-      expect(blockedErr.code).toBe("worktree_remove_failed");
-      expect(blockedErr.message).toContain(
-        "worktree left locked and untouched",
-      );
+      expect(blocked.exitCode, runOutput(blocked)).toBe(1);
+      const refusal = parseRefusal(blocked.stderr).error;
+      expect(refusal.code, refusal.message).toBe("worktree_remove_failed");
+      expect(refusal.message).toContain("worktree left locked and untouched");
       expect(existsSync(nestedFile)).toBe(true);
       expect(existsSync(join(preflight.targetWorktree, "package.json"))).toBe(
         true,
@@ -150,7 +149,8 @@ test(
       ).toContain(`locked template-upgrade ${preflight.targetCommit}`);
 
       chmodSync(lockedSubdir, 0o755);
-      expect((await preflight.runRecover()).exitCode).toBe(0);
+      const preflightRun = await preflight.runRecover();
+      expect(preflightRun.exitCode, runOutput(preflightRun)).toBe(0);
       expect(existsSync(preflight.targetWorktree)).toBe(false);
     } finally {
       if (existsSync(lockedSubdir)) {
@@ -181,10 +181,10 @@ exec ${JSON.stringify(realGit)} "$@"
     );
     try {
       const partialFail = await partial.runRecover(realPartialGit.env);
-      expect(partialFail.exitCode).toBe(1);
+      expect(partialFail.exitCode, runOutput(partialFail)).toBe(1);
       const savedCommit = git(partial.repo, "rev-parse", partial.branch1);
       const failErr = parseRefusal(partialFail.stderr).error;
-      expect(failErr.code).toBe("worktree_remove_failed");
+      expect(failErr.code, failErr.message).toBe("worktree_remove_failed");
       expect(failErr.message).toContain(partial.branch1);
       expect(failErr.message).toContain(savedCommit.slice(0, 7));
       expect(failErr.message).toContain("re-registered and re-locked");
@@ -197,7 +197,7 @@ exec ${JSON.stringify(realGit)} "$@"
 
       chmodSync(partialSub, 0o755);
       const recovered = await partial.runRecover();
-      expect(recovered.exitCode).toBe(0);
+      expect(recovered.exitCode, runOutput(recovered)).toBe(0);
       const recoveredPayload = parseRecover(recovered.stdout);
       expect(recoveredPayload.branch).toBe(partial.branch1);
       expect(recoveredPayload.commit).toBe(savedCommit);
@@ -235,9 +235,9 @@ exec ${JSON.stringify(realGit)} "$@"
     );
     try {
       const failRun = await unrestorable.runRecover(wipeAndLockGit.env);
-      expect(failRun.exitCode).toBe(1);
+      expect(failRun.exitCode, runOutput(failRun)).toBe(1);
       const failErr = parseRefusal(failRun.stderr).error;
-      expect(failErr.code).toBe("worktree_remove_failed");
+      expect(failErr.code, failErr.message).toBe("worktree_remove_failed");
       expect(failErr.message).toContain("directory present");
       expect(failErr.message).toContain(".git link absent");
       expect(failErr.message).toContain("worktree registration absent");
@@ -276,7 +276,8 @@ echo "mutated by prepare-commit-msg" > "$1"
       'printf "%s" "$*" | grep -q "worktree unlock"',
       "simulated unlock refusal",
     );
-    expect((await setup.runRecover(failUnlockGit.env)).exitCode).toBe(1);
+    const setupRun = await setup.runRecover(failUnlockGit.env);
+    expect(setupRun.exitCode, runOutput(setupRun)).toBe(1);
     expect(existsSync(markerFile)).toBe(false);
     const firstCommit = git(setup.repo, "rev-parse", setup.branch1);
     expect(git(setup.repo, "log", "-1", "--format=%s", firstCommit)).not.toBe(
@@ -310,7 +311,7 @@ echo "mutated by prepare-commit-msg" > "$1"
     writeFileSync(statePath, `${JSON.stringify(state)}\n`);
 
     const retryRun = await setup.runRecover();
-    expect(retryRun.exitCode).toBe(0);
+    expect(retryRun.exitCode, runOutput(retryRun)).toBe(0);
     const retryPayload = parseRecover(retryRun.stdout);
     expect(retryPayload.branch).toBe(setup.branch1);
     expect(retryPayload.commit).toBe(rewrittenCommit);
@@ -333,7 +334,7 @@ async function assertRetryMatchesSaved(
   savedPatch: Uint8Array,
 ): Promise<void> {
   const retryRun = await setup.runRecover();
-  expect(retryRun.exitCode).toBe(0);
+  expect(retryRun.exitCode, runOutput(retryRun)).toBe(0);
   const payload = parseRecover(retryRun.stdout);
   expect(payload.branch).toBe(setup.branch1);
   expect(payload.commit).toBe(savedCommit);
@@ -391,9 +392,8 @@ test(
       'printf "%s" "$*" | grep -q "worktree unlock"',
       "interrupted after patch",
     );
-    expect((await afterPatch.runRecover(failBeforeUnlock.env)).exitCode).toBe(
-      1,
-    );
+    const afterPatchRun = await afterPatch.runRecover(failBeforeUnlock.env);
+    expect(afterPatchRun.exitCode, runOutput(afterPatchRun)).toBe(1);
     const patchCommit = git(afterPatch.repo, "rev-parse", afterPatch.branch1);
     const patchBytes = readFileSync(afterPatch.patch1);
     expect(existsSync(afterPatch.targetWorktree)).toBe(true);
@@ -405,14 +405,9 @@ test(
       "recover-after-unlock-app",
     );
     const stopAfterUnlock = writeStopAfterUnlockGit("git-stop-after-unlock-");
-    expect((await afterUnlock.runRecover(stopAfterUnlock.env)).exitCode).toBe(
-      1,
-    );
-    const unlockCommit = git(
-      afterUnlock.repo,
-      "rev-parse",
-      afterUnlock.branch1,
-    );
+    const afterUnlockRun = await afterUnlock.runRecover(stopAfterUnlock.env);
+    expect(afterUnlockRun.exitCode, runOutput(afterUnlockRun)).toBe(1);
+    const unlockSha = git(afterUnlock.repo, "rev-parse", afterUnlock.branch1);
     const unlockPatch = readFileSync(afterUnlock.patch1);
     const unlockRecord = JSON.parse(
       readFileSync(readRecoverRecordPath(afterUnlock.targetWorktree), "utf8"),
@@ -421,7 +416,7 @@ test(
     expect(
       gitOutput(afterUnlock.repo, "worktree", "list", "--porcelain"),
     ).not.toContain("locked");
-    await assertRetryMatchesSaved(afterUnlock, unlockCommit, unlockPatch);
+    await assertRetryMatchesSaved(afterUnlock, unlockSha, unlockPatch);
 
     const afterRemove = await createFailedApplyWorktree(
       folder,
@@ -434,7 +429,8 @@ test(
       'printf "%s" "$*" | grep -q "worktree remove"',
       "interrupted during removal",
     );
-    expect((await afterRemove.runRecover(failRemove.env)).exitCode).toBe(1);
+    const afterRemoveRun = await afterRemove.runRecover(failRemove.env);
+    expect(afterRemoveRun.exitCode, runOutput(afterRemoveRun)).toBe(1);
     const removeCommit = git(
       afterRemove.repo,
       "rev-parse",
@@ -460,10 +456,9 @@ test(
       captureStream,
       "recover-unlocked-invalid-app",
     );
-    const stopAfterUnlock = writeStopAfterUnlockGit(
-      "git-stop-unlocked-invalid-",
-    );
-    expect((await setup.runRecover(stopAfterUnlock.env)).exitCode).toBe(1);
+    const stop = writeStopAfterUnlockGit("git-stop-unlocked-invalid-");
+    const setupRun = await setup.runRecover(stop.env);
+    expect(setupRun.exitCode, runOutput(setupRun)).toBe(1);
     const recordPath = readRecoverRecordPath(setup.targetWorktree);
     const validRaw = readFileSync(recordPath, "utf8");
     const validRecord = JSON.parse(validRaw) as Record<string, unknown>;
@@ -472,8 +467,10 @@ test(
 
     const expectNotOwned = async () => {
       const run = await setup.runRecover();
-      expect(run.exitCode).toBe(4);
-      expect(parseRefusal(run.stderr).error.code).toBe("worktree_not_owned");
+      expect(run.exitCode, runOutput(run)).toBe(4);
+      expect(parseRefusal(run.stderr).error.code, run.stderr).toBe(
+        "worktree_not_owned",
+      );
       expect(existsSync(setup.targetWorktree)).toBe(true);
     };
 
@@ -503,7 +500,7 @@ test(
 
     git(setup.targetWorktree, "checkout", "--quiet", "--detach", savedCommit);
     const recovered = await setup.runRecover();
-    expect(recovered.exitCode).toBe(0);
+    expect(recovered.exitCode, runOutput(recovered)).toBe(0);
     expect(existsSync(setup.targetWorktree)).toBe(false);
   },
   processWatchdog(6),

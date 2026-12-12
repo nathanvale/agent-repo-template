@@ -385,7 +385,7 @@ test("NW.i unknown-word, Avoid and Qualify refusals start their repair line with
     stderr: `${avoidPathLine("src/mutant.ts", "mutant", "Planted fault")}\n`,
   });
   const allowlist = await check(repository, ["src/allowlist.ts"]);
-  expect(allowlist.code).toBe(1);
+  expect(allowlist.code, allowlist.stderr).toBe(1);
   expect(allowlist.stderr).toContain(
     'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded-hit approval". Repair: Look in the glossary first; rename it with "Recorded-hit approval".',
   );

@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
+import { expectRules } from "./expect-rules.mjs";
 import { platformForms } from "./platform-rules.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
 const localeNames = new Set(["localeCompare", "Collator"]);
@@ -64,12 +65,10 @@ function constantText(context, node, depth = 0) {
   if (!node || depth > 8) return undefined;
   return folders[node.type]?.(context, node, depth + 1);
 }
-
 function foldAll(context, nodes, depth) {
   const parts = nodes.map((node) => constantText(context, node, depth));
   return parts.includes(undefined) ? undefined : parts;
 }
-
 const folders = {
   Literal: (context, node) => staticString(node),
   TemplateLiteral(context, node, depth) {
@@ -392,6 +391,7 @@ function labelRefusal(source, block, placed) {
 
 export default {
   rules: withRuleDocs({
+    ...expectRules,
     "no-comments": {
       meta: {
         type: "problem",

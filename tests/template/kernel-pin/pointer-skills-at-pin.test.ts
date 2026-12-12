@@ -38,10 +38,13 @@ test(
       "--name-only",
       `${pin.commit}:skills`,
     );
-    expect({
-      exitCode: listed.exitCode,
-      pointers: readdirSync(skills).sort(),
-    }).toEqual({
+    expect(
+      {
+        exitCode: listed.exitCode,
+        pointers: readdirSync(skills).sort(),
+      },
+      `${listed.stderr.toString()}${listed.stdout.toString()}`,
+    ).toEqual({
       exitCode: 0,
       pointers: listed.stdout.toString().trim().split("\n").sort(),
     });

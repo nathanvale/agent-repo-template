@@ -79,7 +79,8 @@ test("planted-fault add reads fault-records inside the transaction so concurrent
             "--json",
           ]);
           expect(first.kind).toBe("envelope");
-          if (first.kind === "envelope") expect(first.exitCode).toBe(0);
+          if (first.kind === "envelope")
+            expect(first.exitCode, JSON.stringify(first.envelope)).toBe(0);
         }
         return realState.transaction(capability, declaration, work);
       },
@@ -97,7 +98,8 @@ test("planted-fault add reads fault-records inside the transaction so concurrent
       "--json",
     ]);
     expect(second.kind).toBe("envelope");
-    if (second.kind === "envelope") expect(second.exitCode).toBe(0);
+    if (second.kind === "envelope")
+      expect(second.exitCode, JSON.stringify(second.envelope)).toBe(0);
 
     const recordsDir = join(repo, "tests", "planted-faults", "fault-records");
     const saved = readdirSync(recordsDir)
@@ -125,7 +127,7 @@ test("planted-fault add reads fault-records inside the transaction so concurrent
     ]);
     expect(duplicate.kind).toBe("envelope");
     if (duplicate.kind === "envelope") {
-      expect(duplicate.exitCode).toBe(3);
+      expect(duplicate.exitCode, JSON.stringify(duplicate.envelope)).toBe(3);
       expect(duplicate.envelope.result.causeCode).toBe(
         "DOMAIN_PLANTED_FAULT_DUPLICATE",
       );
@@ -165,7 +167,7 @@ test("planted-fault add preserves a corrupt state store reason, detail and match
       ],
       { TEMPLATE_STATE_HOME: stateHome },
     );
-    expect(refused.exitCode).toBe(3);
+    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
     const body: unknown = JSON.parse(refused.stdout);
     expect(Reflect.get(Object(body), "result")).toMatchObject({
       causeCode: "DOMAIN_PLANTED_FAULT_UNAVAILABLE",
@@ -218,7 +220,7 @@ test("planted-fault add preserves a corrupt state store reason, detail and match
     ]);
     expect(detailed.kind).toBe("envelope");
     if (detailed.kind === "envelope") {
-      expect(detailed.exitCode).toBe(3);
+      expect(detailed.exitCode, JSON.stringify(detailed.envelope)).toBe(3);
       expect(detailed.envelope.result.causeCode).toBe(
         "DOMAIN_PLANTED_FAULT_UNAVAILABLE",
       );
@@ -278,7 +280,10 @@ test("planted-fault add carries the write error message when writing the patch o
       ],
       { TEMPLATE_STATE_HOME: statePatch },
     );
-    expect(patchFailed.exitCode).toBe(3);
+    expect(
+      patchFailed.exitCode,
+      `${patchFailed.stderr}${patchFailed.stdout}`,
+    ).toBe(3);
     const patchBody: unknown = JSON.parse(patchFailed.stdout);
     expect(Reflect.get(Object(patchBody), "result")).toMatchObject({
       causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED",
@@ -319,7 +324,10 @@ test("planted-fault add carries the write error message when writing the patch o
       ],
       { TEMPLATE_STATE_HOME: stateRecords },
     );
-    expect(recordsFailed.exitCode).toBe(3);
+    expect(
+      recordsFailed.exitCode,
+      `${recordsFailed.stderr}${recordsFailed.stdout}`,
+    ).toBe(3);
     const recordsBody: unknown = JSON.parse(recordsFailed.stdout);
     expect(Reflect.get(Object(recordsBody), "result")).toMatchObject({
       causeCode: "DOMAIN_PLANTED_FAULT_UNCONFIRMED",

@@ -40,7 +40,10 @@ test("the session helper compares the running Bun with the Bun entry, not with a
       packageManager: { name: "bun", version: "0.0.1", onFail: "error" },
     }),
   );
-  expect(result.exitCode).toBe(1);
+  expect(
+    result.exitCode,
+    `${result.stderr.toString()}${result.stdout.toString()}`,
+  ).toBe(1);
   expect(result.stderr.toString()).toContain(
     `session: found Bun ${Bun.version}, the template pins 0.0.1.`,
   );
@@ -50,7 +53,10 @@ test("the session helper refuses a Bun entry with no version as having no Bun pi
   const result = launch(
     checkoutPinning({ packageManager: { name: "bun", onFail: "error" } }),
   );
-  expect(result.exitCode).toBe(1);
+  expect(
+    result.exitCode,
+    `${result.stderr.toString()}${result.stdout.toString()}`,
+  ).toBe(1);
   expect(result.stderr.toString()).toContain(
     "package.json has no Bun pin. Repair: add",
   );
@@ -68,7 +74,7 @@ test("running src/toolchain/toolchain.ts exits 0 with the pinned version and exi
     ],
     { stdout: "pipe", stderr: "pipe" },
   );
-  expect(ok.exitCode).toBe(0);
+  expect(ok.exitCode, `${ok.stderr.toString()}${ok.stdout.toString()}`).toBe(0);
   expect(ok.stdout.toString()).toBe("1.4.5\n");
   expect(ok.stderr.toString()).toBe("");
 
@@ -83,7 +89,10 @@ test("running src/toolchain/toolchain.ts exits 0 with the pinned version and exi
     ],
     { stdout: "pipe", stderr: "pipe" },
   );
-  expect(missing.exitCode).toBe(1);
+  expect(
+    missing.exitCode,
+    `${missing.stderr.toString()}${missing.stdout.toString()}`,
+  ).toBe(1);
   expect(missing.stdout.toString()).toBe("");
   expect(missing.stderr.toString()).toBe("");
 });

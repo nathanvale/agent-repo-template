@@ -269,6 +269,48 @@ const cases = [
     fix: "Repair: pass the message or the cause that the test's name gives",
   },
   {
+    rule: "require-exit-code-message",
+    witness: "issue 426",
+    filePath: "tests/template/doctor/doctor.test.ts",
+    failing: [
+      'const run = Bun.spawnSync(["git", "status"], { stderr: "pipe" });',
+      "expect(run.exitCode).toBe(0);",
+    ],
+    passing: [
+      'const run = Bun.spawnSync(["git", "status"], { stderr: "pipe" });',
+      "expect(run.exitCode, run.stderr.toString()).toBe(0);",
+    ],
+    line: 2,
+    fix: "Repair: pass the run's own error text as the message",
+  },
+  {
+    rule: "no-collapsed-boolean-expect",
+    witness: "issue 426",
+    filePath: "tests/template/doctor/doctor.test.ts",
+    failing: [
+      'const found = ["ready"];',
+      'expect(found.length === 1 && found[0] === "ready").toBe(true);',
+    ],
+    passing: ['const found = ["ready"];', 'expect(found).toEqual(["ready"]);'],
+    line: 2,
+    fix: "Repair: assert each side",
+  },
+  {
+    rule: "require-awaited-async-expect",
+    witness: "issue 426",
+    filePath: "tests/template/doctor/doctor.test.ts",
+    failing: [
+      "const load = async () => 1;",
+      "expect(load()).resolves.toBe(1);",
+    ],
+    passing: [
+      "const load = async () => 1;",
+      "await expect(load()).resolves.toBe(1);",
+    ],
+    line: 2,
+    fix: "Repair: await it",
+  },
+  {
     rule: "tests-use-test-folder",
     witness: "c0b4bf5",
     filePath: "tests/template/doctor/doctor.test.ts",

@@ -238,6 +238,9 @@ export default defineConfig(
     plugins: { repository: localRules },
     rules: {
       "repository/require-to-throw-message": "error",
+      "repository/require-exit-code-message": "error",
+      "repository/no-collapsed-boolean-expect": "error",
+      "repository/require-awaited-async-expect": "error",
       "repository/tests-use-test-folder": "error",
       "repository/tests-no-sleep": "error",
     },

@@ -20,12 +20,13 @@ test("the Doctor in this checkout, with the npm registry refusing connections, w
       },
     },
   );
-  const [stdout, exitCode] = await Promise.all([
+  const [stdout, stderr, exitCode] = await Promise.all([
     new Response(ran.stdout).text(),
+    new Response(ran.stderr).text(),
     ran.exited,
   ]);
   expect(stdout).toMatch(
     /WARN audit: audit unavailable: bun audit could not run: .*ConnectionRefused\. Repair: run bun audit in the repository root to see the error \(offline: check the connection to the npm registry\), then run bun run doctor again\./u,
   );
-  expect(exitCode).toBe(0);
+  expect(exitCode, `${stderr}${stdout}`).toBe(0);
 }, 60_000);

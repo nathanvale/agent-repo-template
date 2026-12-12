@@ -114,14 +114,17 @@ describe("Bootstrap with a refused --front-door-package", () => {
         "error",
       );
       const field = (key: string) => String(Reflect.get(Object(error), key));
-      expect({
-        exitCode: refused.exitCode,
-        code: field("code"),
-        namesValue: field("message").includes(JSON.stringify(value)),
-        namesRepair: field("repair").includes(
-          "--front-door-package packages/NAME",
-        ),
-      }).toEqual({
+      expect(
+        {
+          exitCode: refused.exitCode,
+          code: field("code"),
+          namesValue: field("message").includes(JSON.stringify(value)),
+          namesRepair: field("repair").includes(
+            "--front-door-package packages/NAME",
+          ),
+        },
+        `${refused.stderr}${refused.stdout}`,
+      ).toEqual({
         exitCode: 2,
         code: "invalid_front_door_package",
         namesValue: true,
@@ -169,12 +172,15 @@ describe("Bootstrap with a refused --front-door-package", () => {
     "the front door's bootstrap route refuses the value before any write",
     async () => {
       const refused = await frontDoorBootstrap(temporaryRoot(), "packages/a/b");
-      expect({
-        exitCode: refused.exitCode,
-        causeCode: refused.causeCode,
-        namesValue: refused.message.includes('"packages/a/b"'),
-        written: existsSync(refused.destination),
-      }).toEqual({
+      expect(
+        {
+          exitCode: refused.exitCode,
+          causeCode: refused.causeCode,
+          namesValue: refused.message.includes('"packages/a/b"'),
+          written: existsSync(refused.destination),
+        },
+        refused.message,
+      ).toEqual({
         exitCode: 3,
         causeCode: "DOMAIN_BOOTSTRAP_REFUSED",
         namesValue: true,
@@ -195,14 +201,17 @@ describe("Bootstrap with a refused --front-door-package", () => {
         readFileSync(join(written.destination, ".template.json"), "utf8"),
       );
       const layout: unknown = Reflect.get(Object(stamp), "layout");
-      expect({
-        exitCode: written.exitCode,
-        causeCode: written.causeCode,
-        layout,
-        frontDoor: existsSync(
-          join(written.destination, "packages/demo/src/cli.ts"),
-        ),
-      }).toEqual({
+      expect(
+        {
+          exitCode: written.exitCode,
+          causeCode: written.causeCode,
+          layout,
+          frontDoor: existsSync(
+            join(written.destination, "packages/demo/src/cli.ts"),
+          ),
+        },
+        written.message,
+      ).toEqual({
         exitCode: 0,
         causeCode: "SUCCESS_COMPLETED",
         layout: { kind: "workspace", frontDoorPackage: "packages/demo" },

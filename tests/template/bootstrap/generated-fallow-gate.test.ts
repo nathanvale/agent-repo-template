@@ -88,7 +88,9 @@ describe("a bootstrapped repository's Fallow gate", () => {
         text.replace("\ntest(", `\n${skip}(`),
       );
       const refused = await runIn(destination, ["run", "check"], gitEnv);
-      expect(refused.exitCode).not.toBe(0);
+      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
+        0,
+      );
       expect(refused.stdout).toContain("weakened-tests");
     },
     processWatchdog(4),
@@ -104,13 +106,15 @@ describe("a bootstrapped repository's Fallow gate", () => {
         (text) => `${text}\n${suppression}`,
       );
       const refused = await runIn(destination, ["run", "check"], gitEnv);
-      expect(refused.exitCode).not.toBe(0);
+      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
+        0,
+      );
       const gated = await runIn(
         destination,
         ["run", "--silent", "quality:fallow:gate"],
         gitEnv,
       );
-      expect(gated.exitCode).toBe(1);
+      expect(gated.exitCode, `${gated.stderr}${gated.stdout}`).toBe(1);
       expect(gated.stdout).toContain("added-suppression");
     },
     processWatchdog(4),
@@ -131,7 +135,9 @@ describe("a bootstrapped repository's Fallow gate", () => {
         ["run", "--silent", "quality:fallow:prune-check"],
         gitEnv,
       );
-      expect(refused.exitCode).not.toBe(0);
+      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
+        0,
+      );
     },
     processWatchdog(3),
   );
@@ -160,7 +166,9 @@ describe("a bootstrapped repository's Fallow gate", () => {
         ["run", "check:recorded-health-sizes", "--", "--base", "origin/main"],
         gitEnv,
       );
-      expect(refused.exitCode).not.toBe(0);
+      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
+        0,
+      );
     },
     processWatchdog(4),
   );
@@ -179,7 +187,7 @@ describe("a bootstrapped repository's Fallow gate", () => {
         ["scripts/check-fallow-gate.ts", "--staged"],
         gitEnv,
       );
-      expect(refused.exitCode).toBe(1);
+      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
       expect(refused.stdout).toContain("weakened-tests");
       const hook = await readFile(
         join(destination, ".githooks/pre-commit"),

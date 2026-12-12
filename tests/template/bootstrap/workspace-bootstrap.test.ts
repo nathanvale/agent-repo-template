@@ -101,7 +101,7 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
       });
       expect(
         cold.exitCode,
-        `control: a frozen install from an empty Bun cache must fail with the network blocked, or the blocked step below proves nothing. Output: ${cold.stderr}`,
+        `control: a frozen install from an empty Bun cache must fail with the network blocked, or the blocked step below proves nothing. Output: ${cold.stderr}${cold.stdout}`,
       ).not.toBe(0);
       requireSuccess(
         await runIn(cached, ["install", "--frozen-lockfile"], {}),
@@ -177,12 +177,15 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
         plantedFailingTest,
       );
       const planted = await runIn(destination, ["run", "check"], {});
-      expect({
-        exitCode: planted.exitCode,
-        failedTask: `${planted.stdout}${planted.stderr}`.includes(
-          "@repo/demo#test",
-        ),
-      }).toEqual({ exitCode: 1, failedTask: true });
+      expect(
+        {
+          exitCode: planted.exitCode,
+          failedTask: `${planted.stdout}${planted.stderr}`.includes(
+            "@repo/demo#test",
+          ),
+        },
+        `${planted.stderr}${planted.stdout}`,
+      ).toEqual({ exitCode: 1, failedTask: true });
     },
     processWatchdog(10),
   );

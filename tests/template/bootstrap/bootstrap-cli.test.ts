@@ -34,7 +34,7 @@ async function expectRejectedSourcePacket(
     "--json",
   );
 
-  expect(result.exitCode).toBe(2);
+  expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(2);
   for (const value of [packet, ...redactedParts]) {
     expect(result.stdout).not.toContain(value);
     expect(result.stderr).not.toContain(value);
@@ -58,7 +58,7 @@ describe("public bootstrap CLI", () => {
     async () => {
       const result = await invoke();
 
-      expect(result.exitCode).toBe(0);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(
         "bun run bootstrap --destination PATH --source-packet PATH_OR_URL [--name NAME]\n    [--front-door-package packages/NAME] [--json]",
@@ -180,7 +180,7 @@ describe("public bootstrap CLI", () => {
         .update(await readFile(sentinel))
         .digest("hex");
 
-      expect(result.exitCode).toBe(3);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stdout).toBe("");
       expect(JSON.parse(result.stderr)).toMatchObject({
         status: "refused",

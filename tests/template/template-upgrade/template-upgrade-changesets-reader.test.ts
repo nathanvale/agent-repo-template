@@ -69,7 +69,7 @@ test("readTemplateUpgradeChangesets handles empty trees, cross-boundary stem ded
   const predatedRefusal = captureCliError(() =>
     readTemplateUpgradeChangesets(repo, neither, preSwitchover, gitEnv),
   );
-  expect(predatedRefusal?.exitCode).toBe(1);
+  expect(predatedRefusal).toMatchObject({ exitCode: 1 });
   expect(predatedRefusal?.message).toContain(
     "predates the Changesets switchover",
   );
@@ -192,8 +192,8 @@ test("readTemplateUpgradeChangesets refuses malformed frontmatter, invalid UTF-8
   const frontmatterRefusal = captureCliError(() =>
     readTemplateUpgradeChangesets(repo, base, badFrontmatter, gitEnv),
   );
-  expect(frontmatterRefusal?.exitCode).toBe(1);
-  expect(frontmatterRefusal?.code).toBe("changeset_invalid");
+  expect(frontmatterRefusal).toMatchObject({ exitCode: 1 });
+  expect(frontmatterRefusal).toMatchObject({ code: "changeset_invalid" });
   expect(frontmatterRefusal?.repair).toContain("fix .changeset/broken.md");
 
   git(repo, "checkout", "--quiet", base);
@@ -204,8 +204,8 @@ test("readTemplateUpgradeChangesets refuses malformed frontmatter, invalid UTF-8
   const linkRefusal = captureCliError(() =>
     readTemplateUpgradeChangesets(repo, base, linkedSha, gitEnv),
   );
-  expect(linkRefusal?.exitCode).toBe(1);
-  expect(linkRefusal?.code).toBe("changeset_invalid");
+  expect(linkRefusal).toMatchObject({ exitCode: 1 });
+  expect(linkRefusal).toMatchObject({ code: "changeset_invalid" });
   expect(linkRefusal?.message).toContain("not a plain file");
 
   git(repo, "checkout", "--quiet", base);
@@ -215,7 +215,7 @@ test("readTemplateUpgradeChangesets refuses malformed frontmatter, invalid UTF-8
   const blobRefusal = captureCliError(() =>
     readTemplateUpgradeChangesets(repo, base, badBlobSha, gitEnv),
   );
-  expect(blobRefusal?.exitCode).toBe(1);
+  expect(blobRefusal).toMatchObject({ exitCode: 1 });
   expect(blobRefusal?.message).toContain("not valid UTF-8");
 
   git(repo, "checkout", "--quiet", base);
@@ -233,7 +233,7 @@ test("readTemplateUpgradeChangesets refuses malformed frontmatter, invalid UTF-8
   const nameRefusal = captureCliError(() =>
     readTemplateUpgradeChangesets(repo, base, badNameSha, gitEnv),
   );
-  expect(nameRefusal?.exitCode).toBe(1);
-  expect(nameRefusal?.code).toBe("changeset_invalid");
+  expect(nameRefusal).toMatchObject({ exitCode: 1 });
+  expect(nameRefusal).toMatchObject({ code: "changeset_invalid" });
   expect(nameRefusal?.message).toContain("not valid UTF-8 text");
 });

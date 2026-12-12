@@ -149,7 +149,7 @@ function runCheckBranchWithFakeBun(eventName: string | undefined) {
   const calls = readFileSync(logFile, "utf8")
     .split("\n")
     .filter((line) => line !== "");
-  return { exitCode: ran.exitCode, calls };
+  return { exitCode: ran.exitCode, calls, stderr: ran.stderr.toString() };
 }
 
 function recorded(short: string, subject: string, paths: readonly string[]) {
@@ -189,7 +189,7 @@ describe("the Commit label gate", () => {
       },
     );
     const ran = runLabels(repo, base.sha);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.message).toBe(3);
     expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_BROKEN");
     expect(ran.message).toContain(planted.short);
     expect(ran.message).toContain("test(gate): plant a guard removal");
@@ -204,7 +204,7 @@ describe("the Commit label gate", () => {
       "tests/support/helper.ts": "export {};\n",
     });
     const ran = runLabels(repo, base.sha);
-    expect(ran.exitCode).toBe(0);
+    expect(ran.exitCode, ran.message).toBe(0);
     expect(ran.causeCode).toBe("SUCCESS_UNCHANGED");
   });
 
@@ -212,7 +212,8 @@ describe("the Commit label gate", () => {
     const { repo, base } = repositoryWith("fix: change a", {
       "src/a.ts": "export const a = 3;\n",
     });
-    expect(runLabels(repo, base.sha).exitCode).toBe(0);
+    const ran = runLabels(repo, base.sha);
+    expect(ran.exitCode, ran.message).toBe(0);
   });
 
   test("refuses an unresolvable base with a git Repair", () => {
@@ -269,7 +270,7 @@ describe("the Commit label gate", () => {
       { "src/a.ts": "export const a = 4;\n" },
     );
     const ran = runGeneratedLabels(repo, base.sha);
-    expect(ran.exitCode).toBe(1);
+    expect(ran.exitCode, ran.stderr).toBe(1);
     expect(ran.stderr).toContain(planted.short);
     expect(ran.stderr).toContain("non-test paths: src/a.ts.");
     expect(ran.stderr).toContain("Repair: ");
@@ -282,12 +283,13 @@ describe("the Commit label gate", () => {
     commitIn(repo, "test: cover the guard", {
       "tests/a.test.ts": "test-a covered\n",
     });
-    expect(runLabels(repo, base.sha).exitCode).toBe(0);
+    const first = runLabels(repo, base.sha);
+    expect(first.exitCode, first.message).toBe(0);
 
     const ran = runLabels(repo, base.sha, {
       PR_TITLE: "test: cover the guard",
     });
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.message).toBe(3);
     expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_BROKEN");
     expect(ran.message).toContain("test: cover the guard");
     expect(ran.message).toContain("non-test paths: src/a.ts.");
@@ -297,7 +299,7 @@ describe("the Commit label gate", () => {
     const generated = runGeneratedLabels(repo, base.sha, {
       PR_TITLE: "test: cover the guard",
     });
-    expect(generated.exitCode).toBe(1);
+    expect(generated.exitCode, generated.stderr).toBe(1);
     expect(generated.stderr).toContain("test: cover the guard");
     expect(generated.stderr).toContain("non-test paths: src/a.ts.");
     expect(generated.stderr).not.toContain("tests/a.test.ts");
@@ -312,27 +314,27 @@ describe("the Commit label gate", () => {
     const ran = runLabels(repo, base.sha, {
       PR_TITLE: "test: cover the guard",
     });
-    expect(ran.exitCode).toBe(0);
+    expect(ran.exitCode, ran.message).toBe(0);
     expect(ran.causeCode).toBe("SUCCESS_UNCHANGED");
 
     const generated = runGeneratedLabels(repo, base.sha, {
       PR_TITLE: "test: cover the guard",
     });
-    expect(generated.exitCode).toBe(0);
+    expect(generated.exitCode, generated.stderr).toBe(0);
     expect(generated.stderr).toBe("");
   });
 
   test("generated check:branch skips check:commit-labels on push events and runs it on pull requests", () => {
     const pullRequest = runCheckBranchWithFakeBun("pull_request");
-    expect(pullRequest.exitCode).toBe(0);
+    expect(pullRequest.exitCode, pullRequest.stderr).toBe(0);
     expect(pullRequest.calls).toContain("run check:commit-labels");
 
     const localDefault = runCheckBranchWithFakeBun(undefined);
-    expect(localDefault.exitCode).toBe(0);
+    expect(localDefault.exitCode, localDefault.stderr).toBe(0);
     expect(localDefault.calls).toContain("run check:commit-labels");
 
     const push = runCheckBranchWithFakeBun("push");
-    expect(push.exitCode).toBe(0);
+    expect(push.exitCode, push.stderr).toBe(0);
     expect(push.calls).not.toContain("run check:commit-labels");
   });
 
@@ -398,13 +400,13 @@ describe("the Commit label gate", () => {
     };
 
     const ran = runLabels(repo, base.sha, foreignEnv);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.message).toBe(3);
     expect(ran.causeCode).toBe("DOMAIN_COMMIT_LABELS_BROKEN");
     expect(ran.message).toContain(planted.short);
     expect(ran.message).toContain("non-test paths: src/a.ts.");
 
     const generated = runGeneratedLabels(repo, base.sha, foreignEnv);
-    expect(generated.exitCode).toBe(1);
+    expect(generated.exitCode, generated.stderr).toBe(1);
     expect(generated.stderr).toContain(planted.short);
     expect(generated.stderr).toContain("non-test paths: src/a.ts.");
   });

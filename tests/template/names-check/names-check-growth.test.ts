@@ -79,7 +79,7 @@ test("--against follows a moved recorded list and still refuses an unapproved ad
   });
   widen(root);
   const refused = await check(root, ["--against", "HEAD"]);
-  expect(refused.code).toBe(1);
+  expect(refused.code, refused.stderr).toBe(1);
   expect(refused.stderr).toStartWith(
     `${recordedHitsFile} adds a recorded hit for "host" in docs/proof.md`,
   );
@@ -88,7 +88,7 @@ test("--against follows a moved recorded list and still refuses an unapproved ad
 test("--against refuses to guess between two earlier locations for a recorded list", async () => {
   const root = earlierAreaRepository(true);
   const refused = await check(root, ["--against", "HEAD"]);
-  expect(refused.code).toBe(2);
+  expect(refused.code, refused.stderr).toBe(2);
   expect(refused.stderr).toContain(`git has no ${recordedHitsFile} at`);
 });
 
@@ -135,7 +135,7 @@ test("--against refuses a recorded unused term the base revision does not list",
     }),
   );
   const { stderr, code } = await check(root, ["--against", "HEAD"]);
-  expect(code).toBe(1);
+  expect(code, stderr).toBe(1);
   expect(stderr).toStartWith(
     `${recordedUnusedTermsFile} adds a recorded unused term "Another term", which HEAD does not record`,
   );
@@ -154,13 +154,14 @@ test("--against admits an addition that carries an approval, and a rewritten rea
     code: 0,
   });
   widen(root, { approved: "  " });
-  expect((await check(root, ["--against", "HEAD"])).code).toBe(1);
+  const widened = await check(root, ["--against", "HEAD"]);
+  expect(widened.code, widened.stderr).toBe(1);
 });
 
 test("--against exits 2 when the base revision does not hold a recorded file, and when it is not given one revision", async () => {
   const root = namesRepository();
   const missing = await check(root, ["--against", "HEAD"]);
-  expect(missing.code).toBe(2);
+  expect(missing.code, missing.stderr).toBe(2);
   expect(missing.stderr).toContain(
     "git has no recorded-hits/unused-terms.json at",
   );

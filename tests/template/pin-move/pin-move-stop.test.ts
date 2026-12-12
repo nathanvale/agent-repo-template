@@ -127,7 +127,7 @@ describe("pin move stop settlement", () => {
     if (!(result instanceof RepositoryPinRefusal)) {
       throw new Error("Expected RepositoryPinRefusal");
     }
-    expect(result.code).toBe("trial_stopped");
+    expect(result.code, result.message).toBe("trial_stopped");
     expect(result.restored).toBe(false);
     expect(result.gitRestoredOnStop).toBe(true);
     expect(result.reason).toContain(
@@ -292,7 +292,7 @@ await new Promise<void>((resolve) => {
       env,
       120_000,
     );
-    expect(nextRun.exitCode).toBe(0);
+    expect(nextRun.exitCode, `${nextRun.stderr}${nextRun.stdout}`).toBe(0);
     expect(nextRun.stderr).toBe("");
     const nextEnvelope = JSON.parse(nextRun.stdout) as {
       readonly result: {

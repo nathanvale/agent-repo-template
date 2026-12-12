@@ -93,6 +93,44 @@ export default tseslint.config(
     },
   },
   {
+    files: ["examples/**/*.ts"],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommendedTypeChecked,
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    plugins: { repository },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: false },
+      ],
+      "no-console": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.name='process'][callee.property.name='exit']",
+          message:
+            "Set process.exitCode and let the run end; process.exit can cut a write to a pipe short.",
+        },
+      ],
+      "repository/no-locale-compare": "error",
+      "repository/no-in-operator": "error",
+    },
+  },
+  {
     files: ["**/*.{ts,mts,cts,mjs}"],
     plugins: { repository },
     rules: {

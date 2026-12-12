@@ -2,6 +2,6 @@
   "id": "pin-move-changeset-add-repair",
   "patch": "tests/planted-faults/patches/pin-move-changeset-add-repair.patch",
   "testFile": "tests/template/template-upgrade/template-upgrade-changeset-add.test.ts",
-  "title": "^the changeset add writer Pin move uses refuses when changeset add fails, with a plain bun install repair, or creates other than one file$",
+  "title": "^the changeset add writer that Pin move uses refuses when changeset add fails, with a plain bun install repair, or creates other than one file$",
   "source": "ticket 416: the changeset add refusal names a plain bun install as its repair"
 }

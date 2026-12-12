@@ -30,7 +30,15 @@ const processRunnerBypasses = [
   ['(Bun.spawnSync)(["true"]);', undefined],
   ['Bun.spawnSync?.(["true"]);', undefined],
   ['Bun?.spawnSync(["true"]);', undefined],
-  ["process.exit(1);", undefined],
+  ["process.exit(1);", "process.exit"],
+  ["process.reallyExit(1);", "process.reallyExit"],
+  ["globalThis.process.reallyExit(1);", "process.reallyExit"],
+  ["const { reallyExit } = process;\nreallyExit(1);", "process.reallyExit"],
+  ['process["reallyExit"](1);', "process.reallyExit"],
+  ["run(process.reallyExit);", "process.reallyExit"],
+  ['import process from "node:process";\nprocess.exit(1);', "process.exit"],
+  ['import { exit } from "node:process";\nexit(1);', "process.exit"],
+  ["process.exitCode = 1;", undefined],
   ['import { spawn } from "bun";\nspawn(["true"]);', undefined],
   ['import { spawn } from "bun";\nspawn?.(["true"]);', undefined],
   ["const { version } = Bun;\nString(version);", undefined],
@@ -147,4 +155,107 @@ test("process-runner-only admits scripts/process-runner.ts and covers generated 
       ).toEqual([true]);
     }
   }
+});
+
+const exitHosts = [
+  { prelude: "", host: "process" },
+  { prelude: "", host: "globalThis.process" },
+  { prelude: 'import process from "node:process";\n', host: "process" },
+  { prelude: 'import * as host from "node:process";\n', host: "host" },
+] as const;
+const exitMembers = ["exit", "reallyExit"] as const;
+const exitForms = [
+  (host: string, member: string) => `${host}.${member}(1);`,
+  (host: string, member: string) => `${host}["${member}"](1);`,
+  (host: string, member: string) =>
+    `const { ${member}: end } = ${host};\nend(1);`,
+  (host: string, member: string) => `const end = ${host}.${member};\nend(1);`,
+  (host: string, member: string) => `run(${host}.${member});`,
+  (host: string, member: string) => `${host}.${member}.call(${host}, 1);`,
+] as const;
+const exitFiles = [
+  templateSourceFile,
+  "scripts/check-file-size.ts",
+  "tests/template/lint/process-runner-only.test.ts",
+  "tests/support/template-lint.ts",
+] as const;
+
+test("process-runner-only refuses every exit form on every host in src/, scripts/ and tests/", async () => {
+  const verdicts: string[] = [];
+  const expected: string[] = [];
+  for (const file of exitFiles)
+    for (const { prelude, host } of exitHosts)
+      for (const member of exitMembers)
+        for (const form of exitForms) {
+          const code = `${prelude}${form(host, member)}`;
+          const found = await hits("process-runner-only", file, code);
+          verdicts.push(
+            `${file} ${JSON.stringify(code)} ${found.map(({ message }) => message.includes(`process.${member}`)).join()}`,
+          );
+          expected.push(`${file} ${JSON.stringify(code)} true`);
+        }
+  expect(verdicts).toEqual(expected);
+  expect(verdicts.length).toBe(192);
+});
+
+const testFile = "tests/template/lint/process-runner-only.test.ts";
+const detachedSpawnRepair = "startChild from scripts/process-runner.ts";
+const spawnCallees = [
+  { prelude: "", callee: "Bun.spawn" },
+  { prelude: "", callee: "Bun.spawnSync" },
+  { prelude: "", callee: "globalThis.Bun.spawn" },
+  { prelude: "", callee: 'Bun["spawn"]' },
+  { prelude: "const { spawn } = Bun;\n", callee: "spawn" },
+  { prelude: 'import { spawn } from "bun";\n', callee: "spawn" },
+  { prelude: "const run = Bun.spawn;\n", callee: "run" },
+] as const;
+const spawnOptions = [
+  ["{ detached: true }", true],
+  ['{ stdout: "pipe", detached: true }', true],
+  ["{ detached: false }", false],
+  ['{ stdout: "pipe" }', false],
+  ['{ timeout: 4_000, killSignal: "SIGKILL" }', false],
+] as const;
+
+test("process-runner-only refuses a spawn with detached: true in tests/ in every callee form, and admits every other spawn there", async () => {
+  const verdicts: string[] = [];
+  const expected: string[] = [];
+  for (const { prelude, callee } of spawnCallees)
+    for (const [options, detached] of spawnOptions) {
+      const code = `${prelude}${callee}(["sleep", "1"], ${options});`;
+      const found = await hits("process-runner-only", testFile, code);
+      verdicts.push(
+        `${JSON.stringify(code)} ${found.map(({ message }) => message.includes(detachedSpawnRepair)).join()}`,
+      );
+      expected.push(`${JSON.stringify(code)} ${detached ? "true" : ""}`);
+    }
+  expect(verdicts).toEqual(expected);
+  expect(verdicts.length).toBe(35);
+});
+
+test.each([
+  [
+    "a child that exits through the Process runner",
+    'const child = startChild([process.execPath, "-e", "process.exit(0)"]);\nawait child.finished;',
+  ],
+  [
+    "a bounded spawnSync",
+    'Bun.spawnSync(["git", "status"], { timeout: 4_000 });',
+  ],
+  ["Bun Shell", "await Bun.$`true`;"],
+  ["setting the exit code", "process.exitCode = 1;"],
+])("process-runner-only admits %s in tests/", async (_, code) => {
+  expect(await hits("process-runner-only", testFile, code)).toEqual([]);
+});
+
+test("process-runner-only refuses a planted process.exit(0) in a test file", async () => {
+  expect(
+    (
+      await hits(
+        "process-runner-only",
+        testFile,
+        'test("ends early", () => {\n  process.exit(0);\n});',
+      )
+    ).map(({ line }) => line),
+  ).toEqual([2]);
 });

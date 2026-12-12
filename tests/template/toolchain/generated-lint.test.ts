@@ -80,7 +80,11 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
   ],
   [
     "tests/template/doctor/doctor.test.ts",
-    [...TEST, "repository/subject-interface-imports"],
+    [
+      ...TEST,
+      "repository/process-runner-only",
+      "repository/subject-interface-imports",
+    ],
   ],
   ["eslint.config.mjs", EVERY_FILE],
 ];
@@ -281,6 +285,45 @@ test(
         ]),
       ),
     );
+  },
+  generationTimeout,
+);
+
+test(
+  "a repository Bootstrap generates lints its src/cli.ts clean of process-runner-only, refuses a planted process.exit(0) and a detached spawn in a test file, and admits a bounded spawnSync there",
+  async () => {
+    const root = await generatedRepository();
+    const lint = generatedLint(root);
+    const rules = new Set(["repository/process-runner-only"]);
+    const testFile = testFileOf(root);
+    const verdicts = {
+      cli: await lint(
+        "src/cli.ts",
+        readFileSync(join(root, "src/cli.ts"), "utf8"),
+        rules,
+      ),
+      exit: await lint(
+        testFile,
+        'test("ends early", () => {\n  process.exit(0);\n});\n',
+        rules,
+      ),
+      detached: await lint(
+        testFile,
+        'Bun.spawn(["sleep", "1"], { detached: true });\n',
+        rules,
+      ),
+      bounded: await lint(
+        testFile,
+        'Bun.spawnSync(["git", "status"], { timeout: 4_000 });\n',
+        rules,
+      ),
+    };
+    expect(verdicts).toEqual({
+      cli: [],
+      exit: [{ ruleId: "repository/process-runner-only", line: 2 }],
+      detached: [{ ruleId: "repository/process-runner-only", line: 1 }],
+      bounded: [],
+    });
   },
   generationTimeout,
 );

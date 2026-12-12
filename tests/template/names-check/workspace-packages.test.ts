@@ -109,7 +109,10 @@ test(
           }),
         ),
     });
-    expect(toolCallInExistingRootSrc.code).toBe(1);
+    expect(
+      toolCallInExistingRootSrc.code,
+      toolCallInExistingRootSrc.stderr,
+    ).toBe(1);
     expect(toolCallInExistingRootSrc.stderr).toContain("src/extra.ts");
 
     const inPackageTests = await checkNames(covered, [

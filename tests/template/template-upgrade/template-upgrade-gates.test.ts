@@ -165,7 +165,7 @@ test(
       { templateRoot: templateClone, env },
     );
     expect(first.stderr).toBe("");
-    expect(first.exitCode).toBe(6);
+    expect(first.exitCode, first.stderr).toBe(6);
     const payload = JSON.parse(first.stdout) as {
       readonly status: string;
       readonly worktree?: string;
@@ -228,7 +228,7 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(second.exitCode).toBe(6);
+    expect(second.exitCode, second.stderr).toBe(6);
     expect(second.stdout).toContain("existing code needs gate adoption");
     expect(second.stdout).toContain("src/records/find.ts");
     expect(second.stdout).not.toContain("src/commands/records.ts");
@@ -261,7 +261,7 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(third.exitCode).toBe(0);
+    expect(third.exitCode, third.stderr).toBe(0);
     expect(JSON.parse(third.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -275,7 +275,7 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(fourth.exitCode).toBe(0);
+    expect(fourth.exitCode, fourth.stderr).toBe(0);
     expect(JSON.parse(fourth.stdout)).toMatchObject({
       status: "already-done",
       branch,
@@ -306,7 +306,7 @@ test(
       { templateRoot: templateClone, env },
     );
     expect(first.stderr).toBe("");
-    expect(first.exitCode).toBe(0);
+    expect(first.exitCode, first.stderr).toBe(0);
     expect(JSON.parse(first.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -334,7 +334,7 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(second.exitCode).toBe(0);
+    expect(second.exitCode, second.stderr).toBe(0);
     expect(JSON.parse(second.stdout)).toMatchObject({
       status: "already-done",
       branch,
@@ -372,7 +372,7 @@ test(
       ["apply", "--repository", lintRepo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env: lintBun.env },
     );
-    expect(lintRun.exitCode).toBe(6);
+    expect(lintRun.exitCode, lintRun.stderr).toBe(6);
     const lintPayload = JSON.parse(lintRun.stdout) as {
       readonly status: string;
       readonly gate?: string;
@@ -416,7 +416,7 @@ test(
       ["apply", "--repository", tsRepo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env: tsBun.env },
     );
-    expect(tsRun.exitCode).toBe(6);
+    expect(tsRun.exitCode, tsRun.stderr).toBe(6);
     const tsPayload = JSON.parse(tsRun.stdout) as {
       readonly status: string;
       readonly gate?: string;
@@ -475,7 +475,7 @@ test(
       ["apply", "--repository", brokenRepo, "--to", brokenTarget, "--json"],
       { templateRoot: brokenTemplate, env: brokenBun.env },
     );
-    expect(brokenRun.exitCode).toBe(1);
+    expect(brokenRun.exitCode, brokenRun.stderr).toBe(1);
     expect(JSON.parse(brokenRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",

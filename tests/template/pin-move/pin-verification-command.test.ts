@@ -290,7 +290,7 @@ describe("the pin verification command", () => {
       const result = await refusalOf(root, missingKernel);
       expect(typeof result).toBe("object");
       if (typeof result !== "string") {
-        expect(result.code).toBe("pin_places_disagree");
+        expect(result.code, result.message).toBe("pin_places_disagree");
         expect(result.message).toContain(pin.commit);
         expect(result.message).toContain(otherCommit);
         expect(result.message).toContain("package.json");
@@ -313,7 +313,7 @@ describe("the pin verification command", () => {
       const result = await refusalOf(root, missingKernel);
       expect(typeof result).toBe("object");
       if (typeof result !== "string") {
-        expect(result.code).toBe("pin_places_disagree");
+        expect(result.code, result.message).toBe("pin_places_disagree");
         expect(result.message).toContain(pin.commit);
         expect(result.message).toContain(otherCommit.slice(0, 7));
         expect(result.message).toContain("bun.lock");

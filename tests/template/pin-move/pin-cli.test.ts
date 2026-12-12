@@ -148,7 +148,7 @@ describe("cli front door pin routes", () => {
         ["--discover-all", "--json"],
         stateHome,
       );
-      expect(discover.exitCode).toBe(0);
+      expect(discover.exitCode, discover.stderr).toBe(0);
       expect(discover.stderr).toBe("");
       const envelope = JSON.parse(discover.stdout) as {
         readonly result: {
@@ -192,7 +192,7 @@ describe("cli front door pin routes", () => {
           [...spec.route, "--help"],
           stateHome,
         );
-        expect(help.exitCode).toBe(0);
+        expect(help.exitCode, help.stderr).toBe(0);
         expect(help.stderr).toBe("");
         expect(help.stdout).toContain(spec.commandIdentity);
       }
@@ -211,7 +211,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env: remotePathEnv(kernel) },
       );
-      expect(run.exitCode).toBe(0);
+      expect(run.exitCode, run.stderr).toBe(0);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.commandIdentity).toBe(
@@ -250,7 +250,7 @@ describe("cli front door pin routes", () => {
         ["pin", "verify", "--kernel", siblingKernel(), "--json"],
         stateHome,
       );
-      expect(run.exitCode).toBe(3);
+      expect(run.exitCode, run.stderr).toBe(3);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.commandIdentity).toBe(
@@ -281,7 +281,7 @@ describe("cli front door pin routes", () => {
         ["pin", "verify", "--kernel", siblingKernel(), "--json"],
         stateHome,
       );
-      expect(run.exitCode).toBe(3);
+      expect(run.exitCode, run.stderr).toBe(3);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.causeCode).toBe("DOMAIN_PIN_PLACES_DISAGREE");
@@ -332,7 +332,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env: { PATH: `${remoteBin}${delimiter}${process.env.PATH ?? ""}` } },
       );
-      expect(run.exitCode).toBe(0);
+      expect(run.exitCode, run.stderr).toBe(0);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.commandIdentity).toBe(
@@ -368,7 +368,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env: remotePathEnv(siblingKernel()) },
       );
-      expect(unreachable.exitCode).toBe(3);
+      expect(unreachable.exitCode, unreachable.stderr).toBe(3);
       expect(unreachable.stderr).toBe("");
       const unreachableEnv = JSON.parse(unreachable.stdout) as PinEnvelope;
       expect(unreachableEnv.result.causeCode).toBe(
@@ -391,7 +391,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env: remotePathEnv(siblingKernel()) },
       );
-      expect(beforeCarryOut.exitCode).toBe(3);
+      expect(beforeCarryOut.exitCode, beforeCarryOut.stderr).toBe(3);
       expect(beforeCarryOut.stderr).toBe("");
       const beforeEnv = JSON.parse(beforeCarryOut.stdout) as PinEnvelope;
       expect(beforeEnv.result.causeCode).toBe(
@@ -453,7 +453,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env: { PATH: `${remoteBin}${delimiter}${process.env.PATH ?? ""}` } },
       );
-      expect(run.exitCode).toBe(3);
+      expect(run.exitCode, run.stderr).toBe(3);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.causeCode).toBe("DOMAIN_PIN_CHANGESET_INVALID");
@@ -510,7 +510,7 @@ describe("cli front door pin routes", () => {
         stateHome,
         { env },
       );
-      expect(verify.exitCode).toBe(0);
+      expect(verify.exitCode, verify.stderr).toBe(0);
       expect(verify.stderr).toBe("");
       const verifyEnv = JSON.parse(verify.stdout) as PinEnvelope;
       expect(verifyEnv.result.causeCode).toBe("SUCCESS_UNCHANGED");
@@ -582,7 +582,7 @@ describe("cli front door pin routes", () => {
           stateHome,
           { env, boundMilliseconds: 15_000 },
         );
-        expect(second.exitCode).toBe(3);
+        expect(second.exitCode, second.stderr).toBe(3);
         expect(second.stderr).toBe("");
         const secondEnv = JSON.parse(second.stdout) as PinEnvelope;
         expect(secondEnv.result.causeCode).toBe("DOMAIN_PIN_MOVE_HELD");

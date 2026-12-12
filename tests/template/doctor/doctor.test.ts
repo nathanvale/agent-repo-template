@@ -142,7 +142,7 @@ describe("doctor", () => {
   ])("a %s pin fails with a repair", (_kind, manifest) => {
     const result = run(project(manifest), doctor, doctorArgs);
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain(
       'FAIL bun: package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
@@ -156,7 +156,7 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode, result.stderr).toBe(1);
     expect(result.stderr.trimEnd()).toContain(
       "Repair: bun install --frozen-lockfile.",
     );
@@ -169,7 +169,7 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     const toolchainMatches = result.stderr.match(/FAIL toolchain: /g) ?? [];
     expect(toolchainMatches).toHaveLength(1);
@@ -182,7 +182,7 @@ describe("doctor", () => {
   test("a drifted lint backend fails the toolchain check", () => {
     const result = run(withToolchain("6.0.3"), doctor, doctorArgs);
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain(
       "FAIL toolchain: The installed lint, compiler and semantic backends do not match the accepted toolchain. Repair: bun install --frozen-lockfile.",
@@ -193,7 +193,7 @@ describe("doctor", () => {
     const root = withToolchain("6.0.2");
     const result = run(root, doctor, doctorArgs, join(root, "scripts"));
 
-    expect(result.exitCode).toBe(0);
+    expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout).toContain(
       `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
     );
@@ -231,7 +231,7 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.exitCode).toBe(0);
+    expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout).toContain(
       "WARN fallow: cache: Extraction cache would not be reused: cache format version changed. Repair: run fallow dead-code --quiet from the repository root.",
     );
@@ -255,7 +255,7 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain(
       "FAIL fallow: config: The config file .fallowrc.json could not be parsed. Repair: run node_modules/.bin/fallow doctor for the details.",
@@ -269,7 +269,7 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain(
       "FAIL fallow: fallow doctor exited 2 without a readiness report. Repair: bun install --frozen-lockfile, then run node_modules/.bin/fallow doctor to read its error.",
@@ -279,7 +279,7 @@ describe("doctor", () => {
   test("a run with a FAIL line ends on the line that says when the repair is done", () => {
     const result = run(project(bunPin(Bun.version)), doctor, doctorArgs);
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain("Done when bun run doctor passes.");
   });
@@ -287,14 +287,14 @@ describe("doctor", () => {
   test("a run with no FAIL line does not say when a repair is done", () => {
     const result = run(withToolchain("6.0.2"), doctor, doctorArgs);
 
-    expect(result.exitCode).toBe(0);
+    expect(result.exitCode, result.stderr).toBe(0);
     expect(result.stdout).not.toContain("Done when");
   });
 
   test("an installed toolchain without fallow fails with the install repair", () => {
     const result = run(withToolchain("6.0.2", {}, null), doctor, doctorArgs);
 
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode, result.stderr).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain(
       "FAIL fallow: node_modules/.bin/fallow is missing. Repair: bun install --frozen-lockfile.",

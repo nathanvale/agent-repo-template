@@ -121,7 +121,7 @@ describe("the Fallow gate on a moved entry", () => {
       expect(renameStatus(root)).not.toContain("R100");
       expect(renameStatus(root)).toMatch(/^R0\d\d\t/mu);
       const done = await gate(root, ["--staged"]);
-      expect(done.code).toBe(1);
+      expect(done.code, done.stderr).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${after}`);
     },
     fallowMilliseconds,
@@ -136,7 +136,7 @@ describe("the Fallow gate on a moved entry", () => {
       git(root, "add", "--", "packages/probe/tests/support/other.ts");
       stageMove(root, wider);
       const done = await gate(root, ["--staged"]);
-      expect(done.code).toBe(1);
+      expect(done.code, done.stderr).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${wider}`);
     },
     fallowMilliseconds,
@@ -150,7 +150,7 @@ describe("the Fallow gate on a moved entry", () => {
       stageMove(root, folderGlob);
       expect(renameStatus(root)).toContain(`R100\t${before}\t${after}`);
       const done = await gate(root, ["--staged"]);
-      expect(done.code).toBe(1);
+      expect(done.code, done.stderr).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${folderGlob}`);
     },
     fallowMilliseconds,
@@ -182,7 +182,7 @@ describe("the Fallow gate on a moved entry", () => {
       write(root, ".fallowrc.json", fallowConfig([before, added]));
       git(root, "add", "--", added, ".fallowrc.json");
       const done = await gate(root, ["--staged"]);
-      expect(done.code).toBe(1);
+      expect(done.code, done.stderr).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${added}`);
     },
     fallowMilliseconds,
@@ -208,7 +208,7 @@ describe("the Fallow gate on a moved entry point", () => {
       const lookalike = `entry: ${after}`;
       stageMove(root, after, probe, fallowConfig([lookalike], [after]));
       const done = await gate(root, ["--staged"]);
-      expect(done.code).toBe(1);
+      expect(done.code, done.stderr).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${lookalike}`);
     },
     fallowMilliseconds,

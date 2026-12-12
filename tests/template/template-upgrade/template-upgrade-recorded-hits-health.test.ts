@@ -68,7 +68,7 @@ exit 0
 `,
     );
     const run = await applyJson(repo, target, templateClone, env);
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
     expect(readFileSync(ledger, "utf8").trim().split("\n")).toEqual([

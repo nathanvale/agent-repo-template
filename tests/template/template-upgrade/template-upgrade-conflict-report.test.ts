@@ -128,7 +128,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(planText.exitCode).toBe(0);
+    expect(planText.exitCode, planText.stderr).toBe(0);
     expect(planText.stdout).not.toContain("-> (removed)");
     expect(planText.stdout).not.toContain("unavailable");
     expect(planText.stdout).toContain("devDependencies.@biomejs/biome:");
@@ -147,7 +147,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planJsonRun.exitCode).toBe(0);
+    expect(planJsonRun.exitCode, planJsonRun.stderr).toBe(0);
     const planJson = JSON.parse(planJsonRun.stdout) as {
       status: string;
       conflicts: string[];
@@ -165,7 +165,7 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--no-check"],
       runtime,
     );
-    expect(applyText.exitCode).toBe(2);
+    expect(applyText.exitCode, applyText.stderr).toBe(2);
     expect(applyText.stdout).toContain("$.scripts.check");
     expect(applyText.stdout).toContain("$.scripts.regenerate");
     expect(applyText.stdout).toContain(JSON.stringify(ownerCheck));
@@ -304,7 +304,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode).toBe(0);
+    expect(planRun.exitCode, planRun.stderr).toBe(0);
     const planJson = JSON.parse(planRun.stdout) as {
       status: string;
       conflicts: string[];
@@ -318,7 +318,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     const applied = JSON.parse(applyRun.stdout) as {
       status: string;
       branch: string;

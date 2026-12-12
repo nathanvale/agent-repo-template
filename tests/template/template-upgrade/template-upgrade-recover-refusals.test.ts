@@ -55,10 +55,10 @@ async function assertRecoverStepFailure(options: {
     options.errorMessage,
   );
   const failRun = await setup.runRecover(failingGit.env);
-  expect(failRun.exitCode).toBe(1);
+  expect(failRun.exitCode, failRun.stderr).toBe(1);
   const savedCommit = git(setup.repo, "rev-parse", setup.branch1);
   const failErr = parseRefusal(failRun.stderr).error;
-  expect(failErr.code).toBe(options.expectedCode);
+  expect(failErr.code, failErr.message).toBe(options.expectedCode);
   expect(failErr.message).toContain(setup.branch1);
   expect(failErr.message).toContain(savedCommit.slice(0, 7));
   if (options.expectPatchBeforeRetry) {
@@ -72,7 +72,7 @@ async function assertRecoverStepFailure(options: {
   );
 
   const retryRun = await setup.runRecover();
-  expect(retryRun.exitCode).toBe(0);
+  expect(retryRun.exitCode, retryRun.stderr).toBe(0);
   const retryPayload = parseRecover(retryRun.stdout);
   expect(retryPayload.branch).toBe(setup.branch1);
   expect(retryPayload.patchPath).toBe(setup.patch1);
@@ -126,10 +126,10 @@ test(
         recoverArgs,
         runtime,
       );
-      expect(run.exitCode).toBe(exitCode);
+      expect(run.exitCode, run.stderr).toBe(exitCode);
       const payload = parseRefusal(run.stderr);
       expect(payload.status).toBe("refused");
-      expect(payload.error.code).toBe(code);
+      expect(payload.error.code, payload.error.message).toBe(code);
       if (retrySafe !== undefined) {
         expect(payload.error.retrySafe).toBe(retrySafe);
       }
@@ -273,7 +273,7 @@ exec ${JSON.stringify(realGit)} "$@"
       }
     }
     const savedCommit = git(setup.repo, "rev-parse", setup.branch1);
-    expect(caught?.code).toBe("worktree_unlock_failed");
+    expect(caught?.code, caught?.message).toBe("worktree_unlock_failed");
     expect(caught?.message).toContain(setup.branch1);
     expect(caught?.message).toContain(savedCommit.slice(0, 7));
     expect(caught?.message).toContain(setup.patch1);

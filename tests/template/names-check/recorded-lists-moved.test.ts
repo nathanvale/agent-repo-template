@@ -131,7 +131,7 @@ test("every Names check reader uses the new paths outside tests/template/ and fa
     "old paths only",
   );
   const refused = await check(legacyOnly, ["--against", "HEAD"]);
-  expect(refused.code).toBe(2);
+  expect(refused.code, refused.stderr).toBe(2);
   expect(refused.stderr).toContain(expectedNewPaths.publicSurface);
 
   put(
@@ -142,7 +142,7 @@ test("every Names check reader uses the new paths outside tests/template/ and fa
   git(legacyOnly, "add", "--", expectedNewPaths.publicSurface);
   git(legacyOnly, "commit", "--quiet", "-m", "add new public surface only");
   const refusedLists = await check(legacyOnly, ["--against", "HEAD"]);
-  expect(refusedLists.code).toBe(2);
+  expect(refusedLists.code, refusedLists.stderr).toBe(2);
   expect(refusedLists.stderr).toContain(expectedNewPaths.hits);
 
   put(legacyOnly, expectedNewPaths.hits, '{"hits":[]}\n');
@@ -156,7 +156,7 @@ test("every Names check reader uses the new paths outside tests/template/ and fa
   git(legacyOnly, "add", "--", expectedNewPaths.hits);
   git(legacyOnly, "commit", "--quiet", "-m", "add new hits list only");
   const refusedUnused = await check(legacyOnly, ["--against", "HEAD"]);
-  expect(refusedUnused.code).toBe(2);
+  expect(refusedUnused.code, refusedUnused.stderr).toBe(2);
   expect(refusedUnused.stderr).toContain(expectedNewPaths.unusedTerms);
 });
 

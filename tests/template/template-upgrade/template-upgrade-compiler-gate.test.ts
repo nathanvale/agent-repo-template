@@ -314,7 +314,9 @@ test(
     const elapsed = performance.now() - started;
 
     expect(result?.diagnosticPath).toBe("text");
-    expect(result?.problems[0]?.code).toBe("TS2339");
+    expect(result?.problems[0]?.code, result?.problems[0]?.message).toBe(
+      "TS2339",
+    );
     expect(elapsed).toBeLessThan(2_000);
     expect(clientClosed).toBe(true);
   },
@@ -347,7 +349,9 @@ test(
     expect(result).toBeDefined();
     expect(result?.gate).toBe("typecheck");
     expect(result?.diagnosticPath).toBe("structured");
-    expect(result?.problems[0]?.code).toBe("TS2339");
+    expect(result?.problems[0]?.code, result?.problems[0]?.message).toBe(
+      "TS2339",
+    );
     expect(result?.problems[0]?.path).toBe("src/probe.ts");
     expect(result?.repair).toContain(
       "\n  Property 'alpha' does not exist on type '{ readonly beta: string; }'.",
@@ -371,7 +375,10 @@ test(
 
     expect(scriptOnlyResult).toBeDefined();
     expect(scriptOnlyResult?.diagnosticPath).toBe("structured");
-    expect(scriptOnlyResult?.problems[0]?.code).toBe("TS2339");
+    expect(
+      scriptOnlyResult?.problems[0]?.code,
+      scriptOnlyResult?.problems[0]?.message,
+    ).toBe("TS2339");
   },
   processWatchdog(4),
 );

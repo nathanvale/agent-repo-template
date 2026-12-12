@@ -105,7 +105,7 @@ test(
       "check alone passes",
     );
     const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
-    expect(refused.exitCode).toBe(1);
+    expect(refused.exitCode, refused.stderr).toBe(1);
     expect(refused.stderr).toContain("no changeset");
     commitIn(destination, "add empty changeset", {
       ".changeset/package-change.md": "---\n---\n\n",
@@ -153,7 +153,7 @@ test(
       "check alone admits recorded findings",
     );
     const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
-    expect(refused.exitCode).toBe(1);
+    expect(refused.exitCode, refused.stderr).toBe(1);
     expect(refused.stderr).toContain("is new since origin/main");
   },
   processWatchdog(5),
@@ -171,7 +171,7 @@ test(
       ["scripts/check-gated-paths.ts"],
     ]) {
       const refused = await runIn(destination, args, gitEnv);
-      expect(refused.exitCode).toBe(1);
+      expect(refused.exitCode, refused.stderr).toBe(1);
       expect(refused.stderr).toContain("Push main first");
       expect(refused.stderr).toContain("bun run check");
       expect(refused.stderr).toContain("git push -u origin main");

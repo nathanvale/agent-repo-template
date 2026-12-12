@@ -299,7 +299,7 @@ describe.each(hookSources)("the install hooks from %s", (source) => {
       "--ff-only",
       "feature",
     ]);
-    expect(merged.exitCode).toBe(0);
+    expect(merged.exitCode, merged.stderr).toBe(0);
     expect(merged.stderr.split("\n").filter(Boolean).at(-1)).toBe(
       `post-merge: bun install --frozen-lockfile exited 1, so node_modules may not match bun.lock. Repair: run bun install --frozen-lockfile in ${repository.root}.`,
     );

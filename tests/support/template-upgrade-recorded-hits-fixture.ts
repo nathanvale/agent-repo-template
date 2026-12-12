@@ -79,10 +79,12 @@ export function expectGrowthRefusal(
   expectedDetails: readonly string[],
   checkRepair = false,
 ): void {
-  expect(run.exitCode).not.toBe(0);
+  expect(run.exitCode, run.stderr).not.toBe(0);
   const refusal = JSON.parse(run.stderr) as RefusalEnvelope;
   expect(refusal.status).toBe("refused");
-  expect(refusal.error.code).toBe("recorded_hits_would_grow");
+  expect(refusal.error.code, refusal.error.message).toBe(
+    "recorded_hits_would_grow",
+  );
   expect(refusal.error.message).toContain(HEALTH_FILE);
   for (const detail of expectedDetails) {
     expect(refusal.error.message).toContain(detail);

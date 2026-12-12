@@ -132,14 +132,14 @@ test.each(["src/zorb.ts", "src/zorb/test.ts", "symbol"])(
       ["git", "commit", "-m", "test: add word"],
       { ...process.env, ...gitEnv },
     );
-    expect(refused.exitCode).not.toBe(0);
+    expect(refused.exitCode, refused.stderr).not.toBe(0);
     expect(refused.stderr).toContain("zorb");
     const against = await runIn(
       destination,
       ["run", "check:names", "--against", "HEAD"],
       gitEnv,
     );
-    expect(against.exitCode).toBe(1);
+    expect(against.exitCode, against.stderr).toBe(1);
     expect(against.stderr).toContain("zorb");
     const glossary = await readFile(join(destination, "GLOSSARY.md"), "utf8");
     await writeFile(
@@ -173,7 +173,7 @@ test(
     const destination = await bootstrapRepository();
     await writeFile(join(destination, "README.md"), "word ".repeat(5001));
     const refused = await runIn(destination, ["run", "check"], gitEnv);
-    expect(refused.exitCode).toBe(1);
+    expect(refused.exitCode, refused.stderr).toBe(1);
     expect(refused.stderr).toContain("5000-token limit");
   },
   processWatchdog(2),
@@ -264,7 +264,7 @@ test.each(["file", "symbol"])(
       ["git", "commit", "-m", "test: first commit"],
       { ...process.env, ...gitEnv },
     );
-    expect(refused.exitCode).toBe(1);
+    expect(refused.exitCode, refused.stderr).toBe(1);
     expect(refused.stderr).toContain("zorb");
     const glossary = await readFile(join(destination, "GLOSSARY.md"), "utf8");
     await writeFile(
@@ -297,7 +297,7 @@ test(
       ["run", "check:names", "--against", "HEAD"],
       gitEnv,
     );
-    expect(refused.exitCode).toBe(1);
+    expect(refused.exitCode, refused.stderr).toBe(1);
     expect(refused.stderr).toContain("recorded-hits/eslint-suppressions.json");
     expect(refused.stderr).toContain("so this change widens what lint admits");
   },

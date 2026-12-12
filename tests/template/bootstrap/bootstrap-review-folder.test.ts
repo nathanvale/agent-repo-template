@@ -69,7 +69,7 @@ test(
         "check-ignore",
         kept,
       );
-      expect(probe.exitCode).toBe(1);
+      expect(probe.exitCode, probe.stderr.toString()).toBe(1);
     }
 
     writeFixtureFile(destination, ".review/SPEC.md", "# Review spec\n");

@@ -81,7 +81,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(planText.exitCode).toBe(0);
+    expect(planText.exitCode, planText.stderr).toBe(0);
     const sectionStart = planText.stdout.indexOf(
       "Moved paths still named by repository files:",
     );
@@ -104,7 +104,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planJson.exitCode).toBe(0);
+    expect(planJson.exitCode, planJson.stderr).toBe(0);
     const parsed = JSON.parse(planJson.stdout) as PlanWithMovedPathReadersJson;
     expect(parsed.movedPathReaders).toEqual([
       {
@@ -148,7 +148,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(planText.exitCode).toBe(0);
+    expect(planText.exitCode, planText.stderr).toBe(0);
     expect(planText.stdout).not.toContain(
       "Moved paths still named by repository files:",
     );
@@ -159,7 +159,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planJson.exitCode).toBe(0);
+    expect(planJson.exitCode, planJson.stderr).toBe(0);
     const parsed = JSON.parse(planJson.stdout) as PlanWithMovedPathReadersJson;
     expect(parsed.movedPathReaders).toBeUndefined();
   },

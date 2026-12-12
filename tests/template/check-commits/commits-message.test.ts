@@ -50,7 +50,7 @@ describe("commits message", () => {
         "--body",
         "Inline `\u2014` and fenced:\n```\n\u2013\n```",
       ]);
-      expect(ran.exitCode).toBe(0);
+      expect(ran.exitCode, ran.stderr).toBe(0);
       expect(envelopeOf(ran.stdout).causeCode).toBe("SUCCESS_UNCHANGED");
     }
   });
@@ -65,7 +65,7 @@ describe("commits message", () => {
       "",
     ]) {
       const ran = runCommitsMessage(["--subject", subject]);
-      expect(ran.exitCode).toBe(3);
+      expect(ran.exitCode, ran.stderr).toBe(3);
       const envelope = envelopeOf(ran.stdout);
       expect(envelope.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
       expect(envelope.message).toContain("Repair:");
@@ -91,7 +91,7 @@ describe("commits message", () => {
       ],
     ]) {
       const ran = runCommitsMessage(args);
-      expect(ran.exitCode).toBe(3);
+      expect(ran.exitCode, ran.stderr).toBe(3);
       const envelope = envelopeOf(ran.stdout);
       expect(envelope.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
       expect(envelope.message).toContain(
@@ -105,21 +105,21 @@ describe("commits message", () => {
       PR_TITLE: "ci: check squash message from env",
       PR_BODY: "Closes #299",
     });
-    expect(ok.exitCode).toBe(0);
+    expect(ok.exitCode, ok.stderr).toBe(0);
     expect(envelopeOf(ok.stdout).causeCode).toBe("SUCCESS_UNCHANGED");
 
     const bad = runCommitsMessage(["--from-env"], {
       PR_TITLE: "no type here",
       PR_BODY: "",
     });
-    expect(bad.exitCode).toBe(3);
+    expect(bad.exitCode, bad.stderr).toBe(3);
     expect(envelopeOf(bad.stdout).causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
 
     const missing = runCommitsMessage(["--from-env"], {
       PR_TITLE: undefined,
       PR_BODY: undefined,
     });
-    expect(missing.exitCode).toBe(3);
+    expect(missing.exitCode, missing.stderr).toBe(3);
     expect(envelopeOf(missing.stdout).causeCode).toBe(
       "DOMAIN_COMMITS_MESSAGE_MISSING",
     );

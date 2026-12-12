@@ -132,7 +132,7 @@ test(
       ],
       runtime,
     );
-    expect(planJsonRun.exitCode).toBe(0);
+    expect(planJsonRun.exitCode, planJsonRun.stderr).toBe(0);
     const planJson = JSON.parse(planJsonRun.stdout) as PlanWithChangesetsJson;
     expect(planJson.changesets?.map((entry) => entry.file)).toEqual([
       "2026-11-23-breaking-change.md",
@@ -159,7 +159,7 @@ test(
       ["plan", "--repository", setup.repo, "--to", setup.targetCommit],
       runtime,
     );
-    expect(planTextRun.exitCode).toBe(0);
+    expect(planTextRun.exitCode, planTextRun.stderr).toBe(0);
     expect(planTextRun.stdout).toContain(
       `Target commit: ${setup.targetCommit}`,
     );
@@ -188,7 +188,7 @@ test(
       applyNoCheckJsonArgs(setup.repo, setup.targetCommit),
       runtime,
     );
-    expect(applyJsonRun.exitCode).toBe(0);
+    expect(applyJsonRun.exitCode, applyJsonRun.stderr).toBe(0);
     const applyJson = JSON.parse(
       applyJsonRun.stdout,
     ) as ApplyWithChangesetsJson;
@@ -233,7 +233,7 @@ test(
       ],
       runtime,
     );
-    expect(applyTextRun.exitCode).toBe(0);
+    expect(applyTextRun.exitCode, applyTextRun.stderr).toBe(0);
     expect(applyTextRun.stdout).toContain(
       `Target commit: ${setup.targetCommit}`,
     );
@@ -321,7 +321,7 @@ test(
       ["plan", "--repository", untouchedRepo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(untouchedPlan.exitCode).toBe(0);
+    expect(untouchedPlan.exitCode, untouchedPlan.stderr).toBe(0);
     const untouchedJson = JSON.parse(
       untouchedPlan.stdout,
     ) as PlanWithChangesetsJson;
@@ -345,7 +345,7 @@ test(
       ["plan", "--repository", editedRepo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(editedPlanJson.exitCode).toBe(0);
+    expect(editedPlanJson.exitCode, editedPlanJson.stderr).toBe(0);
     const editedJson = JSON.parse(
       editedPlanJson.stdout,
     ) as PlanWithChangesetsJson;
@@ -372,7 +372,7 @@ test(
       ["plan", "--repository", editedRepo, "--to", targetCommit],
       runtime,
     );
-    expect(editedPlanText.exitCode).toBe(0);
+    expect(editedPlanText.exitCode, editedPlanText.stderr).toBe(0);
     expect(editedPlanText.stdout).toContain(
       "Shared files edited by this repository (will be merged):",
     );
@@ -385,7 +385,7 @@ test(
       applyNoCheckJsonArgs(editedRepo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     const mergedAgents = gitOutput(editedRepo, "show", `${branch}:AGENTS.md`);
     expect(mergedAgents).toContain(updatedAgentsNote);
     expect(mergedAgents).toContain("## Repository rules");
@@ -432,7 +432,7 @@ test(
       ["plan", "--repository", repo],
       runtime,
     );
-    expect(planText.exitCode).toBe(0);
+    expect(planText.exitCode, planText.stderr).toBe(0);
     expect(planText.stdout).toContain(`Target commit: ${headTarget}`);
     expect(planText.stdout).toContain("2 commits behind origin/main");
     expect(planText.stdout).toContain("git pull");
@@ -444,7 +444,7 @@ test(
       ["plan", "--repository", repo, "--json"],
       runtime,
     );
-    expect(planJsonRun.exitCode).toBe(0);
+    expect(planJsonRun.exitCode, planJsonRun.stderr).toBe(0);
     const planJson = JSON.parse(planJsonRun.stdout) as PlanWithChangesetsJson;
     expect(planJson.targetCommit).toBe(headTarget);
     expect(planJson.templateHeadNotice).toContain(
@@ -457,7 +457,7 @@ test(
       ["plan", "--repository", repo, "--to", "origin/main", "--json"],
       runtime,
     );
-    expect(originRun.exitCode).toBe(0);
+    expect(originRun.exitCode, originRun.stderr).toBe(0);
     const originJson = JSON.parse(originRun.stdout) as PlanWithChangesetsJson;
     expect(originJson.targetCommit).toBe(aheadTwo);
     expect(originJson.templateHeadNotice).toBe(
@@ -470,7 +470,7 @@ test(
       ["apply", "--repository", repo, "--no-check"],
       runtime,
     );
-    expect(applyText.exitCode).toBe(0);
+    expect(applyText.exitCode, applyText.stderr).toBe(0);
     expect(applyText.stdout).toContain(`Target commit: ${headTarget}`);
     expect(applyText.stdout).toContain("2 commits behind origin/main");
   },
@@ -530,7 +530,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
 
     const upgradedReadme = gitOutput(
       repo,

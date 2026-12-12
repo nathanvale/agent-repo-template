@@ -133,7 +133,7 @@ test(
       ["apply", "--repository", setup.repository, "--to", setup.targetCommit],
       runtime,
     );
-    expect(stopped.exitCode).toBe(2);
+    expect(stopped.exitCode, stopped.stderr).toBe(2);
 
     const jsonOut = captureStream(process.stdout);
     const jsonErr = captureStream(process.stderr);
@@ -143,7 +143,7 @@ test(
       applyNoCheckJsonArgs(setup.repository, setup.targetCommit),
       runtime,
     );
-    expect(again.exitCode).toBe(2);
+    expect(again.exitCode, again.stderr).toBe(2);
     const payload = JSON.parse(again.stdout) as {
       status: string;
       worktree: string;
@@ -204,7 +204,7 @@ test(
       applyNoCheckJsonArgs(setup.repository, setup.targetCommit),
       { templateRoot: setup.templateClone, env: templateUpgradeEnv() },
     );
-    expect(stopped.exitCode).toBe(2);
+    expect(stopped.exitCode, stopped.stderr).toBe(2);
     const payload = JSON.parse(stopped.stdout) as {
       worktree: string;
       commitMessageFile: string;
@@ -271,7 +271,7 @@ test(
       applyNoCheckJsonArgs(repository, targetCommit),
       { templateRoot: templateClone, env: templateUpgradeEnv() },
     );
-    expect(stopped.exitCode).toBe(2);
+    expect(stopped.exitCode, stopped.stderr).toBe(2);
     const payload = JSON.parse(stopped.stdout) as {
       conflicts: string[];
       recordedHitsCommand?: string;

@@ -166,7 +166,7 @@ test(
   withHook((hook) => {
     plantTest(hook.root, "echo 'No such file or directory' 1>&2 && exit 1");
     const ran = stop(hook);
-    expect(ran.exitCode).toBe(0);
+    expect(ran.exitCode, ran.stderr).toBe(0);
     expect(ran.stderr).toBe("");
     expect(blockDecision(ran)).toMatchObject({
       decision: "block",

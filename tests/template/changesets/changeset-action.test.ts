@@ -415,7 +415,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planJsonRun.exitCode).toBe(0);
+    expect(planJsonRun.exitCode, planJsonRun.stderr).toBe(0);
     const planJson = JSON.parse(planJsonRun.stdout) as {
       readonly changesets?: readonly TemplateChangesetEntry[];
     };
@@ -436,7 +436,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(planTextRun.exitCode).toBe(0);
+    expect(planTextRun.exitCode, planTextRun.stderr).toBe(0);
     expect(planTextRun.stdout).toContain(
       "2026-12-04-repository-settings-action.md",
     );

@@ -86,7 +86,7 @@ for (const packet of [
         packet,
         "--json",
       ]);
-      expect(result.exitCode).toBe(2);
+      expect(result.exitCode, result.stderr).toBe(2);
       expect(JSON.parse(result.stderr)).toMatchObject({
         status: "refused",
         error: { code: "invalid_source_packet" },

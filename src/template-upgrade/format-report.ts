@@ -260,12 +260,12 @@ function formatCommitCommandLines(
       ? ["  bun install"]
       : [
           `  ${result.recordedHitsCommand}`,
-          "This upgrade needs the recorded-hits step apply runs before bun run check; that command records the hits and their identity again.",
+          "That command records every Fallow hit again, not only the identity apply's own step refreshes; revert any recorded-hits entry it adds or widens, since a pull request whose recorded hits grow is refused.",
         ];
   return [
     "To commit by hand instead, run in that worktree:",
     ...prepare,
-    "Then stage the resolved files by path and run:",
+    "Then stage by path every changed file (the resolved files, bun.lock, recorded-hits/* and any changeset you add) until git status is clean, and run:",
     `  ${result.commitCommand}`,
     "That commit keeps the upgrade's full message, Fallow skip list included. Rerun the same upgrade apply command afterwards to create the branch.",
   ];

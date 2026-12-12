@@ -5,9 +5,10 @@ import type { Layout } from "../../../src/shared/layout.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
+import { gitOutput } from "../../support/git-fixture.ts";
 
 const folder = ownedFolders();
-const scriptGate = "if (import.meta.main) {\n";
+const ungatedRevision = "61ff0ff9";
 const cliGate = "if (import.meta.main) await runProcess";
 
 const layouts: readonly { readonly layout: Layout; readonly cli: string }[] = [
@@ -19,31 +20,43 @@ const layouts: readonly { readonly layout: Layout; readonly cli: string }[] = [
 ];
 
 const scripts = [
-  "scripts/check-commit-labels.ts",
-  "scripts/check-gated-paths.ts",
+  {
+    path: "scripts/check-commit-labels.ts",
+    firstStatement: "const base =",
+    exactGateOutcome: "already-applied",
+  },
+  {
+    path: "scripts/check-gated-paths.ts",
+    firstStatement: 'git("cat-file"',
+    exactGateOutcome: "merge",
+  },
 ] as const;
 
-function templateFile(path: string): string {
-  return readFileSync(
-    join(
-      ROOT,
-      "generated-repository",
-      path.replace(/^src\//, "application/src/"),
-    ),
-    "utf8",
+function templatePath(path: string): string {
+  return join(
+    "generated-repository",
+    path.replace(/^src\//, "application/src/"),
   );
 }
 
-function withoutScriptGate(guarded: string): string {
-  const start = guarded.indexOf(scriptGate);
-  expect(start).toBeGreaterThan(0);
-  expect(guarded.endsWith("}\n")).toBe(true);
-  const body = guarded.slice(start + scriptGate.length, -"}\n".length);
-  return `${guarded.slice(0, start)}${body.replace(/^ {2}/gm, "")}`;
+function templateFile(path: string): string {
+  return readFileSync(join(ROOT, templatePath(path)), "utf8");
 }
 
-function wrappedInMain(guarded: string): string {
-  return `${guarded.replace(scriptGate, "async function main(): Promise<void> {\n")}\nif (import.meta.main) await main();\n`;
+function ungatedFile(path: string): string {
+  return gitOutput(ROOT, "show", `${ungatedRevision}:${templatePath(path)}`);
+}
+
+function wrapped(
+  ungated: string,
+  firstStatement: string,
+  opening: string,
+  closing: string,
+): string {
+  const start = ungated.indexOf(firstStatement);
+  expect(start).toBeGreaterThan(0);
+  const body = ungated.slice(start).replace(/^(?=.)/gm, "  ");
+  return `${ungated.slice(0, start)}${opening}\n${body}}\n${closing}`;
 }
 
 async function upgrade(
@@ -78,39 +91,58 @@ describe.each(layouts)(
   "a Template upgrade of the entry files",
   ({ layout, cli }) => {
     const guardedCli = templateFile("src/cli.ts");
-    const unguardedCli = guardedCli.replace(cliGate, "await runProcess");
+    const ungatedCli = ungatedFile("src/cli.ts");
 
-    test(`keeps copies that already carry the template's exact gate, with no conflict (${layout.kind})`, async () => {
+    test(`keeps an ungated copy that gained the template's exact gate by hand, with no conflict (${layout.kind})`, async () => {
       const files = [
-        ...scripts.map((path) => {
-          const after = templateFile(path);
-          return { path, before: withoutScriptGate(after), after, ours: after };
+        ...scripts.map(({ path, firstStatement }) => {
+          const before = ungatedFile(path);
+          return {
+            path,
+            before,
+            after: templateFile(path),
+            ours: wrapped(
+              before,
+              firstStatement,
+              "if (import.meta.main) {",
+              "",
+            ),
+          };
         }),
         {
           path: cli,
-          before: unguardedCli,
+          before: ungatedCli,
           after: guardedCli,
-          ours: guardedCli,
+          ours: ungatedCli.replace("await runProcess", cliGate),
         },
       ];
       expect(await upgrade(layout, files)).toEqual([
-        ...scripts.map((path) => ({
+        ...scripts.map(({ path, exactGateOutcome }) => ({
           path,
-          outcome: "already-applied",
+          outcome: exactGateOutcome,
           merged: templateFile(path),
         })),
-        { path: cli, outcome: "template-copy-changed", merged: guardedCli },
+        {
+          path: cli,
+          outcome: "template-copy-changed",
+          merged: ungatedCli.replace("await runProcess", cliGate),
+        },
       ]);
     });
 
     test(`names a conflict on a script whose own gate wraps the body in main(), never overwriting it silently (${layout.kind})`, async () => {
-      const files = scripts.map((path) => {
-        const after = templateFile(path);
+      const files = scripts.map(({ path, firstStatement }) => {
+        const before = ungatedFile(path);
         return {
           path,
-          before: withoutScriptGate(after),
-          after,
-          ours: wrappedInMain(after),
+          before,
+          after: templateFile(path),
+          ours: wrapped(
+            before,
+            firstStatement,
+            "async function main(): Promise<void> {",
+            "\nif (import.meta.main) await main();\n",
+          ),
         };
       });
       const merged = await upgrade(layout, files);
@@ -121,7 +153,11 @@ describe.each(layouts)(
           marked: text.includes("<<<<<<<") && text.includes(">>>>>>>"),
         })),
       ).toEqual(
-        scripts.map((path) => ({ path, outcome: "conflict", marked: true })),
+        scripts.map(({ path }) => ({
+          path,
+          outcome: "conflict",
+          marked: true,
+        })),
       );
     });
   },

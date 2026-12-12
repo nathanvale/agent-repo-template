@@ -1,13 +1,13 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 86dd9f76..039c5b16 100644
+index 8bcb16dd..74786218 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -37,7 +37,7 @@ function packagesAt(
+@@ -33,7 +33,7 @@ function packagesAt(tree: string, paths: readonly string[]): string[] {
      : ["."];
  }
  
 -if (import.meta.main) {
 +{
-   const { mergeBase, changedPaths, git } = branchChanges({
-     root,
-     base: baseRef,
+   git("cat-file", "-e", `${baseRef}^{commit}`);
+   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+   const packages = [

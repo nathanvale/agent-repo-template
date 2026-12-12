@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/branch-changes.ts b/generated-repository/scripts/branch-changes.ts
-index 0ef06fcc..3f743ead 100644
+index 5d4e4c08..f46bae12 100644
 --- a/generated-repository/scripts/branch-changes.ts
 +++ b/generated-repository/scripts/branch-changes.ts
-@@ -32,7 +32,7 @@ function branchGit({ root, base, rerun }: BranchRequest) {
+@@ -32,7 +32,7 @@ export function branchGit({ root, base, rerun }: BranchRequest) {
      if (run.exitCode === 0) return run.stdout.toString();
      if (args[0] === "cat-file")
        throw new Error(

@@ -18,7 +18,7 @@ export function zeroSeparated(text: string): string[] {
   return text.split("\0").filter((path) => path !== "");
 }
 
-function branchGit({ root, base, rerun }: BranchRequest) {
+export function branchGit({ root, base, rerun }: BranchRequest) {
   const env = gitEnvironment(process.env);
   return (...args: readonly string[]): string => {
     const run = Bun.spawnSync(["git", ...args], {
@@ -40,11 +40,8 @@ function branchGit({ root, base, rerun }: BranchRequest) {
   };
 }
 
-export function branchChanges(request: BranchRequest): BranchChanges {
-  const git = branchGit(request);
-  git("cat-file", "-e", `${request.base}^{commit}`);
-  const mergeBase = git("merge-base", request.base, "HEAD").trim();
-  const changed = (...range: readonly string[]) =>
+export function changedPathsIn(git: (...args: readonly string[]) => string) {
+  return (...range: readonly string[]): string[] =>
     zeroSeparated(
       git(
         "diff",
@@ -56,6 +53,13 @@ export function branchChanges(request: BranchRequest): BranchChanges {
         ...range,
       ),
     );
+}
+
+export function branchChanges(request: BranchRequest): BranchChanges {
+  const git = branchGit(request);
+  git("cat-file", "-e", `${request.base}^{commit}`);
+  const mergeBase = git("merge-base", request.base, "HEAD").trim();
+  const changed = changedPathsIn(git);
   return {
     mergeBase,
     changedPaths: [

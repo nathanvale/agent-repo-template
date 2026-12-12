@@ -1,15 +1,17 @@
 import { readChangesets } from "@changesets/read";
-import { branchChanges, zeroSeparated } from "./branch-changes.ts";
+import { changedPathsIn, branchGit, zeroSeparated } from "./branch-changes.ts";
 import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";
 
 const baseRef = process.env.BASE ?? "origin/main";
 const root = process.cwd();
+const git = branchGit({
+  root,
+  base: baseRef,
+  rerun: "bun run check:changesets",
+});
+const changedPaths = changedPathsIn(git);
 
-function readManifest(
-  git: (...args: readonly string[]) => string,
-  tree: string,
-  path: string,
-): unknown {
+function readManifest(tree: string, path: string): unknown {
   const text = git("show", `${tree}:${path}`);
   try {
     return JSON.parse(text);
@@ -23,37 +25,33 @@ function readManifest(
   }
 }
 
-function packagesAt(
-  git: (...args: readonly string[]) => string,
-  tree: string,
-  paths: readonly string[],
-): string[] {
+function packagesAt(tree: string, paths: readonly string[]): string[] {
   return paths.includes("package.json")
-    ? listWorkspacePackages(
-        readManifest(git, tree, "package.json"),
-        paths,
-        (path) => readManifest(git, tree, path),
+    ? listWorkspacePackages(readManifest(tree, "package.json"), paths, (path) =>
+        readManifest(tree, path),
       )
     : ["."];
 }
 
 if (import.meta.main) {
-  const { mergeBase, changedPaths, git } = branchChanges({
-    root,
-    base: baseRef,
-    rerun: "bun run check:changesets",
-  });
+  git("cat-file", "-e", `${baseRef}^{commit}`);
+  const mergeBase = git("merge-base", baseRef, "HEAD").trim();
   const packages = [
     ...new Set([
       ...packagesAt(
-        git,
         mergeBase,
         zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
       ),
-      ...packagesAt(git, "", zeroSeparated(git("ls-files", "-z"))),
+      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
     ]),
   ];
-  const gatedPaths = changedPaths.filter((path) => isGatedPath(path, packages));
+  const gatedPaths = [
+    ...new Set([
+      ...changedPaths(mergeBase, "HEAD"),
+      ...changedPaths("--cached", mergeBase),
+      ...changedPaths(mergeBase),
+    ]),
+  ].filter((path) => isGatedPath(path, packages));
   const [firstGatedPath] = gatedPaths;
 
   if (

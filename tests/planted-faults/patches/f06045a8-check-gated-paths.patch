@@ -1,21 +1,20 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 86dd9f76..0948edfb 100644
+index 8bcb16dd..54320f16 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -1,59 +1,20 @@
+@@ -1,6 +1,5 @@
  import { readChangesets } from "@changesets/read";
--import { branchChanges, zeroSeparated } from "./branch-changes.ts";
+-import { changedPathsIn, branchGit, zeroSeparated } from "./branch-changes.ts";
 -import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";
-+import { branchChanges } from "./branch-changes.ts";
++import { changedPathsIn, branchGit } from "./branch-changes.ts";
  
  const baseRef = process.env.BASE ?? "origin/main";
  const root = process.cwd();
+@@ -11,47 +10,20 @@ const git = branchGit({
+ });
+ const changedPaths = changedPathsIn(git);
  
--function readManifest(
--  git: (...args: readonly string[]) => string,
--  tree: string,
--  path: string,
--): unknown {
+-function readManifest(tree: string, path: string): unknown {
 -  const text = git("show", `${tree}:${path}`);
 -  try {
 -    return JSON.parse(text);
@@ -29,16 +28,10 @@ index 86dd9f76..0948edfb 100644
 -  }
 -}
 -
--function packagesAt(
--  git: (...args: readonly string[]) => string,
--  tree: string,
--  paths: readonly string[],
--): string[] {
+-function packagesAt(tree: string, paths: readonly string[]): string[] {
 -  return paths.includes("package.json")
--    ? listWorkspacePackages(
--        readManifest(git, tree, "package.json"),
--        paths,
--        (path) => readManifest(git, tree, path),
+-    ? listWorkspacePackages(readManifest(tree, "package.json"), paths, (path) =>
+-        readManifest(tree, path),
 -      )
 -    : ["."];
 +function isGatedPath(path: string): boolean {
@@ -46,24 +39,25 @@ index 86dd9f76..0948edfb 100644
  }
  
  if (import.meta.main) {
--  const { mergeBase, changedPaths, git } = branchChanges({
-+  const { changedPaths } = branchChanges({
-     root,
-     base: baseRef,
-     rerun: "bun run check:changesets",
-   });
+   git("cat-file", "-e", `${baseRef}^{commit}`);
+   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
 -  const packages = [
 -    ...new Set([
 -      ...packagesAt(
--        git,
 -        mergeBase,
 -        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
 -      ),
--      ...packagesAt(git, "", zeroSeparated(git("ls-files", "-z"))),
+-      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
 -    ]),
 -  ];
--  const gatedPaths = changedPaths.filter((path) => isGatedPath(path, packages));
-+  const gatedPaths = changedPaths.filter(isGatedPath);
+   const gatedPaths = [
+     ...new Set([
+       ...changedPaths(mergeBase, "HEAD"),
+       ...changedPaths("--cached", mergeBase),
+       ...changedPaths(mergeBase),
+     ]),
+-  ].filter((path) => isGatedPath(path, packages));
++  ].filter(isGatedPath);
    const [firstGatedPath] = gatedPaths;
  
    if (

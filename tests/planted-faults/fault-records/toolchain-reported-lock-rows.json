@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-reported-lock-rows",
+  "patch": "tests/planted-faults/patches/toolchain-reported-lock-rows.patch",
+  "testFile": "tests/template/toolchain/mise-contract/mise-contract.test.ts",
+  "title": "T3 a lock missing the linux-x64-musl row",
+  "source": "issue #431 part 4: check:toolchain passes a mise.lock that a locked install would refuse"
+}

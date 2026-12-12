@@ -107,6 +107,10 @@ const leftovers = [
     "spawnRun() is not a plain name, so naming it twice would run it twice",
   ],
   ['expect(textRun.exitCode, "failed").toBe(0);', "the message is a constant"],
+  [
+    "expect((\n  spawnRun()\n).exitCode).toBe(0);",
+    "( spawnRun() ) is not a plain name, so naming it twice would run it twice",
+  ],
 ] as const;
 
 const untouched = [

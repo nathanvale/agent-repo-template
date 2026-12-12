@@ -110,6 +110,8 @@ function chooseMessage(
   );
 }
 
+const oneLine = (text: string) => text.replace(/\s+/g, " ");
+
 function isExpectCall(node: ts.Node): node is ts.CallExpression {
   return (
     ts.isCallExpression(node) &&
@@ -154,7 +156,7 @@ function examine(
       at,
       line,
       choice: leftover(
-        `${subject.getText()} is not a plain name, so naming it twice would run it twice`,
+        `${oneLine(subject.getText())} is not a plain name, so naming it twice would run it twice`,
       ),
     };
   return {

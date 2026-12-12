@@ -59,6 +59,8 @@ describe("the recipe", () => {
         "scripts/staged-texts.ts",
         "scripts/package-lister.ts",
         "scripts/kernel-pin.ts",
+        "scripts/pointer-skill.ts",
+        "scripts/pointer-skill-pin.ts",
         "scripts/repository.ts",
         "scripts/rewrites/expect-messages.ts",
         "scripts/repo-settings.ts",

@@ -76,7 +76,7 @@ const ownFiles = [
   ...`branch-changes build-bundles check-commit-labels check-fallow-gate
     check-gated-paths check-recorded-health-sizes check-test-counts
     check-template-owned-paths fallow-audit-report fallow-entry-moves
-    fallow-process fallow-health-at-base-settings recorded-health-growth
+    fallow-process fallow-health-at-base-settings pointer-skill pointer-skill-pin recorded-health-growth
     recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings
     skip-branch-gates`
     .split(/\s+/)

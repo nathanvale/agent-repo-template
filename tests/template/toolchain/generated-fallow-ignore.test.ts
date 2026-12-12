@@ -26,6 +26,7 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
     "config/test-api-rules.mjs",
+    "config/test-rules.mjs",
     "scripts/rewrites/expect-messages.ts",
     "scripts/check-recorded-health-sizes.ts",
     "scripts/recorded-health-growth.ts",

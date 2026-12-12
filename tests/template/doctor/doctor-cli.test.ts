@@ -42,10 +42,9 @@ function copyCliCheckout(
   } = {},
 ): string {
   const root = folder("doctor-cli-");
-  cpSync(join(repository, "src"), join(root, "src"), { recursive: true });
-  cpSync(join(repository, "scripts"), join(root, "scripts"), {
-    recursive: true,
-  });
+  ["src", "scripts", "tests/support/test-run-report.ts"].forEach((path) =>
+    cpSync(join(repository, path), join(root, path), { recursive: true }),
+  );
   copyFileSync(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),

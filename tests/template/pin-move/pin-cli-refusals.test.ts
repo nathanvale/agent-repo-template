@@ -416,7 +416,7 @@ await new Promise<void>((resolve) => {
   );
 
   test.skipIf(process.getuid?.() === 0)(
-    "pin plan refuses DOMAIN_PIN_UNREADABLE_FILE when .changeset/config.json is unreadable",
+    "pin plan refuses DOMAIN_PIN_UNREADABLE_FILE when .changeset/config.json is unreadable [skip: root can read the unreadable file]",
     async () => {
       const repo = fixture.freshRepository("pin-cli-refusals-chmod-repo-");
       const configPath = join(repo, ".changeset", "config.json");

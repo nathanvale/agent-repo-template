@@ -2,6 +2,6 @@
   "id": "test-run-report-special",
   "patch": "tests/planted-faults/patches/test-run-report-special.patch",
   "testFile": "tests/template/test-run/test-run-report.test.ts",
-  "title": "^a FIFO a test leaves at the caller's report path is refused promptly and never read, so the test run cannot hang on it$",
+  "title": "^a FIFO a test leaves at the caller's report path is refused promptly and never read, so the test run cannot hang on it \\[skip: mkfifo is missing\\]$",
   "source": "PR 409 review: the Test run reads the JUnit report only when it is a regular file, so a FIFO at the report path cannot block it"
 }

@@ -103,7 +103,7 @@ const ownFiles = [
   "tests/support/loopback-connect-probe.ts",
   "tests/support/quiet-test-output.ts",
   "tests/support/test-folder.ts",
-  "tests/support/test-run-folder.ts",
+  ...["folder", "report"].map((part) => `tests/support/test-run-${part}.ts`),
   "tsconfig.base.json",
   "tsconfig.json",
   "turbo.json",

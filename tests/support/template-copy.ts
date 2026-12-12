@@ -28,6 +28,7 @@ const copied = [
   "tests/support/quiet-test-output.ts",
   "tests/support/test-folder.ts",
   "tests/support/test-run-folder.ts",
+  "tests/support/test-run-report.ts",
   "package.json",
   "bun.lock",
   kernelPinFile,

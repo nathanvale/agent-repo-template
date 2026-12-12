@@ -9,6 +9,7 @@ import { ruleDocsUrl } from "./config/rule-docs.mjs";
 import subjectInterfaceRules from "./config/subject-interface-imports.mjs";
 import templateRules from "./config/template-rules.mjs";
 import testApiRules from "./config/test-api-rules.mjs";
+import testRules from "./config/test-rules.mjs";
 import tseslint from "typescript-eslint";
 
 const glueDocs = ruleDocsUrl("scripts-are-glue");
@@ -111,6 +112,7 @@ const localRules = {
   rules: {
     ...templateRules.rules,
     ...testApiRules.rules,
+    ...testRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
     ...processRunnerOnlyRules.rules,
@@ -255,6 +257,7 @@ export default defineConfig(
       "repository/tests-no-sleep": "error",
       "repository/tests-no-only": "error",
       "repository/tests-use-bounded-wait": "error",
+      "repository/tests-skip-reason": "error",
     },
   },
   {

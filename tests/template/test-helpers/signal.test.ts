@@ -16,7 +16,7 @@ test("signalIfPresent signals a live process and reports true", async () => {
 });
 
 test.skipIf(root)(
-  "signalIfPresent rethrows EPERM, because the process exists and is not ours",
+  "signalIfPresent rethrows EPERM, because the process exists and is not ours [skip: root may signal any process]",
   () => {
     expect(() => signalIfPresent(1, "SIGCONT")).toThrow("EPERM");
   },

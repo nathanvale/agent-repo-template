@@ -6,6 +6,7 @@ const boundedWaitOwners = new Set([
   "tests/support/bounded-wait.ts",
   "packages/test-support/tests/support/bounded-wait.ts",
 ]);
+const testRunReportFile = "tests/support/test-run-report.ts";
 const globalObjectNames = new Set(["globalThis", "global"]);
 const testApiNames = new Set(["test", "it", "describe"]);
 const typeWrappers = new Set([
@@ -158,7 +159,8 @@ export default {
       message:
         "A hand-written Promise.race in a test can leave its timer running or lose the slower promise's rejection. Repair: wait through boundedWait(events, { limitMilliseconds, what }) from tests/support/bounded-wait.ts (@repo/test-support in a Workspace repository), which clears its timer and names the limit when it runs out.",
       refuses: isPromiseRace,
-      exempt: (file) => boundedWaitOwners.has(file),
+      exempt: (file) =>
+        boundedWaitOwners.has(file) || file === testRunReportFile,
     }),
   }),
 };

@@ -57,6 +57,7 @@ const TEST = [
   "repository/require-to-throw-message",
   "repository/tests-no-only",
   "repository/tests-no-sleep",
+  "repository/tests-skip-reason",
   "repository/tests-use-bounded-wait",
   "repository/tests-use-test-folder",
 ];

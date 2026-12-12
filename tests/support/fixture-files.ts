@@ -73,6 +73,7 @@ export function testRunFiles(): Record<string, string> {
       "scripts/test-run.ts",
       "tests/support/quiet-test-output.ts",
       "tests/support/test-run-folder.ts",
+      "tests/support/test-run-report.ts",
     ].map((path) => [path, readFileSync(join(templateRoot, path), "utf8")]),
   );
 }

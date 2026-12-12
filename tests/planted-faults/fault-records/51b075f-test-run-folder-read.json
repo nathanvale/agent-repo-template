@@ -2,6 +2,6 @@
   "id": "51b075f-test-run-folder-read",
   "patch": "tests/planted-faults/patches/51b075f-test-run-folder-read.patch",
   "testFile": "tests/template/test-run/test-run-process.test.ts",
-  "title": "^an unreadable leftover folder is reported instead of read as empty$",
+  "title": "^an unreadable leftover folder is reported instead of read as empty \\[skip: root can read the unreadable folder\\]$",
   "source": "51b075f feat(test-run): run every test in one test run folder"
 }

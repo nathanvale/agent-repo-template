@@ -1,0 +1,7 @@
+{
+  "id": "test-run-empty-file-count",
+  "patch": "tests/planted-faults/patches/test-run-empty-file-count.patch",
+  "testFile": "tests/template/test-run/test-run-empty-file.test.ts",
+  "title": "^one test file with no test beside a passing file fails the test run, naming the empty file the caller gave, and removes the run folder$",
+  "source": "issue 428: the Test run compares Bun's count of files it ran with the files its JUnit report lists"
+}

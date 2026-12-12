@@ -151,6 +151,13 @@ describe("tests-use-bounded-wait", () => {
     expect(await ruleHits(raceRule, ownerFile, owner)).toEqual([]);
   });
 
+  test("admits Promise.race inside the Test run report module, which scripts/test-run.ts imports and which may not import the bounded-wait owner", async () => {
+    const reportFile = "tests/support/test-run-report.ts";
+    const report = readFileSync(resolve(root, reportFile), "utf8");
+    expect(report).toContain("Promise.race(");
+    expect(await ruleHits(raceRule, reportFile, report)).toEqual([]);
+  });
+
   test("refuses Promise.race in a support file that is not the bounded-wait owner", async () => {
     const found = await ruleHits(
       raceRule,

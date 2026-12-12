@@ -126,6 +126,7 @@ export const KERNEL_RECIPE: Recipe = {
     { from: "generated-repository/copilot-setup", into: HOSTED_CHECK_FOLDER },
     { from: "generated-repository/scripts", into: "scripts" },
     { from: "src/commits", into: "scripts/commit-labels", only: ["labels.ts"] },
+    { from: "src/shared", into: "scripts", only: ["pointer-skill.ts"] },
     {
       from: "src/repository-settings",
       into: "scripts/repository-settings",
@@ -286,6 +287,7 @@ export function workspacePathOf(
 const OVERLAY_TARGETS: ReadonlyMap<string, string> = new Map([
   [".github/workflows/hosted-check.yml", ".github/workflows/ci.yml"],
   ["check-test-counts.ts", "scripts/check-test-counts.ts"],
+  ["pointer-skill-pin.ts", "scripts/pointer-skill-pin.ts"],
 ]);
 
 export function overlayTargetOf(

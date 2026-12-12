@@ -95,7 +95,7 @@ function addWithScriptedCli(repo: string, cliEnv: typeof env) {
 }
 
 test(
-  "the changeset add writer Pin move uses refuses when changeset add fails, with a plain bun install repair, or creates other than one file",
+  "the changeset add writer that Pin move uses refuses when changeset add fails, with a plain bun install repair, or creates other than one file",
   async () => {
     const failing = createWorkspaceRepository(folder);
     const failed = await refusal(

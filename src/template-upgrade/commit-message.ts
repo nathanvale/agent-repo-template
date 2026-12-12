@@ -1,12 +1,12 @@
 import { writeFile } from "node:fs/promises";
 import { formatCommandPath, type ProcessEnvMap, runGitText } from "./git.ts";
-import { RECORDED_HITS_STEP } from "./recorded-hits/recorded-hits.ts";
+import { RECORDED_HITS_SCRIPT } from "../shared/recipe.ts";
 import type { TemplateUpgradeApplyReportOptions } from "./report.ts";
 
 const COMMIT_MESSAGE_GIT_PATH = "template-upgrade-commit-message";
 const FALLOW_IGNORE_PATTERNS_ENV = "TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS";
 
-const RECORDED_HITS_COMMAND = `bun install && ${RECORDED_HITS_STEP}`;
+const RECORDED_HITS_COMMAND = `bun install && bun run ${RECORDED_HITS_SCRIPT}`;
 
 // Platform: Git runs the commit hook before it reads the message, so the
 // command hands the skip list to the staged Fallow gate as apply's commit does.

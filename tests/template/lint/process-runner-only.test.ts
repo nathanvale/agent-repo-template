@@ -199,7 +199,7 @@ test("process-runner-only refuses every exit form on every host in src/, scripts
 });
 
 const testFile = "tests/template/lint/process-runner-only.test.ts";
-const detachedSpawnRepair = "startChild from scripts/process-runner.ts";
+const detachedSpawnRepair = "startChild from the Process runner";
 const spawnCallees = [
   { prelude: "", callee: "Bun.spawn" },
   { prelude: "", callee: "Bun.spawnSync" },

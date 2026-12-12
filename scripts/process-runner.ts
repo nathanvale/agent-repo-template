@@ -25,6 +25,30 @@ const defaultStreamCloseMilliseconds = 500;
 // reaped. EPERM: macOS answers it when every member left is a zombie.
 const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
 
+const liveGroups = new Map<number, Promise<unknown>>();
+
+function holdGroup(pid: number, finished: Promise<unknown>): void {
+  liveGroups.set(pid, finished);
+  const release = () => liveGroups.delete(pid);
+  finished.then(release, release);
+}
+
+export async function stopLiveGroups(
+  graceMilliseconds: number = defaultGraceMilliseconds,
+): Promise<void> {
+  const held = [...liveGroups];
+  const send = (signal: "SIGTERM" | "SIGKILL") => {
+    for (const [pid] of held) signalTarget(pid, true, signal, () => {});
+  };
+  send("SIGTERM");
+  if (graceMilliseconds > 0)
+    await waitWithinBound(
+      Promise.all(held.map(([, finished]) => finished)),
+      graceMilliseconds,
+    );
+  send("SIGKILL");
+}
+
 export type StreamName = "stdout" | "stderr";
 
 export type Finished =
@@ -177,6 +201,7 @@ export function startChild(
       clearTimeout(escalation);
     }
   })();
+  if (ownGroup) holdGroup(child.pid, finished);
   return {
     pid: child.pid,
     signal: (signal) => child.kill(signal),
@@ -454,6 +479,7 @@ export function startChildSession(
       clearTimeout(state.escalation);
     }
   })();
+  if (ownGroup) holdGroup(child.pid, finished);
   return {
     pid: child.pid,
     stdout: child.stdout,

@@ -38,6 +38,14 @@ const replacements: ReadonlyMap<
     },
   ],
   [
+    "packages/test-support/src/process-runner.ts",
+    { recipe: "scripts/process-runner.ts", differences: [] },
+  ],
+  [
+    "packages/test-support/src/git-environment.ts",
+    { recipe: "scripts/git-environment.ts", differences: [] },
+  ],
+  [
     ".github/instructions/src.instructions.md",
     {
       recipe:

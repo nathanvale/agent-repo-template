@@ -42,6 +42,8 @@
     "scripts/repository.ts",
     "scripts/git-environment.ts",
     "scripts/process-runner.ts",
+    "packages/test-support/src/git-environment.ts",
+    "packages/test-support/src/process-runner.ts",
     "scripts/repo-settings.ts",
     "scripts/repository-settings/github-fixture-seam.ts",
     "scripts/repository-settings/github-seam.ts",

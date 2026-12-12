@@ -174,7 +174,7 @@ export default {
           bypass:
             "{{what}} bypasses the Process runner outside scripts/process-runner.ts. Repair: route process spawns through scripts/process-runner.ts, or set process.exitCode and return instead of calling {{what}}.",
           detached:
-            "{{what}} with detached: true starts a process group that outlives a test that fails or times out before stopping it. Repair: start the child with startChild from scripts/process-runner.ts, which stops every group it started when the test file ends.",
+            "{{what}} with detached: true starts a process group that outlives a test that fails or times out before stopping it. Repair: start the child with startChild from the Process runner (scripts/process-runner.ts, or @repo/test-support in a Workspace), which stops every group it started when the test file ends.",
         },
       },
       create(context) {

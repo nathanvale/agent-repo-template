@@ -36,6 +36,31 @@ export function processAlive(pid: number): boolean {
   }
 }
 
+function groupAnswer(pid: number): string {
+  try {
+    process.kill(-pid, 0);
+    return "alive";
+  } catch (error) {
+    return String(Reflect.get(Object(error), "code"));
+  }
+}
+
+export function groupAnswerWithin(
+  pid: number,
+  boundMilliseconds: number,
+): Promise<string> {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    const poll = setInterval(() => {
+      const answer = groupAnswer(pid);
+      if (answer === "alive" && Date.now() - started < boundMilliseconds)
+        return;
+      clearInterval(poll);
+      resolve(answer);
+    }, 20);
+  });
+}
+
 export function watchLedger(
   ledger: string,
   line: string,

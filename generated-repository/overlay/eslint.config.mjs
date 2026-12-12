@@ -125,7 +125,10 @@ export default tseslint.config(
       "packages/repository-checks/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
       "packages/test-support/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
     ],
-    ignores: ["scripts/process-runner.ts"],
+    ignores: [
+      "scripts/process-runner.ts",
+      "packages/test-support/src/process-runner.ts",
+    ],
     plugins: { repository },
     rules: { "repository/process-runner-only": "error" },
   },

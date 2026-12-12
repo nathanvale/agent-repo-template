@@ -2,11 +2,7 @@ import { startChild, streamErrorMessage } from "./process-runner.ts";
 
 export type MiseVersion = string & { readonly __brand: "MiseVersion" };
 
-export const LOCK_PLATFORMS = [
-  "linux-x64",
-  "linux-arm64",
-  "macos-arm64",
-] as const;
+const LOCK_PLATFORMS = ["linux-x64", "linux-arm64", "macos-arm64"] as const;
 
 const LOCK_PLATFORMS_ARG = LOCK_PLATFORMS.join(",");
 export const LOCK_COMMAND = `mise lock bun --platform ${LOCK_PLATFORMS_ARG}`;
@@ -315,6 +311,16 @@ function findBunLockEntry(
   );
 }
 
+export function checkedLockPlatforms(
+  entries: readonly LockCheckEntry[],
+): readonly string[] {
+  const platforms = new Set<string>(LOCK_PLATFORMS);
+  for (const entry of entries)
+    if (entry.tool === "bun" && entry.platform !== null)
+      platforms.add(entry.platform);
+  return [...platforms];
+}
+
 export function lockPlatformsWithUrl(
   lockfileContent: string | null | undefined,
   pin: string,
@@ -329,8 +335,12 @@ export function lockPlatformsWithUrl(
   }
   const entry = findBunLockEntry(parsed, pin);
   if (entry === undefined) return new Set();
+  const nested = isTable(entry.platforms) ? Object.keys(entry.platforms) : [];
+  const flat = Object.keys(entry).flatMap((key) =>
+    key.startsWith("platforms.") ? [key.slice("platforms.".length)] : [],
+  );
   return new Set(
-    LOCK_PLATFORMS.filter(
+    [...flat, ...nested].filter(
       (platform) => readLockPlatformUrl(entry, platform) !== undefined,
     ),
   );

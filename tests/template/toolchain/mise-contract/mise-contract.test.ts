@@ -187,11 +187,11 @@ describe("mise contract (real mise vs recorded fake)", () => {
       ["D9"],
     ],
     [
-      "missing checksum fails with D9",
+      "missing checksum fails with D9 on every row mise lock --check reports",
       "missingChecksum",
       realToml,
       miseLockWithoutChecksums(realLock),
-      ["D9", "D9", "D9"],
+      ["D9", "D9", "D9", "D9", "D9", "D9", "D9"],
     ],
   ];
 
@@ -240,6 +240,77 @@ describe("mise contract (real mise vs recorded fake)", () => {
     },
   );
 
+  test("T2 the recorded good run names seven bun rows, each with its own recorded missing-row run", () => {
+    const rows = recorded.locks.good.flatMap((entry) =>
+      entry.tool === "bun" && entry.platform !== null ? [entry.platform] : [],
+    );
+    expect(Object.keys(recorded.missingRows)).toEqual(rows);
+    expect(rows).toEqual([
+      "linux-arm64",
+      "linux-arm64-musl",
+      "linux-x64",
+      "linux-x64-baseline",
+      "linux-x64-musl",
+      "linux-x64-musl-baseline",
+      "macos-arm64",
+    ]);
+  });
+
+  test.each(Object.keys(recorded.missingRows))(
+    "T3 a lock missing the %s row that mise lock --check reports gives one toolchain finding naming that row",
+    async (platform) => {
+      const lock = miseLockWithoutPlatform(realLock, platform);
+      expect(lock).not.toBe(realLock);
+      const dir = fixtureFolder({ "mise.toml": realToml, "mise.lock": lock });
+      const env = isolatedMiseEnv(dir);
+      const fakeFindings = await checkToolchain({
+        root: dir,
+        env,
+        mise: fakeMiseAdapter({
+          checkLock: {
+            kind: "ok",
+            entries: recorded.missingRows[platform] ?? [],
+          },
+        }),
+        includeWorkflows: false,
+      });
+      expect(
+        fakeFindings.map((finding) => ({
+          id: finding.id,
+          names: finding.detail.includes(
+            `mise.lock is missing platform ${platform} for bun@${readRealToolchainPin()}.`,
+          ),
+        })),
+      ).toEqual([{ id: "D9", names: true }]);
+
+      await runWithMiseVersionGate(
+        {
+          mise: realMise,
+          cwd: dir,
+          env,
+          ciEnv: process.env,
+          recordedVersionOutput: recorded.versionOutput,
+        },
+        async () => {
+          const realCheck = realMise.checkLock({ cwd: dir, env });
+          expect(realCheck.kind).toBe("ok");
+          if (realCheck.kind !== "ok") return;
+          expect(summarizeEntries(realCheck.entries)).toEqual(
+            summarizeEntries(recorded.missingRows[platform] ?? []),
+          );
+          expect(
+            await checkToolchain({
+              root: dir,
+              env,
+              mise: realMise,
+              includeWorkflows: false,
+            }),
+          ).toEqual(fakeFindings);
+        },
+      );
+    },
+  );
+
   test("bun run record:mise-contract re-records mise-contract-fixture.json with isolated MISE_* folders", async () => {
     const manifest: unknown = JSON.parse(
       readFileSync(join(import.meta.dir, "../../../../package.json"), "utf8"),
@@ -268,9 +339,14 @@ describe("mise contract (real mise vs recorded fake)", () => {
         const outPath = join(dir, "recorded.json");
         const freshlyRecorded = recordMiseContract(outPath);
         expect(freshlyRecorded.locks).toEqual(recorded.locks);
-        expect(JSON.parse(readFileSync(outPath, "utf8"))).toEqual(
-          freshlyRecorded,
-        );
+        expect(freshlyRecorded.missingRows).toEqual(recorded.missingRows);
+        const { missingRows, ...contract } = freshlyRecorded;
+        expect(JSON.parse(readFileSync(outPath, "utf8"))).toEqual(contract);
+        expect(
+          JSON.parse(
+            readFileSync(join(dir, "mise-contract-missing-rows.json"), "utf8"),
+          ),
+        ).toEqual(missingRows);
       },
     );
   });

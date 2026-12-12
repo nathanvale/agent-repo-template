@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
@@ -327,104 +327,56 @@ test(
   processWatchdog(4),
 );
 
-interface RefusalEnvelope {
-  readonly status: string;
-  readonly error: {
-    readonly code: string;
-    readonly message: string;
-    readonly repair: string;
-  };
-}
-
-function parseRefusal(stderr: string): RefusalEnvelope {
-  return JSON.parse(stderr) as RefusalEnvelope;
-}
-
-async function runScriptedChangesetApply(options: {
-  readonly templateClone: string;
-  readonly baseCommit: string;
-  readonly targetCommit: string;
-  readonly name: string;
-  readonly prefix: string;
-  readonly script: string;
-  readonly stdout: () => string;
-  readonly stderr: () => string;
-}) {
-  const repo = await bootstrapGeneratedRepository(
-    folder,
-    options.templateClone,
-    options.baseCommit,
-    options.name,
-  );
-  const bun = writeScriptedBun(folder, options.prefix, options.script);
-  return await invokeTemplateUpgradeMain(
-    options.stdout,
-    options.stderr,
-    applyNoCheckJsonArgs(repo, options.targetCommit),
-    { templateRoot: options.templateClone, env: bun.env },
-  );
-}
-
 test(
-  "refuses with a repair line when changeset add fails or creates an unexpected number of files",
+  "apply --no-check writes the upgrade changeset when the changeset CLI cannot run",
   async () => {
     const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
     const targetCommit = commitTemplateUpgradeChanges(templateClone);
+    const base7 = baseCommit.slice(0, 7);
+    const target7 = targetCommit.slice(0, 7);
+    const branch = `template-upgrade/${base7}-${target7}`;
+    const expectedPath = `.changeset/template-upgrade-${target7}.md`;
+    const repo = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "changeset-no-modules-app",
+    );
+    const bun = writeScriptedBun(
+      folder,
+      "changeset-no-modules-bun-",
+      `#!/bin/sh
+echo "$*" >> __LEDGER__
+case " $* " in
+  *" changeset "*) echo 'error: Script not found "changeset"' >&2; exit 1 ;;
+esac
+exec ${JSON.stringify(process.execPath)} "$@"
+`,
+    );
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
-    const failingRun = await runScriptedChangesetApply({
-      templateClone,
-      baseCommit,
-      targetCommit,
-      name: "changeset-fail-app",
-      prefix: "changeset-fail-bun-",
-      script:
-        '#!/bin/sh\necho "$*" >> __LEDGER__\necho "changeset CLI failed" >&2\nexit 1\n',
+    const applyRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
-    });
-    expect(failingRun.exitCode).toBe(1);
-    const failingRefusal = parseRefusal(failingRun.stderr);
-    expect(failingRefusal.status).toBe("refused");
-    expect(failingRefusal.error.code).toBe("changeset_add_failed");
-    expect(failingRefusal.error.message).toContain("changeset CLI failed");
-    expect(failingRefusal.error.repair).toContain("changeset add --patch");
+      applyNoCheckJsonArgs(repo, targetCommit),
+      { templateRoot: templateClone, env: bun.env },
+    );
 
-    const zeroRun = await runScriptedChangesetApply({
-      templateClone,
-      baseCommit,
-      targetCommit,
-      name: "changeset-zero-app",
-      prefix: "changeset-zero-bun-",
-      script: '#!/bin/sh\necho "$*" >> __LEDGER__\nexit 0\n',
-      stdout,
-      stderr,
+    expect(applyRun.stderr).toBe("");
+    expect(applyRun.exitCode).toBe(0);
+    expect(JSON.parse(applyRun.stdout)).toMatchObject({
+      status: "applied",
+      branch,
     });
-    expect(zeroRun.exitCode).toBe(1);
-    const zeroRefusal = parseRefusal(zeroRun.stderr);
-    expect(zeroRefusal.status).toBe("refused");
-    expect(zeroRefusal.error.code).toBe("changeset_add_unexpected_files");
-    expect(zeroRefusal.error.message).toContain("found 0");
-    expect(zeroRefusal.error.repair).toContain(".changeset");
-
-    const twoRun = await runScriptedChangesetApply({
-      templateClone,
-      baseCommit,
-      targetCommit,
-      name: "changeset-two-app",
-      prefix: "changeset-two-bun-",
-      script:
-        '#!/bin/sh\necho "$*" >> __LEDGER__\nprintf -- \'---\\n"changeset-two-app": patch\\n---\\n\\nOne\\n\' > .changeset/one-file.md\nprintf -- \'---\\n"changeset-two-app": patch\\n---\\n\\nTwo\\n\' > .changeset/two-file.md\nexit 0\n',
-      stdout,
-      stderr,
-    });
-    expect(twoRun.exitCode).toBe(1);
-    const twoRefusal = parseRefusal(twoRun.stderr);
-    expect(twoRefusal.status).toBe("refused");
-    expect(twoRefusal.error.code).toBe("changeset_add_unexpected_files");
-    expect(twoRefusal.error.message).toContain("found 2");
-    expect(twoRefusal.error.repair).toContain(".changeset");
+    expect(branchChangesetFiles(repo, branch)).toEqual([expectedPath]);
+    expect(gitOutput(repo, "show", `${branch}:${expectedPath}`)).toBe(
+      `---\n"changeset-no-modules-app": patch\n---\n\nUpgraded template ${base7} to ${target7}\n`,
+    );
+    const ledger = existsSync(bun.ledger)
+      ? readFileSync(bun.ledger, "utf8")
+      : "";
+    expect(ledger).not.toContain("changeset");
   },
   processWatchdog(4),
 );

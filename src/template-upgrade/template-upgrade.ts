@@ -6,7 +6,8 @@ import { CHANGESET_FOLDER } from "../shared/recipe.ts";
 import {
   type RepositoryChangesetOptions,
   type TemplateUpgradeChangesetPlan,
-  writeRepositoryChangeset as writeChangesetFile,
+  writeChangesetFile,
+  writeRepositoryChangeset as runChangesetAdd,
 } from "./changesets/changeset-write.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
@@ -70,10 +71,16 @@ export function readRepositoryChangesets(
 
 export async function writeRepositoryChangeset(
   options: RepositoryChangesetOptions,
+): Promise<TemplateUpgradeChangesetPlan | undefined> {
+  return await writeChangesetFile(options);
+}
+
+export async function addRepositoryChangeset(
+  options: RepositoryChangesetOptions,
 ): Promise<
   (TemplateUpgradeChangesetPlan & { readonly createdPath?: string }) | undefined
 > {
-  return await writeChangesetFile(options);
+  return await runChangesetAdd(options);
 }
 
 export function classifyTemplateUpgradeGateFailure(

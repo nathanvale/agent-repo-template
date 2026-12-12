@@ -1,0 +1,20 @@
+diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
+index 6b6bef57..3d6b0d0b 100644
+--- a/src/template-upgrade/gates/gate-check.ts
++++ b/src/template-upgrade/gates/gate-check.ts
+@@ -541,7 +541,6 @@ export async function runTemplateUpgradeCheckSteps(options: {
+   readonly newLockfileText?: string | undefined;
+   readonly keyMergedPaths: readonly string[];
+   readonly env: ProcessEnvMap;
+-  readonly addChangeset: () => Promise<void>;
+ }): Promise<
+   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
+   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
+@@ -649,7 +648,6 @@ export async function runTemplateUpgradeCheckSteps(options: {
+             JSON.stringify(addedIgnorePatterns),
+         }
+       : options.env;
+-  await options.addChangeset();
+   const checkAndRepair = runCheckAndRepairSteps({
+     worktree: options.worktree,
+     checkEnv,

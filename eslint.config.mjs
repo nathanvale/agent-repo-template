@@ -8,6 +8,7 @@ import processRunnerOnlyRules from "./config/process-runner-only.mjs";
 import { ruleDocsUrl } from "./config/rule-docs.mjs";
 import subjectInterfaceRules from "./config/subject-interface-imports.mjs";
 import templateRules from "./config/template-rules.mjs";
+import testRules from "./config/test-rules.mjs";
 import tseslint from "typescript-eslint";
 
 const glueDocs = ruleDocsUrl("scripts-are-glue");
@@ -109,6 +110,7 @@ const scriptsAreGlue = {
 const localRules = {
   rules: {
     ...templateRules.rules,
+    ...testRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
     ...processRunnerOnlyRules.rules,
@@ -240,6 +242,7 @@ export default defineConfig(
       "repository/require-to-throw-message": "error",
       "repository/tests-use-test-folder": "error",
       "repository/tests-no-sleep": "error",
+      "repository/tests-skip-reason": "error",
     },
   },
   {

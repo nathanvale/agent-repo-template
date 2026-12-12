@@ -63,6 +63,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "platform-rules.mjs",
   "rule-docs.mjs",
   "template-rules.mjs",
+  "test-rules.mjs",
 ];
 
 export const REPOSITORY_CHECK_FILES: readonly string[] = [

@@ -53,6 +53,7 @@ const TEST = [
   ...EVERY_FILE,
   "repository/require-to-throw-message",
   "repository/tests-no-sleep",
+  "repository/tests-skip-reason",
   "repository/tests-use-test-folder",
 ];
 const TEMPLATE_LINT_RULES: [string, string[]][] = [

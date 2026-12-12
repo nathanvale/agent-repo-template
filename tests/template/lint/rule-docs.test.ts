@@ -30,6 +30,7 @@ const expectedCustomRules = [
   "scripts-are-glue",
   "subject-interface-imports",
   "tests-no-sleep",
+  "tests-skip-reason",
   "tests-use-test-folder",
 ];
 

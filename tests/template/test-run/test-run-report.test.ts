@@ -327,7 +327,7 @@ async function spawnedRun(
 }
 
 test.skipIf(withoutMkfifo)(
-  "a FIFO a test leaves at the caller's report path is refused promptly and never read, so the test run cannot hang on it",
+  "a FIFO a test leaves at the caller's report path is refused promptly and never read, so the test run cannot hang on it [skip: mkfifo is missing]",
   async () => {
     const reports = folder("test-run-fifo-");
     const report = join(reports, "junit.xml");
@@ -356,7 +356,7 @@ test.skipIf(withoutMkfifo)(
 );
 
 test.skipIf(withoutMkfifo)(
-  "a FIFO at the caller's report path is refused before bun test starts, and left in place",
+  "a FIFO at the caller's report path is refused before bun test starts, and left in place [skip: mkfifo is missing]",
   async () => {
     const reports = folder("test-run-fifo-");
     const report = join(reports, "junit.xml");

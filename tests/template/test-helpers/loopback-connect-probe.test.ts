@@ -44,16 +44,19 @@ test("skips and prints reason once when loopback connect is refused without CI, 
   expect(notices).toHaveLength(1);
 });
 
-describe.skipIf(skipLoopback)("needs-loopback real probe", () => {
-  test("the real probe allows loopback on a host without a loopback sandbox", async () => {
-    const notices: string[] = [];
-    const skipped = await shouldSkipLoopback({
-      env: { CI: "true" },
-      report: (line) => {
-        notices.push(line);
-      },
+describe.skipIf(skipLoopback)(
+  "needs-loopback real probe [skip: the sandbox refuses loopback connections]",
+  () => {
+    test("the real probe allows loopback on a host without a loopback sandbox", async () => {
+      const notices: string[] = [];
+      const skipped = await shouldSkipLoopback({
+        env: { CI: "true" },
+        report: (line) => {
+          notices.push(line);
+        },
+      });
+      expect(skipped).toBe(false);
+      expect(notices).toEqual([]);
     });
-    expect(skipped).toBe(false);
-    expect(notices).toEqual([]);
-  });
-});
+  },
+);

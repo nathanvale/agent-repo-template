@@ -207,7 +207,7 @@ test.each([
 );
 
 test.skipIf(process.getuid?.() === 0)(
-  "an unreadable leftover folder is reported instead of read as empty",
+  "an unreadable leftover folder is reported instead of read as empty [skip: root can read the unreadable folder]",
   async () => {
     const temp = folder("test-run-temp-");
     const locked = join(folder("test-run-unreadable-"), "locked");

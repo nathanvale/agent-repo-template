@@ -7,6 +7,7 @@ import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
 import templateRules from "./config/template-rules.mjs";
+import testRules from "./config/test-rules.mjs";
 
 const bunBuiltInReaders = [
   "yaml",
@@ -24,6 +25,7 @@ const bunBuiltInReaderMessage =
 const repository = {
   rules: {
     ...templateRules.rules,
+    ...testRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
     ...kernelRules.rules,
@@ -100,6 +102,7 @@ export default tseslint.config(
       "repository/require-to-throw-message": "error",
       "repository/tests-use-test-folder": "error",
       "repository/tests-no-sleep": "error",
+      "repository/tests-skip-reason": "error",
     },
   },
   {

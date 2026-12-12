@@ -277,6 +277,7 @@ export function workspacePathOf(
 
 const OVERLAY_TARGETS: ReadonlyMap<string, string> = new Map([
   [".github/workflows/hosted-check.yml", ".github/workflows/ci.yml"],
+  ["check-test-counts.ts", "scripts/check-test-counts.ts"],
 ]);
 
 export function overlayTargetOf(

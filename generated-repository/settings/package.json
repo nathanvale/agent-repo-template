@@ -22,6 +22,7 @@
     "check:changesets": "bun scripts/check-gated-paths.ts && bun run --bun changeset status --since \"${BASE:-origin/main}\"",
     "check:recorded-health-sizes": "bun scripts/check-recorded-health-sizes.ts",
     "check:commit-labels": "bun scripts/check-commit-labels.ts",
+    "check:test-counts": "bun scripts/check-test-counts.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun scripts/test-run.ts",
     "test:quick": "bun scripts/test-run.ts --bail=3",

@@ -30,6 +30,7 @@
     "packages/test-support/src/test-run-report.ts#readTestRunReport",
     "packages/test-support/src/test-run-report.ts#readTestRunReportAt",
     "packages/test-support/src/test-run-report.ts#reportEntryKind",
+    "packages/test-support/src/test-run-report.ts#testCountOf",
     "packages/test-support/src/test-run-report.ts#skippedTestLines",
     "packages/test-support/src/test-run.ts#TestRunEnvironment",
     "packages/test-support/src/test-run.ts#TestRunOptions",

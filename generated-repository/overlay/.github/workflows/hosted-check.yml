@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -67,6 +68,19 @@ jobs:
           # Warn, not error: `turbo run test --affected` can select no package,
           # so no report is written. The test run in each package still refuses a run that ended early.
           if-no-files-found: warn
+      - name: Check that no changed test file lost tests against main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          MAIN_TEST_RESULTS: ${{ runner.temp }}/main-test-results
+        run: |
+          mkdir -p "$MAIN_TEST_RESULTS"
+          run_id=$(gh run list --workflow "${{ github.workflow }}" --commit "$BASE" --event push --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
+          fi
+          bun run check:test-counts
       - name: Check Fallow recorded hits did not grow
         if: github.event_name != 'schedule'
         env:

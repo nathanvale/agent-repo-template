@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+index 3b87ef58..c4f27a23 100644
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -147,7 +147,7 @@ function judgeTestCounts(input: {
+     const stated = input.statements
+       .filter((statement) => statement.path === mainPath)
+       .reduce((total, statement) => total + statement.tests, 0);
+-    return main - head > stated ? [{ path: mainPath, main, head, stated }] : [];
++    return stated > 0 && main - head > stated ? [{ path: mainPath, main, head, stated }] : [];
+   });
+   return files.length === 0 ? { kind: "kept" } : { kind: "dropped", files };
+ }

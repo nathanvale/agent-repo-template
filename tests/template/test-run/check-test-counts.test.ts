@@ -1,0 +1,287 @@
+import { describe, expect, test } from "bun:test";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { ownedFolders, write } from "../../support/fixture-files.ts";
+import {
+  commitIn,
+  gitEnv,
+  inherited,
+  initRepository,
+} from "../../support/git-fixture.ts";
+import { processWatchdog, spawnBounded } from "../../support/process.ts";
+
+const folder = ownedFolders();
+const skip = ["test", "skip"].join(".");
+const shipped: Readonly<Record<string, string>> = {
+  "scripts/check-test-counts.ts":
+    "generated-repository/scripts/check-test-counts.ts",
+  "scripts/branch-changes.ts": "generated-repository/scripts/branch-changes.ts",
+  "scripts/git-environment.ts": "scripts/git-environment.ts",
+  "tests/support/test-run-report.ts": "tests/support/test-run-report.ts",
+};
+
+function testFile(titles: readonly string[], skipped: readonly string[] = []) {
+  return [
+    'import { test } from "bun:test";',
+    ...titles.map((title) => `test(${JSON.stringify(title)}, () => {});`),
+    ...skipped.map(
+      (title) =>
+        `${skip}(${JSON.stringify(`${title} [skip: fixture]`)}, () => {});`,
+    ),
+    "",
+  ].join("\n");
+}
+
+async function bunTest(cwd: string, report: string): Promise<void> {
+  mkdirSync(dirname(report), { recursive: true });
+  const ran = await spawnBounded(
+    [
+      process.execPath,
+      "test",
+      "--reporter=junit",
+      `--reporter-outfile=${report}`,
+    ],
+    { cwd, env: { ...inherited(), NO_COLOR: "1" }, processGroup: true },
+  );
+  if (ran.exit !== 0)
+    throw new Error(`bun test in ${cwd} failed: ${ran.stderr}${ran.stdout}`);
+}
+
+type Layout = { readonly packages: readonly string[] };
+const onePackage: Layout = { packages: [""] };
+const workspace: Layout = { packages: ["packages/alpha", "packages/beta"] };
+
+async function testReports(
+  repo: string,
+  into: string,
+  packages: readonly string[],
+): Promise<void> {
+  for (const where of packages)
+    await bunTest(
+      join(repo, where),
+      join(into, where, ".test-results", "junit.xml"),
+    );
+}
+
+async function pullRequest(
+  layout: Layout,
+  main: Record<string, string>,
+  change: Record<string, string | null>,
+  affected: readonly string[] = layout.packages,
+) {
+  const repo = folder("test-counts-repo-");
+  initRepository(repo);
+  const { sha: base } = commitIn(repo, "chore: main", {
+    ...Object.fromEntries(
+      Object.entries(shipped).map(([to, from]) => [
+        to,
+        readFileSync(join(ROOT, from), "utf8"),
+      ]),
+    ),
+    ".gitignore": ".test-results/\n",
+    ...main,
+  });
+  const mainResults = folder("test-counts-main-");
+  await testReports(repo, mainResults, layout.packages);
+  commitIn(repo, "test: the pull request", change);
+  await testReports(repo, repo, affected);
+  return { repo, base, mainResults };
+}
+
+async function checkTestCounts(
+  run: { readonly repo: string; readonly base: string },
+  env: Readonly<Record<string, string>>,
+) {
+  const ran = await spawnBounded(
+    [process.execPath, "scripts/check-test-counts.ts"],
+    {
+      cwd: run.repo,
+      env: { ...inherited(), ...gitEnv, BASE: run.base, NO_COLOR: "1", ...env },
+      processGroup: true,
+    },
+  );
+  return { exit: ran.exit, stderr: ran.stderr };
+}
+
+const mainFiles = {
+  "tests/kept.test.ts": testFile(["one", "two"]),
+  "tests/shrunk.test.ts": testFile(["one", "two", "three"]),
+};
+
+describe("the Hosted check's test count gate on a pull request", () => {
+  test(
+    "a pull request whose changed test file runs fewer tests than main, with no statement, is refused naming that file",
+    async () => {
+      const run = await pullRequest(onePackage, mainFiles, {
+        "tests/shrunk.test.ts": testFile(["one"], ["two"]),
+      });
+      const checked = await checkTestCounts(run, {
+        MAIN_TEST_RESULTS: run.mainResults,
+      });
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain(
+        "tests/shrunk.test.ts runs 1 test(s) where main",
+      );
+      expect(checked.stderr).toContain(
+        "ran 3: 2 removed test(s) are not stated (0 stated).",
+      );
+      expect(checked.stderr).toContain(
+        'Repair: restore the removed tests, or state each removal in this pull request\'s changeset as a line "Tests removed: <path> <count>: <reason>"',
+      );
+      expect(checked.stderr).not.toContain("tests/kept.test.ts");
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "a statement that covers fewer tests than the drop is refused, naming the file and its uncovered count",
+    async () => {
+      const run = await pullRequest(onePackage, mainFiles, {
+        "tests/shrunk.test.ts": null,
+        ".changeset/drop.md":
+          "---\n---\n\nTests removed: tests/shrunk.test.ts 2: two cases moved into kept\n",
+      });
+      const checked = await checkTestCounts(run, {
+        MAIN_TEST_RESULTS: run.mainResults,
+      });
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain(
+        "tests/shrunk.test.ts runs 0 test(s) where main",
+      );
+      expect(checked.stderr).toContain(
+        "ran 3: 1 removed test(s) are not stated (2 stated).",
+      );
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "a statement that covers the whole drop passes, and a reasonless statement covers nothing",
+    async () => {
+      const stated = await pullRequest(onePackage, mainFiles, {
+        "tests/shrunk.test.ts": testFile(["one"]),
+        ".changeset/drop.md":
+          "---\n---\n\nTests removed: tests/shrunk.test.ts 2: the command they covered is gone\n",
+      });
+      const passed = await checkTestCounts(stated, {
+        MAIN_TEST_RESULTS: stated.mainResults,
+      });
+      const reasonless = await pullRequest(onePackage, mainFiles, {
+        "tests/shrunk.test.ts": testFile(["one"]),
+        ".changeset/drop.md":
+          "---\n---\n\nTests removed: tests/shrunk.test.ts 2:\n",
+      });
+      const refused = await checkTestCounts(reasonless, {
+        MAIN_TEST_RESULTS: reasonless.mainResults,
+      });
+      expect({ passed, refusedExit: refused.exit }).toEqual({
+        passed: { exit: 0, stderr: "" },
+        refusedExit: 1,
+      });
+    },
+    processWatchdog(8),
+  );
+
+  test(
+    "a pull request that adds tests or renames a test file unchanged passes",
+    async () => {
+      const grown = await pullRequest(onePackage, mainFiles, {
+        "tests/shrunk.test.ts": testFile(["one", "two", "three", "four"]),
+      });
+      const renamed = await pullRequest(onePackage, mainFiles, {
+        "tests/shrunk.test.ts": null,
+        "tests/moved.test.ts": mainFiles["tests/shrunk.test.ts"],
+      });
+      expect([
+        await checkTestCounts(grown, { MAIN_TEST_RESULTS: grown.mainResults }),
+        await checkTestCounts(renamed, {
+          MAIN_TEST_RESULTS: renamed.mainResults,
+        }),
+      ]).toEqual([
+        { exit: 0, stderr: "" },
+        { exit: 0, stderr: "" },
+      ]);
+    },
+    processWatchdog(8),
+  );
+
+  test(
+    "a Workspace pull request that affects one package passes, though its own reports hold no other package, and a drop in that package is refused",
+    async () => {
+      const files = {
+        "packages/alpha/tests/alpha.test.ts": testFile(["a1", "a2"]),
+        "packages/beta/tests/beta.test.ts": testFile(["b1", "b2"]),
+      };
+      const kept = await pullRequest(
+        workspace,
+        files,
+        { "packages/beta/tests/beta.test.ts": testFile(["b1", "b2", "b3"]) },
+        ["packages/beta"],
+      );
+      const dropped = await pullRequest(
+        workspace,
+        files,
+        { "packages/beta/tests/beta.test.ts": testFile(["b1"]) },
+        ["packages/beta"],
+      );
+      const refused = await checkTestCounts(dropped, {
+        MAIN_TEST_RESULTS: dropped.mainResults,
+      });
+      expect({
+        kept: await checkTestCounts(kept, {
+          MAIN_TEST_RESULTS: kept.mainResults,
+        }),
+        refusedExit: refused.exit,
+        named: refused.stderr.startsWith(
+          "packages/beta/tests/beta.test.ts runs 1 test(s) where main",
+        ),
+      }).toEqual({
+        kept: { exit: 0, stderr: "" },
+        refusedExit: 1,
+        named: true,
+      });
+    },
+    processWatchdog(10),
+  );
+
+  test(
+    "main's reports missing, empty or unreadable refuse with a cause and a Repair, never reading as zero",
+    async () => {
+      const run = await pullRequest(onePackage, mainFiles, {
+        "tests/kept.test.ts": testFile(["one", "two", "three"]),
+      });
+      const empty = folder("test-counts-empty-");
+      const unreadable = folder("test-counts-unreadable-");
+      write(unreadable, "junit.xml", "<testsuites>");
+      const cases = [
+        { env: {}, cause: "MAIN_TEST_RESULTS names no folder" },
+        { env: { MAIN_TEST_RESULTS: empty }, cause: "holds no junit.xml" },
+        {
+          env: { MAIN_TEST_RESULTS: unreadable },
+          cause: "is not a Bun JUnit report",
+        },
+        {
+          env: { MAIN_TEST_RESULTS: join(empty, "absent") },
+          cause: "cannot be read",
+        },
+      ];
+      for (const { env, cause } of cases) {
+        const checked = await checkTestCounts(run, env);
+        expect([cause, checked.exit]).toEqual([cause, 1]);
+        expect(checked.stderr).toContain(`Main's test reports for ${run.base}`);
+        expect(checked.stderr).toContain(cause);
+        expect(checked.stderr).toContain(
+          "Repair: rerun the Hosted check on main",
+        );
+      }
+      rmSync(join(run.repo, ".test-results"), { recursive: true });
+      const unrun = await checkTestCounts(run, {
+        MAIN_TEST_RESULTS: run.mainResults,
+      });
+      expect(unrun.exit).toBe(1);
+      expect(unrun.stderr).toContain("its own test reports are missing");
+    },
+    processWatchdog(8),
+  );
+});

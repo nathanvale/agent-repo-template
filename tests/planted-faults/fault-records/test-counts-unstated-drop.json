@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-unstated-drop",
+  "patch": "tests/planted-faults/patches/test-counts-unstated-drop.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a pull request whose changed test file runs fewer tests than main, with no statement, is refused naming that file$",
+  "source": "#430 fix(test-counts): the Hosted check refuses a pull request whose changed test files lost tests against main"
+}

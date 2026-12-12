@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-partial-statement",
+  "patch": "tests/planted-faults/patches/test-counts-partial-statement.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a statement that covers fewer tests than the drop is refused, naming the file and its uncovered count$",
+  "source": "#430 fix(test-counts): the Hosted check refuses a pull request whose changed test files lost tests against main"
+}

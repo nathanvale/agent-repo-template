@@ -8,6 +8,7 @@ import {
   readTestRunReportAt,
   reportEntryKind,
   skippedTestLines,
+  testCountOf,
 } from "../../support/test-run-report.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
@@ -322,4 +323,21 @@ test("a path whose lstat fails for a reason other than a missing entry reads as 
     path,
     cause: `ENOTDIR: not a directory, lstat '${path}'`,
   });
+});
+
+test("a file's test count leaves out its skipped and todo tests, so a test turned into a skip counts as removed", () => {
+  const skipped = { title: "s", reason: "why" };
+  const file = (tests: number, skips: number, todos: number): ReportedFile => ({
+    file: "tests/a.test.ts",
+    tests,
+    skips: Array.from({ length: skips }, () => skipped),
+    todos: Array.from({ length: todos }, () => skipped),
+  });
+  expect([
+    testCountOf(file(0, 0, 0)),
+    testCountOf(file(3, 0, 0)),
+    testCountOf(file(3, 1, 0)),
+    testCountOf(file(3, 0, 1)),
+    testCountOf(file(3, 2, 1)),
+  ]).toEqual([0, 3, 2, 2, 0]);
 });

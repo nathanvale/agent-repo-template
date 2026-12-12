@@ -38,6 +38,18 @@ const replacements: ReadonlyMap<
     },
   ],
   [
+    "check-test-counts.ts",
+    {
+      recipe: "generated-repository/scripts/check-test-counts.ts",
+      differences: [
+        [
+          '} from "../tests/support/test-run-report.ts";\n',
+          '} from "../packages/test-support/src/test-run-report.ts";\n',
+        ],
+      ],
+    },
+  ],
+  [
     ".github/instructions/src.instructions.md",
     {
       recipe:

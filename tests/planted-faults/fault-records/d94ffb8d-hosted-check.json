@@ -1,0 +1,7 @@
+{
+  "id": "d94ffb8d-hosted-check",
+  "patch": "tests/planted-faults/patches/d94ffb8d-hosted-check.patch",
+  "testFile": "tests/template/toolchain/generated-hosted-check.test.ts",
+  "title": "overlay/.github/workflows/hosted-check.yml runs the Fallow recorded-hits growth check before build and test",
+  "source": "d94ffb8d fix(hosted-check): run the generated Fallow growth check before build and test, and bound the check job at 15 minutes"
+}

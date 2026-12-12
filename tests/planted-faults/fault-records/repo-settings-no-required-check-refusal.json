@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-no-required-check-refusal",
+  "patch": "tests/planted-faults/patches/repo-settings-no-required-check-refusal.patch",
+  "testFile": "tests/template/repository-settings/workflow-checks.test.ts",
+  "title": "^W[23] ",
+  "source": "issue #431 part 3: repo-settings proposes an empty list of required checks for a workflow with no jobs"
+}

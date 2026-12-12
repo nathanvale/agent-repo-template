@@ -310,8 +310,8 @@ export function countFiles(
     .filter((arg) => pathArgument.test(arg))
     .map((arg) => resolve(run.cwd, arg));
   const kinds = paths.map(reportEntryKind);
-  const unreadable = kinds.find(
-    (kind): kind is UnreadableEntry => typeof kind === "object",
+  const [unreadable] = kinds.flatMap((kind) =>
+    typeof kind === "object" ? [kind] : [],
   );
   if (unreadable !== undefined) return unreadable;
   const given = paths

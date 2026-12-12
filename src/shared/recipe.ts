@@ -129,7 +129,7 @@ export const KERNEL_RECIPE: Recipe = {
     {
       from: "scripts",
       into: "scripts",
-      only: ["test-run.ts", ...REPOSITORY_CHECK_FILES],
+      only: ["test-run.ts", "test-run-report.ts", ...REPOSITORY_CHECK_FILES],
     },
     { from: "generated-repository/skills", into: SKILL_FOLDER },
     {
@@ -234,6 +234,7 @@ export const PATH_MAP: ReadonlyMap<string, string> = new Map([
     `${REPOSITORY_CHECKS}/tests/support/git-fixture.ts`,
   ],
   ["scripts/test-run.ts", `${TEST_SUPPORT}/src/test-run.ts`],
+  ["scripts/test-run-report.ts", `${TEST_SUPPORT}/src/test-run-report.ts`],
   [
     "tests/support/test-run-folder.ts",
     `${TEST_SUPPORT}/src/test-run-folder.ts`,

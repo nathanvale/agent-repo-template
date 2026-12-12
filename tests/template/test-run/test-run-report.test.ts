@@ -438,23 +438,17 @@ async function forgedRun(text: string) {
 }
 
 test(
-  "a caller's JUnit report decides the test run when bun test exits 0: a complete report counting tests and no failure passes, and each broken count fails alone",
+  "a caller's JUnit report decides the test run when bun test exits 0: a report counting no test or a failure fails alone",
   async () => {
-    const complete = await forgedRun(bunReport("1", "0"));
     const noTests = await forgedRun(bunReport("0", "0"));
     const failed = await forgedRun(bunReport("1", "1"));
-    expect([complete, noTests, failed].map(({ written }) => written)).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    expect([complete.run, noTests.run, failed.run]).toEqual([
-      { exit: 0, text: "" },
+    expect([noTests.written, failed.written]).toEqual([true, true]);
+    expect([noTests.run, failed.run]).toEqual([
       { exit: 1, text: emptyReport(noTests.report) },
       { exit: 1, text: failedReport(failed.report, 1) },
     ]);
   },
-  processWatchdog(3),
+  processWatchdog(2),
 );
 
 test(

@@ -71,6 +71,7 @@ export function testRunFiles(): Record<string, string> {
     [
       "bunfig.toml",
       "scripts/test-run.ts",
+      "scripts/test-run-report.ts",
       "tests/support/quiet-test-output.ts",
       "tests/support/test-run-folder.ts",
     ].map((path) => [path, readFileSync(join(templateRoot, path), "utf8")]),

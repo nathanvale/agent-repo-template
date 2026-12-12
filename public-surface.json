@@ -7,6 +7,7 @@
     "tests/support/test-folder.ts",
     "tests/support/test-run-folder.ts",
     "scripts/test-run.ts",
+    "scripts/test-run-report.ts",
     "config/agent-lint-format.mjs",
     "config/anti-slop-bindings.mjs",
     "config/anti-slop-rules.mjs",

@@ -1,0 +1,7 @@
+{
+  "id": "entry-files-commit-labels-import",
+  "patch": "tests/planted-faults/patches/entry-files-commit-labels-import.patch",
+  "testFile": "tests/template/bootstrap/generated-entry-files.test.ts",
+  "title": "the shipped entry files test passes for check-commit-labels\\.ts in a one-package and a Workspace repository$",
+  "source": "#430 fix(entry-files): a generated entry file runs its command only when run, never when imported"
+}

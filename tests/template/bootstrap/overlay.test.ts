@@ -257,7 +257,7 @@ describe("the Path map and the Overlay in a Bootstrap", () => {
       const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).map((path) =>
         overlayTargetOf(path, "packages/demo"),
       );
-      expect(sources.length).toBe(16);
+      expect(sources.length).toBe(17);
       expect(overlay.length).toBeGreaterThan(20);
       expect({
         writtenByOnePackage: sources.filter((path) =>
@@ -292,6 +292,19 @@ const copyDifferences: ReadonlyMap<
       [
         'const repoRoot = resolve(import.meta.dir, "..");',
         "const repoRoot = repositoryRoot();",
+      ],
+    ],
+  ],
+  [
+    "tests/entry-files.test.ts",
+    [
+      [
+        'const root = resolve(import.meta.dir, "..");\nconst cli = join(root, "src/cli.ts");',
+        'const root = repositoryRoot();\nconst cli = join(root, "packages/demo/src/cli.ts");',
+      ],
+      [
+        '["src/cli.ts", cli, "Usage"]',
+        '["packages/demo/src/cli.ts", cli, "Usage"]',
       ],
     ],
   ],

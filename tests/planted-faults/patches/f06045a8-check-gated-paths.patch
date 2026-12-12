@@ -1,5 +1,5 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 43c1f831..61806d0a 100644
+index b1ba778f..0f599f14 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
 @@ -1,5 +1,4 @@
@@ -8,7 +8,7 @@ index 43c1f831..61806d0a 100644
  
  const baseRef = process.env.BASE ?? "origin/main";
  const root = process.cwd();
-@@ -25,64 +24,33 @@ function git(...args: readonly string[]): string {
+@@ -47,65 +46,34 @@ function git(...args: readonly string[]): string {
    return run.stdout.toString();
  }
  
@@ -65,25 +65,26 @@ index 43c1f831..61806d0a 100644
 +  return path === "package.json" || path.startsWith("src/");
  }
  
- git("cat-file", "-e", `${baseRef}^{commit}`);
- const mergeBase = git("merge-base", baseRef, "HEAD").trim();
--const packages = [
--  ...new Set([
--    ...packagesAt(
--      mergeBase,
--      zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
--    ),
--    ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
--  ]),
--];
- const gatedPaths = [
-   ...new Set([
-     ...changedPaths(mergeBase, "HEAD"),
-     ...changedPaths("--cached", mergeBase),
-     ...changedPaths(mergeBase),
-   ]),
--].filter((path) => isGatedPath(path, packages));
-+].filter(isGatedPath);
- const [firstGatedPath] = gatedPaths;
+ if (import.meta.main) {
+   git("cat-file", "-e", `${baseRef}^{commit}`);
+   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+-  const packages = [
+-    ...new Set([
+-      ...packagesAt(
+-        mergeBase,
+-        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+-      ),
+-      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
+-    ]),
+-  ];
+   const gatedPaths = [
+     ...new Set([
+       ...changedPaths(mergeBase, "HEAD"),
+       ...changedPaths("--cached", mergeBase),
+       ...changedPaths(mergeBase),
+     ]),
+-  ].filter((path) => isGatedPath(path, packages));
++  ].filter(isGatedPath);
+   const [firstGatedPath] = gatedPaths;
  
- if (
+   if (

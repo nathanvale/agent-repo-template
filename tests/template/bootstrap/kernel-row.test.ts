@@ -96,6 +96,7 @@ const ownFiles = [
   "tests/add-on-start-up.test.ts",
   "tests/changeset-action.test.ts",
   "tests/cli.test.ts",
+  "tests/entry-files.test.ts",
   "tests/git-fixture.test.ts",
   "tests/pointer-skills.test.ts",
   "tests/support/git-fixture.ts",

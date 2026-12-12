@@ -87,32 +87,34 @@ function packagesAt(tree: string, paths: readonly string[]): string[] {
     : ["."];
 }
 
-git("cat-file", "-e", `${baseRef}^{commit}`);
-const mergeBase = git("merge-base", baseRef, "HEAD").trim();
-const packages = [
-  ...new Set([
-    ...packagesAt(
-      mergeBase,
-      zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
-    ),
-    ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
-  ]),
-];
-const gatedPaths = [
-  ...new Set([
-    ...changedPaths(mergeBase, "HEAD"),
-    ...changedPaths("--cached", mergeBase),
-    ...changedPaths(mergeBase),
-  ]),
-].filter((path) => isGatedPath(path, packages));
-const [firstGatedPath] = gatedPaths;
+if (import.meta.main) {
+  git("cat-file", "-e", `${baseRef}^{commit}`);
+  const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+  const packages = [
+    ...new Set([
+      ...packagesAt(
+        mergeBase,
+        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+      ),
+      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
+    ]),
+  ];
+  const gatedPaths = [
+    ...new Set([
+      ...changedPaths(mergeBase, "HEAD"),
+      ...changedPaths("--cached", mergeBase),
+      ...changedPaths(mergeBase),
+    ]),
+  ].filter((path) => isGatedPath(path, packages));
+  const [firstGatedPath] = gatedPaths;
 
-if (
-  firstGatedPath !== undefined &&
-  (await readChangesets(root, baseRef)).length === 0
-) {
-  process.stderr.write(
-    `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and adds no changeset. Repair: run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.\n`,
-  );
-  process.exitCode = 1;
+  if (
+    firstGatedPath !== undefined &&
+    (await readChangesets(root, baseRef)).length === 0
+  ) {
+    process.stderr.write(
+      `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and adds no changeset. Repair: run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.\n`,
+    );
+    process.exitCode = 1;
+  }
 }

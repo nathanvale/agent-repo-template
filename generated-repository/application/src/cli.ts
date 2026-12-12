@@ -7,4 +7,4 @@ const contract = contractFor({
   installedAddons: [],
 });
 
-await runProcess(contract)(process.argv.slice(2));
+if (import.meta.main) await runProcess(contract)(process.argv.slice(2));

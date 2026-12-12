@@ -1,0 +1,7 @@
+{
+  "id": "skip-branch-gates-missing-base",
+  "patch": "tests/planted-faults/patches/skip-branch-gates-missing-base.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^a repository with no base skips the branch gates with a notice naming each skipped gate$",
+  "source": "03d89b1f feat(check): bun run check runs the branch gates in a generated repository"
+}

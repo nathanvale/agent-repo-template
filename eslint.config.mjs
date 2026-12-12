@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import antiSlop from "./config/anti-slop-rules.mjs";
+import gitEnvironmentRules from "./config/git-environment-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
 import processRunnerOnlyRules from "./config/process-runner-only.mjs";
@@ -58,6 +59,7 @@ const glueLogicNodes = [
   "ClassDeclaration",
   "ClassExpression",
 ];
+const gitEnvironmentHelpers = ["inherited", "withoutGitLocation"];
 const detachedSpawnOwners = [
   {
     path: "tests/template/fallow/fallow-gate-limit.test.ts",
@@ -123,6 +125,7 @@ const localRules = {
     ...platformRules.rules,
     ...payloadRules.rules,
     ...processRunnerOnlyRules.rules,
+    ...gitEnvironmentRules.rules,
     ...subjectInterfaceRules.rules,
     "scripts-are-glue": scriptsAreGlue,
   },
@@ -243,6 +246,20 @@ export default defineConfig(
     plugins: { repository: localRules },
     rules: {
       "repository/process-runner-only": ["error", { spawns: "detached" }],
+    },
+  },
+  {
+    files: [
+      "src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    plugins: { repository: localRules },
+    rules: {
+      "repository/git-spawn-environment": [
+        "error",
+        { helpers: gitEnvironmentHelpers },
+      ],
     },
   },
   {

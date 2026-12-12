@@ -1,0 +1,166 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  checkRoutesBlockName,
+  namingRoutesBlockName,
+} from "../../scripts/check-standards-block.ts";
+import {
+  endMarker,
+  markedBlockOf,
+  replaceMarkedBlock,
+  startBlockMarker,
+} from "../../scripts/marked-block.ts";
+import { decodeUtf8Strict } from "../shared/cli-error.ts";
+import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
+import type { TreeEntry } from "./tree.ts";
+
+const AGENTS_FILE = "AGENTS.md";
+const TEMPLATE_SOURCE_HEX_LINE = /^Template source: ([0-9a-f]{40})\r?\n/m;
+
+const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
+  [STANDARDS_FILE, [STANDARDS_BLOCK]],
+  [AGENTS_FILE, [checkRoutesBlockName, namingRoutesBlockName]],
+]);
+
+export type MarkedBlocksMerge = {
+  readonly outcome:
+    | "merge"
+    | "take"
+    | "already-applied"
+    | "untouched"
+    | "conflict";
+  readonly reason?: string;
+};
+
+type NamedBlock = { readonly name: string; readonly block: string };
+
+function textOf(entry: TreeEntry, path: string): string | undefined {
+  if (entry.kind !== "file") return undefined;
+  try {
+    return decodeUtf8Strict(entry.bytes, path);
+  } catch {
+    return undefined;
+  }
+}
+
+function blockIn(text: string | undefined, name: string): string | undefined {
+  if (text === undefined) return undefined;
+  try {
+    return markedBlockOf(text, name);
+  } catch {
+    return undefined;
+  }
+}
+
+function holdsMarker(text: string, name: string): boolean {
+  const markers = [startBlockMarker(name), endMarker(name)];
+  return text.split("\n").some((line) => markers.includes(line.trimEnd()));
+}
+
+function unreadableBlock(
+  path: string,
+  text: string,
+  name: string,
+): MarkedBlocksMerge | undefined {
+  if (!holdsMarker(text, name)) return undefined;
+  try {
+    markedBlockOf(text, name);
+    return undefined;
+  } catch (error) {
+    const problem = String(Reflect.get(Object(error), "message")).split(
+      " Repair:",
+    )[0];
+    return {
+      outcome: "conflict",
+      reason: `${path}: ${problem} Repair: in ${path}, keep one ${startBlockMarker(name)} line and one ${endMarker(name)} line after it, with repository rules outside them; commit that, then run the Template upgrade again.`,
+    };
+  }
+}
+
+function withoutRetiredSourceLine(
+  ours: string,
+  old: string | undefined,
+  next: string,
+): string {
+  const oldHex =
+    old === undefined ? undefined : TEMPLATE_SOURCE_HEX_LINE.exec(old)?.[1];
+  if (oldHex === undefined || /^Template source: /m.test(next)) return ours;
+  return ours.replace(
+    new RegExp(`^Template source: ${oldHex}\\r?\\n`, "m"),
+    "",
+  );
+}
+
+function appended(text: string, block: string): string {
+  return `${text.replace(/\n*$/, "")}\n\n${block}\n`;
+}
+
+function blocksOf(next: string, names: readonly string[]): NamedBlock[] {
+  return names.flatMap((name) => {
+    const block = blockIn(next, name);
+    return block === undefined ? [] : [{ name, block }];
+  });
+}
+
+function rewritten(
+  start: string,
+  blocks: readonly NamedBlock[],
+  old: string | undefined,
+): { readonly text: string; readonly notices: readonly string[] } {
+  const notices: string[] = [];
+  let text = start;
+  for (const { name, block } of blocks) {
+    const current = blockIn(text, name);
+    if (current === undefined) {
+      text = appended(text, block);
+      notices.push(`added the missing ${name} block`);
+    } else if (current !== block) {
+      if (current !== blockIn(old, name))
+        notices.push(
+          `replaced a hand edit inside the ${name} block with the template's text; keep repository lines outside the block`,
+        );
+      text = replaceMarkedBlock(text, name, block);
+    }
+  }
+  return { text, notices };
+}
+
+export async function mergeMarkedBlocks(
+  targetFolder: string,
+  relativePath: string,
+  entries: {
+    readonly oldEntry: TreeEntry;
+    readonly newEntry: TreeEntry;
+    readonly oursEntry: TreeEntry;
+  },
+): Promise<MarkedBlocksMerge | undefined> {
+  const names = templateBlocks.get(relativePath);
+  const ours = textOf(entries.oursEntry, relativePath);
+  const next = textOf(entries.newEntry, relativePath);
+  if (names === undefined || ours === undefined || next === undefined)
+    return undefined;
+  const blocks = blocksOf(next, names);
+  if (blocks.length === 0) return undefined;
+  for (const { name } of blocks) {
+    const conflict = unreadableBlock(relativePath, ours, name);
+    if (conflict !== undefined) return conflict;
+  }
+  const old = textOf(entries.oldEntry, relativePath);
+  const beforeBlocks = blocks.every(
+    ({ name }) =>
+      blockIn(ours, name) === undefined && blockIn(old, name) === undefined,
+  );
+  if (beforeBlocks) return undefined;
+  const { text, notices } = rewritten(
+    withoutRetiredSourceLine(ours, old, next),
+    blocks,
+    old,
+  );
+  if (text === ours)
+    return { outcome: old === next ? "untouched" : "already-applied" };
+  await writeFile(join(targetFolder, relativePath), text);
+  const outcome = ours === old ? "take" : "merge";
+  return notices.length === 0
+    ? { outcome }
+    : { outcome, reason: notices.join("; ") };
+}

@@ -58,8 +58,21 @@ if (import.meta.main) {
     firstGatedPath !== undefined &&
     (await readChangesets(root, baseRef)).length === 0
   ) {
+    const untracked = zeroSeparated(
+      git(
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        ".changeset",
+      ),
+    ).filter((path) => path.endsWith(".md") && !path.endsWith("/README.md"));
+    const named = untracked.join(" ");
     process.stderr.write(
-      `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and adds no changeset. Repair: run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.\n`,
+      untracked.length > 0
+        ? `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and its changeset ${named} is untracked, so git does not count it. Repair: run git add ${named}, then bun run check:changesets again.\n`
+        : `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and adds no changeset. Repair: run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.\n`,
     );
     process.exitCode = 1;
   }

@@ -77,7 +77,8 @@ const ownFiles = [
     check-gated-paths check-recorded-health-sizes check-test-counts
     check-template-owned-paths fallow-audit-report fallow-entry-moves
     fallow-process fallow-health-at-base-settings recorded-health-growth
-    recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings`
+    recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings
+    skip-branch-gates`
     .split(/\s+/)
     .map((name) => `scripts/${name}.ts`),
   "scripts/rewrites/expect-messages.ts",
@@ -267,7 +268,7 @@ describe("the kernel row", () => {
       recordedHits,
     }).toEqual({
       check:
-        "bun run check:static && turbo run build test --output-logs=errors-only",
+        "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
       qualityFallow:
         "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       recordHits:

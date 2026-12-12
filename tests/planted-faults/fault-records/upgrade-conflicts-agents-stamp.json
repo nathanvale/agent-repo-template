@@ -1,7 +1,7 @@
 {
   "id": "upgrade-conflicts-agents-stamp",
   "patch": "tests/planted-faults/patches/upgrade-conflicts-agents-stamp.patch",
-  "testFile": "tests/template/template-upgrade/template-upgrade-conflict-report.test.ts",
-  "title": "upgrading AGENTS.md with owner text on the line after Template source removes the stamp cleanly without conflict",
+  "testFile": "tests/template/template-upgrade/template-upgrade-agents-blocks.test.ts",
+  "title": "^an AGENTS.md from before the blocks drops the retired Template source line and keeps the owner line written after it, without conflict$",
   "source": "f1351af fix(template-upgrade): conflicts arrive key by key and named, dependency changes come from the key merge, and AGENTS.md drops the template stamp"
 }

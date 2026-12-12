@@ -164,7 +164,6 @@ test(
       status: "applied",
       conflicts: [],
       rows: [
-        "already-applied template CODING_STANDARDS.md",
         "regenerate generated bun.lock",
         "take generated .template.json",
         "take shared package.json",
@@ -276,7 +275,6 @@ test(
       status: "applied",
       conflicts: [],
       rows: [
-        "already-applied template CODING_STANDARDS.md",
         "merge shared packages/demo/package.json",
         "merge shared packages/demo/turbo.json",
         "regenerate generated bun.lock",

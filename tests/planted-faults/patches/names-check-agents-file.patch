@@ -1,0 +1,12 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -94,7 +94,7 @@
+     : readFileSync(join(root, path), "utf8");
+ }
+ 
+-const templateNamedFiles = ["AGENTS.md"];
++const templateNamedFiles: string[] = [];
+ 
+ export function repositoryNamePaths(
+   root: string,

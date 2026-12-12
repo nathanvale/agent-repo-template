@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
+import gitEnvironmentRules from "./config/git-environment-rules.mjs";
 import processRunnerOnlyRules from "./config/process-runner-only.mjs";
 import templateRules from "./config/template-rules.mjs";
 import testApiRules from "./config/test-api-rules.mjs";
@@ -32,6 +33,7 @@ const repository = {
     ...platformRules.rules,
     ...payloadRules.rules,
     ...processRunnerOnlyRules.rules,
+    ...gitEnvironmentRules.rules,
     ...kernelRules.rules,
   },
 };
@@ -150,6 +152,15 @@ export default tseslint.config(
     rules: {
       "repository/process-runner-only": ["error", { spawns: "detached" }],
     },
+  },
+  {
+    files: [
+      "packages/*/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "packages/*/tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    plugins: { repository },
+    rules: { "repository/git-spawn-environment": "error" },
   },
   {
     files: ["**/*.{mts,cts,tsx,jsx}"],

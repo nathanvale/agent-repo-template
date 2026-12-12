@@ -64,3 +64,26 @@ test("spawnBounded still stops the child and says why when ps cannot start", asy
     process.env.PATH = path;
   }
 }, 10_000);
+
+test("spawnBounded with no env drops the caller's repository location variables and keeps the rest", async () => {
+  const names = ["GIT_DIR", "GIT_INDEX_FILE", "SPAWN_BOUNDED_KEPT"] as const;
+  const held = names.map((name) => process.env[name]);
+  process.env.GIT_DIR = "/elsewhere/.git";
+  process.env.GIT_INDEX_FILE = "/elsewhere/.git/index";
+  process.env.SPAWN_BOUNDED_KEPT = "kept";
+  try {
+    expect(
+      await spawnBounded([
+        "sh",
+        "-c",
+        'printf "%s %s %s" "${GIT_DIR-unset}" "${GIT_INDEX_FILE-unset}" "${SPAWN_BOUNDED_KEPT-unset}"',
+      ]),
+    ).toEqual({ stdout: "unset unset kept", stderr: "", exit: 0 });
+  } finally {
+    names.forEach((name, index) => {
+      const value = held[index];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    });
+  }
+});

@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { get_encoding } from "tiktoken";
+import { stagedEnvironment } from "./git-environment.ts";
 import { recordedHitsFile as namesRecordedHitsFile } from "./glossary.ts";
 
 export const fileSizeLimit = 5_000;
@@ -93,7 +94,10 @@ function git(
   root: string,
   args: readonly string[],
   stdin?: Uint8Array,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Readonly<Record<string, string | undefined>> = stagedEnvironment(
+    root,
+    process.env,
+  ),
 ): Uint8Array {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,

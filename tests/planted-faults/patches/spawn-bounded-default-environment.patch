@@ -1,0 +1,12 @@
+diff --git a/tests/support/process.ts b/tests/support/process.ts
+--- a/tests/support/process.ts
++++ b/tests/support/process.ts
+@@ -267,7 +267,7 @@ export async function spawnBounded(
+   const bound = options.boundMilliseconds ?? exitBound;
+   const child = startChild(argv, {
+     cwd: options.cwd,
+-    env: options.env ?? withoutRepositoryLocation(process.env),
++    env: options.env ?? process.env,
+     ownGroup: options.processGroup === true,
+     graceMilliseconds: 0,
+   });

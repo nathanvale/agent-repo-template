@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index 1106c2fd..d7699e2a 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -70,7 +70,7 @@ if (import.meta.main) {
+     ).filter((path) => path.endsWith(".md") && !path.endsWith("/README.md"));
+     const named = untracked.join(" ");
+     process.stderr.write(
+-      untracked.length > 0
++      untracked.length > 1
+         ? `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and its changeset ${named} is untracked, so git does not count it. Repair: run git add ${named}, then bun run check:changesets again.\n`
+         : `This branch changes ${gatedPaths.length} gated path(s) (first: ${JSON.stringify(firstGatedPath)}) and adds no changeset. Repair: run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.\n`,
+     );

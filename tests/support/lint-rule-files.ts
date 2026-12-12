@@ -4,6 +4,7 @@ export const EXPECTED_RULE_FILES = [
   "config/anti-slop-rules.mjs",
   "config/anti-slop-type-rules.mjs",
   "config/expect-rules.mjs",
+  "config/git-environment-rules.mjs",
   "config/payload-rules.mjs",
   "config/platform-rules.mjs",
   "config/process-runner-only.mjs",

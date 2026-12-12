@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-environment-bare-spawn",
+  "patch": "tests/planted-faults/patches/git-spawn-environment-bare-spawn.patch",
+  "testFile": "tests/template/lint/git-spawn-environment-rule.test.ts",
+  "title": "^git-spawn-environment refuses a bare git spawn in ",
+  "source": "bef8adba feat(lint): refuse a git spawn whose env skips the stripped environment helper"
+}

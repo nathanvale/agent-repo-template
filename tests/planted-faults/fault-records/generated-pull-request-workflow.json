@@ -2,6 +2,6 @@
   "id": "generated-pull-request-workflow",
   "patch": "tests/planted-faults/patches/generated-pull-request-workflow.patch",
   "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
-  "title": "^the generated hosted check delegates to the branch checks and AGENTS names the pre-push script$",
+  "title": "^the generated hosted check delegates to the branch checks, check runs them and AGENTS names check before pushing$",
   "source": "f33272b5 fix(template): share generated pre-push gates for #215"
 }

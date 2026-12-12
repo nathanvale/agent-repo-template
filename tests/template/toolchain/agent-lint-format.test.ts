@@ -11,7 +11,12 @@ import { dirname, join, resolve } from "node:path";
 import agentGatesPackage from "agent-gates/package.json" with { type: "json" };
 import { glossaryFilesOf, mapFile } from "../../../scripts/glossary-map.ts";
 import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
-import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
+import {
+  git,
+  gitEnv,
+  inherited,
+  initRepository,
+} from "../../support/git-fixture.ts";
 import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -434,13 +439,11 @@ test(
       "recorded-hits/unused-terms.json",
     );
     git(dir, "commit", "--no-verify", "--quiet", "-m", "base");
+    const hookRun = { cwd: dir, env: { ...inherited(), ...gitEnv } };
 
     const missingTool = await spawnBounded(
       ["git", "commit", "--allow-empty", "-m", "missing"],
-      {
-        cwd: dir,
-        env: { ...process.env, ...gitEnv },
-      },
+      hookRun,
     );
     expect(missingTool.exit).toBe(1);
     expect(missingTool.stderr).toContain("run bun install --frozen-lockfile");
@@ -455,10 +458,7 @@ test(
 
     const refusedPartial = await spawnBounded(
       ["git", "commit", "-m", "partial"],
-      {
-        cwd: dir,
-        env: { ...process.env, ...gitEnv },
-      },
+      hookRun,
     );
     expect(refusedPartial.exit).toBe(1);
     expect(refusedPartial.stderr).toContain(
@@ -481,10 +481,7 @@ test(
 
     const refusedLint = await spawnBounded(
       ["git", "commit", "-m", "partial-lint"],
-      {
-        cwd: dir,
-        env: { ...process.env, ...gitEnv },
-      },
+      hookRun,
     );
     expect(refusedLint.exit).toBe(1);
     expect(refusedLint.stdout + refusedLint.stderr).toContain(

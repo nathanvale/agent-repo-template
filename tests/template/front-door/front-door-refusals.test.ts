@@ -422,9 +422,11 @@ test("kernel-trial reports a bootstrap CliError as DOMAIN_PIN_TRIAL_FAILED with 
         extras: "src/addons",
       }),
     );
+    const brokenConfig = join(scratch, "broken.gitconfig");
+    writeFileSync(brokenConfig, "[core\n");
     const ran = runFrontDoor(
       ["kernel-trial", target, "--kernel", repo, "--json"],
-      { GIT_DIR: join(scratch, "missing-git-dir") },
+      { GIT_CONFIG_GLOBAL: brokenConfig },
     );
     expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     const body: unknown = JSON.parse(ran.stdout);

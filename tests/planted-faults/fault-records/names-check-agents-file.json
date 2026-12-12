@@ -1,0 +1,7 @@
+{
+  "id": "names-check-agents-file",
+  "patch": "tests/planted-faults/patches/names-check-agents-file.patch",
+  "testFile": "tests/template/bootstrap/generated-names-check.test.ts",
+  "title": "^the initial commit refuses an unknown file and admits its glossary term$",
+  "source": "4c6f97fc feat(template-upgrade): rewrite only the template's marked blocks in AGENTS.md"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-environment-bun-env",
+  "patch": "tests/planted-faults/patches/git-spawn-environment-bun-env.patch",
+  "testFile": "tests/template/lint/git-spawn-environment-rule.test.ts",
+  "title": "^git-spawn-environment refuses .*Bun\\.env",
+  "source": "ed4091ac fix(lint): refuse Bun.env in a git spawn like process.env"
+}

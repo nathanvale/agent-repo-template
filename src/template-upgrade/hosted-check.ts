@@ -12,6 +12,8 @@ const HOSTED_CHECK_ENTRIES = [
   { script: "test", runner: "turbo" },
 ] as const;
 
+const LOCAL_ONLY_STEPS: readonly string[] = ["check:skip-branch-gates"];
+
 const HOSTED_CHECK_ENTRY_SCRIPTS: readonly string[] = HOSTED_CHECK_ENTRIES.map(
   (entry) => entry.script,
 );
@@ -420,7 +422,10 @@ function parseBunCommandSteps(
 function collectCoveredSteps(
   scripts: ReadonlyMap<string, string>,
 ): ReadonlySet<string> {
-  const covered = new Set<string>(HOSTED_CHECK_ENTRY_SCRIPTS);
+  const covered = new Set<string>([
+    ...HOSTED_CHECK_ENTRY_SCRIPTS,
+    ...LOCAL_ONLY_STEPS,
+  ]);
   const queue = [...HOSTED_CHECK_ENTRY_SCRIPTS];
   for (let index = 0; index < queue.length; index += 1) {
     const current = queue[index];

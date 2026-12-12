@@ -24,6 +24,11 @@ const spawnCases = [
     'const env = { ...process.env };\nBun.spawnSync(["git", "status"], { env });',
     unstrippedMessage,
   ],
+  ['Bun.spawnSync(["git", "status"], { env: Bun.env });', unstrippedMessage],
+  [
+    'Bun.spawnSync(["git", "status"], { env: { ...Bun.env, GIT_TERMINAL_PROMPT: "0" } });',
+    unstrippedMessage,
+  ],
   [
     'spawnBounded(["git", "status"], { cwd: root, env: process.env });',
     unstrippedMessage,
@@ -62,13 +67,14 @@ for (const [code, expected] of spawnCases)
   test(`git-spawn-environment ${expected === undefined ? "admits" : "refuses"} ${JSON.stringify(code)}`, async () => {
     const found = await hits(rule, "src/setup/setup.ts", code);
     expect(
-      found.map(
-        ({ message }) =>
-          expected !== undefined &&
-          message.includes(expected) &&
-          message.includes(helperRepair),
+      found.map(({ message }) =>
+        expected !== undefined &&
+        message.includes(expected) &&
+        message.includes(helperRepair)
+          ? "names the cause and the helper"
+          : message,
       ),
-    ).toEqual(expected === undefined ? [] : [true]);
+    ).toEqual(expected === undefined ? [] : ["names the cause and the helper"]);
   });
 
 test.each([

@@ -34,10 +34,12 @@ const calleeName = (callee) => {
   return callee.type === "MemberExpression" ? memberName(callee) : undefined;
 };
 
+const inheritedEnvironmentOwners = new Set(["process", "Bun"]);
+
 const isProcessEnv = (node) =>
   node.type === "MemberExpression" &&
   node.object.type === "Identifier" &&
-  node.object.name === "process" &&
+  inheritedEnvironmentOwners.has(node.object.name) &&
   memberName(node) === "env";
 
 const isBunSpawn = (callee) =>

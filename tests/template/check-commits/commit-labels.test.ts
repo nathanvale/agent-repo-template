@@ -9,7 +9,7 @@ import {
 import { join } from "node:path";
 import { labelRefusals } from "../../../src/commits/labels.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
-import { asRecord, own } from "../../support/generated-hosted-check.ts";
+import { asRecord, own } from "../../support/workflow-document.ts";
 import {
   commitIn,
   gitEnv,

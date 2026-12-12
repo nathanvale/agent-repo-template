@@ -7,7 +7,7 @@ import { readFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { ownedFolders } from "./fixture-files.ts";
-import { asRecord, own } from "./generated-hosted-check.ts";
+import { asRecord, own } from "./workflow-document.ts";
 import { commitIn, gitEnv, inherited, initRepository } from "./git-fixture.ts";
 import { spawnBounded } from "./process.ts";
 

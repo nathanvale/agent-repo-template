@@ -81,17 +81,19 @@ test.each<[string, string, string, string]>([
   },
 );
 
-test.each<[string, string, string, string]>([
+test.each<[string, string, string, string, string]>([
   [
     "File size gate",
     "recorded-hits/file-size.json",
     '"config/template-rules.mjs"',
+    '"config/retired-rules.mjs"',
     "config/retired-rules.mjs",
   ],
   [
     "ESLint",
     "glue-recorded.json",
     '"scripts/check-names.ts"',
+    '"scripts/retired-names.ts"',
     "scripts/retired-names.ts",
   ],
   [
@@ -99,16 +101,19 @@ test.each<[string, string, string, string]>([
     "recorded-hits/fallow-approvals.json",
     "boundary-call-violation:scripts/glossary.ts:",
     "boundary-call-violation:scripts/retired-glossary.ts:",
+    "scripts/retired-glossary.ts",
+  ],
+  [
+    "Names check",
+    "recorded-hits/names-check.json",
+    '"hits": []',
+    '"hits": [{ "path": "scripts/retired-names.ts" }]',
+    "scripts/retired-names.ts",
   ],
 ])(
   "a %s recorded-hit or allow-list entry naming a file that no longer exists is refused, naming the entry",
-  (gate, source, from, to) => {
-    const root = rootWith(
-      source,
-      from,
-      to.endsWith(":") ? to : JSON.stringify(to),
-    );
-    const path = to.endsWith(":") ? (to.split(":")[1] ?? "") : to;
+  (gate, source, from, to, path) => {
+    const root = rootWith(source, from, to);
     expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
       `${source} entry ${JSON.stringify(path)} names a file that no longer exists, so it excuses nothing in the ${gate} gate. Repair: remove the entry from ${source}, or move it to the file's new path. ${done}`,
     ]);

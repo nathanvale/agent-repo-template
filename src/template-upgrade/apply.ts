@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
+import {
+  type TemplateUpgradeCommitMessageFile,
+  writeTemplateUpgradeCommitMessage,
+} from "./commit-message.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
@@ -30,6 +34,7 @@ import {
 } from "./merge/package-changes.ts";
 import {
   noCheckTemplateUpgradeSteps,
+  recordedHitsStepRequired,
   recordedHitsRequestFor,
 } from "./recorded-hits/recorded-hits.ts";
 import {
@@ -227,11 +232,37 @@ async function hasModifiedTargetWorktree(
   );
 }
 
+async function keepTemplateUpgradeCommitMessage(
+  session: ApplySession,
+  addedFallowIgnorePatterns: readonly string[],
+  merge: {
+    readonly rows: readonly TemplateUpgradeRow[];
+    readonly dependencyChanges: readonly PackageDependencyChange[];
+  },
+): Promise<TemplateUpgradeCommitMessageFile> {
+  const { inputs, changesets, targetWorktree, env } = session;
+  return await writeTemplateUpgradeCommitMessage({
+    worktree: targetWorktree,
+    message: templateUpgradeCommitMessage(
+      inputs.baseCommit,
+      inputs.targetCommit,
+      changesets,
+      addedFallowIgnorePatterns,
+    ),
+    addedFallowIgnorePatterns,
+    recordedHitsRefresh: recordedHitsStepRequired(
+      recordedHitsRequestFor(targetWorktree, inputs, env, merge),
+    ),
+    env,
+  });
+}
+
 async function prepareTemplateUpgradeWorktree(
   session: ApplySession,
   before: PackageFilesBefore,
   rows: readonly TemplateUpgradeRow[],
   templateCopyChanges: readonly TemplateUpgradeCopyChange[],
+  addedFallowIgnorePatterns: readonly string[],
 ): Promise<
   | { readonly kind: "stopped"; readonly run: TemplateUpgradeApplyRun }
   | { readonly kind: "ready"; readonly usingResolved: boolean }
@@ -282,6 +313,11 @@ async function prepareTemplateUpgradeWorktree(
           ? {}
           : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
         templateCopyChanges,
+        ...(await keepTemplateUpgradeCommitMessage(
+          session,
+          addedFallowIgnorePatterns,
+          { rows, dependencyChanges: dependencyDiff.changes },
+        )),
       }),
     };
   }
@@ -416,6 +452,11 @@ async function finalizeTemplateUpgradeWorktree(
         steps: skipTemplateUpgradeSteps("conflicts"),
         ...mergeData,
         conflicts,
+        ...(await keepTemplateUpgradeCommitMessage(
+          session,
+          addedIgnorePatterns,
+          mergeData,
+        )),
       });
     }
   }
@@ -494,6 +535,7 @@ async function applyTemplateUpgradeInTrees(
       before,
       rows,
       templateCopyChanges,
+      addedIgnorePatterns,
     );
     temporaryMoved = true;
     if (prepared.kind === "stopped") {

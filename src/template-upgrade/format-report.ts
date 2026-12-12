@@ -249,6 +249,28 @@ function formatWorktreeDiscardLines(
   ];
 }
 
+function formatCommitCommandLines(
+  result: TemplateUpgradeApplyResult,
+): string[] {
+  if (result.commitCommand === undefined) {
+    return [];
+  }
+  const prepare =
+    result.recordedHitsCommand === undefined
+      ? ["  bun install"]
+      : [
+          `  ${result.recordedHitsCommand}`,
+          "This upgrade needs the recorded-hits step apply runs before bun run check; that command records the hits and their identity again.",
+        ];
+  return [
+    "To commit by hand instead, run in that worktree:",
+    ...prepare,
+    "Then stage the resolved files by path and run:",
+    `  ${result.commitCommand}`,
+    "That commit keeps the upgrade's full message, Fallow skip list included. Rerun the same upgrade apply command afterwards to create the branch.",
+  ];
+}
+
 function formatConflictApply(
   result: TemplateUpgradeApplyResult,
   repository: string,
@@ -273,6 +295,7 @@ function formatConflictApply(
     ]),
     ...notices,
     instruction,
+    ...formatCommitCommandLines(result),
     ...formatWorktreeDiscardLines(
       result.worktree,
       repository,

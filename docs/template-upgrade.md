@@ -142,13 +142,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 ### Resolving conflicts and rerunning
 
-1. Open `.worktrees/template-upgrade-<target7>` and resolve each listed conflict (removing all `<<<<<<< ours`, `=======`, and `>>>>>>> new` markers):
-   - When the template deleted a file you edited, the file holds your content wrapped with an empty `>>>>>>> new (deleted by template)` side. Remove the markers to keep your file, or delete the file to accept the template's deletion.
-   - When you deleted a file the template changed, the file is written with an empty `<<<<<<< ours (deleted by owner)` side and the template's content on the `new` side. Remove the markers to take the template's file, or delete the file to keep it deleted.
-2. Run the exact same `bun run upgrade apply --repository PATH [--to REF]` command again.
-3. Because the worktree differs from a fresh merge (including when a resolution deletes a conflicted file) and has no remaining markers, `apply` uses your resolved tree (without re-merging or nesting markers), runs `bun install` and `bun run check` (unless `--no-check`), stages only the changed paths by name (including `bun.lock` if `bun install` updated it), commits, creates `template-upgrade/<base7>-<target7>`, and removes the worktree.
-4. Rerunning `apply` after completion reports `already-done` and exits `0`.
-5. If a run is interrupted at any step before completion, rerunning the same `apply` command converges to the same branch and tree. If `.worktrees/template-upgrade-<target7>` is left over from an older `HEAD`, `apply` refuses and leaves it untouched so your edits are never lost.
+[Resolving Template upgrade conflicts](template-upgrade-conflicts.md) describes how to resolve conflicts and rerun `apply`, or commit a resolution by hand.
 
 ### Refreshing Fallow recorded-hits identities
 

@@ -10,6 +10,7 @@ import {
 } from "./changesets/changeset-write.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
 import { parseTemplateUpgradeArgs, TEMPLATE_UPGRADE_HELP } from "./command.ts";
+import { templateUpgradeCommitCommand as commitCommand } from "./commit-message.ts";
 import {
   classifyTemplateUpgradeGateFailure as classifyGateFailure,
   type TemplateUpgradeGateFailureInput,
@@ -98,6 +99,14 @@ export function templateUpgradeInstallArguments(
   dependencyChanges: readonly PackageDependencyChange[],
 ): readonly string[] {
   return bunInstallArgs(worktree, dependencyChanges);
+}
+
+export function templateUpgradeCommitCommand(
+  worktree: string,
+  messageFile: string,
+  addedFallowIgnorePatterns: readonly string[],
+): string {
+  return commitCommand(worktree, messageFile, addedFallowIgnorePatterns);
 }
 
 export async function templateUpgradePlan(

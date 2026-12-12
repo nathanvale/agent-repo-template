@@ -74,6 +74,11 @@ function keptEntries(node, next) {
   );
 }
 
+const readsInheritedGitVariable = (node) =>
+  node.type === "MemberExpression" &&
+  isProcessEnv(node.object) &&
+  String(memberName(node)).startsWith("GIT_");
+
 const keyName = (property) =>
   property.computed ? property.key.value : property.key.name;
 
@@ -87,22 +92,37 @@ const strippedBy = {
     helpers.has(calleeName(node.callee)) ||
     (isObjectCall(node, "fromEntries") && keptEntries(node.arguments[0], next)),
   ObjectExpression: (node, next) =>
-    node.properties.every(
-      (property) =>
-        property.type !== "SpreadElement" || next(property.argument),
+    node.properties.every((property) =>
+      property.type === "SpreadElement"
+        ? next(property.argument)
+        : !readsInheritedGitVariable(property.value),
     ),
   LogicalExpression: (node, next) => next(node.left) && next(node.right),
   ConditionalExpression: (node, next) =>
     next(node.consequent) && next(node.alternate),
   Identifier: (node, next, { context }) => {
     const def = scopeEntry(context, node)?.defs[0];
-    const init =
-      def?.type === "Variable" && def.node.id === def.name
-        ? def.node.init
-        : undefined;
-    return init ? next(init) : true;
+    if (def === undefined) return node.name !== "undefined";
+    if (def.type === "Variable" && def.node.id === def.name)
+      return def.node.init ? next(def.node.init) : false;
+    const pattern = def.name.parent;
+    return def.type === "Parameter" &&
+      pattern?.type === "AssignmentPattern" &&
+      pattern.left === def.name
+      ? next(pattern.right)
+      : true;
   },
 };
+
+function spawnOptions(context, node) {
+  if (node?.type !== "Identifier") return node;
+  const def = scopeEntry(context, node)?.defs[0];
+  const init =
+    def?.type === "Variable" && def.node.id === def.name
+      ? def.node.init
+      : undefined;
+  return init?.type === "ObjectExpression" ? init : node;
+}
 
 function judge(context, helpers, node, depth) {
   if (depth > 8) return true;
@@ -139,7 +159,8 @@ export default {
         ]);
         return {
           CallExpression(node) {
-            const [argv, options] = node.arguments;
+            const [argv, written] = node.arguments;
+            const options = spawnOptions(context, written);
             if (!isSpawn(node.callee) || !isGitArgv(argv)) return;
             const bare = isBunSpawn(node.callee);
             if (options === undefined) {

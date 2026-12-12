@@ -38,7 +38,44 @@ const spawnCases = [
     unstrippedMessage,
   ],
   [
+    'function git(env = process.env) {\n  Bun.spawnSync(["git", "status"], { env: { ...env, GIT_OPTIONAL_LOCKS: "0" } });\n}',
+    unstrippedMessage,
+  ],
+  ['Bun.spawnSync(["git", "status"], { env: undefined });', unstrippedMessage],
+  [
+    'const env = undefined;\nBun.spawnSync(["git", "status"], { env });',
+    unstrippedMessage,
+  ],
+  [
+    'const options = { env: process.env };\nBun.spawnSync(["git", "status"], options);',
+    unstrippedMessage,
+  ],
+  [
+    'const options = { cwd: root };\nBun.spawnSync(["git", "status"], options);',
+    inheritedMessage,
+  ],
+  [
+    'Bun.spawnSync(["git", "status"], { env: { GIT_DIR: process.env.GIT_DIR } });',
+    unstrippedMessage,
+  ],
+  [
+    'Bun.spawnSync(["git", "status"], { env: { ...gitEnvironment(process.env), GIT_INDEX_FILE: process.env.GIT_INDEX_FILE } });',
+    unstrippedMessage,
+  ],
+  [
     'Bun.spawnSync(["git", "status"], { env: gitEnvironment(process.env) });',
+    undefined,
+  ],
+  [
+    'function git(root, env = stagedEnvironment(root, process.env)) {\n  Bun.spawnSync(["git", "status"], { env: { ...env, GIT_OPTIONAL_LOCKS: "0" } });\n}',
+    undefined,
+  ],
+  [
+    'const options = { env: gitEnvironment(process.env) };\nBun.spawnSync(["git", "status"], options);',
+    undefined,
+  ],
+  [
+    'Bun.spawnSync(["git", "status"], { env: { ...gitEnvironment(process.env), GIT_INDEX_FILE: index } });',
     undefined,
   ],
   [

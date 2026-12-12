@@ -26,3 +26,4 @@ export const REPOSITORY_SETTINGS_FILES = copiedNames(
   "src/repository-settings",
   "scripts/repository-settings",
 );
+export { KERNEL_RECIPE };

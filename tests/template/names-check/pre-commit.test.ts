@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
 import {
   chmodSync,
-  copyFileSync,
   readFileSync,
+  realpathSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -358,7 +358,7 @@ test.each([
   [".githooks/pre-commit", "symlink"],
   ["generated-repository/settings/.githooks/pre-commit", "symlink"],
 ] as const)(
-  "PC.h %s leaves the real index untouched when %s GIT_INDEX_FILE sits outside the git folder",
+  "PC.h %s refuses a commit whose %s GIT_INDEX_FILE sits outside the git folder, naming the index, and leaves HEAD and the real index untouched",
   async (hookSource, mode) => {
     const tree = await treeForCommitIndex(hookSource);
     const externalIndex = join(emptyFolder(), "external-index");
@@ -382,28 +382,19 @@ test.each([
         ? join(tree, ".git/linked-external-index")
         : externalIndex;
     if (mode === "symlink") symlinkSync(externalIndex, indexPath);
-    const realLock = join(tree, ".git/index.lock");
-    copyFileSync(join(tree, ".git/index"), realLock);
+    const before = await commitCount(tree);
 
     const committed = await runInFixture(
       ["git", "commit", "--quiet", "-m", "external index"],
       tree,
       { GIT_INDEX_FILE: indexPath },
     );
-    expect(committed.exit).toBe(0);
-    const formatted = "export const value: number = 2;\n";
-    expect(await gitOutcome(tree, "show", `HEAD:${sourcePath}`)).toMatchObject({
-      exit: 0,
-      stdout: formatted,
-    });
-    expect(
-      await runInFixture(["git", "show", `:${sourcePath}`], tree, {
-        GIT_INDEX_FILE: realLock,
-      }),
-    ).toMatchObject({
-      exit: 0,
-      stdout: initialSource,
-    });
+    const gitFolder = realpathSync(join(tree, ".git"));
+    expect(committed.exit, committed.stderr).toBe(1);
+    expect(committed.stderr).toContain(
+      `GIT_INDEX_FILE ${JSON.stringify(indexPath)} resolves to ${realpathSync(externalIndex)}, outside the git folder ${gitFolder}. Repair: point GIT_INDEX_FILE at an index file inside ${gitFolder}, or unset GIT_INDEX_FILE to check the default index.\n`,
+    );
+    expect(await commitCount(tree)).toBe(before);
     expect(await gitOutcome(tree, "show", `:${sourcePath}`)).toMatchObject({
       exit: 0,
       stdout: initialSource,

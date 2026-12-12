@@ -387,7 +387,7 @@ await new Promise((resolve) => setTimeout(resolve, 50));`;
   testTimeout,
 );
 
-test("CE.i gitStagedEnvironment keeps every gitHardening variable with and without GIT_INDEX_FILE", async () => {
+test("CE.i gitStagedEnvironment keeps every gitHardening variable with and without GIT_INDEX_FILE inside the git folder", async () => {
   const root = testFolder("process-runner-staged-");
   try {
     const init = await spawnBounded(["git", "init", "--quiet"], { cwd: root });
@@ -407,9 +407,11 @@ test("CE.i gitStagedEnvironment keeps every gitHardening variable with and witho
     };
 
     const withoutIndex = gitStagedEnvironment(root, baseEnv);
-    expect(withoutIndex).toMatchObject(expectedHardening);
-    expect(withoutIndex.GIT_DIR).toBeUndefined();
-    expect(withoutIndex.GIT_INDEX_FILE).toBeUndefined();
+    expect(withoutIndex.kind).toBe("environment");
+    if (withoutIndex.kind !== "environment") return;
+    expect(withoutIndex.env).toMatchObject(expectedHardening);
+    expect(withoutIndex.env.GIT_DIR).toBeUndefined();
+    expect(withoutIndex.env.GIT_INDEX_FILE).toBeUndefined();
 
     const insideIndex = join(root, ".git", "next-index");
     writeFileSync(insideIndex, "");
@@ -417,20 +419,13 @@ test("CE.i gitStagedEnvironment keeps every gitHardening variable with and witho
       ...baseEnv,
       GIT_INDEX_FILE: insideIndex,
     });
-    expect(withInsideIndex).toMatchObject({
+    expect(withInsideIndex.kind).toBe("environment");
+    if (withInsideIndex.kind !== "environment") return;
+    expect(withInsideIndex.env).toMatchObject({
       ...expectedHardening,
       GIT_INDEX_FILE: realpathSync(insideIndex),
     });
-    expect(withInsideIndex.GIT_DIR).toBeUndefined();
-
-    const outsideIndex = join(root, "outside-index");
-    writeFileSync(outsideIndex, "");
-    const withOutsideIndex = gitStagedEnvironment(root, {
-      ...baseEnv,
-      GIT_INDEX_FILE: outsideIndex,
-    });
-    expect(withOutsideIndex).toMatchObject(expectedHardening);
-    expect(withOutsideIndex.GIT_INDEX_FILE).toBeUndefined();
+    expect(withInsideIndex.env.GIT_DIR).toBeUndefined();
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

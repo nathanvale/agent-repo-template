@@ -23,6 +23,7 @@ const copied = [
   "generated-repository",
   "config",
   "scripts/test-run.ts",
+  "scripts/test-run-report.ts",
   "tests/support/loopback-connect-probe.ts",
   "tests/support/quiet-test-output.ts",
   "tests/support/test-folder.ts",

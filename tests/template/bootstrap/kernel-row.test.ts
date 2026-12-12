@@ -90,6 +90,7 @@ const ownFiles = [
   "scripts/commit-labels/labels.ts",
   ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),
   "scripts/test-run.ts",
+  "scripts/test-run-report.ts",
   "src/cli.ts",
   "src/commands.ts",
   "tests/add-on-start-up.test.ts",

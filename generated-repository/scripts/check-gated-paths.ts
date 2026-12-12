@@ -33,27 +33,41 @@ function packagesAt(tree: string, paths: readonly string[]): string[] {
     : ["."];
 }
 
+type RepositoryGatedPaths =
+  | { readonly kind: "listed"; readonly globs: readonly Bun.Glob[] }
+  | { readonly kind: "refused"; readonly refusal: string };
+
 function repositoryGatedPaths(
   tree: string,
   paths: readonly string[],
-): Bun.Glob[] | string {
-  if (!paths.includes("package.json")) return [];
+): RepositoryGatedPaths {
+  const none = { kind: "listed", globs: [] } as const;
+  if (!paths.includes("package.json")) return none;
   const changesets: unknown = Reflect.get(
     Object(readManifest(tree, "package.json")),
     "changesets",
   );
-  if (changesets === undefined) return [];
+  if (changesets === undefined) return none;
   const patterns: unknown =
     typeof changesets === "object" && changesets !== null
       ? Reflect.get(changesets, "gatedPaths")
       : null;
-  if (patterns === undefined) return [];
+  if (patterns === undefined) return none;
   if (
     Array.isArray(patterns) &&
-    patterns.every((pattern) => typeof pattern === "string" && pattern !== "")
+    patterns.every(
+      (pattern: unknown): pattern is string =>
+        typeof pattern === "string" && pattern !== "",
+    )
   )
-    return patterns.map((pattern: string) => new Bun.Glob(pattern));
-  return `package.json changesets is ${JSON.stringify(changesets)}, which gives no gatedPaths list of path patterns, so the changeset check cannot tell which of this repository's own paths need a changeset. Repair: write "changesets": { "gatedPaths": ["skills/**"] } with one non-empty glob pattern per path, or remove it, then run bun run check:changesets again.\n`;
+    return {
+      kind: "listed",
+      globs: patterns.map((pattern) => new Bun.Glob(pattern)),
+    };
+  return {
+    kind: "refused",
+    refusal: `package.json changesets is ${JSON.stringify(changesets)}, which gives no gatedPaths list of path patterns, so the changeset check cannot tell which of this repository's own paths need a changeset. Repair: write "changesets": { "gatedPaths": ["skills/**"] } with one non-empty glob pattern per path, or remove it, then run bun run check:changesets again.\n`,
+  };
 }
 
 if (import.meta.main) {
@@ -69,11 +83,13 @@ if (import.meta.main) {
   const packages = [
     ...new Set(trees.flatMap(([tree, paths]) => packagesAt(tree, paths))),
   ];
-  const read = trees.map(([tree, paths]) => repositoryGatedPaths(tree, paths));
-  const listed = read.flatMap((globs) =>
-    typeof globs === "string" ? [] : globs,
+  const [atBase, inIndex] = trees.map(([tree, paths]) =>
+    repositoryGatedPaths(tree, paths),
   );
-  const refusal = read.findLast((globs) => typeof globs === "string");
+  const listed = [atBase, inIndex].flatMap((read) =>
+    read?.kind === "listed" ? read.globs : [],
+  );
+  const refusal = inIndex?.kind === "refused" ? inIndex.refusal : undefined;
   const gatedPaths = [
     ...new Set([
       ...changedPaths(mergeBase, "HEAD"),

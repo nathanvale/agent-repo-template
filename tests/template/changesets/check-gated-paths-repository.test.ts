@@ -85,6 +85,7 @@ test(
     for (const changesets of [
       { gatedPaths: "skills/**" },
       { gatedPaths: ["skills/**", ""] },
+      { gatedPaths: [1] },
       "skills/**",
     ]) {
       const repo = repositoryWith(changesets);
@@ -99,8 +100,44 @@ test(
     expect(runs).toEqual([
       why('{"gatedPaths":"skills/**"}'),
       why('{"gatedPaths":["skills/**",""]}'),
+      why('{"gatedPaths":[1]}'),
       why('"skills/**"'),
     ]);
   },
-  processWatchdog(3),
+  processWatchdog(4),
+);
+
+test(
+  "RG.e a list the merge base holds still gates the branch that removes it",
+  async () => {
+    const repo = repositoryWith(listed);
+    commitIn(repo, "drop the list and edit a skill", {
+      "package.json": JSON.stringify({ name: "demo-app", version: "0.0.0" }),
+      "skills/demo/SKILL.md": "# Changed\n",
+    });
+    const { exit, stderr } = await runGeneratedGate(repo);
+    expect({ exit, stderr }).toEqual({
+      exit: 1,
+      stderr: refusal(2, "package.json"),
+    });
+  },
+  processWatchdog(1),
+);
+
+test(
+  "RG.f a malformed list on the merge base does not refuse the branch that repairs it",
+  async () => {
+    const repo = repositoryWith({ gatedPaths: "skills/**" });
+    commitIn(repo, "repair the list", {
+      "package.json": JSON.stringify({
+        name: "demo-app",
+        version: "0.0.0",
+        changesets: listed,
+      }),
+      ".changeset/repair.md": "---\n---\n\n",
+    });
+    const { exit, stderr } = await runGeneratedGate(repo);
+    expect({ exit, stderr }).toEqual({ exit: 0, stderr: "" });
+  },
+  processWatchdog(1),
 );

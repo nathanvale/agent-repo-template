@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index 37e34664..d0f49a30 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -86,7 +86,7 @@ if (import.meta.main) {
+   const [atBase, inIndex] = trees.map(([tree, paths]) =>
+     repositoryGatedPaths(tree, paths),
+   );
+-  const listed = [atBase, inIndex].flatMap((read) =>
++  const listed = [inIndex].flatMap((read) =>
+     read?.kind === "listed" ? read.globs : [],
+   );
+   const refusal = inIndex?.kind === "refused" ? inIndex.refusal : undefined;

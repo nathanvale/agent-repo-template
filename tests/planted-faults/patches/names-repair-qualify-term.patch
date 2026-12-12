@@ -1,0 +1,12 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -307,7 +307,7 @@ export function nameUsesWord(name: string, word: string): boolean {
+ 
+ function qualifyRepair(word: string, terms: readonly string[]): string {
+   if (terms.length > 0)
+-    return `Repair: Look in the glossary first; use ${terms.map((term) => `"${term}"`).join(", ")} or add a word that says which ${word} it is.`;
++    return `Repair: use ${terms.map((term) => `"${term}"`).join(", ")} or add a word that says which ${word} it is.`;
+   return `Repair: Look in the glossary first; add a word that says which ${word} it is.`;
+ }
+ 

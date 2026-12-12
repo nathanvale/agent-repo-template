@@ -1,0 +1,7 @@
+{
+  "id": "names-repair-qualify-plain",
+  "patch": "tests/planted-faults/patches/names-repair-qualify-plain.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.i a Qualify word with no glossary term",
+  "source": "issue #431 part 5: the Qualify repair line with no term starts with Look in the glossary first"
+}

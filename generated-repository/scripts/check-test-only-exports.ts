@@ -29,9 +29,10 @@ export const testOnlyExportsFile =
 const sourceFolder = "src/";
 const usage = `Usage: bun run ${check} [--record]\n`;
 const about =
-  "Exports in src/ that no production code reaches, only tests, recorded when the template added Fallow's production pass to check:static. The pass fails on a new one and on a listed one it no longer finds. Remove an entry in the change that fixes it.";
+  "Exports in src/ that no production code reaches (only tests use them, or nothing does), recorded when the template added Fallow's production pass to check:static. The pass fails on a new one and on a listed one it no longer finds. Remove an entry in the change that fixes it.";
 // Platform: Fallow 3.52 --production leaves test files out of the graph, so an
-// export that only a test imports is an unused export or type. Type-aware
+// export that only a test imports is an unused export or type, as is one
+// nothing imports. Type-aware
 // evidence is off: it reads tsconfig projects that hold the tests, and a
 // generated repository's "require complete" gate fails on that partial run.
 const fallowArguments = [
@@ -75,7 +76,7 @@ export function refusalLines(change: TestOnlyExportsChange): string[] {
   return [
     ...change.added.map(
       (entry) =>
-        `${check}: export ${entry.export} in ${entry.path} is reached only from tests, never from production code. Repair: use it from production code, move it into the test, or delete it, then run bun run ${check} again.`,
+        `${check}: export ${entry.export} in ${entry.path}: no production code reaches it. Repair: use it from production code, move it into the test, or delete it, then run bun run ${check} again.`,
     ),
     ...change.gone.map(
       (entry) =>

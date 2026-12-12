@@ -40,11 +40,15 @@ function templateCopy(): string {
 const plantedModule = "src/shared/planted-probe.ts";
 const productionUse = `\nimport { plantedUsedByProduction } from "./shared/planted-probe.ts";\nvoid plantedUsedByProduction;\n`;
 
-function plant(copy: string, exports: readonly string[]): void {
+function plant(
+  copy: string,
+  exports: readonly string[],
+  unused: readonly string[] = [],
+): void {
   write(
     copy,
     plantedModule,
-    exports
+    [...exports, ...unused]
       .map((name) => `export function ${name}(): number {\n  return 1;\n}\n`)
       .join("\n"),
   );
@@ -87,12 +91,19 @@ describe("the production-mode Fallow pass", () => {
     "a planted export that only a test reaches is refused by name and file, and one production code also uses passes",
     async () => {
       const copy = templateCopy();
-      plant(copy, ["plantedOnlyByTests", "plantedUsedByProduction"]);
+      plant(
+        copy,
+        ["plantedOnlyByTests", "plantedUsedByProduction"],
+        ["plantedUnused"],
+      );
       const run = await runPass(copy);
       expect(run.exit, run.stderr).toBe(1);
-      expect(run.stderr.trimEnd().split("\n")).toEqual([
-        `${pass}: export plantedOnlyByTests in ${plantedModule} is reached only from tests, never from production code. ${repair}, then run bun run ${pass} again.`,
-      ]);
+      expect(run.stderr.trimEnd().split("\n")).toEqual(
+        ["plantedOnlyByTests", "plantedUnused"].map(
+          (name) =>
+            `${pass}: export ${name} in ${plantedModule}: no production code reaches it. ${repair}, then run bun run ${pass} again.`,
+        ),
+      );
     },
     processWatchdog(1, 1),
   );

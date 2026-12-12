@@ -19,12 +19,11 @@ import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 
 export type TestRunEnvironment = Readonly<Record<string, string | undefined>>;
-
 export const testRunFolderVariable = "TEST_RUN_FOLDER";
 export const testRunProcessVariable = "TEST_RUN_PID";
+export const faultResultStoreVariable = "FAULT_RESULT_STORE";
 export const teardownMark = ".test-run-teardown";
 export const testRunProcessMark = ".test-run-process";
-
 const bareTempMilliseconds = 10_000;
 const signalGraceMilliseconds = 2_000;
 const runFolderPrefix = "test-run-";
@@ -268,6 +267,7 @@ function startBunTest(
       TMPDIR: runFolder,
       [testRunFolderVariable]: runFolder,
       [testRunProcessVariable]: String(process.pid),
+      [faultResultStoreVariable]: "off",
     },
     stdio: ["inherit", "inherit", "inherit"],
     detached: true,

@@ -1,9 +1,9 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index dcc9d11..c611cd2 100644
+index a5627dc9..9fff45a0 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -25,8 +25,11 @@ export const testRunProcessMark = ".test-run-process";
- 
+@@ -26,8 +26,11 @@ export const teardownMark = ".test-run-teardown";
+ export const testRunProcessMark = ".test-run-process";
  const bareTempMilliseconds = 10_000;
  const signalGraceMilliseconds = 2_000;
 +const startupMarkMilliseconds = 250;
@@ -14,8 +14,8 @@ index dcc9d11..c611cd2 100644
  const missingCodes = new Set<unknown>(["ENOENT", "ENOTDIR"]);
  const stoppedCodes = new Set<unknown>(["ESRCH", "EPERM"]);
  const liveMarkPattern = new RegExp(
-@@ -187,13 +190,25 @@ function hasMarkEntry(path: string): boolean {
-   );
+@@ -192,13 +195,25 @@ function hasMarkEntry(path: string): boolean {
+   }
  }
  
 -function isLiveRunFolder(path: string): boolean {

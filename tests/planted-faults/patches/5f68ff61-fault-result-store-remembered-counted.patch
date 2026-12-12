@@ -1,0 +1,15 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -402,9 +402,9 @@
+   }
+   const seconds = (performance.now() - started) / 1000;
+   if (recalled.length > 0) chunks.push(rememberedLine(recalled.length));
+-  if (replaying.length > 0)
++  if (chosen.length > 0)
+     chunks.push(
+-      `${killed} of ${replaying.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / replaying.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
++      `${killed + recalled.length} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
+     );
+   chunks.push(...store.notes().map((note) => `${note}\n`));
+   return {

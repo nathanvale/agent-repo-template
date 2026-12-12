@@ -7,8 +7,20 @@ import {
   startChild,
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";
-import { commitWorkingTreeInScratchIndex } from "./git.ts";
-import { patchText, place, quoted, replantRepair, sourceIn } from "./patch.ts";
+import { faultResultStoreVariable } from "../../scripts/test-run.ts";
+import {
+  type FaultResultStore,
+  openFaultResultStore,
+  type FaultResult,
+} from "./fault-result-store.ts";
+import { commitWorkingTreeInScratchIndex, sourceAt } from "./git.ts";
+import {
+  patchTextAt,
+  place,
+  quoted,
+  replantRepair,
+  sourceIn,
+} from "./patch.ts";
 import {
   type Fault,
   faultRecordsFolder,
@@ -22,6 +34,7 @@ const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
 const active: { stop?: () => void; stoppedBy?: (typeof signals)[number] } = {};
 const stepLimitVariable = "FAULT_REPLAY_STEP_SECONDS";
 const defaultStepLimitSeconds = 300;
+const isolated = { [faultResultStoreVariable]: "off" } as const;
 
 export function stepLimitMilliseconds(
   env: Readonly<Record<string, string | undefined>>,
@@ -69,7 +82,7 @@ async function step(
       ? await (async () => {
           const child = startChild(argv, {
             cwd,
-            env: gitEnvironment(process.env),
+            env: { ...gitEnvironment(process.env), ...isolated },
             limitMilliseconds,
           });
           active.stop = child.stop;
@@ -86,6 +99,7 @@ async function step(
       : await runWithOwnTools(argv, cwd, active, {
           limitMilliseconds,
           without,
+          overrides: isolated,
         });
   haltIfStopped(id);
   const shown = argv.filter((arg) => !arg.startsWith("--reporter")).join(" ");
@@ -147,7 +161,7 @@ export async function replay(
   commit: string,
   limitMilliseconds: number,
 ): Promise<Verdict> {
-  const patch = patchText(root, fault);
+  const patch = patchTextAt(sourceAt(root, commit), root, fault);
   const folder = mkdtempSync(join(tmpdir(), "fault-replay-"));
   const dir = join(folder, "tree");
   const inTree = (argv: readonly string[], without?: readonly string[]) =>
@@ -263,6 +277,58 @@ export function report(
   );
 }
 
+export type ReplayVerdict = {
+  readonly id: string;
+  readonly kind: Verdict["kind"];
+};
+
+// Interface: a remembered fault reports the Verdict KILLED an earlier replay of
+// the same Fault key gave, with that replay's time and the key's first 12 digits.
+export type FaultResultVerdict = {
+  readonly id: string;
+  readonly kind: "KILLED";
+  readonly remembered: true;
+  readonly time: string;
+  readonly key: string;
+};
+
+export type Report = { readonly kind: Verdict["kind"]; readonly text: string };
+
+export function replayOutput(
+  reports: readonly Report[],
+  trailing: readonly string[],
+): string {
+  const kills = reports.flatMap(({ kind, text }) =>
+    kind === "KILLED" ? [text] : [],
+  );
+  const failed = reports.flatMap(({ kind, text }) => {
+    if (kind === "KILLED") return [];
+    const cut = text.indexOf("\n") + 1;
+    return [{ headline: text.slice(0, cut), detail: text.slice(cut) }];
+  });
+  if (failed.length === 0) return [...kills, ...trailing].join("");
+  return [
+    ...trailing,
+    ...failed.map(({ headline }) => headline),
+    ...kills,
+    ...failed.map(({ detail }) => detail),
+  ].join("");
+}
+
+function rememberedLine(count: number): string {
+  return `${count} planted faults remembered KILLED in the Fault result store, so they were not replayed. Run bun run fault-replay --fresh to replay them.\n`;
+}
+
+function recall(
+  store: FaultResultStore,
+  chosen: readonly Fault[],
+): readonly (FaultResult & { readonly fault: Fault })[] {
+  return chosen.flatMap((fault) => {
+    const found = store.remembered(fault);
+    return found === undefined ? [] : [{ ...found, fault }];
+  });
+}
+
 export type ReplayOutcome =
   | { readonly kind: "unknown"; readonly unknown: readonly string[] }
   | { readonly kind: "empty" }
@@ -271,11 +337,10 @@ export type ReplayOutcome =
       readonly passed: boolean;
       readonly killed: number;
       readonly total: number;
-      readonly verdicts: readonly {
-        readonly id: string;
-        readonly kind: Verdict["kind"];
-      }[];
+      readonly remembered: number;
+      readonly verdicts: readonly (ReplayVerdict | FaultResultVerdict)[];
       readonly output: string;
+      readonly message: string;
     }
   | {
       readonly kind: "aborted";
@@ -293,6 +358,7 @@ export async function runReplay(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
+  { fresh = false }: { readonly fresh?: boolean } = {},
 ): Promise<ReplayOutcome> {
   const faults = readRecordsOrThrow(root);
   const byId = new Map<string, Fault>(faults.map((fault) => [fault.id, fault]));
@@ -308,9 +374,15 @@ export async function runReplay(
   if (chosen.length === 0) return { kind: "empty" };
   const limitMilliseconds = stepLimitMilliseconds(env);
   const commit = commitWorkingTreeInScratchIndex(root);
+  const store = openFaultResultStore({ root, commit, environment: env, fresh });
+  const recalled = recall(store, chosen);
+  const replaying = chosen.filter(
+    (fault) => !recalled.some((each) => each.fault.id === fault.id),
+  );
   const started = performance.now();
   let killed = 0;
   const chunks: string[] = [];
+  const reports: Report[] = [];
   const verdicts: { readonly id: string; readonly kind: Verdict["kind"] }[] =
     [];
   const prior = signals.map(
@@ -327,18 +399,19 @@ export async function runReplay(
     return [signal, onSignal] as const;
   });
   try {
-    for (const fault of chosen) {
+    for (const fault of replaying) {
       const begun = performance.now();
       const verdict = await replay(root, fault, commit, limitMilliseconds);
       haltIfStopped(fault.id);
-      chunks.push(
-        formatReport(
-          fault,
-          verdict,
-          (performance.now() - begun) / 1000,
-          limitMilliseconds,
-        ),
+      store.record(fault, verdict);
+      const text = formatReport(
+        fault,
+        verdict,
+        (performance.now() - begun) / 1000,
+        limitMilliseconds,
       );
+      chunks.push(text);
+      reports.push({ kind: verdict.kind, text });
       verdicts.push({ id: fault.id, kind: verdict.kind });
       if (verdict.kind === "KILLED") killed += 1;
     }
@@ -358,17 +431,38 @@ export async function runReplay(
       for (const listener of saved) process.on(signal, listener);
     delete active.stoppedBy;
   }
+  const verdictsById = new Map<string, ReplayVerdict | FaultResultVerdict>([
+    ...verdicts.map((verdict) => [verdict.id, verdict] as const),
+    ...recalled.map(
+      ({ fault, time, key }) =>
+        [
+          fault.id,
+          {
+            id: fault.id,
+            kind: "KILLED",
+            remembered: true,
+            time,
+            key: key.slice(0, 12),
+          },
+        ] as const,
+    ),
+  ]);
   const seconds = (performance.now() - started) / 1000;
-  chunks.push(
-    `${killed} of ${chosen.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / chosen.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
-  );
+  if (recalled.length > 0) chunks.push(rememberedLine(recalled.length));
+  if (replaying.length > 0)
+    chunks.push(
+      `${killed} of ${replaying.length} planted faults KILLED in ${seconds.toFixed(1)} s, ${(seconds / replaying.length).toFixed(1)} s per fault, with Bun ${Bun.version}.\n`,
+    );
+  chunks.push(...store.notes().map((note) => `${note}\n`));
   return {
     kind: "done",
-    passed: killed === chosen.length,
-    killed,
+    passed: killed + recalled.length === chosen.length,
+    killed: killed + recalled.length,
     total: chosen.length,
-    verdicts,
+    remembered: recalled.length,
+    verdicts: chosen.flatMap((fault) => verdictsById.get(fault.id) ?? []),
     output: chunks.join(""),
+    message: replayOutput(reports, chunks.slice(reports.length)),
   };
 }
 

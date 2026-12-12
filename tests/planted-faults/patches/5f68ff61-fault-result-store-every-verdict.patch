@@ -1,0 +1,14 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -239,10 +239,6 @@
+       const key = keyOf(fault);
+       if (key === undefined) return;
+       try {
+-        if (verdict.kind !== "KILLED") {
+-          rmSync(entryFile(key), { force: true });
+-          return;
+-        }
+         writeEntry(
+           folder,
+           key,

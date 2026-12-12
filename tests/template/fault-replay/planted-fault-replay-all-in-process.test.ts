@@ -23,14 +23,16 @@ import { commit, gitOutput, worktrees } from "../../support/git-fixture.ts";
 const { isolated, planted, repository } = createPlantedFaultFixture();
 
 describe("replayAll", () => {
-  const environment = { [stepVariable]: "120" };
+  const environment = { [stepVariable]: "120", FAULT_RESULT_STORE: "off" };
 
   async function replayedAll(
     root: string,
     ids: readonly string[] = [],
     env: Readonly<Record<string, string | undefined>> = environment,
   ) {
-    return isolated(() => replayAll(root, ids, env));
+    return isolated(() =>
+      replayAll(root, ids, { FAULT_RESULT_STORE: "off", ...env }),
+    );
   }
 
   function killedAndSurvivor(): Planted & { survivor: Fault } {

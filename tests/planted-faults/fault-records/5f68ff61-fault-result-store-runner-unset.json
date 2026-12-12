@@ -1,0 +1,7 @@
+{
+  "id": "5f68ff61-fault-result-store-runner-unset",
+  "patch": "tests/planted-faults/patches/5f68ff61-fault-result-store-runner-unset.patch",
+  "testFile": "tests/template/test-run/test-run-fault-result-store.test.ts",
+  "title": "^TR\\.f ",
+  "source": "5f68ff61 feat(fault-replay): remember KILLED planted faults in the Fault result store"
+}

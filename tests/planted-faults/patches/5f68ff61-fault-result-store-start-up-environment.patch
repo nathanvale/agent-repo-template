@@ -1,0 +1,11 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -107,7 +107,6 @@
+   }: StartChildOptions = {},
+ ): Child {
+   const streams = {
+-    env: { ...env },
+     stdout: "pipe",
+     stderr: "pipe",
+     detached: ownGroup,

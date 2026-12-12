@@ -541,6 +541,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
+  readonly addChangeset: () => Promise<void>;
 }): Promise<
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
@@ -648,6 +649,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
             JSON.stringify(addedIgnorePatterns),
         }
       : options.env;
+  await options.addChangeset();
   const checkAndRepair = runCheckAndRepairSteps({
     worktree: options.worktree,
     checkEnv,

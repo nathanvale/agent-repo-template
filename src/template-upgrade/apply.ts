@@ -354,6 +354,30 @@ async function publishTemplateUpgradeBranch(
   });
 }
 
+async function stageTemplateUpgradeChangesetBeforeCheck(
+  session: ApplySession,
+): Promise<void> {
+  const { inputs, targetWorktree, env } = session;
+  const plan = await writeTemplateUpgradeChangeset({
+    repository: inputs.repository,
+    worktree: targetWorktree,
+    baseCommit: inputs.baseCommit,
+    targetCommit: inputs.targetCommit,
+    env,
+  });
+  if (plan === undefined) return;
+  runGitText(
+    targetWorktree,
+    ["add", "--", plan.path],
+    {
+      code: "changeset_stage_failed",
+      message: `cannot stage ${plan.path} in ${targetWorktree}`,
+      repair: `inspect ${targetWorktree} with git status, then rerun`,
+    },
+    { env },
+  );
+}
+
 async function finalizeTemplateUpgradeWorktree(
   session: ApplySession,
   before: PackageFilesBefore,
@@ -430,6 +454,7 @@ async function finalizeTemplateUpgradeWorktree(
       changesets,
       env: session.env,
       ...mergeData,
+      addChangeset: () => stageTemplateUpgradeChangesetBeforeCheck(session),
     });
     if (!checked.ok) {
       return checked.run;

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/rewrites/expect-messages.ts b/generated-repository/scripts/rewrites/expect-messages.ts
+index 778a9ed7..d63efeca 100644
+--- a/generated-repository/scripts/rewrites/expect-messages.ts
++++ b/generated-repository/scripts/rewrites/expect-messages.ts
+@@ -127,8 +127,6 @@ function chooseMessage(
+   subject: ts.Expression,
+   { owner, path, stderr, stdout }: Reads,
+ ): Choice {
+-  if (stderr?.kind === "message" && stdout?.kind === "message")
+-    return message(`\`\${${stderr.message}}\${${stdout.message}}\``);
+   if (stderr !== undefined) return stderr;
+   const errorText = checker.getPropertyOfType(owner, "message");
+   if (

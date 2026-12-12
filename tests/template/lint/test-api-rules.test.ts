@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Linter } from "eslint";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import testApiRules from "../../../config/test-api-rules.mjs";
@@ -91,7 +92,7 @@ describe("tests-no-only", () => {
 });
 
 describe("tests-use-bounded-wait", () => {
-  const promiseBases = ["Promise", "globalThis.Promise"];
+  const promiseBases = ["Promise", "globalThis.Promise", "global.Promise"];
   const formCases = promiseBases.flatMap((base) =>
     accessForms.map(([form, write]) => ({ base, form, write })),
   );
@@ -135,6 +136,15 @@ describe("tests-use-bounded-wait", () => {
     ).toEqual([]);
   });
 
+  test("admits a race read through a locally declared global", async () => {
+    expect(
+      await lines(raceRule, testFile, [
+        "const global = { Promise: { race: (items: number[]) => items[0] } };",
+        "export const first = global.Promise.race([1]);",
+      ]),
+    ).toEqual([]);
+  });
+
   test("admits Promise.race inside the bounded-wait owner", async () => {
     const owner = readFileSync(resolve(root, ownerFile), "utf8");
     expect(owner).toContain("Promise.race(");
@@ -149,6 +159,39 @@ describe("tests-use-bounded-wait", () => {
     );
     expect(found.map(({ line }) => line)).toEqual([1]);
   });
+
+  const raceAt = (file: string) =>
+    new Linter({ cwd: "/repository" })
+      .verify(
+        "await Promise.race([work]);",
+        [
+          {
+            files: ["**/*.ts"],
+            plugins: { repository: testApiRules },
+            rules: { [raceRule]: "error" },
+          },
+        ],
+        { filename: `/repository/${file}` },
+      )
+      .map(({ line }) => line);
+
+  test.each([
+    "tests/support/bounded-wait.ts",
+    "packages/test-support/tests/support/bounded-wait.ts",
+  ])("admits Promise.race at the bounded-wait owner path %s", (file) => {
+    expect(raceAt(file)).toEqual([]);
+  });
+
+  test.each([
+    "packages/front-door-package/tests/support/bounded-wait.ts",
+    "packages/repository-checks/tests/support/bounded-wait.ts",
+    "tests/fixtures/tests/support/bounded-wait.ts",
+  ])(
+    "refuses Promise.race in %s, a look-alike of the bounded-wait owner path",
+    (file) => {
+      expect(raceAt(file)).toEqual([1]);
+    },
+  );
 
   test("does not judge src", async () => {
     expect(await ruleOn(raceRule, "src/doctor/doctor.ts")).toBe(false);

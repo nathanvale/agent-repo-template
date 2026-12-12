@@ -181,7 +181,10 @@ test(
     const started = performance.now();
     const ran = stop(hook);
     const seconds = (performance.now() - started) / 1_000;
-    expect({ exitCode: ran.exitCode, fast: seconds < 5 }).toEqual({
+    expect(
+      { exitCode: ran.exitCode, fast: seconds < 5 },
+      `${ran.stderr}${ran.stdout}`,
+    ).toEqual({
       exitCode: 0,
       fast: true,
     });

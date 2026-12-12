@@ -61,10 +61,13 @@ test.each(
   declaredCommands.map(({ route, summary }) => [route, summary] as const),
 )("%s prints help that holds its summary", (route, summary) => {
   const help = runFrontDoor([...route, "--help"]);
-  expect({
-    exitCode: help.exitCode,
-    summary: help.stdout.includes(summary),
-  }).toEqual({
+  expect(
+    {
+      exitCode: help.exitCode,
+      summary: help.stdout.includes(summary),
+    },
+    `${help.stderr}${help.stdout}`,
+  ).toEqual({
     exitCode: 0,
     summary: true,
   });

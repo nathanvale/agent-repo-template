@@ -74,7 +74,10 @@ describe("the kernel reader, given a partial clone", () => {
       `Commit ${commit} is in the git repository at ${repository}, and its list of files is not: git says "`,
     );
     expect(refusal.message).toEndWith(` Repair: ${repairs.commit}`);
-    expect({ code: refusal.code, repair: refusal.repair }).toEqual({
+    expect(
+      { code: refusal.code, repair: refusal.repair },
+      refusal.message,
+    ).toEqual({
       code: "kernel_commit_missing",
       repair: repairs.commit,
     });

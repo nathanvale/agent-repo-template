@@ -243,7 +243,10 @@ describe("release-age-wait gate via front door", () => {
         },
       });
       const ran = runGate(repo, baseSha, timesFile);
-      expect({ exitCode: ran.exitCode, result: ran.result }).toMatchObject({
+      expect(
+        { exitCode: ran.exitCode, result: ran.result },
+        `${ran.stderr}${ran.stdout}`,
+      ).toMatchObject({
         exitCode: 3,
         result: {
           causeCode: "DOMAIN_RELEASE_AGE_WAIT_UNMET",

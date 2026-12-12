@@ -177,12 +177,15 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
         plantedFailingTest,
       );
       const planted = await runIn(destination, ["run", "check"], {});
-      expect({
-        exitCode: planted.exitCode,
-        failedTask: `${planted.stdout}${planted.stderr}`.includes(
-          "@repo/demo#test",
-        ),
-      }).toEqual({ exitCode: 1, failedTask: true });
+      expect(
+        {
+          exitCode: planted.exitCode,
+          failedTask: `${planted.stdout}${planted.stderr}`.includes(
+            "@repo/demo#test",
+          ),
+        },
+        `${planted.stderr}${planted.stdout}`,
+      ).toEqual({ exitCode: 1, failedTask: true });
     },
     processWatchdog(10),
   );

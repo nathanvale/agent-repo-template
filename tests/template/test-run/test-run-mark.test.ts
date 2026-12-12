@@ -157,7 +157,7 @@ await new Promise((resolve) => {
       );
       await created.reached;
       const result = await run;
-      expect({ exitCode: result.exitCode, lines }).toEqual({
+      expect({ exitCode: result.exitCode, lines }, lines.join("\n")).toEqual({
         exitCode: 0,
         lines: [],
       });
@@ -205,7 +205,10 @@ await new Promise((resolve) => {
         true,
         liveLines,
       );
-      expect({ exitCode: liveResult.exitCode, lines: liveLines }).toEqual({
+      expect(
+        { exitCode: liveResult.exitCode, lines: liveLines },
+        liveLines.join("\n"),
+      ).toEqual({
         exitCode: 0,
         lines: [],
       });

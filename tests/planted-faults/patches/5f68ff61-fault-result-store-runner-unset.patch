@@ -1,0 +1,11 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -267,7 +267,6 @@
+       TMPDIR: runFolder,
+       [testRunFolderVariable]: runFolder,
+       [testRunProcessVariable]: String(process.pid),
+-      [faultResultStoreVariable]: "off",
+     },
+     stdio: ["inherit", "inherit", "inherit"],
+     detached: true,

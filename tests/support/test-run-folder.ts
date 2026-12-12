@@ -3,6 +3,7 @@ import { realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { holdTestOutput } from "./quiet-test-output.ts";
 import {
+  faultResultStoreVariable,
   insideFolder,
   stopProcess,
   teardownMark,
@@ -52,6 +53,7 @@ function guard(runFolder: string, testRunProcess: number): void {
 }
 
 holdTestOutput();
+process.env[faultResultStoreVariable] = "off";
 
 const runFolder = real(process.env[testRunFolderVariable]);
 const temp = real(process.env.TMPDIR);

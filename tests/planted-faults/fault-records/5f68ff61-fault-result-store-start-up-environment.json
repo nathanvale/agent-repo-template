@@ -1,0 +1,7 @@
+{
+  "id": "5f68ff61-fault-result-store-start-up-environment",
+  "patch": "tests/planted-faults/patches/5f68ff61-fault-result-store-start-up-environment.patch",
+  "testFile": "tests/template/fault-replay/fault-result-store-plain-test.test.ts",
+  "title": "FS\\.f ",
+  "source": "5f68ff61 feat(fault-replay): remember KILLED planted faults in the Fault result store"
+}

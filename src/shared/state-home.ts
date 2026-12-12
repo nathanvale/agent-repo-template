@@ -20,6 +20,14 @@ export function frontDoorStateRoot(
   return join(base, userFolderSuite(), "bun-typescript-template", "state");
 }
 
+export function templateCacheFolder(
+  environment: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  const base = xdgBaseFolder(environment, "cache");
+  if (base === undefined) return undefined;
+  return join(base, userFolderSuite(), "bun-typescript-template");
+}
+
 export type FrontDoorState = ReturnType<typeof stateAddon>;
 
 export const pendingIdentity = "bun-typescript-template.pending";

@@ -58,7 +58,7 @@ describe("bun run fault-replay", () => {
         weak: "^L\\.weak ",
       });
       const run = await faultReplay(root);
-      expect(verdicts(run.lines)).toEqual([`KILLED ${id}`, "SURVIVED weak"]);
+      expect(verdicts(run.lines)).toEqual(["SURVIVED weak", `KILLED ${id}`]);
       expect(run.stderr).toContain(
         "Repair: change tests/limit.test.ts so that test fails with the patch applied. Done when bun run fault-replay weak passes.",
       );

@@ -12,7 +12,13 @@ import {
 } from "../shared/state-home.ts";
 import { preparePlantedFault } from "./add.ts";
 import { faultsTouchedSince } from "./changes.ts";
-import { gitOrThrow } from "./git.ts";
+import {
+  type FaultKey,
+  type FaultKeyParts,
+  faultKeyAt,
+  faultKeyParts,
+} from "./fault-result-store.ts";
+import { commitWorkingTreeInScratchIndex, gitOrThrow } from "./git.ts";
 import { quoted } from "./patch.ts";
 import {
   faultRecordsFolder,
@@ -86,8 +92,21 @@ export async function runPlantedFaultReplay(
   root: string,
   ids: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
+  options: { readonly fresh?: boolean } = {},
 ): Promise<ReplayOutcome> {
-  return runReplay(root, ids, env);
+  return runReplay(root, ids, env, options);
+}
+
+export { type FaultKeyParts, faultKeyParts };
+
+export function faultKeyFor(
+  root: string,
+  id: string,
+  parts: FaultKeyParts,
+): FaultKey | undefined {
+  const fault = readRecordsOrThrow(root).find((each) => each.id === id);
+  if (fault === undefined) return undefined;
+  return faultKeyAt(root, commitWorkingTreeInScratchIndex(root), parts)(fault);
 }
 
 export function stoppedBySignalExit(
@@ -126,10 +145,11 @@ export function replayOutcomeFacts(outcome: ReplayOutcome) {
     causeCode: outcome.passed
       ? succeeded
       : ("DOMAIN_FAULT_REPLAY_FAILED" as const),
-    message: outcome.output.trimEnd(),
+    message: outcome.message.trimEnd(),
     data: {
       killed: outcome.killed,
       total: outcome.total,
+      remembered: outcome.remembered,
       verdicts: outcome.verdicts.map((entry) => ({ ...entry })),
     },
   };

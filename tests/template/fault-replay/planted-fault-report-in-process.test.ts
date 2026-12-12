@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Verdict } from "../../../src/planted-faults/verdict.ts";
 import {
+  replayOutput,
   report,
   stepLimitMilliseconds,
 } from "../../../src/planted-faults/replay.ts";
@@ -141,5 +142,65 @@ describe("report", () => {
     );
 
     expect(stdout).toContain("-t 'it'\\''s' passed with");
+  });
+});
+
+describe("replayOutput", () => {
+  const kernelLineLimit = 2_000;
+  const killed = (index: number) => ({
+    kind: "KILLED" as const,
+    text: `KILLED k${String(index)}-limit in 0.6 s. Failed: ${"a test title ".repeat(6)}\n`,
+  });
+  const failing = (kind: "SURVIVED" | "STALE" | "BROKEN" | "TIMEOUT") => ({
+    kind,
+    text: [
+      `${kind} f-${kind.toLowerCase()} in 3.3 s. A cause on its first line.`,
+      "x".repeat(900),
+      `Repair: a repair. Done when bun run fault-replay f-${kind.toLowerCase()} passes.`,
+      "",
+    ].join("\n"),
+  });
+  const summary = "3 of 7 planted faults KILLED in 9.0 s, 1.3 s per fault.\n";
+  const kinds = ["SURVIVED", "STALE", "BROKEN", "TIMEOUT"] as const;
+  const runs = Array.from({ length: 40 }, (_, run) => {
+    const reports: { kind: Verdict["kind"]; text: string }[] = Array.from(
+      { length: 1 + ((run * 7) % 60) },
+      (_, index) => killed(index),
+    );
+    const chosen = kinds.slice(0, 1 + (run % kinds.length));
+    for (const [at, kind] of chosen.entries())
+      reports.splice(
+        (run * 13 + at * 29) % (reports.length + 1),
+        0,
+        failing(kind),
+      );
+    return [run, reports, chosen] as const;
+  });
+
+  test.each(runs)(
+    "run %d names every verdict that is not KILLED, and the count line, within the kernel's one-line limit",
+    (_run, reports, chosen) => {
+      const shown = replayOutput(reports, [summary])
+        .replaceAll("\n", " ")
+        .slice(0, kernelLineLimit);
+      for (const kind of chosen)
+        expect(shown).toContain(`${kind} f-${kind.toLowerCase()} in 3.3 s.`);
+      expect(shown).toContain(summary.trim());
+    },
+  );
+
+  test("keeps the count line inside the kernel's one-line limit when many verdicts are not KILLED", () => {
+    const reports = Array.from({ length: 40 }, () => failing("SURVIVED"));
+    const shown = replayOutput(reports, [summary])
+      .replaceAll("\n", " ")
+      .slice(0, kernelLineLimit);
+    expect(shown).toContain(summary.trim());
+  });
+
+  test("keeps every report whole and in order when all are KILLED", () => {
+    const reports = [killed(1), killed(2)];
+    expect(replayOutput(reports, [summary])).toBe(
+      `${killed(1).text}${killed(2).text}${summary}`,
+    );
   });
 });

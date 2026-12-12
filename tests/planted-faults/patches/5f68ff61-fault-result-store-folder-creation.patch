@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -165,7 +165,6 @@
+ // file only it names and renames it into place, so a reader sees no entry or a
+ // whole one.
+ function writeEntry(folder: string, key: FaultKey, text: string): void {
+-  mkdirSync(folder, { recursive: true });
+   const temporary = join(folder, `.${key}.${process.pid}.${randomUUID()}.tmp`);
+   try {
+     const handle = openSync(temporary, "wx");

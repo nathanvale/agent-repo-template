@@ -42,6 +42,11 @@ function fixture(bunfig: string | undefined): string {
     "package.json",
     JSON.stringify({ name: "env-file-fixture", private: true }),
   );
+  write(
+    root,
+    "child.test.ts",
+    `import { test } from "bun:test";\ntest("child", () => { const child = Bun.spawnSync([process.execPath, "show.ts"], { env: { PATH: process.env.PATH ?? "" }, stdout: "pipe", stderr: "pipe" }); console.error("child:" + child.stdout.toString().trim()); });\n`,
+  );
   if (bunfig !== undefined) write(root, "bunfig.toml", bunfig);
   return root;
 }
@@ -72,6 +77,13 @@ function seenByRun(root: string, args: readonly string[]): string {
   return /^(?:loaded|absent)$/mu.exec(bun(root, args))?.[0] ?? "no marker line";
 }
 
+function seenByChild(root: string): string {
+  return (
+    /child:(\w+)/u.exec(bun(root, ["test", "./child.test.ts"]))?.[1] ??
+    "no child line"
+  );
+}
+
 function seenByTest(root: string, args: readonly string[]): string {
   return /marker:(\w+)/u.exec(bun(root, args))?.[1] ?? "no marker line";
 }
@@ -90,7 +102,8 @@ describe("an env file in the working folder", () => {
   test("bun run and bun test read it when no bunfig.toml says otherwise, so the control is live", () => {
     const root = fixture(undefined);
     expect(seenByRun(root, ["run", "show.ts"])).toBe("loaded");
-    expect(seenByTest(root, ["test"])).toBe("loaded");
+    expect(seenByTest(root, ["test", "./marker.test.ts"])).toBe("loaded");
+    expect(seenByChild(root)).toBe("loaded");
   }, 30_000);
 
   for (const path of shippedBunfigs)
@@ -113,10 +126,19 @@ describe("an env file in the working folder", () => {
       test("bun test does not read it, and --env-file still does", () => {
         const root = fixture(bunfig);
         expect(
-          seenByTest(root, ["test"]),
+          seenByTest(root, ["test", "./marker.test.ts"]),
           `${path} needs top-level env = false; ${rerun}`,
         ).toBe("absent");
-        expect(seenByTest(root, ["test", "--env-file=.env"])).toBe("loaded");
+        expect(
+          seenByTest(root, ["test", "./marker.test.ts", "--env-file=.env"]),
+        ).toBe("loaded");
+      }, 30_000);
+
+      test("a child bun that a test starts with only PATH does not read it", () => {
+        expect(
+          seenByChild(fixture(bunfig)),
+          `${path} needs top-level env = false; ${rerun}`,
+        ).toBe("absent");
       }, 30_000);
     });
 

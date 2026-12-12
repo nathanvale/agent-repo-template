@@ -152,54 +152,54 @@ test.each<[string, string, string, string, string, string]>([
   [
     "Fallow",
     ".fallowrc.json",
+    "entry",
     '"entry": ["src/cli.ts"',
     '"entry": [123',
-    "entry",
     "123",
   ],
   [
     "Fallow",
     ".fallowrc.json",
+    "boundaries.zones[].patterns",
     '"patterns": ["src/bootstrap/**"]',
     '"patterns": [{}]',
-    "boundaries.zones[].patterns",
     "{}",
   ],
   [
     "Changesets",
     ".changeset/config.json",
+    "changedFilePatterns",
     '"kernel-pin.json"',
     "null",
-    "changedFilePatterns",
     "null",
   ],
   [
     "TypeScript",
     "tsconfig.json",
+    "include",
     '"tests/**/*.ts"',
     "false",
-    "include",
     "false",
   ],
   [
     "Names check",
     "recorded-hits/names-check.json",
+    "hits[].path",
     '"hits": []',
     '"hits": [{ "path": 7 }]',
-    "hits[].path",
     "7",
   ],
   [
     "ESLint",
     "glue-recorded.json",
+    "hits[].path",
     '"path": "scripts/check-names.ts"',
     '"path": ["scripts/check-names.ts"]',
-    "hits[].path",
     '["scripts/check-names.ts"]',
   ],
 ])(
-  "a %s item in %s that is not a string is refused rather than counted as no scope",
-  (gate, source, from, to, name, item) => {
+  "a %s item in %s %s that is not a string is refused rather than counted as no scope",
+  (gate, source, name, from, to, item) => {
     const root = rootWith(source, from, to);
     expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
       `${source} ${name} holds ${item}, which is not a string, so the gate scopes test cannot read the ${gate} gate's scope from it. Repair: write it as a string in ${source}, or remove it. ${done}`,

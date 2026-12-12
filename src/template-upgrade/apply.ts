@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
+import {
+  createTemplateUpgradeResolutionRun,
+  createTemplateUpgradeStopRun,
+} from "./conflict-stop.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
@@ -232,6 +236,7 @@ async function prepareTemplateUpgradeWorktree(
   before: PackageFilesBefore,
   rows: readonly TemplateUpgradeRow[],
   templateCopyChanges: readonly TemplateUpgradeCopyChange[],
+  addedFallowIgnorePatterns: readonly string[],
 ): Promise<
   | { readonly kind: "stopped"; readonly run: TemplateUpgradeApplyRun }
   | { readonly kind: "ready"; readonly usingResolved: boolean }
@@ -255,33 +260,19 @@ async function prepareTemplateUpgradeWorktree(
     if (markerFiles.length === 0) {
       return { kind: "ready", usingResolved: true };
     }
-    const afterPackage = await readTextIfFile(
-      join(targetWorktree, "package.json"),
-    );
-    const dependencyDiff = await readRepositoryPackageChanges({
-      before,
-      afterRootText: afterPackage,
-      worktree: targetWorktree,
-      layout: inputs.layout,
-      mergedJsonTexts: new Map(),
-    });
     return {
       kind: "stopped",
-      run: createTemplateUpgradeApplyRun({
-        exitCode: 5,
+      run: await createTemplateUpgradeResolutionRun({
         inputs,
         branch,
-        status: "resolution-in-progress",
-        worktree: targetWorktree,
         changesets,
-        steps: skipTemplateUpgradeSteps("resolution-in-progress"),
+        worktree: targetWorktree,
+        env,
+        before,
         rows,
         conflicts: markerFiles,
-        dependencyChanges: dependencyDiff.changes,
-        ...(dependencyDiff.unavailableReason === undefined
-          ? {}
-          : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
         templateCopyChanges,
+        addedFallowIgnorePatterns,
       }),
     };
   }
@@ -406,12 +397,13 @@ async function finalizeTemplateUpgradeWorktree(
       targetWorktree,
     );
     if (conflicts.length > 0) {
-      return createTemplateUpgradeApplyRun({
+      return await createTemplateUpgradeStopRun({
         exitCode: 2,
         inputs,
         branch,
         status: "conflicts",
         worktree: targetWorktree,
+        env: session.env,
         changesets,
         steps: skipTemplateUpgradeSteps("conflicts"),
         ...mergeData,
@@ -494,6 +486,7 @@ async function applyTemplateUpgradeInTrees(
       before,
       rows,
       templateCopyChanges,
+      addedIgnorePatterns,
     );
     temporaryMoved = true;
     if (prepared.kind === "stopped") {

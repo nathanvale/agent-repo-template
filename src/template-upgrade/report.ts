@@ -94,6 +94,9 @@ export interface TemplateUpgradeApplyResult {
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
   readonly leftoverWorktreeNotice?: string;
+  readonly commitMessageFile?: string;
+  readonly commitCommand?: string;
+  readonly recordedHitsCommand?: string;
   readonly failedStep?: string;
   readonly checkCommandOutput?: string;
   readonly gate?: TemplateUpgradeGateName;
@@ -145,6 +148,9 @@ export interface TemplateUpgradeApplyReportOptions {
   readonly dependencyChanges?: readonly PackageDependencyChange[];
   readonly dependencyChangesNotice?: string;
   readonly templateCopyChanges?: readonly TemplateUpgradeCopyChange[];
+  readonly commitMessageFile?: string;
+  readonly commitCommand?: string;
+  readonly recordedHitsCommand?: string;
   readonly failedStep?: string;
   readonly checkCommandOutput?: string;
   readonly gate?: TemplateUpgradeGateName;
@@ -276,6 +282,9 @@ function definedApplyFields(
         ? options.addedFallowIgnorePatterns
         : undefined,
     ],
+    ["commitMessageFile", options.commitMessageFile],
+    ["commitCommand", options.commitCommand],
+    ["recordedHitsCommand", options.recordedHitsCommand],
     ["failedStep", options.failedStep],
     ["checkCommandOutput", options.checkCommandOutput],
     ["gate", options.gate],

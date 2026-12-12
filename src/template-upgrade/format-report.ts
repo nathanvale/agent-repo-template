@@ -249,6 +249,28 @@ function formatWorktreeDiscardLines(
   ];
 }
 
+function formatCommitCommandLines(
+  result: TemplateUpgradeApplyResult,
+): string[] {
+  if (result.commitCommand === undefined) {
+    return [];
+  }
+  const prepare =
+    result.recordedHitsCommand === undefined
+      ? ["  bun install"]
+      : [
+          `  ${result.recordedHitsCommand}`,
+          "That command records every Fallow hit again, not only the identity apply's own step refreshes; revert any recorded-hits entry it adds or widens, since a pull request whose recorded hits grow is refused.",
+        ];
+  return [
+    "To commit by hand instead, run in that worktree:",
+    ...prepare,
+    "Then stage by path every changed file (the resolved files, bun.lock, recorded-hits/* and any changeset you add) until git status is clean, and run:",
+    `  ${result.commitCommand}`,
+    "That commit keeps the upgrade's full message, Fallow skip list included. Rerun the same upgrade apply command afterwards to create the branch.",
+  ];
+}
+
 function formatConflictApply(
   result: TemplateUpgradeApplyResult,
   repository: string,
@@ -273,6 +295,7 @@ function formatConflictApply(
     ]),
     ...notices,
     instruction,
+    ...formatCommitCommandLines(result),
     ...formatWorktreeDiscardLines(
       result.worktree,
       repository,

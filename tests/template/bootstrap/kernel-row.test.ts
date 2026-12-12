@@ -73,23 +73,13 @@ const ownFiles = [
   "mise.toml",
   "package.json",
   "repository-settings.json",
-  "scripts/branch-changes.ts",
-  "scripts/build-bundles.ts",
-  "scripts/check-commit-labels.ts",
-  "scripts/check-fallow-gate.ts",
-  "scripts/fallow-audit-report.ts",
-  "scripts/fallow-entry-moves.ts",
-  "scripts/fallow-process.ts",
-  "scripts/check-gated-paths.ts",
-  "scripts/check-recorded-health-sizes.ts",
-  "scripts/check-test-counts.ts",
-  "scripts/check-template-owned-paths.ts",
-  "scripts/recorded-health-growth.ts",
-  "scripts/recorded-hit-keys.ts",
-  "scripts/recorded-hits-git.ts",
-  "scripts/recorded-hits-json.ts",
-  "scripts/fallow-health-at-base-settings.ts",
-  "scripts/repo-settings.ts",
+  ...`branch-changes build-bundles check-commit-labels check-fallow-gate
+    check-gated-paths check-recorded-health-sizes check-test-counts
+    check-template-owned-paths fallow-audit-report fallow-entry-moves
+    fallow-process fallow-health-at-base-settings recorded-health-growth
+    recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings`
+    .split(/\s+/)
+    .map((name) => `scripts/${name}.ts`),
   "scripts/rewrites/expect-messages.ts",
   "scripts/commit-labels/labels.ts",
   ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),

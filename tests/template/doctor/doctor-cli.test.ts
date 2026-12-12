@@ -46,6 +46,11 @@ function copyCliCheckout(
   cpSync(join(repository, "scripts"), join(root, "scripts"), {
     recursive: true,
   });
+  write(
+    root,
+    "tests/support/test-run-report.ts",
+    readFileSync(join(repository, "tests/support/test-run-report.ts"), "utf8"),
+  );
   copyFileSync(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),

@@ -18,6 +18,8 @@ export function setupFixture(testScript: string): SetupFixture {
   const stateHome = testFolder("setup-state-");
   cpSync(join(ROOT, "src"), join(root, "src"), { recursive: true });
   cpSync(join(ROOT, "scripts"), join(root, "scripts"), { recursive: true });
+  const report = "tests/support/test-run-report.ts";
+  cpSync(join(ROOT, report), join(root, report));
   cpSync(join(ROOT, "kernel-pin.json"), join(root, "kernel-pin.json"));
   cpSync(join(ROOT, "mise.toml"), join(root, "mise.toml"));
   cpSync(join(ROOT, "mise.lock"), join(root, "mise.lock"));
@@ -55,6 +57,7 @@ export function setupFixture(testScript: string): SetupFixture {
     "turbo.json",
     "src",
     "scripts",
+    report,
     "kernel-pin.json",
     "mise.toml",
     "mise.lock",

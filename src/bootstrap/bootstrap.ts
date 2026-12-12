@@ -56,6 +56,7 @@ import {
   ONE_PACKAGE_LAYOUT,
 } from "../shared/layout.ts";
 import { formatMergedJson, writeWorkspaceLayout } from "./overlay.ts";
+import { templatePathFields } from "../shared/template-owned.ts";
 import {
   type RecipeCopy,
   copiesOf,
@@ -371,11 +372,11 @@ export async function stageBootstrapPlan(
       .map((entry) => relative(staging, join(entry.parentPath, entry.name)))
       .filter((path) => !links.some((link) => path.startsWith(`${link}/`)))
       .sort();
-    const templatePaths = JSON.stringify(
-      { templatePaths: paths },
-      null,
-      2,
-    ).slice(1, -1);
+    const templatePaths = await templatePathFields(
+      staging,
+      paths,
+      options.layout,
+    );
     await writeFile(
       join(staging, publicSurfaceFile),
       `${surface.trimEnd().slice(0, -1).trimEnd()},${templatePaths}}\n`,

@@ -83,6 +83,7 @@ const ownFiles = [
   "scripts/check-gated-paths.ts",
   "scripts/check-recorded-health-sizes.ts",
   "scripts/check-test-counts.ts",
+  "scripts/check-template-owned-paths.ts",
   "scripts/recorded-health-growth.ts",
   "scripts/recorded-hit-keys.ts",
   "scripts/recorded-hits-git.ts",

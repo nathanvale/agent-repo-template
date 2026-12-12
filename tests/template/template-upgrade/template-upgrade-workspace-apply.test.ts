@@ -169,6 +169,7 @@ test(
         "take generated .template.json",
         "take shared package.json",
         "take shared packages/test-support/package.json",
+        "take shared public-surface.json",
         "take shared tsconfig.base.json",
         "take template packages/repository-checks/src/build-bundles.ts",
         "take template packages/test-support/src/quiet-passing-tests.ts",

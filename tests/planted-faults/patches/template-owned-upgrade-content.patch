@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index 5d210680..49c4e025 100644
+--- a/generated-repository/scripts/check-template-owned-paths.ts
++++ b/generated-repository/scripts/check-template-owned-paths.ts
+@@ -80,7 +80,7 @@ function judgeOwnedEdits(input: {
+     const rendered =
+       input.upgraded &&
+       recorded !== input.base.get(path) &&
+-      input.entryAtHead(path) === recorded;
++      input.entryAtHead(path) !== undefined;
+     if (rendered) return [];
+     return [
+       {

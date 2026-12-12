@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index 5d210680..0a456b84 100644
+--- a/generated-repository/scripts/check-template-owned-paths.ts
++++ b/generated-repository/scripts/check-template-owned-paths.ts
+@@ -30,7 +30,7 @@ function ownedEntries(text: string | undefined): OwnedRead {
+   }
+   const field: unknown = Reflect.get(Object(parsed), ownedField);
+   if (typeof field !== "object" || field === null || Array.isArray(field))
+-    return { kind: "missing" };
++    return { kind: "read", entries: new Map() };
+   const entries = new Map<string, string>();
+   for (const [path, entry] of Object.entries(field))
+     if (typeof entry === "string") entries.set(path, entry);

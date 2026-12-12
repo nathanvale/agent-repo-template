@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index 5d210680..2688ecbc 100644
+--- a/generated-repository/scripts/check-template-owned-paths.ts
++++ b/generated-repository/scripts/check-template-owned-paths.ts
+@@ -147,7 +147,7 @@ if (import.meta.main) {
+           : readFileSync(join(root, stampFile), "utf8")),
+       entryAtHead: (path) => workingEntry(root, path),
+     });
+-    if (edits.length > 0 && !hatchTaken(root, changedPaths)) {
++    if (edits.length > 1 && !hatchTaken(root, changedPaths)) {
+       process.stderr.write(
+         `${edits.map(editLine).join("\n")}\nRepair: make the fix upstream in the template (file a template issue or handoff) and take it with the next Template upgrade, and restore each file here with git checkout ${base} -- <path>. If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
+       );

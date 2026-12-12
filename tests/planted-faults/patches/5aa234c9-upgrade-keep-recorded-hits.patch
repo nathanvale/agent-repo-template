@@ -1,8 +1,9 @@
 diff --git a/src/template-upgrade/merge/merge.ts b/src/template-upgrade/merge/merge.ts
+index 16867c5d..0b38cabd 100644
 --- a/src/template-upgrade/merge/merge.ts
 +++ b/src/template-upgrade/merge/merge.ts
-@@ -405,9 +405,7 @@ async function mergeSinglePath(
-   ]);
+@@ -380,9 +380,7 @@ async function mergeSinglePath(options: {
+   const { oldEntry, newEntry, oursEntry } = resolved;
  
    if (
 -    ["GLOSSARY.md", "GLOSSARY-MAP.md", recordedHitsFile].includes(

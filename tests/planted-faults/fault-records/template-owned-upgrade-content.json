@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-upgrade-content",
+  "patch": "tests/planted-faults/patches/template-owned-upgrade-content.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "an upgrade pull request with a separate hand commit to a template-owned file is refused naming that file, and so is a hand edit on top of an upgraded file$",
+  "source": "#430 fix(template-owned-paths): the generated Hosted check refuses a pull request that changes a template-owned file outside a Template upgrade"
+}

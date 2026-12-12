@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-missing-field",
+  "patch": "tests/planted-faults/patches/template-owned-missing-field.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "a public-surface\\.json without templateOwnedPaths refuses with a Repair to run the Template upgrade, never passing as no template-owned files$",
+  "source": "#430 fix(template-owned-paths): the generated Hosted check refuses a pull request that changes a template-owned file outside a Template upgrade"
+}

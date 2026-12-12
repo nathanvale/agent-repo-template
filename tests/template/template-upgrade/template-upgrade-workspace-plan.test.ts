@@ -73,6 +73,7 @@ test(
         "already-applied CODING_STANDARDS.md",
         "take .template.json",
         "take packages/test-support/src/repository-root.ts",
+        "take public-surface.json",
         "template-copy-changed packages/demo/src/commands.ts",
       ],
     });

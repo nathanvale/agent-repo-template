@@ -94,3 +94,16 @@ test("an AGENTS.md the template did not change stays untouched, repository lines
     text: ours,
   });
 });
+
+test("an AGENTS.md whose block marker cannot be read is a conflict naming the file and the marker, and its repository lines stay as they were", async () => {
+  const ours = `${templateHead}\n\nOwn rule.\n\n${startBlockMarker(checkRoutesBlockName)}\n- route v1\n\n${namingRoutes("- name v1")}\n`;
+  const result = await upgraded(ours);
+  expect(result.outcome).toBe("conflict");
+  expect(result.text).toBe(ours);
+  expect(result.reason).toContain(
+    `AGENTS.md: The ${checkRoutesBlockName} block needs exactly one whole line ${startBlockMarker(checkRoutesBlockName)} and one whole line ${endMarker(checkRoutesBlockName)}`,
+  );
+  expect(result.reason).toContain(
+    `Repair: in AGENTS.md, keep one ${startBlockMarker(checkRoutesBlockName)} line and one ${endMarker(checkRoutesBlockName)} line after it`,
+  );
+});

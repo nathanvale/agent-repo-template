@@ -23,7 +23,12 @@ const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 
 export type MarkedBlocksMerge = {
-  readonly outcome: "merge" | "take" | "already-applied" | "untouched";
+  readonly outcome:
+    | "merge"
+    | "take"
+    | "already-applied"
+    | "untouched"
+    | "conflict";
   readonly reason?: string;
 };
 
@@ -50,6 +55,26 @@ function blockIn(text: string | undefined, name: string): string | undefined {
 function holdsMarker(text: string, name: string): boolean {
   const markers = [startBlockMarker(name), endMarker(name)];
   return text.split("\n").some((line) => markers.includes(line.trimEnd()));
+}
+
+function unreadableBlock(
+  path: string,
+  text: string,
+  name: string,
+): MarkedBlocksMerge | undefined {
+  if (!holdsMarker(text, name)) return undefined;
+  try {
+    markedBlockOf(text, name);
+    return undefined;
+  } catch (error) {
+    const problem = String(Reflect.get(Object(error), "message")).split(
+      " Repair:",
+    )[0];
+    return {
+      outcome: "conflict",
+      reason: `${path}: ${problem} Repair: in ${path}, keep one ${startBlockMarker(name)} line and one ${endMarker(name)} line after it, with repository rules outside them; commit that, then run the Template upgrade again.`,
+    };
+  }
 }
 
 function withoutRetiredSourceLine(
@@ -115,20 +140,17 @@ export async function mergeMarkedBlocks(
   if (names === undefined || ours === undefined || next === undefined)
     return undefined;
   const blocks = blocksOf(next, names);
+  if (blocks.length === 0) return undefined;
+  for (const { name } of blocks) {
+    const conflict = unreadableBlock(relativePath, ours, name);
+    if (conflict !== undefined) return conflict;
+  }
   const old = textOf(entries.oldEntry, relativePath);
   const beforeBlocks = blocks.every(
     ({ name }) =>
       blockIn(ours, name) === undefined && blockIn(old, name) === undefined,
   );
-  if (
-    blocks.length === 0 ||
-    beforeBlocks ||
-    blocks.some(
-      ({ name }) =>
-        holdsMarker(ours, name) && blockIn(ours, name) === undefined,
-    )
-  )
-    return undefined;
+  if (beforeBlocks) return undefined;
   const { text, notices } = rewritten(
     withoutRetiredSourceLine(ours, old, next),
     blocks,

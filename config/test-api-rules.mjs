@@ -1,7 +1,12 @@
+import { relative, resolve } from "node:path";
 import { withRuleDocs } from "./rule-docs.mjs";
 import { importedName, scopeEntry } from "./template-rules.mjs";
 
-const boundedWaitOwner = "/tests/support/bounded-wait.ts";
+const boundedWaitOwners = new Set([
+  "tests/support/bounded-wait.ts",
+  "packages/test-support/tests/support/bounded-wait.ts",
+]);
+const globalObjectNames = new Set(["globalThis", "global"]);
 const testApiNames = new Set(["test", "it", "describe"]);
 const typeWrappers = new Set([
   "TSAsExpression",
@@ -61,7 +66,7 @@ const importPath = (definition) => {
 function identifierPath(context, node, depth) {
   const definition = scopeEntry(context, node)?.defs[0];
   if (definition === undefined)
-    return node.name === "globalThis"
+    return globalObjectNames.has(node.name)
       ? { root: "global", keys: [] }
       : { root: "global", keys: [node.name] };
   if (definition.type === "ImportBinding") return importPath(definition);
@@ -117,7 +122,11 @@ function readRule({ message, refuses, exempt }) {
   return {
     meta: { type: "problem", schema: [], messages: { refused: message } },
     create(context) {
-      if (exempt?.(context.filename.replaceAll("\\", "/"))) return {};
+      const file = relative(
+        context.cwd,
+        resolve(context.cwd, context.filename),
+      ).replaceAll("\\", "/");
+      if (exempt?.(file)) return {};
       const judge = (node, path) => {
         if (refuses(path)) context.report({ node, messageId: "refused" });
       };
@@ -149,7 +158,7 @@ export default {
       message:
         "A hand-written Promise.race in a test can leave its timer running or lose the slower promise's rejection. Repair: wait through boundedWait(events, { limitMilliseconds, what }) from tests/support/bounded-wait.ts (@repo/test-support in a Workspace repository), which clears its timer and names the limit when it runs out.",
       refuses: isPromiseRace,
-      exempt: (file) => file.endsWith(boundedWaitOwner),
+      exempt: (file) => boundedWaitOwners.has(file),
     }),
   }),
 };

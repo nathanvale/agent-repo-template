@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -199,7 +199,7 @@ jobs:
+         if: ${{ !cancelled() }}
+         uses: actions/cache/save@v4
+         with:
+-          path: ${{ runner.temp }}/fault-result-store
++          path: .fault-result-store
+           key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
+   upgrade-gate:
+     if: github.event_name == 'pull_request'

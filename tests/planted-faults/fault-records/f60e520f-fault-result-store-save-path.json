@@ -1,0 +1,7 @@
+{
+  "id": "f60e520f-fault-result-store-save-path",
+  "patch": "tests/planted-faults/patches/f60e520f-fault-result-store-save-path.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
+  "title": "the fault replay job restores the Fault result store before the replay",
+  "source": "f60e520f ci(fault-replay): restore and save the Fault result store on pull requests, and replay fresh nightly"
+}

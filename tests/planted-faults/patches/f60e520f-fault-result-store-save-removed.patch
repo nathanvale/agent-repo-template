@@ -1,0 +1,18 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -193,14 +193,6 @@ jobs:
+         run: |
+           base="$(git merge-base "origin/$BASE_REF" HEAD)"
+           bun run fault-replay --changed-since "$base"
+-      # Entries are only ever KILLED proof, so a failed replay's store still
+-      # helps the next push; a cancelled run saves nothing.
+-      - name: Save the Fault result store, even when the replay fails
+-        if: ${{ !cancelled() }}
+-        uses: actions/cache/save@v4
+-        with:
+-          path: ${{ runner.temp }}/fault-result-store
+-          key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
+   upgrade-gate:
+     if: github.event_name == 'pull_request'
+     runs-on: ubuntu-latest

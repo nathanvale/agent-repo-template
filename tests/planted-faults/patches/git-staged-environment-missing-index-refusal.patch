@@ -1,0 +1,15 @@
+diff --git a/scripts/git-environment.ts b/scripts/git-environment.ts
+--- a/scripts/git-environment.ts
++++ b/scripts/git-environment.ts
+@@ -75,11 +75,6 @@ export function gitStagedEnvironment(
+     };
+   const resolvedIndex = resolve(root, indexFile);
+   const realDir = realpathSync(gitDirPath);
+-  if (!existsSync(resolvedIndex))
+-    return {
+-      kind: "refused",
+-      refusal: `${named} names ${resolvedIndex}, which does not exist. Repair: point GIT_INDEX_FILE at an index file inside ${realDir}, ${unsetRepair}.`,
+-    };
+   const realIndex = realpathSync(resolvedIndex);
+   return realIndex.startsWith(`${realDir}${sep}`)
+     ? { kind: "environment", env: { ...clean, GIT_INDEX_FILE: realIndex } }

@@ -100,6 +100,13 @@ const refused: Readonly<Record<string, Refused>> = {
     call: dotted("test", "skip"),
     title: '"reads"',
   },
+  "a skipped test inside a describe that is not skipped, though its title ends with a reason":
+    {
+      code: `describe("socket [skip: no loopback]", () => { ${dotted("test", "skip")}("reads", () => {}); });`,
+      reasoned: `describe("socket [skip: no loopback]", () => { ${dotted("test", "skip")}("reads [skip: no loopback]", () => {}); });`,
+      call: dotted("test", "skip"),
+      title: '"reads"',
+    },
 };
 
 const withHeader = (code: string) =>
@@ -120,7 +127,7 @@ test.each(Object.entries(refused))(
 );
 
 const passing: Readonly<Record<string, string>> = {
-  "a skipped describe with a reason, whose inner tests give none": `${dotted("describe", "skipIf")}(true)("socket [skip: needs loopback]", () => {\n  test("reads", () => {});\n});`,
+  "a skipped describe with a reason, whose inner tests give none": `${dotted("describe", "skipIf")}(true)("socket [skip: needs loopback]", () => {\n  test("reads", () => {});\n  ${dotted("test", "skip")}("waits", () => {});\n});`,
   "a reason on the inner test of a describe that is not skipped": `describe("socket", () => {\n  ${dotted("test", "skip")}("reads [skip: needs loopback]", () => {});\n});`,
   "a template literal title ending with a reason": `const port = 1;\n${dotted("test", "skip")}(\`reads port \${port} [skip: needs loopback]\`, () => {});`,
   "a skip method on an object that is not bun:test's": `const runner = { skip: (title: string) => title };\n${dotted("runner", "skip")}("reads the socket");`,

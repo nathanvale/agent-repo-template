@@ -46,6 +46,7 @@ const spawnCases = [
     'const env = undefined;\nBun.spawnSync(["git", "status"], { env });',
     unstrippedMessage,
   ],
+  ['let env;\nBun.spawnSync(["git", "status"], { env });', unstrippedMessage],
   [
     'const options = { env: process.env };\nBun.spawnSync(["git", "status"], options);',
     unstrippedMessage,

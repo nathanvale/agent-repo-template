@@ -1,0 +1,7 @@
+{
+  "id": "spawn-bounded-default-environment",
+  "patch": "tests/planted-faults/patches/spawn-bounded-default-environment.patch",
+  "testFile": "tests/template/process-runner/spawn-bounded.test.ts",
+  "title": "^spawnBounded with no env drops the caller's repository location variables",
+  "source": "PR 443 round 2 review: the git spawn lint rule, spawnBounded's default env and the unreadable marked block"
+}

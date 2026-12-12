@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-environment-options-variable",
+  "patch": "tests/planted-faults/patches/git-spawn-environment-options-variable.patch",
+  "testFile": "tests/template/lint/git-spawn-environment-rule.test.ts",
+  "title": "^git-spawn-environment refuses .*const options = ",
+  "source": "PR 443 round 2 review: the git spawn lint rule, spawnBounded's default env and the unreadable marked block"
+}

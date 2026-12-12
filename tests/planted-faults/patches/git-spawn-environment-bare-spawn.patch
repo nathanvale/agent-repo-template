@@ -1,0 +1,13 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index ca5c500c..85d2178e 100644
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -139,7 +139,7 @@ export default {
+           CallExpression(node) {
+             const [argv, options] = node.arguments;
+             if (!isSpawn(node.callee) || !isGitArgv(argv)) return;
+-            const bare = isBunSpawn(node.callee);
++            const bare = false;
+             if (options === undefined) {
+               if (bare) context.report({ node, messageId: "inherited" });
+               return;

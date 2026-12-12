@@ -118,7 +118,7 @@ test(
   "PI.e runChildAndWait stops a child at its time limit and reports it timed out",
   () => {
     expect(
-      runChildAndWait([bun, "-e", "setInterval(() => {}, 1000);"], {
+      runChildAndWait([bun, "-e", "setTimeout(() => {}, 3_000);"], {
         limitMilliseconds: 200,
         outputLimitBytes: 1_000,
       }),

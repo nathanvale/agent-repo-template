@@ -1,15 +1,16 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index b1ba778f..7af15cf3 100644
+index 86dd9f76..727a401d 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -92,10 +92,6 @@ if (import.meta.main) {
-   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+@@ -45,11 +45,6 @@ if (import.meta.main) {
+   });
    const packages = [
      ...new Set([
 -      ...packagesAt(
+-        git,
 -        mergeBase,
 -        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
 -      ),
-       ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
+       ...packagesAt(git, "", zeroSeparated(git("ls-files", "-z"))),
      ]),
    ];

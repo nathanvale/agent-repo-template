@@ -73,6 +73,7 @@ const ownFiles = [
   "mise.toml",
   "package.json",
   "repository-settings.json",
+  "scripts/branch-changes.ts",
   "scripts/build-bundles.ts",
   "scripts/check-commit-labels.ts",
   "scripts/check-fallow-gate.ts",

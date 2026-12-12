@@ -1,12 +1,13 @@
-diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
---- a/generated-repository/scripts/check-gated-paths.ts
-+++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -14,7 +14,7 @@
-   if (run.exitCode !== 0) {
-     if (args[0] === "cat-file") {
+diff --git a/generated-repository/scripts/branch-changes.ts b/generated-repository/scripts/branch-changes.ts
+index 0ef06fcc..3f743ead 100644
+--- a/generated-repository/scripts/branch-changes.ts
++++ b/generated-repository/scripts/branch-changes.ts
+@@ -32,7 +32,7 @@ function branchGit({ root, base, rerun }: BranchRequest) {
+     if (run.exitCode === 0) return run.stdout.toString();
+     if (args[0] === "cat-file")
        throw new Error(
--        `Base ${JSON.stringify(baseRef)} is missing. Repair: Push main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> bun run check:changesets (or bun run check:pr).`,
-+        `Base ${JSON.stringify(baseRef)} is missing. Repair: Fetch main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> bun run check:changesets (or bun run check:pr).`,
+-        `Base ${JSON.stringify(base)} is missing. Repair: Push main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> ${rerun} (or bun run check:pr).`,
++        `Base ${JSON.stringify(base)} is missing. Repair: Fetch main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> ${rerun} (or bun run check:pr).`,
        );
-     }
      throw new Error(
+       `git ${args.join(" ")} exited ${run.exitCode}: ${run.stderr.toString().trim()}. Repair: fetch ${base} with full history, then run ${rerun} again.`,

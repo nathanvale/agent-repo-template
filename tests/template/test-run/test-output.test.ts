@@ -426,15 +426,15 @@ test(
   processWatchdog(2),
 );
 
-test("the workflows upload JUnit artifacts on every run; the template and one-package workflows fail a test job that wrote none, the Workspace overlay only warns", () => {
+test("the workflows upload JUnit artifacts on every run and only warn when a test job wrote none, since turbo run test --affected can select no package", () => {
   const uploads = [
     [
       ".github/workflows/ci.yml",
-      "      - name: Upload shard JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results-${{ matrix.shard }}\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          if-no-files-found: error\n",
+      "      - name: Upload shard JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results-${{ matrix.shard }}\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          # Warn, not error: `turbo run test --affected` can select no package,\n          # so no report is written. The test run in each package still refuses a run that ended early.\n          if-no-files-found: warn\n",
     ],
     [
       "generated-repository/hosted-check/ci.yml",
-      "      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          if-no-files-found: error\n",
+      "      - name: Upload JUnit test report\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: test-results\n          path: .test-results/junit.xml\n          include-hidden-files: true\n          # Warn, not error: `turbo run test --affected` can select no package,\n          # so no report is written. The test run in each package still refuses a run that ended early.\n          if-no-files-found: warn\n",
     ],
     [
       "generated-repository/overlay/.github/workflows/hosted-check.yml",
@@ -444,9 +444,9 @@ test("the workflows upload JUnit artifacts on every run; the template and one-pa
   expect(
     uploads.map(([path, step]) => ({
       path,
-      uploadsAndFails: readFileSync(join(ROOT, path), "utf8").includes(step),
+      uploadsAndWarns: readFileSync(join(ROOT, path), "utf8").includes(step),
     })),
-  ).toEqual(uploads.map(([path]) => ({ path, uploadsAndFails: true })));
+  ).toEqual(uploads.map(([path]) => ({ path, uploadsAndWarns: true })));
 });
 
 test("both bunfig.toml, turbo.json and .gitignore carry the agent test-output settings", () => {

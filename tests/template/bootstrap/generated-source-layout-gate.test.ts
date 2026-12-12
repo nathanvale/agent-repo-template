@@ -61,7 +61,7 @@ async function expectBoundaryRefusal(
   expectedTo: string,
 ): Promise<void> {
   const result = await runIn(destination, ["run", "quality:fallow"], {});
-  expect(result.exitCode).toBe(1);
+  expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
   const report = parseFallowReport(result.stdout, result.stderr);
   const pairs = (report.check?.boundary_violations ?? []).map(
     (entry) => `${entry.from_zone}->${entry.to_zone}`,
@@ -120,7 +120,7 @@ async function expectRefusedImport(
   try {
     await writeFile(path, `${importLine}\n${original}`);
     const broken = await checkBoundaries(destination);
-    expect(broken.exitCode).toBe(1);
+    expect(broken.exitCode, broken.pairs.join(", ")).toBe(1);
     expect(broken.pairs).toContain(expectedPair);
   } finally {
     await writeFile(path, original);
@@ -139,7 +139,7 @@ test(
     await writeTwoSubjectTree(destination);
 
     const clean = await checkBoundaries(destination);
-    expect(clean.exitCode).toBe(0);
+    expect(clean.exitCode, clean.pairs.join(", ")).toBe(0);
 
     await expectRefusedImport(
       destination,
@@ -169,7 +169,7 @@ test(
 
     const clean = await checkBoundaries(destination);
     expect(clean.pairs).toEqual([]);
-    expect(clean.exitCode).toBe(0);
+    expect(clean.exitCode, clean.pairs.join(", ")).toBe(0);
 
     await expectRefusedImport(
       destination,
@@ -362,7 +362,10 @@ test(
         `import { looseValue } from "./loose.ts";\n${formattedCommands}\nvoid looseValue;\n`,
       );
       const lintResult = await runIn(destination, ["run", "lint"], {});
-      expect(lintResult.exitCode).toBe(1);
+      expect(
+        lintResult.exitCode,
+        `${lintResult.stderr}${lintResult.stdout}`,
+      ).toBe(1);
       expect(`${lintResult.stdout}\n${lintResult.stderr}`).toContain(
         "repository/no-loose-source-with-subjects",
       );
@@ -389,7 +392,10 @@ test(
         ["run", "quality:fallow"],
         {},
       );
-      expect(fallowResult.exitCode).toBe(1);
+      expect(
+        fallowResult.exitCode,
+        `${fallowResult.stderr}${fallowResult.stdout}`,
+      ).toBe(1);
       const report = parseFallowReport(
         fallowResult.stdout,
         fallowResult.stderr,

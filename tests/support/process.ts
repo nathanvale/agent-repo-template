@@ -265,3 +265,10 @@ export async function spawnBounded(
 export function processWatchdog(runs: number): number {
   return runs * exitBound + 10_000;
 }
+
+export function runOutput(run: {
+  readonly stderr: string | Buffer;
+  readonly stdout: string | Buffer;
+}): string {
+  return `${run.stderr.toString()}${run.stdout.toString()}`;
+}

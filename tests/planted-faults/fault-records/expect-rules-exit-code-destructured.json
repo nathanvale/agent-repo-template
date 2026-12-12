@@ -1,0 +1,7 @@
+{
+  "id": "expect-rules-exit-code-destructured",
+  "patch": "tests/planted-faults/patches/expect-rules-exit-code-destructured.patch",
+  "testFile": "tests/template/lint/expect-rules.test.ts",
+  "title": "require-exit-code-message refuses const \\{ exitCode: status \\} = run;",
+  "source": "issue #426: require-exit-code-message refuses an exit code destructured from an exitCode or code key"
+}

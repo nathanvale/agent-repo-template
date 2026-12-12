@@ -1,0 +1,13 @@
+diff --git a/config/expect-rules.mjs b/config/expect-rules.mjs
+index 915c62a9..97c97435 100644
+--- a/config/expect-rules.mjs
++++ b/config/expect-rules.mjs
+@@ -130,7 +130,7 @@ const exitSubject = (node) => {
+ const messageGap = (message) => {
+   const given = message && bare(message);
+   if (given === undefined || isNothing(given)) return "bare";
+-  return isConstantText(given) ? "constant" : undefined;
++  return undefined;
+ };
+ 
+ const repairText =

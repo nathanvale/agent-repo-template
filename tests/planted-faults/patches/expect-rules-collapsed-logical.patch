@@ -1,0 +1,12 @@
+diff --git a/config/expect-rules.mjs b/config/expect-rules.mjs
+index 915c62a9..d7e49a9e 100644
+--- a/config/expect-rules.mjs
++++ b/config/expect-rules.mjs
+@@ -58,7 +58,6 @@ const isNothing = (node) =>
+   (node.type === "Identifier" && node.name === "undefined") ||
+   (node.type === "UnaryExpression" && node.operator === "void");
+ const collapses = (node) =>
+-  node?.type === "LogicalExpression" ||
+   (node?.type === "BinaryExpression" && comparisons.has(node.operator));
+ const isBoolean = (node) =>
+   node?.type === "Literal" && typeof node.value === "boolean";

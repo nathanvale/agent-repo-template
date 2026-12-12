@@ -82,7 +82,10 @@ test("template apply Repairs name repo-settings apply while a generated reposito
     ],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
-  expect(generatedRefusal.exitCode).toBe(3);
+  expect(
+    generatedRefusal.exitCode,
+    `${generatedRefusal.stderr.toString()}${generatedRefusal.stdout.toString()}`,
+  ).toBe(3);
   expect(generatedRefusal.stderr.toString()).toContain(
     `Repair: sign in as an account with admin on nathanvale/throwaway-repo, then rerun bun run repo-settings --apply --repo nathanvale/throwaway-repo --root ${ROOT} --fixtures ${refusalFixture}.`,
   );

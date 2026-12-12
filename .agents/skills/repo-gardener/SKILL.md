@@ -52,7 +52,7 @@ A lint rule's owner determines where to define, enable, and test it.
 
 | Owner              | Rule files                                                                           | Turned on in        | Cases                                         |
 | ------------------ | ------------------------------------------------------------------------------------ | ------------------- | --------------------------------------------- |
-| Template           | `config/template-rules.mjs`, `config/platform-rules.mjs`, `config/payload-rules.mjs` | `eslint.config.mjs` | `tests/template/lint/lint-rules.test.ts`      |
+| Template           | `config/template-rules.mjs`, `config/expect-rules.mjs`, `config/platform-rules.mjs`, `config/payload-rules.mjs` | `eslint.config.mjs` | `tests/template/lint/lint-rules.test.ts`      |
 | Template anti-slop | `config/anti-slop-rules.mjs`, `config/anti-slop-type-rules.mjs`                      | `eslint.config.mjs` | `tests/template/lint/anti-slop-rules.test.ts` |
 
 - The kernel's lint rules, and the rules generated repositories run from

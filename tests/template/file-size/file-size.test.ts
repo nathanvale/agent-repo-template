@@ -418,7 +418,7 @@ test(
 
     write(tree, glossary, "\0");
     const nonText = checkInProcess(tree);
-    expect(nonText.code).toBe(1);
+    expect(nonText.code, `${nonText.stderr}${nonText.stdout}`).toBe(1);
     expect(nonText.stderr).toContain(
       `"${glossary}": stale temporary recorded hit (no tracked UTF-8 text, limit 5000).`,
     );
@@ -445,7 +445,7 @@ test(
     renameSync(join(tree, glossary), join(tree, renamed));
     await runFixtureGit(tree, "add", "--", glossary, renamed);
     const result = checkInProcess(tree, ["--staged"]);
-    expect(result.code).toBe(1);
+    expect(result.code, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr.trim().split("\n").sort()).toEqual([
       `check:file-size: "${renamed}": 5001 tokens exceeds the 5000-token limit. Repair: shorten or split the file.`,
       `check:file-size: "${glossary}": stale temporary recorded hit (no tracked UTF-8 text, limit 5000). Repair: remove its entry from ${recordedHits}.`,
@@ -513,7 +513,7 @@ test(
     });
 
     const result = checkInProcess(tree);
-    expect(result.code).toBe(1);
+    expect(result.code, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toContain(
       'check:file-size: "docs/CHANGELOG.md": 5001 tokens exceeds the 5000-token limit. Repair: shorten or split the file.\n',
     );

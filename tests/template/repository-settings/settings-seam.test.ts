@@ -101,7 +101,7 @@ test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an in
       stderr += chunk;
     },
   );
-  expect(exitCode).toBe(3);
+  expect(exitCode, stderr).toBe(3);
   expect(stderr).toContain("GitHub CLI (gh)");
   expect(stderr).toContain("Repair: install GitHub CLI (gh)");
 }, 30_000);

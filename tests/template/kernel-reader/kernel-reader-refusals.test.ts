@@ -84,7 +84,10 @@ describe("the kernel reader refuses, with its repair line", () => {
       `No git repository is at ${repository}: git says "fatal: not a git repository`,
     );
     expect(refusal.message).toEndWith(` Repair: ${repairs.repository}`);
-    expect({ code: refusal.code, repair: refusal.repair }).toEqual({
+    expect(
+      { code: refusal.code, repair: refusal.repair },
+      refusal.message,
+    ).toEqual({
       code: "kernel_repository_missing",
       repair: repairs.repository,
     });

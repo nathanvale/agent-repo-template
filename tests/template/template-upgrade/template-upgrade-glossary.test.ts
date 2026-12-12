@@ -173,7 +173,7 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(planJson.exitCode).toBe(0);
+    expect(planJson.exitCode, `${planJson.stderr}${planJson.stdout}`).toBe(0);
     const parsedPlan = JSON.parse(planJson.stdout) as {
       readonly predictedRefusals?: readonly {
         readonly message: string;
@@ -200,7 +200,7 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(planText.exitCode).toBe(0);
+    expect(planText.exitCode, `${planText.stderr}${planText.stdout}`).toBe(0);
     expect(planText.stdout).toContain(
       "Predicted refusals (apply will refuse until fixed):",
     );
@@ -216,7 +216,7 @@ test(
       ["apply", "--repository", repository, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(applied.exitCode).toBe(1);
+    expect(applied.exitCode, `${applied.stderr}${applied.stdout}`).toBe(1);
     const parsedApply = JSON.parse(applied.stderr) as {
       readonly status: string;
       readonly error: {
@@ -226,7 +226,9 @@ test(
       };
     };
     expect(parsedApply.status).toBe("refused");
-    expect(parsedApply.error.code).toBe("runtime_failure");
+    expect(parsedApply.error.code, parsedApply.error.message).toBe(
+      "runtime_failure",
+    );
     expect(parsedApply.error.retrySafe).toBe(false);
     expect(parsedApply.error.message).toBe(
       expectedRefusals
@@ -255,7 +257,10 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(cleanPlanJson.exitCode).toBe(0);
+    expect(
+      cleanPlanJson.exitCode,
+      `${cleanPlanJson.stderr}${cleanPlanJson.stdout}`,
+    ).toBe(0);
     const parsedCleanPlan = JSON.parse(cleanPlanJson.stdout) as {
       readonly predictedRefusals?: unknown;
     };
@@ -267,7 +272,10 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(cleanPlanText.exitCode).toBe(0);
+    expect(
+      cleanPlanText.exitCode,
+      `${cleanPlanText.stderr}${cleanPlanText.stdout}`,
+    ).toBe(0);
     expect(cleanPlanText.stdout).not.toContain("Predicted refusals");
     expect(cleanPlanText.stdout).not.toContain("apply will refuse");
   },

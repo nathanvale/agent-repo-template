@@ -57,6 +57,7 @@ describe("the recipe", () => {
         "scripts/package-lister.ts",
         "scripts/kernel-pin.ts",
         "scripts/repository.ts",
+        "scripts/rewrites/expect-messages.ts",
         "scripts/repo-settings.ts",
         "scripts/repository-settings/github-fixture-seam.ts",
         "scripts/repository-settings/github-seam.ts",

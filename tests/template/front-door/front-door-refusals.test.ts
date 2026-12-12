@@ -33,7 +33,7 @@ test("fault-replay refuses four or more positional ids with --id in the repair a
   for (const count of [4, 5, 6]) {
     const ids = Array.from({ length: count }, (_, index) => `x${index + 1}`);
     const refused = runFaultReplayScript([...ids, "--json"]);
-    expect(refused.exitCode).toBe(2);
+    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(2);
     const body: unknown = JSON.parse(refused.stdout);
     const result: unknown = Reflect.get(Object(body), "result");
     expect(result).toMatchObject({
@@ -55,7 +55,7 @@ test("fault-replay refuses four or more positional ids with --id in the repair a
     "--id",
     "x4",
   ]);
-  expect(repeated.exitCode).toBe(3);
+  expect(repeated.exitCode, `${repeated.stderr}${repeated.stdout}`).toBe(3);
   expect(repeated.stderr).toContain("DOMAIN_FAULT_REPLAY_UNKNOWN_ID");
   expect(repeated.stderr).toContain("x1, x2, x3, x4");
 });
@@ -98,7 +98,7 @@ test("fault-replay run accepts four or more ids via repeatable --id and refuses 
       scratch,
       "--json",
     ]);
-    expect(fourIds.exitCode).toBe(3);
+    expect(fourIds.exitCode, `${fourIds.stderr}${fourIds.stdout}`).toBe(3);
     expect(
       Reflect.get(Object(JSON.parse(fourIds.stdout)), "result"),
     ).toMatchObject({
@@ -117,7 +117,7 @@ test("fault-replay run accepts four or more ids via repeatable --id and refuses 
       "HEAD",
       "--json",
     ]);
-    expect(conflict.exitCode).toBe(2);
+    expect(conflict.exitCode, `${conflict.stderr}${conflict.stdout}`).toBe(2);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -134,7 +134,7 @@ test("test area accepts repeatable --bun-test-option values", () => {
     ROOT,
     "--json",
   ]);
-  expect(ran.exitCode).toBe(3);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
   expect(Reflect.get(Object(JSON.parse(ran.stdout)), "result")).toMatchObject({
     causeCode: "DOMAIN_TEST_AREA_UNKNOWN",
     outcome: "refused",
@@ -163,7 +163,7 @@ test("test area empty and shared refusals name the bun run test:area rerun comma
       scratch,
       "--json",
     ]);
-    expect(emptyRun.exitCode).toBe(3);
+    expect(emptyRun.exitCode, `${emptyRun.stderr}${emptyRun.stdout}`).toBe(3);
     const emptyBody: unknown = JSON.parse(emptyRun.stdout);
     expect(Reflect.get(Object(emptyBody), "result")).toMatchObject({
       causeCode: "DOMAIN_TEST_AREA_EMPTY",
@@ -195,7 +195,9 @@ test("test area empty and shared refusals name the bun run test:area rerun comma
       scratch,
       "--json",
     ]);
-    expect(sharedRun.exitCode).toBe(3);
+    expect(sharedRun.exitCode, `${sharedRun.stderr}${sharedRun.stdout}`).toBe(
+      3,
+    );
     const sharedBody: unknown = JSON.parse(sharedRun.stdout);
     expect(Reflect.get(Object(sharedBody), "result")).toMatchObject({
       causeCode: "DOMAIN_TEST_AREA_SHARED",
@@ -227,7 +229,7 @@ test("bootstrap preserves a corrupt state store reason, detail and matching Repa
       ],
       { TEMPLATE_STATE_HOME: stateHome },
     );
-    expect(refused.exitCode).toBe(3);
+    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
     const body: unknown = JSON.parse(refused.stdout);
     expect(Reflect.get(Object(body), "result")).toMatchObject({
       causeCode: "DOMAIN_BOOTSTRAP_UNAVAILABLE",
@@ -287,7 +289,7 @@ test("fault-replay preserves earlier fault reports and Repair lines when a later
       repo,
       "--json",
     ]);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     const body: unknown = JSON.parse(ran.stdout);
     expect(Reflect.get(Object(body), "result")).toMatchObject({
       causeCode: "DOMAIN_FAULT_REPLAY_INVALID",
@@ -312,7 +314,7 @@ test("test area refuses missing and malformed repository.json with its cause and
       scratch,
       "--json",
     ]);
-    expect(missing.exitCode).toBe(3);
+    expect(missing.exitCode, `${missing.stderr}${missing.stdout}`).toBe(3);
     const missingBody: unknown = JSON.parse(missing.stdout);
     const missingResult: unknown = Reflect.get(Object(missingBody), "result");
     expect(missingResult).toMatchObject({
@@ -357,7 +359,7 @@ test("test area refuses missing and malformed repository.json with its cause and
         scratch,
         "--json",
       ]);
-      expect(ran.exitCode).toBe(3);
+      expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
       const body: unknown = JSON.parse(ran.stdout);
       const result: unknown = Reflect.get(Object(body), "result");
       expect(result).toMatchObject({
@@ -391,7 +393,7 @@ test("pin report preserves a CliError Repair line when a kernel changeset is mal
       repo,
       "--json",
     ]);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     const body: unknown = JSON.parse(ran.stdout);
     expect(Reflect.get(Object(body), "result")).toMatchObject({
       causeCode: "DOMAIN_PIN_REPORT_FAILED",
@@ -424,7 +426,7 @@ test("kernel-trial reports a bootstrap CliError as DOMAIN_PIN_TRIAL_FAILED with 
       ["kernel-trial", target, "--kernel", repo, "--json"],
       { GIT_DIR: join(scratch, "missing-git-dir") },
     );
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     const body: unknown = JSON.parse(ran.stdout);
     expect(Reflect.get(Object(body), "result")).toMatchObject({
       causeCode: "DOMAIN_PIN_TRIAL_FAILED",

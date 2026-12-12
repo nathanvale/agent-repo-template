@@ -143,7 +143,7 @@ exit 0
     ["apply", "--repository", repo, "--to", targetCommit, "--json"],
     { templateRoot: templateClone, env: failCheckBun.env },
   );
-  expect(failedRun.exitCode).toBe(1);
+  expect(failedRun.exitCode, `${failedRun.stderr}${failedRun.stdout}`).toBe(1);
   const failedPayload = JSON.parse(failedRun.stdout) as {
     readonly status: string;
     readonly checkCommandOutput?: string;

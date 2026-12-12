@@ -1,0 +1,7 @@
+{
+  "id": "expect-messages-rewrite-nullable",
+  "patch": "tests/planted-faults/patches/expect-messages-rewrite-nullable.patch",
+  "testFile": "tests/template/lint/expect-messages-rewrite.test.ts",
+  "title": "the expect message rewrite adds the run's own error text where the types prove it",
+  "source": "issue #426: the expect message rewrite reads a Buffer stderr that may be absent with ?.toString()"
+}

@@ -186,6 +186,7 @@ describe("fallow architecture boundaries", () => {
     const report = section(JSON.parse(result.stdout.toString()));
     return {
       exitCode: result.exitCode,
+      stderr: result.stderr.toString(),
       coverageViolations: Array.isArray(report.boundary_coverage_violations)
         ? report.boundary_coverage_violations.map((entry) => section(entry))
         : [],
@@ -211,7 +212,7 @@ describe("fallow architecture boundaries", () => {
       "src/stray/x.ts": "export const x = 1;\n",
     });
     const strayOutcome = runBoundaries(stray);
-    expect(strayOutcome.exitCode).toBe(1);
+    expect(strayOutcome.exitCode, strayOutcome.stderr).toBe(1);
     expect(strayOutcome.coverageViolations.map((item) => item.path)).toEqual([
       "src/stray/x.ts",
     ]);
@@ -220,7 +221,7 @@ describe("fallow architecture boundaries", () => {
       "src/toolchain/x.ts": "export const x = 1;\n",
     });
     const zonedOutcome = runBoundaries(zoned);
-    expect(zonedOutcome.exitCode).toBe(0);
+    expect(zonedOutcome.exitCode, zonedOutcome.stderr).toBe(0);
     expect(zonedOutcome.coverageViolations).toEqual([]);
   });
 
@@ -231,7 +232,7 @@ describe("fallow architecture boundaries", () => {
         'import { label } from "../commits/labels.ts";\nexport const pending = label;\n',
     });
     const forbiddenOutcome = runBoundaries(forbidden);
-    expect(forbiddenOutcome.exitCode).toBe(1);
+    expect(forbiddenOutcome.exitCode, forbiddenOutcome.stderr).toBe(1);
     expect(forbiddenOutcome.boundaryViolations).toMatchObject([
       {
         from_path: "src/pending/command.ts",
@@ -247,7 +248,7 @@ describe("fallow architecture boundaries", () => {
         'import { helper } from "../shared/helper.ts";\nexport const pending = helper;\n',
     });
     const allowedOutcome = runBoundaries(allowed);
-    expect(allowedOutcome.exitCode).toBe(0);
+    expect(allowedOutcome.exitCode, allowedOutcome.stderr).toBe(0);
     expect(allowedOutcome.boundaryViolations).toEqual([]);
   });
 
@@ -267,7 +268,7 @@ describe("fallow architecture boundaries", () => {
         'export const run = () => Bun.spawn(["true"]);\n',
     });
     const outcome = runBoundaries(runner);
-    expect(outcome.exitCode).toBe(0);
+    expect(outcome.exitCode, outcome.stderr).toBe(0);
     expect(outcome.boundaryViolations).toEqual([]);
     expect(outcome.callViolations).toEqual([]);
   });
@@ -339,7 +340,7 @@ describe("fallow architecture boundaries", () => {
         "src/pending/command.ts": code,
       });
       const outcome = runBoundaries(fixture);
-      expect(outcome.exitCode).toBe(1);
+      expect(outcome.exitCode, outcome.stderr).toBe(1);
       expect(outcome.boundaryViolations).toEqual([]);
       expect(outcome.callViolations).toEqual([
         {
@@ -357,7 +358,7 @@ describe("fallow architecture boundaries", () => {
         'const { spawnSync } = Bun;\nspawnSync(["true"]);\n',
     });
     const outcome = runBoundaries(fixture);
-    expect(outcome.exitCode).toBe(0);
+    expect(outcome.exitCode, outcome.stderr).toBe(0);
     expect(outcome.boundaryViolations).toEqual([]);
     expect(outcome.callViolations).toEqual([]);
   });

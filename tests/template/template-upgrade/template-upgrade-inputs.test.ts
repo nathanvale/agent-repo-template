@@ -106,29 +106,25 @@ function makeStampedRepository(
 test("refuses a path that is not a git repository or is a subfolder", () => {
   const plain = folder("not-a-repo-");
   const missing = join(plain, "does-not-exist");
-  expect(captureCliError(() => verifyGitRepository(plain, gitEnv)).code).toBe(
-    "not_git_repository",
-  );
-  expect(captureCliError(() => verifyGitRepository(missing, gitEnv)).code).toBe(
-    "not_git_repository",
-  );
+  const refused1 = captureCliError(() => verifyGitRepository(plain, gitEnv));
+  expect(refused1.code, refused1.message).toBe("not_git_repository");
+  const refused2 = captureCliError(() => verifyGitRepository(missing, gitEnv));
+  expect(refused2.code, refused2.message).toBe("not_git_repository");
 
   const repository = folder("nested-repo-");
   initRepository(repository);
   commitIn(repository, "init", { "README.md": "hi\n" });
   const subfolder = join(repository, "sub");
   mkdirSync(subfolder);
-  expect(
-    captureCliError(() => verifyGitRepository(subfolder, gitEnv)).code,
-  ).toBe("not_git_repository");
+  const inSub = captureCliError(() => verifyGitRepository(subfolder, gitEnv));
+  expect(inSub.code, inSub.message).toBe("not_git_repository");
 });
 
 test("refuses a repository with no HEAD commit and one with no committed stamp", () => {
   const emptyRepo = folder("empty-repo-");
   initRepository(emptyRepo);
-  expect(
-    captureCliError(() => verifyGitRepository(emptyRepo, gitEnv)).code,
-  ).toBe("repository_head_missing");
+  const empty = captureCliError(() => verifyGitRepository(emptyRepo, gitEnv));
+  expect(empty.code, empty.message).toBe("repository_head_missing");
 
   const { templateRoot, baseCommit } = makeTemplateHistory();
   const unstamped = folder("unstamped-repo-");
@@ -151,7 +147,7 @@ test("refuses a repository with no HEAD commit and one with no committed stamp",
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("stamp_missing");
+  expect(refusal.code, refusal.message).toBe("stamp_missing");
   expect(refusal.repair).toContain(".template.json");
 });
 
@@ -184,7 +180,7 @@ test("refuses templateDirty: true from HEAD even when working tree is edited", (
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("template_dirty");
+  expect(refusal.code, refusal.message).toBe("template_dirty");
 });
 
 test("refuses base commit missing from template history and non-descendant downgrades", () => {
@@ -198,16 +194,15 @@ test("refuses base commit missing from template history and non-descendant downg
     },
     "demo",
   );
-  expect(
-    captureCliError(() =>
-      resolveTemplateUpgradeInputs({
-        templateRoot,
-        repository: unknownBase.repository,
-        targetRef: "HEAD",
-        env: gitEnv,
-      }),
-    ).code,
-  ).toBe("base_commit_missing");
+  const refused5 = captureCliError(() =>
+    resolveTemplateUpgradeInputs({
+      templateRoot,
+      repository: unknownBase.repository,
+      targetRef: "HEAD",
+      env: gitEnv,
+    }),
+  );
+  expect(refused5.code, refused5.message).toBe("base_commit_missing");
 
   const newerRepo = makeStampedRepository(
     {
@@ -218,22 +213,20 @@ test("refuses base commit missing from template history and non-descendant downg
     },
     "demo",
   );
-  expect(
-    captureCliError(() =>
-      resolveTemplateUpgradeInputs({
-        templateRoot,
-        repository: newerRepo.repository,
-        targetRef: baseCommit,
-        env: gitEnv,
-      }),
-    ).code,
-  ).toBe("target_not_descendant");
+  const refused6 = captureCliError(() =>
+    resolveTemplateUpgradeInputs({
+      templateRoot,
+      repository: newerRepo.repository,
+      targetRef: baseCommit,
+      env: gitEnv,
+    }),
+  );
+  expect(refused6.code, refused6.message).toBe("target_not_descendant");
 
-  expect(
-    captureCliError(() =>
-      resolveTemplateCommit(templateRoot, "refs/heads/no-such-branch", gitEnv),
-    ).code,
-  ).toBe("target_ref_invalid");
+  const refused7 = captureCliError(() =>
+    resolveTemplateCommit(templateRoot, "refs/heads/no-such-branch", gitEnv),
+  );
+  expect(refused7.code, refused7.message).toBe("target_ref_invalid");
 });
 
 test("reads repository name from stamp first and falls back to HEAD:package.json", () => {
@@ -307,7 +300,7 @@ test("refuses when HEAD:package.json has no non-empty string name even if stamp 
         env: gitEnv,
       }),
     );
-    expect(refusal.code).toBe("repository_name_missing");
+    expect(refusal.code, refusal.message).toBe("repository_name_missing");
     expect(refusal.message).toContain("package.json");
     expect(refusal.message).toContain('"name"');
     expect(refusal.repair).toContain("package.json");
@@ -355,7 +348,7 @@ test("returns up-to-date and writes nothing when base equals target", async () =
     skipCheckCommand: true,
     env: gitEnv,
   });
-  expect(applyDirect.exitCode).toBe(0);
+  expect(applyDirect.exitCode, JSON.stringify(applyDirect.result)).toBe(0);
   expect(applyDirect.result.status).toBe("up-to-date");
   expect(existsSync(join(repository, ".worktrees"))).toBe(false);
 });
@@ -384,7 +377,7 @@ test("refuses when the template upgrade branch already exists from another HEAD"
   const refusal = await captureAsyncCliError(() =>
     templateUpgradeApply(inputs, { skipCheckCommand: true, env: gitEnv }),
   );
-  expect(refusal.code).toBe("branch_exists_other_head");
+  expect(refusal.code, refusal.message).toBe("branch_exists_other_head");
   expect(refusal.message).toBe(
     `branch ${branch} already exists from another commit`,
   );
@@ -414,7 +407,7 @@ test("refuses a base commit older than the template upgrade floor before regener
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("base_commit_unsupported");
+  expect(refusal.code, refusal.message).toBe("base_commit_unsupported");
   expect(refusal.message).toContain(TEMPLATE_UPGRADE_FLOOR.slice(0, 7));
   expect(refusal.message).toContain("--profile");
   expect(refusal.repair).toContain("newer template");
@@ -438,7 +431,9 @@ test("refuses when HEAD:package.json has a missing or non-full agent-cli-kernel 
       env: gitEnv,
     }),
   );
-  expect(missingPackage.code).toBe("repository_pin_missing");
+  expect(missingPackage.code, missingPackage.message).toBe(
+    "repository_pin_missing",
+  );
   expect(missingPackage.repair).toContain("package.json");
 
   const noKernelDep = makeStampedRepository(baseStamp, "demo", null);
@@ -450,7 +445,9 @@ test("refuses when HEAD:package.json has a missing or non-full agent-cli-kernel 
       env: gitEnv,
     }),
   );
-  expect(missingKernel.code).toBe("repository_pin_missing");
+  expect(missingKernel.code, missingKernel.message).toBe(
+    "repository_pin_missing",
+  );
   expect(missingKernel.repair).toContain("agent-cli-kernel");
 
   const shortPinRepo = makeStampedRepository(
@@ -466,7 +463,7 @@ test("refuses when HEAD:package.json has a missing or non-full agent-cli-kernel 
       env: gitEnv,
     }),
   );
-  expect(shortPin.code).toBe("repository_pin_invalid");
+  expect(shortPin.code, shortPin.message).toBe("repository_pin_invalid");
   expect(shortPin.repair).toContain("40-character");
 
   const branchPinRepo = makeStampedRepository(
@@ -474,16 +471,15 @@ test("refuses when HEAD:package.json has a missing or non-full agent-cli-kernel 
     "demo",
     "github:nathanvale/agent-cli-kernel#main",
   );
-  expect(
-    captureCliError(() =>
-      resolveTemplateUpgradeInputs({
-        templateRoot,
-        repository: branchPinRepo.repository,
-        targetRef: targetCommit,
-        env: gitEnv,
-      }),
-    ).code,
-  ).toBe("repository_pin_invalid");
+  const refused8 = captureCliError(() =>
+    resolveTemplateUpgradeInputs({
+      templateRoot,
+      repository: branchPinRepo.repository,
+      targetRef: targetCommit,
+      env: gitEnv,
+    }),
+  );
+  expect(refused8.code, refused8.message).toBe("repository_pin_invalid");
 });
 
 test("withTemplateUpgradeTrees refuses a failing bootstrap, quotes its error, names moving the Pin in repair, and cleans up", async () => {
@@ -518,7 +514,7 @@ test("withTemplateUpgradeTrees refuses a failing bootstrap, quotes its error, na
       () => Promise.resolve("unreachable"),
     ),
   );
-  expect(refusal.code).toBe("regeneration_failed");
+  expect(refusal.code, refusal.message).toBe("regeneration_failed");
   expect(refusal.message).toContain("planted boom");
   expect(refusal.repair).toContain("Pin");
 });
@@ -539,11 +535,10 @@ test("template upgrade environment, UTF-8 decoding, merge-file, and diff helpers
       PATH: `${binA}:${nodeBin}:${binB}`,
     }),
   ).toEqual({ PATH: `${binA}:${binB}` });
-  expect(
-    captureCliError(() =>
-      decodeUtf8Strict(new Uint8Array([0xff, 0xfe]), "sample"),
-    ).code,
-  ).toBe("invalid_utf8");
+  const invalidUtf8 = captureCliError(() =>
+    decodeUtf8Strict(new Uint8Array([0xff, 0xfe]), "sample"),
+  );
+  expect(invalidUtf8.code, invalidUtf8.message).toBe("invalid_utf8");
 
   expect(await lstatIfPresent(join(scratch, "missing"))).toBeUndefined();
   const ours = join(scratch, "ours.txt");
@@ -606,9 +601,12 @@ test("template upgrade tree comparison, conflict scanning, and git worktree help
       { env: gitEnv },
     ),
   ).toBe(sha);
-  expect(
-    runGitCommand(repo, ["status", "--porcelain"], { env: gitEnv }).exitCode,
-  ).toBe(0);
+  const statusRun = runGitCommand(repo, ["status", "--porcelain"], {
+    env: gitEnv,
+  });
+  expect(statusRun.exitCode, new TextDecoder().decode(statusRun.stderr)).toBe(
+    0,
+  );
   const wt = join(repo, ".worktrees", "sample");
   mkdirSync(join(repo, ".worktrees"), { recursive: true });
   git(repo, "worktree", "add", "--quiet", "--detach", wt, sha);

@@ -70,7 +70,7 @@ test(
         `import { ModeProbe } from "./mode-probe.ts";\nconst usedMode: string = ModeProbe.Used;\nvoid usedMode;\n${original}`,
       );
       const result = await runIn(destination, ["run", "quality:fallow"], {});
-      expect(result.exitCode).toBe(1);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
       const report = parseCombinedReport(result.stdout, result.stderr);
       expect(
         report.check?.unused_enum_members?.map((entry) => entry.member_name),

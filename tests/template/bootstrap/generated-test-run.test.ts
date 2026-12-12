@@ -85,7 +85,7 @@ test(
   async () => {
     const destination = await generated();
     const passed = await runIn(destination, ["run", "test"], { CI: "" });
-    expect(passed.exitCode).toBe(0);
+    expect(passed.exitCode, `${passed.stderr}${passed.stdout}`).toBe(0);
     expect(passed.stderr).not.toContain("Tests left");
     expect(`${passed.stdout}${passed.stderr}`).not.toContain("(pass)");
     const lcovPath = join(destination, ".coverage", "lcov.info");
@@ -95,19 +95,28 @@ test(
     );
 
     const firstTurbo = await checkOutsideTestRun(destination);
-    expect(firstTurbo.exitCode).toBe(0);
+    expect(
+      firstTurbo.exitCode,
+      `${firstTurbo.stderr}${firstTurbo.stdout}`,
+    ).toBe(0);
     const lcov = readFileSync(lcovPath, "utf8");
     rmSync(join(destination, ".coverage"), { recursive: true, force: true });
     expect(existsSync(lcovPath)).toBe(false);
     const cachedTurbo = await checkOutsideTestRun(destination);
-    expect(cachedTurbo.exitCode).toBe(0);
+    expect(
+      cachedTurbo.exitCode,
+      `${cachedTurbo.stderr}${cachedTurbo.stdout}`,
+    ).toBe(0);
     expect(existsSync(lcovPath)).toBe(true);
     expect(readFileSync(lcovPath, "utf8")).toBe(lcov);
 
     const quickPassed = await runIn(destination, ["run", "test:quick"], {
       CI: "",
     });
-    expect(quickPassed.exitCode).toBe(0);
+    expect(
+      quickPassed.exitCode,
+      `${quickPassed.stderr}${quickPassed.stdout}`,
+    ).toBe(0);
 
     const planted = join(destination, "tests", "planted-ac08.test.ts");
     await writeFile(
@@ -132,7 +141,7 @@ test(
         CI: "true",
       });
       const ciOutput = `${ciRun.stdout}${ciRun.stderr}`;
-      expect(ciRun.exitCode).toBe(1);
+      expect(ciRun.exitCode, `${ciRun.stderr}${ciRun.stdout}`).toBe(1);
       expect(ciOutput).not.toContain("generated-passing-log-line");
       expect(ciOutput).not.toContain("(pass)");
       expect(ciOutput).toContain("generated-failing-1-log-line");
@@ -147,7 +156,10 @@ test(
         { CI: "" },
       );
       const quickOutput = `${quickFailed.stdout}${quickFailed.stderr}`;
-      expect(quickFailed.exitCode).toBe(1);
+      expect(
+        quickFailed.exitCode,
+        `${quickFailed.stderr}${quickFailed.stdout}`,
+      ).toBe(1);
       expect(quickOutput).toContain("Bailed out after 3 failures");
       expect(quickOutput).not.toContain("generated-failing-4-log-line");
     } finally {
@@ -164,7 +176,7 @@ test(
         text.replace('"test": "bun scripts/test-run.ts"', '"test": "bun test"'),
       async () => {
         const check = await checkOutsideTestRun(destination, "true");
-        expect(check.exitCode).not.toBe(0);
+        expect(check.exitCode, `${check.stderr}${check.stdout}`).not.toBe(0);
         expect(`${check.stdout}${check.stderr}`).toContain(
           "error: bun test started without scripts/test-run.ts in a package script under CI",
         );
@@ -177,7 +189,7 @@ test(
         text.replace('preload = ["./tests/support/test-run-folder.ts"]\n', ""),
       async () => {
         const check = await checkOutsideTestRun(destination);
-        expect(check.exitCode).not.toBe(0);
+        expect(check.exitCode, `${check.stderr}${check.stdout}`).not.toBe(0);
         expect(`${check.stdout}${check.stderr}`).toContain(
           "bun test did not load tests/support/test-run-folder.ts",
         );

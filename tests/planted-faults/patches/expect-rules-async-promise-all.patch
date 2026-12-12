@@ -1,0 +1,13 @@
+diff --git a/config/expect-rules.mjs b/config/expect-rules.mjs
+index 915c62a9..f411daf3 100644
+--- a/config/expect-rules.mjs
++++ b/config/expect-rules.mjs
+@@ -117,7 +117,7 @@ function settled(node) {
+ 
+ function settledList(list) {
+   const call = list.parent;
+-  return isPromiseAll(call) && call.arguments[0] === list && settled(call);
++  return isPromiseAll(call) && call.arguments[0] === list;
+ }
+ 
+ const exitSubject = (node) => {

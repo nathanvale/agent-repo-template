@@ -103,6 +103,46 @@ expect(() => JSON.parse("{")).toThrow("JSON Parse error");
 `,
   },
   {
+    ruleId: "repository/require-exit-code-message",
+    kind: "test",
+    refused: `import { expect } from "bun:test";
+
+const run = Bun.spawnSync(["true"], { stderr: "pipe" });
+expect(run.exitCode).toBe(0);
+`,
+    admitted: `import { expect } from "bun:test";
+
+const run = Bun.spawnSync(["true"], { stderr: "pipe" });
+expect(run.exitCode, run.stderr.toString()).toBe(0);
+`,
+  },
+  {
+    ruleId: "repository/no-collapsed-boolean-expect",
+    kind: "test",
+    refused: `import { expect } from "bun:test";
+
+const found = ["ready"];
+expect(found[0] === "ready").toBe(true);
+`,
+    admitted: `import { expect } from "bun:test";
+
+const found = ["ready"];
+expect(found[0]).toBe("ready");
+`,
+  },
+  {
+    ruleId: "repository/require-awaited-async-expect",
+    kind: "test",
+    refused: `import { expect } from "bun:test";
+
+expect(Promise.resolve(1)).resolves.toBe(1);
+`,
+    admitted: `import { expect } from "bun:test";
+
+await expect(Promise.resolve(1)).resolves.toBe(1);
+`,
+  },
+  {
     ruleId: "repository/tests-use-test-folder",
     kind: "test",
     refused: `import { tmpdir } from "node:os";

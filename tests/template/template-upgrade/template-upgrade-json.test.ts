@@ -164,7 +164,7 @@ test("refuses when both .template.json and .cli-design-template.json are committ
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("stamp_duplicate");
+  expect(refusal.code, refusal.message).toBe("stamp_duplicate");
   expect(refusal.message).toContain(TEMPLATE_JSON_FILE);
   expect(refusal.message).toContain(OLD_TEMPLATE_JSON_FILE);
   expect(refusal.repair).toContain(`delete ${OLD_TEMPLATE_JSON_FILE}`);
@@ -215,7 +215,7 @@ test("withTemplateUpgradeTrees refuses when regeneration writes both stamp files
       () => Promise.resolve("unreachable"),
     ),
   );
-  expect(refusal.code).toBe("regeneration_stamp_duplicate");
+  expect(refusal.code, refusal.message).toBe("regeneration_stamp_duplicate");
   expect(refusal.message).toContain(TEMPLATE_JSON_FILE);
   expect(refusal.message).toContain(OLD_TEMPLATE_JSON_FILE);
   expect(refusal.repair).toContain(TEMPLATE_JSON_FILE);
@@ -346,7 +346,7 @@ test(
       applyNoCheckJsonArgs(repo, newStampCommit),
       runtime,
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, `${applyRun.stderr}${applyRun.stdout}`).toBe(0);
     expect(applyRun.stderr).toBe("");
     const applied = JSON.parse(applyRun.stdout) as {
       status: string;

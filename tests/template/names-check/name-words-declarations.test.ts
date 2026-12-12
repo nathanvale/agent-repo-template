@@ -330,7 +330,7 @@ test("Avoid and Qualify refusals keep their own lines and suppress duplicate unk
 
   put(root, "src/known-hit.ts", "export const knownHit = 1;\n");
   const against = await check(root, ["--against", "HEAD"]);
-  expect(against.code).toBe(1);
+  expect(against.code, against.stderr).toBe(1);
   expect(against.stderr).toContain(
     'src/known-hit.ts uses "known hit", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".',
   );

@@ -262,7 +262,8 @@ test(
     const elapsed = Date.now() - started;
     expect(existsSync(L)).toBe(true);
     const pids = readFileSync(L, "utf8").split("\n").slice(0, 2).map(Number);
-    expect(pids.length === 2 && pids.every((p) => p > 0)).toBe(true);
+    expect(pids).toHaveLength(2);
+    expect(pids.every((p) => p > 0)).toBe(true);
     expect([
       result.signalCode,
       ...(await reap(pids)),
@@ -315,7 +316,7 @@ test("l", async () => {
       lines,
     );
     const text = lines.join("\n");
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode, text).toBe(1);
     expect(text).toContain(
       "Tests left 6 entry(ies) in the system temp folder, outside the test run folder:",
     );
@@ -353,10 +354,10 @@ test("l", () => {
       return { result, text: lines.join("\n"), temp };
     };
     const theirs = await run(own + 1);
-    expect(theirs.result.exitCode).toBe(0);
+    expect(theirs.result.exitCode, theirs.text).toBe(0);
     expect(theirs.text).not.toContain("Tests left");
     const mine = await run(own);
-    expect(mine.result.exitCode).toBe(1);
+    expect(mine.result.exitCode, mine.text).toBe(1);
     for (const name of ["planted-file", "planted-dir", "planted-link"])
       expect(mine.text).toContain(`\n  ${join(mine.temp, name)}`);
   },

@@ -1,0 +1,7 @@
+{
+  "id": "expect-rules-collapsed-logical",
+  "patch": "tests/planted-faults/patches/expect-rules-collapsed-logical.patch",
+  "testFile": "tests/template/lint/expect-rules.test.ts",
+  "title": "no-collapsed-boolean-expect refuses every comparison or logical subject",
+  "source": "issue #426: no-collapsed-boolean-expect refuses a logical subject"
+}

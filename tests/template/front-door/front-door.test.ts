@@ -61,10 +61,13 @@ test.each(
   declaredCommands.map(({ route, summary }) => [route, summary] as const),
 )("%s prints help that holds its summary", (route, summary) => {
   const help = runFrontDoor([...route, "--help"]);
-  expect({
-    exitCode: help.exitCode,
-    summary: help.stdout.includes(summary),
-  }).toEqual({
+  expect(
+    {
+      exitCode: help.exitCode,
+      summary: help.stdout.includes(summary),
+    },
+    `${help.stderr}${help.stdout}`,
+  ).toEqual({
     exitCode: 0,
     summary: true,
   });
@@ -72,13 +75,13 @@ test.each(
 
 test("an unknown option is a usage error that exits 2 and names the option", () => {
   const ran = runFrontDoor(["tasks", "run", "test", "--no-such-option"]);
-  expect(ran.exitCode).toBe(2);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(2);
   expect(ran.stderr).toContain("--no-such-option");
 });
 
 test("a refusal prints one JSON envelope with its cause, repair and next step", () => {
   const ran = runFrontDoor(["commits", "check", "--json"]);
-  expect(ran.exitCode).toBe(2);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(2);
   const refused = runFrontDoor([
     "changesets",
     "gate",
@@ -88,7 +91,7 @@ test("a refusal prints one JSON envelope with its cause, repair and next step", 
     "no-such-revision",
     "--json",
   ]);
-  expect(refused.exitCode).toBe(3);
+  expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
   const result: unknown = Reflect.get(
     Object(JSON.parse(refused.stdout)),
     "result",
@@ -140,7 +143,8 @@ test(
     const folder = testFolder("front-door-verify-");
     try {
       const runFolder = join(folder, "run");
-      expect(verify(["launch", runFolder, "src/cli.ts"]).exitCode).toBe(0);
+      const launched = verify(["launch", runFolder, "src/cli.ts"]);
+      expect(launched.exitCode, JSON.stringify(launched)).toBe(0);
       const stateHome = join(runFolder, "scratch", "state");
       expect(scenarios).toEqual([
         "bootstrap.json",
@@ -185,7 +189,7 @@ test.each(stateCommands.map((route) => [route] as const))(
   "%s prints help that names its route",
   (route) => {
     const help = runFrontDoor([...route, "--help"]);
-    expect(help.exitCode).toBe(0);
+    expect(help.exitCode, `${help.stderr}${help.stdout}`).toBe(0);
     expect(help.stdout).toContain(route.join(" "));
   },
 );
@@ -219,7 +223,10 @@ test("bootstrap and planted-fault add are changing commands that refuse a relati
     ],
     relative,
   );
-  expect(refusedBootstrap.exitCode).toBe(3);
+  expect(
+    refusedBootstrap.exitCode,
+    `${refusedBootstrap.stderr}${refusedBootstrap.stdout}`,
+  ).toBe(3);
   expect(
     Reflect.get(Object(JSON.parse(refusedBootstrap.stdout)), "result"),
   ).toMatchObject({
@@ -239,7 +246,9 @@ test("bootstrap and planted-fault add are changing commands that refuse a relati
     ],
     relative,
   );
-  expect(refusedAdd.exitCode).toBe(3);
+  expect(refusedAdd.exitCode, `${refusedAdd.stderr}${refusedAdd.stdout}`).toBe(
+    3,
+  );
   expect(
     Reflect.get(Object(JSON.parse(refusedAdd.stdout)), "result"),
   ).toMatchObject({

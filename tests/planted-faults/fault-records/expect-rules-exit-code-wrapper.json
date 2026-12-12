@@ -1,0 +1,7 @@
+{
+  "id": "expect-rules-exit-code-wrapper",
+  "patch": "tests/planted-faults/patches/expect-rules-exit-code-wrapper.patch",
+  "testFile": "tests/template/lint/expect-rules.test.ts",
+  "title": "require-exit-code-message refuses expect\\(helpers\\.readExitCode\\(run\\)\\)",
+  "source": "issue #426: require-exit-code-message refuses a call whose name holds exitCode"
+}

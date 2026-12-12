@@ -190,7 +190,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
         clearTimeout(watchdog);
       }
       expect(hung).toBe(false);
-      expect(exitCode).toBe(2);
+      expect(exitCode, stderr).toBe(2);
       expect(stderr).toContain("fallow audit did not finish within 2000 ms.");
       expect(stderr).toContain("Repair:");
       expect(worktrees(root)).toBe(1);
@@ -256,8 +256,9 @@ describe("the Fallow subprocess limit and cleanup", () => {
       }
       const grandchildAliveAfterExit = processAlive(recorded.grandchildPid);
       if (grandchildAliveAfterExit) forceKillRecordedGroup(pidFile);
+      const stderr = await new Response(child.stderr).text();
       expect(hung).toBe(false);
-      expect(exitCode).toBe(expectedCode);
+      expect(exitCode, stderr).toBe(expectedCode);
       expect(grandchildAliveAfterExit).toBe(false);
       expect(worktrees(root)).toBe(1);
       expect(
@@ -273,7 +274,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
     const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
     const before = signals.map((signal) => process.listenerCount(signal));
     const done = await runFallowGate([], root, () => {}, process.env);
-    expect(done.code).toBe(0);
+    expect(done.code, `${done.stderr}${done.stdout}`).toBe(0);
     const after = signals.map((signal) => process.listenerCount(signal));
     expect(after).toEqual(before);
   });
@@ -286,7 +287,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
         ...process.env,
         FALLOW_GATE_TIMEOUT_MS: badLimit,
       });
-      expect(done.code).toBe(2);
+      expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
       expect(done.stderr).toContain("FALLOW_GATE_TIMEOUT_MS");
       expect(done.stderr).toContain("Repair:");
     },

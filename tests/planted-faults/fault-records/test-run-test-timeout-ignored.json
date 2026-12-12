@@ -1,0 +1,7 @@
+{
+  "id": "test-run-test-timeout-ignored",
+  "patch": "tests/planted-faults/patches/test-run-test-timeout-ignored.patch",
+  "testFile": "tests/template/test-run/test-run-test-timeout.test.ts",
+  "title": "^TT\\.a a testRun\\.testTimeoutMilliseconds setting in package\\.json reaches bun test as its per-test timeout$",
+  "source": "Issue #447 part 1: the Test run reads a repository's per-test timeout from package.json testRun.testTimeoutMilliseconds"
+}

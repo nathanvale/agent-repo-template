@@ -68,10 +68,11 @@ function readBlobs(
 export function stagedTexts(
   root: string,
   include: (path: string) => boolean,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Map<string, string> {
   const description = "the staged public surface";
   const entries = gitNames(
-    runGit(root, ["ls-files", "--stage", "-z"], description),
+    runGit(root, ["ls-files", "--stage", "-z"], description, undefined, env),
     description,
   )
     .split("\0")
@@ -86,7 +87,7 @@ export function stagedTexts(
         );
       return { object: match[2] ?? "", path: match[3] ?? "" };
     });
-  return readBlobs(root, entries, description);
+  return readBlobs(root, entries, description, env);
 }
 
 export function treeTexts(

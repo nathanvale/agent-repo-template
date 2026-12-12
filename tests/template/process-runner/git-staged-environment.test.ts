@@ -123,11 +123,12 @@ test("S1 both callers, the names check's git and the staged public surface, refu
   mkdirSync(join(root, "src"));
   const missing = join(root, ".git", "missing-index");
   const refusal = `GIT_INDEX_FILE ${JSON.stringify(missing)} names ${missing}, which does not exist. Repair: point GIT_INDEX_FILE at an index file inside ${realpathSync(join(root, ".git"))}, or unset GIT_INDEX_FILE to check the default index.`;
+  const env = { ...baseEnv, GIT_INDEX_FILE: missing };
+  expect(() => stagedNewPaths(root, env)).toThrow(refusal);
+  expect(() => stagedTexts(root, () => true, env)).toThrow(refusal);
   const chosen = process.env.GIT_INDEX_FILE;
   process.env.GIT_INDEX_FILE = missing;
   try {
-    expect(() => stagedNewPaths(root)).toThrow(refusal);
-    expect(() => stagedTexts(root, () => true)).toThrow(refusal);
     expect(
       await runNamesCheck(["--staged"], {
         root,

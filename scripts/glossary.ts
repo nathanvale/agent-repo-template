@@ -433,11 +433,7 @@ export function gitNames(bytes: Uint8Array, where: string): string {
 
 // Platform: Bun starts a child with the environment the process started with
 // unless `env` is given, so a change to process.env reaches git only through it.
-function git(
-  root: string,
-  command: readonly string[],
-  env: Readonly<Record<string, string | undefined>> = process.env,
-) {
+function git(root: string, command: readonly string[], env = process.env) {
   const result = Bun.spawnSync(["git", ...command], {
     cwd: root,
     env: stagedEnvironment(root, env),
@@ -453,8 +449,12 @@ function git(
   return result;
 }
 
-function gitPaths(root: string, command: readonly string[]): string[] {
-  const listed = git(root, [...command, "-z"]);
+function gitPaths(
+  root: string,
+  command: readonly string[],
+  env = process.env,
+): string[] {
+  const listed = git(root, [...command, "-z"], env);
   if (listed.exitCode !== 0)
     throw new Error(
       `git ${command.join(" ")} failed: ${listed.stderr.toString().trim()}`,
@@ -473,13 +473,12 @@ function gitFiles(root: string): string[] {
   );
 }
 
-export function stagedNewPaths(root: string): string[] {
-  return gitPaths(root, [
-    "diff",
-    "--cached",
-    "--name-only",
-    "--diff-filter=ACR",
-  ]);
+export function stagedNewPaths(root: string, env = process.env): string[] {
+  return gitPaths(
+    root,
+    ["diff", "--cached", "--name-only", "--diff-filter=ACR"],
+    env,
+  );
 }
 
 export function stagedText(root: string, path: string): string {

@@ -18,7 +18,9 @@ import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
-async function bootstrapRepository(): Promise<string> {
+async function bootstrapRepository(
+  layout: readonly string[] = [],
+): Promise<string> {
   const destination = join(temporaryRoot(), "repo");
   requireSuccess(
     await invoke(
@@ -26,6 +28,7 @@ async function bootstrapRepository(): Promise<string> {
       destination,
       "--source-packet",
       "https://example.test/source",
+      ...layout,
       "--json",
     ),
     "bootstrap pull request check",
@@ -55,8 +58,12 @@ async function bootstrapRepository(): Promise<string> {
   return destination;
 }
 
+const output = (run: { readonly stderr: string; readonly stdout: string }) =>
+  `${run.stderr}${run.stdout}`;
+const turboRan = "Tasks:";
+
 test(
-  "the generated hosted check delegates to the branch checks and AGENTS names the pre-push script",
+  "the generated hosted check delegates to the branch checks, check runs them and AGENTS names check before pushing",
   async () => {
     const destination = await bootstrapRepository();
     const workflow = await readFile(
@@ -67,7 +74,10 @@ test(
     const scripts = parsePackage(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
-    expect(scripts["check:pr"]).toBe("bun run check && bun run check:branch");
+    expect(scripts.check).toBe(
+      "bun run check:static && ( bun scripts/skip-branch-gates.ts || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+    );
+    expect(scripts["check:pr"]).toBe("BRANCH_GATES=required bun run check");
     expect(scripts["check:branch"]).toContain("bun run check:changesets");
     expect(scripts["check:branch"]).not.toContain("--fail-on-baseline-growth");
     expect(scripts["check:branch"]).toContain(
@@ -80,8 +90,9 @@ test(
     );
     const instructions = await readFile(join(destination, "AGENTS.md"), "utf8");
     expect(instructions).toContain(
-      "PR check, before handing back or pushing: bun run check:pr",
+      "Check command, before handing back or pushing: bun run check (it runs the branch gates; override the base with BASE=<commit>).",
     );
+    expect(instructions).not.toContain("check:pr");
     expect(instructions).toContain("bunx changeset add");
     expect(instructions).toContain("--empty");
   },
@@ -89,7 +100,7 @@ test(
 );
 
 test(
-  "a bootstrapped pre-push check refuses a missing changeset while check passes",
+  "a bootstrapped check refuses a missing changeset before build and test, and a clean branch passes",
   async () => {
     const destination = await bootstrapRepository();
     const packagePath = join(destination, "package.json");
@@ -100,36 +111,55 @@ test(
     );
     expect(changed).not.toBe(original);
     commitIn(destination, "change package", { "package.json": changed });
-    requireSuccess(
-      await runIn(destination, ["run", "check"], gitEnv, generatedCheckBound),
-      "check alone passes",
-    );
     const refused = await runIn(
       destination,
-      ["run", "check:pr"],
+      ["run", "check"],
       gitEnv,
       generatedCheckBound,
     );
-    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
+    expect(refused.exitCode, output(refused)).toBe(1);
     expect(refused.stderr).toContain("no changeset");
+    expect(output(refused)).not.toContain(turboRan);
     commitIn(destination, "add empty changeset", {
       ".changeset/package-change.md": "---\n---\n\n",
     });
-    requireSuccess(
-      await runIn(
-        destination,
-        ["run", "check:pr"],
-        gitEnv,
-        generatedCheckBound,
-      ),
-      "pre-push passes with changeset",
+    const passed = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
     );
+    expect(passed.exitCode, output(passed)).toBe(0);
+    expect(output(passed)).toContain(turboRan);
   },
-  processWatchdog(5, 3),
+  processWatchdog(5, 2),
 );
 
 test(
-  "a bootstrapped pre-push check refuses recorded hits growth while check passes",
+  "a bootstrapped check refuses a planted unknown name before build and test",
+  async () => {
+    const destination = await bootstrapRepository();
+    const cliPath = join(destination, "src/cli.ts");
+    commitIn(destination, "add word", {
+      "src/zorb.ts": "export const zorb = 1;\n",
+      "src/cli.ts": `${await readFile(cliPath, "utf8")}\nimport { zorb } from "./zorb.ts";\nvoid zorb;\n`,
+      ".changeset/zorb.md": "---\n---\n\n",
+    });
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("zorb");
+    expect(output(refused)).not.toContain(turboRan);
+  },
+  processWatchdog(4, 1),
+);
+
+test(
+  "a bootstrapped check refuses recorded hits growth",
   async () => {
     const destination = await bootstrapRepository();
     const commandsPath = join(destination, "src/commands.ts");
@@ -158,9 +188,35 @@ test(
       ),
       ".changeset/recorded-hit.md": "---\n---\n",
     });
-    requireSuccess(
-      await runIn(destination, ["run", "check"], gitEnv, generatedCheckBound),
-      "check alone admits recorded findings",
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("is new since origin/main");
+  },
+  processWatchdog(5, 1),
+);
+
+test.each([
+  ["one-package", []],
+  ["workspace", ["--front-door-package", "packages/demo"]],
+] as const)(
+  "a bootstrapped %s repository with no remote passes check with a notice naming the skipped gates, and check:pr refuses",
+  async (_layout, layout) => {
+    const destination = await bootstrapRepository(layout);
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    const passed = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(passed.exitCode, output(passed)).toBe(0);
+    expect(passed.stderr).toContain(
+      'Notice: bun run check skipped the branch gates (changesets, recorded health sizes, names against the base, commit labels and template-owned paths) because the base "origin/main" is missing.',
     );
     const refused = await runIn(
       destination,
@@ -168,10 +224,11 @@ test(
       gitEnv,
       generatedCheckBound,
     );
-    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
-    expect(refused.stderr).toContain("is new since origin/main");
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain('Base "origin/main" is missing.');
+    expect(refused.stderr).not.toContain("Notice:");
   },
-  processWatchdog(6, 2),
+  processWatchdog(4, 2),
 );
 
 test(

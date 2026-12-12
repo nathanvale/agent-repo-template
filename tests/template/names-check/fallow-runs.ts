@@ -27,10 +27,10 @@ export const fallowRuns = new Map<string, readonly string[]>([
     [
       "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
-      "bun run check:static && turbo run build test --output-logs=errors-only",
+      "bun run check:static && ( bun scripts/skip-branch-gates.ts || bun run check:branch ) && turbo run build test --output-logs=errors-only",
       "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
       "node_modules/.bin/fallow baselines prune --check --format json --quiet",
-      "bun run check && bun run check:branch",
+      "BRANCH_GATES=required bun run check",
       '( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:changesets ) && bun run check:recorded-health-sizes -- --base "${BASE:-origin/main}" && bun run check:names --against "${BASE:-origin/main}" && ( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:commit-labels ) && ( [ "${EVENT_NAME:-pull_request}" = "push" ] || bun run check:template-owned-paths )',
       "eslint . --max-warnings 0 --concurrency auto --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs",
       "rumdl check --fail-on warning -q .",

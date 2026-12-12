@@ -18,5 +18,5 @@ the one list.
 The gate that refuses a commit whose Commit label promises test paths only but
 which changes a path that is not a Test path, naming the commit and each such
 path. The template runs it as `commits labels`; a generated repository runs it
-as `check:commit-labels` inside `check:branch`, so `check:pr` and the Hosted
-check run it too. It is a kind of Gate.
+as `check:commit-labels` inside `check:branch`, so `check`, `check:pr` and the
+Hosted check run it too. It is a kind of Gate.

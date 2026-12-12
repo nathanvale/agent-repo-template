@@ -1,11 +1,10 @@
-diff --git a/generated-repository/scripts/check-test-only-exports.ts b/generated-repository/scripts/check-test-only-exports.ts
 --- a/generated-repository/scripts/check-test-only-exports.ts
 +++ b/generated-repository/scripts/check-test-only-exports.ts
-@@ -118,7 +118,7 @@ function sourceFolderOf(root: string): Read<string> {
-     templatePackages.has(layout.frontDoorPackage)
-   )
-     return refused("has a layout that names no Front door package");
--  return { kind: "read", value: `${layout.frontDoorPackage}/src/` };
+@@ -124,7 +124,7 @@
+       kind: "refused",
+       reason: `${templateRecordFile} names Front door package ${folder}, but ${folder}/src/ does not exist, so the pass would judge nothing. Repair: restore ${folder}/src/, or set the layout's frontDoorPackage to the package that holds the front door's source, then run bun run ${check} again.`,
+     };
+-  return { kind: "read", value: `${folder}/src/` };
 +  return { kind: "read", value: "src/" };
  }
  

@@ -192,37 +192,39 @@ test(
 );
 
 test(
-  "under --shard, a test file with no test that is its shard's only file fails once, by the missing report, and the other shard passes",
+  "under --shard, a test file with no test that is its shard's only file fails once, by the missing report",
   async () => {
-    expect([
-      await testRun(emptyBeside, ["--shard=2/2"]),
-      await testRun(emptyBeside, ["--shard=1/2"]),
-    ]).toEqual([
-      {
-        exit: 1,
-        stderr: [
-          "--shard=2/2: running 1/2 test files",
-          "",
-          " 0 pass",
-          " 0 fail",
-          summary(0, 1),
-          missingReport,
-          "",
-        ].join("\n"),
-        runFolders: [],
-      },
-      {
-        exit: 0,
-        stderr: [
-          "--shard=1/2: running 1/2 test files",
-          bunTotals(1, 1, 1),
-          "",
-        ].join("\n"),
-        runFolders: [],
-      },
-    ]);
+    expect(await testRun(emptyBeside, ["--shard=2/2"])).toEqual({
+      exit: 1,
+      stderr: [
+        "--shard=2/2: running 1/2 test files",
+        "",
+        " 0 pass",
+        " 0 fail",
+        summary(0, 1),
+        missingReport,
+        "",
+      ].join("\n"),
+      runFolders: [],
+    });
   },
-  processWatchdog(2),
+  processWatchdog(1),
+);
+
+test(
+  "under --shard, the shard without the test file with no test passes",
+  async () => {
+    expect(await testRun(emptyBeside, ["--shard=1/2"])).toEqual({
+      exit: 0,
+      stderr: [
+        "--shard=1/2: running 1/2 test files",
+        bunTotals(1, 1, 1),
+        "",
+      ].join("\n"),
+      runFolders: [],
+    });
+  },
+  processWatchdog(1),
 );
 
 const forging = `import { test } from "bun:test";

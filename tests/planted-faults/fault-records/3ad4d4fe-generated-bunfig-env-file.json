@@ -1,0 +1,7 @@
+{
+  "id": "3ad4d4fe-generated-bunfig-env-file",
+  "patch": "tests/planted-faults/patches/3ad4d4fe-generated-bunfig-env-file.patch",
+  "testFile": "tests/template/env-file/env-file.test.ts",
+  "title": "^an env file in the working folder generated-repository/settings/bunfig\\.toml bun run does not read it, and --env-file still does$",
+  "source": "3ad4d4fe fix(env-file): ship env = false and a --no-env-file start script"
+}

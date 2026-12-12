@@ -1,11 +1,12 @@
 diff --git a/generated-repository/settings/tsconfig.json b/generated-repository/settings/tsconfig.json
-index 15ce83d..a4c5e4f 100644
+index 199097a5..b30d4c26 100644
 --- a/generated-repository/settings/tsconfig.json
 +++ b/generated-repository/settings/tsconfig.json
-@@ -1,5 +1,5 @@
- {
-   "extends": "./tsconfig.base.json",
--  "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
-+  "include": ["src/**/*.ts", "tests/**/*.ts"],
+@@ -3,7 +3,6 @@
+   "include": [
+     "src/**/*.ts",
+     "tests/**/*.ts",
+-    "scripts/**/*.ts",
+     "examples/**/*.ts"
+   ],
    "exclude": ["node_modules"]
- }

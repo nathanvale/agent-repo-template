@@ -14,7 +14,7 @@ import {
   type TemplateUpgradeFileLabel as TemplateUpgradeFileOwner,
 } from "../../shared/template-owned.ts";
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
-import { mergeStandardsBlock } from "../standards-block.ts";
+import { mergeMarkedBlocks } from "../marked-blocks.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
 import { type JsonKeyConflict, mergeJsonUpgradeFile } from "./json-merge.ts";
 import {
@@ -387,13 +387,12 @@ async function mergeSinglePath(options: {
   )
     return { outcome: "untouched" };
 
-  const rewritten = await mergeStandardsBlock(
-    targetFolder,
-    relativePath,
+  const rewritten = await mergeMarkedBlocks(targetFolder, relativePath, {
+    oldEntry,
     newEntry,
     oursEntry,
-  );
-  if (rewritten !== undefined) return { outcome: rewritten };
+  });
+  if (rewritten !== undefined) return rewritten;
 
   if (
     relativePath === OLD_TEMPLATE_JSON_FILE &&

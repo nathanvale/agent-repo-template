@@ -70,7 +70,6 @@ test(
       status: "planned",
       conflicts: [],
       rows: [
-        "already-applied CODING_STANDARDS.md",
         "take .template.json",
         "take packages/test-support/src/repository-root.ts",
         "take public-surface.json",

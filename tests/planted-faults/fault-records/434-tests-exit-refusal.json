@@ -1,0 +1,7 @@
+{
+  "id": "434-tests-exit-refusal",
+  "patch": "tests/planted-faults/patches/434-tests-exit-refusal.patch",
+  "testFile": "tests/template/lint/process-runner-only.test.ts",
+  "title": "^process-runner-only refuses a planted process\\.exit\\(0\\) in a test file$",
+  "source": "issue #434 part 2: refuse process.exit in tests"
+}

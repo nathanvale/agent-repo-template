@@ -21,9 +21,44 @@ function ownTools(
 
 const defaultGraceMilliseconds = 2_000;
 const defaultStreamCloseMilliseconds = 500;
-// Platform: The child's group has no live process to signal. ESRCH: every member is
+// Platform: POSIX keeps a group id while any member lives. ESRCH: every member is
 // reaped. EPERM: macOS answers it when every member left is a zombie.
 const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
+
+const liveGroups = new Map<number, Promise<unknown>>();
+
+function signalGroup(pid: number, signal: "SIGTERM" | "SIGKILL" | 0): boolean {
+  try {
+    return !process.kill(-pid, signal);
+  } catch (error) {
+    if (groupGone.has(Reflect.get(Object(error), "code"))) return true;
+    throw error;
+  }
+}
+
+function holdGroup(pid: number, finished: Promise<unknown>): void {
+  liveGroups.set(pid, finished);
+  const release = () => {
+    if (liveGroups.get(pid) === finished && signalGroup(pid, 0))
+      liveGroups.delete(pid);
+  };
+  finished.then(release, release).catch(() => {});
+}
+
+export async function stopLiveGroups(
+  graceMilliseconds: number = defaultGraceMilliseconds,
+): Promise<void> {
+  for (const [pid] of liveGroups)
+    if (signalGroup(pid, 0)) liveGroups.delete(pid);
+  const held = [...liveGroups];
+  for (const [pid] of held) signalGroup(pid, "SIGTERM");
+  if (graceMilliseconds > 0)
+    await waitWithinBound(
+      Promise.all(held.map(([, finished]) => finished)),
+      graceMilliseconds,
+    );
+  for (const [pid] of liveGroups) signalGroup(pid, "SIGKILL");
+}
 
 export type StreamName = "stdout" | "stderr";
 
@@ -177,6 +212,7 @@ export function startChild(
       clearTimeout(escalation);
     }
   })();
+  if (ownGroup) holdGroup(child.pid, finished);
   return {
     pid: child.pid,
     signal: (signal) => child.kill(signal),
@@ -361,15 +397,8 @@ function signalTarget(
   signal: "SIGTERM" | "SIGKILL",
   fallback: (signal: "SIGTERM" | "SIGKILL") => void,
 ): void {
-  if (!ownGroup) {
-    fallback(signal);
-    return;
-  }
-  try {
-    process.kill(-pid, signal);
-  } catch (error) {
-    if (!groupGone.has(Reflect.get(Object(error), "code"))) throw error;
-  }
+  if (ownGroup) signalGroup(pid, signal);
+  else fallback(signal);
 }
 
 export type ChildSessionOptions = ChildOptions;
@@ -454,6 +483,7 @@ export function startChildSession(
       clearTimeout(state.escalation);
     }
   })();
+  if (ownGroup) holdGroup(child.pid, finished);
   return {
     pid: child.pid,
     stdout: child.stdout,

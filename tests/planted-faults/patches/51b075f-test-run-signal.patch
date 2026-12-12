@@ -1,11 +1,12 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index fdbd5f82..a01585f7 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -194,7 +194,7 @@
+@@ -280,7 +280,7 @@ async function finished(
      }
      forwarded = true;
      stopProcess(child.pid, true, signal);
--    escalation = setTimeout(killGroup, signalGraceMilliseconds);
+-    escalation = setTimeout(killGroup, graceMilliseconds);
 +    escalation = undefined;
    };
    const limit =

@@ -1,0 +1,12 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+index e4b466fc..c112de51 100644
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -62,7 +62,6 @@ function stopLiveGroupsOnSignal(signal: NodeJS.Signals): void {
+   if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+ }
+ 
+-afterAll(() => stopLiveGroups());
+ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
+   process.on(signal, stopLiveGroupsOnSignal);
+ 

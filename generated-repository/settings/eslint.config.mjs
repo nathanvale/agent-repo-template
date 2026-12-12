@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
+import processRunnerOnlyRules from "./config/process-runner-only.mjs";
 import templateRules from "./config/template-rules.mjs";
 import testApiRules from "./config/test-api-rules.mjs";
 import testRules from "./config/test-rules.mjs";
@@ -30,6 +31,7 @@ const repository = {
     ...testRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
+    ...processRunnerOnlyRules.rules,
     ...kernelRules.rules,
   },
 };
@@ -118,6 +120,22 @@ export default tseslint.config(
       "repository/tests-no-only": "error",
       "repository/tests-use-bounded-wait": "error",
       "repository/tests-skip-reason": "error",
+    },
+  },
+  {
+    files: [
+      "src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    ignores: ["scripts/process-runner.ts"],
+    plugins: { repository },
+    rules: { "repository/process-runner-only": "error" },
+  },
+  {
+    files: ["tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+    plugins: { repository },
+    rules: {
+      "repository/process-runner-only": ["error", { spawns: "detached" }],
     },
   },
   {

@@ -1,0 +1,14 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index bbb989b3..d8bfcec3 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -39,8 +39,7 @@ function signalGroup(pid: number, signal: "SIGTERM" | "SIGKILL" | 0): boolean {
+ function holdGroup(pid: number, finished: Promise<unknown>): void {
+   liveGroups.set(pid, finished);
+   const release = () => {
+-    if (liveGroups.get(pid) === finished && signalGroup(pid, 0))
+-      liveGroups.delete(pid);
++    if (liveGroups.get(pid) === finished) liveGroups.delete(pid);
+   };
+   finished.then(release, release).catch(() => {});
+ }

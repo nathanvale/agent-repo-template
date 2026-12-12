@@ -2,6 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
+  startChild,
+  streamErrorMessage,
+} from "../../../scripts/process-runner.ts";
+import {
   addNestingFault,
   faultResultStoreVariable,
   nestedVerdicts,
@@ -33,29 +37,23 @@ async function plainBunTest(
   specimen: string,
   env: Readonly<Record<string, string | undefined>>,
 ) {
-  const child = Bun.spawn([process.execPath, "test", "./replay.test.ts"], {
-    cwd: specimen,
-    env: Object.fromEntries(
-      Object.entries(env).filter(([, value]) => value !== undefined),
-    ),
-    stdout: "pipe",
-    stderr: "pipe",
-    detached: true,
-  });
-  const bound = setTimeout(
-    () => process.kill(-child.pid, "SIGKILL"),
-    plainRunBound,
-  );
-  try {
-    const [stdout, stderr, exit] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-    return { stdout, stderr, exit };
-  } finally {
-    clearTimeout(bound);
-  }
+  const finished = await startChild(
+    [process.execPath, "test", "./replay.test.ts"],
+    {
+      cwd: specimen,
+      env: Object.fromEntries(
+        Object.entries(env).filter(([, value]) => value !== undefined),
+      ),
+      limitMilliseconds: plainRunBound,
+      graceMilliseconds: 0,
+    },
+  ).finished;
+  if (finished.kind !== "exited") throw new Error(streamErrorMessage(finished));
+  return {
+    stdout: finished.stdout,
+    stderr: finished.stderr,
+    exit: finished.exitCode,
+  };
 }
 
 describe("the Fault result store under plain bun test", () => {

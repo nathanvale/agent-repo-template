@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { startChild } from "../../../scripts/process-runner.ts";
 import { signalGroupIfPresent, signalIfPresent } from "../../support/signal.ts";
 
 const root = process.getuid?.() === 0;
@@ -23,13 +24,16 @@ test.skipIf(root)(
 );
 
 test("signalGroupIfPresent reports false for a group whose members are all reaped", async () => {
-  const child = Bun.spawn(["true"], { detached: true });
-  await child.exited;
+  const child = startChild(["true"]);
+  await child.finished;
   expect(signalGroupIfPresent(child.pid, "SIGKILL")).toBe(false);
 });
 
 test("signalGroupIfPresent signals a live group and reports true", async () => {
-  const child = Bun.spawn(["sleep", "30"], { detached: true });
+  const child = startChild(["sleep", "30"]);
   expect(signalGroupIfPresent(child.pid, "SIGKILL")).toBe(true);
-  expect(await child.exited).not.toBe(0);
+  expect(await child.finished).toMatchObject({
+    kind: "exited",
+    signalCode: "SIGKILL",
+  });
 });

@@ -1,0 +1,16 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index 5c3a103f..6090574e 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -232,7 +232,10 @@ export default defineConfig(
+     files: ["tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+     plugins: { repository: localRules },
+     rules: {
+-      "repository/process-runner-only": ["error", { spawns: "detached" }],
++      "repository/process-runner-only": [
++        "error",
++        { spawns: "detached", directExit: "fallow" },
++      ],
+     },
+   },
+   {

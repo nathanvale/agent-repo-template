@@ -89,7 +89,7 @@ test(
     expect(entry?.reason).toEqual(
       expect.stringContaining(targetCommit.slice(0, 7)),
     );
-    expect(entry !== undefined && Object.hasOwn(entry, "approved")).toBe(false);
+    expect(Object.hasOwn(entry ?? {}, "approved")).toBe(false);
 
     rmSync(join(repository, "node_modules"), { force: true, recursive: true });
     requireSuccess(
@@ -111,7 +111,7 @@ test(
 
     write(repository, "docs/big.md", token.repeat(6_100));
     const grown = await runIn(repository, ["run", "check:file-size"], env);
-    expect(grown.exitCode).toBe(1);
+    expect(grown.exitCode, grown.stderr).toBe(1);
     expect(grown.stderr).toContain('"docs/big.md"');
     expect(grown.stderr).toContain("6100");
     expect(grown.stderr).toContain("6001");
@@ -140,7 +140,7 @@ test(
       targetCommit,
       repository,
     );
-    expect(applied.exitCode).toBe(1);
+    expect(applied.exitCode, applied.stderr).toBe(1);
     const result = JSON.parse(applied.stdout) as {
       status: string;
       worktree: string;
@@ -178,7 +178,7 @@ test(
       targetCommit,
       repository,
     );
-    expect(applied.exitCode).toBe(1);
+    expect(applied.exitCode, applied.stderr).toBe(1);
     const output = applied.stdout || applied.stderr;
     expect(output).toContain("docs/new-oversized.md");
     const worktree = join(
@@ -399,7 +399,7 @@ test(
       repository,
       [],
     );
-    expect(applied.exitCode).not.toBe(0);
+    expect(applied.exitCode, applied.stderr).not.toBe(0);
     expect(applied.stderr).toContain(
       `generated-repository/settings/${fileSizeList}`,
     );

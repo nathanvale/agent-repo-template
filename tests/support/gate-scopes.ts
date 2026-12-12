@@ -118,13 +118,25 @@ function hitPaths(gate: string, source: string, hits: unknown): GateScope[] {
   );
 }
 
+function mappedPathList(text: string, value: string): string {
+  const [, name] = /^(\w+)\.map\(\(\{ path$/.exec(value) ?? [];
+  if (name === undefined) return "";
+  const [, entries = ""] =
+    new RegExp(`\\bconst ${name} = \\[([\\s\\S]*?)\\n\\];`).exec(text) ?? [];
+  return [...entries.matchAll(/\bpath:\s*("[^"]*"|'[^']*')/g)]
+    .map(([, quoted]) => quoted)
+    .join(", ");
+}
+
 function eslintFileScopes(text: string): GateScope[] {
   const gate = "ESLint";
   const source = "eslint.config.mjs";
   return [...text.matchAll(/\bfiles:\s*(\[[^\]]*\]|[^,}\n]*)/g)].flatMap(
     ([, written = ""]): GateScope[] => {
       const value = written.trim();
-      const list = value.startsWith("[") ? value.slice(1, -1) : "";
+      const list = value.startsWith("[")
+        ? value.slice(1, -1)
+        : mappedPathList(text, value);
       if (list.trim() === "")
         return [{ kind: "unread-value", gate, source, field: "files", value }];
       return [

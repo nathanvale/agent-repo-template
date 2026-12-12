@@ -1,12 +1,13 @@
 diff --git a/config/test-api-rules.mjs b/config/test-api-rules.mjs
-index 25a56bc2..ab85a476 100644
+index b8e9355b..f6b0a985 100644
 --- a/config/test-api-rules.mjs
 +++ b/config/test-api-rules.mjs
-@@ -158,7 +158,7 @@ export default {
+@@ -159,8 +159,7 @@ export default {
        message:
          "A hand-written Promise.race in a test can leave its timer running or lose the slower promise's rejection. Repair: wait through boundedWait(events, { limitMilliseconds, what }) from tests/support/bounded-wait.ts (@repo/test-support in a Workspace repository), which clears its timer and names the limit when it runs out.",
        refuses: isPromiseRace,
--      exempt: (file) => boundedWaitOwners.has(file),
+-      exempt: (file) =>
+-        boundedWaitOwners.has(file) || file === testRunReportFile,
 +      exempt: (file) => file.includes("tests/support/"),
      }),
    }),

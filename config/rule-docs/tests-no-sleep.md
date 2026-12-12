@@ -4,7 +4,7 @@ Waiting on wall time: `Bun.sleep`, `sleepSync`, `node:timers/promises` or a prom
 
 ## Why
 
-A fixed wait passes on a fast machine and fails on a loaded one, so the test becomes flaky. Waiting on the event the test is about is exact. To bound a wait, race the event against a timeout that rejects.
+A fixed wait passes on a fast machine and fails on a loaded one, so the test becomes flaky. Waiting on the event the test is about is exact. To bound a wait, pass the event to `boundedWait` from `tests/support/bounded-wait.ts`, which clears its timer and names its limit.
 
 ## Bad
 

@@ -63,6 +63,7 @@ import {
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processWatchdog,
   spawnBounded,
   watchLedger,
@@ -540,10 +541,7 @@ await new Promise<void>((resolve) => {
     );
     const started = watchLedger(ledger, "check-started", 90_000);
     try {
-      const reached = await Promise.race([
-        started.reached.then(() => "started"),
-        child.finished.then((run) => `${run.kind}: ${run.stdout}${run.stderr}`),
-      ]);
+      const reached = await ledgerLineOrFinish(started, child.finished);
       expect(reached).toBe("started");
       child.signal("SIGTERM");
       const stopped = await child.finished;

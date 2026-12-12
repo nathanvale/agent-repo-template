@@ -14,7 +14,7 @@ import {
   gitEnv,
   initRepository,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
@@ -101,7 +101,7 @@ test(
     expect(changed).not.toBe(original);
     commitIn(destination, "change package", { "package.json": changed });
     requireSuccess(
-      await runIn(destination, ["run", "check"], gitEnv),
+      await runIn(destination, ["run", "check"], gitEnv, generatedCheckBound),
       "check alone passes",
     );
     const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
@@ -115,7 +115,7 @@ test(
       "pre-push passes with changeset",
     );
   },
-  processWatchdog(5),
+  processWatchdog(5, 1),
 );
 
 test(
@@ -149,14 +149,14 @@ test(
       ".changeset/recorded-hit.md": "---\n---\n",
     });
     requireSuccess(
-      await runIn(destination, ["run", "check"], gitEnv),
+      await runIn(destination, ["run", "check"], gitEnv, generatedCheckBound),
       "check alone admits recorded findings",
     );
     const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
     expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
     expect(refused.stderr).toContain("is new since origin/main");
   },
-  processWatchdog(5),
+  processWatchdog(5, 1),
 );
 
 test(

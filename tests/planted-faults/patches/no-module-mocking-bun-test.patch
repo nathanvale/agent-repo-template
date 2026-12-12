@@ -1,0 +1,12 @@
+diff --git a/config/anti-slop-rules.mjs b/config/anti-slop-rules.mjs
+index 7c22fe1a..75aa7586 100644
+--- a/config/anti-slop-rules.mjs
++++ b/config/anti-slop-rules.mjs
+@@ -108,7 +108,6 @@ function isTestFrameworkImport(definition) {
+ 
+ function moduleMockCall(sourceCode, callee) {
+   if (callee.type !== "MemberExpression") return false;
+-  if (replacesBunModule(sourceCode, callee)) return true;
+   return (
+     isTestFrameworkObject(sourceCode, callee.object) &&
+     moduleMockMethods.has(fixedPropertyName(callee))

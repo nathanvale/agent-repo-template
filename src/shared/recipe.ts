@@ -65,6 +65,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "process-runner-only.mjs",
   "rule-docs.mjs",
   "template-rules.mjs",
+  "test-api-rules.mjs",
   "test-rules.mjs",
 ];
 
@@ -139,6 +140,7 @@ export const KERNEL_RECIPE: Recipe = {
       from: "tests/support",
       into: "tests/support",
       only: [
+        "bounded-wait.ts",
         "loopback-connect-probe.ts",
         "quiet-test-output.ts",
         "test-folder.ts",
@@ -257,6 +259,10 @@ export const PATH_MAP: ReadonlyMap<string, string> = new Map([
   [
     "tests/support/test-folder.ts",
     `${TEST_SUPPORT}/tests/support/test-folder.ts`,
+  ],
+  [
+    "tests/support/bounded-wait.ts",
+    `${TEST_SUPPORT}/tests/support/bounded-wait.ts`,
   ],
   ["scripts/kernel-pin.ts", `${REPOSITORY_CHECKS_SOURCE}/kernel-pin.ts`],
   ["scripts/build-bundles.ts", `${REPOSITORY_CHECKS_SOURCE}/build-bundles.ts`],

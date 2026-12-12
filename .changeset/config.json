@@ -20,6 +20,8 @@
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
     "config/template-rules.mjs",
+    "config/test-api-rules.mjs",
+    "tests/support/bounded-wait.ts",
     "tests/support/loopback-connect-probe.ts",
     "tests/support/test-folder.ts",
     "tests/support/test-run-folder.ts",

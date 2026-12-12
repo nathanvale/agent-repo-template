@@ -40,6 +40,7 @@ import {
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processAlive,
   processWatchdog,
   spawnBounded,
@@ -216,13 +217,7 @@ try {
       });
       const started = watchLedger(ledger, "started", 20_000);
       try {
-        const first = await Promise.race([
-          started.reached.then(() => "started"),
-          command.finished.then(
-            (run) =>
-              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stderr}`,
-          ),
-        ]);
+        const first = await ledgerLineOrFinish(started, command.finished);
         expect(first).toBe("started");
         const pid = Number(readFileSync(pidFile, "utf8"));
         command.signal("SIGTERM");

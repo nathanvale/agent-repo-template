@@ -11,6 +11,7 @@ import {
   startChild,
   startChildSession,
 } from "../../../scripts/process-runner.ts";
+import { boundedWait } from "../../support/bounded-wait.ts";
 import { spawnBounded, watchLedger } from "../../support/process.ts";
 import { signalGroupIfPresent } from "../../support/signal.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -21,24 +22,10 @@ const ledgerBound = 10_000;
 const finishBound = 10_000;
 
 async function finishedWithin(child: Child): Promise<Finished> {
-  let bound: ReturnType<typeof setTimeout> | undefined;
-
-  try {
-    return await Promise.race([
-      child.finished,
-      new Promise<never>((_, reject) => {
-        bound = setTimeout(
-          () =>
-            reject(
-              new Error(`The child did not finish within ${finishBound} ms.`),
-            ),
-          finishBound,
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(bound);
-  }
+  return await boundedWait([child.finished], {
+    limitMilliseconds: finishBound,
+    what: "The child's finish",
+  });
 }
 
 async function released(

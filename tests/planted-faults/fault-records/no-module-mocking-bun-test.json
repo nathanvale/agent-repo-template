@@ -1,0 +1,7 @@
+{
+  "id": "no-module-mocking-bun-test",
+  "patch": "tests/planted-faults/patches/no-module-mocking-bun-test.patch",
+  "testFile": "tests/template/lint/anti-slop-rules.test.ts",
+  "title": "Wiki Core #412 bun:test mock\\.module",
+  "source": "issue #432 part 2: no-module-mocking refuses mock.module from bun:test"
+}

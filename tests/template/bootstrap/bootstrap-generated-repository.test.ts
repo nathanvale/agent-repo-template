@@ -6,13 +6,12 @@ import {
   bootstrapCliFixture,
   invoke,
   requireSuccess,
+  runCheck,
   runIn,
 } from "../../support/bootstrap-cli-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, runOutput } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
-const output = (run: { stderr: string; stdout: string }) =>
-  `${run.stderr}${run.stdout}`;
 
 interface GateOutcome {
   status: string;
@@ -209,7 +208,7 @@ async function assertMissingRecordedHits(
     for (const entry of cases) {
       await rm(entry.path);
       const missing = await runIn(destination, ["run", "quality:fallow"], {});
-      expect(missing.exitCode, output(missing)).toBe(2);
+      expect(missing.exitCode, runOutput(missing)).toBe(2);
       expect(missing.stdout).toContain(entry.expectedMessage);
       await restoreRecordedHits();
     }
@@ -230,8 +229,8 @@ async function assertDeadCodeRecording(
       commandsPath,
       `${original}\nexport const unusedValue = 1;\n`,
     );
-    const unused = await runIn(destination, ["run", "check"], {});
-    expect(unused.exitCode, output(unused)).toBe(1);
+    const unused = await runCheck(destination);
+    expect(unused.exitCode, runOutput(unused)).toBe(1);
     const unusedReport = parseCombinedFallow(unused.stdout, unused.stderr);
     expect(unusedReport.gate_outcomes["error-severity-findings"]?.status).toBe(
       "fail",
@@ -255,7 +254,7 @@ async function assertDeadCodeRecording(
       kind: "dead-code",
       unusedExports: ["unused-export:src/commands.ts:unusedValue"],
     });
-    const withRecorded = await runIn(destination, ["run", "check"], {});
+    const withRecorded = await runCheck(destination);
     requireSuccess(withRecorded, "check command with recorded dead-code hits");
     expect(
       gateStatuses(
@@ -270,8 +269,8 @@ async function assertDeadCodeRecording(
       commandsPath,
       `${original}\nexport const unusedValue = 1;\nexport const secondUnusedValue = 2;\n`,
     );
-    const secondUnused = await runIn(destination, ["run", "check"], {});
-    expect(secondUnused.exitCode, output(secondUnused)).toBe(1);
+    const secondUnused = await runCheck(destination);
+    expect(secondUnused.exitCode, runOutput(secondUnused)).toBe(1);
     const secondUnusedReport = parseCombinedFallow(
       secondUnused.stdout,
       secondUnused.stderr,
@@ -311,8 +310,8 @@ async function assertDuplicatesRecording(
       commandsPath,
       `import { scoreA } from "./duplicate-first.ts";\nimport { scoreB } from "./duplicate-second.ts";\n${original.replace("ready: true", "ready: scoreA([1], 2) + scoreB([1], 2) >= 0")}`,
     );
-    const duplicate = await runIn(destination, ["run", "check"], {});
-    expect(duplicate.exitCode, output(duplicate)).toBe(1);
+    const duplicate = await runCheck(destination);
+    expect(duplicate.exitCode, runOutput(duplicate)).toBe(1);
     const duplicateReport = parseCombinedFallow(
       duplicate.stdout,
       duplicate.stderr,
@@ -344,7 +343,7 @@ async function assertDuplicatesRecording(
       cloneGroupCount: 1,
       fingerprintCount: 1,
     });
-    const withRecorded = await runIn(destination, ["run", "check"], {});
+    const withRecorded = await runCheck(destination);
     requireSuccess(
       withRecorded,
       "check command with recorded duplication hits",
@@ -364,8 +363,8 @@ async function assertDuplicatesRecording(
       commandsPath,
       `import { scoreA } from "./duplicate-first.ts";\nimport { scoreB } from "./duplicate-second.ts";\nimport { tallyA } from "./duplicate-third.ts";\nimport { tallyB } from "./duplicate-fourth.ts";\n${original.replace("        data: { ready: true },", '        data: {\n          ready:\n            scoreA([1], 2) + scoreB([1], 2) >= 0 &&\n            tallyA(["a"], 1) + tallyB(["b"], 1) >= 0,\n        },')}`,
     );
-    const secondDuplicate = await runIn(destination, ["run", "check"], {});
-    expect(secondDuplicate.exitCode, output(secondDuplicate)).toBe(1);
+    const secondDuplicate = await runCheck(destination);
+    expect(secondDuplicate.exitCode, runOutput(secondDuplicate)).toBe(1);
     const secondDuplicateReport = parseCombinedFallow(
       secondDuplicate.stdout,
       secondDuplicate.stderr,
@@ -411,8 +410,8 @@ async function assertComplexityRecording(
       commandsPath,
       `import { decideBranch } from "./complex-branching.ts";\n${original.replace("ready: true", "ready: decideBranch(1) === 1")}`,
     );
-    const complex = await runIn(destination, ["run", "check"], {});
-    expect(complex.exitCode, output(complex)).toBe(1);
+    const complex = await runCheck(destination);
+    expect(complex.exitCode, runOutput(complex)).toBe(1);
     const complexReport = parseCombinedFallow(complex.stdout, complex.stderr);
     expect({
       ...gateStatuses(complexReport),
@@ -443,7 +442,7 @@ async function assertComplexityRecording(
       recordedFunctions: ["src/complex-branching.ts\u0000decideBranch"],
     });
 
-    const withRecorded = await runIn(destination, ["run", "check"], {});
+    const withRecorded = await runCheck(destination);
     requireSuccess(withRecorded, "check command with recorded complexity hits");
     expect(
       gateStatuses(
@@ -463,8 +462,8 @@ async function assertComplexityRecording(
       commandsPath,
       `import { decideBranch } from "./complex-branching.ts";\nimport { classifyCode } from "./second-complex-branching.ts";\n${original.replace("ready: true", 'ready: decideBranch(1) === 1 && classifyCode("a") === "alpha"')}`,
     );
-    const secondComplex = await runIn(destination, ["run", "check"], {});
-    expect(secondComplex.exitCode, output(secondComplex)).toBe(1);
+    const secondComplex = await runCheck(destination);
+    expect(secondComplex.exitCode, runOutput(secondComplex)).toBe(1);
     const secondComplexReport = parseCombinedFallow(
       secondComplex.stdout,
       secondComplex.stderr,
@@ -494,7 +493,7 @@ async function assertFallowGates(
   original: string,
 ): Promise<void> {
   await writeFile(commandsPath, original);
-  const clean = await runIn(destination, ["run", "check"], {});
+  const clean = await runCheck(destination);
   requireSuccess(clean, "clean generated check command");
   const cleanReport = parseCombinedFallow(clean.stdout, clean.stderr);
   expect({
@@ -645,8 +644,8 @@ test(
     ];
     for (const mutation of mutations) {
       await writeFile(path, mutation.source);
-      const result = await runIn(destination, ["run", "check"], {});
-      expect(result.exitCode, output(result)).toBe(mutation.code);
+      const result = await runCheck(destination);
+      expect(result.exitCode, runOutput(result)).toBe(mutation.code);
       expect(
         result.stderr.split("\n").findLast((line) => line.startsWith("$ ")),
       ).toBe(`$ ${scripts[mutation.phase]}`);
@@ -655,5 +654,5 @@ test(
     }
     await assertFallowGates(destination, path, original);
   },
-  processWatchdog(25),
+  processWatchdog(25, 15),
 );

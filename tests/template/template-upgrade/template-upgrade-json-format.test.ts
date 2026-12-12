@@ -29,9 +29,9 @@ const captureStream = streamWrites();
 
 const SETTINGS = "generated-repository/settings";
 const ONE_ENTRY =
-  '"entry": [\n    "tests/cli.test.ts",\n    "tests/support/loopback-connect-probe.ts",\n    "tests/support/test-run-report.ts"\n  ]';
+  '"entry": [\n    "tests/cli.test.ts",\n    "tests/support/bounded-wait.ts",\n    "tests/support/loopback-connect-probe.ts",\n    "tests/support/test-run-report.ts"\n  ]';
 const TWO_ENTRIES =
-  '"entry": [\n    "tests/cli.test.ts",\n    "tests/support/loopback-connect-probe.ts",\n    "tests/support/test-run-report.ts",\n    "tests/skills.test.ts"\n  ]';
+  '"entry": [\n    "tests/cli.test.ts",\n    "tests/support/bounded-wait.ts",\n    "tests/support/loopback-connect-probe.ts",\n    "tests/support/test-run-report.ts",\n    "tests/skills.test.ts"\n  ]';
 const AUDIT_BASELINES =
   '"cssDeep": false,\n    "deadCodeBaseline": "recorded-hits/fallow-dead-code.json",\n    "dupesBaseline": "recorded-hits/fallow-duplicates.json",\n    "healthBaseline": "recorded-hits/fallow-health.json",\n    "cacheMaxAgeDays": 7\n';
 const SKILLS_TEST =

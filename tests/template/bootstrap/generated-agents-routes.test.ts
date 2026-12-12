@@ -3,7 +3,6 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
-  generatedNamesCommand,
   namingRoutesBlock,
   turborepoBlock,
   turborepoBlockName,
@@ -52,7 +51,7 @@ test(
     const text = await readFile(join(destination, "AGENTS.md"), "utf8");
     expect(markedBlockOf(text, checkRoutesBlockName)).toBe(checkRoutesBlock());
     expect(markedBlockOf(text, namingRoutesBlockName)).toBe(
-      namingRoutesBlock(generatedNamesCommand),
+      namingRoutesBlock(),
     );
     expect(markedBlockOf(text, turborepoBlockName)).toBe(turborepoBlock());
     expect(text).not.toContain("test:area");
@@ -63,7 +62,7 @@ test(
       markedBlockRecord(checkRoutesBlock()),
     );
     expect(Reflect.get(Object(stamp), "namingRoutesBlockSha256")).toBe(
-      markedBlockRecord(namingRoutesBlock(generatedNamesCommand)),
+      markedBlockRecord(namingRoutesBlock()),
     );
     expect(await readFile(join(destination, "GLOSSARY.md"), "utf8")).toContain(
       "run `domain-modeling`",
@@ -113,14 +112,11 @@ test(
     await writeFile(file, text);
     const manifestFile = join(destination, "package.json");
     const manifest = await readFile(manifestFile, "utf8");
-    await writeFile(
-      manifestFile,
-      manifest.replace('"check:names":', '"check:name-list":'),
-    );
+    await writeFile(manifestFile, manifest.replace('"check":', '"check:all":'));
     expect(await run(destination)).toEqual({
       exitCode: 1,
       stderr:
-        "AGENTS.md: The block names bun run check:names, and package.json has no script check:names. Repair: name a script the repository has, or add the script.\n",
+        "AGENTS.md: The block names bun run check, and package.json has no script check. Repair: name a script the repository has, or add the script.\n",
       stdout: "",
     });
   },

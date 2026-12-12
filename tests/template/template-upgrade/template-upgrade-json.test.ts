@@ -285,7 +285,7 @@ test(
     const newBootstrapSource = readFileSync(bootstrapPath, "utf8");
     const oldBootstrapSource = newBootstrapSource
       .replace(
-        '    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n    checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),\n    namingRoutesBlockSha256: markedBlockRecord(\n      namingRoutesBlock(generatedNamesCommand),\n    ),\n    ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),\n  };',
+        '    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n    checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),\n    namingRoutesBlockSha256: markedBlockRecord(namingRoutesBlock()),\n    ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),\n  };',
         [
           '    specRevision: "4",',
           "    sourcePacket: options.sourcePacket,",

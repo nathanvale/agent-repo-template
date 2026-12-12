@@ -1,0 +1,7 @@
+{
+  "id": "8c6f5e2c-settings-apply",
+  "patch": "tests/planted-faults/patches/8c6f5e2c-settings-apply.patch",
+  "testFile": "tests/template/repository-settings/candidate-ruleset.test.ts",
+  "title": "plan and apply refuse a candidate ruleset under another name, naming it, and write nothing",
+  "source": "8c6f5e2c fix(repo-settings): refuse a candidate ruleset instead of creating a second one"
+}

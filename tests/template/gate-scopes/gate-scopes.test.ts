@@ -1,0 +1,106 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+import {
+  gateScopeProblems,
+  readGateScopes,
+} from "../../support/gate-scopes.ts";
+
+const folder = ownedFolders();
+
+const listed = Bun.spawnSync(["git", "ls-files", "-z"], {
+  cwd: ROOT,
+  env: { PATH: process.env.PATH, HOME: process.env.HOME },
+  stdout: "pipe",
+  stderr: "pipe",
+  timeout: 10_000,
+  killSignal: "SIGKILL",
+});
+const tracked = listed.stdout
+  .toString()
+  .split("\0")
+  .filter((path) => path !== "");
+
+const done = "Done when the gate scopes test passes.";
+
+function rootWith(source: string, from: string, to: string): string {
+  const text = readFileSync(join(ROOT, source), "utf8");
+  expect(text.split(from).length, `${source} holds ${from} once`).toBe(2);
+  const root = folder("gate-scopes-");
+  mkdirSync(dirname(join(root, source)), { recursive: true });
+  writeFileSync(join(root, source), text.replace(from, to));
+  return root;
+}
+
+test("positive control: every gate scope in the template's own tree matches a tracked file", () => {
+  expect(listed.exitCode, listed.stderr.toString()).toBe(0);
+  const scopes = readGateScopes(ROOT);
+  expect([...new Set(scopes.map((scope) => scope.source))]).toEqual([
+    "eslint.config.mjs",
+    ".fallowrc.json",
+    ".changeset/config.json",
+    "tsconfig.json",
+    "recorded-hits/file-size.json",
+    "recorded-hits/eslint-suppressions.json",
+    "recorded-hits/fallow-health.json",
+    "recorded-hits/fallow-approvals.json",
+    "glue-recorded.json",
+  ]);
+  expect(gateScopeProblems(scopes, tracked)).toEqual([]);
+});
+
+test.each<[string, string, string, string]>([
+  ["ESLint", "eslint.config.mjs", '"src/pin/**/*.ts"', "src/pins/**/*.ts"],
+  ["Fallow", ".fallowrc.json", '"src/kernel-trial/**"', "src/kernel-trials/**"],
+  [
+    "Changesets",
+    ".changeset/config.json",
+    '"src/shared/token-substitution.ts"',
+    "src/shared/token-substitutions.ts",
+  ],
+  ["TypeScript", "tsconfig.json", '"scripts/**/*.ts"', "script/**/*.ts"],
+])(
+  "silent zero: a %s glob renamed to match nothing is refused, naming the pattern",
+  (gate, source, from, to) => {
+    const root = rootWith(source, from, JSON.stringify(to));
+    expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+      `${source} pattern ${JSON.stringify(to)} matches no tracked file, so the ${gate} gate checks nothing there and passes. Repair: point the pattern at the files it should check, or remove it from ${source}. ${done}`,
+    ]);
+  },
+);
+
+test.each<[string, string, string, string]>([
+  [
+    "File size gate",
+    "recorded-hits/file-size.json",
+    '"config/template-rules.mjs"',
+    "config/retired-rules.mjs",
+  ],
+  [
+    "ESLint",
+    "glue-recorded.json",
+    '"scripts/check-names.ts"',
+    "scripts/retired-names.ts",
+  ],
+  [
+    "Fallow",
+    "recorded-hits/fallow-approvals.json",
+    "boundary-call-violation:scripts/glossary.ts:",
+    "boundary-call-violation:scripts/retired-glossary.ts:",
+  ],
+])(
+  "a %s recorded-hit or allow-list entry naming a file that no longer exists is refused, naming the entry",
+  (gate, source, from, to) => {
+    const root = rootWith(
+      source,
+      from,
+      to.endsWith(":") ? to : JSON.stringify(to),
+    );
+    const path = to.endsWith(":") ? (to.split(":")[1] ?? "") : to;
+    expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+      `${source} entry ${JSON.stringify(path)} names a file that no longer exists, so it excuses nothing in the ${gate} gate. Repair: remove the entry from ${source}, or move it to the file's new path. ${done}`,
+    ]);
+  },
+);

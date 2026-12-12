@@ -5,6 +5,7 @@ import {
   startChild,
   streamErrorMessage,
 } from "../../../scripts/process-runner.ts";
+import { boundedWait } from "../../support/bounded-wait.ts";
 
 const encoder = new TextEncoder();
 
@@ -413,15 +414,23 @@ test("a real child stopped after its ready line keeps every line it writes befor
       },
     },
   );
-  await Promise.race([ready, child.finished]);
-  child.stop();
-  const result = await child.finished;
-  expect(result).toEqual({
-    kind: "exited",
-    stdout: "before term\nafter term\n",
-    stderr: "err before term\nerr after term\n",
-    exitCode: 0,
-    signalCode: null,
-    timedOut: false,
-  });
+  try {
+    await boundedWait([ready, child.finished.then(() => undefined)], {
+      limitMilliseconds: 5_000,
+      what: "The child's before term line or its finish",
+    });
+    child.stop();
+    const result = await child.finished;
+    expect(result).toEqual({
+      kind: "exited",
+      stdout: "before term\nafter term\n",
+      stderr: "err before term\nerr after term\n",
+      exitCode: 0,
+      signalCode: null,
+      timedOut: false,
+    });
+  } finally {
+    child.stop();
+    await child.finished;
+  }
 }, 10_000);

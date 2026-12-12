@@ -64,6 +64,8 @@ export const LINT_RULE_FILES: readonly string[] = [
   "platform-rules.mjs",
   "rule-docs.mjs",
   "template-rules.mjs",
+  "test-api-rules.mjs",
+  "test-rules.mjs",
 ];
 
 export const REPOSITORY_CHECK_FILES: readonly string[] = [
@@ -137,10 +139,12 @@ export const KERNEL_RECIPE: Recipe = {
       from: "tests/support",
       into: "tests/support",
       only: [
+        "bounded-wait.ts",
         "loopback-connect-probe.ts",
         "quiet-test-output.ts",
         "test-folder.ts",
         "test-run-folder.ts",
+        "test-run-report.ts",
       ],
     },
     { from: "config", into: "config", only: LINT_RULE_FILES },
@@ -236,6 +240,10 @@ export const PATH_MAP: ReadonlyMap<string, string> = new Map([
   ],
   ["scripts/test-run.ts", `${TEST_SUPPORT}/src/test-run.ts`],
   [
+    "tests/support/test-run-report.ts",
+    `${TEST_SUPPORT}/src/test-run-report.ts`,
+  ],
+  [
     "tests/support/test-run-folder.ts",
     `${TEST_SUPPORT}/src/test-run-folder.ts`,
   ],
@@ -250,6 +258,10 @@ export const PATH_MAP: ReadonlyMap<string, string> = new Map([
   [
     "tests/support/test-folder.ts",
     `${TEST_SUPPORT}/tests/support/test-folder.ts`,
+  ],
+  [
+    "tests/support/bounded-wait.ts",
+    `${TEST_SUPPORT}/tests/support/bounded-wait.ts`,
   ],
   ["scripts/kernel-pin.ts", `${REPOSITORY_CHECKS_SOURCE}/kernel-pin.ts`],
   ["scripts/build-bundles.ts", `${REPOSITORY_CHECKS_SOURCE}/build-bundles.ts`],

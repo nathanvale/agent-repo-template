@@ -32,7 +32,10 @@ const expectedCustomRules = [
   "require-to-throw-message",
   "scripts-are-glue",
   "subject-interface-imports",
+  "tests-no-only",
   "tests-no-sleep",
+  "tests-skip-reason",
+  "tests-use-bounded-wait",
   "tests-use-test-folder",
 ];
 

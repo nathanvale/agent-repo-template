@@ -42,6 +42,7 @@ import {
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processWatchdog,
   runOutput,
   spawnBounded,
@@ -568,12 +569,7 @@ describe("cli front door pin routes", () => {
       );
       const started = watchLedger(ledger, "trial-started", 20_000);
       try {
-        const reached = await Promise.race([
-          started.reached.then(() => "started"),
-          first.finished.then(
-            (run) => `${run.kind}: ${run.stdout}${run.stderr}`,
-          ),
-        ]);
+        const reached = await ledgerLineOrFinish(started, first.finished);
         expect(reached).toBe("started");
 
         const second = await runPinCli(

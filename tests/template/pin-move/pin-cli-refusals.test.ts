@@ -34,6 +34,7 @@ import {
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processWatchdog,
   spawnBounded,
   watchLedger,
@@ -171,13 +172,7 @@ await new Promise<void>((resolve) => {
     );
     const started = watchLedger(ledger, "check-started", 90_000);
     try {
-      const reached = await Promise.race([
-        started.reached.then(() => "started"),
-        child.finished.then(
-          (run) =>
-            `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-        ),
-      ]);
+      const reached = await ledgerLineOrFinish(started, child.finished);
       expect(reached).toBe("started");
       process.kill(child.pid, "SIGKILL");
       const killed = await child.finished;
@@ -272,13 +267,7 @@ await new Promise<void>((resolve) => {
       );
       const started = watchLedger(ledger, "trial-started", 20_000);
       try {
-        const reached = await Promise.race([
-          started.reached.then(() => "started"),
-          first.finished.then(
-            (run) =>
-              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-          ),
-        ]);
+        const reached = await ledgerLineOrFinish(started, first.finished);
         expect(reached).toBe("started");
         process.kill(first.pid, "SIGKILL");
         const killed = await first.finished;
@@ -427,7 +416,7 @@ await new Promise<void>((resolve) => {
   );
 
   test.skipIf(process.getuid?.() === 0)(
-    "pin plan refuses DOMAIN_PIN_UNREADABLE_FILE when .changeset/config.json is unreadable",
+    "pin plan refuses DOMAIN_PIN_UNREADABLE_FILE when .changeset/config.json is unreadable [skip: root can read the unreadable file]",
     async () => {
       const repo = fixture.freshRepository("pin-cli-refusals-chmod-repo-");
       const configPath = join(repo, ".changeset", "config.json");

@@ -1,0 +1,7 @@
+{
+  "id": "bounded-wait-timer-clear",
+  "patch": "tests/planted-faults/patches/bounded-wait-timer-clear.patch",
+  "testFile": "tests/template/test-helpers/bounded-wait.test.ts",
+  "title": "the first event to settle wins, and the limit's timer is cleared",
+  "source": "issue #432 part 3: the bounded-wait owner clears its timer"
+}

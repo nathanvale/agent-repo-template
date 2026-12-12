@@ -257,7 +257,7 @@ describe("the Path map and the Overlay in a Bootstrap", () => {
       const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).map((path) =>
         overlayTargetOf(path, "packages/demo"),
       );
-      expect(sources.length).toBe(15);
+      expect(sources.length).toBe(17);
       expect(overlay.length).toBeGreaterThan(20);
       expect({
         writtenByOnePackage: sources.filter((path) =>

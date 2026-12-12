@@ -207,7 +207,7 @@ test.each([
 );
 
 test.skipIf(process.getuid?.() === 0)(
-  "an unreadable leftover folder is reported instead of read as empty",
+  "an unreadable leftover folder is reported instead of read as empty [skip: root can read the unreadable folder]",
   async () => {
     const temp = folder("test-run-temp-");
     const locked = join(folder("test-run-unreadable-"), "locked");
@@ -360,6 +360,40 @@ test("l", () => {
     expect(mine.result.exitCode, mine.text).toBe(1);
     for (const name of ["planted-file", "planted-dir", "planted-link"])
       expect(mine.text).toContain(`\n  ${join(mine.temp, name)}`);
+  },
+  processWatchdog(1),
+);
+
+test(
+  "on a terminal, bun test runs with the caller's environment and no FORCE_COLOR added, so a test that reads it sees none",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const decoder = new TextDecoder();
+    let output = "";
+    const child = Bun.spawn([process.execPath, "scripts/test-run.ts"], {
+      cwd: specimen({
+        "tests/env.test.ts": `import { expect, test } from "bun:test";\ntest("sees no FORCE_COLOR", () => { expect(process.env.FORCE_COLOR).toBeUndefined(); });\n`,
+      }),
+      env: outsideRun(temp, { FORCE_COLOR: undefined, NO_COLOR: undefined }),
+      terminal: {
+        cols: 200,
+        rows: 50,
+        data: (_terminal, chunk) => {
+          output += decoder.decode(chunk, { stream: true });
+        },
+      },
+    });
+    const limit = setTimeout(() => child.kill("SIGKILL"), bound);
+    const exit = await child.exited.finally(() => clearTimeout(limit));
+    expect(
+      {
+        exit,
+        runFolders: readdirSync(temp).filter((name) =>
+          name.startsWith("test-run-"),
+        ),
+      },
+      Bun.stripANSI(output),
+    ).toEqual({ exit: 0, runFolders: [] });
   },
   processWatchdog(1),
 );

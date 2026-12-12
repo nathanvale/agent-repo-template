@@ -55,7 +55,10 @@ const TEST = [
   "repository/require-awaited-async-expect",
   "repository/require-exit-code-message",
   "repository/require-to-throw-message",
+  "repository/tests-no-only",
   "repository/tests-no-sleep",
+  "repository/tests-skip-reason",
+  "repository/tests-use-bounded-wait",
   "repository/tests-use-test-folder",
 ];
 const TEMPLATE_LINT_RULES: [string, string[]][] = [

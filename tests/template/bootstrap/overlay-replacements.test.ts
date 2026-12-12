@@ -136,6 +136,7 @@ test(
         "packages/demo/src/cli.ts",
         "packages/repository-checks/src/kernel-pin.ts",
         "packages/test-support/src/test-run.ts",
+        "packages/test-support/src/test-run-report.ts",
         "scripts/check-names.ts",
       ].filter((path) => !sources.includes(path)),
     ).toEqual([]);

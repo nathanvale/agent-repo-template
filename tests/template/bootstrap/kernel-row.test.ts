@@ -98,11 +98,12 @@ const ownFiles = [
   "tests/cli.test.ts",
   "tests/git-fixture.test.ts",
   "tests/pointer-skills.test.ts",
+  "tests/support/bounded-wait.ts",
   "tests/support/git-fixture.ts",
   "tests/support/loopback-connect-probe.ts",
   "tests/support/quiet-test-output.ts",
   "tests/support/test-folder.ts",
-  "tests/support/test-run-folder.ts",
+  ...["folder", "report"].map((part) => `tests/support/test-run-${part}.ts`),
   "tsconfig.base.json",
   "tsconfig.json",
   "turbo.json",
@@ -127,9 +128,8 @@ describe("the kernel row", () => {
     const { destination, request } = run();
     await bootstrapRow(request);
     expect(existsSync(join(destination, TEMPLATE_JSON_FILE))).toBe(true);
-    expect(existsSync(join(destination, ".cli-design-template.json"))).toBe(
-      false,
-    );
+    const retiredProvenance = join(destination, ".cli-design-template.json");
+    expect(existsSync(retiredProvenance)).toBe(false);
     const provenance = generatedJson(destination, TEMPLATE_JSON_FILE);
     expect(provenance).toMatchObject({
       name: "demo-app",

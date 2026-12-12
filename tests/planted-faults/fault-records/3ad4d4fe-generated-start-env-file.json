@@ -1,0 +1,7 @@
+{
+  "id": "3ad4d4fe-generated-start-env-file",
+  "patch": "tests/planted-faults/patches/3ad4d4fe-generated-start-env-file.patch",
+  "testFile": "tests/template/env-file/env-file.test.ts",
+  "title": "^an env file in the working folder the start script in generated-repository/settings/package\\.json does not read it, even with no bunfig\\.toml$",
+  "source": "3ad4d4fe fix(env-file): ship env = false and a --no-env-file start script"
+}

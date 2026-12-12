@@ -1,0 +1,7 @@
+{
+  "id": "27429e0c-toolchain-workflows-bunfig-env",
+  "patch": "tests/planted-faults/patches/27429e0c-toolchain-workflows-bunfig-env.patch",
+  "testFile": "tests/template/toolchain/check-toolchain-bunfig.test.ts",
+  "title": "^check:toolchain on a bunfig\\.toml's env setting no env key$",
+  "source": "27429e0c fix(toolchain): refuse a bunfig.toml without top-level env = false (D26)"
+}

@@ -1,6 +1,6 @@
 # Agent docs glossary
 
-This file holds the words for Copilot agent review and setup; `GLOSSARY-MAP.md` lists every glossary.
+This file holds the words for Copilot agent review and setup and for the agents' issue work; `GLOSSARY-MAP.md` lists every glossary.
 
 ## Language
 
@@ -23,3 +23,17 @@ generated-repository version without the kernel sibling from
 Hosted check, which runs the repository's check command on pull requests and
 pushes.
 _Avoid_: copilot workflow, agent setup workflow (for Copilot setup)
+
+**Triage label**:
+A GitHub label naming one of the five triage roles the engineering skills use
+(`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
+`wontfix`). `docs/agents/triage-labels.md` lists them and their meanings.
+Distinct from a category label (`bug`, `enhancement`) and from a `wayfinder:`
+label.
+_Avoid_: status label, triage tag (for Triage label)
+
+**Support issue**:
+A GitHub issue that records a defect, weak test, stale doc or missing gate met
+outside a task, filed in the repository that owns the fault with the
+`needs-triage` label. `docs/agents/support-tracker.md` gives the steps.
+_Avoid_: support ticket, bug report (for Support issue)

@@ -1,0 +1,10 @@
+diff --git a/generated-repository/settings/bunfig.toml b/generated-repository/settings/bunfig.toml
+index 21f3a710..0ce1ea9c 100644
+--- a/generated-repository/settings/bunfig.toml
++++ b/generated-repository/settings/bunfig.toml
+@@ -1,5 +1,3 @@
+-env = false
+-
+ [install]
+ auto = "disable"
+ linker = "isolated"

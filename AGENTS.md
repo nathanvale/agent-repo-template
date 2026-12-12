@@ -37,6 +37,13 @@
   - `bun node_modules/agent-cli-kernel/skills/verify-cli/verify.ts ready src/cli.ts`
   - `bun node_modules/agent-cli-kernel/skills/verify-cli/verify.ts sweep src/cli.ts`
 
+## Agent skills
+
+- Issue, spec, ticket or label work on GitHub: read [issue-tracker.md](docs/agents/issue-tracker.md).
+- Problem found outside your task (defect, weak test, stale doc, missing gate), here or upstream in the kernel or template: read [support-tracker.md](docs/agents/support-tracker.md).
+- Wayfinder map, frontier or claim: read [Wayfinding operations](docs/agents/issue-tracker.md#wayfinding-operations).
+- Triage role named by a skill: read [triage-labels.md](docs/agents/triage-labels.md).
+
 ## Pull requests
 
 - For opening, reviewing, or merging a pull request, follow the

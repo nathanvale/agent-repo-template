@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MiseVersion } from "./mise-adapter.ts";
 import {
@@ -13,7 +13,7 @@ export type WorkflowFile = {
 
 type WorkflowStep = Record<string, unknown>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -202,4 +202,61 @@ export async function loadWorkflowFiles(
       loaded.push({ file, content: readFileSync(join(root, file), "utf8") });
   }
   return loaded;
+}
+
+export type BunfigFile = {
+  readonly file: string;
+  readonly content: string;
+};
+
+const BUNFIG_PATTERNS = [
+  "bunfig.toml",
+  "packages/*/bunfig.toml",
+  "generated-repository/**/bunfig.toml",
+] as const;
+
+export async function loadBunfigFiles(
+  root: string,
+): Promise<readonly BunfigFile[]> {
+  if (!existsSync(root)) return [];
+  const loaded: BunfigFile[] = [];
+  for (const pattern of BUNFIG_PATTERNS) {
+    const files = await Array.fromAsync(
+      new Bun.Glob(pattern).scan({ cwd: root }),
+    );
+    for (const file of files
+      .filter((path) => !path.split("/").includes("node_modules"))
+      .toSorted())
+      loaded.push({ file, content: readFileSync(join(root, file), "utf8") });
+  }
+  return loaded;
+}
+
+function bunfigEnvCause(content: string): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = Bun.TOML.parse(content);
+  } catch {
+    return "is not valid TOML, so Bun may read an env file.";
+  }
+  return isRecord(parsed) && parsed.env === false
+    ? undefined
+    : "does not set top-level env = false.";
+}
+
+export function checkBunfigFiles(
+  files: readonly BunfigFile[],
+): readonly ToolchainFinding[] {
+  return files.flatMap((bunfig) => {
+    const cause = bunfigEnvCause(bunfig.content);
+    return cause === undefined
+      ? []
+      : [toolchainFinding("D26", `${bunfig.file} ${cause}`)];
+  });
+}
+
+export async function checkBunfigs(
+  root: string,
+): Promise<readonly ToolchainFinding[]> {
+  return checkBunfigFiles(await loadBunfigFiles(root));
 }

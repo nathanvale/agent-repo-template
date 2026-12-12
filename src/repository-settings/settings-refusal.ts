@@ -1,4 +1,5 @@
 import type { RepositoryTarget, SeamResult } from "./github-seam.ts";
+import type { RulesetSummary } from "./ruleset-read.ts";
 import type { SettingsDrift } from "./settings-drift.ts";
 
 export type SettingsRefusalKind =
@@ -6,6 +7,7 @@ export type SettingsRefusalKind =
   | "not-admin"
   | "plan-limit"
   | "duplicate-ruleset"
+  | "candidate-ruleset"
   | "unreadable-field"
   | "merge-method-conflict"
   | "readback-mismatch"
@@ -142,5 +144,27 @@ export function unreadableFieldsRefusal(
     "unreadable-field",
     `Cannot read repository settings fields (${fields.join(", ")}) on ${repo}: token needs admin or Contents read.`,
     `sign in as an account with admin or Contents read on ${repo}, then rerun bun run repo-settings.`,
+  );
+}
+
+const describeRuleset = (ruleset: RulesetSummary): string =>
+  `ruleset ${JSON.stringify(ruleset.name)} (id ${String(ruleset.id)})`;
+
+export function candidateRulesetRefusal(
+  slug: RepositoryTarget,
+  wantedName: string,
+  candidates: readonly [RulesetSummary, ...RulesetSummary[]],
+): SettingsRefusal {
+  const named = candidates.map(describeRuleset).join(", ");
+  const wanted = JSON.stringify(wantedName);
+  const verb = candidates.length === 1 ? "has" : "have";
+  const repair =
+    candidates.length === 1
+      ? `rename ${named} to ${wanted} so the next run updates it, or delete it, then rerun bun run repo-settings.`
+      : `rename one of ${named} to ${wanted} so the next run updates it, and delete the others, then rerun bun run repo-settings.`;
+  return refusal(
+    "candidate-ruleset",
+    `No ruleset named ${wanted} on ${repoLabel(slug)}, but ${named} ${verb} the same target and conditions; repo-settings will not adopt it or create a second ruleset beside it.`,
+    repair,
   );
 }

@@ -8,7 +8,7 @@
     }
   },
   "scripts": {
-    "start": "bun run packages/__FRONT_DOOR_PACKAGE__/src/cli.ts",
+    "start": "bun --no-env-file run packages/__FRONT_DOOR_PACKAGE__/src/cli.ts",
     "build": "bun packages/repository-checks/src/build-bundles.ts",
     "build:bundles": "bun packages/repository-checks/src/build-bundles.ts",
     "check:bundles": "bun packages/repository-checks/src/build-bundles.ts --check",

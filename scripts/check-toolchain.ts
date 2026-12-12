@@ -21,7 +21,9 @@ import {
   toolchainFinding,
 } from "./toolchain-diagnostics.ts";
 import {
+  checkBunfigs,
   checkWorkflowFiles,
+  isRecord,
   loadWorkflowFiles,
   type WorkflowFile,
 } from "./toolchain-workflows.ts";
@@ -77,10 +79,6 @@ const TEMPLATE_PATTERN = /\{\{|\{%/;
 const TRUST_KEYS = ["env", "settings"] as const;
 const BUN_LOCKED_URL_QUIRK =
   /^No lockfile URL found for bun@[^ ]+ on platform [^ ]+ \(--locked mode\)$/;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function firstErrorLine(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
@@ -441,6 +439,12 @@ export type CheckToolchainOptions = {
 };
 
 export async function checkToolchain(
+  options: CheckToolchainOptions,
+): Promise<readonly ToolchainFinding[]> {
+  return [...(await checkMise(options)), ...(await checkBunfigs(options.root))];
+}
+
+async function checkMise(
   options: CheckToolchainOptions,
 ): Promise<readonly ToolchainFinding[]> {
   const env = options.env ?? process.env;

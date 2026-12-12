@@ -285,11 +285,6 @@ export function compareSettings(
       current: null,
       wanted: normalisedWanted,
     });
-    for (const candidate of live.candidateRulesets) {
-      warnings.push(
-        `No ruleset named ${JSON.stringify(definition.ruleset.name)}; found ${JSON.stringify(candidate.name)} (id ${String(candidate.id)}) with the same target and conditions. Will not auto-adopt it.`,
-      );
-    }
   } else {
     rulesetAction = compareExistingRuleset(
       live.liveRuleset,

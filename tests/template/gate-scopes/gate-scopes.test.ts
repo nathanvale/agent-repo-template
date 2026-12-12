@@ -147,3 +147,79 @@ test("an ESLint files entry that is not a string literal is refused rather than 
     `eslint.config.mjs files entry "pinFiles" is not a string literal, so the gate scopes test cannot read the ESLint gate's scope from it. Repair: write the entry as a quoted glob in eslint.config.mjs, or teach the reader in tests/support/gate-scopes.ts its form. ${done}`,
   ]);
 });
+
+test.each<[string, string, string, string, string, string]>([
+  [
+    "Fallow",
+    ".fallowrc.json",
+    '"entry": ["src/cli.ts"',
+    '"entry": [123',
+    "entry",
+    "123",
+  ],
+  [
+    "Fallow",
+    ".fallowrc.json",
+    '"patterns": ["src/bootstrap/**"]',
+    '"patterns": [{}]',
+    "boundaries.zones[].patterns",
+    "{}",
+  ],
+  [
+    "Changesets",
+    ".changeset/config.json",
+    '"kernel-pin.json"',
+    "null",
+    "changedFilePatterns",
+    "null",
+  ],
+  [
+    "TypeScript",
+    "tsconfig.json",
+    '"tests/**/*.ts"',
+    "false",
+    "include",
+    "false",
+  ],
+  [
+    "Names check",
+    "recorded-hits/names-check.json",
+    '"hits": []',
+    '"hits": [{ "path": 7 }]',
+    "hits[].path",
+    "7",
+  ],
+  [
+    "ESLint",
+    "glue-recorded.json",
+    '"path": "scripts/check-names.ts"',
+    '"path": ["scripts/check-names.ts"]',
+    "hits[].path",
+    '["scripts/check-names.ts"]',
+  ],
+])(
+  "a %s item in %s that is not a string is refused rather than counted as no scope",
+  (gate, source, from, to, name, item) => {
+    const root = rootWith(source, from, to);
+    expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+      `${source} ${name} holds ${item}, which is not a string, so the gate scopes test cannot read the ${gate} gate's scope from it. Repair: write it as a string in ${source}, or remove it. ${done}`,
+    ]);
+  },
+);
+
+test.each([
+  ["not a literal array", "filePatterns"],
+  ["an empty array", "[]"],
+])(
+  "an ESLint files value that is %s is refused rather than read as no pattern",
+  (_kind, value) => {
+    const root = rootWith(
+      "eslint.config.mjs",
+      'files: ["**/*.ts.txt"]',
+      `files: ${value}`,
+    );
+    expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+      `eslint.config.mjs files value ${JSON.stringify(value)} is not a non-empty array of string literals, so the gate scopes test cannot read the ESLint gate's scope from it. Repair: write files as a non-empty array of quoted globs in eslint.config.mjs, or teach the reader in tests/support/gate-scopes.ts its form. ${done}`,
+    ]);
+  },
+);

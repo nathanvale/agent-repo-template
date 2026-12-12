@@ -21,6 +21,20 @@ export type GateScope =
       readonly source: string;
       readonly entry: string;
     }
+  | {
+      readonly kind: "unread-value";
+      readonly gate: string;
+      readonly source: string;
+      readonly field: string;
+      readonly value: string;
+    }
+  | {
+      readonly kind: "non-string";
+      readonly gate: string;
+      readonly source: string;
+      readonly field: string;
+      readonly item: string;
+    }
   | { readonly kind: "absent"; readonly source: string };
 
 const repair = "Done when the gate scopes test passes.";
@@ -42,10 +56,8 @@ function field(value: unknown, ...keys: readonly string[]): unknown {
   return current;
 }
 
-function texts(value: unknown): readonly string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
+function itemsOf(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
 }
 
 function keysOf(value: unknown): readonly string[] {
@@ -54,12 +66,38 @@ function keysOf(value: unknown): readonly string[] {
     : [];
 }
 
+function scopesOf(
+  gate: string,
+  source: string,
+  name: string,
+  items: readonly unknown[],
+  scope: (text: string) => GateScope,
+): GateScope[] {
+  return items.map((item) =>
+    typeof item === "string"
+      ? scope(item)
+      : {
+          kind: "non-string",
+          gate,
+          source,
+          field: name,
+          item: JSON.stringify(item) ?? String(item),
+        },
+  );
+}
+
 function patterns(
   gate: string,
   source: string,
-  values: readonly string[],
+  name: string,
+  value: unknown,
 ): GateScope[] {
-  return values.map((pattern) => ({ kind: "pattern", gate, source, pattern }));
+  return scopesOf(gate, source, name, itemsOf(value), (pattern) => ({
+    kind: "pattern",
+    gate,
+    source,
+    pattern,
+  }));
 }
 
 function entries(
@@ -70,20 +108,34 @@ function entries(
   return values.map((path) => ({ kind: "entry", gate, source, path }));
 }
 
+function hitPaths(gate: string, source: string, hits: unknown): GateScope[] {
+  return scopesOf(
+    gate,
+    source,
+    "hits[].path",
+    itemsOf(hits).map((hit) => field(hit, "path")),
+    (path) => ({ kind: "entry", gate, source, path }),
+  );
+}
+
 function eslintFileScopes(text: string): GateScope[] {
   const gate = "ESLint";
   const source = "eslint.config.mjs";
-  return [...text.matchAll(/\bfiles:\s*\[([^\]]*)\]/g)].flatMap(([, list]) =>
-    [
-      ...(list ?? "").matchAll(
-        /"([^"]*)"|'([^']*)'|([^\s,"'][^,]*?)\s*(?=,|$)/g,
-      ),
-    ].map(([, double, single, other]): GateScope => {
-      const pattern = double ?? single;
-      return pattern === undefined
-        ? { kind: "unread", gate, source, entry: other ?? "" }
-        : { kind: "pattern", gate, source, pattern };
-    }),
+  return [...text.matchAll(/\bfiles:\s*(\[[^\]]*\]|[^,}\n]*)/g)].flatMap(
+    ([, written = ""]): GateScope[] => {
+      const value = written.trim();
+      const list = value.startsWith("[") ? value.slice(1, -1) : "";
+      if (list.trim() === "")
+        return [{ kind: "unread-value", gate, source, field: "files", value }];
+      return [
+        ...list.matchAll(/"([^"]*)"|'([^']*)'|([^\s,"'][^,]*?)\s*(?=,|$)/g),
+      ].map(([, double, single, other]): GateScope => {
+        const pattern = double ?? single;
+        return pattern === undefined
+          ? { kind: "unread", gate, source, entry: other ?? "" }
+          : { kind: "pattern", gate, source, pattern };
+      });
+    },
   );
 }
 
@@ -95,28 +147,34 @@ const readers: Readonly<Record<string, ScopeReader>> = {
   ".fallowrc.json": (root) => {
     const config = readJson(root, ".fallowrc.json");
     const zones = field(config, "boundaries", "zones");
-    return patterns("Fallow", ".fallowrc.json", [
-      ...texts(field(config, "entry")),
-      ...texts(field(config, "supportEntry")),
-      ...texts(field(config, "ignorePatterns")),
-      ...(Array.isArray(zones)
-        ? zones.flatMap((zone) => texts(field(zone, "patterns")))
-        : []),
-    ]);
+    return [
+      ...(["entry", "supportEntry", "ignorePatterns"] as const).flatMap(
+        (name) =>
+          patterns("Fallow", ".fallowrc.json", name, field(config, name)),
+      ),
+      ...itemsOf(zones).flatMap((zone) =>
+        patterns(
+          "Fallow",
+          ".fallowrc.json",
+          "boundaries.zones[].patterns",
+          field(zone, "patterns"),
+        ),
+      ),
+    ];
   },
   ".changeset/config.json": (root) =>
     patterns(
       "Changesets",
       ".changeset/config.json",
-      texts(
-        field(readJson(root, ".changeset/config.json"), "changedFilePatterns"),
-      ),
+      "changedFilePatterns",
+      field(readJson(root, ".changeset/config.json"), "changedFilePatterns"),
     ),
   "tsconfig.json": (root) =>
     patterns(
       "TypeScript",
       "tsconfig.json",
-      texts(field(readJson(root, "tsconfig.json"), "include")),
+      "include",
+      field(readJson(root, "tsconfig.json"), "include"),
     ),
   "recorded-hits/file-size.json": (root) =>
     entries(
@@ -154,29 +212,18 @@ const readers: Readonly<Record<string, ScopeReader>> = {
       ),
     );
   },
-  "recorded-hits/names-check.json": (root) => {
-    const hits = field(
-      readJson(root, "recorded-hits/names-check.json"),
-      "hits",
-    );
-    return entries(
+  "recorded-hits/names-check.json": (root) =>
+    hitPaths(
       "Names check",
       "recorded-hits/names-check.json",
-      Array.isArray(hits)
-        ? hits.flatMap((hit) => texts([field(hit, "path")]))
-        : [],
-    );
-  },
-  "glue-recorded.json": (root) => {
-    const hits = field(readJson(root, "glue-recorded.json"), "hits");
-    return entries(
+      field(readJson(root, "recorded-hits/names-check.json"), "hits"),
+    ),
+  "glue-recorded.json": (root) =>
+    hitPaths(
       "ESLint",
       "glue-recorded.json",
-      Array.isArray(hits)
-        ? hits.flatMap((hit) => texts([field(hit, "path")]))
-        : [],
-    );
-  },
+      field(readJson(root, "glue-recorded.json"), "hits"),
+    ),
 };
 
 export const gateScopeSources: readonly string[] = Object.keys(readers);
@@ -200,6 +247,14 @@ export function gateScopeProblems(
     if (scope.kind === "unread")
       return [
         `${scope.source} files entry ${JSON.stringify(scope.entry)} is not a string literal, so the gate scopes test cannot read the ${scope.gate} gate's scope from it. Repair: write the entry as a quoted glob in ${scope.source}, or teach the reader in tests/support/gate-scopes.ts its form. ${repair}`,
+      ];
+    if (scope.kind === "unread-value")
+      return [
+        `${scope.source} ${scope.field} value ${JSON.stringify(scope.value)} is not a non-empty array of string literals, so the gate scopes test cannot read the ${scope.gate} gate's scope from it. Repair: write ${scope.field} as a non-empty array of quoted globs in ${scope.source}, or teach the reader in tests/support/gate-scopes.ts its form. ${repair}`,
+      ];
+    if (scope.kind === "non-string")
+      return [
+        `${scope.source} ${scope.field} holds ${scope.item}, which is not a string, so the gate scopes test cannot read the ${scope.gate} gate's scope from it. Repair: write it as a string in ${scope.source}, or remove it. ${repair}`,
       ];
     if (scope.kind === "entry")
       return files.has(scope.path)

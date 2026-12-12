@@ -17,6 +17,9 @@ const sourceAtBase = `export function existingHook(): number {
 export type ExistingShape = { readonly size: number };
 const listedLater = 2;
 export { listedLater };
+const hooks = { pairedHook: 3, sourceHook: 4 };
+export const { pairedHook, sourceHook: renamedHook } = hooks;
+export const [firstHook] = [5];
 `;
 
 function upgradedRepository(): string {
@@ -49,7 +52,7 @@ function namesCheckAgainstBase(root: string, hits: readonly object[]) {
   );
 }
 
-test("the names check admits test-only exports a Template upgrade records when their file already exported them at base, and refuses one this change adds", () => {
+test("the names check admits test-only exports a Template upgrade records when their file already exported them at base, destructured exports included, and refuses one this change adds", () => {
   const root = upgradedRepository();
   put(
     root,
@@ -60,6 +63,9 @@ test("the names check admits test-only exports a Template upgrade records when t
     { path: "src/hooks.ts", export: "existingHook" },
     { path: "src/hooks.ts", export: "ExistingShape" },
     { path: "src/hooks.ts", export: "listedLater" },
+    { path: "src/hooks.ts", export: "pairedHook" },
+    { path: "src/hooks.ts", export: "renamedHook" },
+    { path: "src/hooks.ts", export: "firstHook" },
     { path: "packages/demo/src/shapes.ts", export: "existingHook" },
   ];
   expect(namesCheckAgainstBase(root, existing)).toEqual([]);
@@ -68,9 +74,14 @@ test("the names check admits test-only exports a Template upgrade records when t
       ...existing,
       { path: "src/hooks.ts", export: "addedHook" },
       { path: "src/missing.ts", export: "existingHook" },
+      { path: "src/hooks.ts", export: "sourceHook" },
     ]),
   ).toEqual(
-    ["src/hooks.ts export addedHook", "src/missing.ts export existingHook"].map(
+    [
+      "src/hooks.ts export addedHook",
+      "src/missing.ts export existingHook",
+      "src/hooks.ts export sourceHook",
+    ].map(
       (entry) =>
         `${list} adds a recorded test-only export for ${entry}, which HEAD does not record, so this change widens what Fallow's production pass admits. Repair: remove it (use it in production code, move it into its test, or delete it); or, if it must stay, make a reviewed change that gives the entry an "approved" field naming the ticket or pull request that agreed it, with its reason.`,
     ),

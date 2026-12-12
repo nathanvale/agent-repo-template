@@ -164,11 +164,12 @@ test("CG.c the root glossary's Avoid words apply under every folder, beside the 
     stateRow,
   ]);
   const refused = await check(root, ["src/state/mutant.md"]);
-  expect(refused.code).toBe(1);
+  expect(refused.code, refused.stderr).toBe(1);
   expect(refused.stderr).toContain(
     'which GLOSSARY.md lists under Avoid for "Planted fault"',
   );
-  expect((await check(root, ["docs/mutant.md"])).code).toBe(1);
+  const mutant = await check(root, ["docs/mutant.md"]);
+  expect(mutant.code, mutant.stderr).toBe(1);
 });
 
 test("CG.d a heading defined in two glossaries is refused, while two entries with the same name in one glossary pass", async () => {
@@ -349,7 +350,8 @@ test("CG.k a Workspace package's src folder that the public surface does not cov
     stderr: `packages/demo/src is a Workspace package's source that the public surface does not cover, so the symbol gate judges none of its names. Repair: add it to the public surface, for example "packages/demo/src/**/*.ts" under "exports" in ${publicSurfaceFile}.\n`,
     code: 1,
   });
-  expect((await check(uncovered, ["--staged"])).code).toBe(1);
+  const stagedRun = await check(uncovered, ["--staged"]);
+  expect(stagedRun.code, stagedRun.stderr).toBe(1);
   const covered = splitRepository(sources, [], ["packages/*/src/**/*.ts"]);
   expect(await check(covered, ["docs/notes.md"])).toEqual({
     stderr: "",
@@ -377,7 +379,8 @@ test("CG.l a staged glossary or package source that is staged and then deleted f
   put(uncovered, "packages/demo/src/index.ts", "export const demo = 1;\n");
   git(uncovered, "add", "--", "packages/demo/src/index.ts");
   rmSync(join(uncovered, "packages/demo/src/index.ts"));
-  expect((await check(uncovered, ["--staged"])).code).toBe(1);
+  const deleted = await check(uncovered, ["--staged"]);
+  expect(deleted.code, deleted.stderr).toBe(1);
 });
 
 test("CG.m a link written from a nested glossary resolves from that glossary's own folder, so a link to itself is no pointer to the root", () => {

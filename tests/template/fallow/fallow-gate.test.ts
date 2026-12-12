@@ -86,24 +86,28 @@ function worktrees(root: string): number {
   return git(root, "worktree", "list").split("\n").length;
 }
 
+function expectCode(done: Finished, code: number): void {
+  expect(done.code, done.stderr).toBe(code);
+}
+
 describe("the Fallow gate against the merge base", () => {
   test("a usage mistake exits 2 and names the usage", async () => {
     const { done } = await run(fixture(), ["--base"]);
-    expect(done.code).toBe(2);
+    expect(done.code, done.stderr).toBe(2);
     expect(done.stderr).toContain(
       "Usage: bun run quality:fallow:gate [--staged]",
     );
   });
 
   test("a clean branch passes", async () => {
-    expect((await run(fixture())).done.code).toBe(0);
+    expectCode((await run(fixture())).done, 0);
   });
 
   test("a weakened test fails", async () => {
     const root = fixture();
     commitIn(root, "skip a test", { "src/index.test.ts": skippedTest });
     const { done } = await run(root);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
   });
 
@@ -113,7 +117,7 @@ describe("the Fallow gate against the merge base", () => {
       "src/index.ts": `export const one = 1;\n${suppressed}`,
     });
     const { done } = await run(root);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("added-suppression");
   });
 
@@ -126,14 +130,14 @@ describe("the Fallow gate against the merge base", () => {
     git(root, "config", "branch.feature.merge", "refs/heads/feature");
     commitIn(root, "unrelated change", { "notes.txt": "a note\n" });
     const { done } = await run(root);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
   });
 
   test("with no origin/main it compares with HEAD, says so once, and passes", async () => {
     const root = fixture(false);
     const { done, said } = await run(root);
-    expect(done.code).toBe(0);
+    expect(done.code, done.stderr).toBe(0);
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("origin/main is missing");
     expect(said[0]).toContain("compares with HEAD only");
@@ -142,7 +146,7 @@ describe("the Fallow gate against the merge base", () => {
   test("with no origin/main it still reports a weakened test in the working tree", async () => {
     const root = fixture(false);
     write(root, "src/index.test.ts", skippedTest);
-    expect((await run(root)).done.code).toBe(1);
+    expectCode((await run(root)).done, 1);
   });
 
   test("a history that shares nothing with origin/main exits 2 with a repair", async () => {
@@ -150,7 +154,7 @@ describe("the Fallow gate against the merge base", () => {
     git(root, "switch", "--quiet", "--orphan", "unrelated");
     commitIn(root, "unrelated root", { "other.txt": "other\n" });
     const { done } = await run(root);
-    expect(done.code).toBe(2);
+    expect(done.code, done.stderr).toBe(2);
     expect(done.stderr).toContain("shares no history");
     expect(done.stderr).toContain("Repair:");
   });
@@ -161,7 +165,7 @@ describe("the Fallow gate against the merge base", () => {
     commitIn(bare, "base", { "package.json": "{}\n" });
     git(bare, "update-ref", "refs/remotes/origin/main", "HEAD");
     const { done } = await run(bare);
-    expect(done.code).toBe(2);
+    expect(done.code, done.stderr).toBe(2);
     expect(done.stderr).toContain("bun install --frozen-lockfile");
   });
 });
@@ -172,7 +176,7 @@ describe("the Fallow gate on the staged tree", () => {
     write(root, "src/index.test.ts", skippedTest);
     git(root, "add", "--", "src/index.test.ts");
     const { done } = await run(root, ["--staged"]);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
     expect(worktrees(root)).toBe(1);
   });
@@ -180,7 +184,7 @@ describe("the Fallow gate on the staged tree", () => {
   test("an unstaged weakened test is not read", async () => {
     const root = fixture();
     write(root, "src/index.test.ts", skippedTest);
-    expect((await run(root, ["--staged"])).done.code).toBe(0);
+    expectCode((await run(root, ["--staged"])).done, 0);
   });
 
   test("a merge of origin/main is not blamed for main's own lines", async () => {
@@ -192,10 +196,9 @@ describe("the Fallow gate on the staged tree", () => {
     git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
     git(root, "switch", "--quiet", "feature");
     git(root, "merge", "--quiet", "--no-commit", "--no-ff", "main");
-    expect(
-      gitResult(root, "rev-parse", "--verify", "MERGE_HEAD").exitCode,
-    ).toBe(0);
-    expect((await run(root, ["--staged"])).done.code).toBe(0);
+    const mergeHead = gitResult(root, "rev-parse", "--verify", "MERGE_HEAD");
+    expect(mergeHead.exitCode, mergeHead.stderr.toString()).toBe(0);
+    expectCode((await run(root, ["--staged"])).done, 0);
   });
 
   test("with no origin/main it audits the staged changes against HEAD and says so", async () => {
@@ -203,7 +206,7 @@ describe("the Fallow gate on the staged tree", () => {
     write(root, "src/index.test.ts", skippedTest);
     git(root, "add", "--", "src/index.test.ts");
     const { done, said } = await run(root, ["--staged"]);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(said).toHaveLength(1);
   });
 
@@ -211,13 +214,13 @@ describe("the Fallow gate on the staged tree", () => {
     const root = fixture();
     write(root, ".fallowrc.json", fallowConfig([".turbo/**"]));
     const { done } = await run(root);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
     expect(done.stdout).toContain(".turbo/**");
 
     git(root, "add", "--", ".fallowrc.json");
     const staged = await run(root, ["--staged"]);
-    expect(staged.done.code).toBe(1);
+    expect(staged.done.code, staged.done.stderr).toBe(1);
     expect(staged.done.stdout).toContain("weakened-tests");
     expect(staged.done.stdout).toContain(".turbo/**");
   });
@@ -229,11 +232,11 @@ describe("the Fallow gate on the staged tree", () => {
       TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
     };
     write(root, ".fallowrc.json", fallowConfig([".turbo/**"]));
-    expect((await run(root, [], upgradeEnv)).done.code).toBe(0);
+    expectCode((await run(root, [], upgradeEnv)).done, 0);
 
     write(root, ".fallowrc.json", fallowConfig([".turbo/**", ".secret/**"]));
     const unlisted = await run(root, [], upgradeEnv);
-    expect(unlisted.done.code).toBe(1);
+    expect(unlisted.done.code, unlisted.done.stderr).toBe(1);
     expect(unlisted.done.stdout).toContain(".secret/**");
   });
 
@@ -259,7 +262,7 @@ describe("the Fallow gate on the staged tree", () => {
       'import { used } from "./lib.ts";\nexport const one = used;\n',
     );
     const { done } = await run(root, [], upgradeEnv);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("extraUnused");
   });
 });
@@ -294,7 +297,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       },
     );
     const cleanEnv = envWithoutUpgradeAllowance();
-    expect((await run(root, [], cleanEnv)).done.code).toBe(0);
+    expectCode((await run(root, [], cleanEnv)).done, 0);
 
     commitIn(
       root,
@@ -308,7 +311,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       },
     );
     const relaxedGuard = await run(root, [], cleanEnv);
-    expect(relaxedGuard.done.code).toBe(1);
+    expect(relaxedGuard.done.code, relaxedGuard.done.stderr).toBe(1);
     expect(relaxedGuard.done.stdout).toContain("added-suppression");
 
     commitIn(root, "add unlisted ignore pattern", {
@@ -317,7 +320,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       }),
     });
     const unlisted = await run(root, [], cleanEnv);
-    expect(unlisted.done.code).toBe(1);
+    expect(unlisted.done.code, unlisted.done.stderr).toBe(1);
     expect(unlisted.done.stdout).toContain(".secret/**");
 
     const spoofRoot = fixture();
@@ -334,7 +337,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       },
     );
     const spoofed = await run(spoofRoot, [], cleanEnv);
-    expect(spoofed.done.code).toBe(1);
+    expect(spoofed.done.code, spoofed.done.stderr).toBe(1);
     expect(spoofed.done.stdout).toContain(".turbo/**");
   });
 
@@ -360,9 +363,10 @@ describe("hosted Template upgrade path and git hardening", () => {
     const root = upgradeFixture([".turbo/**"]);
     write(root, "src/index.ts", "const base = 1;\nexport const one = base;\n");
     git(root, "add", "--", "src/index.ts");
-    expect(
-      (await run(root, ["--staged"], envWithoutUpgradeAllowance())).done.code,
-    ).toBe(0);
+    expectCode(
+      (await run(root, ["--staged"], envWithoutUpgradeAllowance())).done,
+      0,
+    );
   });
 
   test("staged path refuses an extra staged ignorePatterns entry that no upgrade commit names", async () => {
@@ -374,7 +378,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       ["--staged"],
       envWithoutUpgradeAllowance(),
     );
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
     expect(done.stdout).toContain(".secret/**");
   });
@@ -397,7 +401,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       ["--staged"],
       envWithoutUpgradeAllowance(),
     );
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
     expect(done.stdout).toContain(".turbo/**");
   });
@@ -425,15 +429,15 @@ describe("hosted Template upgrade path and git hardening", () => {
         "const base = 1;\nexport const one = base;\n",
       );
       git(root, "add", "--", "src/index.ts");
-      expect((await run(root, ["--staged"], cleanEnv)).done.code).toBe(0);
-      expect((await run(root, [], cleanEnv)).done.code).toBe(0);
+      expectCode((await run(root, ["--staged"], cleanEnv)).done, 0);
+      expectCode((await run(root, [], cleanEnv)).done, 0);
 
       write(root, ".fallowrc.json", fallowConfig([...patterns, unlisted]));
       git(root, "add", "--", ".fallowrc.json");
       const staged = (await run(root, ["--staged"], cleanEnv)).done;
       const checked = (await run(root, [], cleanEnv)).done;
-      expect(staged.code).toBe(1);
-      expect(checked.code).toBe(1);
+      expect(staged.code, staged.stderr).toBe(1);
+      expect(checked.code, checked.stderr).toBe(1);
       expect(staged.stdout).toContain(unlisted);
       expect(checked.stdout).toContain(unlisted);
     },
@@ -447,8 +451,8 @@ describe("hosted Template upgrade path and git hardening", () => {
 
     const stagedWithoutEnv = (await run(noRemote, ["--staged"], cleanEnv)).done;
     const checkedWithoutEnv = (await run(noRemote, [], cleanEnv)).done;
-    expect(stagedWithoutEnv.code).toBe(1);
-    expect(checkedWithoutEnv.code).toBe(1);
+    expect(stagedWithoutEnv.code, stagedWithoutEnv.stderr).toBe(1);
+    expect(checkedWithoutEnv.code, checkedWithoutEnv.stderr).toBe(1);
     expect(stagedWithoutEnv.stdout).toContain("weakened-tests");
     expect(checkedWithoutEnv.stdout).toContain("weakened-tests");
 
@@ -456,8 +460,8 @@ describe("hosted Template upgrade path and git hardening", () => {
       ...cleanEnv,
       TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
     };
-    expect((await run(noRemote, ["--staged"], upgradeEnv)).done.code).toBe(0);
-    expect((await run(noRemote, [], upgradeEnv)).done.code).toBe(0);
+    expectCode((await run(noRemote, ["--staged"], upgradeEnv)).done, 0);
+    expectCode((await run(noRemote, [], upgradeEnv)).done, 0);
   });
 
   test("scrubs caller GIT_DIR so another repository cannot redirect the gate", async () => {
@@ -473,7 +477,7 @@ describe("hosted Template upgrade path and git hardening", () => {
       GIT_WORK_TREE: other,
     };
     const { done } = await run(root, [], poisoned);
-    expect(done.code).toBe(1);
+    expect(done.code, done.stderr).toBe(1);
     expect(done.stdout).toContain("weakened-tests");
   });
 

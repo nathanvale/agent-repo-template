@@ -109,7 +109,7 @@ function expectRefusedProbe(
   second: { exitCode: number; payload: TemplateUpgradeApplyResult },
   reason: string,
 ): void {
-  expect(second.exitCode).toBe(1);
+  expect(second.exitCode, JSON.stringify(second.payload)).toBe(1);
   expect(second.payload.status).toBe("check-failed");
   expect(second.payload.failedStep).toBe("bun run check");
   expect(second.payload.checkCommandOutput).toContain(reason);
@@ -123,7 +123,7 @@ test(
 
     const first = await apply();
 
-    expect(first.exitCode).toBe(6);
+    expect(first.exitCode, JSON.stringify(first.payload)).toBe(6);
     expect(first.payload).toMatchObject({
       status: "gate-adoption-required",
       gate: "lint",
@@ -170,7 +170,7 @@ test(
     const { apply } = await lintUpgrade("linked-folder-app");
 
     const first = await apply();
-    expect(first.exitCode).toBe(6);
+    expect(first.exitCode, JSON.stringify(first.payload)).toBe(6);
     const worktree = first.payload.worktree ?? "";
     rmSync(join(worktree, "config"), { recursive: true });
     symlinkSync(outside, join(worktree, "config"));
@@ -193,7 +193,7 @@ test(
     const { apply } = await lintUpgrade("hard-linked-gate-app");
 
     const first = await apply();
-    expect(first.exitCode).toBe(6);
+    expect(first.exitCode, JSON.stringify(first.payload)).toBe(6);
     const worktree = first.payload.worktree ?? "";
     rmSync(join(worktree, "eslint.config.mjs"));
     linkSync(sentinel, join(worktree, "eslint.config.mjs"));

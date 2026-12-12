@@ -361,7 +361,8 @@ test.skipIf(withoutMkfifo)(
     const reports = folder("test-run-fifo-");
     const report = join(reports, "junit.xml");
     const ran = join(reports, "ran");
-    expect(Bun.spawnSync(["mkfifo", report]).exitCode).toBe(0);
+    const mkfifo = Bun.spawnSync(["mkfifo", report]);
+    expect(mkfifo.exitCode, mkfifo.stderr.toString()).toBe(0);
     const run = await spawnedRun(
       { "tests/marks.test.ts": marking },
       ["./tests/marks.test.ts", `--reporter-outfile=${report}`],

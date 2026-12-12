@@ -356,10 +356,14 @@ async function expectRerunHoldsMarkers(
     status: "resolution-in-progress",
     conflicts: [".fallowrc.json"],
   });
-  expect(
-    gitResult(repo, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`)
-      .exitCode,
-  ).not.toBe(0);
+  const branchLookup = gitResult(
+    repo,
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `refs/heads/${branch}`,
+  );
+  expect(branchLookup.exitCode, branchLookup.stderr.toString()).not.toBe(0);
   expect(readFileSync(join(worktree, ".fallowrc.json"), "utf8")).toBe(
     shape.marked,
   );

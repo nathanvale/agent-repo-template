@@ -55,9 +55,9 @@ describe("two-branch merge of fault records", () => {
 
     gitOutput(root, "checkout", "main");
     const first = gitResult(root, "merge", "--no-edit", "branch-a");
-    expect(first.exitCode).toBe(0);
+    expect(first.exitCode, first.stderr.toString()).toBe(0);
     const second = gitResult(root, "merge", "--no-edit", "branch-b");
-    expect(second.exitCode).not.toBe(0);
+    expect(second.exitCode, second.stderr.toString()).not.toBe(0);
     expect(`${second.stdout.toString()}${second.stderr.toString()}`).toContain(
       "CONFLICT",
     );
@@ -135,11 +135,10 @@ describe("two-branch merge of fault records", () => {
       gitOutput(root, "commit", "--quiet", "-m", "record beta fault");
 
       gitOutput(root, "checkout", "main");
-      expect(gitResult(root, "merge", "--no-edit", "branch-a").exitCode).toBe(
-        0,
-      );
+      const mergedA = gitResult(root, "merge", "--no-edit", "branch-a");
+      expect(mergedA.exitCode, mergedA.stderr.toString()).toBe(0);
       const merged = gitResult(root, "merge", "--no-edit", "branch-b");
-      expect(merged.exitCode).toBe(0);
+      expect(merged.exitCode, merged.stderr.toString()).toBe(0);
 
       const expectedIds = [
         `${baseFix}-base`,

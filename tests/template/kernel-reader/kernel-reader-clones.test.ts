@@ -60,9 +60,8 @@ describe("the kernel reader, given a partial clone", () => {
     expect(readKernel({ repository: origin, commit }, path).commit).toBe(
       commit,
     );
-    expect(gitResult(repository, "cat-file", "-e", declaration).exitCode).toBe(
-      0,
-    );
+    const catFile = gitResult(repository, "cat-file", "-e", declaration);
+    expect(catFile.exitCode, catFile.stderr.toString()).toBe(0);
   });
 
   test("refuses one that lacks the commit's list of files", () => {
@@ -145,9 +144,8 @@ describe("the kernel reader starts no remote helper", () => {
       { mode: 0o755 },
     );
     await withToolsFirst(bin, () => {
-      expect(
-        refusalOf(() => readKernel({ repository, commit }, path)).code,
-      ).toBe("kernel_commit_missing");
+      const refusal = refusalOf(() => readKernel({ repository, commit }, path));
+      expect(refusal.code, refusal.message).toBe("kernel_commit_missing");
       expect(existsSync(ran)).toBe(false);
       const callerFree = Object.fromEntries(
         Object.entries(inherited()).filter(
@@ -165,7 +163,7 @@ describe("the kernel reader starts no remote helper", () => {
           killSignal: "SIGKILL",
         },
       );
-      expect(control.exitCode).not.toBe(0);
+      expect(control.exitCode, control.stderr.toString()).not.toBe(0);
       expect(existsSync(ran)).toBe(true);
     });
   });

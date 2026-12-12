@@ -117,11 +117,13 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(run.exitCode).toBe(4);
+    expect(run.exitCode, run.stderr).toBe(4);
     expect(run.stdout).toBe("");
     const payload = parseRefusal(run.stderr);
     expect(payload.status).toBe("refused");
-    expect(payload.error.code).toBe("worktree_not_owned");
+    expect(payload.error.code, payload.error.message).toBe(
+      "worktree_not_owned",
+    );
     expect(payload.error.message).toContain(setup.temporaryWorktree);
     expect(payload.error.repair).toContain(setup.temporaryWorktree);
     expect(existsSync(setup.temporaryWorktree)).toBe(true);
@@ -162,11 +164,13 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(lockedRun.exitCode).toBe(4);
+    expect(lockedRun.exitCode, lockedRun.stderr).toBe(4);
     expect(lockedRun.stdout).toBe("");
     const lockedPayload = parseRefusal(lockedRun.stderr);
     expect(lockedPayload.status).toBe("refused");
-    expect(lockedPayload.error.code).toBe("worktree_not_owned");
+    expect(lockedPayload.error.code, lockedPayload.error.message).toBe(
+      "worktree_not_owned",
+    );
     expect(lockedPayload.error.message).toContain(setup.temporaryWorktree);
     expect(lockedPayload.error.repair).toContain("git worktree unlock");
     expect(readFileSync(note, "utf8")).toBe("locked by owner\n");
@@ -182,9 +186,11 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(folderRun.exitCode).toBe(4);
+    expect(folderRun.exitCode, folderRun.stderr).toBe(4);
     const folderPayload = parseRefusal(folderRun.stderr);
-    expect(folderPayload.error.code).toBe("worktree_not_owned");
+    expect(folderPayload.error.code, folderPayload.error.message).toBe(
+      "worktree_not_owned",
+    );
     expect(folderPayload.error.message).toContain(setup.temporaryWorktree);
     expect(folderPayload.error.repair).toContain(setup.temporaryWorktree);
     expect(
@@ -200,9 +206,11 @@ test(
       fileSetup.applyArgs,
       fileSetup.runtime,
     );
-    expect(fileRun.exitCode).toBe(4);
+    expect(fileRun.exitCode, fileRun.stderr).toBe(4);
     const filePayload = parseRefusal(fileRun.stderr);
-    expect(filePayload.error.code).toBe("worktree_not_owned");
+    expect(filePayload.error.code, filePayload.error.message).toBe(
+      "worktree_not_owned",
+    );
     expect(filePayload.error.message).toContain(fileSetup.temporaryWorktree);
     expect(filePayload.error.repair).toContain(fileSetup.temporaryWorktree);
     expect(readFileSync(fileSetup.temporaryWorktree, "utf8")).toBe(
@@ -234,11 +242,13 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(unlockedRun.exitCode).toBe(4);
+    expect(unlockedRun.exitCode, unlockedRun.stderr).toBe(4);
     expect(unlockedRun.stdout).toBe("");
     const unlockedPayload = parseRefusal(unlockedRun.stderr);
     expect(unlockedPayload.status).toBe("refused");
-    expect(unlockedPayload.error.code).toBe("worktree_not_owned");
+    expect(unlockedPayload.error.code, unlockedPayload.error.message).toBe(
+      "worktree_not_owned",
+    );
     expect(unlockedPayload.error.message).toContain(setup.targetWorktree);
     expect(unlockedPayload.error.repair).toContain(setup.targetWorktree);
     expect(existsSync(setup.targetWorktree)).toBe(true);
@@ -261,9 +271,11 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(foreignLockRun.exitCode).toBe(4);
+    expect(foreignLockRun.exitCode, foreignLockRun.stderr).toBe(4);
     const foreignPayload = parseRefusal(foreignLockRun.stderr);
-    expect(foreignPayload.error.code).toBe("worktree_not_owned");
+    expect(foreignPayload.error.code, foreignPayload.error.message).toBe(
+      "worktree_not_owned",
+    );
     expect(foreignPayload.error.message).toContain(setup.targetWorktree);
     expect(foreignPayload.error.repair).toContain("git worktree unlock");
     expect(readFileSync(ownerNotes, "utf8")).toBe(
@@ -321,7 +333,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(conflictRun.exitCode).toBe(2);
+    expect(conflictRun.exitCode, conflictRun.stderr).toBe(2);
     expect(existsSync(setup.temporaryWorktree)).toBe(false);
     expect(existsSync(setup.targetWorktree)).toBe(true);
     const porcelain = gitOutput(setup.repo, "worktree", "list", "--porcelain");
@@ -336,7 +348,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(rerunUnchanged.exitCode).toBe(2);
+    expect(rerunUnchanged.exitCode, rerunUnchanged.stderr).toBe(2);
     const porcelainAfterRerun = gitOutput(
       setup.repo,
       "worktree",
@@ -357,7 +369,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(resolvedRun.exitCode).toBe(0);
+    expect(resolvedRun.exitCode, resolvedRun.stderr).toBe(0);
     expect(JSON.parse(resolvedRun.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -384,7 +396,7 @@ test(
       applyNoCheckJsonArgs(refRepo, setup.targetCommit),
       setup.runtime,
     );
-    expect(refRun.exitCode).toBe(0);
+    expect(refRun.exitCode, refRun.stderr).toBe(0);
     const expectedTree = git(refRepo, "rev-parse", `${setup.branch}^{tree}`);
 
     git(
@@ -415,7 +427,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(converged.exitCode).toBe(0);
+    expect(converged.exitCode, converged.stderr).toBe(0);
     expect(JSON.parse(converged.stdout)).toMatchObject({
       status: "applied",
       branch: setup.branch,
@@ -440,7 +452,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(first.exitCode).toBe(0);
+    expect(first.exitCode, first.stderr).toBe(0);
 
     git(
       setup.repo,
@@ -467,7 +479,7 @@ test(
       setup.applyArgs,
       setup.runtime,
     );
-    expect(rerun.exitCode).toBe(0);
+    expect(rerun.exitCode, rerun.stderr).toBe(0);
     const payload = JSON.parse(rerun.stdout) as {
       status: string;
       worktree?: string;
@@ -518,10 +530,8 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   });
   const createdRecord = findGitWorktreeRecord(repo, sourcePath, gitEnv);
   expect(createdRecord).toBeDefined();
-  expect(
-    createdRecord !== undefined &&
-      isTemplateUpgradeLockedWorktree(createdRecord),
-  ).toBe(true);
+  if (createdRecord === undefined) return;
+  expect(isTemplateUpgradeLockedWorktree(createdRecord)).toBe(true);
   expect(createdRecord?.lockReason).toBe(`template-upgrade ${targetCommit}`);
   expect(
     listGitWorktrees(repo, gitEnv).some(
@@ -537,9 +547,8 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   });
   const movedRecord = findGitWorktreeRecord(repo, targetPath, gitEnv);
   expect(movedRecord).toBeDefined();
-  expect(
-    movedRecord !== undefined && isTemplateUpgradeLockedWorktree(movedRecord),
-  ).toBe(true);
+  if (movedRecord === undefined) return;
+  expect(isTemplateUpgradeLockedWorktree(movedRecord)).toBe(true);
   expect(movedRecord?.lockReason).toBe(`template-upgrade ${targetCommit}`);
   await removeTemplateUpgradeWorktree(repo, targetPath, gitEnv);
   expect(existsSync(targetPath)).toBe(false);
@@ -550,7 +559,9 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   const noReasonRefusal = await captureCliRefusal(() =>
     removeTemplateUpgradeWorktree(repo, noReasonPath, gitEnv),
   );
-  expect(noReasonRefusal.code).toBe("worktree_not_owned");
+  expect(noReasonRefusal.code, noReasonRefusal.message).toBe(
+    "worktree_not_owned",
+  );
   expect(noReasonRefusal.message).toContain(noReasonPath);
   expect(noReasonRefusal.repair).toContain("git worktree unlock");
   expect(existsSync(noReasonPath)).toBe(true);
@@ -567,7 +578,9 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   const wrongPrefixRefusal = await captureCliRefusal(() =>
     assertWorktreePathAvailableForTemplateUpgrade(repo, noReasonPath, gitEnv),
   );
-  expect(wrongPrefixRefusal.code).toBe("worktree_not_owned");
+  expect(wrongPrefixRefusal.code, wrongPrefixRefusal.message).toBe(
+    "worktree_not_owned",
+  );
   expect(wrongPrefixRefusal.message).toContain("template-upgrade-wrong-prefix");
   expect(existsSync(noReasonPath)).toBe(true);
 
@@ -576,6 +589,8 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   const prunableRefusal = await captureCliRefusal(() =>
     removeTemplateUpgradeWorktree(repo, noReasonPath, gitEnv),
   );
-  expect(prunableRefusal.code).toBe("worktree_not_owned");
+  expect(prunableRefusal.code, prunableRefusal.message).toBe(
+    "worktree_not_owned",
+  );
   expect(findGitWorktreeRecord(repo, noReasonPath, gitEnv)).toBeDefined();
 });

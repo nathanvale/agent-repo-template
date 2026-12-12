@@ -1,7 +1,8 @@
 diff --git a/scripts/git-environment.ts b/scripts/git-environment.ts
+index 476c6206..170883ee 100644
 --- a/scripts/git-environment.ts
 +++ b/scripts/git-environment.ts
-@@ -38,12 +38,12 @@ export function gitStagedEnvironment(
+@@ -52,12 +52,12 @@ export function gitStagedEnvironment(
    root: string,
    env: Readonly<Record<string, string | undefined>>,
  ): Record<string, string | undefined> {

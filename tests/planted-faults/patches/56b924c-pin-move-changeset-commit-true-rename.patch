@@ -1,16 +1,11 @@
-diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
---- a/src/pin/move-repository.ts
-+++ b/src/pin/move-repository.ts
-@@ -493,12 +493,6 @@ async function applyRepositoryPinMove(
-     );
-     if (changeset !== undefined) {
-       editedPaths.push(changeset.path);
--      if (
--        changeset.createdPath !== undefined &&
--        isTrackedInHead(repository, changeset.createdPath)
--      ) {
--        editedPaths.push(changeset.createdPath);
--      }
-     }
-     const written = attemptPaths(repository, editedPaths, regenerated);
-     const commit = commitPinMoveBranch(
+diff --git a/src/pin/move-changeset.ts b/src/pin/move-changeset.ts
+--- a/src/pin/move-changeset.ts
++++ b/src/pin/move-changeset.ts
+@@ -37,6 +37,6 @@ export async function stagePinMoveChangeset(
+   const created = changeset.createdPath;
+   return created !== undefined &&
+     repositoryGit(repository, ["cat-file", "-e", `HEAD:${created}`]).ok
+-    ? [changeset.path, created]
++    ? [changeset.path]
+     : [changeset.path];
+ }

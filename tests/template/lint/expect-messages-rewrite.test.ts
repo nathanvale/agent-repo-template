@@ -201,8 +201,9 @@ const shapes = fields.flatMap((field) =>
 );
 const both = /^`\$\{(.+)\}\$\{(.+)\}`$/;
 
-function probeLines(stderr: string) {
-  return shapes.flatMap(({ field, stdout, name }) => {
+function probeLines(stderr: string, tag = "") {
+  return shapes.flatMap(({ field, stdout, name: base }) => {
+    const name = `${base}${tag}`;
     const shape = `{ ${field}: number;${stdout} stderr: ${stderr} }`;
     return [
       `declare const ${name}: ${shape};`,
@@ -235,20 +236,18 @@ test("property: every rewrite only inserts a message, and a second pass changes 
 });
 
 test("property: a message that reads one stream of a run with both upgrades to the both-streams form", () => {
-  for (const stderr of stderrTypes) {
-    const { root, file } = fixture(probeLines(stderr));
-    const original = readFileSync(file, "utf8");
-    const target = planExpectMessages(root, ["tests"]).texts.get(file) ?? "";
-    for (const side of [1, 2]) {
-      const single = target.replace(
-        /, (`\$\{.+?\}\$\{.+?\}`)\)/g,
-        (_, message: string) => `, ${message.match(both)?.[side] ?? ""})`,
-      );
-      expect(single).not.toBe(target);
-      writeFileSync(file, single);
-      expect(planExpectMessages(root, ["tests"]).texts.get(file)).toBe(target);
-    }
-    writeFileSync(file, original);
+  const { root, file } = fixture(
+    stderrTypes.flatMap((stderr, index) => probeLines(stderr, `s${index}`)),
+  );
+  const target = planExpectMessages(root, ["tests"]).texts.get(file) ?? "";
+  for (const side of [1, 2]) {
+    const single = target.replace(
+      /, (`\$\{.+?\}\$\{.+?\}`)\)/g,
+      (_, message: string) => `, ${message.match(both)?.[side] ?? ""})`,
+    );
+    expect(single).not.toBe(target);
+    writeFileSync(file, single);
+    expect(planExpectMessages(root, ["tests"]).texts.get(file)).toBe(target);
   }
 });
 

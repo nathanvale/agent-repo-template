@@ -45,7 +45,6 @@ import {
   repositoryChangesetPlanErrorCodes,
   repositoryChangesetWriteErrorCodes,
 } from "../../../src/template-upgrade/changesets/changeset-write.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -64,6 +63,7 @@ import {
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processWatchdog,
   spawnBounded,
   watchLedger,
@@ -541,18 +541,7 @@ await new Promise<void>((resolve) => {
     );
     const started = watchLedger(ledger, "check-started", 90_000);
     try {
-      const reached = await boundedWait(
-        [
-          started.reached.then(() => "started"),
-          child.finished.then(
-            (run) => `${run.kind}: ${run.stdout}${run.stderr}`,
-          ),
-        ],
-        {
-          limitMilliseconds: 90_000,
-          what: "The check-started ledger line or the child's finish",
-        },
-      );
+      const reached = await ledgerLineOrFinish(started, child.finished);
       expect(reached).toBe("started");
       child.signal("SIGTERM");
       const stopped = await child.finished;

@@ -15,7 +15,6 @@ import {
   KERNEL_LOCKFILE,
   WORKSPACE_KERNEL_LOCKFILE,
 } from "../../../src/shared/recipe.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -41,6 +40,7 @@ import {
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processAlive,
   processWatchdog,
   spawnBounded,
@@ -217,19 +217,7 @@ try {
       });
       const started = watchLedger(ledger, "started", 20_000);
       try {
-        const first = await boundedWait(
-          [
-            started.reached.then(() => "started"),
-            command.finished.then(
-              (run) =>
-                `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stderr}`,
-            ),
-          ],
-          {
-            limitMilliseconds: 20_000,
-            what: "The started ledger line or the child's finish",
-          },
-        );
+        const first = await ledgerLineOrFinish(started, command.finished);
         expect(first).toBe("started");
         const pid = Number(readFileSync(pidFile, "utf8"));
         command.signal("SIGTERM");

@@ -9,7 +9,6 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import {
   absentCommit,
@@ -24,7 +23,11 @@ import {
   pinMoveRepositoryFixture,
   updatedSkillDescription,
 } from "../../support/pin-move-repository-fixture.ts";
-import { processWatchdog, watchLedger } from "../../support/process.ts";
+import {
+  ledgerLineOrFinish,
+  processWatchdog,
+  watchLedger,
+} from "../../support/process.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 
 const fixture = pinMoveRepositoryFixture();
@@ -370,20 +373,8 @@ describe("pin-move --repository", () => {
     );
     const started = watchLedger(ledger, "check-started", 60_000);
     try {
-      const reached = await boundedWait(
-        [
-          started.reached.then(() => "started"),
-          first.finished.then(
-            (run) => `${run.kind}: ${run.stdout}${run.stderr}`,
-          ),
-        ],
-        {
-          limitMilliseconds: 60_000,
-          what: "The check-started ledger line or the child's finish",
-        },
-      );
+      const reached = await ledgerLineOrFinish(started, first.finished);
       expect(reached).toBe("started");
-
       const second = await runPinMove([
         fixture.targetCommit,
         "--kernel",

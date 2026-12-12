@@ -9,7 +9,6 @@ import {
 import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import { testRunFolderVariable } from "../../../scripts/test-run.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
@@ -18,7 +17,11 @@ import {
   kernelTrials,
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
-import { spawnBounded, watchLedger } from "../../support/process.ts";
+import {
+  ledgerLineOrFinish,
+  spawnBounded,
+  watchLedger,
+} from "../../support/process.ts";
 import { templateCopy } from "../../support/template-copy.ts";
 
 const folder = ownedFolders();
@@ -88,19 +91,7 @@ describe("front-door kernel-trial stop signal", () => {
       );
       const started = watchLedger(ledger, "started", 120_000);
       try {
-        const reached = await boundedWait(
-          [
-            started.reached.then(() => "started"),
-            child.finished.then(
-              (run) =>
-                `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-            ),
-          ],
-          {
-            limitMilliseconds: 120_000,
-            what: "The started ledger line or the child's finish",
-          },
-        );
+        const reached = await ledgerLineOrFinish(started, child.finished);
         expect(reached).toBe("started");
         expect(
           readdirSync(tempRoot).some((entry) =>

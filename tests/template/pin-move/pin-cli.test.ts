@@ -18,7 +18,6 @@ import {
   readKernelPin,
 } from "../../../src/pin/pin.ts";
 import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -43,6 +42,7 @@ import {
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processWatchdog,
   runOutput,
   spawnBounded,
@@ -569,18 +569,7 @@ describe("cli front door pin routes", () => {
       );
       const started = watchLedger(ledger, "trial-started", 20_000);
       try {
-        const reached = await boundedWait(
-          [
-            started.reached.then(() => "started"),
-            first.finished.then(
-              (run) => `${run.kind}: ${run.stdout}${run.stderr}`,
-            ),
-          ],
-          {
-            limitMilliseconds: 20_000,
-            what: "The trial-started ledger line or the child's finish",
-          },
-        );
+        const reached = await ledgerLineOrFinish(started, first.finished);
         expect(reached).toBe("started");
 
         const second = await runPinCli(

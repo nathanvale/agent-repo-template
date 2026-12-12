@@ -18,7 +18,6 @@ import {
   pinVerifyIdentity,
 } from "../../../src/shared/pin-refusal-rows.ts";
 import { KERNEL_LOCKFILE } from "../../../src/shared/recipe.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -35,6 +34,7 @@ import {
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
 import {
+  ledgerLineOrFinish,
   processWatchdog,
   spawnBounded,
   watchLedger,
@@ -172,19 +172,7 @@ await new Promise<void>((resolve) => {
     );
     const started = watchLedger(ledger, "check-started", 90_000);
     try {
-      const reached = await boundedWait(
-        [
-          started.reached.then(() => "started"),
-          child.finished.then(
-            (run) =>
-              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-          ),
-        ],
-        {
-          limitMilliseconds: 90_000,
-          what: "The check-started ledger line or the child's finish",
-        },
-      );
+      const reached = await ledgerLineOrFinish(started, child.finished);
       expect(reached).toBe("started");
       process.kill(child.pid, "SIGKILL");
       const killed = await child.finished;
@@ -279,19 +267,7 @@ await new Promise<void>((resolve) => {
       );
       const started = watchLedger(ledger, "trial-started", 20_000);
       try {
-        const reached = await boundedWait(
-          [
-            started.reached.then(() => "started"),
-            first.finished.then(
-              (run) =>
-                `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-            ),
-          ],
-          {
-            limitMilliseconds: 20_000,
-            what: "The trial-started ledger line or the child's finish",
-          },
-        );
+        const reached = await ledgerLineOrFinish(started, first.finished);
         expect(reached).toBe("started");
         process.kill(first.pid, "SIGKILL");
         const killed = await first.finished;

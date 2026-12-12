@@ -14,7 +14,6 @@ import {
   RepositoryPinRefusal,
 } from "../../../src/pin/move-branch.ts";
 import { pinMoveIdentity } from "../../../src/shared/pin-refusal-rows.ts";
-import { boundedWait } from "../../support/bounded-wait.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -33,7 +32,11 @@ import {
   installedKernelCommit,
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
-import { spawnBounded, watchLedger } from "../../support/process.ts";
+import {
+  ledgerLineOrFinish,
+  spawnBounded,
+  watchLedger,
+} from "../../support/process.ts";
 import { templateCopy } from "../../support/template-copy.ts";
 
 const pin = readKernelPin(ROOT);
@@ -237,19 +240,7 @@ await new Promise<void>((resolve) => {
     const started = watchLedger(ledger, "check-started", 90_000);
     let elapsedMilliseconds: number;
     try {
-      const reached = await boundedWait(
-        [
-          started.reached.then(() => "started"),
-          child.finished.then(
-            (run) =>
-              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-          ),
-        ],
-        {
-          limitMilliseconds: 90_000,
-          what: "The check-started ledger line or the child's finish",
-        },
-      );
+      const reached = await ledgerLineOrFinish(started, child.finished);
       expect(reached).toBe("started");
       const signaledAt = performance.now();
       child.signal("SIGTERM");

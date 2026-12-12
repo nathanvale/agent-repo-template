@@ -2,9 +2,11 @@ import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
 import {
   type Child,
+  type Finished,
   startChild,
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";
+import { boundedWait } from "./bounded-wait.ts";
 
 const exitBound = 20_000;
 const psMilliseconds = 10_000;
@@ -18,7 +20,10 @@ export type SignalAt = {
 export type LedgerWatch = {
   readonly reached: Promise<void>;
   readonly stop: () => void;
+  readonly boundMilliseconds: number;
 };
+
+const ledgerGraceMilliseconds = 1_000;
 
 function holdsLine(ledger: string, line: string): boolean {
   return (
@@ -56,7 +61,26 @@ export function watchLedger(
       clearInterval(poll);
     }, 5);
   });
-  return { reached, stop: () => clearInterval(poll) };
+  return { reached, stop: () => clearInterval(poll), boundMilliseconds };
+}
+
+export async function ledgerLineOrFinish(
+  started: LedgerWatch,
+  finished: Promise<Finished>,
+): Promise<string> {
+  return await boundedWait(
+    [
+      started.reached.then(() => "started"),
+      finished.then(
+        (run) =>
+          `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
+      ),
+    ],
+    {
+      limitMilliseconds: started.boundMilliseconds + ledgerGraceMilliseconds,
+      what: "The ledger line or the child's finish",
+    },
+  );
 }
 
 function signalOnLine(

@@ -179,11 +179,28 @@ jobs:
           exit 1
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/kernel-sibling
+      # The key is this run's save key, so it never matches and the newest
+      # store saved under fault-results- is restored instead.
+      - name: Restore the Fault result store
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/fault-result-store
+          key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fault-results-
       - env:
           BASE_REF: ${{ github.base_ref }}
+          FAULT_RESULT_STORE: ${{ runner.temp }}/fault-result-store
         run: |
           base="$(git merge-base "origin/$BASE_REF" HEAD)"
           bun run fault-replay --changed-since "$base"
+      # Entries are only ever KILLED proof, so a failed replay's store still
+      # helps the next push; a cancelled run saves nothing.
+      - name: Save the Fault result store, even when the replay fails
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/fault-result-store
+          key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
   upgrade-gate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

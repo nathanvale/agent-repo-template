@@ -477,6 +477,9 @@ The one temporary folder that a Test run's tests and all their child processes
 see as the system temp folder. The Test run makes and removes it, and a preload
 cleans up if the run itself is killed.
 
+**Bounded wait**:
+A test's wait that gives up at a stated limit; `boundedWait` owns it.
+
 **Needs-loopback gate**:
 A test gate that skips a test needing a loopback connection inside a sandbox
 that refuses one. It refuses only on the Hosted check; elsewhere it skips.

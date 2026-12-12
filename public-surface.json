@@ -2,6 +2,7 @@
   "exports": [
     "generated-repository/application/**/*.ts",
     "generated-repository/scripts/**/*.ts",
+    "tests/support/bounded-wait.ts",
     "tests/support/loopback-connect-probe.ts",
     "tests/support/quiet-test-output.ts",
     "tests/support/test-folder.ts",
@@ -16,6 +17,7 @@
     "config/platform-rules.mjs",
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
+    "config/test-api-rules.mjs",
     "scripts/check-names.ts",
     "scripts/check-file-size.ts",
     "scripts/check-toolchain.ts",

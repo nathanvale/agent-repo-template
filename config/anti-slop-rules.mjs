@@ -131,11 +131,46 @@ function staticPropertyName(member) {
     : null;
 }
 
-function moduleMockCall(sourceCode, callee) {
+function isBunTestImport(definition, kinds, name) {
   return (
-    callee.type === "MemberExpression" &&
+    definition.type === "ImportBinding" &&
+    definition.parent?.type === "ImportDeclaration" &&
+    definition.parent.source.value === "bun:test" &&
+    kinds.has(definition.node.type) &&
+    importedName(definition.node) === name
+  );
+}
+
+const namedImport = new Set(["ImportSpecifier"]);
+const wholeModuleImport = new Set([
+  "ImportNamespaceSpecifier",
+  "ImportDefaultSpecifier",
+]);
+
+function importsFromBunTest(sourceCode, identifier, kinds, name) {
+  if (identifier.type !== "Identifier") return false;
+  const definitions = resolveVariable(sourceCode, identifier)?.defs ?? [];
+  return definitions.some((definition) =>
+    isBunTestImport(definition, kinds, name),
+  );
+}
+
+function isBunMock(sourceCode, expression) {
+  if (expression.type !== "MemberExpression")
+    return importsFromBunTest(sourceCode, expression, namedImport, "mock");
+  return (
+    staticPropertyName(expression) === "mock" &&
+    importsFromBunTest(sourceCode, expression.object, wholeModuleImport, null)
+  );
+}
+
+function moduleMockCall(sourceCode, callee) {
+  if (callee.type !== "MemberExpression") return false;
+  const method = staticPropertyName(callee);
+  if (method === "module") return isBunMock(sourceCode, callee.object);
+  return (
     isTestFrameworkObject(sourceCode, callee.object) &&
-    moduleMockMethods.has(staticPropertyName(callee))
+    moduleMockMethods.has(method)
   );
 }
 
@@ -145,7 +180,7 @@ const noModuleMocking = {
     schema: [],
     docs: {
       description:
-        "Disallow Vitest and Jest module mocking; tests must replace dependencies through real interfaces.",
+        "Disallow Vitest, Jest and bun:test module mocking; tests must replace dependencies through real interfaces.",
     },
     messages: {
       moduleMock:

@@ -8,6 +8,7 @@ import processRunnerOnlyRules from "./config/process-runner-only.mjs";
 import { ruleDocsUrl } from "./config/rule-docs.mjs";
 import subjectInterfaceRules from "./config/subject-interface-imports.mjs";
 import templateRules from "./config/template-rules.mjs";
+import testApiRules from "./config/test-api-rules.mjs";
 import tseslint from "typescript-eslint";
 
 const glueDocs = ruleDocsUrl("scripts-are-glue");
@@ -109,6 +110,7 @@ const scriptsAreGlue = {
 const localRules = {
   rules: {
     ...templateRules.rules,
+    ...testApiRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
     ...processRunnerOnlyRules.rules,
@@ -116,6 +118,14 @@ const localRules = {
     "scripts-are-glue": scriptsAreGlue,
   },
 };
+
+const moduleMockingExemptions = [
+  {
+    path: "tests/support/quiet-test-output.ts",
+    reason:
+      "The template's test API wrapper replaces bun:test once, in the test preload, so every test file sees the wrapped test and afterEach; no test file mocks a module.",
+  },
+];
 
 export default defineConfig(
   {
@@ -243,6 +253,8 @@ export default defineConfig(
       "repository/require-awaited-async-expect": "error",
       "repository/tests-use-test-folder": "error",
       "repository/tests-no-sleep": "error",
+      "repository/tests-no-only": "error",
+      "repository/tests-use-bounded-wait": "error",
     },
   },
   {
@@ -273,6 +285,10 @@ export default defineConfig(
       "anti-slop/no-module-mocking": "error",
       "anti-slop/no-reduce-accumulator-copy": "error",
     },
+  },
+  {
+    files: moduleMockingExemptions.map(({ path }) => path),
+    rules: { "anti-slop/no-module-mocking": "off" },
   },
   {
     files: ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],

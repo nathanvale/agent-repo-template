@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import testApiRules from "../../../config/test-api-rules.mjs";
 import { root, ruleHits, ruleOn } from "../../support/template-lint.ts";
 
 const testFile = "tests/template/doctor/doctor.test.ts";
@@ -139,4 +140,11 @@ describe("tests-use-bounded-wait", () => {
     expect(await ruleOn(raceRule, "src/doctor/doctor.ts")).toBe(false);
     expect(await ruleOn(raceRule, testFile)).toBe(true);
   });
+});
+
+test("every test API rule has its cases", () => {
+  expect(Object.keys(testApiRules.rules).toSorted()).toEqual([
+    "tests-no-only",
+    "tests-use-bounded-wait",
+  ]);
 });

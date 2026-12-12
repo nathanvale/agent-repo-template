@@ -98,6 +98,7 @@ const ownFiles = [
   "tests/cli.test.ts",
   "tests/git-fixture.test.ts",
   "tests/pointer-skills.test.ts",
+  "tests/support/bounded-wait.ts",
   "tests/support/git-fixture.ts",
   "tests/support/loopback-connect-probe.ts",
   "tests/support/quiet-test-output.ts",

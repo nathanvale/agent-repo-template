@@ -11,7 +11,7 @@ Specs, tickets and Wayfinder maps for this repository are GitHub issues on this 
 - **Blocked by**: `gh issue edit <child> --add-blocked-by <n-or-url>`. A blocker in another repository takes its issue URL. A ticket is unblocked when every blocker is closed.
 - **Open blockers**: `gh api repos/<owner>/<repo>/issues/<n> --jq .issue_dependencies_summary.blocked_by` (0 means unblocked).
 - **Label**: `gh issue edit <n> --add-label <l>` or `--remove-label <l>`.
-- **Close**: `gh issue comment <n> --body-file <file>`, then `gh issue close <n>`. On a closed issue, `gh issue close --comment` drops the comment and still exits 0.
+- **Close**: `gh issue comment <n> --body-file <file>`, then `gh issue close <n>`. On an issue that is already closed, `gh issue close <n> --comment <text>` drops the comment and still exits 0, so comment first.
 
 A skill that says "publish to the issue tracker" means **Create**; "fetch the relevant ticket" means **Read**.
 

@@ -1,0 +1,13 @@
+diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
+index c33f9add..d2856b72 100644
+--- a/tests/support/test-run-report.ts
++++ b/tests/support/test-run-report.ts
+@@ -186,7 +186,7 @@ function bunSummaryReader() {
+       held = "";
+       return files !== undefined && Number.isSafeInteger(files)
+         ? { kind: "read", files }
+-        : { kind: "unreadable" };
++        : { kind: "read", files: 0 };
+     },
+   };
+ }

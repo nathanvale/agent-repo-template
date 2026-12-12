@@ -64,6 +64,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "platform-rules.mjs",
   "rule-docs.mjs",
   "template-rules.mjs",
+  "test-rules.mjs",
 ];
 
 export const REPOSITORY_CHECK_FILES: readonly string[] = [
@@ -141,6 +142,7 @@ export const KERNEL_RECIPE: Recipe = {
         "quiet-test-output.ts",
         "test-folder.ts",
         "test-run-folder.ts",
+        "test-run-report.ts",
       ],
     },
     { from: "config", into: "config", only: LINT_RULE_FILES },
@@ -235,6 +237,10 @@ export const PATH_MAP: ReadonlyMap<string, string> = new Map([
     `${REPOSITORY_CHECKS}/tests/support/git-fixture.ts`,
   ],
   ["scripts/test-run.ts", `${TEST_SUPPORT}/src/test-run.ts`],
+  [
+    "tests/support/test-run-report.ts",
+    `${TEST_SUPPORT}/src/test-run-report.ts`,
+  ],
   [
     "tests/support/test-run-folder.ts",
     `${TEST_SUPPORT}/src/test-run-folder.ts`,

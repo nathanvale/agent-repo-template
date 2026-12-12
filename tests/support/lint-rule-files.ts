@@ -8,4 +8,5 @@ export const EXPECTED_RULE_FILES = [
   "config/platform-rules.mjs",
   "config/rule-docs.mjs",
   "config/template-rules.mjs",
+  "config/test-rules.mjs",
 ] as const;

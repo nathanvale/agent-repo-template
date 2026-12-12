@@ -1,0 +1,7 @@
+{
+  "id": "tests-skip-reason-any-title",
+  "patch": "tests/planted-faults/patches/tests-skip-reason-any-title.patch",
+  "testFile": "tests/template/lint/tests-skip-reason-rule.test.ts",
+  "title": "^tests-skip-reason refuses a skipped test with no reason, naming the call and its title, and passes once the title ends with a reason$",
+  "source": "issue 428: a skip or todo title must end with [skip: <reason>]"
+}

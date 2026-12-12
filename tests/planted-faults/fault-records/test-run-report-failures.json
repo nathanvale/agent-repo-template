@@ -2,6 +2,6 @@
   "id": "test-run-report-failures",
   "patch": "tests/planted-faults/patches/test-run-report-failures.patch",
   "testFile": "tests/template/test-run/test-run-report.test.ts",
-  "title": "^a caller's JUnit report decides the test run when bun test exits 0: a complete report counting tests and no failure passes, and each broken count fails alone$",
+  "title": "^a caller's JUnit report decides the test run when bun test exits 0: a report counting no test or a failure fails alone$",
   "source": "ticket 407: the Test run fails a run whose JUnit report counts a failure after bun test exits 0"
 }

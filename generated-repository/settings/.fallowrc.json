@@ -10,6 +10,7 @@
     "config/platform-rules.mjs",
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
+    "config/test-rules.mjs",
     "scripts/rewrites/expect-messages.ts",
     "scripts/check-recorded-health-sizes.ts",
     "scripts/recorded-health-growth.ts",
@@ -53,7 +54,11 @@
     "scripts/repository-settings/settings-refusal.ts",
     "scripts/repository-settings/workflow-checks.ts"
   ],
-  "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
+  "entry": [
+    "tests/cli.test.ts",
+    "tests/support/loopback-connect-probe.ts",
+    "tests/support/test-run-report.ts"
+  ],
   "typeAware": {
     "enabled": true,
     "projects": ["tsconfig.json"],

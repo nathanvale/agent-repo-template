@@ -119,6 +119,10 @@
         "patterns": ["scripts/process-runner.ts"]
       },
       {
+        "name": "test-run-report",
+        "patterns": ["tests/support/test-run-report.ts"]
+      },
+      {
         "name": "scripts",
         "patterns": ["scripts/**"]
       },
@@ -274,7 +278,11 @@
       },
       {
         "from": "scripts",
-        "allow": ["pin", "process-runner", "shared"]
+        "allow": ["pin", "process-runner", "shared", "test-run-report"]
+      },
+      {
+        "from": "test-run-report",
+        "allow": []
       },
       {
         "from": "tests",
@@ -304,6 +312,7 @@
           "turbo",
           "process-runner",
           "scripts",
+          "test-run-report",
           "lint-config"
         ]
       },
@@ -583,6 +592,17 @@
         },
         {
           "from": "scripts",
+          "callee": [
+            "Bun.spawnSync",
+            "Bun.spawn",
+            "bun.spawn",
+            "bun.spawnSync",
+            "child_process.*",
+            "process.exit"
+          ]
+        },
+        {
+          "from": "test-run-report",
           "callee": [
             "Bun.spawnSync",
             "Bun.spawn",

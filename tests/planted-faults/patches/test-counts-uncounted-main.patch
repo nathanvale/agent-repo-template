@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+index fd41d9bd..e834d750 100644
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -149,7 +149,7 @@ function judgeTestCounts(input: {
+   readonly statements: readonly RemovalStatement[];
+ }): TestCountResult {
+   const uncounted = input.changes.flatMap(({ mainPath, headPath, added }) =>
+-    !added &&
++    headPath === undefined &&
+     !input.main.has(mainPath) &&
+     (testFilePattern.test(mainPath) ||
+       (headPath !== undefined && input.head.has(headPath)))

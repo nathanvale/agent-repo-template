@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-uncounted-main",
+  "patch": "tests/planted-faults/patches/test-counts-uncounted-main.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a changed test file that main's reports do not count, though it is on main, is refused with a cause and a Repair, never passing as no drop$",
+  "source": "#430 fix(test-counts): a changed test file on main that main's reports do not count is refused, never read as no drop"
+}

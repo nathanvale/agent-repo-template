@@ -33,7 +33,11 @@ function testFile(titles: readonly string[], skipped: readonly string[] = []) {
   ].join("\n");
 }
 
-async function bunTest(cwd: string, report: string): Promise<void> {
+async function bunTest(
+  cwd: string,
+  report: string,
+  files: readonly string[] = [],
+): Promise<void> {
   mkdirSync(dirname(report), { recursive: true });
   const ran = await spawnBounded(
     [
@@ -41,6 +45,7 @@ async function bunTest(cwd: string, report: string): Promise<void> {
       "test",
       "--reporter=junit",
       `--reporter-outfile=${report}`,
+      ...files.map((file) => `./${file}`),
     ],
     { cwd, env: { ...inherited(), NO_COLOR: "1" }, processGroup: true },
   );
@@ -56,11 +61,13 @@ async function testReports(
   repo: string,
   into: string,
   packages: readonly string[],
+  files: readonly string[] = [],
 ): Promise<void> {
   for (const where of packages)
     await bunTest(
       join(repo, where),
       join(into, where, ".test-results", "junit.xml"),
+      files,
     );
 }
 
@@ -69,6 +76,7 @@ async function pullRequest(
   main: Record<string, string>,
   change: Record<string, string | null>,
   affected: readonly string[] = layout.packages,
+  mainRun: readonly string[] = [],
 ) {
   const repo = folder("test-counts-repo-");
   initRepository(repo);
@@ -83,7 +91,7 @@ async function pullRequest(
     ...main,
   });
   const mainResults = folder("test-counts-main-");
-  await testReports(repo, mainResults, layout.packages);
+  await testReports(repo, mainResults, layout.packages, mainRun);
   commitIn(repo, "test: the pull request", change);
   await testReports(repo, repo, affected);
   return { repo, base, mainResults };
@@ -243,6 +251,43 @@ describe("the Hosted check's test count gate on a pull request", () => {
       });
     },
     processWatchdog(10),
+  );
+
+  test(
+    "a changed test file that main's reports do not count, though it is on main, is refused with a cause and a Repair, never passing as no drop",
+    async () => {
+      const run = await pullRequest(
+        onePackage,
+        mainFiles,
+        { "tests/shrunk.test.ts": testFile(["one"]) },
+        onePackage.packages,
+        ["tests/kept.test.ts"],
+      );
+      const checked = await checkTestCounts(run, {
+        MAIN_TEST_RESULTS: run.mainResults,
+      });
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toStartWith(
+        `tests/shrunk.test.ts is a test file at main ${run.base.slice(0, 12)}, but main's test reports hold no count for it.`,
+      );
+      expect(checked.stderr).toContain(
+        `Repair: rerun the Hosted check on main at ${run.base} so its test-results artifact holds every shard's report`,
+      );
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "a brand-new test file, absent at the base commit, is not a drop and passes",
+    async () => {
+      const run = await pullRequest(onePackage, mainFiles, {
+        "tests/added.test.ts": testFile(["new"]),
+      });
+      expect(
+        await checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults }),
+      ).toEqual({ exit: 0, stderr: "" });
+    },
+    processWatchdog(4),
   );
 
   test(

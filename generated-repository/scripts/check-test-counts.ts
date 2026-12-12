@@ -15,6 +15,7 @@ type ReportsRead =
 type FileChange = {
   readonly mainPath: string;
   readonly headPath: string | undefined;
+  readonly added: boolean;
 };
 
 type RemovalStatement = {
@@ -29,15 +30,17 @@ type DroppedFile = {
   readonly stated: number;
 };
 
-type TestCountResult =
-  | { readonly kind: "kept" }
-  | { readonly kind: "dropped"; readonly files: readonly DroppedFile[] };
+type TestCountResult = {
+  readonly dropped: readonly DroppedFile[];
+  readonly uncounted: readonly string[];
+};
 
 const reportName = "junit.xml";
 const reportFolder = ".test-results";
 const skippedFolders = new Set([".git", ".worktrees", "node_modules"]);
 const statementPattern = /^Tests removed: (\S+) (\d+): \S/;
 const statementForm = "Tests removed: <path> <count>: <reason>";
+const testFilePattern = /[._](?:test|spec)\.[cm]?[jt]sx?$/;
 
 function reportFiles(folder: string): string[] {
   const found: string[] = [];
@@ -99,13 +102,18 @@ function fileChanges(nameStatus: readonly string[]): FileChange[] {
     const path = nameStatus[at + 1] ?? "";
     if (status.startsWith("R") || status.startsWith("C")) {
       if (status.startsWith("R"))
-        changes.push({ mainPath: path, headPath: nameStatus[at + 2] });
+        changes.push({
+          mainPath: path,
+          headPath: nameStatus[at + 2],
+          added: false,
+        });
       at += 3;
       continue;
     }
     changes.push({
       mainPath: path,
       headPath: status === "D" ? undefined : path,
+      added: status === "A",
     });
     at += 2;
   }
@@ -140,7 +148,15 @@ function judgeTestCounts(input: {
   readonly changes: readonly FileChange[];
   readonly statements: readonly RemovalStatement[];
 }): TestCountResult {
-  const files = input.changes.flatMap(({ mainPath, headPath }) => {
+  const uncounted = input.changes.flatMap(({ mainPath, headPath, added }) =>
+    !added &&
+    !input.main.has(mainPath) &&
+    (testFilePattern.test(mainPath) ||
+      (headPath !== undefined && input.head.has(headPath)))
+      ? [mainPath]
+      : [],
+  );
+  const dropped = input.changes.flatMap(({ mainPath, headPath }) => {
     const main = input.main.get(mainPath);
     if (main === undefined) return [];
     const head = headPath === undefined ? 0 : (input.head.get(headPath) ?? 0);
@@ -149,11 +165,15 @@ function judgeTestCounts(input: {
       .reduce((total, statement) => total + statement.tests, 0);
     return main - head > stated ? [{ path: mainPath, main, head, stated }] : [];
   });
-  return files.length === 0 ? { kind: "kept" } : { kind: "dropped", files };
+  return { dropped, uncounted };
 }
 
 function droppedLine(base: string, file: DroppedFile): string {
   return `${file.path} runs ${file.head} test(s) where main ${base.slice(0, 12)} ran ${file.main}: ${file.main - file.head - file.stated} removed test(s) are not stated (${file.stated} stated).`;
+}
+
+function uncountedLine(base: string, path: string): string {
+  return `${path} is a test file at main ${base.slice(0, 12)}, but main's test reports hold no count for it. A missing count is never read as zero, so this check cannot tell whether the pull request removed tests from it.`;
 }
 
 if (import.meta.main) {
@@ -207,11 +227,19 @@ if (import.meta.main) {
         `This branch changes ${unrun.length} test file(s) (first: ${JSON.stringify(unrun[0]?.headPath)}) but its own test reports are missing: ${head.cause}. Repair: run the tests with their JUnit reports first (CI=true bun run test; a run without CI=true writes none), then run ${rerun} again.\n`,
       );
       process.exitCode = 1;
-    } else if (result.kind === "dropped") {
-      process.stderr.write(
-        `${result.files.map((file) => droppedLine(base, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
-      );
-      process.exitCode = 1;
+    } else {
+      if (result.uncounted.length > 0) {
+        process.stderr.write(
+          `${result.uncounted.map((path) => uncountedLine(base, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
+        );
+        process.exitCode = 1;
+      }
+      if (result.dropped.length > 0) {
+        process.stderr.write(
+          `${result.dropped.map((file) => droppedLine(base, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
+        );
+        process.exitCode = 1;
+      }
     }
   }
 }

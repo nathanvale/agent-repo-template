@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
-index 3b87ef58..9751a10c 100644
+index fd41d9bd..f9f70efb 100644
 --- a/generated-repository/scripts/check-test-counts.ts
 +++ b/generated-repository/scripts/check-test-counts.ts
-@@ -168,7 +168,7 @@ if (import.meta.main) {
+@@ -188,7 +188,7 @@ if (import.meta.main) {
            cause: "MAIN_TEST_RESULTS names no folder",
          } as const)
        : readReports(mainReports);
@@ -11,7 +11,7 @@ index 3b87ef58..9751a10c 100644
      process.stderr.write(
        `Main's test reports for ${base} are missing: ${main.cause}. A missing count is never read as zero, so this check cannot tell which tests the pull request removed. Repair: rerun the Hosted check on main at ${base} so it uploads its test-results artifact (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
      );
-@@ -194,14 +194,14 @@ if (import.meta.main) {
+@@ -213,14 +213,14 @@ if (import.meta.main) {
        ),
      );
      const result = judgeTestCounts({

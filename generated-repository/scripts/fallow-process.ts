@@ -129,10 +129,7 @@ export async function runFallowProcess(
       detached: true,
     });
     groupLeader = child.pid;
-    limitTimer = setTimeout(
-      () => stopChildGroup({ kind: "timeout" }),
-      limitMs,
-    );
+    limitTimer = setTimeout(() => stopChildGroup({ kind: "timeout" }), limitMs);
     const out = collectOutput(child.stdout);
     const err = collectOutput(child.stderr);
     await Promise.race([

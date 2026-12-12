@@ -1,7 +1,13 @@
 diff --git a/generated-repository/scripts/fallow-process.ts b/generated-repository/scripts/fallow-process.ts
+index f44e7840..b9a6a9a9 100644
 --- a/generated-repository/scripts/fallow-process.ts
 +++ b/generated-repository/scripts/fallow-process.ts
-@@ -20,30 +20,12 @@
+@@ -15,40 +15,22 @@ function isMilliseconds(value: number): value is Milliseconds {
+ function milliseconds(value: number): Milliseconds {
+   if (!isMilliseconds(value))
+     throw new RangeError(
+       `Expected positive integer milliseconds, got ${value}`,
+     );
    return value;
  }
  
@@ -32,7 +38,17 @@ diff --git a/generated-repository/scripts/fallow-process.ts b/generated-reposito
  function parseFallowLimit(
    env: Env,
    makeFailure: (reason: string, repair: string) => Error,
-@@ -94,7 +76,7 @@
+ ): Milliseconds {
+   const raw = env[fallowTimeoutEnv];
+   if (raw === undefined || raw === "") return fallowTimeoutMilliseconds;
+   const parsed = Number(raw);
+   if (!isMilliseconds(parsed))
+@@ -89,86 +71,61 @@ export async function runFallowProcess(
+   fallow: string,
+   tree: string,
+   args: readonly string[],
+   env: Env,
+   makeFailure: (reason: string, repair: string) => Error,
  ): Promise<ProcessResult> {
    const limitMs = parseFallowLimit(env, makeFailure);
    const graceMs = Math.min(fallowGraceMilliseconds, limitMs);
@@ -41,7 +57,10 @@ diff --git a/generated-repository/scripts/fallow-process.ts b/generated-reposito
    let groupLeader: number | undefined;
    let escalation: ReturnType<typeof setTimeout> | undefined;
    let limitTimer: ReturnType<typeof setTimeout> | undefined;
-@@ -105,20 +87,12 @@
+   let markStopped = () => {};
+   const stopRequested = new Promise<void>((resolveStop) => {
+     markStopped = resolveStop;
+   });
    function signalFallow(signal: "SIGTERM" | "SIGKILL"): void {
      if (groupLeader !== undefined) signalProcessGroup(groupLeader, signal);
    }
@@ -64,14 +83,14 @@ diff --git a/generated-repository/scripts/fallow-process.ts b/generated-reposito
    try {
      const child = Bun.spawn([fallow, "audit", ...args], {
        cwd: tree,
-@@ -129,37 +103,19 @@
+       env: { ...env },
+       stdin: "ignore",
+       stdout: "pipe",
+       stderr: "pipe",
        detached: true,
      });
      groupLeader = child.pid;
--    limitTimer = setTimeout(
--      () => stopChildGroup({ kind: "timeout" }),
--      limitMs,
--    );
+-    limitTimer = setTimeout(() => stopChildGroup({ kind: "timeout" }), limitMs);
 +    limitTimer = setTimeout(stopChildGroup, limitMs);
      const out = collectOutput(child.stdout);
      const err = collectOutput(child.stderr);
@@ -109,7 +128,11 @@ diff --git a/generated-repository/scripts/fallow-process.ts b/generated-reposito
      }
      const exitCode = await child.exited;
      if (child.signalCode !== null)
-@@ -171,7 +127,5 @@
+       throw makeFailure(
+         `fallow audit stopped on signal ${child.signalCode}.`,
+         "run fallow audit by hand, then run the check again.",
+       );
+     return { stdout: out.text(), stderr: err.text(), code: exitCode };
    } finally {
      clearTimeout(limitTimer);
      clearTimeout(escalation);

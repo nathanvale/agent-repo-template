@@ -1,7 +1,13 @@
 diff --git a/generated-repository/scripts/fallow-process.ts b/generated-repository/scripts/fallow-process.ts
+index f44e7840..6cfc60cf 100644
 --- a/generated-repository/scripts/fallow-process.ts
 +++ b/generated-repository/scripts/fallow-process.ts
-@@ -94,47 +94,44 @@
+@@ -89,54 +89,54 @@ export async function runFallowProcess(
+   fallow: string,
+   tree: string,
+   args: readonly string[],
+   env: Env,
+   makeFailure: (reason: string, repair: string) => Error,
  ): Promise<ProcessResult> {
    const limitMs = parseFallowLimit(env, makeFailure);
    const graceMs = Math.min(fallowGraceMilliseconds, limitMs);
@@ -59,12 +65,14 @@ diff --git a/generated-repository/scripts/fallow-process.ts b/generated-reposito
 -      detached: true,
 -    });
 -    groupLeader = child.pid;
--    limitTimer = setTimeout(
--      () => stopChildGroup({ kind: "timeout" }),
--      limitMs,
--    );
+-    limitTimer = setTimeout(() => stopChildGroup({ kind: "timeout" }), limitMs);
 -    const out = collectOutput(child.stdout);
 -    const err = collectOutput(child.stderr);
      await Promise.race([
        Promise.all([out.closed, err.closed, child.exited]),
        stopRequested.then(() => child.exited),
+     ]);
+     const reason = stopState.current;
+     switch (reason.kind) {
+       case "timeout":
+         signalProcessGroup(child.pid, "SIGKILL");

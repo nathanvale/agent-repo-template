@@ -1,0 +1,7 @@
+{
+  "id": "expect-rules-exit-code-constant",
+  "patch": "tests/planted-faults/patches/expect-rules-exit-code-constant.patch",
+  "testFile": "tests/template/lint/expect-rules.test.ts",
+  "title": "require-exit-code-message refuses expect\\(run\\.exitCode, \"failed\"\\)",
+  "source": "issue #426: require-exit-code-message refuses a constant message"
+}

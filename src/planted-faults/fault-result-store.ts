@@ -164,7 +164,7 @@ function entryTrust(text: string, key: FaultKey, id: Fault["id"]): EntryTrust {
   return { kind: "trusted", result: { key, time } };
 }
 
-function missing(error: unknown): boolean {
+function isMissingFile(error: unknown): boolean {
   return Reflect.get(Object(error), "code") === "ENOENT";
 }
 
@@ -237,7 +237,7 @@ export function openFaultResultStore({
     try {
       return readFileSync(entryFile(key), "utf8");
     } catch (error) {
-      if (!missing(error) && !unreadable) {
+      if (!isMissingFile(error) && !unreadable) {
         unreadable = true;
         notes.push(
           `Could not read the Fault result store at ${folder} (${errorText(error)}), so this run replays the planted faults it cannot read. ${storeRepair}`,

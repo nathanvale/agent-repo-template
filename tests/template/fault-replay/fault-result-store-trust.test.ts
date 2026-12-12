@@ -31,6 +31,7 @@ const untrustedEntries: readonly (readonly [
     () => "not json\n",
     "it does not parse as a JSON object",
   ],
+  ["a JSON array entry", () => "[]\n", "it does not parse as a JSON object"],
   [
     "a truncated entry",
     (text) => text.slice(0, Math.floor(text.length / 2)),

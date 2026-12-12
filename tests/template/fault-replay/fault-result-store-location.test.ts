@@ -22,28 +22,46 @@ function cacheEntries(cache: string): string[] {
   return [...new Bun.Glob("**/fault-results/*.json").scanSync(cache)];
 }
 
+const storeNote =
+  /Could not (?:read|write) the Fault result store|remembers no planted fault|is not trusted/g;
+
+function storeNotes(run: { readonly stdout: string; readonly stderr: string }) {
+  const message = `${run.stdout}${run.stderr}`;
+  return {
+    count: [...message.matchAll(storeNote)].length,
+    times: (note: string) => message.split(note).length - 1,
+  };
+}
+
 type NoStoreCase = {
   readonly env: (temporary: string) => Record<string, string | undefined>;
-  readonly reason: string | undefined;
+  readonly notes: (temporary: string) => readonly string[];
 };
+
+const unwritableStore = (temporary: string): string =>
+  join(temporary, "a-file", "store");
 
 const noStoreCases: readonly (readonly [string, NoStoreCase])[] = [
   [
     "set to off",
-    { env: () => ({ [faultResultStoreVariable]: "off" }), reason: undefined },
+    { env: () => ({ [faultResultStoreVariable]: "off" }), notes: () => [] },
   ],
   [
     "set to a relative folder",
     {
       env: () => ({ [faultResultStoreVariable]: "relative/store" }),
-      reason: `${faultResultStoreVariable} is 'relative/store', neither an absolute folder nor off, so this run remembers no planted fault. ${noStoreRepair}`,
+      notes: () => [
+        `${faultResultStoreVariable} is 'relative/store', neither an absolute folder nor off, so this run remembers no planted fault. ${noStoreRepair}`,
+      ],
     },
   ],
   [
     "set empty",
     {
       env: () => ({ [faultResultStoreVariable]: "" }),
-      reason: `${faultResultStoreVariable} is '', neither an absolute folder nor off, so this run remembers no planted fault. ${noStoreRepair}`,
+      notes: () => [
+        `${faultResultStoreVariable} is '', neither an absolute folder nor off, so this run remembers no planted fault. ${noStoreRepair}`,
+      ],
     },
   ],
   [
@@ -54,32 +72,36 @@ const noStoreCases: readonly (readonly [string, NoStoreCase])[] = [
         XDG_CACHE_HOME: "relative-cache",
         HOME: "relative-home",
       }),
-      reason: `XDG_CACHE_HOME and HOME give no absolute cache folder, so this run remembers no planted fault. ${noStoreRepair}`,
+      notes: () => [
+        `XDG_CACHE_HOME and HOME give no absolute cache folder, so this run remembers no planted fault. ${noStoreRepair}`,
+      ],
     },
   ],
   [
-    "set to a folder that cannot be written",
+    "set to a folder that cannot be read or written",
     {
       env: (temporary) => {
         write(temporary, "a-file", "not a folder\n");
-        return {
-          [faultResultStoreVariable]: join(temporary, "a-file", "store"),
-        };
+        return { [faultResultStoreVariable]: unwritableStore(temporary) };
       },
-      reason: undefined,
+      notes: (temporary) => [
+        `Could not read the Fault result store at ${unwritableStore(temporary)} (`,
+        `Could not write the Fault result store at ${unwritableStore(temporary)} (`,
+      ],
     },
   ],
 ];
 
 describe("a replay with no usable Fault result store", () => {
   test.each(noStoreCases)(
-    "FL.none %s replays every selected fault, says why and exits by its verdicts",
-    async (name, { env, reason }) => {
+    "FL.none %s replays every selected fault, says why once and exits by its verdicts",
+    async (_name, { env, notes }) => {
       const { root, id } = await repositoryWithFault({
         again: "^L\\.refuses ",
       });
       const temporary = folder("fault-result-store-location-");
       const given = env(temporary);
+      const expected = notes(temporary);
       const ids = ["--id", id, "--id", "again"];
 
       for (const round of ["first", "second"]) {
@@ -88,14 +110,9 @@ describe("a replay with no usable Fault result store", () => {
           round,
           verdicts: [`KILLED ${id}`, "KILLED again"],
         });
-        const output = run.lines.join("\n");
-        if (reason !== undefined) expect(output).toContain(reason);
-        if (name === "set to off")
-          expect(output).not.toContain("Fault result store");
-        if (name === "set to a folder that cannot be written")
-          expect(output).toContain(
-            `Could not write the Fault result store at ${given[faultResultStoreVariable] ?? ""} (`,
-          );
+        const printed = storeNotes(run);
+        expect(printed.count).toBe(expected.length);
+        for (const note of expected) expect(printed.times(note)).toBe(1);
         expect(run.exit).toBe(0);
         expectNoLeftovers(root, run.temporary);
       }
@@ -152,6 +169,7 @@ describe("where the Fault result store lives", () => {
       expect(run.exit).toBe(0);
       expect(storeEntries(store).map((entry) => entry.id)).toEqual([id]);
       expect(cacheEntries(cache)).toEqual([]);
+      expect(storeNotes(run).count).toBe(0);
     },
     timeout,
   );

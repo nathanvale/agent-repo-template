@@ -48,9 +48,42 @@ const skipCall = (context, node) => {
   );
 };
 
+const skipMember = (call) =>
+  call.callee.type === "CallExpression" ? call.callee.callee : call.callee;
+
+const describeSkip = (context, call) => {
+  const member = skipMember(call);
+  return member.type === "MemberExpression"
+    ? skipCall(context, member)
+    : undefined;
+};
+
+const reasonedDescribe = (context, call) => {
+  const found = describeSkip(context, call);
+  return (
+    found?.titled === call &&
+    found.call.startsWith("describe.") &&
+    hasReason(call)
+  );
+};
+
+const insideReasonedDescribe = (context, call) =>
+  context.sourceCode
+    .getAncestors(call)
+    .some(
+      (ancestor) =>
+        ancestor.type === "CallExpression" &&
+        reasonedDescribe(context, ancestor),
+    );
+
+const reasonGiven = (context, call) =>
+  hasReason(call) || insideReasonedDescribe(context, call);
+
 const unreasonedSkip = (context, node) => {
   const found = skipCall(context, node);
-  return found?.titled && !hasReason(found.titled) ? found : undefined;
+  return found?.titled && !reasonGiven(context, found.titled)
+    ? found
+    : undefined;
 };
 
 export default {

@@ -366,6 +366,31 @@ deleted file mode 100644
     );
   });
 
+  test("refuses a base that shares no history with HEAD, even one whose files match, rather than selecting no fault", async () => {
+    const { root } = twoFaults();
+    gitOutput(root, "checkout", "--quiet", "--orphan", "unrelated");
+    commit(root, "unrelated start", { "README.md": "unrelated\n" });
+    const unrelated = headOf(root);
+    gitOutput(root, "checkout", "--quiet", "main");
+    expect(
+      await rejection(isolated(() => faultsTouchedSince(root, unrelated))),
+    ).toBe(
+      `${unrelated} shares no history with HEAD, so there is no point where this branch left it to compare with. Repair: run git fetch origin (in a shallow clone, git fetch --unshallow origin), then run this command again.`,
+    );
+  });
+
+  test("refuses a fork point git cannot find, naming git's words and the repair", async () => {
+    const { root, base } = twoFaults();
+    gitOutput(root, "checkout", "--quiet", "--orphan", "unborn");
+    const message = await rejection(
+      isolated(() => faultsTouchedSince(root, base)),
+    );
+    expect(message).toStartWith(`git merge-base ${base} HEAD failed: fatal: `);
+    expect(message).toEndWith(
+      `. Repair: run it by hand in ${root} to see why, then run this command again.`,
+    );
+  });
+
   test("refuses a base git cannot resolve, naming it", async () => {
     const { root } = twoFaults();
     expect(

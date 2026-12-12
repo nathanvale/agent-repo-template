@@ -86,7 +86,15 @@ function baseRecordLookup(
 
 function forkPoint(root: string, base: string): string {
   const found = git(root, ["merge-base", base, "HEAD"]);
-  return found.ok ? found.stdout.trim() : base;
+  if (found.exitCode === 1)
+    throw new Error(
+      `${base} shares no history with HEAD, so there is no point where this branch left it to compare with. Repair: run git fetch origin (in a shallow clone, git fetch --unshallow origin), then run this command again.`,
+    );
+  if (!found.ok)
+    throw new Error(
+      `git merge-base ${base} HEAD failed: ${found.stderr.trim()}. Repair: run it by hand in ${root} to see why, then run this command again.`,
+    );
+  return found.stdout.trim();
 }
 
 export function faultsTouchedSince(root: string, base: string): string[] {

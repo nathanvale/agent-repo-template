@@ -1,0 +1,7 @@
+{
+  "id": "444-workspace-type-checked-block",
+  "patch": "tests/planted-faults/patches/444-workspace-type-checked-block.patch",
+  "testFile": "tests/template/toolchain/generated-type-checked-lint.test.ts",
+  "title": "^a Workspace repository Bootstrap generates lints a clean example under examples/",
+  "source": "ticket 444: remove the examples/**/*.ts type-checked block from generated-repository/overlay/eslint.config.mjs"
+}

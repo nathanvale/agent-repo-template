@@ -1,35 +1,19 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 43c1f831..61806d0a 100644
+index 8bcb16dd..54320f16 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -1,5 +1,4 @@
+@@ -1,6 +1,5 @@
  import { readChangesets } from "@changesets/read";
+-import { changedPathsIn, branchGit, zeroSeparated } from "./branch-changes.ts";
 -import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";
++import { changedPathsIn, branchGit } from "./branch-changes.ts";
  
  const baseRef = process.env.BASE ?? "origin/main";
  const root = process.cwd();
-@@ -25,64 +24,33 @@ function git(...args: readonly string[]): string {
-   return run.stdout.toString();
- }
+@@ -11,47 +10,20 @@ const git = branchGit({
+ });
+ const changedPaths = changedPathsIn(git);
  
--function zeroSeparated(text: string): string[] {
--  return text.split("\0").filter((path) => path !== "");
--}
--
- function changedPaths(...range: readonly string[]): string[] {
--  return zeroSeparated(
--    git(
--      "diff",
--      "--ignore-submodules=none",
--      "--no-renames",
--      "-z",
--      "--name-only",
--      "--no-relative",
--      ...range,
--    ),
--  );
--}
--
 -function readManifest(tree: string, path: string): unknown {
 -  const text = git("show", `${tree}:${path}`);
 -  try {
@@ -42,19 +26,8 @@ index 43c1f831..61806d0a 100644
 -      { cause: error },
 -    );
 -  }
-+  return git(
-+    "diff",
-+    "--ignore-submodules=none",
-+    "--no-renames",
-+    "-z",
-+    "--name-only",
-+    "--no-relative",
-+    ...range,
-+  )
-+    .split("\0")
-+    .filter((path) => path !== "");
- }
- 
+-}
+-
 -function packagesAt(tree: string, paths: readonly string[]): string[] {
 -  return paths.includes("package.json")
 -    ? listWorkspacePackages(readManifest(tree, "package.json"), paths, (path) =>
@@ -65,25 +38,26 @@ index 43c1f831..61806d0a 100644
 +  return path === "package.json" || path.startsWith("src/");
  }
  
- git("cat-file", "-e", `${baseRef}^{commit}`);
- const mergeBase = git("merge-base", baseRef, "HEAD").trim();
--const packages = [
--  ...new Set([
--    ...packagesAt(
--      mergeBase,
--      zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
--    ),
--    ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
--  ]),
--];
- const gatedPaths = [
-   ...new Set([
-     ...changedPaths(mergeBase, "HEAD"),
-     ...changedPaths("--cached", mergeBase),
-     ...changedPaths(mergeBase),
-   ]),
--].filter((path) => isGatedPath(path, packages));
-+].filter(isGatedPath);
- const [firstGatedPath] = gatedPaths;
+ if (import.meta.main) {
+   git("cat-file", "-e", `${baseRef}^{commit}`);
+   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+-  const packages = [
+-    ...new Set([
+-      ...packagesAt(
+-        mergeBase,
+-        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+-      ),
+-      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
+-    ]),
+-  ];
+   const gatedPaths = [
+     ...new Set([
+       ...changedPaths(mergeBase, "HEAD"),
+       ...changedPaths("--cached", mergeBase),
+       ...changedPaths(mergeBase),
+     ]),
+-  ].filter((path) => isGatedPath(path, packages));
++  ].filter(isGatedPath);
+   const [firstGatedPath] = gatedPaths;
  
- if (
+   if (

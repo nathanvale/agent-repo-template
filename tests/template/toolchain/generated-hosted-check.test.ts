@@ -73,6 +73,9 @@ jobs:
     if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,6 +113,14 @@ jobs:
           path: .test-results/junit.xml
           include-hidden-files: true
           if-no-files-found: warn
+      - name: Check that no changed test file lost tests against main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: \${{ github.token }}
+          BASE: \${{ github.event.pull_request.base.sha }}
+        run: |
+          gh run download "$(gh run list --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId')" --name test-results
+          bun run check:test-counts
       - name: Check Fallow recorded hits did not grow
         if: github.event_name != 'schedule'
         env:
@@ -134,7 +145,7 @@ jobs:
 `;
 
 const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");
@@ -230,6 +241,35 @@ test.each<[string, string, string]>([
     "omitted permissions",
     GENERATED_WORKFLOW.replace("permissions:\n  contents: read\n\n", ""),
     "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.",
+  ],
+  [
+    "actions: read granted at top level, to every job",
+    GENERATED_WORKFLOW.replace(
+      "permissions:\n  contents: read\n",
+      "permissions:\n  actions: read\n  contents: read\n",
+    ),
+    "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.",
+  ],
+  [
+    "a check job without actions: read for main's test reports",
+    GENERATED_WORKFLOW.replace("      actions: read\n", ""),
+    "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.",
+  ],
+  [
+    "a check job that may write to Actions runs",
+    GENERATED_WORKFLOW.replace(
+      "      actions: read\n",
+      "      actions: write\n",
+    ),
+    "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.",
+  ],
+  [
+    "a workflow with no dropped-tests check",
+    GENERATED_WORKFLOW.replace(
+      "          bun run check:test-counts\n",
+      "          true\n",
+    ),
+    STEPS_MESSAGE,
   ],
   [
     "a non-Linux runner",

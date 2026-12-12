@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 43c1f831..db4def9b 100644
+index 8bcb16dd..6994503d 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -47,13 +47,8 @@ function readManifest(tree: string, path: string): unknown {
+@@ -15,13 +15,8 @@ function readManifest(tree: string, path: string): unknown {
    const text = git("show", `${tree}:${path}`);
    try {
      return JSON.parse(text);

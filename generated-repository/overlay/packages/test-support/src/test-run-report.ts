@@ -157,6 +157,10 @@ export function readTestRunReport(text: string): TestRunReport {
   return { kind: "read", tests, failures, files: reader.files };
 }
 
+export function testCountOf(file: ReportedFile): number {
+  return file.tests - file.skips.length - file.todos.length;
+}
+
 export function readTestRunReportAt(path: string): TestRunReport {
   try {
     return readTestRunReport(readFileSync(path, "utf8"));

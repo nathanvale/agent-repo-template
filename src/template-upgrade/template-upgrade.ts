@@ -25,6 +25,11 @@ import {
   type PackageDependencyChange,
   tryMergeJsonText,
 } from "./merge/json-merge.ts";
+import {
+  mergeTemplateUpgradeTrees as mergeTrees,
+  type TemplateUpgradeRow,
+} from "./merge/merge.ts";
+import type { Layout } from "../shared/layout.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import {
   resolveTemplateUpgradeInputs,
@@ -99,6 +104,26 @@ export function mergeTemplateUpgradeJson(
   relativePath: string,
 ): JsonMergeResult | undefined {
   return tryMergeJsonText(oursText, baseText, nextText, relativePath);
+}
+
+export function mergeTemplateUpgradeTrees(
+  folders: {
+    readonly oldFolder: string;
+    readonly newFolder: string;
+    readonly targetFolder: string;
+  },
+  layout: Layout,
+): Promise<readonly TemplateUpgradeRow[]> {
+  const { oldFolder, newFolder, targetFolder } = folders;
+  return mergeTrees(
+    oldFolder,
+    newFolder,
+    targetFolder,
+    process.env,
+    new Set(),
+    new Map(),
+    layout,
+  );
 }
 
 export function templateUpgradeInstallArguments(

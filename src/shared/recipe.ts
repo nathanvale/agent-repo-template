@@ -232,6 +232,10 @@ export const PATH_MAP: ReadonlyMap<string, string> = new Map([
     `${REPOSITORY_CHECKS}/tests/pointer-skills.test.ts`,
   ],
   [
+    "tests/entry-files.test.ts",
+    `${REPOSITORY_CHECKS}/tests/entry-files.test.ts`,
+  ],
+  [
     "tests/git-fixture.test.ts",
     `${REPOSITORY_CHECKS}/tests/git-fixture.test.ts`,
   ],
@@ -280,6 +284,7 @@ export function workspacePathOf(
 
 const OVERLAY_TARGETS: ReadonlyMap<string, string> = new Map([
   [".github/workflows/hosted-check.yml", ".github/workflows/ci.yml"],
+  ["check-test-counts.ts", "scripts/check-test-counts.ts"],
 ]);
 
 export function overlayTargetOf(

@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-missing-main",
+  "patch": "tests/planted-faults/patches/test-counts-missing-main.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "main's reports missing, empty or unreadable refuse with a cause and a Repair, never reading as zero$",
+  "source": "#430 fix(test-counts): the Hosted check refuses a pull request whose changed test files lost tests against main"
+}

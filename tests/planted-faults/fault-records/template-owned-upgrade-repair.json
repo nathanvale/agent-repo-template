@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-upgrade-repair",
+  "patch": "tests/planted-faults/patches/template-owned-upgrade-repair.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "an upgrade pull request whose template-owned file differs from what the template renders gets a Repair to take the rendered content from the Template upgrade's apply, not a checkout of the base$",
+  "source": "#430 fix(template-owned-paths): an upgrade pull request's Repair takes the rendered content from the Template upgrade's apply"
+}

@@ -104,18 +104,28 @@ test(
       await runIn(destination, ["run", "check"], gitEnv, generatedCheckBound),
       "check alone passes",
     );
-    const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
+    const refused = await runIn(
+      destination,
+      ["run", "check:pr"],
+      gitEnv,
+      generatedCheckBound,
+    );
     expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
     expect(refused.stderr).toContain("no changeset");
     commitIn(destination, "add empty changeset", {
       ".changeset/package-change.md": "---\n---\n\n",
     });
     requireSuccess(
-      await runIn(destination, ["run", "check:pr"], gitEnv),
+      await runIn(
+        destination,
+        ["run", "check:pr"],
+        gitEnv,
+        generatedCheckBound,
+      ),
       "pre-push passes with changeset",
     );
   },
-  processWatchdog(5, 1),
+  processWatchdog(5, 3),
 );
 
 test(
@@ -152,11 +162,16 @@ test(
       await runIn(destination, ["run", "check"], gitEnv, generatedCheckBound),
       "check alone admits recorded findings",
     );
-    const refused = await runIn(destination, ["run", "check:pr"], gitEnv);
+    const refused = await runIn(
+      destination,
+      ["run", "check:pr"],
+      gitEnv,
+      generatedCheckBound,
+    );
     expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
     expect(refused.stderr).toContain("is new since origin/main");
   },
-  processWatchdog(5, 1),
+  processWatchdog(6, 2),
 );
 
 test(

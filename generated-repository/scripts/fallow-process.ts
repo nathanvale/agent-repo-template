@@ -94,44 +94,44 @@ export async function runFallowProcess(
 ): Promise<ProcessResult> {
   const limitMs = parseFallowLimit(env, makeFailure);
   const graceMs = Math.min(fallowGraceMilliseconds, limitMs);
-  const child = Bun.spawn([fallow, "audit", ...args], {
-    cwd: tree,
-    env: { ...env },
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-    detached: true,
-  });
   const stopState: { current: StopReason } = { current: { kind: "none" } };
+  let groupLeader: number | undefined;
   let escalation: ReturnType<typeof setTimeout> | undefined;
+  let limitTimer: ReturnType<typeof setTimeout> | undefined;
   let markStopped = () => {};
   const stopRequested = new Promise<void>((resolveStop) => {
     markStopped = resolveStop;
   });
+  function signalFallow(signal: "SIGTERM" | "SIGKILL"): void {
+    if (groupLeader !== undefined) signalProcessGroup(groupLeader, signal);
+  }
   function stopChildGroup(
     reason: Exclude<StopReason, { readonly kind: "none" }>,
   ): void {
     if (stopState.current.kind !== "none") return;
     stopState.current = reason;
     markStopped();
-    signalProcessGroup(child.pid, "SIGTERM");
-    escalation = setTimeout(
-      () => signalProcessGroup(child.pid, "SIGKILL"),
-      graceMs,
-    );
+    signalFallow("SIGTERM");
+    escalation = setTimeout(() => signalFallow("SIGKILL"), graceMs);
   }
   const signalListeners = terminationSignals.map((signal) => {
     const listener = (): void => stopChildGroup({ kind: "signal", signal });
     process.on(signal, listener);
     return [signal, listener] as const;
   });
-  const limitTimer = setTimeout(
-    () => stopChildGroup({ kind: "timeout" }),
-    limitMs,
-  );
-  const out = collectOutput(child.stdout);
-  const err = collectOutput(child.stderr);
   try {
+    const child = Bun.spawn([fallow, "audit", ...args], {
+      cwd: tree,
+      env: { ...env },
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
+      detached: true,
+    });
+    groupLeader = child.pid;
+    limitTimer = setTimeout(() => stopChildGroup({ kind: "timeout" }), limitMs);
+    const out = collectOutput(child.stdout);
+    const err = collectOutput(child.stderr);
     await Promise.race([
       Promise.all([out.closed, err.closed, child.exited]),
       stopRequested.then(() => child.exited),

@@ -269,6 +269,45 @@ describe("the Fallow subprocess limit and cleanup", () => {
     },
   );
 
+  test("a SIGTERM that lands while the gate starts Fallow is caught by the gate, which stops Fallow's group and returns 143", async () => {
+    const pidFile = join(folder("fallow-gate-start-pid-"), "child.pid");
+    const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+    const fallowProcess = join(
+      repository,
+      "generated-repository/scripts/fallow-process.ts",
+    );
+    const driver = [
+      `import { runFallowProcess } from ${JSON.stringify(fallowProcess)};`,
+      `const env = { ...process.env, FALLOW_GATE_TIMEOUT_MS: "10000" };`,
+      `Object.defineProperty(env, "SIGNAL_WHILE_STARTING", { enumerable: true, get: () => { process.kill(process.pid, "SIGTERM"); return "1"; } });`,
+      `const done = await runFallowProcess(${JSON.stringify(join(root, "node_modules/.bin/fallow"))}, ${JSON.stringify(root)}, [], env, (reason, repair) => new Error(reason + " Repair: " + repair));`,
+      `process.stdout.write(String(done.code));`,
+    ].join("\n");
+    const gate = Bun.spawn([process.execPath, "--no-install", "-e", driver], {
+      cwd: root,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const watchdog = setTimeout(() => {
+      gate.kill("SIGKILL");
+      forceKillRecordedGroup(pidFile);
+    }, 8_000);
+    let stdout: string;
+    let stderr: string;
+    try {
+      [stdout, stderr] = await Promise.all([
+        new Response(gate.stdout).text(),
+        new Response(gate.stderr).text(),
+        gate.exited,
+      ]);
+    } finally {
+      clearTimeout(watchdog);
+      forceKillRecordedGroup(pidFile);
+    }
+    expect(gate.signalCode, stderr).toBeNull();
+    expect(stdout, stderr).toBe("143");
+  });
+
   test("removes signal handlers after Fallow finishes", async () => {
     const root = realFallowFixture();
     const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;

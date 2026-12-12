@@ -108,6 +108,10 @@ export function generatedGateRepository(
     "scripts/check-gated-paths.ts": copied(
       "generated-repository/scripts/check-gated-paths.ts",
     ),
+    "scripts/branch-changes.ts": copied(
+      "generated-repository/scripts/branch-changes.ts",
+    ),
+    "scripts/git-environment.ts": copied("scripts/git-environment.ts"),
     "scripts/package-lister.ts": copied("scripts/package-lister.ts"),
     ...files,
   });

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index 10418898..94654c36 100644
+--- a/generated-repository/scripts/check-template-owned-paths.ts
++++ b/generated-repository/scripts/check-template-owned-paths.ts
+@@ -136,7 +136,7 @@ function editRepair(
+   newRevision: unknown,
+ ): string {
+   const repairs: string[] = [];
+-  if (edits.some((edit) => edit.reason === "hand edit"))
++  if (edits.length > 0)
+     repairs.push(
+       `make the fix upstream in the template (file a template issue or handoff) and take it with the next Template upgrade, and restore each file changed by hand with git checkout ${base} -- <path>.`,
+     );

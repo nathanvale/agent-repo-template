@@ -18,6 +18,12 @@ export function withoutRepositoryLocation(
   );
 }
 
+const hookVariables: readonly string[] = [
+  "GIT_PREFIX",
+  "GIT_SUPER_PREFIX",
+  "GIT_QUARANTINE_PATH",
+];
+
 // Platform: a git call that must fail the same way everywhere: no lock
 // contention, no lazy fetch, no credential prompt, no replaced objects.
 export const gitHardening: Readonly<Record<string, string>> = {
@@ -30,7 +36,14 @@ export const gitHardening: Readonly<Record<string, string>> = {
 export function gitEnvironment(
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string | undefined> {
-  return { ...withoutRepositoryLocation(env), ...gitHardening };
+  return {
+    ...Object.fromEntries(
+      Object.entries(withoutRepositoryLocation(env)).filter(
+        ([name]) => !hookVariables.includes(name),
+      ),
+    ),
+    ...gitHardening,
+  };
 }
 
 const indexCheckMilliseconds = 10_000;

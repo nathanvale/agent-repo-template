@@ -1,0 +1,7 @@
+{
+  "id": "fallow-process-signal-start",
+  "patch": "tests/planted-faults/patches/fallow-process-signal-start.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "a SIGTERM that lands while the gate starts Fallow",
+  "source": "#430 hosted runs 48970130473 and 48972704502: a signal that reached the gate before its listeners were set killed it and left Fallow's group running"
+}

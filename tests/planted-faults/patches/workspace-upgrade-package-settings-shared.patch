@@ -1,8 +1,8 @@
-diff --git a/src/template-upgrade/merge/layout-paths.ts b/src/template-upgrade/merge/layout-paths.ts
-index 1a6c9745..285a7ec3 100644
---- a/src/template-upgrade/merge/layout-paths.ts
-+++ b/src/template-upgrade/merge/layout-paths.ts
-@@ -37,7 +37,7 @@ export function isRecipeCopyPath(
+diff --git a/src/shared/layout-paths.ts b/src/shared/layout-paths.ts
+index 900c76fd..ca9692ac 100644
+--- a/src/shared/layout-paths.ts
++++ b/src/shared/layout-paths.ts
+@@ -34,7 +34,7 @@ export function isRecipeCopyPath(
  
  export function isSharedPath(relativePath: string, layout: Layout): boolean {
    const packageFile = workspacePackageFile(relativePath, layout);

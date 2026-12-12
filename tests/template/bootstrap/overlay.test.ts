@@ -225,10 +225,12 @@ describe("the Overlay's JSON key overlay", () => {
 });
 
 describe("the Overlay target of an Overlay path", () => {
-  test("is overlayTargetOf, not workspacePathOf: hosted-check.yml goes to .github/workflows/ci.yml, and Front door package files go to the Front door package", () => {
+  test("is overlayTargetOf, not workspacePathOf: hosted-check.yml goes to .github/workflows/ci.yml, check-test-counts.ts to scripts/, and Front door package files go to the Front door package", () => {
     const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).toSorted();
     const hostedCheck = ".github/workflows/hosted-check.yml";
+    const testCounts = "check-test-counts.ts";
     expect(overlay).toContain(hostedCheck);
+    expect(overlay).toContain(testCounts);
     expect({
       targets: overlay.map((path) => overlayTargetOf(path, "packages/demo")),
       workspacePath: workspacePathOf(hostedCheck, "packages/demo"),
@@ -236,7 +238,9 @@ describe("the Overlay target of an Overlay path", () => {
       targets: overlay.map((path) =>
         path === hostedCheck
           ? ".github/workflows/ci.yml"
-          : path.replace(/^packages\/front-door-package\//, "packages/demo/"),
+          : path === testCounts
+            ? "scripts/check-test-counts.ts"
+            : path.replace(/^packages\/front-door-package\//, "packages/demo/"),
       ),
       workspacePath: hostedCheck,
     });
@@ -257,7 +261,7 @@ describe("the Path map and the Overlay in a Bootstrap", () => {
       const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).map((path) =>
         overlayTargetOf(path, "packages/demo"),
       );
-      expect(sources.length).toBe(17);
+      expect(sources.length).toBe(18);
       expect(overlay.length).toBeGreaterThan(20);
       expect({
         writtenByOnePackage: sources.filter((path) =>
@@ -292,6 +296,15 @@ const copyDifferences: ReadonlyMap<
       [
         'const repoRoot = resolve(import.meta.dir, "..");',
         "const repoRoot = repositoryRoot();",
+      ],
+    ],
+  ],
+  [
+    "tests/entry-files.test.ts",
+    [
+      [
+        'const root = resolve(import.meta.dir, "..");',
+        "const root = repositoryRoot();",
       ],
     ],
   ],

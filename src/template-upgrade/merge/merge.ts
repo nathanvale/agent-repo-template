@@ -7,11 +7,12 @@ import {
   OLD_TEMPLATE_JSON_FILE,
   TEMPLATE_JSON_FILE,
 } from "../../shared/recipe.ts";
+import { isPackageJsonPath } from "../../shared/layout-paths.ts";
 import {
-  isPackageJsonPath,
-  isRecipeCopyPath,
-  isSharedPath,
-} from "./layout-paths.ts";
+  isTemplateStampPath,
+  templateUpgradeFileLabel as classifyTemplateUpgradeFileOwner,
+  type TemplateUpgradeFileLabel as TemplateUpgradeFileOwner,
+} from "../../shared/template-owned.ts";
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
 import { mergeStandardsBlock } from "../standards-block.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
@@ -29,14 +30,13 @@ import {
 } from "../tree.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 
+export {
+  templateUpgradeFileLabel as classifyTemplateUpgradeFileOwner,
+  type TemplateUpgradeFileLabel as TemplateUpgradeFileOwner,
+} from "../../shared/template-owned.ts";
+
 const LOCK_FILE = "bun.lock";
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
-export type TemplateUpgradeFileOwner =
-  | "generated"
-  | "shared"
-  | "repository"
-  | "template";
 
 export type TemplateUpgradeOutcome =
   | "untouched"
@@ -73,28 +73,6 @@ const UNMARKABLE_OWNER_DELETE_REASON =
 export interface TemplateUpgradeCopyChange {
   readonly path: string;
   readonly diff: string;
-}
-
-function isTemplateStampPath(relativePath: string): boolean {
-  return (
-    relativePath === TEMPLATE_JSON_FILE ||
-    relativePath === OLD_TEMPLATE_JSON_FILE
-  );
-}
-
-export function classifyTemplateUpgradeFileOwner(
-  relativePath: string,
-  layout: Layout = ONE_PACKAGE_LAYOUT,
-): TemplateUpgradeFileOwner {
-  if (
-    isTemplateStampPath(relativePath) ||
-    relativePath === LOCK_FILE ||
-    relativePath.startsWith(".claude/skills/")
-  ) {
-    return "generated";
-  }
-  if (isRecipeCopyPath(relativePath, layout)) return "repository";
-  return isSharedPath(relativePath, layout) ? "shared" : "template";
 }
 
 export function isTemplateUpgradeConflict(

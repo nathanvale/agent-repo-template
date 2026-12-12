@@ -18,11 +18,14 @@ describe("the recipe", () => {
       files.filter((file) => file.startsWith("scripts/")).toSorted(),
     ).toEqual(
       [
+        "scripts/branch-changes.ts",
         "scripts/build-bundles.ts",
         "scripts/check-gated-paths.ts",
         "scripts/check-commit-labels.ts",
         "scripts/commit-labels/labels.ts",
         "scripts/check-recorded-health-sizes.ts",
+        "scripts/check-test-counts.ts",
+        "scripts/check-template-owned-paths.ts",
         "scripts/recorded-health-growth.ts",
         "scripts/recorded-hit-keys.ts",
         "scripts/recorded-hits-git.ts",

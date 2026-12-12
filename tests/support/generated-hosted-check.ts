@@ -2,6 +2,15 @@ import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/shared/recipe.ts";
 import { readBunPin } from "../../src/toolchain/toolchain.ts";
+import {
+  asRecord,
+  own,
+  parseActionPin,
+  parseYamlFile,
+  type PlainObject,
+  scalar,
+  workflowSteps,
+} from "./workflow-document.ts";
 
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;
 const WORKFLOW_PATTERN = `${HOSTED_CHECK_FOLDER}/*.{yml,yaml}`;
@@ -9,87 +18,12 @@ const CHECKOUT_ACTION = "actions/checkout";
 const MISE_ACTION = "jdx/mise-action";
 const REQUIRED_ACTIONS = [CHECKOUT_ACTION, MISE_ACTION] as const;
 
-export type PlainObject = Record<string, unknown>;
-
 type TemplatePins = {
   readonly bunVersion: string | undefined;
   readonly miseVersion: string | undefined;
   readonly actions: ReadonlyMap<string, string>;
   readonly problems: readonly string[];
 };
-
-export function asRecord(value: unknown): PlainObject | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return undefined;
-  return Object.fromEntries(Object.entries(value));
-}
-
-export function own(record: PlainObject, key: string): unknown {
-  return Object.hasOwn(record, key) ? record[key] : undefined;
-}
-
-function scalar(value: unknown): string | undefined {
-  return typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-    ? String(value)
-    : undefined;
-}
-
-function parseActionPin(
-  uses: string,
-): [action: string, ref: string] | undefined {
-  const match = /^([^@/\s]+\/[^@\s]+)@([^\s]+)$/.exec(uses);
-  const action = match?.[1];
-  const ref = match?.[2];
-  return action !== undefined && ref !== undefined ? [action, ref] : undefined;
-}
-
-function parseYamlFile(
-  path: string,
-  label: string,
-): {
-  readonly document?: PlainObject;
-  readonly raw?: string;
-  readonly error?: string;
-} {
-  let raw: string;
-  try {
-    raw = readFileSync(path, "utf8");
-  } catch (error) {
-    return {
-      error: `${label} cannot be read: ${error instanceof Error ? error.message : String(error)}. Repair: restore ${label} as a readable UTF-8 YAML file.`,
-    };
-  }
-  try {
-    const parsed = asRecord(Bun.YAML.parse(raw));
-    if (parsed === undefined)
-      return {
-        error: `${label} is not a YAML mapping. Repair: write a valid GitHub Actions workflow mapping in ${label}.`,
-      };
-    return { document: parsed, raw };
-  } catch (error) {
-    return {
-      error: `${label} is not valid YAML: ${error instanceof Error ? error.message : String(error)}. Repair: fix the YAML syntax in ${label}.`,
-    };
-  }
-}
-
-function workflowSteps(document: PlainObject): PlainObject[] {
-  const jobs = asRecord(own(document, "jobs"));
-  if (jobs === undefined) return [];
-  const steps: PlainObject[] = [];
-  for (const job of Object.values(jobs)) {
-    const body = asRecord(job);
-    const list = body === undefined ? undefined : own(body, "steps");
-    if (!Array.isArray(list)) continue;
-    for (const item of list) {
-      const record = asRecord(item);
-      if (record !== undefined) steps.push(record);
-    }
-  }
-  return steps;
-}
 
 function bunPinOf(root: string): string | undefined {
   const path = join(root, "package.json");
@@ -268,6 +202,9 @@ function concurrencyProblems(document: PlainObject, where: string): string[] {
 
 const D15_CHECK = "the D15 mise lock failure report";
 const GROWTH_CHECK = "the Fallow recorded-hits growth check";
+const TEST_COUNTS_CHECK = "the dropped-tests check against main's reports";
+const TEST_COUNTS_BASE = "${{ github.event.pull_request.base.sha }}";
+const JOB_PERMISSIONS = { actions: "read", contents: "read" };
 const GROWTH_BASE =
   "${{ github.event.pull_request.base.sha || github.event.before }}";
 const GROWTH_EVENT_NAME = "${{ github.event_name }}";
@@ -293,9 +230,11 @@ function stepSummary(step: PlainObject) {
     if: scalar(own(step, "if")),
     run: run?.includes("bun run check:branch")
       ? GROWTH_CHECK
-      : run?.includes("D15:")
-        ? D15_CHECK
-        : run,
+      : run?.includes("bun run check:test-counts")
+        ? TEST_COUNTS_CHECK
+        : run?.includes("D15:")
+          ? D15_CHECK
+          : run,
     fetchDepth: field(step, "with", "fetch-depth"),
     base: field(step, "env", "BASE"),
     eventName: field(step, "env", "EVENT_NAME"),
@@ -406,6 +345,12 @@ const EXPECTED_STEP_SUMMARY = [
   { ...NO_STEP_FIELDS, uses: UPLOAD_ARTIFACT, if: "always()" },
   {
     ...NO_STEP_FIELDS,
+    if: "github.event_name == 'pull_request'",
+    run: TEST_COUNTS_CHECK,
+    base: TEST_COUNTS_BASE,
+  },
+  {
+    ...NO_STEP_FIELDS,
     if: "github.event_name != 'schedule'",
     run: GROWTH_CHECK,
     base: GROWTH_BASE,
@@ -434,9 +379,9 @@ function jobProblems(
     problems.push(
       `${where} job check runs on ${String(own(check, "runs-on"))}, not ubuntu-latest. Repair: set runs-on: ubuntu-latest.`,
     );
-  if (Object.hasOwn(check, "permissions"))
+  if (!Bun.deepEquals(asRecord(own(check, "permissions")), JOB_PERMISSIONS))
     problems.push(
-      `${where} job check overrides permissions. Repair: keep read-only permissions at top level only.`,
+      `${where} job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.`,
     );
   const rawSteps = own(check, "steps");
   if (!Array.isArray(rawSteps))
@@ -458,7 +403,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

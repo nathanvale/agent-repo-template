@@ -1,0 +1,10 @@
+diff --git a/generated-repository/application/src/cli.ts b/generated-repository/application/src/cli.ts
+index a111de12..8b3198f2 100644
+--- a/generated-repository/application/src/cli.ts
++++ b/generated-repository/application/src/cli.ts
+@@ -7,4 +7,4 @@ const contract = contractFor({
+   installedAddons: [],
+ });
+ 
+-if (import.meta.main) await runProcess(contract)(process.argv.slice(2));
++await runProcess(contract)(process.argv.slice(2));

@@ -1,13 +1,13 @@
 diff --git a/generated-repository/settings/package.json b/generated-repository/settings/package.json
-index e4656927..b1e1f471 100644
+index 226e857c..376e773b 100644
 --- a/generated-repository/settings/package.json
 +++ b/generated-repository/settings/package.json
-@@ -28,7 +28,7 @@
-     "format:check": "biome format .",
+@@ -37,7 +37,7 @@
+     "format:changed": "biome format --changed --write --reporter=concise --colors=off",
      "format": "biome format --write .",
      "check:pr": "bun run check && bun run check:branch",
--    "check:branch": "( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:changesets ) && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\" && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:commit-labels )",
-+    "check:branch": "bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\" && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:commit-labels )",
+-    "check:branch": "( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:changesets ) && bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\" && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:commit-labels ) && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:template-owned-paths )",
++    "check:branch": "bun run check:recorded-health-sizes -- --base \"${BASE:-origin/main}\" && bun run check:names --against \"${BASE:-origin/main}\" && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:commit-labels ) && ( [ \"${EVENT_NAME:-pull_request}\" = \"push\" ] || bun run check:template-owned-paths )",
      "check:standards-block": "bun --no-install scripts/check-standards-block.ts",
      "check:file-size": "bun --no-install scripts/check-file-size.ts",
-     "check:names": "bun run scripts/check-names.ts",
+     "check:toolchain": "bun --no-install scripts/check-toolchain.ts",

@@ -1,8 +1,5 @@
-import type { Layout } from "../../shared/layout.ts";
-import {
-  REPOSITORY_RECIPE_COPIES,
-  workspacePathOf,
-} from "../../shared/recipe.ts";
+import type { Layout } from "./layout.ts";
+import { REPOSITORY_RECIPE_COPIES, workspacePathOf } from "./recipe.ts";
 
 const PACKAGE_FILE = "package.json";
 const PACKAGES_FOLDER = "packages";

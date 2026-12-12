@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-hand-edit",
+  "patch": "tests/planted-faults/patches/template-owned-hand-edit.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "a hand edit to a template-owned file is refused, naming the file, the upstream repair and the changeset escape line$",
+  "source": "#430 fix(template-owned-paths): the generated Hosted check refuses a pull request that changes a template-owned file outside a Template upgrade"
+}

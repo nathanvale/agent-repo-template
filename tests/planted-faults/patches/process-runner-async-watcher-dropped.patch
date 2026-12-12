@@ -1,0 +1,13 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index e66b9559..c01ea63a 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -230,7 +230,7 @@ function collectStream(
+     if (status.kind === "open") chunks.push(chunk);
+     if (onOutput === undefined) return;
+     const held: Promise<unknown> = Promise.try(() => onOutput(name, chunk))
+-      .catch(fail)
++      .catch(() => {})
+       .finally(() => watching.delete(held));
+     watching.add(held);
+   };

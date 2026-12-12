@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-late-watcher-ignored",
+  "patch": "tests/planted-faults/patches/process-runner-late-watcher-ignored.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.o startChild reports an async onOutput watcher that rejects only after the child's output has closed$",
+  "source": "PR 449 CodeRabbit review: an async onOutput watcher that rejected after the stream closed was not waited for"
+}

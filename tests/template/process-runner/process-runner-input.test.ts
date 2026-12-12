@@ -354,3 +354,71 @@ test(
   },
   syncLimit,
 );
+
+const watcherError = new Error("async watcher broke");
+// SAFETY: a caller can still hand startChild an async watcher by a cast, so
+// the test makes one the same way to show its rejection is not lost.
+const rejecting = (rejection: Promise<never>) =>
+  (() => rejection) as () => void;
+const shown = (finished: Awaited<ReturnType<typeof startChild>["finished"]>) =>
+  finished.kind === "stream-error"
+    ? { kind: finished.kind, stream: finished.stream, error: finished.error }
+    : { kind: finished.kind };
+
+test(
+  "PI.n startChild stops a running child whose async onOutput watcher rejects, and reports that error",
+  async () => {
+    const rejection = Promise.reject(watcherError);
+    rejection.catch(() => {});
+    const child = startChild(
+      [bun, "-e", "process.stdout.write('x'); setInterval(() => {}, 1000);"],
+      { onOutput: rejecting(rejection) },
+    );
+    const finished = await boundedWait([child.finished], {
+      limitMilliseconds: waitLimit,
+      what: "startChild stopping a child after its async watcher rejected",
+    }).finally(child.stop);
+    expect(shown(finished)).toEqual({
+      kind: "stream-error",
+      stream: "stdout",
+      error: watcherError,
+    });
+  },
+  waitLimit + 5_000,
+);
+
+test(
+  "PI.o startChild reports an async onOutput watcher that rejects only after the child's output has closed",
+  async () => {
+    const late = Promise.withResolvers<never>();
+    late.promise.catch(() => {});
+    const child = startChild(["closes-first"], {
+      ownGroup: false,
+      onOutput: rejecting(late.promise),
+      spawn: () => ({
+        pid: 999_999,
+        stdout: new ReadableStream<Uint8Array>({
+          start: (controller) => controller.enqueue(encoder.encode("x")),
+          pull: (controller) => {
+            controller.close();
+            setTimeout(() => late.reject(watcherError), 0);
+          },
+        }),
+        stderr: new ReadableStream<Uint8Array>({ start: (c) => c.close() }),
+        exited: Promise.resolve(0),
+        signalCode: null,
+        kill: () => {},
+      }),
+    });
+    const finished = await boundedWait([child.finished], {
+      limitMilliseconds: waitLimit,
+      what: "startChild settling after its async watcher rejected late",
+    });
+    expect(shown(finished)).toEqual({
+      kind: "stream-error",
+      stream: "stdout",
+      error: watcherError,
+    });
+  },
+  waitLimit + 5_000,
+);

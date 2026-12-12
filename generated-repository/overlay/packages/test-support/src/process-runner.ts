@@ -217,6 +217,7 @@ function collectStream(
   let cancelled = false;
   let reading = true;
   let bytes = 0;
+  const watching = new Set<Promise<unknown>>();
   const reader = stream.getReader();
   const fail = (error: unknown) => {
     if (status.kind !== "open") return;
@@ -227,11 +228,11 @@ function collectStream(
     bytes += chunk.byteLength;
     if (bytes > limitBytes) fail(overLimit(limitBytes));
     if (status.kind === "open") chunks.push(chunk);
-    try {
-      onOutput?.(name, chunk);
-    } catch (error) {
-      fail(error);
-    }
+    if (onOutput === undefined) return;
+    const held: Promise<unknown> = Promise.try(() => onOutput(name, chunk))
+      .catch(fail)
+      .finally(() => watching.delete(held));
+    watching.add(held);
   };
   const closed = (async (): Promise<void> => {
     try {
@@ -241,6 +242,7 @@ function collectStream(
         next = await reader.read()
       )
         take(next.value);
+      await Promise.all(watching);
       if (status.kind === "open") status = { kind: "closed" };
     } catch (error) {
       if (status.kind === "open")
@@ -366,11 +368,7 @@ export function runChildAndWait(
 }
 
 function ignoreStdinFailure(operation: () => unknown): void {
-  try {
-    void Promise.resolve(operation()).catch(() => {});
-  } catch {
-    return;
-  }
+  void Promise.try(operation).catch(() => {});
 }
 
 export type ChildSession = {

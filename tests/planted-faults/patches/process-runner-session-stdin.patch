@@ -1,12 +1,13 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index e66b9559..22db9244 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -208,7 +208,7 @@ function collectStream(stream: ReadableStream<Uint8Array>) {
+@@ -368,7 +368,7 @@ export function runChildAndWait(
+ }
  
  function ignoreStdinFailure(operation: () => unknown): void {
-   try {
--    void Promise.resolve(operation()).catch(() => {});
-+    void Promise.resolve(operation());
-   } catch {
-     return;
-   }
+-  void Promise.try(operation).catch(() => {});
++  void Promise.try(operation);
+ }
+ 
+ export type ChildSession = {

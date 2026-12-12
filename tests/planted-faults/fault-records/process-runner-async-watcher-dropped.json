@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-async-watcher-dropped",
+  "patch": "tests/planted-faults/patches/process-runner-async-watcher-dropped.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.n startChild stops a running child whose async onOutput watcher rejects, and reports that error$",
+  "source": "PR 449 CodeRabbit review: a rejected promise from an async onOutput watcher was dropped, so the child was not stopped and its error not reported"
+}

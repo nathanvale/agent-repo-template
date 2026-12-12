@@ -1,0 +1,13 @@
+diff --git a/config/test-api-rules.mjs b/config/test-api-rules.mjs
+index ff9d521f..8e76d378 100644
+--- a/config/test-api-rules.mjs
++++ b/config/test-api-rules.mjs
+@@ -65,7 +65,7 @@ function identifierPath(context, node, depth) {
+       ? { root: "global", keys: [] }
+       : { root: "global", keys: [node.name] };
+   if (definition.type === "ImportBinding") return importPath(definition);
+-  if (definition.type !== "Variable" || !definition.node.init) return undefined;
++  return undefined;
+   return extend(
+     pathOf(context, definition.node.init, depth + 1),
+     keysToPattern(definition.node, definition.name),

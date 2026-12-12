@@ -1,0 +1,12 @@
+diff --git a/config/anti-slop-rules.mjs b/config/anti-slop-rules.mjs
+index 3616d450..3ae2a367 100644
+--- a/config/anti-slop-rules.mjs
++++ b/config/anti-slop-rules.mjs
+@@ -167,7 +167,6 @@ function isBunMock(sourceCode, expression) {
+ function moduleMockCall(sourceCode, callee) {
+   if (callee.type !== "MemberExpression") return false;
+   const method = staticPropertyName(callee);
+-  if (method === "module") return isBunMock(sourceCode, callee.object);
+   return (
+     isTestFrameworkObject(sourceCode, callee.object) &&
+     moduleMockMethods.has(method)

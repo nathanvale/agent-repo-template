@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-output-limit-unbounded",
+  "patch": "tests/planted-faults/patches/process-runner-output-limit-unbounded.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.l startChild and runChildAndWait refuse an output limit that is not a whole number of bytes$",
+  "source": "PR 449 Copilot review: an output limit of Infinity or a fraction gave startChild and runChildAndWait no bound"
+}

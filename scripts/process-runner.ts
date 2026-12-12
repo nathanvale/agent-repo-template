@@ -126,6 +126,7 @@ export function startChild(
 ): Child {
   const { cwd, env = ownTools(process.env), ownGroup = true } = options;
   const { spawn, input, outputLimitBytes, onOutput } = options;
+  refuseLimit("startChild", "outputLimitBytes", outputLimitBytes);
   const spawnOptions = {
     ...(cwd === undefined ? {} : { cwd }),
     ...(input === undefined ? {} : { stdin: input }),
@@ -303,6 +304,14 @@ function signalNumber(signal: NodeJS.Signals | number | null): number {
   return typeof signal === "string" ? constants.signals[signal] : (signal ?? 0);
 }
 
+function refuseLimit(form: string, name: string, value?: number, least = 0) {
+  if (value === undefined || (Number.isSafeInteger(value) && value >= least))
+    return;
+  throw new RangeError(
+    `${form} was given ${name} ${value}. Repair: pass a whole number, ${least} or more.`,
+  );
+}
+
 function overLimit(limitBytes: number): Error {
   return new Error(
     `it passed the ${limitBytes}-byte output limit, so the child was stopped. Repair: make the child write less, or raise outputLimitBytes`,
@@ -329,10 +338,8 @@ export function runChildAndWait(
     outputLimitBytes,
   }: ChildWaitOptions,
 ): Finished {
-  if (!(limitMilliseconds > 0 && outputLimitBytes >= 0))
-    throw new RangeError(
-      `runChildAndWait was given limitMilliseconds ${limitMilliseconds} and outputLimitBytes ${outputLimitBytes}. Repair: pass a time limit above 0 and an output limit of 0 or more.`,
-    );
+  refuseLimit("runChildAndWait", "limitMilliseconds", limitMilliseconds, 1);
+  refuseLimit("runChildAndWait", "outputLimitBytes", outputLimitBytes);
   const run = Bun.spawnSync([...argv], {
     ...(cwd === undefined ? {} : { cwd }),
     env: { ...env },
@@ -353,14 +360,9 @@ export function runChildAndWait(
   if (run.stderr.length > outputLimitBytes)
     return { kind: "stream-error", stream: "stderr", error, stdout, stderr };
   const signalCode = run.signalCode ?? null;
-  return {
-    kind: "exited",
-    stdout,
-    stderr,
-    exitCode: run.exitCode ?? 128 + signalNumber(signalCode),
-    signalCode,
-    timedOut: run.exitedDueToTimeout === true,
-  };
+  const exitCode = run.exitCode ?? 128 + signalNumber(signalCode);
+  const timedOut = run.exitedDueToTimeout === true;
+  return { kind: "exited", stdout, stderr, exitCode, signalCode, timedOut };
 }
 
 function ignoreStdinFailure(operation: () => unknown): void {
@@ -393,7 +395,6 @@ function stopLadder(
     ownGroup ? signalGroup(child.pid, signal) : child.kill(signal);
   const state = {
     stopped: false,
-    settles: false,
     settled: false,
     timedOut: false,
   };
@@ -456,7 +457,7 @@ async function settle(
       ladder.state.timedOut,
     );
   } finally {
-    ladder.state.settled = ladder.state.settles;
+    ladder.state.settled = true;
     for (const stream of streams) stream.cancel();
     ladder.clear();
   }
@@ -478,9 +479,8 @@ export function startChildSession(
     detached: ownGroup,
   });
   const ladder = stopLadder(child, options);
-  const { state, stop } = ladder;
+  const { stop } = ladder;
   const err = collectStream(child.stderr);
-  state.settles = true;
   const finished = settle(child, [undefined, err], ladder);
   if (ownGroup) holdGroup(child.pid, finished);
   return {

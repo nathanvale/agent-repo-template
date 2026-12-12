@@ -265,7 +265,7 @@ test("PI.j runChildAndWait refuses a time limit that would not bound the child",
       outputLimitBytes: 100,
     }),
   ).toThrow(
-    "runChildAndWait was given limitMilliseconds 0 and outputLimitBytes 100. Repair: pass a time limit above 0 and an output limit of 0 or more.",
+    "runChildAndWait was given limitMilliseconds 0. Repair: pass a whole number, 1 or more.",
   );
 });
 
@@ -297,6 +297,60 @@ test(
       stderr: "",
     } as const;
     expect([shown(waited), shown(started)]).toEqual([reported, reported]);
+  },
+  syncLimit,
+);
+
+test("PI.l startChild and runChildAndWait refuse an output limit that is not a whole number of bytes", () => {
+  const refused = (outputLimitBytes: number) => {
+    const refusals: string[] = [];
+    for (const start of [
+      () => startChild([bun, "-e", ""], { outputLimitBytes }),
+      () =>
+        runChildAndWait([bun, "-e", ""], {
+          limitMilliseconds: waitLimit,
+          outputLimitBytes,
+        }),
+    ])
+      try {
+        start();
+      } catch (error) {
+        refusals.push(String(error));
+      }
+    return refusals;
+  };
+  const refusal = (form: string, value: string) =>
+    `RangeError: ${form} was given outputLimitBytes ${value}. Repair: pass a whole number, 0 or more.`;
+  expect([refused(Infinity), refused(-1), refused(1.5)]).toEqual(
+    ["Infinity", "-1", "1.5"].map((value) => [
+      refusal("startChild", value),
+      refusal("runChildAndWait", value),
+    ]),
+  );
+});
+
+test(
+  "PI.m startChild sends no signal when stopped after its child has finished",
+  async () => {
+    const signals: string[] = [];
+    const closed = () =>
+      new ReadableStream<Uint8Array>({ start: (c) => c.close() });
+    const child = startChild(["finished"], {
+      ownGroup: false,
+      spawn: () => ({
+        pid: 999_999,
+        stdout: closed(),
+        stderr: closed(),
+        exited: Promise.resolve(0),
+        signalCode: null,
+        kill: (signal) => {
+          signals.push(String(signal));
+        },
+      }),
+    });
+    expect((await child.finished).kind).toBe("exited");
+    child.stop();
+    expect(signals).toEqual([]);
   },
   syncLimit,
 );

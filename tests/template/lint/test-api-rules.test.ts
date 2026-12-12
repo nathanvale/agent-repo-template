@@ -141,6 +141,15 @@ describe("tests-use-bounded-wait", () => {
     expect(await ruleHits(raceRule, ownerFile, owner)).toEqual([]);
   });
 
+  test("refuses Promise.race in a support file that is not the bounded-wait owner", async () => {
+    const found = await ruleHits(
+      raceRule,
+      "tests/support/process.ts",
+      "await Promise.race([work]);",
+    );
+    expect(found.map(({ line }) => line)).toEqual([1]);
+  });
+
   test("does not judge src", async () => {
     expect(await ruleOn(raceRule, "src/doctor/doctor.ts")).toBe(false);
     expect(await ruleOn(raceRule, testFile)).toBe(true);

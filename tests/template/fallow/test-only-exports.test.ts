@@ -139,6 +139,24 @@ describe("the source folder the pass judges", () => {
     },
     processWatchdog(1, 1),
   );
+
+  test(
+    "a Front door package whose src/ folder is missing is refused with a Repair, not judged as having no findings",
+    async () => {
+      const copy = templateCopy();
+      write(
+        copy,
+        ".template.json",
+        `${JSON.stringify({ layout: { kind: "workspace", frontDoorPackage: "packages/absent" } })}\n`,
+      );
+      const run = await runPass(copy);
+      expect({ exit: run.exit, stderr: run.stderr }).toEqual({
+        exit: 2,
+        stderr: `${pass}: .template.json names Front door package packages/absent, but packages/absent/src/ does not exist, so the pass would judge nothing. Repair: restore packages/absent/src/, or set the layout's frontDoorPackage to the package that holds the front door's source, then run bun run ${pass} again.\n`,
+      });
+    },
+    processWatchdog(1, 1),
+  );
 });
 
 describe("judging found test-only exports against the recorded hits", () => {

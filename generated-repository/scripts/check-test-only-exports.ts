@@ -118,7 +118,13 @@ function sourceFolderOf(root: string): Read<string> {
     templatePackages.has(layout.frontDoorPackage)
   )
     return refused("has a layout that names no Front door package");
-  return { kind: "read", value: `${layout.frontDoorPackage}/src/` };
+  const folder = layout.frontDoorPackage;
+  if (!existsSync(join(root, folder, "src")))
+    return {
+      kind: "refused",
+      reason: `${templateRecordFile} names Front door package ${folder}, but ${folder}/src/ does not exist, so the pass would judge nothing. Repair: restore ${folder}/src/, or set the layout's frontDoorPackage to the package that holds the front door's source, then run bun run ${check} again.`,
+    };
+  return { kind: "read", value: `${folder}/src/` };
 }
 
 function fallowFindings(

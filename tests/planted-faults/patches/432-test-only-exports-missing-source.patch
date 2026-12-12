@@ -1,0 +1,11 @@
+--- a/generated-repository/scripts/check-test-only-exports.ts
++++ b/generated-repository/scripts/check-test-only-exports.ts
+@@ -119,7 +119,7 @@
+   )
+     return refused("has a layout that names no Front door package");
+   const folder = layout.frontDoorPackage;
+-  if (!existsSync(join(root, folder, "src")))
++  if (false && !existsSync(join(root, folder, "src")))
+     return {
+       kind: "refused",
+       reason: `${templateRecordFile} names Front door package ${folder}, but ${folder}/src/ does not exist, so the pass would judge nothing. Repair: restore ${folder}/src/, or set the layout's frontDoorPackage to the package that holds the front door's source, then run bun run ${check} again.`,

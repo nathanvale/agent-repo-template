@@ -1,13 +1,13 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 97362d9d..e1d076e1 100644
+index e48e8cb6..47212bf8 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -363,7 +363,7 @@ function countedRefusal(path: string, text: string): string | undefined {
-   const failures = reportCount(attributes, failuresCountPattern);
-   if (tests === undefined || failures === undefined)
-     return reportRefusals.unparseable(path);
--  if (tests === 0) return reportRefusals.empty(path);
-+  if (tests < 0) return reportRefusals.empty(path);
-   if (failures > 0) return reportRefusals.failed(path, failures);
-   return undefined;
+@@ -355,7 +355,7 @@ function readReportFile(path: string): junit.ReadTestRunReport | string {
+   if (kind !== "regular file") return reportRefusals.special(path, kind);
+   const report = junit.readTestRunReportAt(path);
+   if (report.kind === "unreadable") return reportRefusals.unparseable(path);
+-  if (report.tests === 0) return reportRefusals.empty(path);
++  if (report.tests < 0) return reportRefusals.empty(path);
+   if (report.failures > 0) return reportRefusals.failed(path, report.failures);
+   return report;
  }

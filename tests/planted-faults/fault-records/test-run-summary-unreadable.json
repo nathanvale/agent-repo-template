@@ -1,0 +1,7 @@
+{
+  "id": "test-run-summary-unreadable",
+  "patch": "tests/planted-faults/patches/test-run-summary-unreadable.patch",
+  "testFile": "tests/template/test-run/test-run-empty-file.test.ts",
+  "title": "^a complete report with no bun test summary line fails the test run with its own cause, never read as zero test files$",
+  "source": "issue 428: a missing bun test summary line is refused, never read as zero files"
+}

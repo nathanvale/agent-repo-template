@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run-report.ts b/scripts/test-run-report.ts
+index c33f9add..59b90ff6 100644
+--- a/scripts/test-run-report.ts
++++ b/scripts/test-run-report.ts
+@@ -257,7 +257,7 @@ export function countFiles(
+   if (summary.kind === "unreadable") return { kind: "unsummarised" };
+   const listed = new Set(report.files.map(({ file }) => file));
+   const missing = summary.files - listed.size;
+-  if (missing <= 0) return { kind: "complete" };
++  if (missing <= missing) return { kind: "complete" };
+   const given = run.args
+     .filter((arg) => pathArgument.test(arg))
+     .map((arg) => resolve(run.cwd, arg))

@@ -26,7 +26,12 @@ const check = "quality:fallow:test-only-exports";
 const recordHits = "quality:fallow:record-hits";
 export const testOnlyExportsFile =
   "recorded-hits/fallow-test-only-exports.json";
-const sourceFolder = "src/";
+const templateRecordFile = ".template.json";
+const frontDoorPackage = /^packages\/[a-z0-9][a-z0-9._-]*$/u;
+const templatePackages = new Set([
+  "packages/test-support",
+  "packages/repository-checks",
+]);
 const usage = `Usage: bun run ${check} [--record]\n`;
 const about =
   "Exports in src/ that no production code reaches (only tests use them, or nothing does), recorded when the template added Fallow's production pass to check:static. The pass fails on a new one and on a listed one it no longer finds. Remove an entry in the change that fixes it.";
@@ -89,7 +94,37 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function fallowFindings(stdout: string): Read<TestOnlyExport[]> {
+function sourceFolderOf(root: string): Read<string> {
+  const path = join(root, templateRecordFile);
+  const refused = (cause: string): Read<string> => ({
+    kind: "refused",
+    reason: `${templateRecordFile} ${cause}, so the pass cannot tell which src/ folder to judge. Repair: restore the layout Bootstrap wrote, {"kind": "workspace", "frontDoorPackage": "packages/NAME"}, or remove the layout field for one package, then run bun run ${check} again.`,
+  });
+  if (!existsSync(path)) return { kind: "read", value: "src/" };
+  let record: unknown;
+  try {
+    record = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return refused("is not JSON");
+  }
+  if (!isRecord(record)) return refused("is not a JSON object");
+  const layout = record.layout;
+  if (layout === undefined) return { kind: "read", value: "src/" };
+  if (
+    !isRecord(layout) ||
+    layout.kind !== "workspace" ||
+    typeof layout.frontDoorPackage !== "string" ||
+    !frontDoorPackage.test(layout.frontDoorPackage) ||
+    templatePackages.has(layout.frontDoorPackage)
+  )
+    return refused("has a layout that names no Front door package");
+  return { kind: "read", value: `${layout.frontDoorPackage}/src/` };
+}
+
+function fallowFindings(
+  stdout: string,
+  sourceFolder: string,
+): Read<TestOnlyExport[]> {
   const refused = (detail: string): Read<TestOnlyExport[]> => ({
     kind: "refused",
     reason: `Fallow's production pass printed ${detail}, not a dead-code report with unused_exports and unused_types.`,
@@ -148,7 +183,11 @@ function recordedExports(root: string): Read<TestOnlyExport[]> {
   return { kind: "read", value: recorded };
 }
 
-function runFallow(root: string, env: Env): Read<TestOnlyExport[]> {
+function runFallow(
+  root: string,
+  sourceFolder: string,
+  env: Env,
+): Read<TestOnlyExport[]> {
   const fallow = join(root, "node_modules/.bin/fallow");
   if (!existsSync(fallow))
     return {
@@ -175,7 +214,7 @@ function runFallow(root: string, env: Env): Read<TestOnlyExport[]> {
       kind: "refused",
       reason: `fallow dead-code --production exited ${String(result.exitCode)}: ${result.stderr.toString().trim()} Repair: run fallow ${fallowArguments.join(" ")} by hand, fix what it names, then run bun run ${check} again.`,
     };
-  const read = fallowFindings(result.stdout.toString());
+  const read = fallowFindings(result.stdout.toString(), sourceFolder);
   return read.kind === "read"
     ? read
     : {
@@ -207,7 +246,9 @@ export function runTestOnlyExportsCheck(
 ): Finished {
   const recording = args.length === 1 && args[0] === "--record";
   if (args.length > 0 && !recording) return { stderr: usage, code: 2 };
-  const found = runFallow(root, env);
+  const sourceFolder = sourceFolderOf(root);
+  if (sourceFolder.kind === "refused") return refusal(sourceFolder.reason);
+  const found = runFallow(root, sourceFolder.value, env);
   if (found.kind === "refused") return refusal(found.reason);
   if (recording) return record(root, found.value);
   const recorded = recordedExports(root);

@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-test-only-exports.ts b/generated-repository/scripts/check-test-only-exports.ts
+--- a/generated-repository/scripts/check-test-only-exports.ts
++++ b/generated-repository/scripts/check-test-only-exports.ts
+@@ -118,7 +118,7 @@ function sourceFolderOf(root: string): Read<string> {
+     templatePackages.has(layout.frontDoorPackage)
+   )
+     return refused("has a layout that names no Front door package");
+-  return { kind: "read", value: `${layout.frontDoorPackage}/src/` };
++  return { kind: "read", value: "src/" };
+ }
+ 
+ function fallowFindings(

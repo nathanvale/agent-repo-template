@@ -121,6 +121,26 @@ describe("the production-mode Fallow pass", () => {
   );
 });
 
+describe("the source folder the pass judges", () => {
+  test(
+    "a .template.json layout that names no Front door package is refused with a Repair, before Fallow runs",
+    async () => {
+      const copy = templateCopy();
+      write(
+        copy,
+        ".template.json",
+        `${JSON.stringify({ layout: { kind: "workspace", frontDoorPackage: "packages/test-support" } })}\n`,
+      );
+      const run = await runPass(copy);
+      expect({ exit: run.exit, stderr: run.stderr }).toEqual({
+        exit: 2,
+        stderr: `${pass}: .template.json has a layout that names no Front door package, so the pass cannot tell which src/ folder to judge. Repair: restore the layout Bootstrap wrote, {"kind": "workspace", "frontDoorPackage": "packages/NAME"}, or remove the layout field for one package, then run bun run ${pass} again.\n`,
+      });
+    },
+    processWatchdog(1, 1),
+  );
+});
+
 describe("judging found test-only exports against the recorded hits", () => {
   const at = (path: string, name: string): TestOnlyExport => ({
     path,

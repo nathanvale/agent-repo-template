@@ -2,7 +2,9 @@ const fallowConfigFile = ".fallowrc.json";
 const unchangedRename = "R100";
 
 export type EntryKind =
-  "ignorePatterns" | "entry" | "boundaries.coverage.allowUnmatched";
+  | "ignorePatterns"
+  | "entry"
+  | "boundaries.coverage.allowUnmatched";
 const entryKinds: readonly EntryKind[] = [
   "ignorePatterns",
   "entry",

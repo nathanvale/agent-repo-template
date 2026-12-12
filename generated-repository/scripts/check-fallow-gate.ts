@@ -160,18 +160,20 @@ function stagedIndexOverride(
     : {};
 }
 
-function stagedTree(root: string, env: Env): string {
+function stagedTreeOrHead(root: string, env: Env): string {
+  const override = stagedIndexOverride(root, env);
+  const outside = (env.GIT_INDEX_FILE ?? "") !== "" && !override.GIT_INDEX_FILE;
+  const tree = outside ? undefined : git(root, ["write-tree"], env, override);
+  return tree?.code === 0 ? tree.stdout : "HEAD";
+}
+
+function stagedCommit(root: string, env: Env): string {
   const tree = git(root, ["write-tree"], env, stagedIndexOverride(root, env));
   if (tree.code !== 0)
     throw failure(
       `git could not write the staged tree: ${tree.stderr}.`,
       "resolve the unmerged paths, stage the result, then run the check again.",
     );
-  return tree.stdout;
-}
-
-function stagedCommit(root: string, env: Env): string {
-  const tree = stagedTree(root, env);
   const parents = ["HEAD", ...mergeParents(root)].flatMap((parent) => [
     "-p",
     parent,
@@ -185,7 +187,7 @@ function stagedCommit(root: string, env: Env): string {
     ...parents,
     "-m",
     "pre-commit fallow audit",
-    tree,
+    tree.stdout,
   ]);
   if (commit.code !== 0)
     throw failure(
@@ -228,7 +230,7 @@ async function gateStagedTree(
       "HEAD",
       env,
       false,
-      stagedTree(root, env),
+      stagedTreeOrHead(root, env),
     );
     const args = [
       "--staged",

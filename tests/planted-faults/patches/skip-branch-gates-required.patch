@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/skip-branch-gates.ts b/generated-repository/scripts/skip-branch-gates.ts
+index 7dc21c49..d981aaa7 100644
+--- a/generated-repository/scripts/skip-branch-gates.ts
++++ b/generated-repository/scripts/skip-branch-gates.ts
+@@ -8,7 +8,6 @@ export function skipBranchGatesNotice(
+   root: string,
+   env: Readonly<Record<string, string | undefined>>,
+ ): string | undefined {
+-  if (env.BRANCH_GATES === "required") return undefined;
+   const base =
+     env.BASE === undefined || env.BASE === "" ? defaultBase : env.BASE;
+   const run = Bun.spawnSync(

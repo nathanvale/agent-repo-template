@@ -123,7 +123,7 @@ test(
       repository,
       targetCommit,
     );
-    expect(planned.exitCode, planned.stderr).toBe(0);
+    expect(planned.exitCode, `${planned.stderr}${planned.stdout}`).toBe(0);
     expect(planned.stdout).toContain(
       "Hosted check will stop running these check steps:",
     );
@@ -138,7 +138,10 @@ test(
       targetCommit,
       true,
     );
-    expect(plannedJson.exitCode, plannedJson.stderr).toBe(0);
+    expect(
+      plannedJson.exitCode,
+      `${plannedJson.stderr}${plannedJson.stdout}`,
+    ).toBe(0);
     const payload: unknown = JSON.parse(plannedJson.stdout);
     if (!isPlainRecord(payload)) {
       throw new Error("expected JSON object from upgrade plan --json");
@@ -174,7 +177,10 @@ test(
       insideTestRepo,
       targetCommit,
     );
-    expect(testPlanned.exitCode, testPlanned.stderr).toBe(0);
+    expect(
+      testPlanned.exitCode,
+      `${testPlanned.stderr}${testPlanned.stdout}`,
+    ).toBe(0);
     expect(testPlanned.stdout).not.toContain("smoke:node");
     expect(testPlanned.stdout).not.toContain(EXPECTED_REPAIR_ORACLE);
 
@@ -199,7 +205,10 @@ test(
       insideStaticRepo,
       targetCommit,
     );
-    expect(staticPlanned.exitCode, staticPlanned.stderr).toBe(0);
+    expect(
+      staticPlanned.exitCode,
+      `${staticPlanned.stderr}${staticPlanned.stdout}`,
+    ).toBe(0);
     expect(staticPlanned.stdout).not.toContain("smoke:node");
     expect(staticPlanned.stdout).not.toContain(EXPECTED_REPAIR_ORACLE);
   },
@@ -231,7 +240,7 @@ test(
       repository,
       targetCommit,
     );
-    expect(planned.exitCode, planned.stderr).toBe(0);
+    expect(planned.exitCode, `${planned.stderr}${planned.stdout}`).toBe(0);
     expect(planned.stdout).not.toContain("smoke:node");
     expect(planned.stdout).not.toContain(EXPECTED_REPAIR_ORACLE);
   },
@@ -262,7 +271,7 @@ test(
       repository,
       targetCommit,
     );
-    expect(planned.exitCode, planned.stderr).toBe(0);
+    expect(planned.exitCode, `${planned.stderr}${planned.stdout}`).toBe(0);
     expect(planned.stdout).toContain("  - undetermined (bun run $EXTRA_STEP):");
     expect(planned.stdout).toContain(EXPECTED_REPAIR_ORACLE);
   },

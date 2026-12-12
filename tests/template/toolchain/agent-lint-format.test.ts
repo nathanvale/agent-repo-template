@@ -109,7 +109,9 @@ test("a planted ESLint finding prints one line with a docs link", () => {
       stderr: "pipe",
     },
   );
-  expect(ran.exitCode, ran.stderr.toString()).toBe(1);
+  expect(ran.exitCode, `${ran.stderr.toString()}${ran.stdout.toString()}`).toBe(
+    1,
+  );
   const lines = ran.stdout.toString().trim().split("\n");
   expect(lines).toHaveLength(1);
   expect(lines[0]).toContain("repository/no-comments");
@@ -287,7 +289,10 @@ test("Biome-formatted workflow YAML still parses with Bun.YAML.parse", () => {
         stderr: "pipe",
       },
     );
-    expect(ran.exitCode, ran.stderr.toString()).toBe(0);
+    expect(
+      ran.exitCode,
+      `${ran.stderr.toString()}${ran.stdout.toString()}`,
+    ).toBe(0);
     const parsed = Bun.YAML.parse(ran.stdout.toString());
     expect(typeof parsed).toBe("object");
     expect(parsed).not.toBeNull();

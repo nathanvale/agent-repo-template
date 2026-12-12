@@ -107,7 +107,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
         PATH: withoutMisePath(),
       }),
     );
-    expect(ran.exitCode, ran.stderr).toBe(0);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(0);
     expect(ran.stdout).toContain("Ready.");
     expect(ran.stdout).toContain("D1:");
     expect(ran.stdout).toContain("mise install --locked");
@@ -133,7 +133,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       ["setup", "--home", readyHome()],
       env,
     );
-    expect(first.exitCode, first.stderr).toBe(0);
+    expect(first.exitCode, `${first.stderr}${first.stdout}`).toBe(0);
     expect(first.stdout).toContain("Ready.");
 
     const realMise = createMiseAdapter();
@@ -151,7 +151,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       ["setup", "--home", readyHome()],
       env,
     );
-    expect(second.exitCode, second.stderr).toBe(0);
+    expect(second.exitCode, `${second.stderr}${second.stdout}`).toBe(0);
     expect(second.stdout).toContain("Ready.");
 
     const wtSetup = await runInFixture(
@@ -159,7 +159,7 @@ describe("M-AC-06 setup mise install, worktree, trust-free config, and missing m
       ["setup", "--home", readyHome()],
       env,
     );
-    expect(wtSetup.exitCode, wtSetup.stderr).toBe(0);
+    expect(wtSetup.exitCode, `${wtSetup.stderr}${wtSetup.stdout}`).toBe(0);
     expect(wtSetup.stdout).toContain("Ready.");
   });
 

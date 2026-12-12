@@ -368,7 +368,7 @@ describe("pin refusal classification across phases", () => {
         stateHome,
         remotePathEnv(fixture.kernelRepo),
       );
-      expect(run.exitCode, run.stderr).toBe(3);
+      expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(3);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.commandIdentity).toBe(pinPlanIdentity);
@@ -401,7 +401,7 @@ describe("pin refusal classification across phases", () => {
         stateHome,
         remotePathEnv(fixture.kernelRepo),
       );
-      expect(run.exitCode, run.stderr).toBe(3);
+      expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(3);
       expect(run.stderr).toBe("");
       const envelope = JSON.parse(run.stdout) as PinEnvelope;
       expect(envelope.result.commandIdentity).toBe(pinMoveIdentity);
@@ -455,7 +455,7 @@ describe("pin refusal classification across phases", () => {
       remotePathEnv(fixture.kernelRepo),
       180_000,
     );
-    expect(run.exitCode, run.stderr).toBe(3);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(3);
     expect(run.stderr).toBe("");
     const envelope = JSON.parse(run.stdout) as PinEnvelope;
     expect(envelope.result.commandIdentity).toBe(pinMoveIdentity);
@@ -584,7 +584,7 @@ await new Promise<void>((resolve) => {
       env,
       120_000,
     );
-    expect(nextRun.exitCode, nextRun.stderr).toBe(0);
+    expect(nextRun.exitCode, `${nextRun.stderr}${nextRun.stdout}`).toBe(0);
     expect(nextRun.stderr).toBe("");
     const nextEnvelope = JSON.parse(nextRun.stdout) as PinEnvelope;
     expect(nextEnvelope.result.causeCode).toBe("SUCCESS_COMPLETED");

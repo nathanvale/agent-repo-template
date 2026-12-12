@@ -56,7 +56,7 @@ function expectMismatchText(
   headCommit: string,
   targetCommit: string,
 ): void {
-  expect(run.exitCode, run.stderr).toBe(0);
+  expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
   expect(run.stdout).toContain(`Target commit: ${targetCommit}`);
   expect(run.stdout).toContain(headCommit);
   expect(run.stdout).toContain("Repair:");
@@ -72,7 +72,7 @@ function expectMismatchJson(
   headCommit: string,
   targetCommit: string,
 ): void {
-  expect(run.exitCode, run.stderr).toBe(0);
+  expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
   const parsed = JSON.parse(run.stdout) as UpgradeNoticeJson;
   expect(parsed.targetCommit).toBe(targetCommit);
   expect(parsed.templateHeadNotice).toContain(headCommit);
@@ -140,7 +140,10 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(atTargetPlan.exitCode, atTargetPlan.stderr).toBe(0);
+    expect(
+      atTargetPlan.exitCode,
+      `${atTargetPlan.stderr}${atTargetPlan.stdout}`,
+    ).toBe(0);
     const atTargetJson = JSON.parse(atTargetPlan.stdout) as UpgradeNoticeJson;
     expect(atTargetJson.templateHeadNotice).toBeUndefined();
   },

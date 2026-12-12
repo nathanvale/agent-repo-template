@@ -55,7 +55,7 @@ async function assertRecoverStepFailure(options: {
     options.errorMessage,
   );
   const failRun = await setup.runRecover(failingGit.env);
-  expect(failRun.exitCode, failRun.stderr).toBe(1);
+  expect(failRun.exitCode, `${failRun.stderr}${failRun.stdout}`).toBe(1);
   const savedCommit = git(setup.repo, "rev-parse", setup.branch1);
   const failErr = parseRefusal(failRun.stderr).error;
   expect(failErr.code, failErr.message).toBe(options.expectedCode);
@@ -72,7 +72,7 @@ async function assertRecoverStepFailure(options: {
   );
 
   const retryRun = await setup.runRecover();
-  expect(retryRun.exitCode, retryRun.stderr).toBe(0);
+  expect(retryRun.exitCode, `${retryRun.stderr}${retryRun.stdout}`).toBe(0);
   const retryPayload = parseRecover(retryRun.stdout);
   expect(retryPayload.branch).toBe(setup.branch1);
   expect(retryPayload.patchPath).toBe(setup.patch1);
@@ -126,7 +126,7 @@ test(
         recoverArgs,
         runtime,
       );
-      expect(run.exitCode, run.stderr).toBe(exitCode);
+      expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(exitCode);
       const payload = parseRefusal(run.stderr);
       expect(payload.status).toBe("refused");
       expect(payload.error.code, payload.error.message).toBe(code);

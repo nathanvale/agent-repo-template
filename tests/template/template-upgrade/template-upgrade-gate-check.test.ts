@@ -160,7 +160,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit],
       { templateRoot: templateClone, env: failCheckBun.env },
     );
-    expect(run.exitCode, run.stderr).toBe(1);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(1);
     expect(run.stdout).toContain("bun run check failed");
     expect(run.stdout).toContain(
       "Repair the failure in that worktree, then rerun the same upgrade apply command.",

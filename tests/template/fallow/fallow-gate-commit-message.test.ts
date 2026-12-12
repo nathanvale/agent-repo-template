@@ -113,7 +113,7 @@ test(
       "Fallow skip list changes:\n- adds `.turbo/**` to Fallow's skip list",
     );
     const gated = await gate(root);
-    expect(gated.code, gated.stderr).toBe(0);
+    expect(gated.code, `${gated.stderr}${gated.stdout}`).toBe(0);
   },
   shellMilliseconds,
 );
@@ -129,7 +129,7 @@ test(
     const forced = shell(`git -C ${root} commit --no-verify -F ${lost}`);
     expect(forced.code, forced.output).toBe(0);
     const done = await gate(root);
-    expect(done.code, done.stderr).toBe(1);
+    expect(done.code, `${done.stderr}${done.stdout}`).toBe(1);
     expect(done.stdout).toContain(".turbo/**");
   },
   shellMilliseconds,

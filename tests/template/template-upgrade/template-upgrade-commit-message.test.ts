@@ -63,7 +63,10 @@ test("the commit command hands every generated pattern list and path to git unch
       killSignal: "SIGKILL",
     });
     expect(ran.exitedDueToTimeout, command).toBe(false);
-    expect(ran.exitCode, `${command}\n${ran.stderr.toString()}`).toBe(0);
+    expect(
+      ran.exitCode,
+      `${command}\n${ran.stderr.toString()}${ran.stdout.toString()}`,
+    ).toBe(0);
     const seen = JSON.parse(readFileSync(ledger, "utf8")) as {
       args: string[];
       patterns: string | null;
@@ -133,7 +136,7 @@ test(
       ["apply", "--repository", setup.repository, "--to", setup.targetCommit],
       runtime,
     );
-    expect(stopped.exitCode, stopped.stderr).toBe(2);
+    expect(stopped.exitCode, `${stopped.stderr}${stopped.stdout}`).toBe(2);
 
     const jsonOut = captureStream(process.stdout);
     const jsonErr = captureStream(process.stderr);
@@ -143,7 +146,7 @@ test(
       applyNoCheckJsonArgs(setup.repository, setup.targetCommit),
       runtime,
     );
-    expect(again.exitCode, again.stderr).toBe(2);
+    expect(again.exitCode, `${again.stderr}${again.stdout}`).toBe(2);
     const payload = JSON.parse(again.stdout) as {
       status: string;
       worktree: string;
@@ -204,7 +207,7 @@ test(
       applyNoCheckJsonArgs(setup.repository, setup.targetCommit),
       { templateRoot: setup.templateClone, env: templateUpgradeEnv() },
     );
-    expect(stopped.exitCode, stopped.stderr).toBe(2);
+    expect(stopped.exitCode, `${stopped.stderr}${stopped.stdout}`).toBe(2);
     const payload = JSON.parse(stopped.stdout) as {
       worktree: string;
       commitMessageFile: string;
@@ -271,7 +274,7 @@ test(
       applyNoCheckJsonArgs(repository, targetCommit),
       { templateRoot: templateClone, env: templateUpgradeEnv() },
     );
-    expect(stopped.exitCode, stopped.stderr).toBe(2);
+    expect(stopped.exitCode, `${stopped.stderr}${stopped.stdout}`).toBe(2);
     const payload = JSON.parse(stopped.stdout) as {
       conflicts: string[];
       recordedHitsCommand?: string;

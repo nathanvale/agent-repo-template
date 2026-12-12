@@ -346,7 +346,7 @@ test(
       applyNoCheckJsonArgs(repo, newStampCommit),
       runtime,
     );
-    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
+    expect(applyRun.exitCode, `${applyRun.stderr}${applyRun.stdout}`).toBe(0);
     expect(applyRun.stderr).toBe("");
     const applied = JSON.parse(applyRun.stdout) as {
       status: string;

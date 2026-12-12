@@ -150,7 +150,7 @@ describe("testArea", () => {
     const root = rootWith();
     const result = await captured(() => testArea(root, ["nope"]));
 
-    expect(result.exitCode, result.stderr).toBe(2);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(2);
     expect(result.stderr).toBe(
       'Usage: bun run test:area <area> [bun test options]. Unknown area "nope". Valid areas: kernel, probe, template.\n',
     );
@@ -162,7 +162,7 @@ describe("testArea", () => {
     const root = rootWith();
     const result = await captured(() => testArea(root, []));
 
-    expect(result.exitCode, result.stderr).toBe(2);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(2);
     expect(result.stderr).toBe(
       "Usage: bun run test:area <area> [bun test options]. No area given. Valid areas: kernel, probe, template.\n",
     );
@@ -174,7 +174,7 @@ describe("testArea", () => {
       testArea(root, ["probe", "-t", "probe-chosen"]),
     );
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["probe-chosen"]);
     expect(result.stdout).toContain(`ok bun: Bun ${Bun.version} matches`);
     expect(result.stdout).toContain("ok toolchain: ");
@@ -185,7 +185,7 @@ describe("testArea", () => {
     const root = rootWith();
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["first", "second"]);
   });
 
@@ -193,7 +193,7 @@ describe("testArea", () => {
     const root = rootWith();
     const result = await captured(() => testArea(root, ["probe"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["probe-chosen", "probe-other"]);
   });
 
@@ -201,7 +201,7 @@ describe("testArea", () => {
     const root = rootWith();
     const result = await captured(() => testArea(root, ["kernel"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["seam"]);
   });
 
@@ -211,7 +211,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["first", "second"]);
   });
 
@@ -227,7 +227,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["deep"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["c", "top"]);
   });
 
@@ -240,7 +240,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toBe(
       "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas.\n",
     );
@@ -257,7 +257,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toContain(
       "lost".replace("lost", "gone (tests/gone)"),
     );
@@ -275,7 +275,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toBe(
       "repository.json has test areas with no test file: bare (tests/bare), plain (tests/plain). Repair: restore their tests, or remove them from testAreas.\n",
     );
@@ -291,7 +291,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["kernel"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toBe(
       "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder.\n",
     );
@@ -309,7 +309,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["buried"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["only"]);
   });
 
@@ -325,7 +325,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["kernel"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toBe(
       "repository.json gives one test area name to several folders: template (tests, tests/more); kernel (tests/kernel, tests/other). Repair: rename an area in testAreas, or a subfolder.\n",
     );
@@ -337,7 +337,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["kernel"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stderr).toBe(
       "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder.\n",
     );
@@ -358,7 +358,7 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["deep"]));
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(ran(root)).toEqual(["deep"]);
   });
 
@@ -366,7 +366,7 @@ describe("testArea", () => {
     const root = rootWith({}, null);
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(1);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
     expect(result.stdout).toContain(
       "FAIL bun: package.json has no toolchain pin.",
     );
@@ -380,6 +380,6 @@ describe("testArea", () => {
     });
     const result = await captured(() => testArea(root, ["template"]));
 
-    expect(result.exitCode, result.stderr).toBe(3);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
   });
 });

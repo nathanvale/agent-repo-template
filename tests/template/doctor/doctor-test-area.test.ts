@@ -49,7 +49,7 @@ describe("test:area", () => {
       join(root, "scripts"),
     );
 
-    expect(result.exitCode, result.stderr).toBe(3);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stderr).toContain(
       'Unknown area "nope". Valid areas: kernel, probe, template. Repair:',
     );
@@ -63,7 +63,7 @@ describe("test:area", () => {
       "chosen",
     ]);
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(result.stdout).toContain(" 1 pass");
     expect(result.stdout).toContain(" 1 filtered out");
     expect(result.stdout).toContain("Ran 1 test across 1 file.");
@@ -82,7 +82,7 @@ describe("test:area", () => {
       "template",
     ]);
 
-    expect(result.exitCode, result.stderr).toBe(3);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stderr).toContain(
       "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas, then run bun run test:area <area> again.",
     );
@@ -101,7 +101,7 @@ describe("test:area", () => {
 
     const result = runDoctorScript(root, testArea, [...testAreaArgs, "kernel"]);
 
-    expect(result.exitCode, result.stderr).toBe(3);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stderr).toContain(
       "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder, then run bun run test:area <area> again.",
     );
@@ -116,7 +116,7 @@ describe("test:area", () => {
 
     const result = runDoctorScript(root, testArea, [...testAreaArgs, "kernel"]);
 
-    expect(result.exitCode, result.stderr).toBe(3);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stderr).toContain(
       "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder, then run bun run test:area <area> again.",
     );
@@ -139,7 +139,7 @@ describe("test:area", () => {
     });
     const result = runDoctorScript(root, testArea, [...testAreaArgs, "deep"]);
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(result.stdout).toContain("Ran 1 test across 1 file.");
   });
 
@@ -149,7 +149,7 @@ describe("test:area", () => {
       "template",
     ]);
 
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
     expect(result.stdout).toContain(" 2 pass");
     expect(result.stdout).toContain("Ran 2 tests across 2 files.");
   });

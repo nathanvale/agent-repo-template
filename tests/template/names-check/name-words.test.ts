@@ -231,7 +231,10 @@ test(
       stderr: "pipe",
       timeout: 4_000,
     });
-    expect(fifo.exitCode, String(fifo.stderr)).toBe(0);
+    expect(
+      fifo.exitCode,
+      `${fifo.stderr.toString()}${fifo.stdout.toString()}`,
+    ).toBe(0);
     await refused(root, "not a regular file");
   },
   processWatchdog(1),

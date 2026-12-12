@@ -265,7 +265,10 @@ test("Repair lines repeat --repo, --root and --fixtures in generated script and 
     ],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
-  expect(applyRefusal.exitCode, applyRefusal.stderr.toString()).toBe(3);
+  expect(
+    applyRefusal.exitCode,
+    `${applyRefusal.stderr.toString()}${applyRefusal.stdout.toString()}`,
+  ).toBe(3);
   const applyStderr = applyRefusal.stderr.toString();
   expect(applyStderr).toContain(
     `bun run repo-settings --apply --repo owner/name --root ${ROOT} --fixtures ${refusalFixture}`,
@@ -292,7 +295,10 @@ test("Repair lines repeat --repo, --root and --fixtures in generated script and 
     ],
     { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
   );
-  expect(planRefusal.exitCode, planRefusal.stderr.toString()).toBe(3);
+  expect(
+    planRefusal.exitCode,
+    `${planRefusal.stderr.toString()}${planRefusal.stdout.toString()}`,
+  ).toBe(3);
   const planStderr = planRefusal.stderr.toString();
   expect(planStderr).toContain(
     `bun run repo-settings --repo owner/name --root ${ROOT} --fixtures ${unreadableFixturePath}`,

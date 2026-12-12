@@ -61,7 +61,7 @@ test("setup names the failing test step, its log and its Repair", async () => {
     ["setup", "--home", readyHome()],
     quietTurbo(),
   );
-  expect(ran.exitCode, ran.stderr).toBe(3);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
   expect(ran.stdout).toBe("");
   expect(ran.stderr).toContain("Setup stopped at the tasks step: failed: ");
   expect(ran.stderr).toContain("#test (log: ");
@@ -80,7 +80,7 @@ test("setup stops at the doctor step, naming the failed check with its Repair, b
     ["setup", "--home", readyHome()],
     quietTurbo(),
   );
-  expect(ran.exitCode, ran.stderr).toBe(3);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
   expect(ran.stderr).toContain("Setup stopped at the doctor step: toolchain: ");
   expect(ran.stderr).toContain("Repair: ");
   expect(ran.stderr).toContain("[DOMAIN_SETUP_DOCTOR_STEP_FAILED]");
@@ -95,7 +95,7 @@ test("setup still prints Ready. when only warnings remain, and names each warnin
     ["setup", "--home", home],
     quietTurbo({ CLAUDECODE: "1" }),
   );
-  expect(ran.exitCode, ran.stderr).toBe(0);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(0);
   expect(ran.stdout).toStartWith("Ready.");
   for (const check of [
     "agent-env",
@@ -123,7 +123,7 @@ test("the doctor only reads: git status stays clean, a fixture home gains no fil
     ["doctor", "--home", home],
     sessionFreeEnvironment({ PATH: `${probe}:${process.env.PATH ?? ""}` }),
   );
-  expect(ran.exitCode, ran.stderr).toBe(0);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(0);
   expect(ran.stdout).toContain("WARN telemetry: ");
   expect(git(fixture.root, "status", "--porcelain")).toBe("");
   expect(filesUnder(home)).toEqual(before);

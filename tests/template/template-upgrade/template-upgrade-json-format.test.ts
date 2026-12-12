@@ -144,7 +144,7 @@ test(
 
     const payload = JSON.parse(run.stdout) as TemplateUpgradeApplyResult;
     expect(payload.checkCommandOutput).toBeUndefined();
-    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
     expect(payload.status).toBe("applied");
     expect(payload.steps).toContainEqual({
       command: "biome format --write",
@@ -203,7 +203,7 @@ test(
       { templateRoot: templateClone, env },
     );
 
-    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
     const payload = JSON.parse(run.stdout) as TemplateUpgradeApplyResult;
     expect(payload.rows).toContainEqual({
       path: "tsconfig.json",
@@ -259,7 +259,7 @@ exit 0
       { templateRoot: templateClone, env },
     );
 
-    expect(run.exitCode, run.stderr).toBe(1);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(1);
     const payload = JSON.parse(run.stdout) as TemplateUpgradeApplyResult;
     expect(payload.status).toBe("check-failed");
     expect(payload.failedStep).toBe("biome format --write");
@@ -306,7 +306,7 @@ test(
       { templateRoot: templateClone, env: { ...process.env, ...gitEnv } },
     );
 
-    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
     const payload = JSON.parse(run.stdout) as TemplateUpgradeApplyResult;
     expect(payload.steps.slice(0, 2)).toEqual([
       {

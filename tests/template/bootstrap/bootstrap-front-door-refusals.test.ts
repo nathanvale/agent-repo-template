@@ -56,7 +56,7 @@ async function pendingUnfinished(
     [process.execPath, "run", "--silent", "pending", "--json"],
     frontDoorEnv(stateHome),
   );
-  expect(pending.exitCode, pending.stderr).toBe(0);
+  expect(pending.exitCode, `${pending.stderr}${pending.stdout}`).toBe(0);
   const { data } = envelopeOf(pending.stdout);
   const unfinished: unknown = Reflect.get(Object(data), "unfinished");
   return unfinished;
@@ -90,7 +90,7 @@ describe("front-door bootstrap staging and pre-install refusals", () => {
           ],
           frontDoorEnv(stateHome),
         );
-        expect(refused.exitCode, refused.stderr).toBe(3);
+        expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
         const body = envelopeOf(refused.stdout);
         expect(body.result).toMatchObject({
           causeCode: "DOMAIN_BOOTSTRAP_REFUSED",
@@ -117,7 +117,7 @@ describe("front-door bootstrap staging and pre-install refusals", () => {
           ],
           frontDoorEnv(stateHome),
         );
-        expect(retried.exitCode, retried.stderr).toBe(0);
+        expect(retried.exitCode, `${retried.stderr}${retried.stdout}`).toBe(0);
         expect(envelopeOf(retried.stdout).result).toMatchObject({
           causeCode: "SUCCESS_COMPLETED",
           outcome: "success",
@@ -147,7 +147,7 @@ describe("front-door bootstrap staging and pre-install refusals", () => {
         "sh",
         archive,
       ]);
-      expect(archived.exitCode, archived.stderr).toBe(0);
+      expect(archived.exitCode, `${archived.stderr}${archived.stdout}`).toBe(0);
       await cp(join(ROOT, "src"), join(archive, "src"), {
         force: true,
         recursive: true,
@@ -171,7 +171,7 @@ describe("front-door bootstrap staging and pre-install refusals", () => {
             GIT_CEILING_DIRECTORIES: dirname(archive),
           }),
         );
-        expect(refused.exitCode, refused.stderr).toBe(3);
+        expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
         const body = envelopeOf(refused.stdout);
         expect(body.result).toMatchObject({
           causeCode: "DOMAIN_BOOTSTRAP_REFUSED",

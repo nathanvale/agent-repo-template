@@ -262,7 +262,9 @@ test("bun scripts/rewrites/expect-messages.ts writes the rewrite, prints each le
     stdout: "pipe",
     stderr: "pipe",
   });
-  expect(ran.exitCode, ran.stderr.toString()).toBe(1);
+  expect(ran.exitCode, `${ran.stderr.toString()}${ran.stdout.toString()}`).toBe(
+    1,
+  );
   expect(ran.stdout.toString()).toBe(
     `tests/run.test.ts:${first + 1} { exitCode: number; } has no stderr or message text\n`,
   );
@@ -281,7 +283,9 @@ test("the expect message rewrite refuses a path that does not exist and names th
     stdout: "pipe",
     stderr: "pipe",
   });
-  expect(ran.exitCode, ran.stderr.toString()).toBe(2);
+  expect(ran.exitCode, `${ran.stderr.toString()}${ran.stdout.toString()}`).toBe(
+    2,
+  );
   expect(ran.stderr.toString()).toBe(
     "missing does not exist. Repair: pass a file or folder inside this repository, such as tests.\n",
   );

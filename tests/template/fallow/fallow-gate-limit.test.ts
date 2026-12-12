@@ -273,7 +273,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
     const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
     const before = signals.map((signal) => process.listenerCount(signal));
     const done = await runFallowGate([], root, () => {}, process.env);
-    expect(done.code, done.stderr).toBe(0);
+    expect(done.code, `${done.stderr}${done.stdout}`).toBe(0);
     const after = signals.map((signal) => process.listenerCount(signal));
     expect(after).toEqual(before);
   });
@@ -286,7 +286,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
         ...process.env,
         FALLOW_GATE_TIMEOUT_MS: badLimit,
       });
-      expect(done.code, done.stderr).toBe(2);
+      expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
       expect(done.stderr).toContain("FALLOW_GATE_TIMEOUT_MS");
       expect(done.stderr).toContain("Repair:");
     },

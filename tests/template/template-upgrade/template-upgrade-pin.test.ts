@@ -129,7 +129,10 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planJsonRun.exitCode, planJsonRun.stderr).toBe(0);
+    expect(
+      planJsonRun.exitCode,
+      `${planJsonRun.stderr}${planJsonRun.stdout}`,
+    ).toBe(0);
     const planJson = JSON.parse(planJsonRun.stdout) as PinPlanJson;
     expect(planJson.status).toBe("planned");
     expect(planJson.pinMoveNotice).toBe(expectedNotice);
@@ -147,7 +150,10 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(planTextRun.exitCode, planTextRun.stderr).toBe(0);
+    expect(
+      planTextRun.exitCode,
+      `${planTextRun.stderr}${planTextRun.stdout}`,
+    ).toBe(0);
     expect(planTextRun.stdout.split(expectedNotice)).toHaveLength(2);
 
     const applyJsonRun = await invokeTemplateUpgradeMain(
@@ -156,7 +162,10 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyJsonRun.exitCode, applyJsonRun.stderr).toBe(0);
+    expect(
+      applyJsonRun.exitCode,
+      `${applyJsonRun.stderr}${applyJsonRun.stdout}`,
+    ).toBe(0);
     expect(JSON.parse(applyJsonRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -193,7 +202,10 @@ test(
       ["apply", "--repository", repo, "--to", targetCommit, "--no-check"],
       runtime,
     );
-    expect(applyTextRun.exitCode, applyTextRun.stderr).toBe(0);
+    expect(
+      applyTextRun.exitCode,
+      `${applyTextRun.stderr}${applyTextRun.stdout}`,
+    ).toBe(0);
     expect(applyTextRun.stdout.split(expectedNotice)).toHaveLength(2);
   },
   processWatchdog(4),

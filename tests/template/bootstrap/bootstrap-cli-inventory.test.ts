@@ -156,7 +156,7 @@ for (const specimen of inventoryRegressions) {
         entries: specimen.entries,
         status: specimen.entries.length === 1 ? "admitted" : "refused",
       });
-      expect(observed.exitCode, observed.stderr).toBe(
+      expect(observed.exitCode, `${observed.stderr}${observed.stdout}`).toBe(
         specimen.entries.length === 1 ? 0 : 1,
       );
     },
@@ -193,7 +193,7 @@ test(
     );
     const observed = await admitExtractedCli(root);
     expect(observed.stderr).toBe("");
-    expect(observed.exitCode, observed.stderr).toBe(0);
+    expect(observed.exitCode, `${observed.stderr}${observed.stdout}`).toBe(0);
     expect(JSON.parse(observed.stdout)).toEqual(["src/cli.ts"]);
   },
   processWatchdog(1),
@@ -224,7 +224,7 @@ for (const extracted of [false, true]) {
         ? await admitExtractedCli(root)
         : await admitCli(root);
       expect(existsSync(marker)).toBe(false);
-      expect(observed.exitCode, observed.stderr).toBe(1);
+      expect(observed.exitCode, `${observed.stderr}${observed.stdout}`).toBe(1);
       if (extracted) expect(observed.stderr).toContain("Macros are disabled");
       else
         expect(JSON.parse(observed.stdout)).toMatchObject({
@@ -318,12 +318,14 @@ for (const [name, source, entries] of [
       const observed = await admitCli(root);
       expect(observed.stderr).toBe("");
       expect(JSON.parse(observed.stdout)).toMatchObject({ entries });
-      expect(observed.exitCode, observed.stderr).toBe(
+      expect(observed.exitCode, `${observed.stderr}${observed.stdout}`).toBe(
         entries.length === 1 ? 0 : 1,
       );
       const extracted = await admitExtractedCli(root);
       expect(extracted.stderr).toBe("");
-      expect(extracted.exitCode, extracted.stderr).toBe(0);
+      expect(extracted.exitCode, `${extracted.stderr}${extracted.stdout}`).toBe(
+        0,
+      );
       expect(JSON.parse(extracted.stdout)).toEqual(entries);
     },
     processWatchdog(2),
@@ -356,7 +358,7 @@ test(
         (await readFile(entryPath, "utf8")),
     );
     const initial = await admitCli(destination);
-    expect(initial.exitCode, initial.stderr).toBe(0);
+    expect(initial.exitCode, `${initial.stderr}${initial.stdout}`).toBe(0);
     expect(JSON.parse(initial.stdout)).toMatchObject({
       entries: ["src/cli.ts"],
       status: "admitted",
@@ -378,13 +380,13 @@ test(
     );
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
     const admitted = await admitCli(destination);
-    expect(admitted.exitCode, admitted.stderr).toBe(0);
+    expect(admitted.exitCode, `${admitted.stderr}${admitted.stdout}`).toBe(0);
     await writeFile(
       join(destination, "src/second.ts"),
       'if (import.meta.main) process.stdout.write("second CLI\\n");\n',
     );
     const refused = await admitCli(destination);
-    expect(refused.exitCode, refused.stderr).toBe(1);
+    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
     expect(JSON.parse(refused.stdout)).toMatchObject({
       entries: ["src/cli.ts", "src/second.ts"],
       status: "refused",
@@ -419,7 +421,10 @@ test(
         "\nAdditional application: `bun run src/documented.ts`.\n",
     );
     const documentedRefusal = await admitCli(destination);
-    expect(documentedRefusal.exitCode, documentedRefusal.stderr).toBe(1);
+    expect(
+      documentedRefusal.exitCode,
+      `${documentedRefusal.stderr}${documentedRefusal.stdout}`,
+    ).toBe(1);
     expect(documentedRefusal.stderr).toBe("");
     expect(JSON.parse(documentedRefusal.stdout)).toMatchObject({
       entries: ["src/cli.ts", "src/documented.ts"],
@@ -442,7 +447,7 @@ test(
         "\n",
     );
     const refused = await admitCli(destination);
-    expect(refused.exitCode, refused.stderr).toBe(1);
+    expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
     expect(JSON.parse(refused.stdout)).toMatchObject({
       entries: ["packages/example-lib/src/index.ts", "src/cli.ts"],
     });

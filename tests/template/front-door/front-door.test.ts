@@ -72,13 +72,13 @@ test.each(
 
 test("an unknown option is a usage error that exits 2 and names the option", () => {
   const ran = runFrontDoor(["tasks", "run", "test", "--no-such-option"]);
-  expect(ran.exitCode, ran.stderr).toBe(2);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(2);
   expect(ran.stderr).toContain("--no-such-option");
 });
 
 test("a refusal prints one JSON envelope with its cause, repair and next step", () => {
   const ran = runFrontDoor(["commits", "check", "--json"]);
-  expect(ran.exitCode, ran.stderr).toBe(2);
+  expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(2);
   const refused = runFrontDoor([
     "changesets",
     "gate",
@@ -88,7 +88,7 @@ test("a refusal prints one JSON envelope with its cause, repair and next step", 
     "no-such-revision",
     "--json",
   ]);
-  expect(refused.exitCode, refused.stderr).toBe(3);
+  expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
   const result: unknown = Reflect.get(
     Object(JSON.parse(refused.stdout)),
     "result",
@@ -186,7 +186,7 @@ test.each(stateCommands.map((route) => [route] as const))(
   "%s prints help that names its route",
   (route) => {
     const help = runFrontDoor([...route, "--help"]);
-    expect(help.exitCode, help.stderr).toBe(0);
+    expect(help.exitCode, `${help.stderr}${help.stdout}`).toBe(0);
     expect(help.stdout).toContain(route.join(" "));
   },
 );
@@ -220,7 +220,10 @@ test("bootstrap and planted-fault add are changing commands that refuse a relati
     ],
     relative,
   );
-  expect(refusedBootstrap.exitCode, refusedBootstrap.stderr).toBe(3);
+  expect(
+    refusedBootstrap.exitCode,
+    `${refusedBootstrap.stderr}${refusedBootstrap.stdout}`,
+  ).toBe(3);
   expect(
     Reflect.get(Object(JSON.parse(refusedBootstrap.stdout)), "result"),
   ).toMatchObject({
@@ -240,7 +243,9 @@ test("bootstrap and planted-fault add are changing commands that refuse a relati
     ],
     relative,
   );
-  expect(refusedAdd.exitCode, refusedAdd.stderr).toBe(3);
+  expect(refusedAdd.exitCode, `${refusedAdd.stderr}${refusedAdd.stdout}`).toBe(
+    3,
+  );
   expect(
     Reflect.get(Object(JSON.parse(refusedAdd.stdout)), "result"),
   ).toMatchObject({

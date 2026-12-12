@@ -91,7 +91,7 @@ test("a failing task is refused, and the plain refusal names the task, a log fil
       });
       expect(readFileSync(logFile, "utf8")).toContain(failureLine);
       const json = tasksRun(root, { json: true });
-      expect(json.exitCode, json.stderr).toBe(3);
+      expect(json.exitCode, `${json.stderr}${json.stdout}`).toBe(3);
       expect(JSON.parse(json.stdout)).toMatchObject({
         result: {
           commandIdentity: "bun-typescript-template.tasks.run",
@@ -110,7 +110,7 @@ test("a failed task whose log file does not exist is named as missing, kept as s
     `echo ${failureLine} 1>&2; rm -f .turbo/turbo-test.log; exit 1`,
     (root) => {
       const plain = tasksRun(root);
-      expect(plain.exitCode, plain.stderr).toBe(3);
+      expect(plain.exitCode, `${plain.stderr}${plain.stdout}`).toBe(3);
       expect(plain.stderr).toContain("(missing)");
       expect(plain.stderr).toContain(
         "Repair: read the turbo output above for why turbo stopped",
@@ -137,7 +137,7 @@ test("a failure with a long log keeps the message under 1,900 characters and sti
       const message = String(
         Reflect.get(Object(JSON.parse(ran.stdout)), "message"),
       );
-      expect(ran.exitCode, ran.stderr).toBe(3);
+      expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
       expect(message.length).toBeLessThanOrEqual(1_900);
       expect(message).toMatch(/Repair: read each failed task's log file.*$/);
     },
@@ -148,7 +148,7 @@ test("a run that wrote no summary says why no task can be named", () => {
   withFixture(`echo ${noisyLine}`, (root) => {
     writeFileSync(join(root, "turbo.json"), "{ not json");
     const ran = tasksRun(root);
-    expect(ran.exitCode, ran.stderr).toBe(3);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     expect(ran.stderr).toContain(
       "turbo wrote no run summary, so no failed task can be named",
     );
@@ -164,7 +164,7 @@ test("a root whose folder holds a space still names the failed task and its log 
     `echo ${failureLine} 1>&2 && exit 1`,
     (root) => {
       const ran = tasksRun(root);
-      expect(ran.exitCode, ran.stderr).toBe(3);
+      expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
       expect(ran.stderr).toContain("failed: //#test (log: ");
       expect(ran.stderr).toContain("Repair: read each failed task's log file");
     },
@@ -221,7 +221,7 @@ test("a missing turbo with eight long --filter values keeps its message bounded,
     const message = String(
       Reflect.get(Object(JSON.parse(ran.stdout)), "message"),
     );
-    expect(ran.exitCode, ran.stderr).toBe(3);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     expect(message.length).toBeLessThanOrEqual(1_900);
     expect(message).toContain("does not exist. Repair: run bun install");
   });
@@ -275,7 +275,7 @@ test("a failing task whose log passes 16 MB is still refused, and the message sa
       const message = String(
         Reflect.get(Object(JSON.parse(ran.stdout)), "message"),
       );
-      expect(ran.exitCode, ran.stderr).toBe(3);
+      expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
       expect(message).toContain(
         "turbo wrote no run summary, so no failed task can be named",
       );
@@ -287,7 +287,7 @@ test("a failing task whose log passes 16 MB is still refused, and the message sa
 test("a failing run keeps the output of tasks that passed out of the refusal", () => {
   withFixture(`echo ${failureLine} 1>&2 && exit 1`, (root) => {
     const ran = tasksRun(root, { tasks: ["build", "test"] });
-    expect(ran.exitCode, ran.stderr).toBe(3);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
     expect(ran.stderr).toContain(failureLine);
     expect(ran.stderr).not.toContain("build noise line");
   });

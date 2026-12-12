@@ -71,7 +71,7 @@ describe("a bootstrapped repository", () => {
         "test",
         "--output-logs=errors-only",
       ]);
-      expect(cold.exitCode, cold.stderr).toBe(0);
+      expect(cold.exitCode, `${cold.stderr}${cold.stdout}`).toBe(0);
       const lines = [...cold.stdout.matchAll(hashLine)];
       expect(lines.map(([, task]) => task)).toEqual(["build", "test"]);
       expect(cold.stdout).toContain("(only logging errors)");
@@ -102,12 +102,12 @@ describe("a bootstrapped repository", () => {
       );
       const bundled = commitEverything(first, "add a nested bundle");
       const rebuilt = turbo(first, ["run", "build"]);
-      expect(rebuilt.exitCode, rebuilt.stderr).toBe(0);
+      expect(rebuilt.exitCode, `${rebuilt.stderr}${rebuilt.stdout}`).toBe(0);
       expect(existsSync(join(first, bundle))).toBe(true);
       git(second, "checkout", "--quiet", "--detach", bundled);
       expect(existsSync(join(second, "tools/dist"))).toBe(false);
       const replay = turbo(second, ["run", "build"]);
-      expect(replay.exitCode, replay.stderr).toBe(0);
+      expect(replay.exitCode, `${replay.stderr}${replay.stdout}`).toBe(0);
       expect(replay.stdout).toContain("cache hit");
       expect(existsSync(join(second, bundle))).toBe(true);
     },

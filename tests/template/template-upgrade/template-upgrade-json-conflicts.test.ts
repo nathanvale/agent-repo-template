@@ -363,7 +363,10 @@ async function expectRerunHoldsMarkers(
     "--quiet",
     `refs/heads/${branch}`,
   );
-  expect(branchLookup.exitCode, branchLookup.stderr.toString()).not.toBe(0);
+  expect(
+    branchLookup.exitCode,
+    `${branchLookup.stderr.toString()}${branchLookup.stdout.toString()}`,
+  ).not.toBe(0);
   expect(readFileSync(join(worktree, ".fallowrc.json"), "utf8")).toBe(
     shape.marked,
   );

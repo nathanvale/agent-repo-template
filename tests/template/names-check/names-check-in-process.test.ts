@@ -207,7 +207,10 @@ function stagedOrderUnder(root: string, env: Record<string, string>): string[] {
       killSignal: "SIGKILL",
     },
   );
-  expect(result.exitCode, result.stderr.toString()).toBe(0);
+  expect(
+    result.exitCode,
+    `${result.stderr.toString()}${result.stdout.toString()}`,
+  ).toBe(0);
   return result.stdout.toString().trim().split("\n");
 }
 

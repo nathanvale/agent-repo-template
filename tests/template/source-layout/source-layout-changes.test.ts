@@ -439,7 +439,7 @@ test("findPathsNaming finds regex-escaped fault records, normalises backslashes,
   }
 
   const cli = runFrontDoor(["paths", "naming", "./", "--root", root]);
-  expect(cli.exitCode, cli.stderr).toBe(3);
+  expect(cli.exitCode, `${cli.stderr}${cli.stdout}`).toBe(3);
   expect(`${cli.stdout}\n${cli.stderr}`).toContain("Repair:");
 });
 

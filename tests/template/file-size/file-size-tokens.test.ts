@@ -41,7 +41,7 @@ test(
     );
 
     const result = checkInProcess(tree);
-    expect(result.code, result.stderr).toBe(2);
+    expect(result.code, `${result.stderr}${result.stdout}`).toBe(2);
     expect(result.stderr).toContain('"docs/big.md"');
     expect(result.stderr).toContain("tokens");
     expect(result.stderr).toContain("Repair:");
@@ -66,7 +66,7 @@ test(
     );
 
     const result = checkInProcess(tree);
-    expect(result.code, result.stderr).toBe(2);
+    expect(result.code, `${result.stderr}${result.stdout}`).toBe(2);
     expect(result.stderr).toContain('"docs/big.md"');
     expect(result.stderr).toContain("tokens");
     expect(result.stderr).toContain("Repair:");
@@ -97,7 +97,7 @@ test(
 
     write(tree, target, token.repeat(6_100));
     const grown = checkInProcess(tree);
-    expect(grown.code, grown.stderr).toBe(1);
+    expect(grown.code, `${grown.stderr}${grown.stdout}`).toBe(1);
     expect(grown.stderr).toContain(`"${target}"`);
     expect(grown.stderr).toContain("6100");
     expect(grown.stderr).toContain("6001");
@@ -162,12 +162,17 @@ test(
     await runFixtureGit(tree, "add", "--", otherJson);
 
     const stagedOther = checkInProcess(tree, ["--staged"]);
-    expect(stagedOther.code, stagedOther.stderr).toBe(1);
+    expect(stagedOther.code, `${stagedOther.stderr}${stagedOther.stdout}`).toBe(
+      1,
+    );
     expect(stagedOther.stderr).toContain(`"${otherJson}"`);
     expect(stagedOther.stderr).toContain("exceeds the 5000-token limit");
 
     const unstagedOther = checkInProcess(tree);
-    expect(unstagedOther.code, unstagedOther.stderr).toBe(1);
+    expect(
+      unstagedOther.code,
+      `${unstagedOther.stderr}${unstagedOther.stdout}`,
+    ).toBe(1);
     expect(unstagedOther.stderr).toContain(`"${otherJson}"`);
     expect(unstagedOther.stderr).toContain("exceeds the 5000-token limit");
   },

@@ -61,7 +61,7 @@ async function expectBoundaryRefusal(
   expectedTo: string,
 ): Promise<void> {
   const result = await runIn(destination, ["run", "quality:fallow"], {});
-  expect(result.exitCode, result.stderr).toBe(1);
+  expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
   const report = parseFallowReport(result.stdout, result.stderr);
   const pairs = (report.check?.boundary_violations ?? []).map(
     (entry) => `${entry.from_zone}->${entry.to_zone}`,
@@ -362,7 +362,10 @@ test(
         `import { looseValue } from "./loose.ts";\n${formattedCommands}\nvoid looseValue;\n`,
       );
       const lintResult = await runIn(destination, ["run", "lint"], {});
-      expect(lintResult.exitCode, lintResult.stderr).toBe(1);
+      expect(
+        lintResult.exitCode,
+        `${lintResult.stderr}${lintResult.stdout}`,
+      ).toBe(1);
       expect(`${lintResult.stdout}\n${lintResult.stderr}`).toContain(
         "repository/no-loose-source-with-subjects",
       );
@@ -389,7 +392,10 @@ test(
         ["run", "quality:fallow"],
         {},
       );
-      expect(fallowResult.exitCode, fallowResult.stderr).toBe(1);
+      expect(
+        fallowResult.exitCode,
+        `${fallowResult.stderr}${fallowResult.stdout}`,
+      ).toBe(1);
       const report = parseFallowReport(
         fallowResult.stdout,
         fallowResult.stderr,

@@ -187,7 +187,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(repository, ["doctor", "--json"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
       const envelope = JSON.parse(result.stdout) as {
         readonly result: {
@@ -239,7 +239,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(repository, ["doctor"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(
         `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
@@ -263,7 +263,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(3);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
       expect(result.stderr).toContain("[DOMAIN_DOCTOR_CHECK_FAILED]");
       expect(result.stderr).toContain(
@@ -284,7 +284,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor", "--json"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(3);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stderr).toBe("");
       const envelope = JSON.parse(result.stdout) as {
         readonly result: {
@@ -324,7 +324,7 @@ describe("cli front door and doctor route", () => {
         ["--discover-all", "--json"],
         stateHome,
       );
-      expect(discover.exitCode, discover.stderr).toBe(0);
+      expect(discover.exitCode, `${discover.stderr}${discover.stdout}`).toBe(0);
       expect(discover.stderr).toBe("");
       const envelope = JSON.parse(discover.stdout) as {
         readonly result: {
@@ -350,7 +350,7 @@ describe("cli front door and doctor route", () => {
       });
 
       const help = await runCli(repository, ["doctor", "--help"], stateHome);
-      expect(help.exitCode, help.stderr).toBe(0);
+      expect(help.exitCode, `${help.stderr}${help.stdout}`).toBe(0);
       expect(help.stderr).toBe("");
       expect(help.stdout).toContain("bun-typescript-template.doctor");
     },
@@ -364,7 +364,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor"], stateHome);
 
-      expect(result.exitCode, result.stderr).not.toBe(0);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).not.toBe(0);
       expect(result.stdout).toBe("");
       const stderrLines = result.stderr.trimEnd().split("\n");
       expect(stderrLines).toHaveLength(1);
@@ -382,7 +382,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor", "--json"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(3);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stderr).toBe("");
       const envelope = JSON.parse(result.stdout) as {
         readonly result: {
@@ -418,7 +418,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor"], stateHome);
 
-      expect(result.exitCode, result.stderr).not.toBe(0);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).not.toBe(0);
       expect(result.stderr).toContain("planted failure inside causes");
       expect(result.stderr).not.toContain("is missing");
     },
@@ -432,7 +432,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(1);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
       expect(result.stdout).toBe("");
       const stderrLines = result.stderr.trimEnd().split("\n");
       expect(stderrLines).toHaveLength(1);
@@ -452,7 +452,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor", "--json"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(3);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stderr).toBe("");
       const envelope = JSON.parse(result.stdout) as {
         readonly result: {
@@ -486,7 +486,7 @@ describe("cli front door and doctor route", () => {
       const stateHome = folder("doctor-state-");
       const result = await runCli(root, ["doctor", "--json"], stateHome);
 
-      expect(result.exitCode, result.stderr).toBe(3);
+      expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stderr).toBe("");
       const envelope = JSON.parse(result.stdout) as {
         readonly result: {

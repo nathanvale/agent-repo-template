@@ -91,7 +91,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode, planRun.stderr).toBe(2);
+    expect(planRun.exitCode, `${planRun.stderr}${planRun.stdout}`).toBe(2);
     expect(planRun.stdout).toBe("");
     const plan = JSON.parse(planRun.stderr) as {
       status: string;
@@ -112,7 +112,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode, applyRun.stderr).toBe(2);
+    expect(applyRun.exitCode, `${applyRun.stderr}${applyRun.stdout}`).toBe(2);
     expect(applyRun.stdout).toBe("");
     const apply = JSON.parse(applyRun.stderr) as {
       status: string;
@@ -153,7 +153,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode, planRun.stderr).toBe(2);
+    expect(planRun.exitCode, `${planRun.stderr}${planRun.stdout}`).toBe(2);
     expect(JSON.parse(planRun.stderr)).toMatchObject({
       status: "refused",
       error: { code: "symlink_ancestor" },
@@ -165,7 +165,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode, applyRun.stderr).toBe(2);
+    expect(applyRun.exitCode, `${applyRun.stderr}${applyRun.stdout}`).toBe(2);
     const apply = JSON.parse(applyRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
@@ -195,7 +195,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(firstRun.exitCode, firstRun.stderr).toBe(2);
+    expect(firstRun.exitCode, `${firstRun.stderr}${firstRun.stdout}`).toBe(2);
     const firstPayload = JSON.parse(firstRun.stdout) as { worktree: string };
     const worktreePath = firstPayload.worktree;
     const ownerFile = join(worktreePath, "owner-resolution.txt");
@@ -214,7 +214,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(rerun.exitCode, rerun.stderr).toBe(4);
+    expect(rerun.exitCode, `${rerun.stderr}${rerun.stdout}`).toBe(4);
     expect(rerun.stdout).toBe("");
     const errorPayload = JSON.parse(rerun.stderr) as {
       status: string;
@@ -263,7 +263,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode, planRun.stderr).toBe(0);
+    expect(planRun.exitCode, `${planRun.stderr}${planRun.stdout}`).toBe(0);
     expect(gitOutput(repo, "worktree", "list", "--porcelain")).toBe(listBefore);
 
     const ownedWorktree = join(repo, ".worktrees", "template-upgrade-tmp");
@@ -378,7 +378,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(run.exitCode, run.stderr).toBe(4);
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(4);
     expect(JSON.parse(run.stderr)).toMatchObject({
       status: "refused",
       error: { code: "worktree_not_owned" },
@@ -412,7 +412,7 @@ async function makePublishedUpgradeRepository(name: string) {
     applyJsonArgs,
     runtime,
   );
-  expect(initial.exitCode, initial.stderr).toBe(0);
+  expect(initial.exitCode, `${initial.stderr}${initial.stdout}`).toBe(0);
   const targetWorktree = join(
     repo,
     ".worktrees",
@@ -454,7 +454,7 @@ test(
       setup.applyJsonArgs,
       setup.runtime,
     );
-    expect(jsonRun.exitCode, jsonRun.stderr).toBe(0);
+    expect(jsonRun.exitCode, `${jsonRun.stderr}${jsonRun.stdout}`).toBe(0);
     const payload = JSON.parse(jsonRun.stdout) as {
       status: string;
       branch: string;
@@ -481,7 +481,7 @@ test(
       ],
       setup.runtime,
     );
-    expect(textRun.exitCode, textRun.stderr).toBe(0);
+    expect(textRun.exitCode, `${textRun.stderr}${textRun.stdout}`).toBe(0);
     const textLines = textRun.stdout.trimEnd().split("\n");
     expect(textLines).toHaveLength(5);
     expect(textLines[0]).toBe(
@@ -526,7 +526,7 @@ test(
       setup.applyJsonArgs,
       setup.runtime,
     );
-    expect(dirtyRun.exitCode, dirtyRun.stderr).toBe(0);
+    expect(dirtyRun.exitCode, `${dirtyRun.stderr}${dirtyRun.stdout}`).toBe(0);
     const dirtyPayload = JSON.parse(dirtyRun.stdout) as {
       status: string;
       worktree?: string;
@@ -546,7 +546,7 @@ test(
       setup.applyJsonArgs,
       setup.runtime,
     );
-    expect(cleanRun.exitCode, cleanRun.stderr).toBe(0);
+    expect(cleanRun.exitCode, `${cleanRun.stderr}${cleanRun.stdout}`).toBe(0);
     const cleanPayload = JSON.parse(cleanRun.stdout) as {
       status: string;
       worktree?: string;

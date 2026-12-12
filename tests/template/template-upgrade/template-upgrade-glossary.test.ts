@@ -173,7 +173,7 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(planJson.exitCode, planJson.stderr).toBe(0);
+    expect(planJson.exitCode, `${planJson.stderr}${planJson.stdout}`).toBe(0);
     const parsedPlan = JSON.parse(planJson.stdout) as {
       readonly predictedRefusals?: readonly {
         readonly message: string;
@@ -200,7 +200,7 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(planText.exitCode, planText.stderr).toBe(0);
+    expect(planText.exitCode, `${planText.stderr}${planText.stdout}`).toBe(0);
     expect(planText.stdout).toContain(
       "Predicted refusals (apply will refuse until fixed):",
     );
@@ -216,7 +216,7 @@ test(
       ["apply", "--repository", repository, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(applied.exitCode, applied.stderr).toBe(1);
+    expect(applied.exitCode, `${applied.stderr}${applied.stdout}`).toBe(1);
     const parsedApply = JSON.parse(applied.stderr) as {
       readonly status: string;
       readonly error: {
@@ -257,7 +257,10 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(cleanPlanJson.exitCode, cleanPlanJson.stderr).toBe(0);
+    expect(
+      cleanPlanJson.exitCode,
+      `${cleanPlanJson.stderr}${cleanPlanJson.stdout}`,
+    ).toBe(0);
     const parsedCleanPlan = JSON.parse(cleanPlanJson.stdout) as {
       readonly predictedRefusals?: unknown;
     };
@@ -269,7 +272,10 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(cleanPlanText.exitCode, cleanPlanText.stderr).toBe(0);
+    expect(
+      cleanPlanText.exitCode,
+      `${cleanPlanText.stderr}${cleanPlanText.stdout}`,
+    ).toBe(0);
     expect(cleanPlanText.stdout).not.toContain("Predicted refusals");
     expect(cleanPlanText.stdout).not.toContain("apply will refuse");
   },

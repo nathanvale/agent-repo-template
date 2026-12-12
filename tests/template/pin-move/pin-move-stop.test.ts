@@ -292,7 +292,7 @@ await new Promise<void>((resolve) => {
       env,
       120_000,
     );
-    expect(nextRun.exitCode, nextRun.stderr).toBe(0);
+    expect(nextRun.exitCode, `${nextRun.stderr}${nextRun.stdout}`).toBe(0);
     expect(nextRun.stderr).toBe("");
     const nextEnvelope = JSON.parse(nextRun.stdout) as {
       readonly result: {

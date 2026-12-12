@@ -276,7 +276,7 @@ describe("the Bun runner", () => {
   test("runs bun in the repository root and returns what it printed", async () => {
     const root = folder("advisory-runner-");
     const ran = await runBun(root)(["audit", "--json"]);
-    expect(ran.exitCode, ran.stderr).toBe(1);
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(1);
     expect(ran.stderr).toContain(
       `No package.json was found for directory "${root}"`,
     );
@@ -290,7 +290,7 @@ describe("the Bun runner", () => {
       executable: slow,
       limitMilliseconds: 300,
     })(["audit"]);
-    expect(ran.exitCode, ran.stderr).toBeNull();
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBeNull();
     expect(performance.now() - started).toBeLessThan(10_000);
   });
 

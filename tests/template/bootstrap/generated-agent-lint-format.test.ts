@@ -70,7 +70,10 @@ describe("a bootstrapped repository's agent lint, format, Markdown and commit ho
           stderr: "pipe",
         },
       );
-      expect(formattedYaml.exitCode, formattedYaml.stderr.toString()).toBe(0);
+      expect(
+        formattedYaml.exitCode,
+        `${formattedYaml.stderr.toString()}${formattedYaml.stdout.toString()}`,
+      ).toBe(0);
       expect(Bun.YAML.parse(formattedYaml.stdout.toString())).not.toBeNull();
 
       const docPath = join(destination, "notes.md");
@@ -79,12 +82,12 @@ describe("a bootstrapped repository's agent lint, format, Markdown and commit ho
         "# Notes\n\nOne \u2014 two.\n\n```\nplain()\n```\n",
       );
       const mdFail = await runIn(destination, ["run", "lint:md"], gitEnv);
-      expect(mdFail.exitCode, mdFail.stderr).toBe(1);
+      expect(mdFail.exitCode, `${mdFail.stderr}${mdFail.stdout}`).toBe(1);
       expect(mdFail.stdout).toContain("[MD088]");
       expect(mdFail.stdout).toContain("[MD040]");
 
       const mdFix = await runIn(destination, ["run", "lint:md:fix"], gitEnv);
-      expect(mdFix.exitCode, mdFix.stderr).toBe(1);
+      expect(mdFix.exitCode, `${mdFix.stderr}${mdFix.stdout}`).toBe(1);
       const afterMdFix = await readFile(docPath, "utf8");
       expect(afterMdFix).toContain("One - two.");
       expect(afterMdFix).toContain("\n```\nplain()\n```\n");
@@ -98,7 +101,10 @@ describe("a bootstrapped repository's agent lint, format, Markdown and commit ho
         ["run", "format:check"],
         gitEnv,
       );
-      expect(formatFail.exitCode, formatFail.stderr).toBe(1);
+      expect(
+        formatFail.exitCode,
+        `${formatFail.stderr}${formatFail.stdout}`,
+      ).toBe(1);
       expect(formatFail.stdout + formatFail.stderr).toContain("tsconfig.json");
 
       git(destination, "add", "--", "tsconfig.json");
@@ -118,7 +124,7 @@ describe("a bootstrapped repository's agent lint, format, Markdown and commit ho
       const originalCommands = await readFile(plantedTs, "utf8");
       await writeFile(plantedTs, `// planted comment\n${originalCommands}`);
       const lintFail = await runIn(destination, ["run", "lint"], gitEnv);
-      expect(lintFail.exitCode, lintFail.stderr).toBe(1);
+      expect(lintFail.exitCode, `${lintFail.stderr}${lintFail.stdout}`).toBe(1);
       const lintLines = lintFail.stdout.trim().split("\n");
       expect(lintLines).toHaveLength(1);
       expect(lintLines[0]).toContain("repository/no-comments");

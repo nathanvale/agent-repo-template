@@ -101,7 +101,7 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
       });
       expect(
         cold.exitCode,
-        `control: a frozen install from an empty Bun cache must fail with the network blocked, or the blocked step below proves nothing. Output: ${cold.stderr}`,
+        `control: a frozen install from an empty Bun cache must fail with the network blocked, or the blocked step below proves nothing. Output: ${cold.stderr}${cold.stdout}`,
       ).not.toBe(0);
       requireSuccess(
         await runIn(cached, ["install", "--frozen-lockfile"], {}),

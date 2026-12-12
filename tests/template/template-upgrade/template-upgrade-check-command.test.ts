@@ -27,6 +27,8 @@ import {
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
+const output = (run: { stderr: string; stdout: string }) =>
+  `${run.stderr}${run.stdout}`;
 
 test(
   "always runs bun install before bun run check even without a package.json change, and commits a bun.lock updated by install",
@@ -61,14 +63,13 @@ exit 0
     );
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
-
     const run = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.exitCode, output(run)).toBe(0);
     expect(JSON.parse(run.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -92,7 +93,6 @@ exit 0
     expect(git(repo, "show", `${branch}:bun.lock`)).toContain(
       "updated-by-install",
     );
-
     const textRepo = await bootstrapGeneratedRepository(
       folder,
       templateClone,
@@ -105,11 +105,10 @@ exit 0
       ["apply", "--repository", textRepo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(textRun.exitCode, textRun.stderr).toBe(0);
+    expect(textRun.exitCode, output(textRun)).toBe(0);
     expect(textRun.stdout).toContain(`Target commit: ${targetCommit}`);
     expect(textRun.stdout).toContain("bun install: passed");
     expect(textRun.stdout).toContain("bun run check: passed");
-
     const skippedRepo = await bootstrapGeneratedRepository(
       folder,
       templateClone,
@@ -130,7 +129,7 @@ exit 0
       ],
       { templateRoot: templateClone, env },
     );
-    expect(skippedJsonRun.exitCode, skippedJsonRun.stderr).toBe(0);
+    expect(skippedJsonRun.exitCode, output(skippedJsonRun)).toBe(0);
     expect(JSON.parse(skippedJsonRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -148,7 +147,6 @@ exit 0
         },
       ],
     });
-
     const skippedTextRepo = await bootstrapGeneratedRepository(
       folder,
       templateClone,
@@ -168,7 +166,7 @@ exit 0
       ],
       { templateRoot: templateClone, env },
     );
-    expect(skippedTextRun.exitCode, skippedTextRun.stderr).toBe(0);
+    expect(skippedTextRun.exitCode, output(skippedTextRun)).toBe(0);
     expect(skippedTextRun.stdout).toContain(
       "bun install: skipped (--no-check)",
     );
@@ -223,14 +221,13 @@ exit 0
       ".worktrees",
       `template-upgrade-${targetCommit.slice(0, 7)}`,
     );
-
     const failRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       args,
       runtime,
     );
-    expect(failRun.exitCode, failRun.stderr).toBe(1);
+    expect(failRun.exitCode, output(failRun)).toBe(1);
     expect(JSON.parse(failRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",
@@ -247,18 +244,16 @@ exit 0
         .split("\n")
         .map((line) => (line.startsWith("install ") ? "install" : line)),
     ).toEqual(["install", "run check"]);
-
     const failTextRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       ["apply", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(failTextRun.exitCode, failTextRun.stderr).toBe(1);
+    expect(failTextRun.exitCode, output(failTextRun)).toBe(1);
     expect(failTextRun.stdout).toContain(`Target commit: ${targetCommit}`);
     expect(failTextRun.stdout).toContain("bun install: passed");
     expect(failTextRun.stdout).toContain("bun run check: failed");
-
     rmSync(failFlag);
     const passRun = await invokeTemplateUpgradeMain(
       stdout,
@@ -266,7 +261,7 @@ exit 0
       args,
       runtime,
     );
-    expect(passRun.exitCode, passRun.stderr).toBe(0);
+    expect(passRun.exitCode, output(passRun)).toBe(0);
     expect(JSON.parse(passRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -311,14 +306,13 @@ exit 0
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const runtime = { templateRoot: templateClone, env };
-
     const jsonRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(jsonRun.exitCode, jsonRun.stderr).toBe(1);
+    expect(jsonRun.exitCode, output(jsonRun)).toBe(1);
     expect(JSON.parse(jsonRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun install",
@@ -332,14 +326,13 @@ exit 0
         },
       ],
     });
-
     const textRun = await invokeTemplateUpgradeMain(
       stdout,
       stderr,
       ["apply", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(textRun.exitCode, textRun.stderr).toBe(1);
+    expect(textRun.exitCode, output(textRun)).toBe(1);
     expect(textRun.stdout).toContain(`Target commit: ${targetCommit}`);
     expect(textRun.stdout).toContain("bun install: failed");
     expect(textRun.stdout).toContain(
@@ -363,7 +356,6 @@ test(
     );
     expect(help.exit).toBe(0);
     expect(help.stdout).toContain("bun run upgrade plan --repository PATH");
-
     const nonRepo = folder("cli-non-repo-");
     const refused = await spawnBounded(
       [
@@ -434,7 +426,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(timeoutJsonRun.exitCode, timeoutJsonRun.stderr).toBe(1);
+    expect(timeoutJsonRun.exitCode, output(timeoutJsonRun)).toBe(1);
     const timeoutPayload = JSON.parse(timeoutJsonRun.stdout) as {
       status: string;
       failedStep: string;
@@ -456,7 +448,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(timeoutTextRun.exitCode, timeoutTextRun.stderr).toBe(1);
+    expect(timeoutTextRun.exitCode, output(timeoutTextRun)).toBe(1);
     expect(timeoutTextRun.stdout).toContain("did not finish within 1 second");
     expect(timeoutTextRun.stdout).toContain(
       "templateUpgrade.checkTimeoutSeconds",
@@ -470,7 +462,7 @@ exit 0
       ["recover", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(recoverRun.exitCode, recoverRun.stderr).toBe(0);
+    expect(recoverRun.exitCode, output(recoverRun)).toBe(0);
 
     setCheckTimeout(5);
     const passRun = await invokeTemplateUpgradeMain(
@@ -479,7 +471,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(passRun.exitCode, passRun.stderr).toBe(0);
+    expect(passRun.exitCode, output(passRun)).toBe(0);
     expect(JSON.parse(passRun.stdout)).toMatchObject({
       status: "applied",
       steps: [

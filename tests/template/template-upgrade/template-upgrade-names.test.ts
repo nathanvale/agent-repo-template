@@ -161,7 +161,10 @@ test(
       ["run", "check:names", "--staged"],
       env,
     );
-    expect(stagedRefusal.exitCode, stagedRefusal.stderr).toBe(1);
+    expect(
+      stagedRefusal.exitCode,
+      `${stagedRefusal.stderr}${stagedRefusal.stdout}`,
+    ).toBe(1);
     expect(stagedRefusal.stderr).toContain("AddedKind");
     expect(stagedRefusal.stderr).toContain('"kind"');
 
@@ -189,7 +192,10 @@ test(
       ["run", "check:names", "--against", repositoryHead],
       env,
     );
-    expect(wideningRefusal.exitCode, wideningRefusal.stderr).toBe(1);
+    expect(
+      wideningRefusal.exitCode,
+      `${wideningRefusal.stderr}${wideningRefusal.stdout}`,
+    ).toBe(1);
     expect(wideningRefusal.stderr).toContain("AddedKind");
     expect(wideningRefusal.stderr).toContain("so this change widens what");
   },

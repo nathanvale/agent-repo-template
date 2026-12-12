@@ -1,12 +1,13 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 3ba7d68a..dbc7cb56 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -222,7 +222,7 @@ function collectStream(
-       onOverLimit?.();
-     }
+@@ -227,7 +227,7 @@ function collectStream(
+     if (bytes > limitBytes) fail(overLimit(limitBytes));
      if (status.kind === "open") chunks.push(chunk);
--    onOutput?.(name, chunk);
-+    void onOutput;
-   };
-   const closed = (async (): Promise<void> => {
      try {
+-      onOutput?.(name, chunk);
++      void onOutput;
+     } catch (error) {
+       fail(error);
+     }

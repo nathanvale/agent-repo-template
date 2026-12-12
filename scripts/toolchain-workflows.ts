@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MiseVersion } from "./mise-adapter.ts";
 import {
@@ -218,6 +218,7 @@ const BUNFIG_PATTERNS = [
 export async function loadBunfigFiles(
   root: string,
 ): Promise<readonly BunfigFile[]> {
+  if (!existsSync(root)) return [];
   const loaded: BunfigFile[] = [];
   for (const pattern of BUNFIG_PATTERNS) {
     const files = await Array.fromAsync(

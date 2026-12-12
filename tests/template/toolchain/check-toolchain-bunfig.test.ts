@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   checkToolchain,
   TOOLCHAIN_DIAGNOSTICS,
@@ -121,6 +121,16 @@ describe("check:toolchain on a bunfig.toml's env setting", () => {
         "packages/cli/bunfig.toml",
         "does not set top-level env = false.",
       ),
+    ]);
+  });
+
+  test("checkToolchain on a root folder that does not exist reports only the missing mise.toml and judges no bunfig.toml", async () => {
+    const root = join(testFolder("check-toolchain-bunfig-"), "missing");
+    folders.push(dirname(root));
+    expect(await loadBunfigFiles(root)).toEqual([]);
+    const findings = await checkToolchain({ root, includeWorkflows: false });
+    expect(findings.map((finding) => finding.detail)).toEqual([
+      `D21: mise.toml is missing. Repair: ${TOOLCHAIN_DIAGNOSTICS.D21.repair}`,
     ]);
   });
 

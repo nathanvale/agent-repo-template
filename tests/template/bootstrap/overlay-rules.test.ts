@@ -81,10 +81,10 @@ function packageConfigurationProblems(
 
 function bunfigProblems(path: string, settings: unknown): string[] {
   return entriesOf(settings)
-    .filter(([section]) => section !== "test")
+    .filter(([section]) => section !== "test" && section !== "env")
     .map(
       ([section]) =>
-        `${OVERLAY_FOLDER}/${path} holds ${section} outside [test], but a package bunfig.toml holds only [test] settings and install settings stay in the root bunfig.toml. Repair: move ${section} into the root bunfig.toml.`,
+        `${OVERLAY_FOLDER}/${path} holds ${section} outside [test], but a package bunfig.toml holds only env and [test] settings, and install settings stay in the root bunfig.toml. Repair: move ${section} into the root bunfig.toml.`,
     );
 }
 
@@ -247,6 +247,7 @@ describe("the Overlay rule for package bunfig.toml files", () => {
     ["[test]\npreload = []\n", []],
     ['[test]\ncoverage = true\n\n[test.reporter]\njunit = "a.xml"\n', []],
     ["", []],
+    ["env = false\n\n[test]\ncoverage = true\n", []],
     ['[install]\nauto = "disable"\n', ["install"]],
     ['[install.scopes]\nrepo = "https://example.test"\n', ["install"]],
     ["[run]\nbun = true\n", ["run"]],
@@ -259,7 +260,7 @@ describe("the Overlay rule for package bunfig.toml files", () => {
     expect(demoProblems("bunfig.toml", text)).toEqual(
       sections.map(
         (section) =>
-          `${OVERLAY_FOLDER}/${DEMO}/bunfig.toml holds ${section} outside [test], but a package bunfig.toml holds only [test] settings and install settings stay in the root bunfig.toml. Repair: move ${section} into the root bunfig.toml.`,
+          `${OVERLAY_FOLDER}/${DEMO}/bunfig.toml holds ${section} outside [test], but a package bunfig.toml holds only env and [test] settings, and install settings stay in the root bunfig.toml. Repair: move ${section} into the root bunfig.toml.`,
       ),
     );
   });

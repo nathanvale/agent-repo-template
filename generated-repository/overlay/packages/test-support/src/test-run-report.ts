@@ -203,7 +203,8 @@ export function outputEnvironment(
 export function passBunOutput(
   stream: ReadableStream<Uint8Array>,
   graceMilliseconds: number,
-  write = (chunk: Uint8Array) => process.stderr.write(chunk),
+  write = (chunk: Uint8Array) =>
+    new Promise<unknown>((done) => process.stderr.write(chunk, done)),
 ): () => Promise<BunSummary> {
   const summary = bunSummaryReader();
   const reader = stream.getReader();
@@ -213,7 +214,7 @@ export function passBunOutput(
       !read.done;
       read = await reader.read()
     ) {
-      write(read.value);
+      await write(read.value);
       summary.add(read.value);
     }
   })().catch(() => undefined);

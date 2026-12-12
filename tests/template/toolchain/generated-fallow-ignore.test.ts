@@ -23,6 +23,7 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "config/expect-rules.mjs",
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
+    "config/process-runner-only.mjs",
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
     "config/test-api-rules.mjs",

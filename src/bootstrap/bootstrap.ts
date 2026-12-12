@@ -56,6 +56,7 @@ import {
 } from "../shared/layout.ts";
 import { formatMergedJson, writeWorkspaceLayout } from "./overlay.ts";
 import { templatePathFields } from "../shared/template-owned.ts";
+import { withoutGitLocation } from "../shared/git-environment.ts";
 import {
   type RecipeCopy,
   copiesOf,
@@ -181,7 +182,7 @@ const GIT_MILLISECONDS = 4_000;
 
 function templateIdentity(args: string[]) {
   const child = Bun.spawnSync(["git", "-C", TEMPLATE_ROOT, ...args], {
-    env: process.env,
+    env: withoutGitLocation(process.env),
     stdout: "pipe",
     stderr: "pipe",
     timeout: GIT_MILLISECONDS,

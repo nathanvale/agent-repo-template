@@ -8,6 +8,9 @@ const repositoryLocation: readonly string[] = [
   "GIT_OBJECT_DIRECTORY",
   "GIT_ALTERNATE_OBJECT_DIRECTORIES",
   "GIT_COMMON_DIR",
+  "GIT_PREFIX",
+  "GIT_SUPER_PREFIX",
+  "GIT_QUARANTINE_PATH",
 ];
 
 const gitEnv = {
@@ -25,7 +28,7 @@ const gitEnv = {
   GIT_COMMITTER_EMAIL: "fixture@example.invalid",
 };
 
-function inherited(): Record<string, string | undefined> {
+function withoutRepositoryLocation(): Record<string, string | undefined> {
   return Object.fromEntries(
     Object.entries(process.env).filter(
       ([name]) => !repositoryLocation.includes(name),
@@ -36,7 +39,7 @@ function inherited(): Record<string, string | undefined> {
 export function git(root: string, ...args: string[]): string {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
-    env: { ...inherited(), ...gitEnv },
+    env: { ...withoutRepositoryLocation(), ...gitEnv },
     stdout: "pipe",
     stderr: "pipe",
     timeout: gitMilliseconds,

@@ -7,7 +7,12 @@ import {
   requireSuccess,
   runIn,
 } from "../../support/bootstrap-cli-fixture.ts";
-import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
+import {
+  git,
+  gitEnv,
+  inherited,
+  initRepository,
+} from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
@@ -111,7 +116,7 @@ describe("a bootstrapped repository's agent lint, format, Markdown and commit ho
       await writeFile(badFormatPath, originalTsconfig);
       const partialCommit = await spawnBounded(
         ["git", "commit", "-m", "partial"],
-        { cwd: destination, env: { ...process.env, ...gitEnv } },
+        { cwd: destination, env: { ...inherited(), ...gitEnv } },
       );
       expect(partialCommit.exit).toBe(1);
       expect(partialCommit.stderr).toContain(
@@ -126,7 +131,7 @@ describe("a bootstrapped repository's agent lint, format, Markdown and commit ho
       const lintFail = await runIn(destination, ["run", "lint"], gitEnv);
       expect(lintFail.exitCode, `${lintFail.stderr}${lintFail.stdout}`).toBe(1);
       const lintLines = lintFail.stdout.trim().split("\n");
-      expect(lintLines).toHaveLength(1);
+      expect(lintLines, lintFail.stdout).toHaveLength(1);
       expect(lintLines[0]).toContain("repository/no-comments");
       expect(lintLines[0]).toContain(
         "(https://github.com/nathanvale/agent-repo-template/blob/main/config/rule-docs/no-comments.md)",

@@ -11,7 +11,12 @@ import { dirname, join, resolve } from "node:path";
 import agentGatesPackage from "agent-gates/package.json" with { type: "json" };
 import { glossaryFilesOf, mapFile } from "../../../scripts/glossary-map.ts";
 import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
-import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
+import {
+  git,
+  gitEnv,
+  inherited,
+  initRepository,
+} from "../../support/git-fixture.ts";
 import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -439,7 +444,7 @@ test(
       ["git", "commit", "--allow-empty", "-m", "missing"],
       {
         cwd: dir,
-        env: { ...process.env, ...gitEnv },
+        env: { ...inherited(), ...gitEnv },
       },
     );
     expect(missingTool.exit).toBe(1);
@@ -457,7 +462,7 @@ test(
       ["git", "commit", "-m", "partial"],
       {
         cwd: dir,
-        env: { ...process.env, ...gitEnv },
+        env: { ...inherited(), ...gitEnv },
       },
     );
     expect(refusedPartial.exit).toBe(1);
@@ -483,7 +488,7 @@ test(
       ["git", "commit", "-m", "partial-lint"],
       {
         cwd: dir,
-        env: { ...process.env, ...gitEnv },
+        env: { ...inherited(), ...gitEnv },
       },
     );
     expect(refusedLint.exit).toBe(1);

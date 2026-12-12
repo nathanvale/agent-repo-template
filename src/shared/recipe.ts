@@ -60,6 +60,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "anti-slop-rules.mjs",
   "anti-slop-type-rules.mjs",
   "expect-rules.mjs",
+  "git-environment-rules.mjs",
   "payload-rules.mjs",
   "platform-rules.mjs",
   "process-runner-only.mjs",

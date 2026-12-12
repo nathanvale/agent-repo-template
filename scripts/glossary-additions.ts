@@ -5,9 +5,9 @@ import {
   fileSizeRecordedHitsFile,
   fileTokensAtCommit,
 } from "./check-file-size.ts";
-import { exportedAtBase } from "./staged-texts.ts";
 import {
   declarationMatchesWord,
+  exportedAtBase,
   indexDeclarationsByKey,
   publicDeclarationsAtCommit,
 } from "./public-declarations.ts";

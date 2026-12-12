@@ -1,5 +1,4 @@
-import ts from "typescript";
-import { gitInNamesCheck, gitNames } from "./glossary.ts";
+import { gitNames } from "./glossary.ts";
 import { stagedEnvironment } from "./git-environment.ts";
 
 type BlobEntry = { readonly object: string; readonly path: string };
@@ -121,39 +120,4 @@ export function treeTexts(
       return match === null ? [] : [{ object: match[2] ?? "", path }];
     });
   return readBlobs(root, entries, description, env);
-}
-
-export function exportedAtBase(root: string, base: string) {
-  return ({ path, export: name }: { path?: string; export?: string }) => {
-    if (path === undefined || name === undefined) return false;
-    const shown = gitInNamesCheck(root, ["show", `${base}:${path}`]);
-    if (shown.exitCode !== 0) return false;
-    const source = ts.createSourceFile(
-      path,
-      shown.stdout.toString(),
-      ts.ScriptTarget.Latest,
-    );
-    return source.statements.some((statement) => {
-      if (ts.isExportDeclaration(statement))
-        return (
-          statement.exportClause !== undefined &&
-          ts.isNamedExports(statement.exportClause) &&
-          statement.exportClause.elements.some(
-            ({ name: as }) => as.text === name,
-          )
-        );
-      const modifiers = ts.canHaveModifiers(statement)
-        ? ts.getModifiers(statement)
-        : undefined;
-      if (!modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword))
-        return false;
-      const declared = ts.isVariableStatement(statement)
-        ? statement.declarationList.declarations.map(({ name: bound }) => bound)
-        : [ts.isDeclarationStatement(statement) ? statement.name : undefined];
-      return declared.some(
-        (bound) =>
-          bound !== undefined && ts.isIdentifier(bound) && bound.text === name,
-      );
-    });
-  };
 }

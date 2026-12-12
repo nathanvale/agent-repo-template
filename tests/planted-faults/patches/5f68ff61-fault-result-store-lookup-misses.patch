@@ -8,5 +8,5 @@ diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault
 -      return readFileSync(entryFile(key), "utf8");
 +      return readFileSync(join(folder, key), "utf8");
      } catch (error) {
-       if (!missing(error) && !unreadable) {
+       if (!isMissingFile(error) && !unreadable) {
          unreadable = true;

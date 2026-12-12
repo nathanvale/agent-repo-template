@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -153,8 +153,6 @@
+     Object.entries(parsed),
+   );
+   const time = fields.get("time");
+-  if (typeof time !== "string")
+-    return { kind: "untrusted", reason: "it has no time" };
+   if (fields.get("key") !== key)
+     return { kind: "untrusted", reason: "it names another Fault key" };
+   if (fields.get("id") !== id)

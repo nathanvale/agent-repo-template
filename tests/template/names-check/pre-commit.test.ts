@@ -225,7 +225,11 @@ async function treeForCommitIndex(
     const hookPath = join(tree, ".githooks/pre-commit");
     writeFileSync(hookPath, hookText);
     chmodSync(hookPath, 0o755);
-    for (const file of ["check-fallow-gate.ts", "fallow-process.ts"]) {
+    for (const file of [
+      "check-fallow-gate.ts",
+      "fallow-entry-moves.ts",
+      "fallow-process.ts",
+    ]) {
       write(
         tree,
         `scripts/${file}`,

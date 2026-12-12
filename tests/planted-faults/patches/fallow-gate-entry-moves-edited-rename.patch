@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/fallow-entry-moves.ts b/generated-repository/scripts/fallow-entry-moves.ts
+index 28d13aea..6093aa33 100644
+--- a/generated-repository/scripts/fallow-entry-moves.ts
++++ b/generated-repository/scripts/fallow-entry-moves.ts
+@@ -122,7 +122,7 @@ function unchangedRenames(
+   const fields = diff.stdout.split("\0");
+   for (let at = 0; at + 2 < fields.length; at += 3) {
+     const [status, from, to] = fields.slice(at, at + 3);
+-    if (status === unchangedRename && from && to) renames.set(from, to);
++    if (status?.startsWith("R") && from && to) renames.set(from, to);
+   }
+   return renames;
+ }

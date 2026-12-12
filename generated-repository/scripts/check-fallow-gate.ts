@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { readMovedEntryKeys } from "./fallow-entry-moves.ts";
 import { runFallowProcess } from "./fallow-process.ts";
 
 const repositoryLocation = new Set(
@@ -159,13 +160,18 @@ function stagedIndexOverride(
     : {};
 }
 
-function stagedCommit(root: string, env: Env): string {
+function stagedTree(root: string, env: Env): string {
   const tree = git(root, ["write-tree"], env, stagedIndexOverride(root, env));
   if (tree.code !== 0)
     throw failure(
       `git could not write the staged tree: ${tree.stderr}.`,
       "resolve the unmerged paths, stage the result, then run the check again.",
     );
+  return tree.stdout;
+}
+
+function stagedCommit(root: string, env: Env): string {
+  const tree = stagedTree(root, env);
   const parents = ["HEAD", ...mergeParents(root)].flatMap((parent) => [
     "-p",
     parent,
@@ -179,7 +185,7 @@ function stagedCommit(root: string, env: Env): string {
     ...parents,
     "-m",
     "pre-commit fallow audit",
-    tree.stdout,
+    tree,
   ]);
   if (commit.code !== 0)
     throw failure(
@@ -216,12 +222,13 @@ async function gateStagedTree(
     }
     const audit = planGate(root, "HEAD", env);
     say(audit.notice ?? "");
-    const allowed = allowedUpgradePatterns(
+    const allowed = allowedPatterns(
       root,
       audit.base,
       "HEAD",
       env,
       false,
+      stagedTree(root, env),
     );
     const args = [
       "--staged",
@@ -235,7 +242,7 @@ async function gateStagedTree(
   }
   const commit = stagedCommit(root, env);
   const audit = planGate(root, commit, env);
-  const allowed = allowedUpgradePatterns(root, audit.base, commit, env, false);
+  const allowed = allowedPatterns(root, audit.base, commit, env, false);
   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
   const tree = join(scratch, "tree");
   try {
@@ -404,6 +411,34 @@ function allowedUpgradePatterns(
   return allowed;
 }
 
+function allowedPatterns(
+  root: string,
+  base: string,
+  head: string,
+  env: Env,
+  checkWorkingTreeClean: boolean,
+  movedTo: string = head,
+): ReadonlySet<string> {
+  const upgrade = allowedUpgradePatterns(
+    root,
+    base,
+    head,
+    env,
+    checkWorkingTreeClean,
+  );
+  if (
+    checkWorkingTreeClean &&
+    git(root, ["diff", "--quiet", head, "--", ".fallowrc.json"], env).code !== 0
+  )
+    return upgrade;
+  const moved = readMovedEntryKeys(
+    (args) => git(root, args, env),
+    base,
+    movedTo,
+  );
+  return new Set([...upgrade, ...moved]);
+}
+
 function isAllowedIgnoreFinding(
   entry: unknown,
   allowed: ReadonlySet<string>,
@@ -480,7 +515,7 @@ export async function runFallowGate(
       ["--base", audit.base, ...common, "--format", "json"],
       withoutRepositoryLocation(env),
     );
-    const allowed = allowedUpgradePatterns(tree, audit.base, "HEAD", env, true);
+    const allowed = allowedPatterns(tree, audit.base, "HEAD", env, true);
     return acceptAllowedFindings(result, allowed);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

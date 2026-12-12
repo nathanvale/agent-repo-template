@@ -21,6 +21,7 @@ import {
   readRealMiseToml,
   writeFixtureFiles,
 } from "../../support/mise-fixture.ts";
+import { checkBunfigFiles } from "../../../scripts/toolchain-workflows.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const folders: string[] = [];
@@ -157,6 +158,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
           miseVersion: { kind: "invalid-version", firstLine: "garbage output" },
         }),
       ),
+    D26: () => checkBunfigFiles([{ file: "bunfig.toml", content: "[test]\n" }]),
     D25: () =>
       verifyToolchain(
         baseFacts({
@@ -183,6 +185,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
     D23: "mise.toml is not valid TOML",
     D24: 'mise --version output "garbage output" cannot be read as a version',
     D25: "mise --version timed out after 100 ms",
+    D26: "bunfig.toml does not set top-level env = false",
   };
 
   test("every row in TOOLCHAIN_DIAGNOSTICS has a case asserting id, cause, severity, and Repair", () => {
@@ -198,6 +201,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
       "D23",
       "D24",
       "D25",
+      "D26",
       "D7",
       "D8",
       "D9",

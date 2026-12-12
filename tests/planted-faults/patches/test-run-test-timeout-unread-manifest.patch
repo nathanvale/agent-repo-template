@@ -1,0 +1,22 @@
+diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
+index eedb4fdb..6f6abd83 100644
+--- a/tests/support/test-run-report.ts
++++ b/tests/support/test-run-report.ts
+@@ -408,16 +408,8 @@ function testRunSection(cwd: string): {
+ } {
+   const path = join(cwd, "package.json");
+   if (!existsSync(path)) return {};
+-  let text: string;
+   try {
+-    text = readFileSync(path, "utf8");
+-  } catch (error) {
+-    return {
+-      refusal: `package.json could not be read (${messageOf(error)}), so the test run cannot read its testRun setting. Repair: make package.json a readable file, then run the tests again.`,
+-    };
+-  }
+-  try {
+-    const manifest: unknown = JSON.parse(text);
++    const manifest: unknown = JSON.parse(readFileSync(path, "utf8"));
+     const section: unknown = Reflect.get(Object(manifest), "testRun");
+     const fields =
+       typeof section === "object" &&

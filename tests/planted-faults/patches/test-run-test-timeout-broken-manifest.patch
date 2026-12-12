@@ -1,14 +1,12 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index de5c4a90..cdbc1dcd 100644
+index eedb4fdb..b6b73ffd 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -418,7 +418,8 @@ function testRunSection(cwd: string): {
+@@ -428,6 +428,7 @@ function testRunSection(cwd: string): {
        : null;
      return { section, value };
    } catch (error) {
--    const detail = error instanceof Error ? error.message : String(error);
 +    if (error instanceof Error) throw error;
-+    const detail = String(error);
      return {
-       refusal: `package.json is not valid JSON (${detail}), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.`,
+       refusal: `package.json is not valid JSON (${messageOf(error)}), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.`,
      };

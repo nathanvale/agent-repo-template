@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import * as testRunModule from "../../../scripts/test-run.ts";
 import { runTests } from "../../../scripts/test-run.ts";
+import * as report from "../../support/test-run-report.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import {
@@ -139,5 +141,40 @@ test("TT.e a package.json that is not valid JSON is refused with its Repair befo
     reported: [
       "package.json is not valid JSON (JSON Parse error: Expected '}'), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.",
     ],
+  });
+});
+
+test("TT.f a package.json that cannot be read is refused as unreadable, not as invalid JSON", async () => {
+  const cwd = folder("test-run-unread-manifest-");
+  mkdirSync(join(cwd, "package.json"));
+  const reported: string[] = [];
+  const result = await runTests([], {
+    cwd,
+    env: {},
+    leftoverFolders: [],
+    strict: false,
+    report: (line) => reported.push(line),
+  });
+  expect({ result, reported }).toEqual({
+    result: { exitCode: 1, signalCode: null },
+    reported: [
+      "package.json could not be read (EISDIR: illegal operation on a directory, read), so the test run cannot read its testRun setting. Repair: make package.json a readable file, then run the tests again.",
+    ],
+  });
+});
+
+test("TT.g the exports the 500-line split moved stay importable from their old paths", () => {
+  expect({
+    testRun: [
+      testRunModule.hostedCheckReportArgs,
+      testRunModule.hostedCheckTestResultsFolder,
+    ],
+    report: [report.shortReportRefusal, report.missingSummaryRefusal],
+  }).toEqual({
+    testRun: [
+      report.hostedCheckReportArgs,
+      report.hostedCheckTestResultsFolder,
+    ],
+    report: [report.reportRefusals.short, report.reportRefusals.unsummarised],
   });
 });

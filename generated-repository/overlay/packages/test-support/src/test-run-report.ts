@@ -342,14 +342,14 @@ export function skippedTestLines(report: ReadTestRunReport): string[] {
   );
 }
 
-function shortReportRefusal(
+export function shortReportRefusal(
   path: string,
   { ran, listed, named }: ShortFileCount,
 ): string {
   return `bun test exited 0 and ran ${ran} test file(s), but its JUnit report at ${path} lists ${listed}, so ${named.length === 0 ? `${ran - listed} test file(s) ran no test, and bun test names none of them. Repair: run bun test <file> on each test file to find each one with no test, add a test to it or delete it, then run the tests again.` : `these test file(s) ran no test:\n${named.map((file) => `  ${file}`).join("\n")}\nRepair: add a test to each file named above or delete it, then run bun test <file> on it again.`}`;
 }
 
-function missingSummaryRefusal(found: UnreadSummary): string {
+export function missingSummaryRefusal(found: UnreadSummary): string {
   return `bun test exited 0 but ${found.kind === "unrelayed" ? `the test run failed to relay its standard error (${found.cause}), so it read no` : "printed no"} "Ran N tests across M files." summary line, so the test run cannot show that every test file it ran holds a test. Repair: ${found.kind === "unrelayed" ? "keep the test run's standard error open until it ends (do not close the pipe or terminal it writes to), then run the tests again." : "make sure no test or code under test calls process.exit or writes over standard error, then run the tests again; if Bun changed its summary line, update bunSummaryReader in test-run-report.ts."}`;
 }
 
@@ -399,6 +399,8 @@ export function hostedCheckReportArgs(
   ];
 }
 
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 function testRunSection(cwd: string): {
   section?: unknown;
   value?: unknown;
@@ -406,8 +408,16 @@ function testRunSection(cwd: string): {
 } {
   const path = join(cwd, "package.json");
   if (!existsSync(path)) return {};
+  let text: string;
   try {
-    const manifest: unknown = JSON.parse(readFileSync(path, "utf8"));
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    return {
+      refusal: `package.json could not be read (${messageOf(error)}), so the test run cannot read its testRun setting. Repair: make package.json a readable file, then run the tests again.`,
+    };
+  }
+  try {
+    const manifest: unknown = JSON.parse(text);
     const section: unknown = Reflect.get(Object(manifest), "testRun");
     const fields =
       typeof section === "object" &&
@@ -418,9 +428,8 @@ function testRunSection(cwd: string): {
       : null;
     return { section, value };
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
     return {
-      refusal: `package.json is not valid JSON (${detail}), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.`,
+      refusal: `package.json is not valid JSON (${messageOf(error)}), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.`,
     };
   }
 }

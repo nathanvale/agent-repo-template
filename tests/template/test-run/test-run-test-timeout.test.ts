@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { runTests } from "../../../scripts/test-run.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import {
@@ -78,18 +81,22 @@ test(
 );
 
 test(
-  "TT.c a --timeout the caller passes wins over the setting",
+  "TT.c a --timeout the caller passes, in either form, wins over the setting",
   async () => {
-    const run = await testRun(manifest({ testTimeoutMilliseconds: 200 }), [
-      "--timeout",
-      "5000",
+    const setting = manifest({ testTimeoutMilliseconds: 200 });
+    const runs = [
+      await testRun(setting, ["--timeout", "5000"]),
+      await testRun(setting, ["--timeout=5000"]),
+    ];
+    expect(
+      runs.map(({ exit, timedOut }) => ({ exit, timedOut })),
+      runs.map(({ stderr }) => stderr).join(""),
+    ).toEqual([
+      { exit: 0, timedOut: false },
+      { exit: 0, timedOut: false },
     ]);
-    expect({ exit: run.exit, timedOut: run.timedOut }, run.stderr).toEqual({
-      exit: 0,
-      timedOut: false,
-    });
   },
-  processWatchdog(1),
+  processWatchdog(2),
 );
 
 test(
@@ -98,13 +105,39 @@ test(
     const zero = await testRun(manifest({ testTimeoutMilliseconds: 0 }));
     const text = await testRun(manifest({ testTimeoutMilliseconds: "200" }));
     const notObject = await testRun(manifest(200));
+    const fraction = await testRun(manifest({ testTimeoutMilliseconds: 1.5 }));
+    const empty = await testRun(manifest(null));
     expect(
-      [zero, text, notObject].map(({ exit, stderr }) => ({ exit, stderr })),
+      [zero, text, notObject, fraction, empty].map(({ exit, stderr }) => ({
+        exit,
+        stderr,
+      })),
     ).toEqual([
       { exit: 1, stderr: refusal('{"testTimeoutMilliseconds":0}') },
       { exit: 1, stderr: refusal('{"testTimeoutMilliseconds":"200"}') },
       { exit: 1, stderr: refusal("200") },
+      { exit: 1, stderr: refusal('{"testTimeoutMilliseconds":1.5}') },
+      { exit: 1, stderr: refusal("null") },
     ]);
   },
-  processWatchdog(3),
+  processWatchdog(5),
 );
+
+test("TT.e a package.json that is not valid JSON is refused with its Repair before bun test starts", async () => {
+  const cwd = folder("test-run-broken-manifest-");
+  writeFileSync(join(cwd, "package.json"), "{ not json");
+  const reported: string[] = [];
+  const result = await runTests([], {
+    cwd,
+    env: {},
+    leftoverFolders: [],
+    strict: false,
+    report: (line) => reported.push(line),
+  });
+  expect({ result, reported }).toEqual({
+    result: { exitCode: 1, signalCode: null },
+    reported: [
+      "package.json is not valid JSON (JSON Parse error: Expected '}'), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.",
+    ],
+  });
+});

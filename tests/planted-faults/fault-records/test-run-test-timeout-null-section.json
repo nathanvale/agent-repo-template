@@ -1,0 +1,7 @@
+{
+  "id": "test-run-test-timeout-null-section",
+  "patch": "tests/planted-faults/patches/test-run-test-timeout-null-section.patch",
+  "testFile": "tests/template/test-run/test-run-test-timeout.test.ts",
+  "title": "^TT\\.d a setting that is not a whole number above 0 is refused with its Repair before bun test starts$",
+  "source": "Issue #447 part 1 review: the test run refuses a null testRun section and a package.json that is not valid JSON, each with its Repair"
+}

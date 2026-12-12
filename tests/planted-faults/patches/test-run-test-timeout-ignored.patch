@@ -1,8 +1,9 @@
-diff --git a/scripts/test-run.ts b/scripts/test-run.ts
---- a/scripts/test-run.ts
-+++ b/scripts/test-run.ts
-@@ -390,7 +390,7 @@ function testTimeoutArgs(args: readonly string[], cwd: string) {
-       : null;
+diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
+index de5c4a90..37eac1e5 100644
+--- a/tests/support/test-run-report.ts
++++ b/tests/support/test-run-report.ts
+@@ -430,7 +430,7 @@ export function testTimeoutArgs(args: readonly string[], cwd: string) {
+   if (section === undefined) return { args: [], refusal };
    if (value === undefined) return { args: [] };
    if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
 -    return { args: [`--timeout=${value}`] };

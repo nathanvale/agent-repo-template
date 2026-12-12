@@ -7,7 +7,6 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
-  readFileSync,
   readSync,
   realpathSync,
   renameSync,
@@ -17,7 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import * as junit from "./test-run-report.ts";
-const { hostedCheckReportArgs, outfileOf } = junit;
+const { hostedCheckReportArgs, outfileOf, testTimeoutArgs } = junit;
 
 export type TestRunEnvironment = Readonly<Record<string, string | undefined>>;
 export const testRunFolderVariable = "TEST_RUN_FOLDER";
@@ -374,27 +373,6 @@ function testRunResult(
   const signalCode = typeof rawSignal === "string" ? rawSignal : null;
   if (code !== 0 || signalCode !== null) return { exitCode: code, signalCode };
   return { exitCode: problemCount > 0 ? 1 : 0, signalCode };
-}
-
-function testRunSection(cwd: string): unknown {
-  const path = join(cwd, "package.json");
-  if (!existsSync(path)) return undefined;
-  return Reflect.get(Object(JSON.parse(readFileSync(path, "utf8"))), "testRun");
-}
-function testTimeoutArgs(args: readonly string[], cwd: string) {
-  if (args.some((arg) => /^--timeout(?:=|$)/.test(arg))) return { args: [] };
-  const section = testRunSection(cwd) ?? {};
-  const value: unknown =
-    typeof section === "object" && !Array.isArray(section)
-      ? Reflect.get(Object(section), "testTimeoutMilliseconds")
-      : null;
-  if (value === undefined) return { args: [] };
-  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
-    return { args: [`--timeout=${value}`] };
-  return {
-    args: [],
-    refusal: `package.json testRun is ${JSON.stringify(section)}, which gives no testTimeoutMilliseconds that is a whole number of milliseconds above 0, so the test run cannot give bun test its per-test timeout. Repair: write "testRun": { "testTimeoutMilliseconds": 15000 } with a whole number above 0, or remove it to keep Bun's own default, then run the tests again.`,
-  };
 }
 
 export async function runTests(

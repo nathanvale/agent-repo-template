@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 export type SkippedTest = {
@@ -397,4 +397,42 @@ export function hostedCheckReportArgs(
     "--reporter=junit",
     `--reporter-outfile=${join(folder, "junit.xml")}`,
   ];
+}
+
+function testRunSection(cwd: string): {
+  section?: unknown;
+  value?: unknown;
+  refusal?: string;
+} {
+  const path = join(cwd, "package.json");
+  if (!existsSync(path)) return {};
+  try {
+    const manifest: unknown = JSON.parse(readFileSync(path, "utf8"));
+    const section: unknown = Reflect.get(Object(manifest), "testRun");
+    const fields =
+      typeof section === "object" &&
+      section !== null &&
+      !Array.isArray(section);
+    const value: unknown = fields
+      ? Reflect.get(section, "testTimeoutMilliseconds")
+      : null;
+    return { section, value };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      refusal: `package.json is not valid JSON (${detail}), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.`,
+    };
+  }
+}
+export function testTimeoutArgs(args: readonly string[], cwd: string) {
+  if (args.some((arg) => /^--timeout(?:=|$)/.test(arg))) return { args: [] };
+  const { section, value, refusal } = testRunSection(cwd);
+  if (section === undefined) return { args: [], refusal };
+  if (value === undefined) return { args: [] };
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
+    return { args: [`--timeout=${value}`] };
+  return {
+    args: [],
+    refusal: `package.json testRun is ${JSON.stringify(section)}, which gives no testTimeoutMilliseconds that is a whole number of milliseconds above 0, so the test run cannot give bun test its per-test timeout. Repair: write "testRun": { "testTimeoutMilliseconds": 15000 } with a whole number above 0, or remove it to keep Bun's own default, then run the tests again.`,
+  };
 }

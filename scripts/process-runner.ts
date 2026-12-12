@@ -140,7 +140,7 @@ export function startChild(
       : spawn([...argv], spawnOptions);
   const ladder = stopLadder(child, options);
   const { stop } = ladder;
-  const watch = { limitBytes: outputLimitBytes, onOutput, onOverLimit: stop };
+  const watch = { limitBytes: outputLimitBytes, onOutput, onStop: stop };
   const out = collectStream(child.stdout, "stdout", watch);
   const err = collectStream(child.stderr, "stderr", watch);
   const finished = settle(child, [out, err], ladder);
@@ -203,27 +203,34 @@ type CollectedStream = {
 type OutputWatch = {
   readonly limitBytes?: number | undefined;
   readonly onOutput?: StartChildOptions["onOutput"];
-  readonly onOverLimit?: () => void;
+  readonly onStop?: () => void;
 };
 
 function collectStream(
   stream: ReadableStream<Uint8Array>,
   name: StreamName = "stderr",
-  { limitBytes = Infinity, onOutput, onOverLimit }: OutputWatch = {},
+  { limitBytes = Infinity, onOutput, onStop }: OutputWatch = {},
 ): CollectedStream {
   const chunks: Uint8Array[] = [];
   let status: StreamStatus = { kind: "open" };
   let cancelled = false;
+  let reading = true;
   let bytes = 0;
   const reader = stream.getReader();
+  const fail = (error: unknown) => {
+    if (status.kind !== "open") return;
+    status = { kind: "error", error };
+    onStop?.();
+  };
   const take = (chunk: Uint8Array) => {
     bytes += chunk.byteLength;
-    if (bytes > limitBytes && status.kind === "open") {
-      status = { kind: "error", error: overLimit(limitBytes) };
-      onOverLimit?.();
-    }
+    if (bytes > limitBytes) fail(overLimit(limitBytes));
     if (status.kind === "open") chunks.push(chunk);
-    onOutput?.(name, chunk);
+    try {
+      onOutput?.(name, chunk);
+    } catch (error) {
+      fail(error);
+    }
   };
   const closed = (async (): Promise<void> => {
     try {
@@ -238,13 +245,14 @@ function collectStream(
       if (status.kind === "open")
         status = cancelled ? { kind: "closed" } : { kind: "error", error };
     } finally {
+      reading = false;
       reader.releaseLock();
     }
   })();
   return {
     closed,
     cancel: () => {
-      if (status.kind !== "open") return;
+      if (!reading || cancelled) return;
       cancelled = true;
       void reader.cancel().catch(() => {});
     },
@@ -321,6 +329,10 @@ export function runChildAndWait(
     outputLimitBytes,
   }: ChildWaitOptions,
 ): Finished {
+  if (!(limitMilliseconds > 0 && outputLimitBytes >= 0))
+    throw new RangeError(
+      `runChildAndWait was given limitMilliseconds ${limitMilliseconds} and outputLimitBytes ${outputLimitBytes}. Repair: pass a time limit above 0 and an output limit of 0 or more.`,
+    );
   const run = Bun.spawnSync([...argv], {
     ...(cwd === undefined ? {} : { cwd }),
     env: { ...env },

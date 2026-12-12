@@ -4,6 +4,7 @@ import {
   startChild,
 } from "../../../scripts/process-runner.ts";
 import { boundedWait } from "../../support/bounded-wait.ts";
+import { groupAnswerWithin, groupGoneAnswers } from "../../support/process.ts";
 
 const encoder = new TextEncoder();
 const bun = process.execPath;
@@ -15,16 +16,7 @@ let seen = "";
 process.stdin.on("data", (chunk) => { seen += chunk; });
 process.stdin.on("end", () => process.stdout.write("after " + seen));`;
 
-function groupAlive(pid: number): boolean {
-  try {
-    process.kill(-pid, 0);
-    return true;
-  } catch (error) {
-    const code: unknown = Reflect.get(Object(error), "code");
-    if (code === "ESRCH" || code === "EPERM") return false;
-    throw error;
-  }
-}
+const syncLimit = waitLimit + 5_000;
 
 test(
   "PI.a startChild passes input bytes to the child's standard input and closes it",
@@ -101,64 +93,178 @@ test(
   waitLimit + 5_000,
 );
 
-test("PI.d runChildAndWait passes input bytes, captures both streams and the exit code", () => {
-  expect(
-    runChildAndWait([bun, "-e", `${echoInput} process.exitCode = 3;`], {
-      input: encoder.encode("bytes in"),
+test(
+  "PI.d runChildAndWait passes input bytes, captures both streams and the exit code",
+  () => {
+    expect(
+      runChildAndWait([bun, "-e", `${echoInput} process.exitCode = 3;`], {
+        input: encoder.encode("bytes in"),
+        limitMilliseconds: waitLimit,
+        outputLimitBytes: 1_000,
+      }),
+    ).toEqual({
+      kind: "exited",
+      stdout: "bytes in",
+      stderr: "ended",
+      exitCode: 3,
+      signalCode: null,
+      timedOut: false,
+    });
+  },
+  syncLimit,
+);
+
+test(
+  "PI.e runChildAndWait stops a child at its time limit and reports it timed out",
+  () => {
+    expect(
+      runChildAndWait([bun, "-e", "setInterval(() => {}, 1000);"], {
+        limitMilliseconds: 200,
+        outputLimitBytes: 1_000,
+      }),
+    ).toEqual({
+      kind: "exited",
+      stdout: "",
+      stderr: "",
+      exitCode: 137,
+      signalCode: "SIGKILL",
+      timedOut: true,
+    });
+  },
+  syncLimit,
+);
+
+test(
+  "PI.f runChildAndWait reports the stream that passed outputLimitBytes and keeps no more than the limit of each",
+  () => {
+    const overflow = (stream: "stdout" | "stderr") => {
+      const finished = runChildAndWait(
+        [bun, "-e", `process.${stream}.write('y'.repeat(4096));`],
+        { limitMilliseconds: waitLimit, outputLimitBytes: 100 },
+      );
+      return finished.kind === "stream-error"
+        ? { ...finished, error: String(finished.error) }
+        : finished;
+    };
+    const error =
+      "Error: it passed the 100-byte output limit, so the child was stopped. Repair: make the child write less, or raise outputLimitBytes";
+    expect([overflow("stdout"), overflow("stderr")]).toEqual([
+      {
+        kind: "stream-error",
+        stream: "stdout",
+        error,
+        stdout: "y".repeat(100),
+        stderr: "",
+      },
+      {
+        kind: "stream-error",
+        stream: "stderr",
+        error,
+        stdout: "",
+        stderr: "y".repeat(100),
+      },
+    ]);
+  },
+  syncLimit,
+);
+
+test(
+  "PI.g runChildAndWait runs the child in its own process group and stops the whole group when it returns",
+  async () => {
+    const finished = runChildAndWait(
+      [
+        bun,
+        "-e",
+        "const c = Bun.spawn(['sleep', '30'], { stdout: 'ignore', stderr: 'ignore' }); c.unref(); const g = Bun.spawnSync(['ps', '-o', 'pgid=', '-p', String(c.pid)]); process.stdout.write(process.pid + ' ' + g.stdout.toString().trim());",
+      ],
+      { limitMilliseconds: waitLimit, outputLimitBytes: 1_000 },
+    );
+    const [pid, grandchildGroup] = finished.stdout.split(" ");
+    expect({ kind: finished.kind, grandchildGroup }).toEqual({
+      kind: "exited",
+      grandchildGroup: pid,
+    });
+    expect(groupGoneAnswers).toContain(
+      await groupAnswerWithin(Number(pid), waitLimit),
+    );
+  },
+  syncLimit + waitLimit,
+);
+
+test(
+  "PI.h startChild stops a child whose onOutput watcher throws, reports that error and still settles",
+  async () => {
+    const child = startChild(
+      [
+        bun,
+        "-e",
+        "process.stdout.write('x'); setInterval(() => process.stdout.write('x'.repeat(65536)), 1);",
+      ],
+      {
+        onOutput: () => {
+          throw new Error("watcher broke");
+        },
+      },
+    );
+    const finished = await boundedWait([child.finished], {
       limitMilliseconds: waitLimit,
-      outputLimitBytes: 1_000,
+      what: "startChild stopping a child after its onOutput watcher threw",
+    }).finally(child.stop);
+    expect({
+      kind: finished.kind,
+      stream: finished.kind === "stream-error" ? finished.stream : undefined,
+      error:
+        finished.kind === "stream-error" ? String(finished.error) : undefined,
+    }).toEqual({
+      kind: "stream-error",
+      stream: "stdout",
+      error: "Error: watcher broke",
+    });
+  },
+  waitLimit + 5_000,
+);
+
+test(
+  "PI.i startChild cancels its read of a stream that passed outputLimitBytes once the child is stopped, so a pipe held open elsewhere is let go",
+  async () => {
+    const cancelled = Promise.withResolvers<string>();
+    const exited = Promise.withResolvers<number>();
+    const stdout = new ReadableStream<Uint8Array>({
+      start: (controller) =>
+        controller.enqueue(encoder.encode("x".repeat(200))),
+      cancel: () => cancelled.resolve("stdout read cancelled"),
+    });
+    const child = startChild(["held-open"], {
+      ownGroup: false,
+      outputLimitBytes: 100,
+      streamCloseMilliseconds: 50,
+      spawn: () => ({
+        pid: 999_999,
+        stdout,
+        stderr: new ReadableStream<Uint8Array>({ start: (c) => c.close() }),
+        exited: exited.promise,
+        signalCode: "SIGTERM",
+        kill: () => exited.resolve(143),
+      }),
+    });
+    expect(
+      await boundedWait([cancelled.promise], {
+        limitMilliseconds: waitLimit,
+        what: "startChild cancelling its read of stdout",
+      }),
+    ).toBe("stdout read cancelled");
+    expect((await child.finished).kind).toBe("stream-error");
+  },
+  waitLimit + 5_000,
+);
+
+test("PI.j runChildAndWait refuses a time limit that would not bound the child", () => {
+  expect(() =>
+    runChildAndWait([bun, "-e", ""], {
+      limitMilliseconds: 0,
+      outputLimitBytes: 100,
     }),
-  ).toEqual({
-    kind: "exited",
-    stdout: "bytes in",
-    stderr: "ended",
-    exitCode: 3,
-    signalCode: null,
-    timedOut: false,
-  });
-});
-
-test("PI.e runChildAndWait stops a child at its time limit and reports it timed out", () => {
-  expect(
-    runChildAndWait([bun, "-e", "setInterval(() => {}, 1000);"], {
-      limitMilliseconds: 200,
-      outputLimitBytes: 1_000,
-    }),
-  ).toEqual({
-    kind: "exited",
-    stdout: "",
-    stderr: "",
-    exitCode: 137,
-    signalCode: "SIGKILL",
-    timedOut: true,
-  });
-});
-
-test("PI.f runChildAndWait reports output past outputLimitBytes and keeps no more than the limit", () => {
-  const finished = runChildAndWait(
-    [bun, "-e", "process.stderr.write('y'.repeat(4096));"],
-    { limitMilliseconds: waitLimit, outputLimitBytes: 100 },
+  ).toThrow(
+    "runChildAndWait was given limitMilliseconds 0 and outputLimitBytes 100. Repair: pass a time limit above 0 and an output limit of 0 or more.",
   );
-  expect({
-    kind: finished.kind,
-    stream: finished.kind === "stream-error" ? finished.stream : undefined,
-    stderr: finished.stderr,
-  }).toEqual({
-    kind: "stream-error",
-    stream: "stderr",
-    stderr: "y".repeat(100),
-  });
-});
-
-test("PI.g runChildAndWait stops the child's whole process group when it returns", () => {
-  const finished = runChildAndWait(
-    [
-      bun,
-      "-e",
-      "const c = Bun.spawn(['sleep', '30'], { stdout: 'ignore', stderr: 'ignore' }); c.unref(); process.stdout.write(String(process.pid));",
-    ],
-    { limitMilliseconds: waitLimit, outputLimitBytes: 1_000 },
-  );
-  expect(finished.kind).toBe("exited");
-  expect(groupAlive(Number(finished.stdout))).toBe(false);
 });

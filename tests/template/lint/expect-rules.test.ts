@@ -19,7 +19,33 @@ const exitCodeCases = [
   ["expect(run.exitCode, run.stderr).toBe(0);", undefined],
   ["expect(run.exitCode, String(run.stderr)).toBe(0);", undefined],
   ["expect(run.exitCode, `${run.stderr}`).toBe(0);", undefined],
-  ["expect(exitCode).toBe(0);", undefined],
+  ["expect(exitCode).toBe(0);", "with no message"],
+  ["const { exitCode } = run;\nexpect(exitCode).toBe(0);", "with no message"],
+  ["const { code } = result;\nexpect(code).toBe(1);", "with no message"],
+  [
+    "const { exitCode: status } = run;\nexpect(status).toBe(0);",
+    "with no message",
+  ],
+  [
+    'const { "code": status } = run;\nexpect(status).toBe(0);',
+    "with no message",
+  ],
+  [
+    "const { exitCode = 1 } = run;\nexpect(exitCode).toBe(0);",
+    "with no message",
+  ],
+  ["const check = ({ code }) => expect(code).toBe(0);", "with no message"],
+  [
+    'const { exitCode } = run;\nexpect(exitCode, "failed").toBe(0);',
+    "passes a constant message",
+  ],
+  [
+    "const { exitCode, stderr } = run;\nexpect(exitCode, stderr).toBe(0);",
+    undefined,
+  ],
+  ["const code = 1;\nexpect(code).toBe(1);", undefined],
+  ["const { status } = run;\nexpect(status).toBe(0);", undefined],
+  ["const { code: { value } } = run;\nexpect(value).toBe(0);", undefined],
   ["expect(run.signalCode).toBe(null);", undefined],
 ] as const;
 

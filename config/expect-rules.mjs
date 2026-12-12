@@ -120,8 +120,45 @@ function settledList(list) {
   return isPromiseAll(call) && call.arguments[0] === list && settled(call);
 }
 
-const exitSubject = (node) => {
+function variableOf(scope, name) {
+  for (let current = scope; current; current = current.upper) {
+    const variable = current.set.get(name);
+    if (variable) return variable;
+  }
+  return undefined;
+}
+
+const patternKey = (property) =>
+  property.computed
+    ? keyOf(property.key)
+    : (property.key.name ?? keyOf(property.key));
+
+function destructuredExit(identifier) {
+  const target =
+    identifier.parent?.type === "AssignmentPattern" &&
+    identifier.parent.left === identifier
+      ? identifier.parent
+      : identifier;
+  const property = target.parent;
+  return (
+    property?.type === "Property" &&
+    property.value === target &&
+    property.parent?.type === "ObjectPattern" &&
+    exitFields.has(patternKey(property))
+  );
+}
+
+function holdsExitCode(context, identifier) {
+  if (identifier.name === "exitCode") return true;
+  const scope = context.sourceCode.getScope(identifier);
+  const variable = variableOf(scope, identifier.name);
+  return variable?.defs.some(({ name }) => destructuredExit(name)) === true;
+}
+
+const exitSubject = (context, node) => {
   const field = isExpect(node) ? bare(node.arguments[0]) : undefined;
+  if (field?.type === "Identifier")
+    return holdsExitCode(context, field) ? node.arguments[0] : undefined;
   return field?.type === "MemberExpression" && exitFields.has(nameOf(field))
     ? node.arguments[0]
     : undefined;
@@ -134,7 +171,7 @@ const messageGap = (message) => {
 };
 
 const repairText =
-  "Repair: pass the run's own error text as the message, as in expect(run.exitCode, run.stderr).toBe(0).";
+  "Repair: pass the run's own error text as the message, as in expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0).";
 
 export const expectRules = {
   "require-exit-code-message": {
@@ -150,7 +187,7 @@ export const expectRules = {
       const text = (node) => context.sourceCode.getText(node);
       return {
         CallExpression(node) {
-          const subject = exitSubject(node);
+          const subject = exitSubject(context, node);
           const gap = subject && messageGap(node.arguments[1]);
           if (gap)
             context.report({

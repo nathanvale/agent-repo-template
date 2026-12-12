@@ -1,0 +1,25 @@
+diff --git a/src/repository-settings/settings-apply.ts b/src/repository-settings/settings-apply.ts
+index d84fcd20..861166ee 100644
+--- a/src/repository-settings/settings-apply.ts
++++ b/src/repository-settings/settings-apply.ts
+@@ -8,7 +8,6 @@ import {
+   readSettingsDefinition,
+   type SettingsDefinition,
+ } from "./settings-definition.ts";
+-import { candidateRulesetRefusal } from "./settings-refusal.ts";
+ import { readWorkflowChecks } from "./workflow-checks.ts";
+ import {
+   compareSettings,
+@@ -52,12 +51,6 @@ export async function verifySettingsReadBack(
+ ): Promise<PlanOutcome> {
+   const live = await readLiveSettings(seam, slug, definition);
+   if (!live.ok) return live;
+-  const [candidate, ...otherCandidates] = live.live.candidateRulesets;
+-  if (live.live.liveRuleset === undefined && candidate !== undefined)
+-    return candidateRulesetRefusal(slug, definition.ruleset.name, [
+-      candidate,
+-      ...otherCandidates,
+-    ]);
+   const plan = compareSettings(live.live, definition, checkContexts);
+   return { ok: true, plan, slug, definition, checkContexts };
+ }

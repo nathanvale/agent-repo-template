@@ -293,3 +293,46 @@ test("review fixes: fail closed on unreadable admin, candidate ruleset detail, n
   expect(genRun.exitCode).toBe(3);
   expect(genRun.stderr.toString()).toContain("Repair:");
 });
+
+test("repo-settings --plan and apply both refuse a candidate ruleset with the same cause and make no write", async () => {
+  const state = loadFixture("settings-drift.json");
+  const [templateRuleset] =
+    loadFixture("template-settings.json").rulesets ?? [];
+  if (templateRuleset === undefined)
+    throw new Error("template-settings.json fixture has no ruleset");
+  state.rulesets = [{ ...templateRuleset, id: 28216365, name: "main branch" }];
+  const inner = createFixtureSeam(state);
+  const writes: string[] = [];
+  const run = buildApplyRunner({
+    request: async (method, endpoint, payload) => {
+      if (method !== "GET") writes.push(`${method} ${endpoint}`);
+      return await inner.request(method, endpoint, payload);
+    },
+  });
+  const target = ["--root", ROOT, "--repo", "nathanvale/throwaway-repo"];
+  const refusal = {
+    exitCode: 3,
+    envelope: {
+      result: {
+        outcome: "refused",
+        causeCode: "DOMAIN_REPOSITORY_SETTINGS_CANDIDATE_RULESET",
+        transactionState: "unchanged",
+        bindings: { repo: "nathanvale/throwaway-repo", root: ROOT },
+      },
+    },
+  };
+
+  const planned = await run(["repo-settings", "--plan", ...target]);
+  const applied = await run(["repo-settings", "apply", ...target]);
+
+  expect(planned).toMatchObject(refusal);
+  expect(applied).toMatchObject(refusal);
+  for (const outcome of [planned, applied]) {
+    expect(outcome.kind).toBe("envelope");
+    if (outcome.kind === "envelope")
+      expect(outcome.envelope.message).toContain(
+        'ruleset "main branch" (id 28216365)',
+      );
+  }
+  expect(writes).toEqual([]);
+});

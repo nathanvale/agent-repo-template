@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-changeset-add",
+  "patch": "tests/planted-faults/patches/template-upgrade-changeset-add.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-write.test.ts",
+  "title": "^apply --no-check writes the upgrade changeset when the changeset CLI cannot run$",
+  "source": "ticket 416: template upgrade apply --no-check writes its changeset without the changeset CLI"
+}

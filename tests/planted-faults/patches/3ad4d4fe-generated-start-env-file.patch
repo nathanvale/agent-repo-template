@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/package.json b/generated-repository/settings/package.json
+index d6a9b992..bd9a8b8d 100644
+--- a/generated-repository/settings/package.json
++++ b/generated-repository/settings/package.json
+@@ -12,7 +12,7 @@
+     }
+   },
+   "scripts": {
+-    "start": "bun --no-env-file run src/cli.ts",
++    "start": "bun run src/cli.ts",
+     "check": "bun run check:static && turbo run build test --output-logs=errors-only",
+     "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
+     "build": "bun scripts/build-bundles.ts",

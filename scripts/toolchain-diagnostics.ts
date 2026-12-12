@@ -13,7 +13,8 @@ export type ToolchainDiagnosticId =
   | "D22"
   | "D23"
   | "D24"
-  | "D25";
+  | "D25"
+  | "D26";
 
 export type ToolchainSeverity = "FAIL" | "WARN";
 
@@ -119,6 +120,14 @@ export const TOOLCHAIN_DIAGNOSTICS = {
     check: "mise",
     summary: "a mise command timed out",
     repair: "rerun; check the network for install and lock.",
+  },
+  D26: {
+    id: "D26",
+    severity: "FAIL",
+    check: "bunfig",
+    summary: "a bunfig.toml lets Bun read an env file from the working folder",
+    repair:
+      "write env = false as the first line of the named bunfig.toml, above every [section]; a command that needs an env file passes --env-file.",
   },
 } as const satisfies Record<ToolchainDiagnosticId, ToolchainDiagnostic>;
 

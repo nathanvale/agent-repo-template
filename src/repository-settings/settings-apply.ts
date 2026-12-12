@@ -8,6 +8,7 @@ import {
   readSettingsDefinition,
   type SettingsDefinition,
 } from "./settings-definition.ts";
+import { candidateRulesetRefusal } from "./settings-refusal.ts";
 import { readWorkflowChecks } from "./workflow-checks.ts";
 import {
   compareSettings,
@@ -51,6 +52,12 @@ export async function verifySettingsReadBack(
 ): Promise<PlanOutcome> {
   const live = await readLiveSettings(seam, slug, definition);
   if (!live.ok) return live;
+  const [candidate, ...otherCandidates] = live.live.candidateRulesets;
+  if (live.live.liveRuleset === undefined && candidate !== undefined)
+    return candidateRulesetRefusal(slug, definition.ruleset.name, [
+      candidate,
+      ...otherCandidates,
+    ]);
   const plan = compareSettings(live.live, definition, checkContexts);
   return { ok: true, plan, slug, definition, checkContexts };
 }

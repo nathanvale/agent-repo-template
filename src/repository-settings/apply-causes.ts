@@ -26,6 +26,7 @@ const targetBoundRefusalCauses = new Set<string>([
   "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
   "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
   "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
+  "DOMAIN_REPOSITORY_SETTINGS_CANDIDATE_RULESET",
   "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
   "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
   "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
@@ -131,6 +132,15 @@ export const inspectStations = [
       inspectIdentity,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "No ruleset has the configured name, but a ruleset under another name has the same target and conditions.",
+      "rename the candidate ruleset to the configured name so the next run updates it, or delete it, then rerun with the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:candidate-ruleset`,
+      inspectIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_CANDIDATE_RULESET",
   }),
   station(cliCauses, {
     ...inspectRerunRefusalFields(
@@ -299,6 +309,14 @@ export const applyStations = [
       `${applyIdentity}:duplicate-ruleset`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DUPLICATE_RULESET",
+  }),
+  station(cliCauses, {
+    ...applyRerunRefusalFields(
+      "No ruleset has the configured name, but a ruleset under another name has the same target and conditions.",
+      "rename the candidate ruleset to the configured name so the next run updates it, or delete it, then rerun with the target --repo and --root flags shown in next.",
+      `${applyIdentity}:candidate-ruleset`,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_CANDIDATE_RULESET",
   }),
   station(cliCauses, {
     ...applyRerunRefusalFields(

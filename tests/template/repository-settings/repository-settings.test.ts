@@ -226,22 +226,14 @@ test("plan refuses duplicate rulesets by name and prints their ids", async () =>
   expect(planned.message).toContain("27489699");
 });
 
-test("plan warns on renamed ruleset with same target and conditions and on unknown required checks", async () => {
+test("plan warns on a required check that has not run recently", async () => {
   const state = loadFixture("template-settings.json");
-  if (state.rulesets?.[0] !== undefined) {
-    state.rulesets[0]["name"] = "default-branch-renamed";
-  }
   state.check_runs = { check_runs: [{ name: "check" }] };
   const { seam } = trackingSeam(state);
   const planned = await planRepositorySettings(ROOT, seam, templateSlug);
   expect(planned.ok).toBe(true);
   if (!planned.ok) return;
-  expect(planned.plan.rulesetAction).toBe("create");
-  expect(
-    planned.plan.warnings.some((line) =>
-      line.includes("default-branch-renamed"),
-    ),
-  ).toBe(true);
+  expect(planned.plan.rulesetAction).toBe("none");
   expect(
     planned.plan.warnings.some((line) => line.includes('"upgrade-gate"')),
   ).toBe(true);

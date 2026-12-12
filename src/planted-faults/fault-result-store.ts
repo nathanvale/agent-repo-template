@@ -1,6 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  accessSync,
   closeSync,
+  constants,
+  existsSync,
   fsyncSync,
   mkdirSync,
   openSync,
@@ -199,6 +202,18 @@ export type FaultResultStore = {
   readonly notes: () => readonly string[];
 };
 
+// Accepted decision (Nathan, 11 December 2026, 08:20), spec No store: a
+// folder that cannot be written is no store, even when its entries read.
+function writeRefusal(folder: string): string | undefined {
+  if (!existsSync(folder)) return undefined;
+  try {
+    accessSync(folder, constants.W_OK);
+    return undefined;
+  } catch (error) {
+    return errorText(error);
+  }
+}
+
 const noStore = (notes: readonly string[]): FaultResultStore => ({
   remembered: () => undefined,
   record: () => undefined,
@@ -220,6 +235,11 @@ export function openFaultResultStore({
   if (location.kind === "off") return noStore([]);
   if (location.kind === "none") return noStore([location.reason]);
   const { folder } = location;
+  const unwritable = writeRefusal(folder);
+  if (unwritable !== undefined)
+    return noStore([
+      `The Fault result store at ${folder} cannot be written (${unwritable}), so this run remembers no planted fault: a failed Verdict could not remove its entry. ${storeRepair}`,
+    ]);
   const notes: string[] = [];
   let keyFor: ((fault: Fault) => FaultKey) | undefined;
   const keyOf = (fault: Fault): FaultKey | undefined => {
@@ -232,7 +252,7 @@ export function openFaultResultStore({
   };
   const entryFile = (key: FaultKey) => join(folder, `${key}.json`);
   let unreadable = false;
-  let unwritable = false;
+  let writeFailed = false;
   const read = (key: FaultKey): string | undefined => {
     try {
       return readFileSync(entryFile(key), "utf8");
@@ -282,8 +302,8 @@ export function openFaultResultStore({
           })}\n`,
         );
       } catch (error) {
-        if (!unwritable) {
-          unwritable = true;
+        if (!writeFailed) {
+          writeFailed = true;
           notes.push(
             `Could not write the Fault result store at ${folder} (${errorText(error)}), so this run's verdicts are not all remembered. ${storeRepair}`,
           );

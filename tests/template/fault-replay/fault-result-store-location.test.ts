@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   faultResultStoreVariable,
@@ -118,6 +118,42 @@ describe("a replay with no usable Fault result store", () => {
       }
       expect(existsSync(join(root, "relative"))).toBe(false);
       expect(cacheEntries(root)).toEqual([]);
+    },
+    timeout,
+  );
+
+  test(
+    "FL.none set to a folder that can be read but not written replays every selected fault, says why once and exits by its verdicts",
+    async () => {
+      const { root, id } = await repositoryWithFault({
+        again: "^L\\.refuses ",
+      });
+      const store = join(folder("fault-result-store-read-only-"), "store");
+      const env = { [faultResultStoreVariable]: store };
+      const ids = ["--id", id, "--id", "again"];
+      const seeded = await faultReplay(root, ids, { env });
+      expect(verdicts(seeded.lines)).toEqual([`KILLED ${id}`, "KILLED again"]);
+      const entries = readdirSync(store);
+      expect(entries).toHaveLength(2);
+      const note = `The Fault result store at ${store} cannot be written (`;
+      try {
+        for (const entry of entries) chmodSync(join(store, entry), 0o444);
+        chmodSync(store, 0o555);
+        for (const round of ["first", "second"]) {
+          const run = await faultReplay(root, ids, { env });
+          expect({ round, verdicts: verdicts(run.lines) }).toEqual({
+            round,
+            verdicts: [`KILLED ${id}`, "KILLED again"],
+          });
+          const printed = storeNotes(run);
+          expect(printed.count).toBe(1);
+          expect(printed.times(note)).toBe(1);
+          expect(run.exit).toBe(0);
+          expectNoLeftovers(root, run.temporary);
+        }
+      } finally {
+        chmodSync(store, 0o755);
+      }
     },
     timeout,
   );

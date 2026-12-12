@@ -341,6 +341,13 @@ const EXPECTED_STEP_SUMMARY = [
   { ...NO_STEP_FIELDS, run: "bun install --frozen-lockfile" },
   { ...NO_STEP_FIELDS, run: ADVISORY_AUDIT },
   { ...NO_STEP_FIELDS, run: STATIC_CHECKS },
+  {
+    ...NO_STEP_FIELDS,
+    if: "github.event_name != 'schedule'",
+    run: GROWTH_CHECK,
+    base: GROWTH_BASE,
+    eventName: GROWTH_EVENT_NAME,
+  },
   { ...NO_STEP_FIELDS, run: TURBO_TASKS },
   { ...NO_STEP_FIELDS, uses: UPLOAD_ARTIFACT, if: "always()" },
   {
@@ -348,13 +355,6 @@ const EXPECTED_STEP_SUMMARY = [
     if: "github.event_name == 'pull_request'",
     run: TEST_COUNTS_CHECK,
     base: TEST_COUNTS_BASE,
-  },
-  {
-    ...NO_STEP_FIELDS,
-    if: "github.event_name != 'schedule'",
-    run: GROWTH_CHECK,
-    base: GROWTH_BASE,
-    eventName: GROWTH_EVENT_NAME,
   },
   { ...NO_STEP_FIELDS, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
 ];
@@ -403,7 +403,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

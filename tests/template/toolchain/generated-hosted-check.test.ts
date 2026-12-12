@@ -10,6 +10,11 @@ import { bunPin } from "../../support/bun-pin.ts";
 import { generatedHostedCheckProblems } from "../../support/generated-hosted-check.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
+import {
+  asRecord,
+  own,
+  parseYamlFile,
+} from "../../support/workflow-document.ts";
 
 const folders: string[] = [];
 
@@ -72,7 +77,7 @@ jobs:
   check:
     if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read
@@ -101,6 +106,21 @@ jobs:
       - run: bun audit --audit-level=high
       - name: Repository-wide checks
         run: bun run check:static
+      - name: Check Fallow recorded hits did not grow
+        if: github.event_name != 'schedule'
+        env:
+          BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT_NAME: \${{ github.event_name }}
+        run: |
+          if [ -z "\${BASE:-}" ] || ! git cat-file -e "\${BASE}^{commit}" 2>/dev/null; then
+            if [ "\${EVENT_NAME:-}" != "pull_request" ]; then
+              echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (\${BASE:-empty})."
+              exit 0
+            fi
+            echo "::error::Fallow recorded-hits growth check cannot run: base commit '\${BASE:-empty}' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."
+            exit 1
+          fi
+          bun run check:branch
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
         env:
           TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
@@ -121,21 +141,6 @@ jobs:
         run: |
           gh run download "$(gh run list --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId')" --name test-results
           bun run check:test-counts
-      - name: Check Fallow recorded hits did not grow
-        if: github.event_name != 'schedule'
-        env:
-          BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
-          EVENT_NAME: \${{ github.event_name }}
-        run: |
-          if [ -z "\${BASE:-}" ] || ! git cat-file -e "\${BASE}^{commit}" 2>/dev/null; then
-            if [ "\${EVENT_NAME:-}" != "pull_request" ]; then
-              echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (\${BASE:-empty})."
-              exit 0
-            fi
-            echo "::error::Fallow recorded-hits growth check cannot run: base commit '\${BASE:-empty}' is missing from this checkout. Check out with fetch-depth: 0, then rerun the job."
-            exit 1
-          fi
-          bun run check:branch
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
@@ -145,7 +150,7 @@ jobs:
 `;
 
 const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }} before build and test so a slow test suite cannot starve them, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");
@@ -349,7 +354,7 @@ test.each<[string, string, string]>([
   ],
   [
     "omitted timeout-minutes",
-    GENERATED_WORKFLOW.replace("    timeout-minutes: 10\n", ""),
+    GENERATED_WORKFLOW.replace("    timeout-minutes: 15\n", ""),
     "recipe .github/workflows/ci.yml job check has no positive timeout-minutes bound. Repair: set timeout-minutes to a positive integer on jobs.check.",
   ],
   [
@@ -391,3 +396,65 @@ test("when the template moves an action pin and the generated workflow does not,
     "recipe .github/workflows/ci.yml job check step #1 uses actions/checkout@v4, and the template pins actions/checkout@v5. Repair: set uses: actions/checkout@v5 in generated-repository/hosted-check/ci.yml.",
   ]);
 });
+
+const GROWTH_STEP_NAME = "Check Fallow recorded hits did not grow";
+const BUILD_AND_TEST_STEP_NAME =
+  "Build and test what this pull request can affect, or everything uncached on main and nightly";
+const CANCELLED_WIKI_CORE_CHECK_JOB_NEEDED_MINUTES = 10 + 3 / 60;
+
+function stepBlocks(workflow: string): {
+  head: string;
+  steps: string[];
+} {
+  const [head = "", ...steps] = workflow.split(/(?=^ {6}- )/m);
+  return { head, steps };
+}
+
+const fixtureSteps = stepBlocks(GENERATED_WORKFLOW).steps;
+const growthIndex = fixtureSteps.findIndex((step) =>
+  step.includes(GROWTH_STEP_NAME),
+);
+const growthLaterPositions = Array.from(
+  { length: fixtureSteps.length - growthIndex - 1 },
+  (_, offset) => growthIndex + 1 + offset,
+);
+
+test.each(growthLaterPositions)(
+  "the Fallow recorded-hits growth check moved to step position %i, after build and test, fails",
+  async (position) => {
+    const { head, steps } = stepBlocks(GENERATED_WORKFLOW);
+    const [growth] = steps.splice(growthIndex, 1);
+    steps.splice(position, 0, growth ?? "");
+    expect(
+      await problemsFor({
+        ".github/workflows/ci.yml": `${head}${steps.join("")}`,
+      }),
+    ).toContain(STEPS_MESSAGE);
+  },
+);
+
+test.each([
+  "generated-repository/hosted-check/ci.yml",
+  "generated-repository/overlay/.github/workflows/hosted-check.yml",
+])(
+  "%s runs the Fallow recorded-hits growth check before build and test, in a check job bounded above the 10 min 3 s that Wiki Core's cancelled run 48959857834 needed (9 min 34 s to finish build and test, then the longest measured growth step, 29 s)",
+  (path) => {
+    const { document } = parseYamlFile(join(ROOT, path), path);
+    const jobs =
+      document === undefined ? undefined : asRecord(own(document, "jobs"));
+    const check = jobs === undefined ? undefined : asRecord(own(jobs, "check"));
+    const steps = check === undefined ? [] : own(check, "steps");
+    const names = (Array.isArray(steps) ? steps : []).map((step) => {
+      const record = asRecord(step);
+      return record === undefined ? undefined : own(record, "name");
+    });
+    const bound =
+      check === undefined ? undefined : own(check, "timeout-minutes");
+    expect([
+      names.indexOf(GROWTH_STEP_NAME) >= 0,
+      names.indexOf(GROWTH_STEP_NAME) < names.indexOf(BUILD_AND_TEST_STEP_NAME),
+      typeof bound === "number" &&
+        bound > CANCELLED_WIKI_CORE_CHECK_JOB_NEEDED_MINUTES,
+    ]).toEqual([true, true, true]);
+  },
+);

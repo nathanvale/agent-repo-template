@@ -1,0 +1,60 @@
+diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/generated-repository/overlay/.github/workflows/hosted-check.yml
+index 1515730b..b635f9f4 100644
+--- a/generated-repository/overlay/.github/workflows/hosted-check.yml
++++ b/generated-repository/overlay/.github/workflows/hosted-check.yml
+@@ -24,8 +24,7 @@ jobs:
+     # Opt in to nightly schedule runs in one step: gh variable set ENABLE_NIGHTLY --body true
+     if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
+     runs-on: ubuntu-latest
+-    # Covers the longest measured Wiki Core check job, 9 min 41 s with 8 min 10 s of build and test (December 2026), with room to grow.
+-    timeout-minutes: 15
++    timeout-minutes: 10
+     permissions:
+       actions: read
+       contents: read
+@@ -57,22 +56,6 @@ jobs:
+         env:
+           RUMDL_OUTPUT_FORMAT: github
+         run: bun run check:static
+-      - name: Check Fallow recorded hits did not grow
+-        if: github.event_name != 'schedule'
+-        env:
+-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+-          EVENT_NAME: ${{ github.event_name }}
+-          PR_TITLE: ${{ github.event.pull_request.title }}
+-        run: |
+-          if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+-            if [ "${EVENT_NAME:-}" != "pull_request" ]; then
+-              echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."
+-              exit 0
+-            fi
+-            echo "::error::Fallow recorded-hits growth check cannot run: base commit '${BASE:-empty}' is missing from this checkout. Repair: check out with fetch-depth: 0, then rerun the job."
+-            exit 1
+-          fi
+-          bun run check:branch
+       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
+         env:
+           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
+@@ -102,6 +85,22 @@ jobs:
+           fi
+           gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
+           bun run check:test-counts
++      - name: Check Fallow recorded hits did not grow
++        if: github.event_name != 'schedule'
++        env:
++          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
++          EVENT_NAME: ${{ github.event_name }}
++          PR_TITLE: ${{ github.event.pull_request.title }}
++        run: |
++          if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
++            if [ "${EVENT_NAME:-}" != "pull_request" ]; then
++              echo "::notice::Skipping Fallow recorded-hits growth check: no earlier commit to compare (${BASE:-empty})."
++              exit 0
++            fi
++            echo "::error::Fallow recorded-hits growth check cannot run: base commit '${BASE:-empty}' is missing from this checkout. Repair: check out with fetch-depth: 0, then rerun the job."
++            exit 1
++          fi
++          bun run check:branch
+       - name: Save the Turborepo task cache from main only
+         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+         uses: actions/cache/save@v4

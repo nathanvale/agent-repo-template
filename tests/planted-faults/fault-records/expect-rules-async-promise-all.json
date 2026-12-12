@@ -1,0 +1,7 @@
+{
+  "id": "expect-rules-async-promise-all",
+  "patch": "tests/planted-faults/patches/expect-rules-async-promise-all.patch",
+  "testFile": "tests/template/lint/expect-rules.test.ts",
+  "title": "require-awaited-async-expect refuses every floating resolves or rejects chain",
+  "source": "issue #426: require-awaited-async-expect refuses a Promise.all that is neither awaited nor returned"
+}

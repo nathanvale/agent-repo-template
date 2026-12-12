@@ -13,10 +13,8 @@ import {
   resolveRepositoryTarget,
   type SettingsSeam,
 } from "../../../src/repository-settings/github-seam.ts";
-import {
-  applyRepositorySettings,
-  planRepositorySettings,
-} from "../../../src/repository-settings/settings-apply.ts";
+import { planRepositorySettings } from "../../../src/repository-settings/settings-apply.ts";
+import { applyRepositorySettings } from "../../support/shipped-repo-settings.ts";
 import { SETTINGS_DEFINITION_FILE } from "../../../src/repository-settings/settings-definition.ts";
 import { workflowChecks } from "../../support/workflow-checks.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";

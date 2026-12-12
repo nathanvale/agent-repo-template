@@ -23,10 +23,10 @@ import {
   type SettingsSeam,
 } from "../../../src/repository-settings/github-seam.ts";
 import {
-  applyRepositorySettings,
   planRepositorySettings,
   readRuleSuites,
 } from "../../../src/repository-settings/settings-apply.ts";
+import { applyRepositorySettings } from "../../support/shipped-repo-settings.ts";
 import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";

@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { commitIn } from "../../support/git-fixture.ts";
-import { faultKeyIn } from "../../support/planted-fault-in-process-fixture.ts";
 import {
   createPlantedFaultFixture,
+  faultKeyIn,
   guarded,
-  timeout,
-} from "../../support/planted-fault-fixture.ts";
+  recorded,
+} from "../../support/planted-fault-in-process-fixture.ts";
 
-const { repositoryWithFault } = createPlantedFaultFixture();
+const { planted } = createPlantedFaultFixture();
+const timeout = 20_000;
 
 function mulberry32(seed: number): () => number {
   let state = seed;
@@ -22,8 +23,9 @@ function mulberry32(seed: number): () => number {
 const seed = 399;
 const unrelatedChanges = 12;
 
-async function keyed() {
-  const { root, id } = await repositoryWithFault({});
+function keyed() {
+  const { root, id, fault } = planted();
+  recorded(root, [fault]);
   const keyAt = (change?: Parameters<typeof faultKeyIn>[2]): string =>
     faultKeyIn(root, id, change);
   return { root, keyAt };
@@ -32,8 +34,8 @@ async function keyed() {
 describe("the Fault key", () => {
   test(
     `FK.a stays the same across generated changes to files outside its parts (seed ${seed})`,
-    async () => {
-      const { root, keyAt } = await keyed();
+    () => {
+      const { root, keyAt } = keyed();
       const first = keyAt();
       expect(first).toMatch(/^[0-9a-f]{64}$/);
       const next = mulberry32(seed);
@@ -57,8 +59,8 @@ describe("the Fault key", () => {
 
   test(
     "FK.b changes when a part changes: the patched file, the test file, each choice value, and an absent file made empty",
-    async () => {
-      const { root, keyAt } = await keyed();
+    () => {
+      const { root, keyAt } = keyed();
       const keys = [keyAt()];
       keys.push(keyAt((parts) => ({ ...parts, storeVersion: "next" })));
       keys.push(keyAt((parts) => ({ ...parts, bunVersion: "0.0.0" })));
@@ -85,8 +87,8 @@ describe("the Fault key", () => {
 
   test(
     "FK.c changes when the store format version given to the key builder changes",
-    async () => {
-      const { keyAt } = await keyed();
+    () => {
+      const { keyAt } = keyed();
       expect(keyAt((parts) => ({ ...parts, storeVersion: "next" }))).not.toBe(
         keyAt(),
       );
@@ -96,8 +98,8 @@ describe("the Fault key", () => {
 
   test(
     "FK.d changes when the Bun version given to the key builder changes",
-    async () => {
-      const { keyAt } = await keyed();
+    () => {
+      const { keyAt } = keyed();
       expect(keyAt((parts) => ({ ...parts, bunVersion: "0.0.0" }))).not.toBe(
         keyAt(),
       );

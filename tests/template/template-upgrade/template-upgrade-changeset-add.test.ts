@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   addRepositoryChangeset,
-  writeRepositoryChangeset,
+  writeChangesetFile,
 } from "../../../src/template-upgrade/template-upgrade.ts";
 import { createWorkspaceRepository } from "../../support/changeset-workspace-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -40,7 +40,7 @@ test(
     for (const changedPaths of changesetCases) {
       const direct = createWorkspaceRepository(folder);
       const cli = createWorkspaceRepository(folder);
-      await writeRepositoryChangeset({
+      await writeChangesetFile({
         repository: direct,
         worktree: direct,
         fileName,

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { writeRepositoryChangeset } from "../../../src/template-upgrade/template-upgrade.ts";
+import { writeChangesetFile } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ROOT } from "../../support/changesets-gate-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {
@@ -27,7 +27,7 @@ function writeChangeset(
   changedPaths: readonly string[],
   worktree = repo,
 ) {
-  return writeRepositoryChangeset({
+  return writeChangesetFile({
     repository: repo,
     worktree,
     fileName: "template-upgrade-1234567.md",

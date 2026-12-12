@@ -6,7 +6,7 @@ import { CHANGESET_FOLDER } from "../shared/recipe.ts";
 import {
   type RepositoryChangesetOptions,
   type TemplateUpgradeChangesetPlan,
-  writeChangesetFile,
+  writeChangesetFile as writeChangesetText,
   writeRepositoryChangeset as runChangesetAdd,
 } from "./changesets/changeset-write.ts";
 import { collectAddedEntries, listTreeAt } from "./changesets/changesets.ts";
@@ -69,10 +69,10 @@ export function readRepositoryChangesets(
   });
 }
 
-export async function writeRepositoryChangeset(
+export async function writeChangesetFile(
   options: RepositoryChangesetOptions,
 ): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  return await writeChangesetFile(options);
+  return await writeChangesetText(options);
 }
 
 export async function addRepositoryChangeset(

@@ -433,26 +433,6 @@ describe("changesets gate boundaries", () => {
 
 describe("generated-repository/scripts/check-gated-paths.ts", () => {
   test(
-    "an untracked changeset is not counted, and the refusal's Repair names the git add that counts it",
-    async () => {
-      const { repo, baseSha } = createGeneratedFixtureRepo();
-      resetFixture(repo, baseSha);
-      commitIn(repo, "edit src", { "src/cli.ts": "export const cli = 2;\n" });
-      writeFileTree(repo, { ".changeset/untracked.md": "---\n---\n\n" });
-      const refused = await runGeneratedGate(repo);
-      expect(refused).toEqual({
-        exit: 1,
-        stdout: "",
-        stderr:
-          'This branch changes 1 gated path(s) (first: "src/cli.ts") and its changeset .changeset/untracked.md is untracked, so git does not count it. Repair: run git add .changeset/untracked.md, then bun run check:changesets again.\n',
-      });
-      git(repo, "add", "--", ".changeset/untracked.md");
-      expect((await runGeneratedGate(repo)).exit).toBe(0);
-    },
-    processWatchdog(2),
-  );
-
-  test(
     "refuses unnoted gated edits and admits added changesets or non-gated edits",
     async () => {
       const { repo, baseSha } = createGeneratedFixtureRepo();

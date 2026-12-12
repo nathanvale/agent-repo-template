@@ -47,6 +47,35 @@ const exitCodeCases = [
   ["const { status } = run;\nexpect(status).toBe(0);", undefined],
   ["const { code: { value } } = run;\nexpect(value).toBe(0);", undefined],
   ["expect(run.signalCode).toBe(null);", undefined],
+  ['expect(exitCodeOf(run, "label")).toBe(1);', "with no message"],
+  ["expect(helpers.readExitCode(run)).toBe(0);", "with no message"],
+  ['expect(readExitcode(run), "failed").toBe(0);', "passes a constant message"],
+  ['expect(exitCodeOf(run, "label"), run.stderr).toBe(1);', undefined],
+  ["expect(helpers.readExitCode(run), `${run.stdout}`).toBe(0);", undefined],
+  ["expect(readStatus(run)).toBe(0);", undefined],
+  [
+    "expect({ caller, exitCode }).toEqual({ caller, exitCode: 3 });",
+    "with no message",
+  ],
+  ["expect({ code: run.code }).toEqual({ code: 1 });", "with no message"],
+  [
+    'expect({ "exitCode": run.exitCode }).toEqual({ exitCode: 0 });',
+    "with no message",
+  ],
+  [
+    'expect({ exitCode }, "failed").toEqual({ exitCode: 0 });',
+    "passes a constant message",
+  ],
+  [
+    "expect({ exitCode: ran.exitCode, stdout: ran.stdout }).toEqual({ exitCode: 0, stdout: '' });",
+    undefined,
+  ],
+  ["expect({ code, message }).toEqual({ code: 1, message });", undefined],
+  [
+    "expect({ caller, exitCode }, run.stderr).toEqual({ caller, exitCode: 3 });",
+    undefined,
+  ],
+  ["expect({ status: 1 }).toEqual({ status: 1 });", undefined],
 ] as const;
 
 for (const [code, fix] of exitCodeCases)

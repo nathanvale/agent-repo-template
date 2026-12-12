@@ -7,6 +7,13 @@ const typeWrappers = new Set([
   "ChainExpression",
 ]);
 const exitFields = new Set(["exitCode", "code"]);
+const runTextFields = new Set([
+  "stderr",
+  "stdout",
+  "output",
+  "text",
+  "message",
+]);
 const comparisons = new Set([
   "==",
   "===",
@@ -155,11 +162,34 @@ function holdsExitCode(context, identifier) {
   return variable?.defs.some(({ name }) => destructuredExit(name)) === true;
 }
 
+function calleeName(call) {
+  const callee = bare(call.callee);
+  if (callee.type === "Identifier") return callee.name;
+  return callee.type === "MemberExpression" ? nameOf(callee) : undefined;
+}
+
+const readsExitCode = (call) => /exitcode/i.test(calleeName(call) ?? "");
+
+function objectHoldsExitCode(object) {
+  const keys = object.properties
+    .filter((property) => property.type === "Property")
+    .map(patternKey);
+  return (
+    keys.some((key) => exitFields.has(key)) &&
+    !keys.some((key) => runTextFields.has(key))
+  );
+}
+
+const subjectHolds = {
+  Identifier: (context, field) => holdsExitCode(context, field),
+  MemberExpression: (_, field) => exitFields.has(nameOf(field)),
+  CallExpression: (_, field) => readsExitCode(field),
+  ObjectExpression: (_, field) => objectHoldsExitCode(field),
+};
+
 const exitSubject = (context, node) => {
   const field = isExpect(node) ? bare(node.arguments[0]) : undefined;
-  if (field?.type === "Identifier")
-    return holdsExitCode(context, field) ? node.arguments[0] : undefined;
-  return field?.type === "MemberExpression" && exitFields.has(nameOf(field))
+  return subjectHolds[field?.type]?.(context, field) === true
     ? node.arguments[0]
     : undefined;
 };
@@ -171,7 +201,7 @@ const messageGap = (message) => {
 };
 
 const repairText =
-  "Repair: pass the run's own error text as the message, as in expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0).";
+  "Repair: pass the run's own error text as the message, as in expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0). An object literal that also holds a stderr, stdout, output, text or message key needs no message.";
 
 export const expectRules = {
   "require-exit-code-message": {

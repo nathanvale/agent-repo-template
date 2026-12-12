@@ -1,0 +1,7 @@
+{
+  "id": "pre-push-replay-base",
+  "patch": "tests/planted-faults/patches/pre-push-replay-base.patch",
+  "testFile": "tests/template/fault-replay/touched-fault-gate.test.ts",
+  "title": "replays the faults touched since the branch left origin/main",
+  "source": "6e11aab8 feat(fault-replay): replay the touched faults since the branch left origin/main, in under a second when none is touched (#446)"
+}

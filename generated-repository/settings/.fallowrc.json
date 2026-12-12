@@ -57,7 +57,7 @@
   "entry": [
     "tests/cli.test.ts",
     "tests/support/loopback-connect-probe.ts",
-    "scripts/test-run-report.ts"
+    "tests/support/test-run-report.ts"
   ],
   "typeAware": {
     "enabled": true,

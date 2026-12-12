@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
-import * as junit from "./test-run-report.ts";
+import * as junit from "../tests/support/test-run-report.ts";
 
 export type TestRunEnvironment = Readonly<Record<string, string | undefined>>;
 export const testRunFolderVariable = "TEST_RUN_FOLDER";

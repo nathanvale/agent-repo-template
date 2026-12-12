@@ -223,10 +223,15 @@ export function passBunOutput(
   });
   return async () => {
     let late: ReturnType<typeof setTimeout> | undefined;
-    const grace = new Promise((done) => {
-      late = setTimeout(done, graceMilliseconds);
+    const grace = new Promise<never>((_, ended) => {
+      late = setTimeout(
+        () => ended(new Error("grace ended")),
+        graceMilliseconds,
+      );
     });
-    await Promise.race([piping, grace]).finally(() => clearTimeout(late));
+    await Promise.race([piping, grace])
+      .catch(() => undefined)
+      .finally(() => clearTimeout(late));
     await reader.cancel().catch(() => undefined);
     return failure ?? summary.summary();
   };

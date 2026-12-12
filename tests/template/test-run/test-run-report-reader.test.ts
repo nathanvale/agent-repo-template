@@ -6,7 +6,7 @@ import {
   readTestRunReport,
   readTestRunReportAt,
   skippedTestLines,
-} from "../../../scripts/test-run-report.ts";
+} from "../../support/test-run-report.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 

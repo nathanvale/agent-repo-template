@@ -1,13 +1,12 @@
 diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
-index 80e8f3e0..d3629c56 100644
 --- a/src/shared/recipe.ts
 +++ b/src/shared/recipe.ts
-@@ -129,7 +129,7 @@ export const KERNEL_RECIPE: Recipe = {
+@@ -68,7 +68,7 @@
      {
        from: "scripts",
        into: "scripts",
--      only: ["test-run.ts", "test-run-report.ts", ...REPOSITORY_CHECK_FILES],
-+      only: ["test-run.ts", "test-run-report.ts"],
+-      only: ["test-run.ts", ...REPOSITORY_CHECK_FILES],
++      only: ["test-run.ts"],
      },
      { from: "generated-repository/skills", into: SKILL_FOLDER },
      {

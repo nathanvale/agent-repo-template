@@ -1,7 +1,7 @@
-diff --git a/scripts/test-run-report.ts b/scripts/test-run-report.ts
+diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
 index c33f9add..d2856b72 100644
---- a/scripts/test-run-report.ts
-+++ b/scripts/test-run-report.ts
+--- a/tests/support/test-run-report.ts
++++ b/tests/support/test-run-report.ts
 @@ -186,7 +186,7 @@ function bunSummaryReader() {
        held = "";
        return files !== undefined && Number.isSafeInteger(files)

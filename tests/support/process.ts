@@ -2,11 +2,14 @@ import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
 import {
   type Child,
+  type Finished,
   startChild,
   streamErrorMessage,
 } from "../../scripts/process-runner.ts";
+import { boundedWait } from "./bounded-wait.ts";
 
 const exitBound = 20_000;
+export const generatedCheckBound = 60_000;
 const psMilliseconds = 10_000;
 
 export type SignalAt = {
@@ -18,7 +21,10 @@ export type SignalAt = {
 export type LedgerWatch = {
   readonly reached: Promise<void>;
   readonly stop: () => void;
+  readonly boundMilliseconds: number;
 };
+
+const ledgerGraceMilliseconds = 1_000;
 
 function holdsLine(ledger: string, line: string): boolean {
   return (
@@ -56,7 +62,26 @@ export function watchLedger(
       clearInterval(poll);
     }, 5);
   });
-  return { reached, stop: () => clearInterval(poll) };
+  return { reached, stop: () => clearInterval(poll), boundMilliseconds };
+}
+
+export async function ledgerLineOrFinish(
+  started: LedgerWatch,
+  finished: Promise<Finished>,
+): Promise<string> {
+  return await boundedWait(
+    [
+      started.reached.then(() => "started"),
+      finished.then(
+        (run) =>
+          `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
+      ),
+    ],
+    {
+      limitMilliseconds: started.boundMilliseconds + ledgerGraceMilliseconds,
+      what: "The ledger line or the child's finish",
+    },
+  );
 }
 
 function signalOnLine(
@@ -204,7 +229,7 @@ export async function spawnBounded(
   options: {
     readonly cwd?: string;
     readonly env?: Readonly<Record<string, string | undefined>>;
-    readonly boundMilliseconds?: number;
+    readonly boundMilliseconds?: number | undefined;
     readonly signalAt?: SignalAt | undefined;
     readonly processGroup?: boolean;
   } = {},
@@ -262,8 +287,12 @@ export async function spawnBounded(
   }
 }
 
-export function processWatchdog(runs: number): number {
-  return runs * exitBound + 10_000;
+export function processWatchdog(runs: number, generatedChecks = 0): number {
+  return (
+    (runs - generatedChecks) * exitBound +
+    generatedChecks * generatedCheckBound +
+    10_000
+  );
 }
 
 export function runOutput(run: {

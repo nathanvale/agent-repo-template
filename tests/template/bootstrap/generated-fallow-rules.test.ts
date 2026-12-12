@@ -8,7 +8,7 @@ import {
   requireSuccess,
   runIn,
 } from "../../support/bootstrap-cli-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
@@ -53,7 +53,7 @@ test(
       "install fallow defaults specimen",
     );
     requireSuccess(
-      await runIn(destination, ["run", "check"], {}),
+      await runIn(destination, ["run", "check"], {}, generatedCheckBound),
       "fresh Bootstrap passes bun run check with default Fallow rules",
     );
 
@@ -80,5 +80,5 @@ test(
       await rm(enumPath, { force: true });
     }
   },
-  processWatchdog(10),
+  processWatchdog(10, 1),
 );

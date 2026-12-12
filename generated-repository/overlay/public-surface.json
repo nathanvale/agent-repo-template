@@ -12,6 +12,7 @@
     "packages/repository-checks/src/kernel-pin.ts#ResolvedKernelPin",
     "packages/repository-checks/src/kernel-pin.ts#kernelPinRefusalText",
     "packages/repository-checks/src/kernel-pin.ts#resolveKernelPin",
+    "packages/test-support/src/index.ts#boundedWait",
     "packages/test-support/src/index.ts#repositoryRoot",
     "packages/test-support/src/index.ts#testFolder",
     "packages/test-support/src/loopback-connect-probe.ts#shouldSkipLoopback",

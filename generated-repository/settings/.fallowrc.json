@@ -10,6 +10,7 @@
     "config/platform-rules.mjs",
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
+    "config/test-api-rules.mjs",
     "config/test-rules.mjs",
     "scripts/rewrites/expect-messages.ts",
     "scripts/check-recorded-health-sizes.ts",
@@ -56,6 +57,7 @@
   ],
   "entry": [
     "tests/cli.test.ts",
+    "tests/support/bounded-wait.ts",
     "tests/support/loopback-connect-probe.ts",
     "tests/support/test-run-report.ts"
   ],

@@ -14,7 +14,7 @@ import {
 } from "../../support/bootstrap-cli-fixture.ts";
 import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
@@ -172,11 +172,16 @@ test(
   async () => {
     const destination = await bootstrapRepository();
     await writeFile(join(destination, "README.md"), "word ".repeat(5001));
-    const refused = await runIn(destination, ["run", "check"], gitEnv);
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
     expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
     expect(refused.stderr).toContain("5000-token limit");
   },
-  processWatchdog(2),
+  processWatchdog(2, 1),
 );
 
 test("generated check includes every check gate the template runs", async () => {

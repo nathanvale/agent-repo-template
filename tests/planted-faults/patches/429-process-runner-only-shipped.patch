@@ -1,0 +1,12 @@
+diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
+index a637c02a..be26354f 100644
+--- a/src/shared/recipe.ts
++++ b/src/shared/recipe.ts
+@@ -62,7 +62,6 @@ export const LINT_RULE_FILES: readonly string[] = [
+   "expect-rules.mjs",
+   "payload-rules.mjs",
+   "platform-rules.mjs",
+-  "process-runner-only.mjs",
+   "rule-docs.mjs",
+   "template-rules.mjs",
+   "test-rules.mjs",

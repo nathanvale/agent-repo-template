@@ -1,0 +1,12 @@
+diff --git a/config/process-runner-only.mjs b/config/process-runner-only.mjs
+index 8dd2568b..39168e95 100644
+--- a/config/process-runner-only.mjs
++++ b/config/process-runner-only.mjs
+@@ -11,7 +11,6 @@ const forbiddenLabels = new Map([
+   ["bun:spawnSync", "Bun.spawnSync"],
+   ["bun:$", "Bun Shell ($)"],
+   ["process:exit", "process.exit"],
+-  ["process:reallyExit", "process.reallyExit"],
+ ]);
+ const exitLabels = new Set(["process.exit", "process.reallyExit"]);
+ const spawnLabels = new Set(["Bun.spawn", "Bun.spawnSync"]);

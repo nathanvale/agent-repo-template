@@ -1,0 +1,13 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+index e4b466fc..b5abb120 100644
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -51,7 +51,7 @@ function guard(runFolder: string, testRunProcess: number): void {
+     if (!runnerGone(testRunProcess)) return;
+     clearInterval(watch);
+     removeRunFolder();
+-    void stopLiveGroups().then(stopBunTest, stopBunTest);
++    stopBunTest();
+   }, 500);
+   watch.unref();
+ }

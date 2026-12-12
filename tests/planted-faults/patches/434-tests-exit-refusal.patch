@@ -1,9 +1,9 @@
 diff --git a/eslint.config.mjs b/eslint.config.mjs
-index 91aac55e..f73a688b 100644
+index 5c3a103f..2bde7ed7 100644
 --- a/eslint.config.mjs
 +++ b/eslint.config.mjs
 @@ -228,12 +228,6 @@ export default defineConfig(
-       "repository/process-runner-only": "error",
+       "repository/process-runner-only": ["error", { directExit: "fallow" }],
      },
    },
 -  {

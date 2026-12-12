@@ -1,21 +1,21 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index ff15301d..3751d604 100644
+index eb8b26a5..69ac70c5 100644
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
 @@ -1,7 +1,7 @@
  import { lstatSync, readFileSync } from "node:fs";
  import { basename, dirname, join } from "node:path";
  import { glossaryFilesFor } from "./glossary-map.ts";
--import { gitStagedEnvironment } from "./git-environment.ts";
+-import { stagedEnvironment } from "./git-environment.ts";
 +import { withoutRepositoryLocation } from "./git-environment.ts";
+ import { splitWords } from "./surface-match.ts";
  
  export const recordedHitsFile = "recorded-hits/names-check.json";
- export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
-@@ -447,7 +447,7 @@ function git(
- ) {
+@@ -436,7 +436,7 @@ export function gitNames(bytes: Uint8Array, where: string): string {
+ function git(root: string, command: readonly string[], env = process.env) {
    const result = Bun.spawnSync(["git", ...command], {
      cwd: root,
--    env: gitStagedEnvironment(root, env),
+-    env: stagedEnvironment(root, env),
 +    env: withoutRepositoryLocation(env),
      stdout: "pipe",
      stderr: "pipe",

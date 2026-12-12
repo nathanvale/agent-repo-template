@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { basename, delimiter, dirname, resolve, sep } from "node:path";
 
 export const repositoryLocation: readonly string[] = [
   "GIT_DIR",
@@ -109,4 +109,22 @@ export function stagedEnvironment(
   const staged = gitStagedEnvironment(root, env);
   if (staged.kind === "refused") throw new Error(staged.refusal);
   return staged.env;
+}
+
+// Platform: `bun run` prepends the caller's node_modules/.bin folders to PATH,
+// and a git hook exports the caller's repository location.
+export function ownTools(
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  return {
+    ...withoutRepositoryLocation(env),
+    PATH: (env.PATH ?? "")
+      .split(delimiter)
+      .filter(
+        (entry) =>
+          basename(entry) !== ".bin" ||
+          basename(dirname(entry)) !== "node_modules",
+      )
+      .join(delimiter),
+  };
 }

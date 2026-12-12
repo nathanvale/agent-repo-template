@@ -525,10 +525,10 @@ _Avoid_: test seam (a Seam is where behaviour can vary; nothing varies at a test
 A named set of tests that runs on its own. It is not a Turborepo task.
 
 **Process runner**:
-The one module that starts every child process for a command, script or test,
-each in its own process group, under a time limit and with no input, stopping
-the whole group on a timeout, a failure or the command line's own exit. It lives
-in the kernel's command line.
+The one module that starts every child process, each in its own process group,
+under a time and output limit with only the input it is given, stopping the
+whole group on a timeout, a failure or the command line's own exit. It lives in
+the kernel's command line.
 _Avoid_: spawn helper, exec wrapper (for the process runner)
 
 **Negative control**:

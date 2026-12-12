@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-wait-input-ignored",
+  "patch": "tests/planted-faults/patches/process-runner-wait-input-ignored.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.d runChildAndWait passes input bytes, captures both streams and the exit code$",
+  "source": "Issue #447 part 2: startChild takes input, an output limit and an output watcher, and runChildAndWait is its bounded synchronous form"
+}

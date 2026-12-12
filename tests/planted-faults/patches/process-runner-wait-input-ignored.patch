@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -319,7 +319,7 @@ export function runChildAndWait(
+   const run = Bun.spawnSync([...argv], {
+     ...(cwd === undefined ? {} : { cwd }),
+     env: { ...env },
+-    stdin: input ?? "ignore",
++    stdin: "ignore",
+     stdout: "pipe",
+     stderr: "pipe",
+     detached: ownGroup,

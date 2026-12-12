@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -124,7 +124,7 @@ export function startChild(
+   const { spawn, input, outputLimitBytes, onOutput } = options;
+   const spawnOptions = {
+     ...(cwd === undefined ? {} : { cwd }),
+-    ...(input === undefined ? {} : { stdin: input }),
++    ...(input === undefined ? {} : {}),
+     env: { ...env },
+     stdout: "pipe",
+     stderr: "pipe",

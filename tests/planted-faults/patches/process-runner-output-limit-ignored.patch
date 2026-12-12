@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -217,7 +217,7 @@ function collectStream(
+   const reader = stream.getReader();
+   const take = (chunk: Uint8Array) => {
+     bytes += chunk.byteLength;
+-    if (bytes > limitBytes && status.kind === "open") {
++    if (bytes < 0 && status.kind === "open") {
+       status = { kind: "error", error: overLimit(limitBytes) };
+       onOverLimit?.();
+     }

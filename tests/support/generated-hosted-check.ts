@@ -268,6 +268,9 @@ function concurrencyProblems(document: PlainObject, where: string): string[] {
 
 const D15_CHECK = "the D15 mise lock failure report";
 const GROWTH_CHECK = "the Fallow recorded-hits growth check";
+const TEST_COUNTS_CHECK = "the dropped-tests check against main's reports";
+const TEST_COUNTS_BASE = "${{ github.event.pull_request.base.sha }}";
+const JOB_PERMISSIONS = { actions: "read", contents: "read" };
 const GROWTH_BASE =
   "${{ github.event.pull_request.base.sha || github.event.before }}";
 const GROWTH_EVENT_NAME = "${{ github.event_name }}";
@@ -293,9 +296,11 @@ function stepSummary(step: PlainObject) {
     if: scalar(own(step, "if")),
     run: run?.includes("bun run check:branch")
       ? GROWTH_CHECK
-      : run?.includes("D15:")
-        ? D15_CHECK
-        : run,
+      : run?.includes("bun run check:test-counts")
+        ? TEST_COUNTS_CHECK
+        : run?.includes("D15:")
+          ? D15_CHECK
+          : run,
     fetchDepth: field(step, "with", "fetch-depth"),
     base: field(step, "env", "BASE"),
     eventName: field(step, "env", "EVENT_NAME"),
@@ -406,6 +411,12 @@ const EXPECTED_STEP_SUMMARY = [
   { ...NO_STEP_FIELDS, uses: UPLOAD_ARTIFACT, if: "always()" },
   {
     ...NO_STEP_FIELDS,
+    if: "github.event_name == 'pull_request'",
+    run: TEST_COUNTS_CHECK,
+    base: TEST_COUNTS_BASE,
+  },
+  {
+    ...NO_STEP_FIELDS,
     if: "github.event_name != 'schedule'",
     run: GROWTH_CHECK,
     base: GROWTH_BASE,
@@ -434,9 +445,9 @@ function jobProblems(
     problems.push(
       `${where} job check runs on ${String(own(check, "runs-on"))}, not ubuntu-latest. Repair: set runs-on: ubuntu-latest.`,
     );
-  if (Object.hasOwn(check, "permissions"))
+  if (!Bun.deepEquals(asRecord(own(check, "permissions")), JOB_PERMISSIONS))
     problems.push(
-      `${where} job check overrides permissions. Repair: keep read-only permissions at top level only.`,
+      `${where} job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.`,
     );
   const rawSteps = own(check, "steps");
   if (!Array.isArray(rawSteps))
@@ -458,7 +469,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

@@ -1,12 +1,11 @@
 diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
-index ffd8c6d7..4084376d 100644
 --- a/generated-repository/hosted-check/ci.yml
 +++ b/generated-repository/hosted-check/ci.yml
-@@ -63,7 +63,6 @@ jobs:
+@@ -66,7 +66,6 @@ jobs:
          with:
            name: test-results
            path: .test-results/junit.xml
 -          include-hidden-files: true
+           # Warn, not error: `turbo run test --affected` can select no package,
+           # so no report is written. The test run in each package still refuses a run that ended early.
            if-no-files-found: warn
-       - name: Check Fallow recorded hits did not grow
-         if: github.event_name != 'schedule'

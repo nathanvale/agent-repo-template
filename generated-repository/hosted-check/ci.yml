@@ -10,7 +10,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
 
 env:
@@ -26,6 +25,9 @@ jobs:
     if: github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:

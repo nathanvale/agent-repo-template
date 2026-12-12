@@ -1,11 +1,12 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 13e80e8e..79c5fb9d 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -151,7 +151,6 @@ export function startChild(
-         Promise.all([out.closed, err.closed, child.exited]),
-         stopRequested.then(() => child.exited),
-       ]);
--      clearTimeout(limit);
-       if (stopped && ownGroup) send("SIGKILL");
-       if (stopped) {
-         const drained = await waitWithinBound(
+@@ -429,7 +429,6 @@ async function settle(
+       Promise.all([closed, child.exited]),
+       ladder.requested.then(() => child.exited),
+     ]);
+-    ladder.clearLimit();
+     if (ladder.state.stopped && ladder.ownGroup) ladder.send("SIGKILL");
+     if (
+       ladder.state.stopped &&

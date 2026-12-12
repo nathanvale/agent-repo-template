@@ -26,6 +26,7 @@ const SHIPPED_SCRIPTS = [
   "recorded-hits-json.ts",
   "fallow-health-at-base-settings.ts",
   "check-commit-labels.ts",
+  "check-test-only-exports.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(
@@ -301,6 +302,10 @@ async function baseRecordedHits(): Promise<Record<string, string>> {
       "src/long.ts": longFileSource(510),
       "tests/cli.test.ts":
         'import { expect, test } from "bun:test";\nimport { nest, route } from "../src/commands.ts";\nimport { total } from "../src/long.ts";\ntest("uses modules", () => {\n  expect(route(1) + nest(1) + total).toBeGreaterThanOrEqual(0);\n});\n',
+      "scripts/check-test-only-exports.ts": readFileSync(
+        join(ROOT, "generated-repository/scripts/check-test-only-exports.ts"),
+        "utf8",
+      ),
       ...Object.fromEntries(
         RECORDED_HITS_FILES.map((file) => [
           file,

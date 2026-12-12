@@ -26,7 +26,6 @@
     "packages/test-support/src/test-run-report.ts#SkippedTest",
     "packages/test-support/src/test-run-report.ts#TestRunReport",
     "packages/test-support/src/test-run-report.ts#countFiles",
-    "packages/test-support/src/test-run-report.ts#outputEnvironment",
     "packages/test-support/src/test-run-report.ts#passBunOutput",
     "packages/test-support/src/test-run-report.ts#readTestRunReport",
     "packages/test-support/src/test-run-report.ts#readTestRunReportAt",

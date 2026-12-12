@@ -1,15 +1,16 @@
 diff --git a/scripts/git-environment.ts b/scripts/git-environment.ts
+index a0a42fac..b0db6781 100644
 --- a/scripts/git-environment.ts
 +++ b/scripts/git-environment.ts
-@@ -68,11 +68,6 @@ export function gitStagedEnvironment(
-       refusal: `${named} cannot be checked: git rev-parse --absolute-git-dir did not exit within ${String(limitMilliseconds)} ms in ${root}. Repair: find what holds git there (a stale index.lock, a hung hook or a stalled disk), then run the check again.`,
+@@ -69,10 +69,7 @@ export function gitStagedEnvironment(
      };
    const gitDirPath = gitDir.stdout.toString().trim();
--  if (gitDir.exitCode !== 0 || gitDirPath === "")
+   if (gitDir.exitCode !== 0 || gitDirPath === "")
 -    return {
 -      kind: "refused",
 -      refusal: `${named} cannot be checked: git rev-parse --absolute-git-dir exited ${String(gitDir.exitCode)} in ${root} and named no git folder (${gitDir.stderr.toString().trim().split("\n")[0] ?? ""}). Repair: run the check inside the repository whose index GIT_INDEX_FILE names, ${unsetRepair}.`,
 -    };
++    return { kind: "environment", env: clean };
    const resolvedIndex = resolve(root, indexFile);
    const realDir = realpathSync(gitDirPath);
    if (!existsSync(resolvedIndex))

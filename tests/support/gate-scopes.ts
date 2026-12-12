@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ownField } from "../../src/repository-settings/settings-definition.ts";
 
 export type GateScope =
   | {
@@ -29,15 +30,9 @@ function readJson(root: string, source: string): unknown {
 }
 
 function field(value: unknown, ...keys: readonly string[]): unknown {
-  return keys.reduce<unknown>(
-    (current, key) =>
-      typeof current === "object" &&
-      current !== null &&
-      Object.hasOwn(current, key)
-        ? Reflect.get(current, key)
-        : undefined,
-    value,
-  );
+  let current = value;
+  for (const key of keys) current = ownField(current, key);
+  return current;
 }
 
 function texts(value: unknown): readonly string[] {

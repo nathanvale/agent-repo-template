@@ -268,3 +268,35 @@ test("PI.j runChildAndWait refuses a time limit that would not bound the child",
     "runChildAndWait was given limitMilliseconds 0 and outputLimitBytes 100. Repair: pass a time limit above 0 and an output limit of 0 or more.",
   );
 });
+
+test(
+  "PI.k runChildAndWait and startChild both report a child that writes past an output limit of 0",
+  async () => {
+    const argv = [bun, "-e", "process.stdout.write('hello');"];
+    const shown = (
+      finished: Awaited<ReturnType<typeof startChild>["finished"]>,
+    ) =>
+      finished.kind === "stream-error"
+        ? { ...finished, error: String(finished.error) }
+        : finished;
+    const waited = runChildAndWait(argv, {
+      limitMilliseconds: waitLimit,
+      outputLimitBytes: 0,
+    });
+    const started = await startChild(argv, {
+      limitMilliseconds: waitLimit,
+      outputLimitBytes: 0,
+    }).finished;
+    const error =
+      "Error: it passed the 0-byte output limit, so the child was stopped. Repair: make the child write less, or raise outputLimitBytes";
+    const reported = {
+      kind: "stream-error",
+      stream: "stdout",
+      error,
+      stdout: "",
+      stderr: "",
+    } as const;
+    expect([shown(waited), shown(started)]).toEqual([reported, reported]);
+  },
+  syncLimit,
+);

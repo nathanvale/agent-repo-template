@@ -342,16 +342,16 @@ export function runChildAndWait(
     detached: ownGroup,
     timeout: Math.min(limitMilliseconds, longestTimerMilliseconds),
     killSignal: "SIGKILL",
-    maxBuffer: outputLimitBytes,
+    maxBuffer: Math.max(outputLimitBytes, 1),
   });
   if (ownGroup) signalGroup(run.pid, "SIGKILL");
   const stdout = run.stdout.subarray(0, outputLimitBytes).toString();
   const stderr = run.stderr.subarray(0, outputLimitBytes).toString();
   const error = overLimit(outputLimitBytes);
-  if (run.exitedDueToMaxBuffer === true)
-    return run.stdout.length > outputLimitBytes
-      ? { kind: "stream-error", stream: "stdout", error, stdout, stderr }
-      : { kind: "stream-error", stream: "stderr", error, stdout, stderr };
+  if (run.stdout.length > outputLimitBytes)
+    return { kind: "stream-error", stream: "stdout", error, stdout, stderr };
+  if (run.stderr.length > outputLimitBytes)
+    return { kind: "stream-error", stream: "stderr", error, stdout, stderr };
   const signalCode = run.signalCode ?? null;
   return {
     kind: "exited",

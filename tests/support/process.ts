@@ -51,6 +51,10 @@ function groupAnswer(pid: number): string {
   }
 }
 
+// Platform: macOS answers EPERM for a killed group that is not yet reaped, so
+// both answers mean gone, as they do to the Process runner's own groupGone.
+export const groupGoneAnswers = ["ESRCH", "EPERM"];
+
 export function groupAnswerWithin(
   pid: number,
   boundMilliseconds: number,

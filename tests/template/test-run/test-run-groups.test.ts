@@ -6,6 +6,7 @@ import { runTests, stopProcess } from "../../../scripts/test-run.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   groupAnswerWithin,
+  groupGoneAnswers,
   processWatchdog,
   watchLedger,
 } from "../../support/process.ts";
@@ -55,7 +56,9 @@ test(
     const pid = held.heldPid();
     try {
       expect(run).toMatchObject({ kind: "exited", exitCode: 0 });
-      expect(await groupAnswerWithin(pid, goneBound)).toBe("ESRCH");
+      expect(await groupAnswerWithin(pid, goneBound)).toBeOneOf(
+        groupGoneAnswers,
+      );
     } finally {
       stopProcess(pid, true);
     }
@@ -80,7 +83,9 @@ test(
       pid = held.heldPid();
       run.stop();
       await run.finished;
-      expect(await groupAnswerWithin(pid, goneBound)).toBe("ESRCH");
+      expect(await groupAnswerWithin(pid, goneBound)).toBeOneOf(
+        groupGoneAnswers,
+      );
     } finally {
       run.stop();
       watch.stop();
@@ -116,7 +121,9 @@ test.each([
     try {
       expect(result.signalCode).toBe(signalCode);
       expect(elapsed).toBeLessThan(limitBound + 1_500);
-      expect(await groupAnswerWithin(pid, goneBound)).toBe("ESRCH");
+      expect(await groupAnswerWithin(pid, goneBound)).toBeOneOf(
+        groupGoneAnswers,
+      );
     } finally {
       stopProcess(pid, true);
     }

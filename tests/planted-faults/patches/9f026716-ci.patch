@@ -1,14 +1,17 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -174,10 +174,5 @@ jobs:
-       - run: bun install --frozen-lockfile
-       - uses: ./.github/actions/kernel-sibling
+@@ -187,12 +187,7 @@ jobs:
+           path: ${{ runner.temp }}/fault-result-store
+           key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
+           restore-keys: fault-results-
 -      - env:
 -          BASE_REF: ${{ github.base_ref }}
+-          FAULT_RESULT_STORE: ${{ runner.temp }}/fault-result-store
 -        run: |
 -          base="$(git merge-base "origin/$BASE_REF" HEAD)"
 -          bun run fault-replay --changed-since "$base"
 +      - run: bun run fault-replay
-   upgrade-gate:
-     if: github.event_name == 'pull_request'
+       # Entries are only ever KILLED proof, so a failed replay's store still
+       # helps the next push; a cancelled run saves nothing.
+       - name: Save the Fault result store, even when the replay fails

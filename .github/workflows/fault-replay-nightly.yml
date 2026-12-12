@@ -2,7 +2,8 @@ name: Fault replay nightly
 
 # Every planted fault replayed on main once a night and on demand. Pull
 # requests replay only the faults their own changes can affect; a regression
-# selection missed is caught here.
+# selection missed is caught here. --fresh reads no Fault result store, and
+# no step restores or saves one, so every fault is really replayed.
 on:
   schedule:
     # 15:37 UTC: 02:37 in Melbourne during daylight saving (AEDT, UTC+11,
@@ -37,4 +38,4 @@ jobs:
           exit 1
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/kernel-sibling
-      - run: bun run fault-replay
+      - run: bun run fault-replay --fresh

@@ -1,0 +1,7 @@
+{
+  "id": "f60e520f-nightly-fresh",
+  "patch": "tests/planted-faults/patches/f60e520f-nightly-fresh.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
+  "title": "the fault replay nightly workflow runs once a day",
+  "source": "f60e520f ci(fault-replay): restore and save the Fault result store on pull requests, and replay fresh nightly"
+}

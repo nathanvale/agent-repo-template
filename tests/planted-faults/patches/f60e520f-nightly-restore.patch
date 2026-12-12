@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -38,4 +38,9 @@ jobs:
+           exit 1
+       - run: bun install --frozen-lockfile
+       - uses: ./.github/actions/kernel-sibling
++      - uses: actions/cache/restore@v4
++        with:
++          path: ${{ runner.temp }}/fault-result-store
++          key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
++          restore-keys: fault-results-
+       - run: bun run fault-replay --fresh

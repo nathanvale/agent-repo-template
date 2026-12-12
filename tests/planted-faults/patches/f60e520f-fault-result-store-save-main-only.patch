@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -196,7 +196,7 @@ jobs:
+       # Entries are only ever KILLED proof, so a failed replay's store still
+       # helps the next push; a cancelled run saves nothing.
+       - name: Save the Fault result store, even when the replay fails
+-        if: ${{ !cancelled() }}
++        if: github.ref == 'refs/heads/main'
+         uses: actions/cache/save@v4
+         with:
+           path: ${{ runner.temp }}/fault-result-store

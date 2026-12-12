@@ -8,8 +8,10 @@ import {
   inherited,
 } from "../../support/git-fixture.ts";
 import {
+  type Job,
   jobOf,
   sibling,
+  type Step,
   workflowOf,
 } from "../../support/hosted-check-fixture.ts";
 import {
@@ -24,6 +26,22 @@ import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const plantedFixture = createPlantedFaultFixture();
 
+const replayRun = (step: Step) =>
+  step.run?.includes("bun run fault-replay") === true;
+
+function replayIndexOf(job: Job): number {
+  const index = job.steps.findIndex(replayRun);
+  if (index < 0)
+    throw new Error(
+      "ci.yml fault-replay has no step that runs bun run fault-replay. Repair: restore the replay step in .github/workflows/ci.yml.",
+    );
+  return index;
+}
+
+const faultResultStore = "${{ runner.temp }}/fault-result-store";
+const faultResultsKey =
+  "fault-results-${{ github.run_id }}-${{ github.run_attempt }}";
+
 describe("the hosted check", () => {
   test("the fault replay job runs on pull requests with read-only permissions, full history, frozen install, KERNEL_REPOSITORY, BASE_REF from github.base_ref, and merge-base selection", () => {
     const job = jobOf("ci.yml", "fault-replay");
@@ -36,8 +54,8 @@ describe("the hosted check", () => {
     const installIndex = job.steps.findIndex(
       ({ run }) => run === "bun install --frozen-lockfile",
     );
-    const replayIndex = job.steps.length - 1;
-    const replayStep = job.steps.at(-1);
+    const replayIndex = replayIndexOf(job);
+    const replayStep = job.steps[replayIndex];
     expect([
       job.name,
       job.if,
@@ -60,7 +78,10 @@ describe("the hosted check", () => {
       { "fetch-depth": 0 },
       true,
       {
-        env: { BASE_REF: "${{ github.base_ref }}" },
+        env: {
+          BASE_REF: "${{ github.base_ref }}",
+          FAULT_RESULT_STORE: faultResultStore,
+        },
         run: 'base="$(git merge-base "origin/$BASE_REF" HEAD)"\nbun run fault-replay --changed-since "$base"\n',
       },
     ]);
@@ -69,7 +90,8 @@ describe("the hosted check", () => {
   test(
     "the fault replay step selects only the pull request's own changes when the base branch moved after the merge commit was built",
     async () => {
-      const replayStep = jobOf("ci.yml", "fault-replay").steps.at(-1);
+      const job = jobOf("ci.yml", "fault-replay");
+      const replayStep = job.steps[replayIndexOf(job)];
       if (replayStep?.run === undefined)
         throw new Error("ci.yml fault-replay has no run step.");
       const { root } = await plantedFixture.repositoryWithFault({});
@@ -123,7 +145,61 @@ describe("the hosted check", () => {
     processWatchdog(2),
   );
 
-  test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and full replay", () => {
+  test("the fault replay job restores the Fault result store before the replay and saves it after, even when the replay fails, from the folder the replay writes", () => {
+    const job = jobOf("ci.yml", "fault-replay");
+    const replayIndex = replayIndexOf(job);
+    const restoreIndex = job.steps.findIndex(
+      ({ uses }) => uses === "actions/cache/restore@v4",
+    );
+    const saveIndex = job.steps.findIndex(
+      ({ uses }) => uses === "actions/cache/save@v4",
+    );
+    expect([
+      job.steps[replayIndex]?.env?.FAULT_RESULT_STORE,
+      job.steps[restoreIndex],
+      job.steps[saveIndex],
+      restoreIndex >= 0 && restoreIndex < replayIndex,
+      saveIndex > replayIndex && saveIndex === job.steps.length - 1,
+    ]).toEqual([
+      faultResultStore,
+      {
+        name: "Restore the Fault result store",
+        uses: "actions/cache/restore@v4",
+        with: {
+          path: faultResultStore,
+          key: faultResultsKey,
+          "restore-keys": "fault-results-",
+        },
+      },
+      {
+        name: "Save the Fault result store, even when the replay fails",
+        if: "${{ !cancelled() }}",
+        uses: "actions/cache/save@v4",
+        with: { path: faultResultStore, key: faultResultsKey },
+      },
+      true,
+      true,
+    ]);
+  });
+
+  test("the test job still saves the Turborepo task cache from main only", () => {
+    const save = jobOf("ci.yml", "test").steps.filter(({ uses }) =>
+      uses?.startsWith("actions/cache/save"),
+    );
+    expect(save).toEqual([
+      {
+        name: "Save the Turborepo task cache from main only",
+        if: "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'",
+        uses: "actions/cache/save@v4",
+        with: {
+          path: ".turbo/cache",
+          key: "hosted-${{ runner.os }}-${{ hashFiles('bun.lock') }}-shard-${{ matrix.shard }}-${{ github.run_id }}",
+        },
+      },
+    ]);
+  });
+
+  test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and a fresh full replay that restores and saves no Fault result store", () => {
     const workflow = workflowOf("fault-replay-nightly.yml");
     const job = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
     expect([
@@ -164,7 +240,7 @@ describe("the hosted check", () => {
       },
       { run: "bun install --frozen-lockfile" },
       { uses: sibling },
-      { run: "bun run fault-replay" },
+      { run: "bun run fault-replay --fresh" },
     ]);
   });
 });

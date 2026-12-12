@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -235,7 +235,7 @@
+   if (location.kind === "off") return noStore([]);
+   if (location.kind === "none") return noStore([location.reason]);
+   const { folder } = location;
+-  const unwritable = writeRefusal(folder);
++  const unwritable: string | undefined = undefined;
+   if (unwritable !== undefined)
+     return noStore([
+       `The Fault result store at ${folder} cannot be written (${unwritable}), so this run remembers no planted fault: a failed Verdict could not remove its entry. ${storeRepair}`,

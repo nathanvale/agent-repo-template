@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -162,8 +162,6 @@
+     return { kind: "untrusted", reason: "it names another Fault key" };
+   if (fields.get("id") !== id)
+     return { kind: "untrusted", reason: "it names another planted fault" };
+-  if (fields.get("verdict") !== "KILLED")
+-    return { kind: "untrusted", reason: "its verdict is not KILLED" };
+   return { kind: "trusted", result: { key, time } };
+ }
+ 

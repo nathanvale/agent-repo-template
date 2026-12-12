@@ -1,0 +1,14 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -82,9 +82,7 @@
+       fault.patch,
+       fault.testFile,
+       ...hunksOf(patch).map(({ path }) => path),
+-      ...(placement.kind === "placed"
+-        ? placement.files.keys()
+-        : placement.candidates),
++      ...(placement.kind === "placed" ? [] : placement.candidates),
+       ...parts.sharedFiles,
+     ]);
+     const files = [...paths]

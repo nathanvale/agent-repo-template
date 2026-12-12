@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -303,7 +303,7 @@
+         );
+       } catch (error) {
+         if (!writeFailed) {
+-          writeFailed = true;
++          throw error;
+           notes.push(
+             `Could not write the Fault result store at ${folder} (${errorText(error)}), so this run's verdicts are not all remembered. ${storeRepair}`,
+           );

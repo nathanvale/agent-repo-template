@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -94,7 +94,6 @@
+       .update(
+         JSON.stringify({
+           storeVersion: parts.storeVersion,
+-          bunVersion: parts.bunVersion,
+           files,
+         }),
+       )

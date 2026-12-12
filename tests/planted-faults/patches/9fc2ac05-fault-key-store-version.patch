@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -93,7 +93,6 @@
+     const key = createHash("sha256")
+       .update(
+         JSON.stringify({
+-          storeVersion: parts.storeVersion,
+           bunVersion: parts.bunVersion,
+           files,
+         }),

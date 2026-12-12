@@ -1,0 +1,142 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { root, ruleHits, ruleOn } from "../../support/template-lint.ts";
+
+const testFile = "tests/template/doctor/doctor.test.ts";
+const wrapperFile = "tests/support/quiet-test-output.ts";
+const ownerFile = "tests/support/bounded-wait.ts";
+const onlyRule = "repository/tests-no-only";
+const raceRule = "repository/tests-use-bounded-wait";
+const onlyRepair = "Repair: delete .only before committing.";
+const raceRepair =
+  "Repair: wait through boundedWait(events, { limitMilliseconds, what }) from tests/support/bounded-wait.ts";
+
+const lines = async (rule: string, file: string, code: readonly string[]) =>
+  (await ruleHits(rule, file, code.join("\n"))).map(({ line }) => line);
+
+const accessForms: readonly (readonly [
+  string,
+  (base: string, key: string) => readonly string[],
+])[] = [
+  ["member", (base, key) => [`${base}.${key};`]],
+  ["string key", (base, key) => [`${base}["${key}"];`]],
+  ["template key", (base, key) => [`${base}[\`${key}\`];`]],
+  ["alias", (base, key) => [`const api = ${base};`, `api.${key};`]],
+  ["destructuring", (base, key) => [`const { ${key}: picked } = ${base};`]],
+  ["optional member", (base, key) => [`${base}?.${key};`]],
+];
+
+describe("tests-no-only", () => {
+  const imports = [
+    'import { describe, it, test } from "bun:test";',
+    'import * as bun from "bun:test";',
+    'import { test as check } from "bun:test";',
+  ];
+  const bases = ["test", "it", "describe", "check", "bun.test", "bun.describe"];
+  const formCases = bases.flatMap((base) =>
+    accessForms.map(([form, write]) => ({ base, form, write })),
+  );
+
+  test.each(formCases)(
+    "refuses .only read from $base by $form and admits .skip read the same way",
+    async ({ base, write }) => {
+      const refused = [...imports, ...write(base, "only")];
+      const found = await ruleHits(onlyRule, testFile, refused.join("\n"));
+      expect(found.map(({ line }) => line)).toEqual([refused.length]);
+      expect(found.every(({ message }) => message.endsWith(onlyRepair))).toBe(
+        true,
+      );
+      expect(
+        await lines(onlyRule, testFile, [...imports, ...write(base, "skip")]),
+      ).toEqual([]);
+    },
+  );
+
+  test("refuses each committed .only in a test file once, at the read of .only", async () => {
+    expect(
+      await lines(onlyRule, testFile, [
+        ...imports,
+        `${"test"}.${"only"}("a", () => {});`,
+        `${"it"}.${"only"}("a", () => {});`,
+        `${"describe"}.${"only"}("a", () => {});`,
+        "const { only } = test;",
+        `${"test"}.${"only"}.each([1])("a %d", () => {});`,
+        'only("a", () => {});',
+      ]),
+    ).toEqual([4, 5, 6, 7, 8]);
+  });
+
+  test("admits a reasoned skip, an each table and an only that is not the test API's", async () => {
+    expect(
+      await lines(onlyRule, testFile, [
+        'import { test } from "bun:test";',
+        `${"test"}.${"skip"}("waits for the fixture that #428 adds", () => {});`,
+        'test.each([1])("a %d", () => {});',
+        "const options = { only: true };",
+        "export const chosen = options.only;",
+        "const { only } = options;",
+        "export const picked = only;",
+      ]),
+    ).toEqual([]);
+  });
+
+  test("admits the template's test API wrapper as it is", async () => {
+    const wrapper = readFileSync(resolve(root, wrapperFile), "utf8");
+    expect(await ruleHits(onlyRule, wrapperFile, wrapper)).toEqual([]);
+  });
+});
+
+describe("tests-use-bounded-wait", () => {
+  const promiseBases = ["Promise", "globalThis.Promise"];
+  const formCases = promiseBases.flatMap((base) =>
+    accessForms.map(([form, write]) => ({ base, form, write })),
+  );
+
+  test.each(formCases)(
+    "refuses race read from $base by $form and admits all read the same way",
+    async ({ base, write }) => {
+      const refused = write(base, "race");
+      const found = await ruleHits(raceRule, testFile, refused.join("\n"));
+      expect(found.map(({ line }) => line)).toEqual([refused.length]);
+      expect(found.every(({ message }) => message.includes(raceRepair))).toBe(
+        true,
+      );
+      expect(await lines(raceRule, testFile, write(base, "all"))).toEqual([]);
+    },
+  );
+
+  test("refuses a race bound to Promise and a race through a renamed Promise", async () => {
+    expect(
+      await lines(raceRule, testFile, [
+        "declare const work: Promise<number>;",
+        "export const race = Promise.race.bind(Promise);",
+        "const Waits = Promise;",
+        "await Waits.race([work]);",
+        "await Promise.race([work]);",
+      ]),
+    ).toEqual([2, 4, 5]);
+  });
+
+  test("admits a race that is not Promise's", async () => {
+    expect(
+      await lines(raceRule, testFile, [
+        "const runner = { race: (items: number[]) => items[0] };",
+        "export const first = runner.race([1]);",
+        "const { race } = runner;",
+        "export const again = race([2]);",
+      ]),
+    ).toEqual([]);
+  });
+
+  test("admits Promise.race inside the bounded-wait owner", async () => {
+    const owner = readFileSync(resolve(root, ownerFile), "utf8");
+    expect(owner).toContain("Promise.race(");
+    expect(await ruleHits(raceRule, ownerFile, owner)).toEqual([]);
+  });
+
+  test("does not judge src", async () => {
+    expect(await ruleOn(raceRule, "src/doctor/doctor.ts")).toBe(false);
+    expect(await ruleOn(raceRule, testFile)).toBe(true);
+  });
+});

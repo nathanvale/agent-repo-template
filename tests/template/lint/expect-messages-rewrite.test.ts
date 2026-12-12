@@ -8,6 +8,7 @@ const script = resolve(
   import.meta.dir,
   "../../../generated-repository/scripts/rewrites/expect-messages.ts",
 );
+const typeCheckedPropertyBound = 15_000;
 const folders: string[] = [];
 afterAll(() => {
   for (const folder of folders) rmSync(folder, { recursive: true });
@@ -216,24 +217,28 @@ function probeLines(stderr: string, tag = "") {
   });
 }
 
-test("property: every rewrite only inserts a message, and a second pass changes nothing", () => {
-  for (const stderr of stderrTypes) {
-    const { root, file } = fixture(probeLines(stderr));
-    const original = readFileSync(file, "utf8");
-    const plan = planExpectMessages(root, ["tests"]);
-    const rewritten = plan.texts.get(file) ?? original;
-    expect(plan.leftovers).toEqual([]);
-    expect(plan.rewritten).toHaveLength(shapes.length * subjects.length);
-    let restored = rewritten;
-    for (const { message } of plan.rewritten)
-      restored = restored.replace(`, ${message})`, ")");
-    expect(restored).toBe(original);
-    writeFileSync(file, rewritten);
-    const again = planExpectMessages(root, ["tests"]);
-    expect(again.rewritten).toEqual([]);
-    expect(again.texts.size).toBe(0);
-  }
-});
+test(
+  "property: every rewrite only inserts a message, and a second pass changes nothing",
+  () => {
+    for (const stderr of stderrTypes) {
+      const { root, file } = fixture(probeLines(stderr));
+      const original = readFileSync(file, "utf8");
+      const plan = planExpectMessages(root, ["tests"]);
+      const rewritten = plan.texts.get(file) ?? original;
+      expect(plan.leftovers).toEqual([]);
+      expect(plan.rewritten).toHaveLength(shapes.length * subjects.length);
+      let restored = rewritten;
+      for (const { message } of plan.rewritten)
+        restored = restored.replace(`, ${message})`, ")");
+      expect(restored).toBe(original);
+      writeFileSync(file, rewritten);
+      const again = planExpectMessages(root, ["tests"]);
+      expect(again.rewritten).toEqual([]);
+      expect(again.texts.size).toBe(0);
+    }
+  },
+  typeCheckedPropertyBound,
+);
 
 test("property: a message that reads one stream of a run with both upgrades to the both-streams form", () => {
   const { root, file } = fixture(

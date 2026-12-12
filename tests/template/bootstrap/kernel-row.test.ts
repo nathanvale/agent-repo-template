@@ -77,7 +77,8 @@ const ownFiles = [
     check-gated-paths check-recorded-health-sizes check-test-counts
     check-template-owned-paths fallow-audit-report fallow-entry-moves
     fallow-process fallow-health-at-base-settings recorded-health-growth
-    recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings`
+    recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings
+    skip-branch-gates`
     .split(/\s+/)
     .map((name) => `scripts/${name}.ts`),
   "scripts/rewrites/expect-messages.ts",

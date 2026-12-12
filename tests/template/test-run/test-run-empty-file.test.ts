@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
@@ -283,6 +283,82 @@ test(
     ).toEqual({
       exit: 1,
       stderr: `bun test exited 0 but printed no "Ran N tests across M files." summary line, so the test run cannot show that every test file it ran holds a test. Repair: make sure no test or code under test calls process.exit or writes over standard error, then run the tests again; if Bun changed its summary line, update bunSummaryReader in test-run-report.ts.\n`,
+      runFolders: [],
+    });
+  },
+  processWatchdog(1),
+);
+
+const locking = `import { expect, test } from "bun:test";
+import { chmodSync } from "node:fs";
+test("passes, then locks a folder", () => { expect(1).toBe(1); chmodSync(process.env.LOCKED ?? "", 0o000); });
+`;
+
+const cannotRead = (path: string, code: string) =>
+  `The test run cannot read ${path} (${code}, lstat '${path}'), so it cannot check the run. Repair: make it and its folders readable, then run the tests again.`;
+
+async function lockedRun(
+  tests: Readonly<Record<string, string>>,
+  args: (locked: string) => readonly string[],
+) {
+  const locked = join(folder("test-run-locked-"), "locked");
+  mkdirSync(locked);
+  try {
+    return await testRun(tests, args(locked), { LOCKED: locked });
+  } finally {
+    chmodSync(locked, 0o755);
+  }
+}
+
+test.skipIf(process.getuid?.() === 0)(
+  "a report folder a test makes unreadable fails the test run with its cause and a Repair line, and the run folder is still removed [skip: root can read the unreadable folder]",
+  async () => {
+    let report = "";
+    const run = await lockedRun(
+      { "tests/locks.test.ts": locking },
+      (locked) => {
+        report = join(locked, "junit.xml");
+        return [
+          "./tests/locks.test.ts",
+          "--reporter=junit",
+          `--reporter-outfile=${report}`,
+        ];
+      },
+    );
+    expect(run).toEqual({
+      exit: 1,
+      stderr: [
+        bunTotals(1, 1, 1),
+        `JUnitReportFailed: Failed to write JUnit report to ${report}`,
+        `EACCES: ${report}: Permission denied (open())`,
+        cannotRead(report, "EACCES: permission denied"),
+        "",
+      ].join("\n"),
+      runFolders: [],
+    });
+  },
+  processWatchdog(1),
+);
+
+test.skipIf(process.getuid?.() === 0)(
+  "a given test file path a test makes unreadable fails the test run with its cause and a Repair line, and the run folder is still removed [skip: root can read the unreadable folder]",
+  async () => {
+    let given = "";
+    const run = await lockedRun(
+      { "tests/z-locks.test.ts": locking },
+      (locked) => {
+        given = join(locked, "a-empty.test.ts");
+        writeFileSync(given, empty);
+        return [given, "./tests/z-locks.test.ts"];
+      },
+    );
+    expect(run).toEqual({
+      exit: 1,
+      stderr: [
+        bunTotals(1, 1, 2),
+        cannotRead(given, "EACCES: permission denied"),
+        "",
+      ].join("\n"),
       runFolders: [],
     });
   },

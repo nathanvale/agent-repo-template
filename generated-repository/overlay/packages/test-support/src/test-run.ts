@@ -54,12 +54,10 @@ function writeProcessMark(runFolder: string, pid: number): number {
     throw error;
   }
 }
-
 export function insideFolder(path: string, folder: string): boolean {
   const way = relative(folder, path);
   return way === "" || (!way.startsWith("..") && !isAbsolute(way));
 }
-
 export function stopProcess(
   pid: number,
   group: boolean,
@@ -71,7 +69,6 @@ export function stopProcess(
     if (!stoppedCodes.has(Reflect.get(Object(error), "code"))) throw error;
   }
 }
-
 function namesIn(folder: string): Set<string> {
   try {
     return new Set(readdirSync(folder));
@@ -80,11 +77,7 @@ function namesIn(folder: string): Set<string> {
     throw error;
   }
 }
-
-function realFolder(path: string): string {
-  return realpathSync.native(path);
-}
-
+const realFolder = (path: string) => realpathSync.native(path);
 function bareTemp(bun: string = process.execPath): string {
   const child = Bun.spawnSync(
     [bun, "-e", "process.stdout.write(require('node:os').tmpdir())"],
@@ -156,7 +149,6 @@ function readProcessMark(folder: string): number | undefined {
     closeSync(fd);
   }
 }
-
 function processAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -165,7 +157,6 @@ function processAlive(pid: number): boolean {
     return Reflect.get(Object(error), "code") === "EPERM";
   }
 }
-
 function entryKind(path: string): "directory" | "missing" | "other" {
   try {
     return lstatSync(path).isDirectory() ? "directory" : "other";
@@ -175,12 +166,10 @@ function entryKind(path: string): "directory" | "missing" | "other" {
       : "other";
   }
 }
-
 function isStartingRunFolder(path: string): boolean {
   const pid = Number(startingFolderPattern.exec(basename(path))?.[1]);
   return Number.isSafeInteger(pid) && processAlive(pid);
 }
-
 function hasMarkEntry(path: string): boolean {
   try {
     return (
@@ -334,6 +323,12 @@ const reportRefusals = {
     `bun test exited 0 but its JUnit report at ${path} counts ${failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
   short: (path: string, { ran, listed, named }: junit.ShortFileCount) =>
     `bun test exited 0 and ran ${ran} test file(s), but its JUnit report at ${path} lists ${listed}, so ${named.length === 0 ? `${ran - listed} test file(s) ran no test, and bun test names none of them. Repair: run bun test <file> on each test file to find each one with no test, add a test to it or delete it, then run the tests again.` : `these test file(s) ran no test:\n${named.map((file) => `  ${file}`).join("\n")}\nRepair: add a test to each file named above or delete it, then run bun test <file> on it again.`}`,
+  extra: (path: string, ran: number, listed: number) =>
+    `bun test exited 0 and ran ${ran} test file(s), but its JUnit report at ${path} lists ${listed}, more than it ran. Repair: make sure nothing else writes to that path, then run the tests again.`,
+  unreadable: ({ path, cause }: junit.UnreadableEntry) =>
+    `The test run cannot read ${path} (${cause}), so it cannot check the run. Repair: make it and its folders readable, then run the tests again.`,
+  cutShort: () =>
+    `bun test exited 0, but its ${signalGraceMilliseconds} ms grace ended while the test run was still relaying its standard error, before Bun's summary line. Repair: read that standard error promptly, then run the tests again.`,
   unsummarised: (found: junit.UnreadSummary) =>
     `bun test exited 0 but ${found.kind === "unrelayed" ? `the test run failed to relay its standard error (${found.cause}), so it read no` : "printed no"} "Ran N tests across M files." summary line, so the test run cannot show that every test file it ran holds a test. Repair: ${found.kind === "unrelayed" ? "keep the test run's standard error open until it ends (do not close the pipe or terminal it writes to), then run the tests again." : "make sure no test or code under test calls process.exit or writes over standard error, then run the tests again; if Bun changed its summary line, update bunSummaryReader in test-run-report.ts."}`,
 };
@@ -343,6 +338,7 @@ function prepareCallerReport(path: string | undefined, cwd: string) {
   if (path === "") return reportRefusals.malformed();
   const target = resolve(cwd, path);
   const kind = junit.reportEntryKind(target);
+  if (typeof kind === "object") return reportRefusals.unreadable(kind);
   if (kind === "regular file" || kind === "symbolic link") rmSync(target);
   else if (kind !== undefined) return reportRefusals.special(target, kind);
   return undefined;
@@ -351,6 +347,7 @@ function prepareCallerReport(path: string | undefined, cwd: string) {
 function readReportFile(path: string): junit.ReadTestRunReport | string {
   const kind = junit.reportEntryKind(path);
   if (kind === undefined) return reportRefusals.missing(path);
+  if (typeof kind === "object") return reportRefusals.unreadable(kind);
   if (kind !== "regular file") return reportRefusals.special(path, kind);
   const report = junit.readTestRunReportAt(path);
   if (report.kind === "unreadable") return reportRefusals.unparseable(path);
@@ -369,13 +366,17 @@ function reportOutcome(
 ): ReportOutcome {
   const report = readReportFile(path);
   if (typeof report === "string") return { refusal: report, skipped: [] };
-  const found = junit.countFiles(report, summary, run);
-  const skipped = junit.skippedTestLines(report);
-  if (found.kind === "short")
-    return { refusal: reportRefusals.short(path, found), skipped };
-  const refusal =
-    found.kind === "complete" ? undefined : reportRefusals.unsummarised(found);
-  return { refusal, skipped };
+  const refusal = countRefusal(path, junit.countFiles(report, summary, run));
+  return { refusal, skipped: junit.skippedTestLines(report) };
+}
+function countRefusal(path: string, found: junit.FileCount) {
+  if (found.kind === "complete") return undefined;
+  if (found.kind === "short") return reportRefusals.short(path, found);
+  if (found.kind === "extra")
+    return reportRefusals.extra(path, found.ran, found.listed);
+  if (found.kind === "unreadable") return reportRefusals.unreadable(found);
+  if (found.kind === "cut short") return reportRefusals.cutShort();
+  return reportRefusals.unsummarised(found);
 }
 function testRunResult(
   code: number,

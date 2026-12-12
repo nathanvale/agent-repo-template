@@ -1,0 +1,7 @@
+{
+  "id": "test-run-extra-file-count",
+  "patch": "tests/planted-faults/patches/test-run-extra-file-count.patch",
+  "testFile": "tests/template/test-run/test-run-report-reader.test.ts",
+  "title": "^a report listing more files than bun test says it ran is refused as extra, never read as complete$",
+  "source": "PR 435 review: the Test run requires the files its JUnit report lists to match Bun's count exactly, refusing a report that lists more"
+}

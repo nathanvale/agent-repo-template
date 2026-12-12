@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import {
+  countFiles,
   passBunOutput,
   type ReportedFile,
   readTestRunReport,
   readTestRunReportAt,
+  reportEntryKind,
   skippedTestLines,
 } from "../../support/test-run-report.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
@@ -258,4 +260,66 @@ test("a read that fails ends the relay as unrelayed, with the read's error as it
     () => Promise.resolve(),
   )();
   expect(summary).toEqual({ kind: "unrelayed", cause: "stream reset" });
+});
+
+test("a pending write when the grace ends, before the summary line was read, ends the relay as cut short, never as a missing summary", async () => {
+  const summary = await passBunOutput(
+    streamOf([" 1 pass\n", "Ran 1 test across 1 file.\n"]),
+    50,
+    () => new Promise(() => {}),
+  )();
+  expect(summary).toEqual({ kind: "cut short" });
+});
+
+const reportedFile = (file: string): ReportedFile => ({
+  file,
+  tests: 1,
+  skips: [],
+  todos: [],
+});
+
+test("a report listing more files than bun test says it ran is refused as extra, never read as complete", () => {
+  const report = {
+    kind: "read",
+    tests: 2,
+    failures: 0,
+    files: [reportedFile("tests/a.test.ts"), reportedFile("tests/b.test.ts")],
+  } as const;
+  expect(
+    countFiles(report, { kind: "read", files: 1 }, { args: [], cwd: "/" }),
+  ).toEqual({ kind: "extra", ran: 1, listed: 2 });
+});
+
+const truncated = (body: string) =>
+  `<testsuites name="bun test" tests="1" failures="0">${body}</testsuites>`;
+
+test("a report whose root counts match but whose testcase never closes is unreadable", () => {
+  expect(
+    readTestRunReport(
+      truncated(
+        '<testsuite name="a.test.ts" file="a.test.ts"><testcase name="runs"></testsuite>',
+      ),
+    ),
+  ).toEqual({ kind: "unreadable" });
+});
+
+test("a report whose root counts match but whose testsuite never closes is unreadable", () => {
+  expect(
+    readTestRunReport(
+      truncated(
+        '<testsuite name="a.test.ts" file="a.test.ts"><testcase name="runs" />',
+      ),
+    ),
+  ).toEqual({ kind: "unreadable" });
+});
+
+test("a path whose lstat fails for a reason other than a missing entry reads as unreadable with its cause, never thrown", () => {
+  const root = folder("test-run-entry-");
+  write(root, "file", "");
+  const path = join(root, "file", "inside");
+  expect(reportEntryKind(path)).toEqual({
+    kind: "unreadable",
+    path,
+    cause: `ENOTDIR: not a directory, lstat '${path}'`,
+  });
 });

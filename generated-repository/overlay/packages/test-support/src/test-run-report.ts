@@ -30,6 +30,7 @@ export type OutputFailure = {
 export type BunSummary =
   | { readonly kind: "read"; readonly files: number }
   | { readonly kind: "unreadable" }
+  | { readonly kind: "cut short" }
   | OutputFailure;
 
 const rootPattern =
@@ -85,6 +86,7 @@ class ReportReader {
   readonly files: OpenFile[] = [];
   readonly suites: string[] = [];
   open: OpenTest | undefined;
+  balanced = true;
 
   tag(closing: boolean, name: string, attributes: string, alone: boolean) {
     if (name === "skipped") this.skip(attributes, closing);
@@ -100,11 +102,17 @@ class ReportReader {
   }
 
   close(name: string) {
-    if (name === "testsuite") this.suites.pop();
+    if (name === "testsuite") this.balanced &&= this.suites.pop() !== undefined;
+    else if (this.open === undefined) this.balanced = false;
     else this.closeTest();
   }
 
+  ended(): boolean {
+    return this.balanced && this.suites.length === 0 && this.open === undefined;
+  }
+
   test(attributes: string, alone: boolean) {
+    if (this.open !== undefined) this.balanced = false;
     this.open = { name: attribute(attributes, "name") ?? "", skip: undefined };
     if (alone) this.closeTest();
   }
@@ -145,6 +153,7 @@ export function readTestRunReport(text: string): TestRunReport {
     tagPattern,
   ))
     reader.tag(closing === "/", name ?? "", attributes ?? "", alone === "/");
+  if (!reader.ended()) return { kind: "unreadable" };
   return { kind: "read", tests, failures, files: reader.files };
 }
 
@@ -156,8 +165,22 @@ export function readTestRunReportAt(path: string): TestRunReport {
   }
 }
 
-export function reportEntryKind(path: string): string | undefined {
-  const stats = lstatSync(path, { throwIfNoEntry: false });
+export type UnreadableEntry = {
+  readonly kind: "unreadable";
+  readonly path: string;
+  readonly cause: string;
+};
+
+export function reportEntryKind(
+  path: string,
+): string | UnreadableEntry | undefined {
+  let stats: ReturnType<typeof lstatSync>;
+  try {
+    stats = lstatSync(path, { throwIfNoEntry: false });
+  } catch (error) {
+    const cause = error instanceof Error ? error.message : String(error);
+    return { kind: "unreadable", path, cause };
+  }
   if (stats === undefined) return undefined;
   if (stats.isFile()) return "regular file";
   if (stats.isSymbolicLink()) return "symbolic link";
@@ -208,6 +231,7 @@ export function passBunOutput(
   const summary = bunSummaryReader();
   const reader = stream.getReader();
   let failure: OutputFailure | undefined;
+  let writing = false;
   const piping = (async () => {
     for (
       let read = await reader.read();
@@ -215,7 +239,9 @@ export function passBunOutput(
       read = await reader.read()
     ) {
       summary.add(read.value);
+      writing = true;
       await write(read.value);
+      writing = false;
     }
   })().catch((error: unknown) => {
     const cause = error instanceof Error ? error.message : String(error);
@@ -233,7 +259,10 @@ export function passBunOutput(
       .catch(() => undefined)
       .finally(() => clearTimeout(late));
     await reader.cancel().catch(() => undefined);
-    return failure ?? summary.summary();
+    const found = failure ?? summary.summary();
+    return found.kind === "unreadable" && writing
+      ? { kind: "cut short" }
+      : found;
   };
 }
 
@@ -246,11 +275,16 @@ export type ShortFileCount = {
   readonly named: readonly string[];
 };
 
-export type UnreadSummary = { readonly kind: "unsummarised" } | OutputFailure;
+export type UnreadSummary =
+  | { readonly kind: "unsummarised" }
+  | Extract<BunSummary, { kind: "cut short" }>
+  | OutputFailure;
 
 export type FileCount =
   | { readonly kind: "complete" }
+  | { readonly kind: "extra"; readonly ran: number; readonly listed: number }
   | UnreadSummary
+  | UnreadableEntry
   | ShortFileCount;
 
 export type GivenRun = {
@@ -265,15 +299,23 @@ export function countFiles(
   summary: BunSummary,
   run: GivenRun,
 ): FileCount {
-  if (summary.kind === "unrelayed") return summary;
   if (summary.kind === "unreadable") return { kind: "unsummarised" };
+  if (summary.kind !== "read") return summary;
   const listed = new Set(report.files.map(({ file }) => file));
   const missing = summary.files - listed.size;
-  if (missing <= 0) return { kind: "complete" };
-  const given = run.args
+  if (missing === 0) return { kind: "complete" };
+  if (missing < 0)
+    return { kind: "extra", ran: summary.files, listed: listed.size };
+  const paths = run.args
     .filter((arg) => pathArgument.test(arg))
-    .map((arg) => resolve(run.cwd, arg))
-    .filter((path) => reportEntryKind(path) === "regular file")
+    .map((arg) => resolve(run.cwd, arg));
+  const kinds = paths.map(reportEntryKind);
+  const unreadable = kinds.find(
+    (kind): kind is UnreadableEntry => typeof kind === "object",
+  );
+  if (unreadable !== undefined) return unreadable;
+  const given = paths
+    .filter((_, at) => kinds[at] === "regular file")
     .map((path) => relative(run.cwd, path));
   const named = [...new Set(given)].filter((file) => !listed.has(file));
   return {

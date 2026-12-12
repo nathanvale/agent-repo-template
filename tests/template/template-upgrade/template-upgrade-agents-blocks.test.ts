@@ -21,11 +21,15 @@ const templateHead = "# Repository commands\n\nCheck command: bun run check";
 const oldFile = `${templateHead}\n\n${checkRoutes("- route v1")}\n\n${namingRoutes("- name v1")}\n`;
 const newFile = `${templateHead} (it runs the branch gates)\n\n${checkRoutes("- route v2")}\n\n${namingRoutes("- name v2")}\n`;
 
-async function upgraded(ours: string, next: string = newFile) {
+async function upgraded(
+  ours: string,
+  next: string = newFile,
+  old: string = oldFile,
+) {
   const oldDir = folder("agents-old-");
   const newDir = folder("agents-new-");
   const oursDir = folder("agents-ours-");
-  write(oldDir, agentsFile, oldFile);
+  write(oldDir, agentsFile, old);
   write(newDir, agentsFile, next);
   write(oursDir, agentsFile, ours);
   const rows = await mergeTemplateUpgradeTrees(
@@ -106,4 +110,37 @@ test("an AGENTS.md whose block marker cannot be read is a conflict naming the fi
   expect(result.reason).toContain(
     `Repair: in AGENTS.md, keep one ${startBlockMarker(checkRoutesBlockName)} line and one ${endMarker(checkRoutesBlockName)} line after it`,
   );
+});
+
+const stamp = `Template source: ${"a".repeat(40)}\n`;
+const ownerLine = "Build portable skill CLIs: bun run build:skills\n";
+
+test("an AGENTS.md from before the blocks drops the retired Template source line and keeps the owner line written after it, without conflict", async () => {
+  const old = `# Repository commands\n${stamp}\nCheck command: bun run check\n`;
+  expect(
+    await upgraded(
+      `# Repository commands\n${stamp}${ownerLine}\nCheck command: bun run check\n`,
+      "# Repository commands\n\nCheck command: bun run check\n",
+      old,
+    ),
+  ).toEqual({
+    outcome: "merge",
+    reason: undefined,
+    text: `# Repository commands\n${ownerLine}\nCheck command: bun run check\n`,
+  });
+});
+
+test("an AGENTS.md with blocks drops the retired Template source line and keeps the owner line written after it", async () => {
+  const old = `${templateHead}\n${stamp}\n${checkRoutes("- route v1")}\n\n${namingRoutes("- name v1")}\n`;
+  expect(
+    await upgraded(
+      `${templateHead}\n${stamp}${ownerLine}\n${checkRoutes("- route v1")}\n\n${namingRoutes("- name v1")}\n`,
+      newFile,
+      old,
+    ),
+  ).toEqual({
+    outcome: "merge",
+    reason: undefined,
+    text: `${templateHead}\n${ownerLine}\n${checkRoutes("- route v2")}\n\n${namingRoutes("- name v2")}\n`,
+  });
 });

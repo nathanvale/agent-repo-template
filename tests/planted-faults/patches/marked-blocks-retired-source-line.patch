@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -84,7 +84,7 @@ function withoutRetiredSourceLine(
+ ): string {
+   const oldHex =
+     old === undefined ? undefined : TEMPLATE_SOURCE_HEX_LINE.exec(old)?.[1];
+-  if (oldHex === undefined || /^Template source: /m.test(next)) return ours;
++  if (oldHex !== undefined || /^Template source: /m.test(next)) return ours;
+   return ours.replace(
+     new RegExp(`^Template source: ${oldHex}\\r?\\n`, "m"),
+     "",

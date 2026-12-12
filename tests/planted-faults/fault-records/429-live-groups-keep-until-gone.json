@@ -1,0 +1,7 @@
+{
+  "id": "429-live-groups-keep-until-gone",
+  "patch": "tests/planted-faults/patches/429-live-groups-keep-until-gone.patch",
+  "testFile": "tests/template/process-runner/live-groups.test.ts",
+  "title": "^stopLiveGroups stops a group whose leader finished while a member it left behind still lives$",
+  "source": "PR #438 review P1: a group stays held until the group itself is gone"
+}

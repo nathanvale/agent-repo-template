@@ -144,3 +144,36 @@ export function testReportProblems(generated: string, name: string): string[] {
       ),
   ];
 }
+
+export type JunitUploadReading = {
+  readonly uploads: number;
+  readonly problems: readonly string[];
+};
+
+export function junitUploadReading(
+  workflowText: string,
+  label: string,
+): JunitUploadReading {
+  const jobs = field(Bun.YAML.parse(workflowText), "jobs");
+  const problems: string[] = [];
+  let uploads = 0;
+  for (const [job, definition] of Object.entries(
+    typeof jobs === "object" && jobs !== null ? jobs : {},
+  )) {
+    const steps = field(definition, "steps");
+    for (const step of Array.isArray(steps) ? steps : []) {
+      if (
+        !String(field(step, "uses")).startsWith(`${UPLOAD_ARTIFACT}@`) ||
+        !String(field(step, "with", "path")).includes("junit.xml")
+      )
+        continue;
+      uploads += 1;
+      const setting = field(step, "with", "if-no-files-found");
+      if (setting !== "warn")
+        problems.push(
+          `${label} job ${JSON.stringify(job)} uploads its JUnit report with if-no-files-found: ${String(setting)}, so a pull request whose diff selects no test task fails on a report it never needed. Repair: set if-no-files-found: warn on that step in ${label}; a test run that starts and writes no report still fails through the Test run's own refusal.`,
+        );
+    }
+  }
+  return { uploads, problems };
+}

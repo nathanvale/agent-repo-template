@@ -1,0 +1,7 @@
+{
+  "id": "429-tests-detached-scope",
+  "patch": "tests/planted-faults/patches/429-tests-detached-scope.patch",
+  "testFile": "tests/template/lint/process-runner-only.test.ts",
+  "title": "^process-runner-only refuses a spawn with detached: true in tests/ in every callee form, and admits every other spawn there$",
+  "source": "issue #429 part 2: stop every detached group a test still holds"
+}

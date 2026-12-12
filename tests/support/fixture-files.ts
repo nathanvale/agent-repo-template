@@ -70,6 +70,8 @@ export function testRunFiles(): Record<string, string> {
   return Object.fromEntries(
     [
       "bunfig.toml",
+      "scripts/git-environment.ts",
+      "scripts/process-runner.ts",
       "scripts/test-run.ts",
       "tests/support/quiet-test-output.ts",
       "tests/support/test-run-folder.ts",

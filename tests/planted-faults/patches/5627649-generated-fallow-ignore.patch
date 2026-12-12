@@ -1,7 +1,7 @@
 diff --git a/generated-repository/settings/.fallowrc.json b/generated-repository/settings/.fallowrc.json
 --- a/generated-repository/settings/.fallowrc.json
 +++ b/generated-repository/settings/.fallowrc.json
-@@ -36,7 +36,8 @@
+@@ -54,7 +54,8 @@
      "scripts/repository-settings/settings-drift.ts",
      "scripts/repository-settings/settings-read.ts",
      "scripts/repository-settings/settings-refusal.ts",
@@ -9,5 +9,5 @@ diff --git a/generated-repository/settings/.fallowrc.json b/generated-repository
 +    "scripts/repository-settings/workflow-checks.ts",
 +    "scripts/**"
    ],
-   "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
-   "typeAware": {
+   "entry": [
+     "tests/cli.test.ts",

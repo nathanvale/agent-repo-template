@@ -1,19 +1,21 @@
 diff --git a/scripts/git-environment.ts b/scripts/git-environment.ts
-index 476c6206..170883ee 100644
+index 49e11616..79918602 100644
 --- a/scripts/git-environment.ts
 +++ b/scripts/git-environment.ts
-@@ -52,12 +52,12 @@ export function gitStagedEnvironment(
-   root: string,
+@@ -62,14 +62,14 @@ export function gitStagedEnvironment(
    env: Readonly<Record<string, string | undefined>>,
- ): Record<string, string | undefined> {
+   limitMilliseconds: number = indexCheckMilliseconds,
+ ): StagedEnvironment {
 -  const clean = gitEnvironment(env);
 +  const clean = withoutRepositoryLocation(env);
    const indexFile = env.GIT_INDEX_FILE;
-   if (indexFile === undefined || indexFile === "") return clean;
+   if (indexFile === undefined || indexFile === "")
+     return { kind: "environment", env: clean };
+   const named = `GIT_INDEX_FILE ${JSON.stringify(indexFile)}`;
    const gitDir = Bun.spawnSync(["git", "rev-parse", "--absolute-git-dir"], {
      cwd: root,
 -    env: clean,
 +    env: gitEnvironment(env),
      stdout: "pipe",
      stderr: "pipe",
-     timeout: indexCheckMilliseconds,
+     timeout: limitMilliseconds,

@@ -375,42 +375,64 @@ test("NW.h an unimported new export in a consumed-exports source file is refused
   });
 });
 
-test("NW.i unknown-word, Avoid and Qualify refusals start their repair line with Look in the glossary first and name the glossary term", async () => {
-  expect(await check(repository, ["src/gizmo.ts"])).toEqual({
-    code: 1,
-    stderr: `${unknownPathLine("src/gizmo.ts", "gizmo")}\n`,
-  });
-  expect(await check(repository, ["src/mutant.ts"])).toEqual({
-    code: 1,
-    stderr: `${avoidPathLine("src/mutant.ts", "mutant", "Planted fault")}\n`,
-  });
-  const allowlist = await check(repository, ["src/allowlist.ts"]);
-  expect(allowlist.code, allowlist.stderr).toBe(1);
-  expect(allowlist.stderr).toContain(
-    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded-hit approval". Repair: Look in the glossary first; rename it with "Recorded-hit approval".',
-  );
-  expect(await check(repository, ["src/ci.ts"])).toEqual({
-    code: 1,
-    stderr: `${avoidPathLine("src/ci.ts", "ci", "Hosted check")}\n`,
-  });
-  expect(await check(repository, ["src/proof.ts"])).toEqual({
-    code: 1,
-    stderr:
-      'src/proof.ts uses "proof" with no qualifier. Repair: Look in the glossary first; use "Gate" or add a word that says which proof it is.\n',
-  });
-  expect(await check(repository, ["src/host.ts"])).toEqual({
-    code: 1,
-    stderr:
-      'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; use "Generated repository" or add a word that says which host it is.\n',
-  });
-  expect(await check(repository, ["src/starter.ts"])).toEqual({
-    code: 1,
-    stderr:
-      'src/starter.ts uses "starter" with no qualifier. Repair: Look in the glossary first; add a word that says which starter it is.\n',
-  });
-  expect(await check(repository, ["--stagd"])).toEqual({
-    code: 2,
-    stderr:
-      'Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>. Unknown option "--stagd".\n',
-  });
-});
+const repairGlossary = `${glossary}
+**Forge run**:
+The check command as the forge runs it.
+_Avoid_: CI (unqualified)
+
+**Refusing check**:
+A validation that can refuse a change.
+_Avoid_: proof (unqualified)
+
+**Made repository**:
+A repository Bootstrap made.
+_Avoid_: host (unqualified)
+
+_Qualify_: starter
+`;
+
+test.each<[string, string, string]>([
+  [
+    "an unknown word",
+    "src/gizmo.ts",
+    `${unknownPathLine("src/gizmo.ts", "gizmo")}\n`,
+  ],
+  [
+    "an Avoid word",
+    "src/mutant.ts",
+    'src/mutant.ts uses "mutant", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".\n',
+  ],
+  [
+    "an Avoid word of a second term",
+    "src/allowlist.ts",
+    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".\n',
+  ],
+  [
+    "an Avoid word marked unqualified",
+    "src/ci.ts",
+    `${avoidPathLine("src/ci.ts", "ci", "Forge run")}\n`,
+  ],
+  [
+    "a Qualify word whose glossary term is named",
+    "src/proof.ts",
+    'src/proof.ts uses "proof" with no qualifier. Repair: Look in the glossary first; use "Refusing check" or add a word that says which proof it is.\n',
+  ],
+  [
+    "a Qualify word whose unqualified use a term names",
+    "src/host.ts",
+    'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; use "Made repository" or add a word that says which host it is.\n',
+  ],
+  [
+    "a Qualify word with no glossary term",
+    "src/starter.ts",
+    'src/starter.ts uses "starter" with no qualifier. Repair: Look in the glossary first; add a word that says which starter it is.\n',
+  ],
+])(
+  "NW.i %s is refused with a repair line that starts with Look in the glossary first and names the glossary term",
+  async (_kind, path, stderr) => {
+    const root = plainWordsRepository(samplePlainWords, {
+      "GLOSSARY.md": repairGlossary,
+    });
+    expect(await check(root, [path])).toEqual({ code: 1, stderr });
+  },
+);

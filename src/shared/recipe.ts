@@ -62,6 +62,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "expect-rules.mjs",
   "payload-rules.mjs",
   "platform-rules.mjs",
+  "process-runner-only.mjs",
   "rule-docs.mjs",
   "template-rules.mjs",
   "test-api-rules.mjs",

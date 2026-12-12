@@ -1,0 +1,7 @@
+{
+  "id": "names-repair-avoid-term",
+  "patch": "tests/planted-faults/patches/names-repair-avoid-term.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.i an Avoid word (is|of)",
+  "source": "issue #431 part 5: the glossary Avoid repair line starts with Look in the glossary first"
+}

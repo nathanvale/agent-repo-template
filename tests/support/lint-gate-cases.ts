@@ -54,6 +54,14 @@ export const spy = mock(() => 1);
 
 export const repositoryGate = [
   {
+    ruleId: "repository/process-runner-only",
+    kind: "source",
+    refused: `process.exit(1);
+`,
+    admitted: `process.exitCode = 1;
+`,
+  },
+  {
     ruleId: "repository/no-comments",
     kind: "source",
     refused: `// Loop over the names.

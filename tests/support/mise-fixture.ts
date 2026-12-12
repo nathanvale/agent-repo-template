@@ -29,6 +29,7 @@ export type MiseContractRecording = {
     readonly missingPlatform: readonly LockCheckEntry[];
     readonly missingChecksum: readonly LockCheckEntry[];
   };
+  readonly missingRows: Readonly<Record<string, readonly LockCheckEntry[]>>;
 };
 
 export function readRealMiseToml(): string {
@@ -86,7 +87,37 @@ export function loadMiseContractRecording(): MiseContractRecording {
       missingPlatform: readList("missingPlatform"),
       missingChecksum: readList("missingChecksum"),
     },
+    missingRows: readMissingRows(
+      JSON.parse(
+        readFileSync(
+          join(
+            REPOSITORY_ROOT,
+            "tests/template/toolchain/mise-contract/mise-contract-missing-rows.json",
+          ),
+          "utf8",
+        ),
+      ),
+    ),
   };
+}
+
+function readMissingRows(
+  value: unknown,
+): Readonly<Record<string, readonly LockCheckEntry[]>> {
+  if (typeof value !== "object" || value === null)
+    throw new Error(
+      "mise-contract-missing-rows.json is not an object. Repair: run bun run record:mise-contract.",
+    );
+  return Object.fromEntries(
+    Object.entries(value).map(([platform, entries]) => {
+      const parsed = parseLockCheckJson(JSON.stringify(entries));
+      if (parsed === undefined)
+        throw new Error(
+          `mise-contract-missing-rows.json ${platform} is not a mise lock --check list. Repair: run bun run record:mise-contract.`,
+        );
+      return [platform, parsed];
+    }),
+  );
 }
 
 export function miseVersionLiteral(version: string): MiseVersion {

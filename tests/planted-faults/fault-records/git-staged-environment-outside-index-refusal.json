@@ -1,0 +1,7 @@
+{
+  "id": "git-staged-environment-outside-index-refusal",
+  "patch": "tests/planted-faults/patches/git-staged-environment-outside-index-refusal.patch",
+  "testFile": "tests/template/process-runner/git-staged-environment.test.ts",
+  "title": "^S5 ",
+  "source": "issue #431 part 2: an index outside the git folder is refused, not dropped for the default index"
+}

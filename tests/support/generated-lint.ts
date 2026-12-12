@@ -24,12 +24,12 @@ const PROBES = [
 ] as const;
 
 const TEMPLATE_ONLY_RULES = new Set([
-  "repository/process-runner-only",
   "repository/scripts-are-glue",
   "repository/subject-interface-imports",
 ]);
 const TEMPLATE_OPTIONS_RULES = new Set([
   "repository/no-loose-source-with-subjects",
+  "repository/process-runner-only",
 ]);
 const TEMPLATE_RULE = /^(?:repository|anti-slop)\//;
 const REPAIR =

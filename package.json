@@ -30,7 +30,7 @@
     "check:commits": "bun src/cli.ts commits check",
     "check:file-size": "bun --no-install scripts/check-file-size.ts",
     "check:toolchain": "bun --no-install scripts/check-toolchain.ts",
-    "record:mise-contract": "bun --no-install tests/template/toolchain/mise-contract/record-mise-contract.ts && biome format --write tests/template/toolchain/mise-contract/mise-contract-fixture.json",
+    "record:mise-contract": "bun --no-install tests/template/toolchain/mise-contract/record-mise-contract.ts && biome format --write tests/template/toolchain/mise-contract/mise-contract-fixture.json tests/template/toolchain/mise-contract/mise-contract-missing-rows.json",
     "check:names": "bun run scripts/check-names.ts",
     "fault-replay": "bun src/cli.ts fault-replay run",
     "move:unchanged": "bun src/cli.ts move unchanged",

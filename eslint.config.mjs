@@ -58,6 +58,13 @@ const glueLogicNodes = [
   "ClassDeclaration",
   "ClassExpression",
 ];
+const detachedSpawnOwners = [
+  {
+    path: "tests/template/fallow/fallow-gate-limit.test.ts",
+    reason:
+      "Each case stops the gate's group and the Fallow group it recorded with its own watchdog, because the hang under test is a group that ignores its own stop.",
+  },
+];
 const glueRecordedPaths = JSON.parse(
   readFileSync(new URL("./glue-recorded.json", import.meta.url), "utf8"),
 ).hits.map((hit) => hit.path);
@@ -228,7 +235,21 @@ export default defineConfig(
     ignores: ["scripts/process-runner.ts"],
     plugins: { repository: localRules },
     rules: {
-      "repository/process-runner-only": "error",
+      "repository/process-runner-only": ["error", { directExit: "fallow" }],
+    },
+  },
+  {
+    files: ["tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+    plugins: { repository: localRules },
+    rules: {
+      "repository/process-runner-only": ["error", { spawns: "detached" }],
+    },
+  },
+  {
+    files: detachedSpawnOwners.map(({ path }) => path),
+    plugins: { repository: localRules },
+    rules: {
+      "repository/process-runner-only": ["error", { spawns: "none" }],
     },
   },
   {

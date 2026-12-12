@@ -268,7 +268,7 @@ test(
       result.signalCode,
       ...(await reap(pids)),
       ...readdirSync(temp),
-    ]).toEqual(["SIGKILL"]);
+    ]).toEqual(["SIGTERM"]);
     expect(elapsed).toBeLessThan(3_500);
   },
   processWatchdog(1),

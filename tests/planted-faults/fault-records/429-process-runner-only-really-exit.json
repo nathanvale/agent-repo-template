@@ -1,0 +1,7 @@
+{
+  "id": "429-process-runner-only-really-exit",
+  "patch": "tests/planted-faults/patches/429-process-runner-only-really-exit.patch",
+  "testFile": "tests/template/lint/process-runner-only.test.ts",
+  "title": "^process-runner-only refuses \"process\\.reallyExit\\(1\\);\"$",
+  "source": "issue #429: ship process-runner-only and refuse process.reallyExit"
+}

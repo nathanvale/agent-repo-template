@@ -1,5 +1,5 @@
 import { rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   createMiseAdapter,
   type LockCheckEntry,
@@ -19,6 +19,7 @@ import {
 } from "../../../support/mise-fixture.ts";
 import { testFolder } from "../../../support/test-folder.ts";
 
+const MISSING_ROWS_FILE = "mise-contract-missing-rows.json";
 const DEFAULT_FIXTURE_PATH = join(
   import.meta.dir,
   "mise-contract-fixture.json",
@@ -62,10 +63,20 @@ export function recordMiseContract(
     const realLock = readRealMiseLock();
     const mismatched = mismatchedBunVersion(readRealToolchainPin());
     const mise = createMiseAdapter();
+    const good = captureLockCase(mise, scratchRoot, "good", realToml, realLock);
+    const rows = [
+      ...new Set(
+        good.flatMap((entry) =>
+          entry.tool === "bun" && entry.platform !== null
+            ? [entry.platform]
+            : [],
+        ),
+      ),
+    ];
     const recording: MiseContractRecording = {
       versionOutput: captureVersionOutput(mise, scratchRoot),
       locks: {
-        good: captureLockCase(mise, scratchRoot, "good", realToml, realLock),
+        good,
         mismatched: captureLockCase(
           mise,
           scratchRoot,
@@ -88,10 +99,24 @@ export function recordMiseContract(
           miseLockWithoutChecksums(realLock),
         ),
       },
+      missingRows: Object.fromEntries(
+        rows.map((platform) => [
+          platform,
+          captureLockCase(
+            mise,
+            scratchRoot,
+            `missing-row-${platform}`,
+            realToml,
+            miseLockWithoutPlatform(realLock, platform),
+          ),
+        ]),
+      ),
     };
+    const { missingRows, ...contract } = recording;
+    writeFileSync(outputPath, `${JSON.stringify(contract, null, 2)}\n`, "utf8");
     writeFileSync(
-      outputPath,
-      `${JSON.stringify(recording, null, 2)}\n`,
+      join(dirname(outputPath), MISSING_ROWS_FILE),
+      `${JSON.stringify(missingRows, null, 2)}\n`,
       "utf8",
     );
     return recording;

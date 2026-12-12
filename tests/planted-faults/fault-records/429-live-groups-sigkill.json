@@ -1,0 +1,7 @@
+{
+  "id": "429-live-groups-sigkill",
+  "patch": "tests/planted-faults/patches/429-live-groups-sigkill.patch",
+  "testFile": "tests/template/process-runner/live-groups.test.ts",
+  "title": "^stopLiveGroups ends a group that ignores SIGTERM with SIGKILL once its grace ends$",
+  "source": "issue #429 part 2: stop every detached group a test still holds"
+}

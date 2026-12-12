@@ -1,0 +1,13 @@
+diff --git a/scripts/mise-adapter.ts b/scripts/mise-adapter.ts
+--- a/scripts/mise-adapter.ts
++++ b/scripts/mise-adapter.ts
+@@ -315,9 +315,6 @@ export function checkedLockPlatforms(
+   entries: readonly LockCheckEntry[],
+ ): readonly string[] {
+   const platforms = new Set<string>(LOCK_PLATFORMS);
+-  for (const entry of entries)
+-    if (entry.tool === "bun" && entry.platform !== null)
+-      platforms.add(entry.platform);
+   return [...platforms];
+ }
+ 

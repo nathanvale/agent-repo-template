@@ -1,15 +1,30 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index bbb989b3..259b68b4 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -50,6 +50,7 @@ function ownTools(
+@@ -14,16 +14,17 @@ function ownTools(
+         (entry) =>
+           basename(entry) !== ".bin" ||
+           basename(dirname(entry)) !== "node_modules",
+       )
+       .join(delimiter),
    };
  }
  
 +const loadedTools = ownTools(process.env);
  const defaultGraceMilliseconds = 2_000;
  const defaultStreamCloseMilliseconds = 500;
- // Platform: The child's group has no live process to signal. ESRCH: every member is
-@@ -127,11 +128,11 @@ export type StartChildOptions = ChildOptions & {
+ // Platform: POSIX keeps a group id while any member lives. ESRCH: every member is
+ // reaped. EPERM: macOS answers it when every member left is a zombie.
+ const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
+ 
+ const liveGroups = new Map<number, Promise<unknown>>();
+ 
+@@ -128,17 +129,17 @@ export type ChildOptions = {
+ export type StartChildOptions = ChildOptions & {
+   readonly spawn?: SpawnChild | undefined;
+ };
+ 
  export function startChild(
    argv: readonly string[],
    {
@@ -22,3 +37,5 @@ diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
      streamCloseMilliseconds = defaultStreamCloseMilliseconds,
      spawn,
    }: StartChildOptions = {},
+ ): Child {
+   const streams = {

@@ -1,12 +1,13 @@
 diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+index e4b466fc..c37e2d1f 100644
 --- a/tests/support/test-run-folder.ts
 +++ b/tests/support/test-run-folder.ts
-@@ -46,7 +46,7 @@
-   setInterval(() => {
+@@ -46,7 +46,7 @@ function guard(runFolder: string, testRunProcess: number): void {
+   };
+   afterAll(removeIfRunnerGone);
+   process.on("exit", removeIfRunnerGone);
+-  const stopBunTest = () => stopProcess(0, false, "SIGKILL");
++  const stopBunTest = () => undefined;
+   const watch = setInterval(() => {
      if (!runnerGone(testRunProcess)) return;
-     removeRunFolder();
--    stopProcess(0, false, "SIGKILL");
-+    return;
-   }, 500).unref();
- }
- 
+     clearInterval(watch);

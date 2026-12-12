@@ -1,0 +1,7 @@
+{
+  "id": "names-repair-unknown-word",
+  "patch": "tests/planted-faults/patches/names-repair-unknown-word.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.i an unknown word",
+  "source": "issue #431 part 5: the unknown-word repair line starts with Look in the glossary first"
+}

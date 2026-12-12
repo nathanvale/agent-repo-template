@@ -1,0 +1,457 @@
+{
+  "linux-arm64": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ],
+  "linux-arm64-musl": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ],
+  "linux-x64": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ],
+  "linux-x64-baseline": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ],
+  "linux-x64-musl": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ],
+  "linux-x64-musl-baseline": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ],
+  "macos-arm64": [
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-arm64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-arm64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64 (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "linux-x64-musl-baseline",
+      "provenance": "checksum only",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform linux-x64-musl-baseline (--locked mode)"
+      ]
+    },
+    {
+      "tool": "bun",
+      "version": "1.4.5",
+      "platform": "macos-arm64",
+      "provenance": "none",
+      "problems": [
+        "No lockfile URL found for bun@1.4.5 on platform macos-arm64 (--locked mode)"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,10 @@
-import { isReassigned } from "./anti-slop-bindings.mjs";
+import {
+  importedName,
+  replacesBunModule,
+  isReassigned,
+  resolveVariable,
+  fixedPropertyName,
+} from "./anti-slop-bindings.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
 import {
   noUnknownTypeAliases,
@@ -77,25 +83,6 @@ const noChainedTypeAssertions = {
 
 const moduleMockMethods = new Set(["doMock", "mock", "unstable_mockModule"]);
 
-function resolveVariable(sourceCode, identifier) {
-  for (
-    let scope = sourceCode.getScope(identifier);
-    scope;
-    scope = scope.upper
-  ) {
-    const variable = scope.set.get(identifier.name);
-    if (variable !== undefined) return variable;
-  }
-  return null;
-}
-
-function importedName(node) {
-  if (node.type !== "ImportSpecifier") return null;
-  return node.imported.type === "Identifier"
-    ? node.imported.name
-    : node.imported.value;
-}
-
 function isTestFrameworkObject(sourceCode, expression) {
   if (expression.type !== "Identifier") return false;
   const named = expression.name === "vi" || expression.name === "jest";
@@ -119,58 +106,12 @@ function isTestFrameworkImport(definition) {
   );
 }
 
-function staticPropertyName(member) {
-  const { property } = member;
-  if (!member.computed)
-    return property.type === "Identifier" ? property.name : null;
-  if (property.type === "Literal" && typeof property.value === "string")
-    return property.value;
-  return property.type === "TemplateLiteral" &&
-    property.expressions.length === 0
-    ? property.quasis[0].value.cooked
-    : null;
-}
-
-function isBunTestImport(definition, kinds, name) {
-  return (
-    definition.type === "ImportBinding" &&
-    definition.parent?.type === "ImportDeclaration" &&
-    definition.parent.source.value === "bun:test" &&
-    kinds.has(definition.node.type) &&
-    importedName(definition.node) === name
-  );
-}
-
-const namedImport = new Set(["ImportSpecifier"]);
-const wholeModuleImport = new Set([
-  "ImportNamespaceSpecifier",
-  "ImportDefaultSpecifier",
-]);
-
-function importsFromBunTest(sourceCode, identifier, kinds, name) {
-  if (identifier.type !== "Identifier") return false;
-  const definitions = resolveVariable(sourceCode, identifier)?.defs ?? [];
-  return definitions.some((definition) =>
-    isBunTestImport(definition, kinds, name),
-  );
-}
-
-function isBunMock(sourceCode, expression) {
-  if (expression.type !== "MemberExpression")
-    return importsFromBunTest(sourceCode, expression, namedImport, "mock");
-  return (
-    staticPropertyName(expression) === "mock" &&
-    importsFromBunTest(sourceCode, expression.object, wholeModuleImport, null)
-  );
-}
-
 function moduleMockCall(sourceCode, callee) {
   if (callee.type !== "MemberExpression") return false;
-  const method = staticPropertyName(callee);
-  if (method === "module") return isBunMock(sourceCode, callee.object);
+  if (replacesBunModule(sourceCode, callee)) return true;
   return (
     isTestFrameworkObject(sourceCode, callee.object) &&
-    moduleMockMethods.has(method)
+    moduleMockMethods.has(fixedPropertyName(callee))
   );
 }
 
@@ -222,7 +163,7 @@ function resolveArrayBinding(sourceCode, node) {
 function arrayMethodTarget(node) {
   const member = unwrapArrayExpression(node);
   if (member.type !== "MemberExpression") return null;
-  const name = staticPropertyName(member);
+  const name = fixedPropertyName(member);
   return name === null ? null : { name, object: member.object };
 }
 
@@ -464,7 +405,7 @@ function reduceMember(node) {
   let callee = innerExpression(node.callee);
   if (callee.type === "ChainExpression") callee = callee.expression;
   if (callee.type !== "MemberExpression") return null;
-  const name = staticPropertyName(callee);
+  const name = fixedPropertyName(callee);
   return name === "reduce" || name === "reduceRight" ? callee : null;
 }
 

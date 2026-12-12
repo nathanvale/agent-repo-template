@@ -221,3 +221,65 @@ test(
   },
   processWatchdog(180_000),
 );
+
+test(
+  "apply that stops on a package.json conflict still names the recorded-hit refresh when Fallow settings change",
+  async () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const repository = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "package-conflict-upgrade-repo",
+    );
+    const pruneCheck =
+      '"quality:fallow:prune-check": "node_modules/.bin/fallow baselines prune --check --format json --quiet"';
+    const ownerPackage = readFileSync(join(repository, "package.json"), "utf8");
+    expect(ownerPackage).toContain(pruneCheck);
+    commitIn(repository, "owner edits the prune check", {
+      "package.json": ownerPackage.replace(
+        pruneCheck,
+        pruneCheck.replace("--quiet", "--quiet --owner"),
+      ),
+    });
+    const settings = join(templateClone, "generated-repository/settings");
+    const fallowPath = join(settings, ".fallowrc.json");
+    writeFileSync(
+      fallowPath,
+      readFileSync(fallowPath, "utf8").replace(
+        '    "scripts/process-runner.ts",',
+        '    "scripts/process-runner.ts",\n    ".turbo/**",',
+      ),
+    );
+    const packagePath = join(settings, "package.json");
+    writeFileSync(
+      packagePath,
+      readFileSync(packagePath, "utf8").replace(
+        pruneCheck,
+        pruneCheck.replace("--quiet", "--quiet --template"),
+      ),
+    );
+    git(templateClone, "add", "--", "generated-repository");
+    git(templateClone, "commit", "--quiet", "-m", "skip .turbo/** and edit");
+    const targetCommit = git(templateClone, "rev-parse", "HEAD");
+
+    const stdout = captureStream(process.stdout);
+    const stderr = captureStream(process.stderr);
+    const stopped = await invokeTemplateUpgradeMain(
+      stdout,
+      stderr,
+      applyNoCheckJsonArgs(repository, targetCommit),
+      { templateRoot: templateClone, env: templateUpgradeEnv() },
+    );
+    expect(stopped.exitCode).toBe(2);
+    const payload = JSON.parse(stopped.stdout) as {
+      conflicts: string[];
+      recordedHitsCommand?: string;
+    };
+    expect(payload.conflicts).toContain("package.json");
+    expect(payload.recordedHitsCommand).toBe(
+      "bun install && bun run quality:fallow:record-hits",
+    );
+  },
+  processWatchdog(180_000),
+);

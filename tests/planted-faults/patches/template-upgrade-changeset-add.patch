@@ -1,0 +1,11 @@
+diff --git a/src/template-upgrade/changesets/changeset-write.ts b/src/template-upgrade/changesets/changeset-write.ts
+index 2dcc29e0..c1faee92 100644
+--- a/src/template-upgrade/changesets/changeset-write.ts
++++ b/src/template-upgrade/changesets/changeset-write.ts
+@@ -403,5 +403,5 @@ export async function planTemplateUpgradeChangeset(
+ export async function writeTemplateUpgradeChangeset(
+   options: TemplateUpgradeChangesetOptions,
+ ): Promise<TemplateUpgradeChangesetPlan | undefined> {
+-  return await writeChangesetFile(upgradeChangesetOptions(options));
++  return await writeRepositoryChangeset(upgradeChangesetOptions(options));
+ }

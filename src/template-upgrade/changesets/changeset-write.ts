@@ -1,4 +1,4 @@
-import { readdir, rename } from "node:fs/promises";
+import { readdir, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { CliError } from "../../shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../shared/git-identities.ts";
@@ -325,7 +325,7 @@ export async function writeRepositoryChangeset(
     throw new CliError(
       "changeset_add_failed",
       `cannot write changeset ${plan.path} with changeset add${detail}`,
-      `ensure dependencies are installed in ${formatCommandPath(worktree)} or add ${plan.path} with bun run --bun changeset add ${releases.join(" ")} -m ${JSON.stringify(plan.summary)}, then rerun`,
+      `run bun install in ${formatCommandPath(worktree)}, or add ${plan.path} with bun run --bun changeset add ${releases.join(" ")} -m ${JSON.stringify(plan.summary)}, then rerun`,
       1,
       false,
     );
@@ -358,6 +358,28 @@ export async function writeRepositoryChangeset(
     : Object.freeze({ ...plan, createdPath });
 }
 
+function changesetText(
+  packageNames: readonly string[],
+  summary: string,
+): string {
+  const releases = packageNames.map((name) => `"${name}": patch`).join("\n");
+  return `---\n${releases}\n---\n\n${summary}\n`;
+}
+
+export async function writeChangesetFile(
+  options: RepositoryChangesetOptions,
+): Promise<TemplateUpgradeChangesetPlan | undefined> {
+  const resolved = await resolveRepositoryChangesetPlan(options, false);
+  if (resolved === undefined) {
+    return undefined;
+  }
+  const { plan, packageNames } = resolved;
+  const targetPath = join(options.worktree, plan.path);
+  await assertNotSymlinkPath(targetPath, plan.path);
+  await writeFile(targetPath, changesetText(packageNames, plan.summary));
+  return plan;
+}
+
 function upgradeChangesetOptions(
   options: TemplateUpgradeChangesetOptions,
 ): RepositoryChangesetOptions {
@@ -381,5 +403,5 @@ export async function planTemplateUpgradeChangeset(
 export async function writeTemplateUpgradeChangeset(
   options: TemplateUpgradeChangesetOptions,
 ): Promise<TemplateUpgradeChangesetPlan | undefined> {
-  return await writeRepositoryChangeset(upgradeChangesetOptions(options));
+  return await writeChangesetFile(upgradeChangesetOptions(options));
 }

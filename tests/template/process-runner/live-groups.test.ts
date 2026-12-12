@@ -56,6 +56,58 @@ test(
   aboveLedgerGraceAndGoneBounds,
 );
 
+test(
+  "stopLiveGroups stops a group whose leader finished while a member it left behind still lives",
+  async () => {
+    const child = startChild(["sh", "-c", "sleep 30 >/dev/null 2>&1 &"]);
+    try {
+      await child.finished;
+      expect(() => process.kill(-child.pid, 0)).not.toThrow();
+      await stopLiveGroups(100);
+      expect(await groupAnswerWithin(child.pid, goneBound)).toBeOneOf(
+        groupGoneAnswers,
+      );
+    } finally {
+      stopProcess(child.pid, true);
+    }
+  },
+  aboveLedgerGraceAndGoneBounds,
+);
+
+test(
+  "stopLiveGroups sends SIGKILL to a group a test started during the grace",
+  async () => {
+    const ledger = join(folder("live-groups-late-ledger-"), "ledger");
+    const held = startChild([
+      "sh",
+      "-c",
+      `trap '' TERM; echo ready > "$0"; exec sleep 30`,
+      ledger,
+    ]);
+    const watch = watchLedger(ledger, "ready", goneBound);
+    let late: ReturnType<typeof startChild> | undefined;
+    try {
+      await watch.reached;
+      const stopping = stopLiveGroups(100);
+      const started = startChild(["sleep", "30"]);
+      late = started;
+      expect(() => process.kill(-started.pid, 0)).not.toThrow();
+      await stopping;
+      expect(await groupAnswerWithin(held.pid, goneBound)).toBeOneOf(
+        groupGoneAnswers,
+      );
+      expect(await groupAnswerWithin(started.pid, goneBound)).toBeOneOf(
+        groupGoneAnswers,
+      );
+    } finally {
+      watch.stop();
+      stopProcess(held.pid, true);
+      if (late !== undefined) stopProcess(late.pid, true);
+    }
+  },
+  aboveLedgerGraceAndGoneBounds,
+);
+
 test("stopLiveGroups leaves alone a group whose child has finished", async () => {
   const child = startChild(["true"]);
   await child.finished;

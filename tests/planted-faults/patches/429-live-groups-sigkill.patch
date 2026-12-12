@@ -1,12 +1,12 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index e01088e5..569d731b 100644
+index bbb989b3..f62f8983 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -46,7 +46,6 @@ export async function stopLiveGroups(
+@@ -57,7 +57,6 @@ export async function stopLiveGroups(
        Promise.all(held.map(([, finished]) => finished)),
        graceMilliseconds,
      );
--  send("SIGKILL");
+-  for (const [pid] of liveGroups) signalGroup(pid, "SIGKILL");
  }
  
  export type StreamName = "stdout" | "stderr";

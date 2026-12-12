@@ -1,0 +1,7 @@
+{
+  "id": "9fc2ac05-fault-result-store-trust-key",
+  "patch": "tests/planted-faults/patches/9fc2ac05-fault-result-store-trust-key.patch",
+  "testFile": "tests/template/fault-replay/fault-result-store-trust.test.ts",
+  "title": "FT\\.untrusted an entry for another key ",
+  "source": "9fc2ac05 fix(fault-replay): report an untrusted Fault result store entry and prove every key part"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "9fc2ac05-fault-result-store-unwritable-aborts",
+  "patch": "tests/planted-faults/patches/9fc2ac05-fault-result-store-unwritable-aborts.patch",
+  "testFile": "tests/template/fault-replay/fault-result-store-location.test.ts",
+  "title": "FL\\.none set to a folder that cannot be written ",
+  "source": "9fc2ac05 fix(fault-replay): report an untrusted Fault result store entry and prove every key part"
+}

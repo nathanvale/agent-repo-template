@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -86,7 +86,7 @@
+     ]);
+     const files = [...paths]
+       .toSorted()
+-      .map((path) => [path, blobs.get(path) ?? null]);
++      .map((path) => [path, blobs.get(path) ?? "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"]);
+     const key = createHash("sha256")
+       .update(
+         JSON.stringify({

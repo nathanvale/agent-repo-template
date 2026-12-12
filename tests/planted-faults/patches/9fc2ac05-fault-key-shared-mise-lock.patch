@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -39,7 +39,6 @@
+     "bun.lock",
+     "mise.toml",
+     "bunfig.toml",
+-    "mise.lock",
+     "tsconfig.json",
+     "tsconfig.base.json",
+   ],

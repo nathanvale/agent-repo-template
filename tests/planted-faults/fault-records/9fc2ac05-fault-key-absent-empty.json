@@ -1,0 +1,7 @@
+{
+  "id": "9fc2ac05-fault-key-absent-empty",
+  "patch": "tests/planted-faults/patches/9fc2ac05-fault-key-absent-empty.patch",
+  "testFile": "tests/template/fault-replay/fault-key-parts.test.ts",
+  "title": "FP\\.absent ",
+  "source": "9fc2ac05 fix(fault-replay): report an untrusted Fault result store entry and prove every key part"
+}

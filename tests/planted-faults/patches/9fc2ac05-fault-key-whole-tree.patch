@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -84,7 +84,7 @@
+         : placement.candidates),
+       ...parts.sharedFiles,
+     ]);
+-    const files = [...paths]
++    const files = [...paths, ...blobs.keys()]
+       .toSorted()
+       .map((path) => [path, blobs.get(path) ?? null]);
+     const key = createHash("sha256")

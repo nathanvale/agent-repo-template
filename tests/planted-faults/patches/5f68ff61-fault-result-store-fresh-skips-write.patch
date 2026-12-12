@@ -1,8 +1,8 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -236,6 +236,7 @@
-       }
+@@ -261,6 +261,7 @@
+       return undefined;
      },
      record: (fault, verdict) => {
 +      if (fresh) return;

@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -456,7 +456,8 @@
+   chunks.push(...store.notes().map((note) => `${note}\n`));
+   return {
+     kind: "done",
+-    passed: killed + recalled.length === chosen.length,
++    passed:
++      killed + recalled.length === chosen.length && store.notes().length === 0,
+     killed: killed + recalled.length,
+     total: chosen.length,
+     remembered: recalled.length,

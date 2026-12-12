@@ -29,6 +29,7 @@ const TEMPLATE_ONLY_RULES = new Set([
 ]);
 const TEMPLATE_OPTIONS_RULES = new Set([
   "repository/no-loose-source-with-subjects",
+  "repository/process-runner-only",
 ]);
 const TEMPLATE_RULE = /^(?:repository|anti-slop)\//;
 const REPAIR =

@@ -225,7 +225,7 @@ export default defineConfig(
     ignores: ["scripts/process-runner.ts"],
     plugins: { repository: localRules },
     rules: {
-      "repository/process-runner-only": "error",
+      "repository/process-runner-only": ["error", { directExit: "fallow" }],
     },
   },
   {

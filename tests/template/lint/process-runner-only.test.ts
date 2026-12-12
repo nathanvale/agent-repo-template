@@ -30,7 +30,7 @@ const processRunnerBypasses = [
   ['(Bun.spawnSync)(["true"]);', undefined],
   ['Bun.spawnSync?.(["true"]);', undefined],
   ['Bun?.spawnSync(["true"]);', undefined],
-  ["process.exit(1);", "process.exit"],
+  ["process.exit(1);", undefined],
   ["process.reallyExit(1);", "process.reallyExit"],
   ["globalThis.process.reallyExit(1);", "process.reallyExit"],
   ["const { reallyExit } = process;\nreallyExit(1);", "process.reallyExit"],
@@ -180,21 +180,36 @@ const exitFiles = [
   "tests/support/template-lint.ts",
 ] as const;
 
-test("process-runner-only refuses every exit form on every host in src/, scripts/ and tests/", async () => {
+const exitCases = exitFiles.flatMap((file) =>
+  exitHosts.flatMap(({ prelude, host }) =>
+    exitMembers.flatMap((member) =>
+      exitForms.map((form) => ({
+        file,
+        member,
+        code: `${prelude}${form(host, member)}`,
+      })),
+    ),
+  ),
+);
+
+function fallowGated(file: string, code: string): boolean {
+  return !file.startsWith("tests/") && code === "process.exit(1);";
+}
+
+test("process-runner-only refuses every exit form on every host in src/, scripts/ and tests/, leaving a direct process.exit in src/ and scripts/ to Fallow G4", async () => {
   const verdicts: string[] = [];
-  const expected: string[] = [];
-  for (const file of exitFiles)
-    for (const { prelude, host } of exitHosts)
-      for (const member of exitMembers)
-        for (const form of exitForms) {
-          const code = `${prelude}${form(host, member)}`;
-          const found = await hits("process-runner-only", file, code);
-          verdicts.push(
-            `${file} ${JSON.stringify(code)} ${found.map(({ message }) => message.includes(`process.${member}`)).join()}`,
-          );
-          expected.push(`${file} ${JSON.stringify(code)} true`);
-        }
-  expect(verdicts).toEqual(expected);
+  for (const { file, member, code } of exitCases) {
+    const found = await hits("process-runner-only", file, code);
+    verdicts.push(
+      `${file} ${JSON.stringify(code)} ${found.map(({ message }) => message.includes(`process.${member}`)).join()}`,
+    );
+  }
+  expect(verdicts).toEqual(
+    exitCases.map(
+      ({ file, code }) =>
+        `${file} ${JSON.stringify(code)} ${fallowGated(file, code) ? "" : "true"}`,
+    ),
+  );
   expect(verdicts.length).toBe(192);
 });
 

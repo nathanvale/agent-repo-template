@@ -15,7 +15,10 @@ const forbiddenLabels = new Map([
 ]);
 const exitLabels = new Set(["process.exit", "process.reallyExit"]);
 const spawnLabels = new Set(["Bun.spawn", "Bun.spawnSync"]);
-const directGlobalMethods = new Map([["Bun", new Set(["spawn", "spawnSync"])]]);
+const directGlobalMethods = new Map([
+  ["Bun", new Set(["spawn", "spawnSync"])],
+  ["process", new Set(["exit"])],
+]);
 const directBunImports = new Set(["spawn", "spawnSync"]);
 
 const forbiddenLabel = (resolved) =>
@@ -147,10 +150,14 @@ const spawnRefusals = {
   none: () => false,
 };
 
-const refusedAt = (context, node, what, spawns) =>
+const exitRefused = (context, node, fallowGatesExit) =>
+  !isAliasedDeclaratorInit(node) &&
+  !(fallowGatesExit && isDirectCallSite(context, node));
+
+const refusedAt = (context, node, what, options) =>
   exitLabels.has(what)
-    ? !isAliasedDeclaratorInit(node)
-    : spawnRefusals[spawns](context, node, what);
+    ? exitRefused(context, node, options.directExit === "fallow")
+    : spawnRefusals[options.spawns](context, node, what);
 
 const boundRefused = (what, spawns) =>
   spawns === "every" || exitLabels.has(what);
@@ -166,7 +173,10 @@ export default {
         schema: [
           {
             type: "object",
-            properties: { spawns: { enum: ["every", "detached", "none"] } },
+            properties: {
+              spawns: { enum: ["every", "detached", "none"] },
+              directExit: { enum: ["fallow", "refused"] },
+            },
             additionalProperties: false,
           },
         ],
@@ -178,7 +188,8 @@ export default {
         },
       },
       create(context) {
-        const spawns = context.options[0]?.spawns ?? "every";
+        const options = { spawns: "every", ...context.options[0] };
+        const { spawns } = options;
         const report = (node, what) =>
           context.report({
             node,
@@ -187,7 +198,7 @@ export default {
           });
         const checkReference = (node) => {
           const what = forbiddenLabel(origin(context, node));
-          if (what && refusedAt(context, node, what, spawns))
+          if (what && refusedAt(context, node, what, options))
             report(node, what);
         };
         const checkBound = (identifier) => {

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/rewrites/expect-messages.ts b/generated-repository/scripts/rewrites/expect-messages.ts
+index 7d03dc97..c0c9a312 100644
+--- a/generated-repository/scripts/rewrites/expect-messages.ts
++++ b/generated-repository/scripts/rewrites/expect-messages.ts
+@@ -96,7 +96,7 @@ function chooseMessage(
+     const nullable = optional || present !== type;
+     if (isText(present)) return message(`${path}stderr`);
+     if (isTextBuffer(present))
+-      return message(`${path}stderr${nullable ? "?." : "."}toString()`);
++      return message(`${path}stderr.toString()`);
+     return leftover(`stderr is ${checker.typeToString(present)}, not text`);
+   }
+   const errorText = checker.getPropertyOfType(owner, "message");

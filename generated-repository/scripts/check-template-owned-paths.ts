@@ -130,6 +130,23 @@ function editLine(edit: OwnedEdit): string {
     : `${edit.path} is template-owned and this branch changes it to something other than what the template renders at its new ${stampFile} templateRevision.`;
 }
 
+function editRepair(
+  edits: readonly OwnedEdit[],
+  base: string,
+  newRevision: unknown,
+): string {
+  const repairs: string[] = [];
+  if (edits.some((edit) => edit.reason === "hand edit"))
+    repairs.push(
+      `make the fix upstream in the template (file a template issue or handoff) and take it with the next Template upgrade, and restore each file changed by hand with git checkout ${base} -- <path>.`,
+    );
+  if (edits.some((edit) => edit.reason === "beside the upgrade"))
+    repairs.push(
+      `take the content the template renders for each file changed beside the upgrade: from the template checkout, rerun bun run upgrade apply --repository <this repository> --to ${String(newRevision)} and keep its copy of that file (in a conflict, take the template's side), never git checkout ${base}, which restores the copy from before the upgrade.`,
+    );
+  return repairs.join(" Then ");
+}
+
 if (import.meta.main) {
   const root = process.cwd();
   const base = process.env.BASE ?? "origin/main";
@@ -147,22 +164,23 @@ if (import.meta.main) {
       rerun,
     });
     const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
+    const [newRevision] = stampFiles.flatMap((file) => {
+      const revision = revisionOf(workingText(root, file));
+      return revision !== undefined &&
+        revision !== revisionOf(shown(git, mergeBase, file))
+        ? [revision]
+        : [];
+    });
     const edits = judgeOwnedEdits({
       changedPaths,
       base: baseOwned.kind === "read" ? baseOwned.entries : new Map(),
       head: head.entries,
-      upgraded: stampFiles.some((file) => {
-        const revision = revisionOf(workingText(root, file));
-        return (
-          revision !== undefined &&
-          revision !== revisionOf(shown(git, mergeBase, file))
-        );
-      }),
+      upgraded: newRevision !== undefined,
       entryAtHead: (path) => workingEntry(root, path),
     });
     if (edits.length > 0 && !hatchTaken(root, changedPaths)) {
       process.stderr.write(
-        `${edits.map(editLine).join("\n")}\nRepair: make the fix upstream in the template (file a template issue or handoff) and take it with the next Template upgrade, and restore each file here with git checkout ${base} -- <path>. If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
+        `${edits.map(editLine).join("\n")}\nRepair: ${editRepair(edits, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
       );
       process.exitCode = 1;
     }

@@ -299,6 +299,27 @@ describe("a generated repository's template-owned file check", () => {
   );
 
   test(
+    "an upgrade pull request whose template-owned file differs from what the template renders gets a Repair to take the rendered content from the Template upgrade's apply, not a checkout of the base",
+    async () => {
+      const repo = repository();
+      const rendered = `${read(repo, templateOwned)}\nexport const next = 1;\n`;
+      upgradeCommit(repo, { [templateOwned]: rendered });
+      commitIn(repo, "fix: a local tweak", {
+        [templateOwned]: `${rendered}export const local = 1;\n`,
+      });
+      const checked = await checkTemplateOwned(repo);
+      const repair = checked.stderr
+        .split("\n")
+        .find((line) => line.startsWith("Repair: "));
+      expect([checked.exit, repair]).toEqual([
+        1,
+        `Repair: take the content the template renders for each file changed beside the upgrade: from the template checkout, rerun bun run upgrade apply --repository <this repository> --to ${"f".repeat(40)} and keep its copy of that file (in a conflict, take the template's side), never git checkout origin/main, which restores the copy from before the upgrade. If the edit cannot wait, ${hatchLine} to this pull request's changeset (bun run --bun changeset add). Then run bun run check:template-owned-paths again.`,
+      ]);
+    },
+    processWatchdog(2),
+  );
+
+  test(
     "a branch that records its own hand edit in templateOwnedPaths and touches .template.json without a new templateRevision is refused as a hand edit",
     async () => {
       const repo = repository();

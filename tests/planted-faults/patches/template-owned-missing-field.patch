@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
-index 5d210680..0a456b84 100644
+index 10418898..bbf3297f 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -30,7 +30,7 @@ function ownedEntries(text: string | undefined): OwnedRead {
+@@ -31,7 +31,7 @@ function ownedEntries(text: string | undefined): OwnedRead {
    }
    const field: unknown = Reflect.get(Object(parsed), ownedField);
    if (typeof field !== "object" || field === null || Array.isArray(field))

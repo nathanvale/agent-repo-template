@@ -14,7 +14,8 @@ export type GateScope =
       readonly gate: string;
       readonly source: string;
       readonly path: string;
-    };
+    }
+  | { readonly kind: "absent"; readonly source: string };
 
 const repair = "Done when the gate scopes test passes.";
 
@@ -167,9 +168,11 @@ const readers: Readonly<Record<string, ScopeReader>> = {
   },
 };
 
+export const gateScopeSources: readonly string[] = Object.keys(readers);
+
 export function readGateScopes(root: string): GateScope[] {
   return Object.entries(readers).flatMap(([source, read]) =>
-    existsSync(join(root, source)) ? read(root) : [],
+    existsSync(join(root, source)) ? read(root) : [{ kind: "absent", source }],
   );
 }
 
@@ -179,6 +182,10 @@ export function gateScopeProblems(
 ): string[] {
   const files = new Set(tracked);
   return scopes.flatMap((scope) => {
+    if (scope.kind === "absent")
+      return [
+        `${scope.source} does not exist, so no gate scope is read from it and the gate that reads it is checked against nothing. Repair: restore ${scope.source}, or register its new name in tests/support/gate-scopes.ts. ${repair}`,
+      ];
     if (scope.kind === "entry")
       return files.has(scope.path)
         ? []

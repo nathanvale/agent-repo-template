@@ -5,6 +5,7 @@ import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   gateScopeProblems,
+  gateScopeSources,
   readGateScopes,
 } from "../../support/gate-scopes.ts";
 
@@ -25,11 +26,20 @@ const tracked = listed.stdout
 
 const done = "Done when the gate scopes test passes.";
 
+function copiedRoot(except?: string): string {
+  const root = folder("gate-scopes-");
+  for (const source of gateScopeSources) {
+    if (source === except) continue;
+    mkdirSync(dirname(join(root, source)), { recursive: true });
+    writeFileSync(join(root, source), readFileSync(join(ROOT, source)));
+  }
+  return root;
+}
+
 function rootWith(source: string, from: string, to: string): string {
   const text = readFileSync(join(ROOT, source), "utf8");
   expect(text.split(from).length, `${source} holds ${from} once`).toBe(2);
-  const root = folder("gate-scopes-");
-  mkdirSync(dirname(join(root, source)), { recursive: true });
+  const root = copiedRoot();
   writeFileSync(join(root, source), text.replace(from, to));
   return root;
 }
@@ -101,6 +111,16 @@ test.each<[string, string, string, string]>([
     const path = to.endsWith(":") ? (to.split(":")[1] ?? "") : to;
     expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
       `${source} entry ${JSON.stringify(path)} names a file that no longer exists, so it excuses nothing in the ${gate} gate. Repair: remove the entry from ${source}, or move it to the file's new path. ${done}`,
+    ]);
+  },
+);
+
+test.each([".fallowrc.json", "eslint.config.mjs"])(
+  "a registered source %s that is absent, as after a rename, is refused rather than read as no scope",
+  (source) => {
+    const root = copiedRoot(source);
+    expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+      `${source} does not exist, so no gate scope is read from it and the gate that reads it is checked against nothing. Repair: restore ${source}, or register its new name in tests/support/gate-scopes.ts. ${done}`,
     ]);
   },
 );

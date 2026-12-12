@@ -28,7 +28,7 @@ test("status reports that the command-line tool runs, from any folder", () => {
   }
 });
 
-test("importing src/cli.ts prints nothing and exits 0, where running it prints its usage", () => {
+test("importing src/cli.ts with a command's arguments prints nothing and exits 0, where running it runs that command", () => {
   const elsewhere = testFolder("cli-");
   try {
     const run = (args: readonly string[]) => {
@@ -43,13 +43,16 @@ test("importing src/cli.ts prints nothing and exits 0, where running it prints i
         output: `${child.stdout.toString()}${child.stderr.toString()}`,
       };
     };
-    const ran = run([cli]);
-    const imported = run(["--eval", `await import(${JSON.stringify(cli)});`]);
+    const ran = run([cli, "status", "--json"]);
+    const imported = run([
+      "--eval",
+      `process.argv = [process.execPath, ${JSON.stringify(cli)}, "status", "--json"]; await import(${JSON.stringify(cli)});`,
+    ]);
     expect({
-      ranPrintsUsage: ran.output.includes("Usage"),
+      ranStatus: ran.exitCode === 0 && ran.output.includes('.status"'),
       imported,
     }).toEqual({
-      ranPrintsUsage: true,
+      ranStatus: true,
       imported: { exitCode: 0, output: "" },
     });
   } finally {

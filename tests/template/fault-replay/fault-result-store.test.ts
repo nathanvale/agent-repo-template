@@ -6,6 +6,7 @@ import {
   addNestingFault,
   faultResultStoreVariable,
   nestedVerdicts,
+  rememberedLine,
   resultOf,
   storeEntries,
 } from "../../support/fault-result-store-fixture.ts";
@@ -20,9 +21,6 @@ import {
 
 const { faultReplay, folder, hangLedger, repositoryWithFault } =
   createPlantedFaultFixture();
-
-const rememberedLine = (count: number) =>
-  `${count} planted faults remembered KILLED in the Fault result store, so they were not replayed. Run bun run fault-replay --fresh to replay them.`;
 
 function storeFolder(): string {
   return join(folder("fault-result-store-"), "store");

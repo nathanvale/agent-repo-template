@@ -18,7 +18,11 @@ _Avoid_: cache key, hash (for the fault key)
 The folder of entries, one per Fault key, that a Fault replay writes only after
 the Verdict KILLED and removes after any other Verdict. A selected Planted fault
 whose key has a trusted entry is remembered: reported KILLED from that earlier
-replay and not replayed again. `--fresh` replays every selected fault and
+replay and not replayed again. An entry is trusted only if it parses, names the
+same Fault key and Planted fault, and says KILLED; any other entry is reported
+and its fault replayed. With no usable store (`FAULT_RESULT_STORE` relative or
+empty, no cache folder, or a folder it cannot read or write), the replay
+replays every selected fault and prints why; `off` turns it off silently. `--fresh` replays every selected fault and
 rewrites its entries. On a laptop it sits in the template's folder under the
 machine's cache folder (see User folder suite), shared by every worktree.
 Losing or corrupting it costs only time. Tests and nested replays run with it

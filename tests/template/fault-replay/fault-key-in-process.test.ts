@@ -89,4 +89,26 @@ describe("the Fault key", () => {
     },
     timeout,
   );
+
+  test(
+    "FK.c changes when the store format version given to the key builder changes",
+    async () => {
+      const { keyAt } = await keyed();
+      expect(keyAt({ ...faultKeyParts, storeVersion: "next" })).not.toBe(
+        keyAt(),
+      );
+    },
+    timeout,
+  );
+
+  test(
+    "FK.d changes when the Bun version given to the key builder changes",
+    async () => {
+      const { keyAt } = await keyed();
+      expect(keyAt({ ...faultKeyParts, bunVersion: "0.0.0" })).not.toBe(
+        keyAt(),
+      );
+    },
+    timeout,
+  );
 });

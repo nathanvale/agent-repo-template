@@ -129,3 +129,21 @@ test.each([".fallowrc.json", "eslint.config.mjs"])(
     ]);
   },
 );
+
+test("an ESLint files entry written as a single-quoted literal is read, so a renamed one is refused", () => {
+  const root = rootWith(
+    "eslint.config.mjs",
+    '"src/pin/**/*.ts"',
+    "'src/pins/**/*.ts'",
+  );
+  expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+    `eslint.config.mjs pattern "src/pins/**/*.ts" matches no tracked file, so the ESLint gate checks nothing there and passes. Repair: point the pattern at the files it should check, or remove it from eslint.config.mjs. ${done}`,
+  ]);
+});
+
+test("an ESLint files entry that is not a string literal is refused rather than counted as no pattern", () => {
+  const root = rootWith("eslint.config.mjs", '"src/pin/**/*.ts"', "pinFiles");
+  expect(gateScopeProblems(readGateScopes(root), tracked)).toEqual([
+    `eslint.config.mjs files entry "pinFiles" is not a string literal, so the gate scopes test cannot read the ESLint gate's scope from it. Repair: write the entry as a quoted glob in eslint.config.mjs, or teach the reader in tests/support/gate-scopes.ts its form. ${done}`,
+  ]);
+});

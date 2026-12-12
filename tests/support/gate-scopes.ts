@@ -15,6 +15,12 @@ export type GateScope =
       readonly source: string;
       readonly path: string;
     }
+  | {
+      readonly kind: "unread";
+      readonly gate: string;
+      readonly source: string;
+      readonly entry: string;
+    }
   | { readonly kind: "absent"; readonly source: string };
 
 const repair = "Done when the gate scopes test passes.";
@@ -64,11 +70,20 @@ function entries(
   return values.map((path) => ({ kind: "entry", gate, source, path }));
 }
 
-function eslintFilePatterns(text: string): readonly string[] {
+function eslintFileScopes(text: string): GateScope[] {
+  const gate = "ESLint";
+  const source = "eslint.config.mjs";
   return [...text.matchAll(/\bfiles:\s*\[([^\]]*)\]/g)].flatMap(([, list]) =>
-    [...(list ?? "").matchAll(/"([^"]+)"/g)].map(
-      ([, pattern]) => pattern ?? "",
-    ),
+    [
+      ...(list ?? "").matchAll(
+        /"([^"]*)"|'([^']*)'|([^\s,"'][^,]*?)\s*(?=,|$)/g,
+      ),
+    ].map(([, double, single, other]): GateScope => {
+      const pattern = double ?? single;
+      return pattern === undefined
+        ? { kind: "unread", gate, source, entry: other ?? "" }
+        : { kind: "pattern", gate, source, pattern };
+    }),
   );
 }
 
@@ -76,11 +91,7 @@ type ScopeReader = (root: string) => GateScope[];
 
 const readers: Readonly<Record<string, ScopeReader>> = {
   "eslint.config.mjs": (root) =>
-    patterns(
-      "ESLint",
-      "eslint.config.mjs",
-      eslintFilePatterns(readFileSync(join(root, "eslint.config.mjs"), "utf8")),
-    ),
+    eslintFileScopes(readFileSync(join(root, "eslint.config.mjs"), "utf8")),
   ".fallowrc.json": (root) => {
     const config = readJson(root, ".fallowrc.json");
     const zones = field(config, "boundaries", "zones");
@@ -185,6 +196,10 @@ export function gateScopeProblems(
     if (scope.kind === "absent")
       return [
         `${scope.source} does not exist, so no gate scope is read from it and the gate that reads it is checked against nothing. Repair: restore ${scope.source}, or register its new name in tests/support/gate-scopes.ts. ${repair}`,
+      ];
+    if (scope.kind === "unread")
+      return [
+        `${scope.source} files entry ${JSON.stringify(scope.entry)} is not a string literal, so the gate scopes test cannot read the ${scope.gate} gate's scope from it. Repair: write the entry as a quoted glob in ${scope.source}, or teach the reader in tests/support/gate-scopes.ts its form. ${repair}`,
       ];
     if (scope.kind === "entry")
       return files.has(scope.path)

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import {
+  passBunOutput,
   type ReportedFile,
   readTestRunReport,
   readTestRunReportAt,
@@ -206,3 +207,55 @@ test(
   },
   processWatchdog(1),
 );
+
+const encoder = new TextEncoder();
+
+function streamOf(
+  parts: readonly string[],
+  failure?: Error,
+): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      for (const part of parts) controller.enqueue(encoder.encode(part));
+      if (failure === undefined) controller.close();
+      else controller.error(failure);
+    },
+  });
+}
+
+test("a summary line split across the last two chunks is read even when the write of the last chunk is still pending when the grace ends", async () => {
+  const parts = [
+    " 1 pass\n 0 fail\nRan 2 tests acr",
+    "oss 2 files. [3.00ms]\n",
+  ];
+  const relayed: string[] = [];
+  const summary = await passBunOutput(streamOf(parts), 50, async (chunk) => {
+    relayed.push(new TextDecoder().decode(chunk));
+    if (relayed.length === parts.length) await new Promise(() => {});
+  })();
+  expect({ summary, relayed }).toEqual({
+    summary: { kind: "read", files: 2 },
+    relayed: parts,
+  });
+});
+
+test("a write that fails ends the relay as unrelayed, with the write's error as its cause, never as a clean end", async () => {
+  const summary = await passBunOutput(
+    streamOf(["Ran 1 test across 1 file.\n"]),
+    1_000,
+    () => Promise.reject(new Error("EPIPE: broken pipe, write")),
+  )();
+  expect(summary).toEqual({
+    kind: "unrelayed",
+    cause: "EPIPE: broken pipe, write",
+  });
+});
+
+test("a read that fails ends the relay as unrelayed, with the read's error as its cause, never as a clean end", async () => {
+  const summary = await passBunOutput(
+    streamOf(["Ran 1 test across 1 file.\n"], new Error("stream reset")),
+    1_000,
+    () => Promise.resolve(),
+  )();
+  expect(summary).toEqual({ kind: "unrelayed", cause: "stream reset" });
+});

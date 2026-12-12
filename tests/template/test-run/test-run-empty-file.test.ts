@@ -44,7 +44,7 @@ function steady(stderr: string): string {
 async function testRun(
   tests: Readonly<Record<string, string>>,
   args: readonly string[],
-  extra: Readonly<Record<string, string>> = {},
+  extra: Readonly<Record<string, string | undefined>> = {},
 ) {
   const temp = folder("test-run-temp-");
   const run = await spawnBounded(
@@ -219,6 +219,26 @@ test(
       stderr: [
         "--shard=1/2: running 1/2 test files",
         bunTotals(1, 1, 1),
+        "",
+      ].join("\n"),
+      runFolders: [],
+    });
+  },
+  processWatchdog(1),
+);
+
+test(
+  "with FORCE_COLOR=1 set by the caller, the test run still reads bun test's summary line and names the test file with no test",
+  async () => {
+    const run = await testRun(emptyBeside, givenFiles, {
+      FORCE_COLOR: "1",
+      NO_COLOR: undefined,
+    });
+    expect({ ...run, stderr: steady(Bun.stripANSI(run.stderr)) }).toEqual({
+      exit: 1,
+      stderr: [
+        bunTotals(1, 1, 2),
+        withoutTests("tests/b-empty.test.ts"),
         "",
       ].join("\n"),
       runFolders: [],

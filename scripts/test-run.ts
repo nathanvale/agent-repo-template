@@ -268,7 +268,6 @@ function startBunTest(
       [testRunFolderVariable]: runFolder,
       [testRunProcessVariable]: String(process.pid),
       [faultResultStoreVariable]: "off",
-      ...junit.outputEnvironment(options.env),
     },
     stdio: ["inherit", "inherit", "pipe"],
     detached: true,
@@ -335,8 +334,8 @@ const reportRefusals = {
     `bun test exited 0 but its JUnit report at ${path} counts ${failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
   short: (path: string, { ran, listed, named }: junit.ShortFileCount) =>
     `bun test exited 0 and ran ${ran} test file(s), but its JUnit report at ${path} lists ${listed}, so ${named.length === 0 ? `${ran - listed} test file(s) ran no test, and bun test names none of them. Repair: run bun test <file> on each test file to find each one with no test, add a test to it or delete it, then run the tests again.` : `these test file(s) ran no test:\n${named.map((file) => `  ${file}`).join("\n")}\nRepair: add a test to each file named above or delete it, then run bun test <file> on it again.`}`,
-  unsummarised: () =>
-    `bun test exited 0 but printed no "Ran N tests across M files." summary line, so the test run cannot show that every test file it ran holds a test. Repair: make sure no test or code under test calls process.exit or writes over standard error, then run the tests again; if Bun changed its summary line, update bunSummaryReader in test-run-report.ts.`,
+  unsummarised: (found: junit.UnreadSummary) =>
+    `bun test exited 0 but ${found.kind === "unrelayed" ? `the test run failed to relay its standard error (${found.cause}), so it read no` : "printed no"} "Ran N tests across M files." summary line, so the test run cannot show that every test file it ran holds a test. Repair: ${found.kind === "unrelayed" ? "keep the test run's standard error open until it ends (do not close the pipe or terminal it writes to), then run the tests again." : "make sure no test or code under test calls process.exit or writes over standard error, then run the tests again; if Bun changed its summary line, update bunSummaryReader in test-run-report.ts."}`,
 };
 
 function prepareCallerReport(path: string | undefined, cwd: string) {
@@ -375,7 +374,7 @@ function reportOutcome(
   if (found.kind === "short")
     return { refusal: reportRefusals.short(path, found), skipped };
   const refusal =
-    found.kind === "complete" ? undefined : reportRefusals.unsummarised();
+    found.kind === "complete" ? undefined : reportRefusals.unsummarised(found);
   return { refusal, skipped };
 }
 function testRunResult(

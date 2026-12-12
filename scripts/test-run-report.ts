@@ -22,9 +22,15 @@ export type TestRunReport =
     }
   | { readonly kind: "unreadable" };
 
+export type OutputFailure = {
+  readonly kind: "unrelayed";
+  readonly cause: string;
+};
+
 export type BunSummary =
   | { readonly kind: "read"; readonly files: number }
-  | { readonly kind: "unreadable" };
+  | { readonly kind: "unreadable" }
+  | OutputFailure;
 
 const rootPattern =
   /^(?:<\?xml\b[^>]*\?>\s*)?<testsuites\b([^>]*)>([\s\S]*)<\/testsuites>$/;
@@ -191,33 +197,30 @@ function bunSummaryReader() {
   };
 }
 
-export function outputEnvironment(
-  env: Readonly<Record<string, string | undefined>>,
-  terminal: boolean = process.stderr.isTTY,
-): Record<string, string> {
-  return terminal && !env.NO_COLOR
-    ? { FORCE_COLOR: env.FORCE_COLOR ?? "1" }
-    : {};
-}
-
 export function passBunOutput(
   stream: ReadableStream<Uint8Array>,
   graceMilliseconds: number,
   write = (chunk: Uint8Array) =>
-    new Promise<unknown>((done) => process.stderr.write(chunk, done)),
+    new Promise<void>((done, fail) =>
+      process.stderr.write(chunk, (error) => (error ? fail(error) : done())),
+    ),
 ): () => Promise<BunSummary> {
   const summary = bunSummaryReader();
   const reader = stream.getReader();
+  let failure: OutputFailure | undefined;
   const piping = (async () => {
     for (
       let read = await reader.read();
       !read.done;
       read = await reader.read()
     ) {
-      await write(read.value);
       summary.add(read.value);
+      await write(read.value);
     }
-  })().catch(() => undefined);
+  })().catch((error: unknown) => {
+    const cause = error instanceof Error ? error.message : String(error);
+    failure = { kind: "unrelayed", cause };
+  });
   return async () => {
     let late: ReturnType<typeof setTimeout> | undefined;
     const grace = new Promise((done) => {
@@ -225,7 +228,7 @@ export function passBunOutput(
     });
     await Promise.race([piping, grace]).finally(() => clearTimeout(late));
     await reader.cancel().catch(() => undefined);
-    return summary.summary();
+    return failure ?? summary.summary();
   };
 }
 
@@ -238,9 +241,11 @@ export type ShortFileCount = {
   readonly named: readonly string[];
 };
 
+export type UnreadSummary = { readonly kind: "unsummarised" } | OutputFailure;
+
 export type FileCount =
   | { readonly kind: "complete" }
-  | { readonly kind: "unsummarised" }
+  | UnreadSummary
   | ShortFileCount;
 
 export type GivenRun = {
@@ -255,6 +260,7 @@ export function countFiles(
   summary: BunSummary,
   run: GivenRun,
 ): FileCount {
+  if (summary.kind === "unrelayed") return summary;
   if (summary.kind === "unreadable") return { kind: "unsummarised" };
   const listed = new Set(report.files.map(({ file }) => file));
   const missing = summary.files - listed.size;

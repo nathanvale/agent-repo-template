@@ -1,0 +1,13 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index bf0b3c0..1ca1d56 100644
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -34,7 +34,7 @@ const calleeName = (callee) => {
+   return callee.type === "MemberExpression" ? memberName(callee) : undefined;
+ };
+ 
+-const inheritedEnvironmentOwners = new Set(["process", "Bun"]);
++const inheritedEnvironmentOwners = new Set(["process"]);
+ 
+ const isProcessEnv = (node) =>
+   node.type === "MemberExpression" &&

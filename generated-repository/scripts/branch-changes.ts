@@ -13,13 +13,22 @@ type BranchRequest = {
 };
 
 const gitMilliseconds = 4_000;
+const hookVariables: readonly string[] = [
+  "GIT_PREFIX",
+  "GIT_SUPER_PREFIX",
+  "GIT_QUARANTINE_PATH",
+];
 
 export function zeroSeparated(text: string): string[] {
   return text.split("\0").filter((path) => path !== "");
 }
 
 function branchGit({ root, base, rerun }: BranchRequest) {
-  const env = gitEnvironment(process.env);
+  const env = Object.fromEntries(
+    Object.entries(gitEnvironment(process.env)).filter(
+      ([name]) => !hookVariables.includes(name),
+    ),
+  );
   return (...args: readonly string[]): string => {
     const run = Bun.spawnSync(["git", ...args], {
       cwd: root,

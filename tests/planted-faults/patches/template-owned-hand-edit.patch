@@ -1,9 +1,9 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
-index 5d210680..2688ecbc 100644
+index 064613b3..cf45de73 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -147,7 +147,7 @@ if (import.meta.main) {
-           : readFileSync(join(root, stampFile), "utf8")),
+@@ -160,7 +160,7 @@ if (import.meta.main) {
+       }),
        entryAtHead: (path) => workingEntry(root, path),
      });
 -    if (edits.length > 0 && !hatchTaken(root, changedPaths)) {

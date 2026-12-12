@@ -100,7 +100,7 @@ function upgradeCommit(
   surface.templateOwnedPaths = owned;
   commitIn(repo, "chore: upgrade the template", {
     ...written,
-    ".template.json": `${JSON.stringify({ ...stamp, templateCommit: "f".repeat(40) }, null, 2)}\n`,
+    ".template.json": `${JSON.stringify({ ...stamp, templateRevision: "f".repeat(40) }, null, 2)}\n`,
     "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
   });
 }
@@ -292,10 +292,35 @@ describe("a generated repository's template-owned file check", () => {
         1,
         `${otherTemplateOwned} is template-owned and this branch changes, renames or deletes it by hand.`,
         1,
-        `${templateOwned} is template-owned and this branch changes it to something other than what the template renders at its new .template.json version.`,
+        `${templateOwned} is template-owned and this branch changes it to something other than what the template renders at its new .template.json templateRevision.`,
       ]);
     },
     processWatchdog(4),
+  );
+
+  test(
+    "a branch that records its own hand edit in templateOwnedPaths and touches .template.json without a new templateRevision is refused as a hand edit",
+    async () => {
+      const repo = repository();
+      const edited = `${read(repo, templateOwned)}\nexport const local = 1;\n`;
+      writeFileSync(join(repo, templateOwned), edited);
+      const surface = jsonAt(repo, "public-surface.json");
+      surface.templateOwnedPaths = {
+        ...ownedPathsOf(surface),
+        [templateOwned]: blobEntry(repo, templateOwned),
+      };
+      commitIn(repo, "fix: record a local edit", {
+        [templateOwned]: edited,
+        "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+        ".template.json": `${JSON.stringify(jsonAt(repo, ".template.json"))}\n`,
+      });
+      const checked = await checkTemplateOwned(repo);
+      expect([checked.exit, checked.stderr.split("\n")[0]]).toEqual([
+        1,
+        `${templateOwned} is template-owned and this branch changes, renames or deletes it by hand.`,
+      ]);
+    },
+    processWatchdog(2),
   );
 
   test(

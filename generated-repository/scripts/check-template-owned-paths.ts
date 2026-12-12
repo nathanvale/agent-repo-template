@@ -16,6 +16,7 @@ type OwnedEdit = {
 
 const surfaceFile = "public-surface.json";
 const stampFile = ".template.json";
+const stampFiles: readonly string[] = [stampFile, ".cli-design-template.json"];
 const ownedField = "templateOwnedPaths";
 const hatchPattern = /^Template-owned edit: \S/;
 const hatchForm = "Template-owned edit: <reason>";
@@ -53,6 +54,21 @@ function workingEntry(root: string, path: string): string | undefined {
     return `120000 ${gitBlobId(new TextEncoder().encode(readlinkSync(full)))}`;
   const mode = (stats.mode & 0o100) === 0 ? "100644" : "100755";
   return `${mode} ${gitBlobId(readFileSync(full))}`;
+}
+
+function workingText(root: string, path: string): string | undefined {
+  return lstatSync(join(root, path), { throwIfNoEntry: false }) === undefined
+    ? undefined
+    : readFileSync(join(root, path), "utf8");
+}
+
+function revisionOf(text: string | undefined): unknown {
+  if (text === undefined) return undefined;
+  try {
+    return Reflect.get(Object(JSON.parse(text)), "templateRevision");
+  } catch {
+    return undefined;
+  }
 }
 
 function shown(
@@ -111,18 +127,14 @@ function hatchTaken(root: string, changedPaths: readonly string[]): boolean {
 function editLine(edit: OwnedEdit): string {
   return edit.reason === "hand edit"
     ? `${edit.path} is template-owned and this branch changes, renames or deletes it by hand.`
-    : `${edit.path} is template-owned and this branch changes it to something other than what the template renders at its new ${stampFile} version.`;
+    : `${edit.path} is template-owned and this branch changes it to something other than what the template renders at its new ${stampFile} templateRevision.`;
 }
 
 if (import.meta.main) {
   const root = process.cwd();
   const base = process.env.BASE ?? "origin/main";
   const rerun = "bun run check:template-owned-paths";
-  const head = ownedEntries(
-    lstatSync(join(root, surfaceFile), { throwIfNoEntry: false }) === undefined
-      ? undefined
-      : readFileSync(join(root, surfaceFile), "utf8"),
-  );
+  const head = ownedEntries(workingText(root, surfaceFile));
   if (head.kind === "missing") {
     process.stderr.write(
       `${surfaceFile} records no ${ownedField}, so this check cannot tell which files the template owns; it never reads that as "no template-owned files". Repair: run the Template upgrade, which records them, then run ${rerun} again.\n`,
@@ -139,12 +151,13 @@ if (import.meta.main) {
       changedPaths,
       base: baseOwned.kind === "read" ? baseOwned.entries : new Map(),
       head: head.entries,
-      upgraded:
-        shown(git, mergeBase, stampFile) !==
-        (lstatSync(join(root, stampFile), { throwIfNoEntry: false }) ===
-        undefined
-          ? undefined
-          : readFileSync(join(root, stampFile), "utf8")),
+      upgraded: stampFiles.some((file) => {
+        const revision = revisionOf(workingText(root, file));
+        return (
+          revision !== undefined &&
+          revision !== revisionOf(shown(git, mergeBase, file))
+        );
+      }),
       entryAtHead: (path) => workingEntry(root, path),
     });
     if (edits.length > 0 && !hatchTaken(root, changedPaths)) {

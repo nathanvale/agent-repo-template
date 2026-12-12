@@ -439,13 +439,11 @@ test(
       "recorded-hits/unused-terms.json",
     );
     git(dir, "commit", "--no-verify", "--quiet", "-m", "base");
+    const hookRun = { cwd: dir, env: { ...inherited(), ...gitEnv } };
 
     const missingTool = await spawnBounded(
       ["git", "commit", "--allow-empty", "-m", "missing"],
-      {
-        cwd: dir,
-        env: { ...inherited(), ...gitEnv },
-      },
+      hookRun,
     );
     expect(missingTool.exit).toBe(1);
     expect(missingTool.stderr).toContain("run bun install --frozen-lockfile");
@@ -460,10 +458,7 @@ test(
 
     const refusedPartial = await spawnBounded(
       ["git", "commit", "-m", "partial"],
-      {
-        cwd: dir,
-        env: { ...inherited(), ...gitEnv },
-      },
+      hookRun,
     );
     expect(refusedPartial.exit).toBe(1);
     expect(refusedPartial.stderr).toContain(
@@ -486,10 +481,7 @@ test(
 
     const refusedLint = await spawnBounded(
       ["git", "commit", "-m", "partial-lint"],
-      {
-        cwd: dir,
-        env: { ...inherited(), ...gitEnv },
-      },
+      hookRun,
     );
     expect(refusedLint.exit).toBe(1);
     expect(refusedLint.stdout + refusedLint.stderr).toContain(

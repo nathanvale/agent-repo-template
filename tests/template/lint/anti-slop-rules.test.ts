@@ -176,7 +176,10 @@ const antiSlopCases = [
       'b["mock"][`module`]("./user-store.ts", () => ({}));',
     ],
     passing: [
-      'import { mock as bunMock } from "bun:test";',
+      'import { mock as bunMock, spyOn } from "bun:test";',
+      'import { mock as helperMock } from "./helpers.ts";',
+      'helperMock.module("./user-store.ts");',
+      'spyOn.module("./user-store.ts");',
       "const mock = { module: (path: string) => path };",
       'mock.module("./user-store.ts");',
       "export const spy = bunMock(() => 1);",

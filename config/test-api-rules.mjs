@@ -147,7 +147,7 @@ export default {
     }),
     "tests-use-bounded-wait": readRule({
       message:
-        "A hand-written Promise.race in a test can leave its timer running or lose the slower promise's rejection. Repair: wait through boundedWait(events, { limitMilliseconds, what }) from tests/support/bounded-wait.ts, which clears its timer and names the limit when it runs out.",
+        "A hand-written Promise.race in a test can leave its timer running or lose the slower promise's rejection. Repair: wait through boundedWait(events, { limitMilliseconds, what }) from tests/support/bounded-wait.ts (@repo/test-support in a Workspace repository), which clears its timer and names the limit when it runs out.",
       refuses: isPromiseRace,
       exempt: (file) => file.endsWith(boundedWaitOwner),
     }),

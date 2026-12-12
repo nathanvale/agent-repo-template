@@ -45,9 +45,9 @@ describe("tests-no-only", () => {
       const refused = [...imports, ...write(base, "only")];
       const found = await ruleHits(onlyRule, testFile, refused.join("\n"));
       expect(found.map(({ line }) => line)).toEqual([refused.length]);
-      expect(found.every(({ message }) => message.endsWith(onlyRepair))).toBe(
-        true,
-      );
+      expect(
+        found.filter(({ message }) => !message.endsWith(onlyRepair)),
+      ).toEqual([]);
       expect(
         await lines(onlyRule, testFile, [...imports, ...write(base, "skip")]),
       ).toEqual([]);
@@ -78,6 +78,8 @@ describe("tests-no-only", () => {
         "export const chosen = options.only;",
         "const { only } = options;",
         "export const picked = only;",
+        'import { test as helperTest } from "./helpers.ts";',
+        "export const helperOnly = helperTest.only;",
       ]),
     ).toEqual([]);
   });
@@ -100,9 +102,9 @@ describe("tests-use-bounded-wait", () => {
       const refused = write(base, "race");
       const found = await ruleHits(raceRule, testFile, refused.join("\n"));
       expect(found.map(({ line }) => line)).toEqual([refused.length]);
-      expect(found.every(({ message }) => message.includes(raceRepair))).toBe(
-        true,
-      );
+      expect(
+        found.filter(({ message }) => !message.includes(raceRepair)),
+      ).toEqual([]);
       expect(await lines(raceRule, testFile, write(base, "all"))).toEqual([]);
     },
   );
@@ -126,6 +128,9 @@ describe("tests-use-bounded-wait", () => {
         "export const first = runner.race([1]);",
         "const { race } = runner;",
         "export const again = race([2]);",
+        'import { Promise as Waits } from "./helpers.ts";',
+        "export const imported = Waits.race;",
+        "export const otherGlobal = Runner.race;",
       ]),
     ).toEqual([]);
   });

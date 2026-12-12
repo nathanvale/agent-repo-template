@@ -1,6 +1,6 @@
 # tests-use-bounded-wait
 
-`Promise.race` in a test file, read as a member, a computed member, through an alias, by destructuring or bound (`Promise.race.bind(Promise)`). `tests/support/bounded-wait.ts`, the one bounded-wait owner, is the only test file that may call it.
+`Promise.race` in a test file, read as a member, a computed member, through an alias, by destructuring or bound (`Promise.race.bind(Promise)`). `tests/support/bounded-wait.ts`, the one bounded-wait owner, is the only test file that may call it. In a Workspace repository the owner is `packages/test-support/tests/support/bounded-wait.ts`, imported as `boundedWait` from `@repo/test-support`.
 
 ## Why
 

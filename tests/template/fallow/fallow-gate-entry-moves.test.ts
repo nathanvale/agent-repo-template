@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, symlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
   type Finished,
@@ -129,6 +129,37 @@ describe("the Fallow gate on a moved entry", () => {
       const done = await gate(root, ["--staged"]);
       expect(done.code).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${wider}`);
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "an unchanged rename whose pattern becomes a folder glob is refused and names the entry",
+    async () => {
+      const root = fixture();
+      const folderGlob = "packages/**";
+      stageMove(root, folderGlob);
+      expect(renameStatus(root)).toContain(`R100\t${before}\t${after}`);
+      const done = await gate(root, ["--staged"]);
+      expect(done.code).toBe(1);
+      expect(done.stdout).toContain(`ignorePatterns: + ${folderGlob}`);
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "with no origin/main and a commit index outside the Git folder, a staged move is refused, not crashed",
+    async () => {
+      const root = fixture(false);
+      stageMove(root, after);
+      const outside = join(folder("fallow-gate-entry-moves-index-"), "index");
+      copyFileSync(join(root, ".git/index"), outside);
+      const done = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: outside,
+      });
+      expect(done.code, done.stderr).toBe(1);
+      expect(done.stdout).toContain(`ignorePatterns: + ${after}`);
     },
     fallowMilliseconds,
   );

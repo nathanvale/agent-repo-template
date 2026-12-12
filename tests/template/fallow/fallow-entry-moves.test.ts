@@ -101,6 +101,9 @@ type Move = {
   readonly renames: ReadonlyMap<string, string>;
   readonly from: string;
   readonly to: string;
+  readonly literal: boolean;
+  readonly packageFolder: string;
+  readonly movedName: string;
 };
 
 function generatedMove(seed: number): Move {
@@ -111,7 +114,11 @@ function generatedMove(seed: number): Move {
     "boundaries.coverage.allowUnmatched",
   ] as const);
   const oldFolder = `tests/${folderOf(random, 1 + Math.floor(random() * 3))}`;
-  const newFolder = `packages/${pick(random, words)}-${seed}/${oldFolder}`;
+  const packageFolder = `packages/${pick(random, words)}-${seed}`;
+  const newFolder =
+    random() < 0.5
+      ? `${packageFolder}/${oldFolder}`
+      : `${packageFolder}/${oldFolder.slice("tests/".length)}`;
   const names = Array.from(
     { length: 1 + Math.floor(random() * 3) },
     (_, at) => `${pick(random, words)}-${at}.ts`,
@@ -126,6 +133,9 @@ function generatedMove(seed: number): Move {
     kind,
     from,
     to,
+    literal: !byGlob,
+    packageFolder,
+    movedName: names[0] ?? "",
     before: {
       config: configWith(kind, [from]),
       files: [...others, ...names.map((name) => `${oldFolder}/${name}`)],
@@ -198,18 +208,53 @@ describe("readMovedEntryKeys over generated moves", () => {
     }
   });
 
-  test("a moved pattern that matches fewer files than moved is refused", () => {
-    const many = seeds
-      .map(generatedMove)
-      .filter((move) => move.renames.size > 1);
-    expect(many.length).toBeGreaterThan(0);
-    for (const move of many) {
-      const after: RevisionTree = {
-        config: configWith(move.kind, [[...move.renames.values()][0] ?? ""]),
-        files: move.after.files,
+  test("a moved pattern that keeps its shape but matches fewer files than moved is refused", () => {
+    const kinds: readonly EntryKind[] = [
+      "ignorePatterns",
+      "entry",
+      "boundaries.coverage.allowUnmatched",
+    ];
+    const renames = new Map([
+      ["tests/support/a.ts", "packages/x/tests/support/a.ts"],
+      ["tests/support/b.ts", "packages/y/tests/support/b.ts"],
+    ]);
+    for (const kind of kinds) {
+      const before: RevisionTree = {
+        config: configWith(kind, ["tests/support/*.ts"]),
+        files: [...renames.keys()],
       };
-      expect(movedEntryKeys(move.before, after, move.renames).size).toBe(0);
+      const after: RevisionTree = {
+        config: configWith(kind, ["packages/x/tests/support/*.ts"]),
+        files: [...renames.values()],
+      };
+      expect(movedEntryKeys(before, after, renames).size, kind).toBe(0);
     }
+  });
+
+  test("a glob rewritten with a folder that is not its own prefix is refused", () => {
+    const renames = new Map([["tests/a.ts", "packages/x/tests/a.ts"]]);
+    const before: RevisionTree = {
+      config: configWith("ignorePatterns", ["te*ts/a.ts"]),
+      files: [...renames.keys()],
+    };
+    const after: RevisionTree = {
+      config: configWith("ignorePatterns", ["packages/x/tests/a.ts"]),
+      files: [...renames.values()],
+    };
+    expect([...movedEntryKeys(before, after, renames)]).toEqual([]);
+  });
+
+  test("a rename that changes the file name is not a folder move, so its glob is refused", () => {
+    const renames = new Map([["tests/a.ts", "packages/x/b.ts"]]);
+    const before: RevisionTree = {
+      config: configWith("ignorePatterns", ["tests/*.ts"]),
+      files: [...renames.keys()],
+    };
+    const after: RevisionTree = {
+      config: configWith("ignorePatterns", ["packages/x/*.ts"]),
+      files: [...renames.values()],
+    };
+    expect([...movedEntryKeys(before, after, renames)]).toEqual([]);
   });
 
   test("a moved pattern that matches other files of the same count is refused", () => {
@@ -238,6 +283,38 @@ describe("readMovedEntryKeys over generated moves", () => {
         `seed ${seed}`,
       ).toBe(0);
     }
+  });
+
+  test("a pattern widened to a folder glob that matches only the moved files is refused, in every kind", () => {
+    const kinds = new Set<EntryKind>();
+    for (const seed of seeds) {
+      const move = generatedMove(seed);
+      kinds.add(move.kind);
+      const after: RevisionTree = {
+        config: configWith(move.kind, [`${move.packageFolder}/**`]),
+        files: move.after.files,
+      };
+      expect(
+        movedEntryKeys(move.before, after, move.renames).size,
+        `seed ${seed}`,
+      ).toBe(0);
+    }
+    expect(kinds.size).toBe(3);
+  });
+
+  test("a literal pattern rewritten to a file-name glob that matches only the moved file is refused, in every kind", () => {
+    const kinds = new Set<EntryKind>();
+    for (const move of seeds
+      .map(generatedMove)
+      .filter((each) => each.literal)) {
+      kinds.add(move.kind);
+      const after: RevisionTree = {
+        config: configWith(move.kind, [`**/${move.movedName}`]),
+        files: move.after.files,
+      };
+      expect(movedEntryKeys(move.before, after, move.renames).size).toBe(0);
+    }
+    expect(kinds.size).toBe(3);
   });
 
   test("a pattern moved under a different entry kind is refused", () => {

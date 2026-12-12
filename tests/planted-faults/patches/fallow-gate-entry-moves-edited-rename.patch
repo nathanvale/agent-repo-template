@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/fallow-entry-moves.ts b/generated-repository/scripts/fallow-entry-moves.ts
-index a02a6f51..9330682d 100644
+index 31ee068a..631957a1 100644
 --- a/generated-repository/scripts/fallow-entry-moves.ts
 +++ b/generated-repository/scripts/fallow-entry-moves.ts
-@@ -119,7 +119,7 @@ function unchangedRenames(
+@@ -151,7 +151,7 @@ function unchangedRenames(
    const fields = diff.stdout.split("\0");
    for (let at = 0; at + 2 < fields.length; at += 3) {
      const [status, from, to] = fields.slice(at, at + 3);

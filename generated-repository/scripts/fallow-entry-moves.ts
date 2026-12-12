@@ -42,6 +42,37 @@ function matching(pattern: string, files: readonly string[]): string[] {
   return files.filter((file) => glob.match(file));
 }
 
+function folderSwaps(source: string, destination: string): [string, string][] {
+  const was = source.split("/");
+  const now = destination.split("/");
+  const swaps: [string, string][] = [];
+  for (let kept = 1; kept <= Math.min(was.length, now.length); kept += 1) {
+    if (was.at(-kept) !== now.at(-kept)) break;
+    const folder = (parts: string[]) =>
+      parts
+        .slice(0, parts.length - kept)
+        .map((part) => `${part}/`)
+        .join("");
+    swaps.push([folder(was), folder(now)]);
+  }
+  return swaps;
+}
+
+function keepsShape(
+  from: string,
+  to: string,
+  moves: readonly (readonly [string, string | undefined])[],
+): boolean {
+  return moves.some(
+    ([source, destination]) =>
+      destination !== undefined &&
+      folderSwaps(source, destination).some(
+        ([was, now]) =>
+          from.startsWith(was) && to === `${now}${from.slice(was.length)}`,
+      ),
+  );
+}
+
 function isMove(
   from: string,
   to: string,
@@ -49,12 +80,13 @@ function isMove(
   after: RevisionTree,
   renames: ReadonlyMap<string, string>,
 ): boolean {
-  const destinations = new Set(
-    matching(from, before.files).map((file) => renames.get(file)),
+  const moves = matching(from, before.files).map(
+    (file) => [file, renames.get(file)] as const,
   );
+  const destinations = new Set(moves.map(([, destination]) => destination));
   const matched = matching(to, after.files);
   return (
-    destinations.size > 0 &&
+    keepsShape(from, to, moves) &&
     matched.length === destinations.size &&
     matched.every((file) => destinations.has(file))
   );

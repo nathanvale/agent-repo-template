@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-entry-moves-index-outside",
+  "patch": "tests/planted-faults/patches/fallow-gate-entry-moves-index-outside.patch",
+  "testFile": "tests/template/fallow/fallow-gate-entry-moves.test.ts",
+  "title": "^the Fallow gate on a moved entry with no origin/main and a commit index outside the Git folder, a staged move is refused, not crashed$",
+  "source": "issue 410 review P2: with no origin/main the moved-entry reader falls back to HEAD when the commit index is outside the Git folder"
+}

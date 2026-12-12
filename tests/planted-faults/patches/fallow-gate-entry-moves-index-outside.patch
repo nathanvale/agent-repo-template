@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+index 9f0c90f0..b7d3d830 100644
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -167,7 +167,7 @@ function stagedIndexOverride(
+ 
+ function stagedTreeOrHead(root: string, env: Env): string {
+   const override = stagedIndexOverride(root, env);
+-  const outside = (env.GIT_INDEX_FILE ?? "") !== "" && !override.GIT_INDEX_FILE;
++  const outside = false;
+   const tree = outside ? undefined : git(root, ["write-tree"], env, override);
+   return tree?.code === 0 ? tree.stdout : "HEAD";
+ }

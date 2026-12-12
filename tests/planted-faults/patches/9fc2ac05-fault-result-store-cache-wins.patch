@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -116,7 +116,7 @@
+ ): StoreLocation {
+   const given = environment[faultResultStoreVariable];
+   if (given === "off") return { kind: "off" };
+-  if (given !== undefined)
++  if (given !== undefined && templateCacheFolder(environment) === undefined)
+     return isAbsolute(given)
+       ? { kind: "folder", folder: resolve(given) }
+       : {

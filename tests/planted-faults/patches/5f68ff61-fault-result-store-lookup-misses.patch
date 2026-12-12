@@ -1,12 +1,12 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -230,7 +230,7 @@
-       const key = keyOf(fault);
-       if (key === undefined) return undefined;
-       try {
--        return trusted(readFileSync(entryFile(key), "utf8"), key, fault.id);
-+        return trusted(readFileSync(join(folder, key), "utf8"), key, fault.id);
-       } catch {
-         return undefined;
-       }
+@@ -255,7 +255,7 @@
+   let writeFailed = false;
+   const read = (key: FaultKey): string | undefined => {
+     try {
+-      return readFileSync(entryFile(key), "utf8");
++      return readFileSync(join(folder, key), "utf8");
+     } catch (error) {
+       if (!isMissingFile(error) && !unreadable) {
+         unreadable = true;

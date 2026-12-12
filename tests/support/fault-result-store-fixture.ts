@@ -6,6 +6,9 @@ import { gitOutput } from "./git-fixture.ts";
 export const faultResultStoreVariable = "FAULT_RESULT_STORE";
 const nestingFaultId = "nests";
 
+export const rememberedLine = (count: number): string =>
+  `${count} planted faults remembered KILLED in the Fault result store, so they were not replayed. Run bun run fault-replay --fresh to replay them.`;
+
 export type StoreEntry = {
   readonly key: string;
   readonly id: string;

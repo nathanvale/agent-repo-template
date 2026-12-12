@@ -1,6 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  accessSync,
   closeSync,
+  constants,
+  existsSync,
   fsyncSync,
   mkdirSync,
   openSync,
@@ -139,26 +142,37 @@ function parsedJson(text: string): unknown {
 
 export type FaultResult = { readonly key: FaultKey; readonly time: string };
 
-function trusted(
-  text: string,
-  key: FaultKey,
-  id: Fault["id"],
-): FaultResult | undefined {
+type EntryTrust =
+  | { readonly kind: "trusted"; readonly result: FaultResult }
+  | { readonly kind: "untrusted"; readonly reason: string };
+
+// Accepted decision (Nathan, 11 December 2026, 08:20), spec Trust: an entry is
+// trusted only if it parses, names the same key and fault id, and says KILLED.
+function entryTrust(text: string, key: FaultKey, id: Fault["id"]): EntryTrust {
   const parsed = parsedJson(text);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-    return undefined;
+    return { kind: "untrusted", reason: "it does not parse as a JSON object" };
   const fields: ReadonlyMap<string, unknown> = new Map<string, unknown>(
     Object.entries(parsed),
   );
   const time = fields.get("time");
-  if (
-    fields.get("key") !== key ||
-    fields.get("id") !== id ||
-    fields.get("verdict") !== "KILLED" ||
-    typeof time !== "string"
-  )
-    return undefined;
-  return { key, time };
+  if (typeof time !== "string")
+    return { kind: "untrusted", reason: "it has no time" };
+  if (fields.get("key") !== key)
+    return { kind: "untrusted", reason: "it names another Fault key" };
+  if (fields.get("id") !== id)
+    return { kind: "untrusted", reason: "it names another planted fault" };
+  if (fields.get("verdict") !== "KILLED")
+    return { kind: "untrusted", reason: "its verdict is not KILLED" };
+  return { kind: "trusted", result: { key, time } };
+}
+
+function isMissingFile(error: unknown): boolean {
+  return Reflect.get(Object(error), "code") === "ENOENT";
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 // Interface: concurrent replays share one folder with no lock; each writes a
@@ -188,6 +202,18 @@ export type FaultResultStore = {
   readonly notes: () => readonly string[];
 };
 
+// Accepted decision (Nathan, 11 December 2026, 08:20), spec No store: a
+// folder that cannot be written is no store, even when its entries read.
+function writeRefusal(folder: string): string | undefined {
+  if (!existsSync(folder)) return undefined;
+  try {
+    accessSync(folder, constants.W_OK);
+    return undefined;
+  } catch (error) {
+    return errorText(error);
+  }
+}
+
 const noStore = (notes: readonly string[]): FaultResultStore => ({
   remembered: () => undefined,
   record: () => undefined,
@@ -209,6 +235,11 @@ export function openFaultResultStore({
   if (location.kind === "off") return noStore([]);
   if (location.kind === "none") return noStore([location.reason]);
   const { folder } = location;
+  const unwritable = writeRefusal(folder);
+  if (unwritable !== undefined)
+    return noStore([
+      `The Fault result store at ${folder} cannot be written (${unwritable}), so this run remembers no planted fault: a failed Verdict could not remove its entry. ${storeRepair}`,
+    ]);
   const notes: string[] = [];
   let keyFor: ((fault: Fault) => FaultKey) | undefined;
   const keyOf = (fault: Fault): FaultKey | undefined => {
@@ -220,16 +251,34 @@ export function openFaultResultStore({
     }
   };
   const entryFile = (key: FaultKey) => join(folder, `${key}.json`);
+  let unreadable = false;
+  let writeFailed = false;
+  const read = (key: FaultKey): string | undefined => {
+    try {
+      return readFileSync(entryFile(key), "utf8");
+    } catch (error) {
+      if (!isMissingFile(error) && !unreadable) {
+        unreadable = true;
+        notes.push(
+          `Could not read the Fault result store at ${folder} (${errorText(error)}), so this run replays the planted faults it cannot read. ${storeRepair}`,
+        );
+      }
+      return undefined;
+    }
+  };
   return {
     remembered: (fault) => {
       if (fresh) return undefined;
       const key = keyOf(fault);
       if (key === undefined) return undefined;
-      try {
-        return trusted(readFileSync(entryFile(key), "utf8"), key, fault.id);
-      } catch {
-        return undefined;
-      }
+      const text = read(key);
+      if (text === undefined) return undefined;
+      const trust = entryTrust(text, key, fault.id);
+      if (trust.kind === "trusted") return trust.result;
+      notes.push(
+        `The Fault result store entry ${entryFile(key)} for ${fault.id} is not trusted (${trust.reason}), so ${fault.id} was replayed. Its replay rewrites or removes the entry.`,
+      );
+      return undefined;
     },
     record: (fault, verdict) => {
       const key = keyOf(fault);
@@ -253,10 +302,12 @@ export function openFaultResultStore({
           })}\n`,
         );
       } catch (error) {
-        if (notes.length === 0)
+        if (!writeFailed) {
+          writeFailed = true;
           notes.push(
-            `Could not write the Fault result store at ${folder} (${error instanceof Error ? error.message : String(error)}), so this run's verdicts are not all remembered. ${storeRepair}`,
+            `Could not write the Fault result store at ${folder} (${errorText(error)}), so this run's verdicts are not all remembered. ${storeRepair}`,
           );
+        }
       }
     },
     notes: () => notes,

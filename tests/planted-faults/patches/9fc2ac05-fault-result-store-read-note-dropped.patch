@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
+--- a/src/planted-faults/fault-result-store.ts
++++ b/src/planted-faults/fault-result-store.ts
+@@ -257,7 +257,7 @@
+     try {
+       return readFileSync(entryFile(key), "utf8");
+     } catch (error) {
+-      if (!isMissingFile(error) && !unreadable) {
++      if (!isMissingFile(error) && unreadable) {
+         unreadable = true;
+         notes.push(
+           `Could not read the Fault result store at ${folder} (${errorText(error)}), so this run replays the planted faults it cannot read. ${storeRepair}`,

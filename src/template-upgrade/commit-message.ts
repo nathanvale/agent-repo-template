@@ -1,17 +1,12 @@
 import { writeFile } from "node:fs/promises";
 import { formatCommandPath, type ProcessEnvMap, runGitText } from "./git.ts";
 import { RECORDED_HITS_STEP } from "./recorded-hits/recorded-hits.ts";
+import type { TemplateUpgradeApplyReportOptions } from "./report.ts";
 
 const COMMIT_MESSAGE_GIT_PATH = "template-upgrade-commit-message";
 const FALLOW_IGNORE_PATTERNS_ENV = "TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS";
 
 const RECORDED_HITS_COMMAND = `bun install && ${RECORDED_HITS_STEP}`;
-
-export interface TemplateUpgradeCommitMessageFile {
-  readonly commitMessageFile: string;
-  readonly commitCommand: string;
-  readonly recordedHitsCommand?: string;
-}
 
 // Platform: Git runs the commit hook before it reads the message, so the
 // command hands the skip list to the staged Fallow gate as apply's commit does.
@@ -36,7 +31,12 @@ export async function writeTemplateUpgradeCommitMessage(options: {
   readonly addedFallowIgnorePatterns: readonly string[];
   readonly recordedHitsRefresh: boolean;
   readonly env: ProcessEnvMap;
-}): Promise<TemplateUpgradeCommitMessageFile> {
+}): Promise<
+  Pick<
+    TemplateUpgradeApplyReportOptions,
+    "commitMessageFile" | "commitCommand" | "recordedHitsCommand"
+  >
+> {
   const { worktree, message, addedFallowIgnorePatterns, env } = options;
   const commitMessageFile = runGitText(
     worktree,

@@ -236,12 +236,6 @@ function recordedHitsAction(options: RecordedHitsRequest): RecordedHitsAction {
   return fallowSettingsChanged(options) ? "refresh-changed" : "none";
 }
 
-export function recordedHitsStepRequired(
-  request: RecordedHitsRequest,
-): boolean {
-  return recordedHitsAction(request) !== "none";
-}
-
 function snapshotsRefreshedAnalysisIdentity(
   worktree: string,
   snapshots: ReadonlyMap<string, Uint8Array | undefined>,

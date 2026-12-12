@@ -4,9 +4,9 @@ import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import {
-  type TemplateUpgradeCommitMessageFile,
-  writeTemplateUpgradeCommitMessage,
-} from "./commit-message.ts";
+  createTemplateUpgradeResolutionRun,
+  createTemplateUpgradeStopRun,
+} from "./conflict-stop.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
@@ -34,7 +34,6 @@ import {
 } from "./merge/package-changes.ts";
 import {
   noCheckTemplateUpgradeSteps,
-  recordedHitsStepRequired,
   recordedHitsRequestFor,
 } from "./recorded-hits/recorded-hits.ts";
 import {
@@ -232,31 +231,6 @@ async function hasModifiedTargetWorktree(
   );
 }
 
-async function keepTemplateUpgradeCommitMessage(
-  session: ApplySession,
-  addedFallowIgnorePatterns: readonly string[],
-  merge: {
-    readonly rows: readonly TemplateUpgradeRow[];
-    readonly dependencyChanges: readonly PackageDependencyChange[];
-  },
-): Promise<TemplateUpgradeCommitMessageFile> {
-  const { inputs, changesets, targetWorktree, env } = session;
-  return await writeTemplateUpgradeCommitMessage({
-    worktree: targetWorktree,
-    message: templateUpgradeCommitMessage(
-      inputs.baseCommit,
-      inputs.targetCommit,
-      changesets,
-      addedFallowIgnorePatterns,
-    ),
-    addedFallowIgnorePatterns,
-    recordedHitsRefresh: recordedHitsStepRequired(
-      recordedHitsRequestFor(targetWorktree, inputs, env, merge),
-    ),
-    env,
-  });
-}
-
 async function prepareTemplateUpgradeWorktree(
   session: ApplySession,
   before: PackageFilesBefore,
@@ -286,38 +260,19 @@ async function prepareTemplateUpgradeWorktree(
     if (markerFiles.length === 0) {
       return { kind: "ready", usingResolved: true };
     }
-    const afterPackage = await readTextIfFile(
-      join(targetWorktree, "package.json"),
-    );
-    const dependencyDiff = await readRepositoryPackageChanges({
-      before,
-      afterRootText: afterPackage,
-      worktree: targetWorktree,
-      layout: inputs.layout,
-      mergedJsonTexts: new Map(),
-    });
     return {
       kind: "stopped",
-      run: createTemplateUpgradeApplyRun({
-        exitCode: 5,
+      run: await createTemplateUpgradeResolutionRun({
         inputs,
         branch,
-        status: "resolution-in-progress",
-        worktree: targetWorktree,
         changesets,
-        steps: skipTemplateUpgradeSteps("resolution-in-progress"),
+        worktree: targetWorktree,
+        env,
+        before,
         rows,
         conflicts: markerFiles,
-        dependencyChanges: dependencyDiff.changes,
-        ...(dependencyDiff.unavailableReason === undefined
-          ? {}
-          : { dependencyChangesNotice: dependencyDiff.unavailableReason }),
         templateCopyChanges,
-        ...(await keepTemplateUpgradeCommitMessage(
-          session,
-          addedFallowIgnorePatterns,
-          { rows, dependencyChanges: dependencyDiff.changes },
-        )),
+        addedFallowIgnorePatterns,
       }),
     };
   }
@@ -442,21 +397,17 @@ async function finalizeTemplateUpgradeWorktree(
       targetWorktree,
     );
     if (conflicts.length > 0) {
-      return createTemplateUpgradeApplyRun({
+      return await createTemplateUpgradeStopRun({
         exitCode: 2,
         inputs,
         branch,
         status: "conflicts",
         worktree: targetWorktree,
+        env: session.env,
         changesets,
         steps: skipTemplateUpgradeSteps("conflicts"),
         ...mergeData,
         conflicts,
-        ...(await keepTemplateUpgradeCommitMessage(
-          session,
-          addedIgnorePatterns,
-          mergeData,
-        )),
       });
     }
   }

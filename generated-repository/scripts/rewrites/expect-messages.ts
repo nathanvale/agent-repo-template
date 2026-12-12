@@ -82,23 +82,54 @@ function isTextBuffer(type: ts.Type): boolean {
   return name !== undefined && textBuffers.has(name);
 }
 
-function chooseMessage(
+function streamRead(
+  checker: ts.TypeChecker,
+  owner: ts.Type,
+  subject: ts.Expression,
+  path: string,
+  stream: "stderr" | "stdout",
+): Choice | undefined {
+  const symbol = checker.getPropertyOfType(owner, stream);
+  if (symbol === undefined) return undefined;
+  const type = checker.getTypeOfSymbolAtLocation(symbol, subject);
+  const present = checker.getNonNullableType(type);
+  const nullable = path.endsWith("?.") || present !== type;
+  if (isText(present)) return message(`${path}${stream}`);
+  if (isTextBuffer(present))
+    return message(`${path}${stream}${nullable ? "?." : "."}toString()`);
+  return leftover(`${stream} is ${checker.typeToString(present)}, not text`);
+}
+
+interface Reads {
+  readonly owner: ts.Type;
+  readonly path: string;
+  readonly stderr: Choice | undefined;
+  readonly stdout: Choice | undefined;
+}
+
+function readsOf(
   checker: ts.TypeChecker,
   subject: ts.Expression,
   optional: boolean,
-): Choice {
+): Reads {
   const owner = checker.getNonNullableType(checker.getTypeAtLocation(subject));
   const path = `${subject.getText()}${optional ? "?." : "."}`;
-  const stderr = checker.getPropertyOfType(owner, "stderr");
-  if (stderr !== undefined) {
-    const type = checker.getTypeOfSymbolAtLocation(stderr, subject);
-    const present = checker.getNonNullableType(type);
-    const nullable = optional || present !== type;
-    if (isText(present)) return message(`${path}stderr`);
-    if (isTextBuffer(present))
-      return message(`${path}stderr${nullable ? "?." : "."}toString()`);
-    return leftover(`stderr is ${checker.typeToString(present)}, not text`);
-  }
+  return {
+    owner,
+    path,
+    stderr: streamRead(checker, owner, subject, path, "stderr"),
+    stdout: streamRead(checker, owner, subject, path, "stdout"),
+  };
+}
+
+function chooseMessage(
+  checker: ts.TypeChecker,
+  subject: ts.Expression,
+  { owner, path, stderr, stdout }: Reads,
+): Choice {
+  if (stderr?.kind === "message" && stdout?.kind === "message")
+    return message(`\`\${${stderr.message}}\${${stdout.message}}\``);
+  if (stderr !== undefined) return stderr;
   const errorText = checker.getPropertyOfType(owner, "message");
   if (
     errorText !== undefined &&
@@ -109,6 +140,11 @@ function chooseMessage(
     `${checker.typeToString(owner)} has no stderr or message text`,
   );
 }
+
+const singleReads = ({ stderr, stdout }: Reads): string[] =>
+  [stderr, stdout].flatMap((read) =>
+    read?.kind === "message" ? [read.message] : [],
+  );
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ");
 
@@ -121,7 +157,9 @@ function isExpectCall(node: ts.Node): node is ts.CallExpression {
 }
 
 interface Found {
-  readonly at: number;
+  readonly start: number;
+  readonly end: number;
+  readonly prefix: string;
   readonly line: number;
   readonly choice: Choice;
 }
@@ -146,28 +184,52 @@ function examine(
   const source = call.getSourceFile();
   const line = source.getLineAndCharacterOfPosition(call.getStart()).line + 1;
   const at = first.getEnd();
+  const subject = field.expression;
+  const optional = field.questionDotToken !== undefined;
   if (second !== undefined)
     return isConstantMessage(second)
-      ? { at, line, choice: leftover("the message is a constant") }
-      : undefined;
-  const subject = field.expression;
+      ? {
+          start: at,
+          end: at,
+          prefix: ", ",
+          line,
+          choice: leftover("the message is a constant"),
+        }
+      : upgrade(checker, subject, optional, second, line);
   if (!isPlainPath(subject))
     return {
-      at,
+      start: at,
+      end: at,
+      prefix: ", ",
       line,
       choice: leftover(
         `${oneLine(subject.getText())} is not a plain name, so naming it twice would run it twice`,
       ),
     };
-  return {
-    at,
-    line,
-    choice: chooseMessage(
-      checker,
-      subject,
-      field.questionDotToken !== undefined,
-    ),
-  };
+  const choice = chooseMessage(
+    checker,
+    subject,
+    readsOf(checker, subject, optional),
+  );
+  return { start: at, end: at, prefix: ", ", line, choice };
+}
+
+function upgrade(
+  checker: ts.TypeChecker,
+  subject: ts.Expression,
+  optional: boolean,
+  given: ts.Expression,
+  line: number,
+): Found | undefined {
+  if (!isPlainPath(subject)) return undefined;
+  const reads = readsOf(checker, subject, optional);
+  const choice = chooseMessage(checker, subject, reads);
+  const text = given.getText().replace(/\s+/g, "");
+  return choice.kind === "message" &&
+    choice.message !== text &&
+    singleReads(reads).includes(text)
+    ? { start: given.getStart(), end: given.getEnd(), prefix: "", line, choice }
+    : undefined;
 }
 
 function findAll(checker: ts.TypeChecker, source: ts.SourceFile): Found[] {
@@ -222,9 +284,9 @@ export function planExpectMessages(
     const name = relative(root, file);
     let text = source.text;
     const found = findAll(checker, source);
-    for (const { at, choice } of found.toReversed())
+    for (const { start, end, prefix, choice } of found.toReversed())
       if (choice.kind === "message")
-        text = `${text.slice(0, at)}, ${choice.message}${text.slice(at)}`;
+        text = `${text.slice(0, start)}${prefix}${choice.message}${text.slice(end)}`;
     for (const { line, choice } of found)
       if (choice.kind === "message")
         rewritten.push({ file: name, line, message: choice.message });

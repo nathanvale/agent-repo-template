@@ -26,6 +26,10 @@ const declarations = [
   "interface Buffer extends Uint8Array { toString(encoding?: string): string }",
   "declare function expect(value: unknown, message?: string): { toBe(expected: unknown): void };",
   "declare const textRun: { exitCode: number; stderr: string };",
+  "declare const bothRun: { exitCode: number; stdout: string; stderr: string };",
+  "declare const bothBytes: { exitCode: number | null; stdout: Buffer; stderr: Buffer };",
+  "declare const bothOptional: { exitCode: number; stdout: string; stderr: string } | undefined;",
+  "declare const outStream: { exitCode: number; stdout: ReadableStream<Uint8Array>; stderr: string };",
   "declare const byteRun: { exitCode: number | null; stderr: Buffer };",
   "declare const maybeBytes: { exitCode: number; stderr?: Buffer };",
   "declare const optionalRun: { exitCode: number; stderr: string } | undefined;",
@@ -87,6 +91,34 @@ const rewrites = [
     "expect(\n  textRun.exitCode,\n).toBe(0);",
     "expect(\n  textRun.exitCode, textRun.stderr,\n).toBe(0);",
   ],
+  [
+    "expect(bothRun.exitCode).toBe(0);",
+    "expect(bothRun.exitCode, `${bothRun.stderr}${bothRun.stdout}`).toBe(0);",
+  ],
+  [
+    "expect(bothBytes.exitCode).toBe(0);",
+    "expect(bothBytes.exitCode, `${bothBytes.stderr.toString()}${bothBytes.stdout.toString()}`).toBe(0);",
+  ],
+  [
+    "expect(bothOptional?.exitCode).toBe(0);",
+    "expect(bothOptional?.exitCode, `${bothOptional?.stderr}${bothOptional?.stdout}`).toBe(0);",
+  ],
+  [
+    "expect(outStream.exitCode).toBe(0);",
+    "expect(outStream.exitCode, outStream.stderr).toBe(0);",
+  ],
+  [
+    "expect(bothRun.exitCode, bothRun.stderr).toBe(0);",
+    "expect(bothRun.exitCode, `${bothRun.stderr}${bothRun.stdout}`).toBe(0);",
+  ],
+  [
+    "expect(bothRun.exitCode, bothRun.stdout).toBe(0);",
+    "expect(bothRun.exitCode, `${bothRun.stderr}${bothRun.stdout}`).toBe(0);",
+  ],
+  [
+    "expect(bothBytes.exitCode, bothBytes.stderr.toString()).toBe(0);",
+    "expect(bothBytes.exitCode, `${bothBytes.stderr.toString()}${bothBytes.stdout.toString()}`).toBe(0);",
+  ],
 ] as const;
 
 const leftovers = [
@@ -115,6 +147,9 @@ const leftovers = [
 
 const untouched = [
   "expect(textRun.exitCode, textRun.stderr).toBe(0);",
+  "expect(bothRun.exitCode, `${bothRun.stderr}${bothRun.stdout}`).toBe(0);",
+  "expect(bothRun.exitCode, String(bothRun.stderr)).toBe(0);",
+  "expect(bothRun.exitCode, textRun.stderr).toBe(0);",
   "expect(textRun.stderr).toBe(0);",
   "expect(exitCode).toBe(0);",
 ];
@@ -156,31 +191,65 @@ const stderrTypes = [
   "string | undefined",
   "Buffer | undefined",
 ];
+const stdoutFields = ["", " stdout: string;", " stdout: Buffer | undefined;"];
+const shapes = fields.flatMap((field) =>
+  stdoutFields.map((stdout, index) => ({
+    field,
+    stdout,
+    name: `${field}${index}`,
+  })),
+);
+const both = /^`\$\{(.+)\}\$\{(.+)\}`$/;
+
+function probeLines(stderr: string) {
+  return shapes.flatMap(({ field, stdout, name }) => {
+    const shape = `{ ${field}: number;${stdout} stderr: ${stderr} }`;
+    return [
+      `declare const ${name}: ${shape};`,
+      `declare const ${name}s: { first: ${shape} } & Record<number, ${shape}>;`,
+      ...subjects.map(
+        (subject) =>
+          `expect(${subject.replace("probe", name)}.${field}).toBe(0);`,
+      ),
+    ];
+  });
+}
 
 test("property: every rewrite only inserts a message, and a second pass changes nothing", () => {
-  for (const stderr of stderrTypes)
-    for (const field of fields) {
-      const shape = `{ ${field}: number; stderr: ${stderr} }`;
-      const lines = [
-        `declare const probe: ${shape};`,
-        `declare const probes: { first: ${shape} } & Record<number, ${shape}>;`,
-        ...subjects.map((subject) => `expect(${subject}.${field}).toBe(0);`),
-      ];
-      const { root, file } = fixture(lines);
-      const original = readFileSync(file, "utf8");
-      const plan = planExpectMessages(root, ["tests"]);
-      const rewritten = plan.texts.get(file) ?? original;
-      expect(plan.leftovers).toEqual([]);
-      expect(plan.rewritten).toHaveLength(subjects.length);
-      let restored = rewritten;
-      for (const { message } of plan.rewritten)
-        restored = restored.replace(`, ${message})`, ")");
-      expect(restored).toBe(original);
-      writeFileSync(file, rewritten);
-      const again = planExpectMessages(root, ["tests"]);
-      expect(again.rewritten).toEqual([]);
-      expect(again.texts.size).toBe(0);
+  for (const stderr of stderrTypes) {
+    const { root, file } = fixture(probeLines(stderr));
+    const original = readFileSync(file, "utf8");
+    const plan = planExpectMessages(root, ["tests"]);
+    const rewritten = plan.texts.get(file) ?? original;
+    expect(plan.leftovers).toEqual([]);
+    expect(plan.rewritten).toHaveLength(shapes.length * subjects.length);
+    let restored = rewritten;
+    for (const { message } of plan.rewritten)
+      restored = restored.replace(`, ${message})`, ")");
+    expect(restored).toBe(original);
+    writeFileSync(file, rewritten);
+    const again = planExpectMessages(root, ["tests"]);
+    expect(again.rewritten).toEqual([]);
+    expect(again.texts.size).toBe(0);
+  }
+});
+
+test("property: a message that reads one stream of a run with both upgrades to the both-streams form", () => {
+  for (const stderr of stderrTypes) {
+    const { root, file } = fixture(probeLines(stderr));
+    const original = readFileSync(file, "utf8");
+    const target = planExpectMessages(root, ["tests"]).texts.get(file) ?? "";
+    for (const side of [1, 2]) {
+      const single = target.replace(
+        /, (`\$\{.+?\}\$\{.+?\}`)\)/g,
+        (_, message: string) => `, ${message.match(both)?.[side] ?? ""})`,
+      );
+      expect(single).not.toBe(target);
+      writeFileSync(file, single);
+      expect(planExpectMessages(root, ["tests"]).texts.get(file)).toBe(target);
     }
+    writeFileSync(file, original);
+  }
 });
 
 test("bun scripts/rewrites/expect-messages.ts writes the rewrite, prints each leftover as file:line reason and exits 1 while any is left", () => {

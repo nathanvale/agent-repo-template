@@ -1,5 +1,7 @@
 # process-runner-only
 
+`process.exit` and `process.reallyExit` are refused in every form, a direct call included, in `src/`, `scripts/` and `tests/`: set `process.exitCode` and return instead. In `tests/` the rule refuses only one kind of spawn, a `Bun.spawn` or `Bun.spawnSync` passed `detached: true`, because that process group outlives a test that fails or times out before stopping it; start it with `startChild` from `scripts/process-runner.ts`, which stops every group it started when the test file ends.
+
 Direct process spawns and `process.exit` calls outside `scripts/process-runner.ts` are gated by Fallow G4, and this rule refuses the JavaScript and TypeScript forms Fallow's call matcher does not see: destructuring or aliasing `Bun` or `process` members (`spawn`, `spawnSync`, `$`, `exit`), computed member access (`Bun["spawnSync"]`, `process["exit"]`), access through `globalThis.Bun` or `globalThis.process`, wrapped callees (`as`, `satisfies`, `!`, `<T>`, instantiation, sequence expressions), function references passed as values or invoked through `.call`/`.apply`/`Reflect.apply`, and Bun Shell (`` $`...` `` imported from `"bun"` or `` Bun.$`...` ``).
 
 ## Why
@@ -24,6 +26,10 @@ globalThis.process.exit(1);
 ```ts
 import { $ } from "bun";
 await $`git status`;
+```
+
+```ts
+Bun.spawn(["sleep", "30"], { detached: true });
 ```
 
 ## Good

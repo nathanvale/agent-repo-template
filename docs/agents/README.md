@@ -4,6 +4,12 @@
   [CLI kernel authority and record owners](cli-kernel.md).
 - For opening, reviewing, or merging a pull request, use the
   [pull request workflow](pull-requests.md).
+- For issue, spec, ticket or label work on GitHub, use the
+  [issue tracker](issue-tracker.md).
+- For a problem found outside your task, use the
+  [support tracker](support-tracker.md).
+- For a triage role named by a skill, use the
+  [triage labels](triage-labels.md).
 - For choosing a test area or reproducing a failed hosted check, use
   [Checks](#checks).
 

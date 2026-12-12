@@ -1,0 +1,12 @@
+diff --git a/scripts/staged-texts.ts b/scripts/staged-texts.ts
+--- a/scripts/staged-texts.ts
++++ b/scripts/staged-texts.ts
+@@ -152,7 +152,7 @@ export function exportedAtBase(root: string, base: string) {
+         : [ts.isDeclarationStatement(statement) ? statement.name : undefined];
+       return declared.some(
+         (bound) =>
+-          bound !== undefined && ts.isIdentifier(bound) && bound.text === name,
++          bound !== undefined && ts.isIdentifier(bound) && true,
+       );
+     });
+   };

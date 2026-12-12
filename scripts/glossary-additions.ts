@@ -5,6 +5,7 @@ import {
   fileSizeRecordedHitsFile,
   fileTokensAtCommit,
 } from "./check-file-size.ts";
+import { exportedAtBase } from "./staged-texts.ts";
 import {
   declarationMatchesWord,
   indexDeclarationsByKey,
@@ -32,6 +33,7 @@ type RecordedEntry = {
   readonly path?: string;
   readonly word?: string;
   readonly declaration?: string;
+  readonly export?: string;
   readonly lifetime?: "standing" | "temporary";
 };
 type BaseAdmitter = (
@@ -84,10 +86,13 @@ function arrayEntries(
   label: (own: ReadonlyMap<string, unknown>) => string,
 ): RecordedList["entries"] {
   const shape = `{ "${list}": [{ ${[...identity, ...fields].join(", ")}, approved? }] }`;
-  const textField = (own: ReadonlyMap<string, unknown>, key: string) => {
-    const value = own.get(key);
-    return typeof value === "string" && value !== "" ? { [key]: value } : {};
-  };
+  const textFields = (own: ReadonlyMap<string, unknown>) =>
+    Object.fromEntries(
+      ["path", "word", "declaration", "export"].flatMap((key) => {
+        const value = own.get(key);
+        return typeof value === "string" && value !== "" ? [[key, value]] : [];
+      }),
+    );
   return (file, text) => {
     const entries = shaped(JSON.parse(text), file, shape, ["about", list]).get(
       list,
@@ -104,9 +109,7 @@ function arrayEntries(
         label: label(own),
         size: 1,
         approved: approvalOf(own, file, shape),
-        ...textField(own, "path"),
-        ...textField(own, "word"),
-        ...textField(own, "declaration"),
+        ...textFields(own),
       };
     });
   };
@@ -175,17 +178,8 @@ function healthEntries(file: string, text: string): RecordedEntry[] {
     }));
   });
   return [
-    ...countEntries(
-      file,
-      own.get("identity_finding_counts"),
-      "identity_finding_counts",
-      healthLabel,
-    ),
-    ...countEntries(
-      file,
-      own.get("finding_counts"),
-      "finding_counts",
-      healthLabel,
+    ...["identity_finding_counts", "finding_counts"].flatMap((field) =>
+      countEntries(file, own.get(field), field, healthLabel),
     ),
     ...keys,
   ];
@@ -393,6 +387,7 @@ const recordedLists: readonly RecordedList[] = [
     gate: "Fallow's production pass",
     repair: "use it in production code, move it into its test, or delete it",
     entries: exportHits("test-only export"),
+    admittedAtBase: exportedAtBase,
   },
   {
     file: "recorded-hits/flaky-tests.json",

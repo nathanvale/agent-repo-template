@@ -1,0 +1,11 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -387,7 +387,6 @@ const recordedLists: readonly RecordedList[] = [
+     gate: "Fallow's production pass",
+     repair: "use it in production code, move it into its test, or delete it",
+     entries: exportHits("test-only export"),
+-    admittedAtBase: exportedAtBase,
+   },
+   {
+     file: "recorded-hits/flaky-tests.json",

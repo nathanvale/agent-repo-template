@@ -8,7 +8,7 @@ import {
   runIn,
   stageGeneratedRepository,
 } from "../../support/bootstrap-cli-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
@@ -130,7 +130,7 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
       );
       expect(readFileSync(join(destination, "bun.lock"), "utf8")).toBe(written);
       requireSuccess(
-        await runIn(destination, ["run", "check"], {}),
+        await runIn(destination, ["run", "check"], {}, generatedCheckBound),
         "fresh Workspace repository passes bun run check",
       );
       const listed = await runIn(
@@ -176,7 +176,12 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
         join(destination, "packages/demo/tests/planted.test.ts"),
         plantedFailingTest,
       );
-      const planted = await runIn(destination, ["run", "check"], {});
+      const planted = await runIn(
+        destination,
+        ["run", "check"],
+        {},
+        generatedCheckBound,
+      );
       expect(
         {
           exitCode: planted.exitCode,
@@ -187,7 +192,7 @@ describe("Bootstrap with --front-door-package packages/demo", () => {
         `${planted.stderr}${planted.stdout}`,
       ).toEqual({ exitCode: 1, failedTask: true });
     },
-    processWatchdog(10),
+    processWatchdog(10, 2),
   );
 
   test(

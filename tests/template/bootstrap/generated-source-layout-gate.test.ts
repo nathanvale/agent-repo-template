@@ -13,7 +13,7 @@ import {
 } from "../../support/bootstrap-cli-fixture.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
@@ -258,7 +258,7 @@ test(
       "install source layout guard specimen",
     );
     requireSuccess(
-      await runIn(destination, ["run", "check"], {}),
+      await runIn(destination, ["run", "check"], {}, generatedCheckBound),
       "fresh flat Bootstrap passes bun run check with layout guard on",
     );
 
@@ -281,7 +281,7 @@ test(
       `${originalCli}\nimport { helperTag } from "./commands.ts";\nvoid helperTag;\n`,
     );
     requireSuccess(
-      await runIn(destination, ["run", "check"], {}),
+      await runIn(destination, ["run", "check"], {}, generatedCheckBound),
       "flat tool with peer file in src/ passes bun run check",
     );
 
@@ -305,7 +305,7 @@ test(
       "format two-subject specimen",
     );
     requireSuccess(
-      await runIn(destination, ["run", "check"], {}),
+      await runIn(destination, ["run", "check"], {}, generatedCheckBound),
       "clean two-subject layout passes bun run check",
     );
 
@@ -407,5 +407,5 @@ test(
       await rm(strayPath, { force: true });
     }
   },
-  processWatchdog(15),
+  processWatchdog(15, 3),
 );

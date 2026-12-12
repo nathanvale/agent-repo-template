@@ -43,22 +43,27 @@ export function runIn(
   cwd: string,
   args: string[],
   env: Record<string, string>,
+  boundMilliseconds?: number,
 ): Promise<Invocation> {
-  return runCommand(cwd, [process.execPath, ...args], {
-    ...process.env,
-    ...env,
-  });
+  return runCommand(
+    cwd,
+    [process.execPath, ...args],
+    { ...process.env, ...env },
+    boundMilliseconds,
+  );
 }
 
 export async function runCommand(
   cwd: string,
   command: string[],
   env: Readonly<Record<string, string | undefined>> = process.env,
+  boundMilliseconds?: number,
 ): Promise<Invocation> {
   const { exit, stdout, stderr } = await spawnBounded(command, {
     cwd,
     env: { ...env, NO_COLOR: "1" },
     processGroup: true,
+    boundMilliseconds,
   });
   return { exitCode: exit, stderr, stdout };
 }

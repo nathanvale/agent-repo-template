@@ -9,6 +9,7 @@ import {
 import { boundedWait } from "./bounded-wait.ts";
 
 const exitBound = 20_000;
+export const generatedCheckBound = 60_000;
 const psMilliseconds = 10_000;
 
 export type SignalAt = {
@@ -228,7 +229,7 @@ export async function spawnBounded(
   options: {
     readonly cwd?: string;
     readonly env?: Readonly<Record<string, string | undefined>>;
-    readonly boundMilliseconds?: number;
+    readonly boundMilliseconds?: number | undefined;
     readonly signalAt?: SignalAt | undefined;
     readonly processGroup?: boolean;
   } = {},
@@ -286,8 +287,12 @@ export async function spawnBounded(
   }
 }
 
-export function processWatchdog(runs: number): number {
-  return runs * exitBound + 10_000;
+export function processWatchdog(runs: number, generatedChecks = 0): number {
+  return (
+    (runs - generatedChecks) * exitBound +
+    generatedChecks * generatedCheckBound +
+    10_000
+  );
 }
 
 export function runOutput(run: {

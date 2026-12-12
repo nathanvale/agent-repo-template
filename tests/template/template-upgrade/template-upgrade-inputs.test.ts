@@ -116,19 +116,15 @@ test("refuses a path that is not a git repository or is a subfolder", () => {
   commitIn(repository, "init", { "README.md": "hi\n" });
   const subfolder = join(repository, "sub");
   mkdirSync(subfolder);
-  const refused3 = captureCliError(() =>
-    verifyGitRepository(subfolder, gitEnv),
-  );
-  expect(refused3.code, refused3.message).toBe("not_git_repository");
+  const inSub = captureCliError(() => verifyGitRepository(subfolder, gitEnv));
+  expect(inSub.code, inSub.message).toBe("not_git_repository");
 });
 
 test("refuses a repository with no HEAD commit and one with no committed stamp", () => {
   const emptyRepo = folder("empty-repo-");
   initRepository(emptyRepo);
-  const refused4 = captureCliError(() =>
-    verifyGitRepository(emptyRepo, gitEnv),
-  );
-  expect(refused4.code, refused4.message).toBe("repository_head_missing");
+  const empty = captureCliError(() => verifyGitRepository(emptyRepo, gitEnv));
+  expect(empty.code, empty.message).toBe("repository_head_missing");
 
   const { templateRoot, baseCommit } = makeTemplateHistory();
   const unstamped = folder("unstamped-repo-");

@@ -429,7 +429,6 @@ describe("the kernel row", () => {
       mkdirSync(join(destination, "notes"), { recursive: true });
       writeFileSync(join(destination, "notes/frontmatter.md"), frontmatterNote);
       writeFileSync(join(destination, "notes/plain.md"), plainNote);
-
       const markdownPaths = [
         ".agents/skills/agent-cli-kernel/SKILL.md",
         ".agents/skills/verify-cli/SKILL.md",

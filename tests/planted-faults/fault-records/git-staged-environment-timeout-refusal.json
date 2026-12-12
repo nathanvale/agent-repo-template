@@ -1,0 +1,7 @@
+{
+  "id": "git-staged-environment-timeout-refusal",
+  "patch": "tests/planted-faults/patches/git-staged-environment-timeout-refusal.patch",
+  "testFile": "tests/template/process-runner/git-staged-environment.test.ts",
+  "title": "^S2 a git that hangs",
+  "source": "issue #431 part 2: a git rev-parse that times out is refused, not dropped for the default index"
+}

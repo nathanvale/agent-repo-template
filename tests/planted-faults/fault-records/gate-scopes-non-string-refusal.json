@@ -1,0 +1,7 @@
+{
+  "id": "gate-scopes-non-string-refusal",
+  "patch": "tests/planted-faults/patches/gate-scopes-non-string-refusal.patch",
+  "testFile": "tests/template/gate-scopes/gate-scopes.test.ts",
+  "title": "that is not a string is refused rather than counted as no scope",
+  "source": "issue #434 part 3: a non-string item in a JSON scope list was dropped, so the list read as an empty scope"
+}

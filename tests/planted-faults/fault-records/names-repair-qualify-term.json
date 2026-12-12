@@ -1,0 +1,7 @@
+{
+  "id": "names-repair-qualify-term",
+  "patch": "tests/planted-faults/patches/names-repair-qualify-term.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.i a Qualify word whose",
+  "source": "issue #431 part 5: the Qualify repair line that names a term starts with Look in the glossary first"
+}

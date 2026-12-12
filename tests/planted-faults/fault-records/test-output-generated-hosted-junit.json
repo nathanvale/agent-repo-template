@@ -2,6 +2,6 @@
   "id": "test-output-generated-hosted-junit",
   "patch": "tests/planted-faults/patches/test-output-generated-hosted-junit.patch",
   "testFile": "tests/template/test-run/test-output.test.ts",
-  "title": "^the workflows upload JUnit artifacts on every run; the template and one-package workflows fail a test job that wrote none, the Workspace overlay only warns$",
+  "title": "^the workflows upload JUnit artifacts on every run and only warn when a test job wrote none, since turbo run test --affected can select no package$",
   "source": "ticket 266: generated Hosted check uploads JUnit report as test-results"
 }

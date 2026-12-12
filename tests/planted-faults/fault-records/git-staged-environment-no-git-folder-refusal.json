@@ -1,0 +1,7 @@
+{
+  "id": "git-staged-environment-no-git-folder-refusal",
+  "patch": "tests/planted-faults/patches/git-staged-environment-no-git-folder-refusal.patch",
+  "testFile": "tests/template/process-runner/git-staged-environment.test.ts",
+  "title": "^S3 ",
+  "source": "issue #431 part 2: a folder that is not a repository is refused, not dropped for the default index"
+}

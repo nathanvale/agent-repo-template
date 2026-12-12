@@ -4,7 +4,7 @@ import {
   compareVersions,
   createMiseAdapter,
   isMiseVersion,
-  LOCK_PLATFORMS,
+  checkedLockPlatforms,
   type LockCheckEntry,
   lockPlatformsWithUrl,
   type MiseAdapter,
@@ -257,51 +257,52 @@ function judgeLockEntries(
         `mise.lock does not lock bun@${pin} (${mismatch.problems[0] ?? "version mismatch"}).`,
       ),
     ];
-  const findings: ToolchainFinding[] = [];
-  for (const platform of LOCK_PLATFORMS) {
-    const entry = entries.find(
-      (item) => item.tool === "bun" && item.platform === platform,
-    );
-    if (entry === undefined) {
-      findings.push(
-        toolchainFinding(
-          "D9",
-          `mise.lock is missing platform ${platform} for bun@${pin}.`,
-        ),
-      );
-      continue;
-    }
-    if (entry.version !== pin) {
-      findings.push(
-        toolchainFinding(
-          "D8",
-          `mise.lock locks bun@${entry.version} on ${platform}, and mise.toml pins ${pin}.`,
-        ),
-      );
-      continue;
-    }
-    if (entry.provenance === null || entry.provenance === "none") {
-      findings.push(
-        toolchainFinding(
-          "D9",
-          `mise.lock lacks a checksum for bun@${pin} on ${platform}.`,
-        ),
-      );
-      continue;
-    }
-    const hasPlatformUrl = platformsWithUrl.has(platform);
-    const realProblems = entry.problems.filter(
-      (problem) => !(hasPlatformUrl && BUN_LOCKED_URL_QUIRK.test(problem)),
-    );
-    if (realProblems.length > 0)
-      findings.push(
+  return checkedLockPlatforms(entries).flatMap((platform) =>
+    judgeLockRow(
+      platform,
+      entries.find((item) => item.tool === "bun" && item.platform === platform),
+      pin,
+      platformsWithUrl.has(platform),
+    ),
+  );
+}
+
+function judgeLockRow(
+  platform: string,
+  entry: LockCheckEntry | undefined,
+  pin: BunVersion,
+  hasPlatformUrl: boolean,
+): readonly ToolchainFinding[] {
+  const missing = `mise.lock is missing platform ${platform} for bun@${pin}.`;
+  if (entry === undefined) return [toolchainFinding("D9", missing)];
+  if (entry.version !== pin)
+    return [
+      toolchainFinding(
+        "D8",
+        `mise.lock locks bun@${entry.version} on ${platform}, and mise.toml pins ${pin}.`,
+      ),
+    ];
+  const unproven = entry.provenance === null || entry.provenance === "none";
+  if (unproven)
+    return [
+      toolchainFinding(
+        "D9",
+        hasPlatformUrl
+          ? `mise.lock lacks a checksum for bun@${pin} on ${platform}.`
+          : missing,
+      ),
+    ];
+  const realProblems = entry.problems.filter(
+    (problem) => !(hasPlatformUrl && BUN_LOCKED_URL_QUIRK.test(problem)),
+  );
+  return realProblems.length > 0
+    ? [
         toolchainFinding(
           "D9",
           `mise.lock has a problem for bun@${pin} on ${platform}: ${realProblems[0]}.`,
         ),
-      );
-  }
-  return findings;
+      ]
+    : [];
 }
 
 function judgeMiseVersion(

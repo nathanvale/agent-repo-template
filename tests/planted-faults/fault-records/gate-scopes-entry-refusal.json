@@ -1,0 +1,7 @@
+{
+  "id": "gate-scopes-entry-refusal",
+  "patch": "tests/planted-faults/patches/gate-scopes-entry-refusal.patch",
+  "testFile": "tests/template/gate-scopes/gate-scopes.test.ts",
+  "title": "entry naming a file that no longer exists is refused",
+  "source": "issue #434 part 3: a recorded-hit or allow-list entry for a removed file excuses nothing"
+}

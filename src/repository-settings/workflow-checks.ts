@@ -246,6 +246,11 @@ export function workflowChecks(workflowText: string): readonly string[] {
       );
     contexts.push(...expandJobContexts(jobId, job));
   }
+  if (contexts.length === 0)
+    throw workflowError(
+      "gives no required check, since its jobs and matrix rows expand to no job, and repo-settings would leave the branch with no required check",
+      "add a job, or keep at least one strategy.matrix row,",
+    );
   return [...new Set(contexts)].sort(compareText);
 }
 

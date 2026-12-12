@@ -1,0 +1,7 @@
+{
+  "id": "gate-scopes-pattern-refusal",
+  "patch": "tests/planted-faults/patches/gate-scopes-pattern-refusal.patch",
+  "testFile": "tests/template/gate-scopes/gate-scopes.test.ts",
+  "title": "^silent zero: ",
+  "source": "issue #434 part 3: a gate whose file scope matches no file passes silently"
+}

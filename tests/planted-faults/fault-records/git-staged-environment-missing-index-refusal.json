@@ -1,0 +1,7 @@
+{
+  "id": "git-staged-environment-missing-index-refusal",
+  "patch": "tests/planted-faults/patches/git-staged-environment-missing-index-refusal.patch",
+  "testFile": "tests/template/process-runner/git-staged-environment.test.ts",
+  "title": "^S4 ",
+  "source": "issue #431 part 2: an index path that does not exist is refused, not dropped for the default index"
+}

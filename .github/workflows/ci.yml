@@ -154,7 +154,9 @@ jobs:
           name: test-results-${{ matrix.shard }}
           path: .test-results/junit.xml
           include-hidden-files: true
-          if-no-files-found: error
+          # Warn, not error: `turbo run test --affected` can select no package,
+          # so no report is written. The test run in each package still refuses a run that ended early.
+          if-no-files-found: warn
   fault-replay:
     if: github.event_name == 'pull_request'
     permissions:

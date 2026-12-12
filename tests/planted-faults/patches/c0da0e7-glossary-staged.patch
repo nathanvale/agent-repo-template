@@ -1,13 +1,13 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index dae1007..5e8807e 100644
+index eb8b26a5..28e8a6e9 100644
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -191,7 +191,7 @@ export function stagedNewPaths(root: string): string[] {
-     "diff",
-     "--cached",
-     "--name-only",
--    "--diff-filter=ACR",
-+    "--diff-filter=AC",
-   ]);
+@@ -476,7 +476,7 @@ function gitFiles(root: string): string[] {
+ export function stagedNewPaths(root: string, env = process.env): string[] {
+   return gitPaths(
+     root,
+-    ["diff", "--cached", "--name-only", "--diff-filter=ACR"],
++    ["diff", "--cached", "--name-only", "--diff-filter=AC"],
+     env,
+   );
  }
- 

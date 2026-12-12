@@ -26,7 +26,7 @@ describe("changesets gate changeset counts", () => {
         ".changeset/pre/example.md": "---\n---\n\n",
       });
       const counted = await checkTemplateGate(repo, "origin/main");
-      expect(counted.code).toBe(0);
+      expect(counted.code, counted.stderr).toBe(0);
       expect(JSON.parse(counted.stdout)).toMatchObject({
         result: { data: { changesets: [".changeset/pre/example.md"] } },
       });
@@ -43,7 +43,7 @@ describe("changesets gate changeset counts", () => {
       git(held, "add", "--", ".changeset/old.md");
       writeFileTree(held, { ".changeset/old.md": "---\n---\n\n" });
       const restored = await checkTemplateGate(held, "origin/main");
-      expect(restored.code).toBe(3);
+      expect(restored.code, restored.stderr).toBe(3);
       expect(JSON.parse(restored.stdout)).toMatchObject({
         result: { causeCode: "DOMAIN_CHANGESET_MISSING" },
       });
@@ -61,7 +61,7 @@ describe("changesets gate changeset counts", () => {
         ".changeset/broken.md": "---\nthis: [is not\n---\n",
       });
       const passed = await checkTemplateGate(repo, "origin/main");
-      expect(passed.code).toBe(0);
+      expect(passed.code, passed.stderr).toBe(0);
       expect(passed.stderr).toContain("No gated path changed");
     },
     processWatchdog(2),
@@ -78,7 +78,7 @@ describe("changesets gate changeset counts", () => {
         ".changeset/broken.md": "---\nthis: [is not\n---\n",
       });
       const malformed = await checkTemplateGate(repo, "origin/main");
-      expect(malformed.code).toBe(3);
+      expect(malformed.code, malformed.stderr).toBe(3);
       expect(malformed.stderr).toContain(
         "The changeset .changeset/broken.md cannot be read",
       );
@@ -103,7 +103,7 @@ describe("changesets gate refusals", () => {
       const refused = await runTemplateGate(repo, ["--base", "origin/main"], {
         TMPDIR: join(repo, "no-such-temporary-folder"),
       });
-      expect(refused.code).toBe(3);
+      expect(refused.code, refused.stderr).toBe(3);
       expect(JSON.parse(refused.stdout)).toMatchObject({
         result: { causeCode: "DOMAIN_CHANGESETS_SCRATCH_FAILED" },
       });
@@ -119,7 +119,7 @@ describe("changesets gate refusals", () => {
     "a root that is not a repository is told to pass a checkout, not to fetch",
     async () => {
       const refused = await runTemplateGate(folder("check-gated-plain-"), []);
-      expect(refused.code).toBe(3);
+      expect(refused.code, refused.stderr).toBe(3);
       expect(JSON.parse(refused.stdout)).toMatchObject({
         result: { causeCode: "DOMAIN_CHANGESETS_GIT_FAILED" },
       });

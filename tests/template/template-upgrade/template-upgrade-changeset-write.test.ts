@@ -57,7 +57,7 @@ test(
       { templateRoot: templateClone, env },
     );
     expect(applyRun.stderr).toBe("");
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     expect(JSON.parse(applyRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -104,7 +104,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       { templateRoot: templateClone, env },
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     expect(JSON.parse(applyRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -138,7 +138,7 @@ test(
       templateRoot: templateClone,
       env,
     });
-    expect(firstRun.exitCode).toBe(0);
+    expect(firstRun.exitCode, firstRun.stderr).toBe(0);
     expect(JSON.parse(firstRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -148,7 +148,7 @@ test(
       templateRoot: templateClone,
       env,
     });
-    expect(secondRun.exitCode).toBe(0);
+    expect(secondRun.exitCode, secondRun.stderr).toBe(0);
     expect(JSON.parse(secondRun.stdout)).toMatchObject({
       status: "already-done",
       branch,
@@ -191,7 +191,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       { templateRoot: templateClone, env },
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     expect(JSON.parse(applyRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -234,7 +234,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(planRun.exitCode).toBe(0);
+    expect(planRun.exitCode, planRun.stderr).toBe(0);
     expect(planRun.stdout).toContain(
       `Changeset: ${expectedPath} (patch, Upgraded template ${base7} to ${target7})`,
     );
@@ -245,7 +245,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       { templateRoot: templateClone, env },
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     expect(JSON.parse(applyRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -285,7 +285,7 @@ test(
       ["plan", "--repository", coveredRepo, "--to", coveredTarget],
       { templateRoot: templateClone, env },
     );
-    expect(coveredPlan.exitCode).toBe(0);
+    expect(coveredPlan.exitCode, coveredPlan.stderr).toBe(0);
     expect(coveredPlan.stdout).toContain(
       `Changeset: .changeset/template-upgrade-${covered7}.md (patch, Upgraded template ${base7} to ${covered7})`,
     );
@@ -306,7 +306,7 @@ test(
       ["plan", "--repository", uncoveredRepo, "--to", uncoveredTarget],
       { templateRoot: uncoveredTemplate.templateClone, env },
     );
-    expect(uncoveredPlan.exitCode).toBe(0);
+    expect(uncoveredPlan.exitCode, uncoveredPlan.stderr).toBe(0);
     expect(uncoveredPlan.stdout).not.toContain("Changeset:");
 
     git(coveredRepo, "update-ref", "refs/remotes/origin/main", "HEAD");
@@ -321,7 +321,7 @@ test(
       ["plan", "--repository", coveredRepo, "--to", coveredTarget],
       { templateRoot: templateClone, env },
     );
-    expect(existingPlan.exitCode).toBe(0);
+    expect(existingPlan.exitCode, existingPlan.stderr).toBe(0);
     expect(existingPlan.stdout).not.toContain("Changeset:");
   },
   processWatchdog(4),
@@ -364,7 +364,7 @@ exec ${JSON.stringify(process.execPath)} "$@"
     );
 
     expect(applyRun.stderr).toBe("");
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     expect(JSON.parse(applyRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -423,7 +423,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(planRun.exitCode).toBe(0);
+    expect(planRun.exitCode, planRun.stderr).toBe(0);
     expect(planRun.stdout).toContain(
       `Changeset: .changeset/template-upgrade-${target7}.md (patch, Upgraded template ${base7} to ${target7})`,
     );
@@ -434,7 +434,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       { templateRoot: templateClone, env },
     );
-    expect(applyRun.exitCode).toBe(0);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(0);
     expect(branchChangesetFiles(repo, branch)).toEqual([
       `.changeset/template-upgrade-${target7}.md`,
     ]);

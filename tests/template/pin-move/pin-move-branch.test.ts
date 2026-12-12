@@ -83,7 +83,9 @@ describe("pin-move-branch failedAttempt", () => {
       `${boundedReason} pin move could not commit the failed attempt`,
       reasonOverflow,
     );
-    expect(commitFailed.code).toBe("repository_check_failed");
+    expect(commitFailed.code, commitFailed.message).toBe(
+      "repository_check_failed",
+    );
 
     const checkoutFailed = expectBoundedReason(
       await failedAttempt(
@@ -95,7 +97,9 @@ describe("pin-move-branch failedAttempt", () => {
       `${boundedReason} The failed attempt is committed on branch pin-move/1234567-failed-abcdef1, but git checkout main failed`,
       reasonOverflow,
     );
-    expect(checkoutFailed.code).toBe("repository_check_failed");
+    expect(checkoutFailed.code, checkoutFailed.message).toBe(
+      "repository_check_failed",
+    );
 
     const refOverflow = "OVERFLOW_REF_MARKER";
     const longStartingRef = `main-${"s".repeat(420)}${refOverflow}`;

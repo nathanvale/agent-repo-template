@@ -98,7 +98,7 @@ test(
       `#!/bin/sh\necho "$*" >> __LEDGER__\nif [ "$1 $2" = "run quality:fallow:record-hits" ] && [ ! -f ${JSON.stringify(failCheckFlag)} ]; then\ncat <<'EOF' > ${HEALTH_FILE}\n${grownHealth}EOF\nexit 0\nfi\nif [ "$1 $2" = "run check" ] && [ -f ${JSON.stringify(failCheckFlag)} ]; then\necho "planted lint problem" >&2\nexit 1\nfi\nexit 0\n`,
     );
     const first = await applyJson(repo, targetCommit, templateClone, env);
-    expect(first.exitCode).toBe(1);
+    expect(first.exitCode, first.stderr).toBe(1);
     expect(JSON.parse(first.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",
@@ -166,7 +166,7 @@ test(
       `#!/bin/sh\necho "$*" >> __LEDGER__\nif [ "$1 $2" = "run quality:fallow:record-hits" ]; then\ncat <<'EOF' > recorded-hits/fallow-dead-code.json\n${refreshedDeadCode}EOF\nfi\nexit 0\n`,
     );
     const run = await applyJson(repo, target, templateClone, env);
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
     const committed = JSON.parse(
@@ -209,7 +209,7 @@ test(
       `#!/bin/sh\necho "$*" >> __LEDGER__\nif [ "$1 $2" = "run quality:fallow:record-hits" ]; then\necho "recording step must not run" >&2\nexit 1\nfi\nexit 0\n`,
     );
     const run = await applyJson(repo, target, templateClone, env);
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
     expect(readFileSync(ledger, "utf8").trim().split("\n")).toEqual([
@@ -270,7 +270,7 @@ test(
       "printf 'export const keep = 1;\\n' > src/old.ts",
       `export const keep = 1;\n${CALC_FN}`,
     );
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
   },
@@ -286,7 +286,7 @@ test(
       "src/new.ts",
       "rm src/old.ts",
     );
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
   },
@@ -318,14 +318,14 @@ test(
       `#!/bin/sh\necho "$*" >> __LEDGER__\nif [ "$1 $2" = "run quality:fallow:record-hits" ] && [ ! -f ${JSON.stringify(failCheckFlag)} ]; then\ncat <<'EOF' > ${HEALTH_FILE}\n${grownHealth}EOF\nchmod 200 ${HEALTH_FILE}\nexit 0\nfi\nif [ "$1 $2" = "run check" ] && [ -f ${JSON.stringify(failCheckFlag)} ]; then\necho "planted lint problem" >&2\nexit 1\nfi\nexit 0\n`,
     );
     const first = await applyJson(repo, targetCommit, templateClone, env);
-    expect(first.exitCode).toBe(1);
+    expect(first.exitCode, first.stderr).toBe(1);
     rmSync(failCheckFlag);
     writeFileSync(join(worktree, "src/repair.ts"), "export const r = 1;\n");
     try {
       const second = await applyJson(repo, targetCommit, templateClone, env);
-      expect(second.exitCode).not.toBe(0);
+      expect(second.exitCode, second.stderr).not.toBe(0);
       const failure = JSON.parse(second.stderr) as RefusalEnvelope;
-      expect(failure.error.code).toBe("runtime_failure");
+      expect(failure.error.code, failure.error.message).toBe("runtime_failure");
       expect(failure.error.message).toContain(HEALTH_FILE);
       expect(git(repo, "branch", "--list", branch)).toBe("");
       chmodSync(healthPath, 0o644);
@@ -389,7 +389,7 @@ test(
       CALC_FN,
       { "src/note.ts": mentionOnly },
     );
-    expect(allowed.run.exitCode).toBe(0);
+    expect(allowed.run.exitCode, allowed.run.stderr).toBe(0);
     expect(allowed.run.stderr).toBe("");
     expect(JSON.parse(allowed.run.stdout)).toMatchObject({
       status: "applied",
@@ -491,7 +491,7 @@ test(
           'import { calculate as moved } from "./new";\nexport { moved as calculate };\n',
       },
     );
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     expect(JSON.parse(run.stdout)).toMatchObject({ status: "applied", branch });
   },

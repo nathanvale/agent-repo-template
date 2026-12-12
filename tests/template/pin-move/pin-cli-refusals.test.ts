@@ -206,7 +206,7 @@ await new Promise<void>((resolve) => {
       env,
       30_000,
     );
-    expect(nextRun.exitCode).toBe(3);
+    expect(nextRun.exitCode, nextRun.stderr).toBe(3);
     expect(nextRun.stderr).toBe("");
     const envelope = JSON.parse(nextRun.stdout) as PinEnvelope;
     expect(envelope.result.commandIdentity).toBe(pinMoveIdentity);
@@ -298,7 +298,7 @@ await new Promise<void>((resolve) => {
         env,
         15_000,
       );
-      expect(second.exitCode).toBe(3);
+      expect(second.exitCode, second.stderr).toBe(3);
       expect(second.stderr).toBe("");
       const envelope = JSON.parse(second.stdout) as PinEnvelope;
       expect(envelope.result.commandIdentity).toBe(pinMoveIdentity);
@@ -448,7 +448,7 @@ await new Promise<void>((resolve) => {
         );
         expect(run.stderr).toBe("");
         const envelope = JSON.parse(run.stdout) as PinEnvelope;
-        expect(run.exitCode).toBe(3);
+        expect(run.exitCode, run.stderr).toBe(3);
         expect(envelope.result.commandIdentity).toBe(pinPlanIdentity);
         expect(envelope.result.causeCode).toBe("DOMAIN_PIN_UNREADABLE_FILE");
         expect(envelope.result.outcome).toBe("refused");

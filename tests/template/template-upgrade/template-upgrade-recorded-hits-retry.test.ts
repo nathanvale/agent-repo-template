@@ -94,7 +94,7 @@ exit 0
       args,
       runtime,
     );
-    expect(firstRun.exitCode).toBe(1);
+    expect(firstRun.exitCode, firstRun.stderr).toBe(1);
     expect(JSON.parse(firstRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",
@@ -127,7 +127,7 @@ exit 0
       args,
       runtime,
     );
-    expect(retryRun.exitCode).toBe(1);
+    expect(retryRun.exitCode, retryRun.stderr).toBe(1);
     expect(JSON.parse(retryRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",

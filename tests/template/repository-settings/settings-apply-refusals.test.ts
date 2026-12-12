@@ -290,7 +290,7 @@ test("review fixes: fail closed on unreadable admin, candidate ruleset detail, n
     ],
     { stdout: "pipe", stderr: "pipe" },
   );
-  expect(genRun.exitCode).toBe(3);
+  expect(genRun.exitCode, genRun.stderr.toString()).toBe(3);
   expect(genRun.stderr.toString()).toContain("Repair:");
 });
 

@@ -78,7 +78,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(jsonRun.exitCode).toBe(0);
+    expect(jsonRun.exitCode, jsonRun.stderr).toBe(0);
     expect(JSON.parse(jsonRun.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -125,7 +125,7 @@ exit 0
       ["apply", "--repository", textRepo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(textRun.exitCode).toBe(0);
+    expect(textRun.exitCode, textRun.stderr).toBe(0);
     expect(textRun.stdout).toContain("bun install: passed");
     expect(textRun.stdout).toContain(
       "bun run quality:fallow:record-hits: passed",
@@ -156,7 +156,7 @@ exit 0
       ["apply", "--repository", failRepo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env: failingBun.env },
     );
-    expect(failRun.exitCode).toBe(1);
+    expect(failRun.exitCode, failRun.stderr).toBe(1);
     expect(JSON.parse(failRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run quality:fallow:record-hits",
@@ -221,7 +221,7 @@ exit 0
       ["apply", "--repository", existingRepo, "--to", existingTarget, "--json"],
       { templateRoot: existingTemplate, env: existingBun.env },
     );
-    expect(existingRun.exitCode).toBe(0);
+    expect(existingRun.exitCode, existingRun.stderr).toBe(0);
     expect(JSON.parse(existingRun.stdout)).toMatchObject({
       status: "applied",
       branch: existingBranch,
@@ -275,7 +275,7 @@ exit 0
       ],
       { templateRoot: newFilesFixture.templateClone, env: noCheckBun.env },
     );
-    expect(skippedJsonRun.exitCode).toBe(0);
+    expect(skippedJsonRun.exitCode, skippedJsonRun.stderr).toBe(0);
     expect(JSON.parse(skippedJsonRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -320,7 +320,7 @@ exit 0
       ],
       { templateRoot: newFilesFixture.templateClone, env: noCheckBun.env },
     );
-    expect(skippedTextRun.exitCode).toBe(0);
+    expect(skippedTextRun.exitCode, skippedTextRun.stderr).toBe(0);
     expect(skippedTextRun.stdout).toContain(
       "bun run quality:fallow:record-hits: skipped (--no-check)",
     );
@@ -358,7 +358,7 @@ exit 0
         env: withoutScriptBun.env,
       },
     );
-    expect(withoutScriptRun.exitCode).toBe(0);
+    expect(withoutScriptRun.exitCode, withoutScriptRun.stderr).toBe(0);
     expect(JSON.parse(withoutScriptRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -438,7 +438,7 @@ exit 0
       args,
       runtime,
     );
-    expect(firstRun.exitCode).toBe(1);
+    expect(firstRun.exitCode, firstRun.stderr).toBe(1);
     expect(JSON.parse(firstRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",
@@ -467,7 +467,7 @@ exit 0
       args,
       runtime,
     );
-    expect(retryRun.exitCode).toBe(0);
+    expect(retryRun.exitCode, retryRun.stderr).toBe(0);
     expect(JSON.parse(retryRun.stdout)).toMatchObject({
       status: "applied",
       branch,

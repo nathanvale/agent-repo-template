@@ -68,7 +68,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(run.exitCode).toBe(0);
+    expect(run.exitCode, run.stderr).toBe(0);
     expect(JSON.parse(run.stdout)).toMatchObject({
       status: "applied",
       branch,
@@ -105,7 +105,7 @@ exit 0
       ["apply", "--repository", textRepo, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(textRun.exitCode).toBe(0);
+    expect(textRun.exitCode, textRun.stderr).toBe(0);
     expect(textRun.stdout).toContain(`Target commit: ${targetCommit}`);
     expect(textRun.stdout).toContain("bun install: passed");
     expect(textRun.stdout).toContain("bun run check: passed");
@@ -130,7 +130,7 @@ exit 0
       ],
       { templateRoot: templateClone, env },
     );
-    expect(skippedJsonRun.exitCode).toBe(0);
+    expect(skippedJsonRun.exitCode, skippedJsonRun.stderr).toBe(0);
     expect(JSON.parse(skippedJsonRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -168,7 +168,7 @@ exit 0
       ],
       { templateRoot: templateClone, env },
     );
-    expect(skippedTextRun.exitCode).toBe(0);
+    expect(skippedTextRun.exitCode, skippedTextRun.stderr).toBe(0);
     expect(skippedTextRun.stdout).toContain(
       "bun install: skipped (--no-check)",
     );
@@ -230,7 +230,7 @@ exit 0
       args,
       runtime,
     );
-    expect(failRun.exitCode).toBe(1);
+    expect(failRun.exitCode, failRun.stderr).toBe(1);
     expect(JSON.parse(failRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",
@@ -254,7 +254,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(failTextRun.exitCode).toBe(1);
+    expect(failTextRun.exitCode, failTextRun.stderr).toBe(1);
     expect(failTextRun.stdout).toContain(`Target commit: ${targetCommit}`);
     expect(failTextRun.stdout).toContain("bun install: passed");
     expect(failTextRun.stdout).toContain("bun run check: failed");
@@ -266,7 +266,7 @@ exit 0
       args,
       runtime,
     );
-    expect(passRun.exitCode).toBe(0);
+    expect(passRun.exitCode, passRun.stderr).toBe(0);
     expect(JSON.parse(passRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -318,7 +318,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(jsonRun.exitCode).toBe(1);
+    expect(jsonRun.exitCode, jsonRun.stderr).toBe(1);
     expect(JSON.parse(jsonRun.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun install",
@@ -339,7 +339,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(textRun.exitCode).toBe(1);
+    expect(textRun.exitCode, textRun.stderr).toBe(1);
     expect(textRun.stdout).toContain(`Target commit: ${targetCommit}`);
     expect(textRun.stdout).toContain("bun install: failed");
     expect(textRun.stdout).toContain(
@@ -434,7 +434,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(timeoutJsonRun.exitCode).toBe(1);
+    expect(timeoutJsonRun.exitCode, timeoutJsonRun.stderr).toBe(1);
     const timeoutPayload = JSON.parse(timeoutJsonRun.stdout) as {
       status: string;
       failedStep: string;
@@ -456,7 +456,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit],
       runtime,
     );
-    expect(timeoutTextRun.exitCode).toBe(1);
+    expect(timeoutTextRun.exitCode, timeoutTextRun.stderr).toBe(1);
     expect(timeoutTextRun.stdout).toContain("did not finish within 1 second");
     expect(timeoutTextRun.stdout).toContain(
       "templateUpgrade.checkTimeoutSeconds",
@@ -470,7 +470,7 @@ exit 0
       ["recover", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(recoverRun.exitCode).toBe(0);
+    expect(recoverRun.exitCode, recoverRun.stderr).toBe(0);
 
     setCheckTimeout(5);
     const passRun = await invokeTemplateUpgradeMain(
@@ -479,7 +479,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(passRun.exitCode).toBe(0);
+    expect(passRun.exitCode, passRun.stderr).toBe(0);
     expect(JSON.parse(passRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
@@ -589,7 +589,7 @@ test("refuses non-positive-integer templateUpgrade.checkTimeoutSeconds before an
         env: gitEnv,
       }),
     );
-    expect(refusal.code).toBe("check_limit_invalid");
+    expect(refusal.code, refusal.message).toBe("check_limit_invalid");
     expect(refusal.message).toContain("templateUpgrade.checkTimeoutSeconds");
     expect(refusal.message).toContain(JSON.stringify(invalidValue));
     expect(refusal.repair).toContain("templateUpgrade.checkTimeoutSeconds");
@@ -618,7 +618,7 @@ test("refuses non-positive-integer templateUpgrade.checkTimeoutSeconds before an
         env: gitEnv,
       }),
     );
-    expect(refusal.code).toBe("check_limit_invalid");
+    expect(refusal.code, refusal.message).toBe("check_limit_invalid");
     expect(refusal.message).toContain("templateUpgrade.checkTimeoutSeconds");
     expect(refusal.message).toContain(JSON.stringify(invalidSection));
     expect(refusal.repair).toContain("templateUpgrade.checkTimeoutSeconds");

@@ -283,21 +283,23 @@ test(
     try {
       await writeFile(commandsPath, plantUnusedParameter(original));
       const plainCheck = await runIn(destination, ["run", "check"], {});
-      expect(plainCheck.exitCode).not.toBe(0);
+      expect(plainCheck.exitCode, plainCheck.stderr).not.toBe(0);
       expect(`${plainCheck.stdout}\n${plainCheck.stderr}`).toContain(
         "@typescript-eslint/no-unused-vars",
       );
 
       await writeFile(commandsPath, plantUnreachableReturn(original));
       const unreachableCheck = await runIn(destination, ["run", "check"], {});
-      expect(unreachableCheck.exitCode).not.toBe(0);
+      expect(unreachableCheck.exitCode, unreachableCheck.stderr).not.toBe(0);
       expect(
         `${unreachableCheck.stdout}\n${unreachableCheck.stderr}`,
       ).toContain("TS7027");
 
       await writeFile(commandsPath, plantBrowserGlobal(original));
       const browserGlobalCheck = await runIn(destination, ["run", "check"], {});
-      expect(browserGlobalCheck.exitCode).not.toBe(0);
+      expect(browserGlobalCheck.exitCode, browserGlobalCheck.stderr).not.toBe(
+        0,
+      );
       expect(
         `${browserGlobalCheck.stdout}\n${browserGlobalCheck.stderr}`,
       ).toContain("TS2304");

@@ -62,7 +62,7 @@ test(
       "--others",
       "--exclude-standard",
     );
-    expect(untracked.exitCode).toBe(0);
+    expect(untracked.exitCode, untracked.stderr.toString()).toBe(0);
     expect(untracked.stdout.toString()).toBe("");
 
     const format = await spawnBounded([biomeBin, "format", "."], {
@@ -76,7 +76,7 @@ test(
     expect(await eslint.isPathIgnored(".review/probe.ts")).toBe(true);
 
     const fileSize = runFileSizeCheck([], root);
-    expect(fileSize.code).toBe(0);
+    expect(fileSize.code, fileSize.stderr).toBe(0);
   },
   processWatchdog(2),
 );
@@ -99,7 +99,7 @@ test(
       "--others",
       "--exclude-standard",
     );
-    expect(untracked.exitCode).toBe(0);
+    expect(untracked.exitCode, untracked.stderr.toString()).toBe(0);
     const listed = untracked.stdout.toString().trim().split("\n");
     const expectedPaths = [
       "review/SPEC.md",
@@ -111,7 +111,7 @@ test(
     for (const path of expectedPaths) expect(listed).toContain(path);
 
     const result = await check(root, ["--against", "HEAD"]);
-    expect(result.code).toBe(1);
+    expect(result.code, result.stderr).toBe(1);
     const stderrLines = result.stderr.split("\n");
     for (const path of expectedPaths)
       expect(stderrLines.some((line) => line.startsWith(`${path} `))).toBe(

@@ -122,7 +122,7 @@ test("in process: a folder meant to sit outside any repository is refused when S
 
 test("in process: --staged outside a git repository exits 2 with git's reason", async () => {
   const outcome = await check(outsideRepository(), ["--staged"]);
-  expect(outcome.code).toBe(2);
+  expect(outcome.code, outcome.stderr).toBe(2);
   expect(outcome.stderr).toStartWith(
     "git diff --cached --name-only --diff-filter=ACR failed: ",
   );
@@ -207,7 +207,7 @@ function stagedOrderUnder(root: string, env: Record<string, string>): string[] {
       killSignal: "SIGKILL",
     },
   );
-  expect(result.exitCode).toBe(0);
+  expect(result.exitCode, result.stderr.toString()).toBe(0);
   return result.stdout.toString().trim().split("\n");
 }
 

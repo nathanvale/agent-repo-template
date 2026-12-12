@@ -123,7 +123,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.stderr).toBe(3);
     expect(ran.result).toMatchObject({
       causeCode: "DOMAIN_RELEASE_AGE_WAIT_UNMET",
       outcome: "refused",
@@ -155,7 +155,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.stderr).toBe(3);
     expect(ran.result).toMatchObject({
       causeCode: "DOMAIN_RELEASE_AGE_WAIT_UNMET",
       outcome: "refused",
@@ -174,7 +174,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(0);
+    expect(ran.exitCode, ran.stderr).toBe(0);
     expect(ran.result).toMatchObject({
       causeCode: "SUCCESS_UNCHANGED",
       outcome: "success",
@@ -188,7 +188,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(0);
+    expect(ran.exitCode, ran.stderr).toBe(0);
     expect(ran.result).toMatchObject({
       causeCode: "SUCCESS_UNCHANGED",
       outcome: "success",
@@ -208,7 +208,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.stderr).toBe(3);
     expect(ran.result).toMatchObject({
       causeCode: "DOMAIN_RELEASE_AGE_WAIT_UNMET",
       outcome: "refused",
@@ -271,7 +271,7 @@ describe("release-age-wait gate via front door", () => {
       hoursFixture.baseSha,
       hoursFixture.timesFile,
     );
-    expect(hoursRefused.exitCode).toBe(3);
+    expect(hoursRefused.exitCode, hoursRefused.stderr).toBe(3);
     expect(hoursRefused.message).toContain("2026-12-04T14:00:00.000Z");
 
     const secondsFixture = createFixtureRepo({
@@ -288,7 +288,7 @@ describe("release-age-wait gate via front door", () => {
       secondsFixture.baseSha,
       secondsFixture.timesFile,
     );
-    expect(secondsPassed.exitCode).toBe(0);
+    expect(secondsPassed.exitCode, secondsPassed.stderr).toBe(0);
   });
 
   test("fails with cause and Repair when the registry cannot be read", () => {
@@ -299,7 +299,7 @@ describe("release-age-wait gate via front door", () => {
       omitTimesFile: true,
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.stderr).toBe(3);
     expect(ran.result).toMatchObject({
       causeCode: "DOMAIN_RELEASE_AGE_WAIT_REGISTRY_FAILED",
       outcome: "refused",
@@ -317,7 +317,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.stderr).toBe(3);
     expect(ran.result).toMatchObject({
       causeCode: "DOMAIN_RELEASE_AGE_WAIT_PUBLISH_TIME_MISSING",
       outcome: "refused",
@@ -337,7 +337,7 @@ describe("release-age-wait gate via front door", () => {
       },
     });
     const ran = runGate(repo, baseSha, timesFile);
-    expect(ran.exitCode).toBe(3);
+    expect(ran.exitCode, ran.stderr).toBe(3);
     expect(ran.result).toMatchObject({
       causeCode: "DOMAIN_RELEASE_AGE_WAIT_CONFIG_UNREADABLE",
       outcome: "refused",

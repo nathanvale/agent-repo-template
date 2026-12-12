@@ -305,7 +305,7 @@ test(
       ["plan", "--repository", repository, "--to", targetCommit],
       { templateRoot: templateClone, env },
     );
-    expect(planned.exitCode).toBe(0);
+    expect(planned.exitCode, planned.stderr).toBe(0);
     expect(planned.stdout).toContain("adds `.turbo/**` to Fallow's skip list");
 
     const applyOut = captureStream(process.stdout);

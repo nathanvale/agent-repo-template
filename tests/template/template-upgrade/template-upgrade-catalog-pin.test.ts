@@ -143,7 +143,7 @@ test("resolveTemplateUpgradeInputs reads a named catalog Pin and refuses when th
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("repository_pin_missing");
+  expect(refusal.code, refusal.message).toBe("repository_pin_missing");
   expect(refusal.message).toContain("workspaces.catalogs.kernel");
   expect(refusal.message).toContain("agent-cli-kernel");
   expect(refusal.repair).toContain("workspaces.catalogs.kernel");
@@ -170,7 +170,7 @@ test("refuses a catalog entry that is not a full 40-character commit and names t
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("repository_pin_invalid");
+  expect(refusal.code, refusal.message).toBe("repository_pin_invalid");
   expect(refusal.message).toContain('workspaces.catalog["agent-cli-kernel"]');
   expect(refusal.message).toContain("github:nathanvale/agent-cli-kernel#main");
   expect(refusal.repair).toContain("workspaces.catalog");
@@ -194,7 +194,7 @@ test("direct invalid Pin refusal wording stays unchanged word for word", () => {
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe("repository_pin_invalid");
+  expect(refusal.code, refusal.message).toBe("repository_pin_invalid");
   expect(refusal.message).toBe(
     'HEAD:package.json dependency "agent-cli-kernel" ("github:nathanvale/agent-cli-kernel#main") is not pinned to a full 40-character commit',
   );
@@ -376,7 +376,7 @@ test("property-style: classifies missing entries and non-commit catalog specifie
         env: gitEnv,
       }),
     );
-    expect(refusal.code).toBe("repository_pin_invalid");
+    expect(refusal.code, refusal.message).toBe("repository_pin_invalid");
     expect(refusal.message).toContain('catalogs.kernel["agent-cli-kernel"]');
     expect(refusal.repair).toContain("catalogs.kernel");
   }
@@ -400,7 +400,7 @@ function expectRefusal(
       env: gitEnv,
     }),
   );
-  expect(refusal.code).toBe(expected.code);
+  expect(refusal.code, refusal.message).toBe(expected.code);
   expect(refusal.message).toBe(expected.message);
   expect(refusal.repair).toBe(expected.repair);
 }

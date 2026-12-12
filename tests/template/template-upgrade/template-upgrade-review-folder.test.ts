@@ -41,7 +41,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applied.exitCode).toBe(0);
+    expect(applied.exitCode, applied.stderr).toBe(0);
     expect(JSON.parse(applied.stdout)).toMatchObject({
       status: "applied",
       branch,

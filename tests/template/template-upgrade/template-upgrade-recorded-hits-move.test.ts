@@ -187,7 +187,7 @@ test(
       args,
       runtime,
     );
-    expect(first.exitCode).toBe(6);
+    expect(first.exitCode, first.stderr).toBe(6);
     expect(JSON.parse(first.stdout)).toMatchObject({
       status: "gate-adoption-required",
       gate: "lint",
@@ -226,7 +226,7 @@ test(
       args,
       runtime,
     );
-    expect(added.exitCode).toBe(1);
+    expect(added.exitCode, added.stderr).toBe(1);
     expect(JSON.parse(added.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "bun run check",
@@ -397,7 +397,7 @@ exit 0
       ["apply", "--repository", repo, "--to", targetCommit, "--json"],
       { templateRoot: templateClone, env },
     );
-    expect(run.exitCode).toBe(1);
+    expect(run.exitCode, run.stderr).toBe(1);
     expect(JSON.parse(run.stdout)).toMatchObject({
       status: "check-failed",
       failedStep: "fallow audit",

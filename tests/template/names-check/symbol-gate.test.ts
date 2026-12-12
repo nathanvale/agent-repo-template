@@ -453,7 +453,7 @@ test(
     const declarationHit = { ...pathHit, declaration: "proof" };
     put(root, recordedHitsFile, JSON.stringify({ hits: [declarationHit] }));
     const refused = await check(root, ["--against", "HEAD"]);
-    expect(refused.code).toBe(1);
+    expect(refused.code, refused.stderr).toBe(1);
     expect(refused.stderr).toStartWith(
       `${recordedHitsFile} adds a recorded hit for "proof" in src/public.ts declaration proof,`,
     );

@@ -91,14 +91,16 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode).toBe(2);
+    expect(planRun.exitCode, planRun.stderr).toBe(2);
     expect(planRun.stdout).toBe("");
     const planError = JSON.parse(planRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
     expect(planError.status).toBe("refused");
-    expect(planError.error.code).toBe("symlink_ancestor");
+    expect(planError.error.code, planError.error.message).toBe(
+      "symlink_ancestor",
+    );
     expect(planError.error.message).toContain("config");
     expect(planError.error.repair).toContain("config");
     expect(readFileSync(externalFile, "utf8")).toBe(externalBefore);
@@ -112,14 +114,16 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode).toBe(2);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(2);
     expect(applyRun.stdout).toBe("");
     const applyError = JSON.parse(applyRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
     expect(applyError.status).toBe("refused");
-    expect(applyError.error.code).toBe("symlink_ancestor");
+    expect(applyError.error.code, applyError.error.message).toBe(
+      "symlink_ancestor",
+    );
     expect(applyError.error.message).toContain("config");
     expect(readFileSync(externalFile, "utf8")).toBe(externalBefore);
     expect(existsSync(join(externalConfig, "host-platform-rules.mjs"))).toBe(
@@ -153,7 +157,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode).toBe(2);
+    expect(planRun.exitCode, planRun.stderr).toBe(2);
     expect(JSON.parse(planRun.stderr)).toMatchObject({
       status: "refused",
       error: { code: "symlink_ancestor" },
@@ -165,13 +169,15 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(applyRun.exitCode).toBe(2);
+    expect(applyRun.exitCode, applyRun.stderr).toBe(2);
     const applyError = JSON.parse(applyRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
     expect(applyError.status).toBe("refused");
-    expect(applyError.error.code).toBe("symlink_ancestor");
+    expect(applyError.error.code, applyError.error.message).toBe(
+      "symlink_ancestor",
+    );
     expect(applyError.error.message).toContain(".worktrees");
     expect(applyError.error.repair).toContain(".worktrees");
     expect(worktrees(repo)).toHaveLength(1);
@@ -195,7 +201,7 @@ test(
       applyArgs,
       runtime,
     );
-    expect(firstRun.exitCode).toBe(2);
+    expect(firstRun.exitCode, firstRun.stderr).toBe(2);
     const firstPayload = JSON.parse(firstRun.stdout) as { worktree: string };
     const worktreePath = firstPayload.worktree;
     const ownerResolutionFile = join(worktreePath, "owner-resolution.txt");
@@ -214,14 +220,16 @@ test(
       applyArgs,
       runtime,
     );
-    expect(rerun.exitCode).toBe(4);
+    expect(rerun.exitCode, rerun.stderr).toBe(4);
     expect(rerun.stdout).toBe("");
     const errorPayload = JSON.parse(rerun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
     expect(errorPayload.status).toBe("refused");
-    expect(errorPayload.error.code).toBe("worktree_exists_other_head");
+    expect(errorPayload.error.code, errorPayload.error.message).toBe(
+      "worktree_exists_other_head",
+    );
     expect(errorPayload.error.message).toContain(worktreePath);
     expect(errorPayload.error.repair).toContain(worktreePath);
     expect(errorPayload.error.repair).toContain(
@@ -263,7 +271,7 @@ test(
       ["plan", "--repository", repo, "--to", targetCommit, "--json"],
       runtime,
     );
-    expect(planRun.exitCode).toBe(0);
+    expect(planRun.exitCode, planRun.stderr).toBe(0);
     expect(gitOutput(repo, "worktree", "list", "--porcelain")).toBe(listBefore);
 
     const ownedWorktree = join(repo, ".worktrees", "template-upgrade-tmp");
@@ -313,7 +321,7 @@ test("refuses symlink ancestor folders in old, new, or target trees before writi
   const targetRefusal = await captureAsyncCliError(() =>
     mergeTemplateUpgradeTrees(oldDir, newDir, oursDir),
   );
-  expect(targetRefusal.code).toBe("symlink_ancestor");
+  expect(targetRefusal.code, targetRefusal.message).toBe("symlink_ancestor");
   expect(targetRefusal.message).toContain('symbolic link ancestor "config"');
   expect(targetRefusal.repair).toContain("config");
   expect(readFileSync(join(outside, "rules.mjs"), "utf8")).toBe(
@@ -332,7 +340,7 @@ test("refuses symlink ancestor folders in old, new, or target trees before writi
   const newRefusal = await captureAsyncCliError(() =>
     mergeTemplateUpgradeTrees(newTreeOld, newTreeNew, newTreeOurs),
   );
-  expect(newRefusal.code).toBe("symlink_ancestor");
+  expect(newRefusal.code, newRefusal.message).toBe("symlink_ancestor");
   expect(newRefusal.message).toContain('symbolic link ancestor "config"');
 
   const oldTreeOld = folder("sym-old-old-");
@@ -346,7 +354,7 @@ test("refuses symlink ancestor folders in old, new, or target trees before writi
   const oldRefusal = await captureAsyncCliError(() =>
     mergeTemplateUpgradeTrees(oldTreeOld, oldTreeNew, oldTreeOurs),
   );
-  expect(oldRefusal.code).toBe("symlink_ancestor");
+  expect(oldRefusal.code, oldRefusal.message).toBe("symlink_ancestor");
   expect(oldRefusal.message).toContain('symbolic link ancestor "config"');
 });
 
@@ -378,7 +386,7 @@ test(
       applyNoCheckJsonArgs(repo, targetCommit),
       runtime,
     );
-    expect(run.exitCode).toBe(4);
+    expect(run.exitCode, run.stderr).toBe(4);
     expect(JSON.parse(run.stderr)).toMatchObject({
       status: "refused",
       error: { code: "worktree_not_owned" },
@@ -412,7 +420,7 @@ async function makePublishedUpgradeRepository(name: string) {
     applyJsonArgs,
     runtime,
   );
-  expect(initial.exitCode).toBe(0);
+  expect(initial.exitCode, initial.stderr).toBe(0);
   const targetWorktree = join(
     repo,
     ".worktrees",
@@ -454,7 +462,7 @@ test(
       setup.applyJsonArgs,
       setup.runtime,
     );
-    expect(jsonRun.exitCode).toBe(0);
+    expect(jsonRun.exitCode, jsonRun.stderr).toBe(0);
     const payload = JSON.parse(jsonRun.stdout) as {
       status: string;
       branch: string;
@@ -481,7 +489,7 @@ test(
       ],
       setup.runtime,
     );
-    expect(textRun.exitCode).toBe(0);
+    expect(textRun.exitCode, textRun.stderr).toBe(0);
     const textLines = textRun.stdout.trimEnd().split("\n");
     expect(textLines).toHaveLength(5);
     expect(textLines[0]).toBe(
@@ -526,7 +534,7 @@ test(
       setup.applyJsonArgs,
       setup.runtime,
     );
-    expect(dirtyRun.exitCode).toBe(0);
+    expect(dirtyRun.exitCode, dirtyRun.stderr).toBe(0);
     const dirtyPayload = JSON.parse(dirtyRun.stdout) as {
       status: string;
       worktree?: string;
@@ -546,7 +554,7 @@ test(
       setup.applyJsonArgs,
       setup.runtime,
     );
-    expect(cleanRun.exitCode).toBe(0);
+    expect(cleanRun.exitCode, cleanRun.stderr).toBe(0);
     const cleanPayload = JSON.parse(cleanRun.stdout) as {
       status: string;
       worktree?: string;

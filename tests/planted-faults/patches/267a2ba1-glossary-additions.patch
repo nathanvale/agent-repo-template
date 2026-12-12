@@ -89,9 +89,9 @@ index d8f4d361..2e57fa46 100644
    };
  }
 +
- function countEntries(
-   file: string,
-   table: unknown,
+ const exportHits = (kind: string) =>
+   arrayEntries("hits", ["path", "export"], ["reason"], (own) => {
+     const name = own.get("export");
 @@ -133,6 +147,7 @@ function countEntries(
      }),
    );

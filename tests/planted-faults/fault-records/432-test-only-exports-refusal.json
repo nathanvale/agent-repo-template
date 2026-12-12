@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-refusal",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-refusal.patch",
+  "testFile": "tests/template/fallow/test-only-exports.test.ts",
+  "title": "a planted export that only a test reaches is refused",
+  "source": "#432 part 1: a new export that only a test reaches is refused by name and file"
+}

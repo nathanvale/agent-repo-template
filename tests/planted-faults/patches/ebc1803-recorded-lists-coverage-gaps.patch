@@ -10,4 +10,4 @@ index 2ec757b..b17a180 100644
 +    file: "tests/template/standards/unread.json",
      gate: "the coverage gaps test",
      repair: "add a test that imports it",
-     entries: arrayEntries(
+     entries: exportHits("coverage gap"),

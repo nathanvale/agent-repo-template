@@ -1,0 +1,333 @@
+{
+  "about": "Exports in src/ that no production code reaches, only tests, recorded when the template added Fallow's production pass to check:static. The pass fails on a new one and on a listed one it no longer finds. Remove an entry in the change that fixes it.",
+  "hits": [
+    {
+      "path": "src/bootstrap/agents-routes.ts",
+      "export": "languageServerPinMatches"
+    },
+    {
+      "path": "src/bootstrap/agents-routes.ts",
+      "export": "templateNamesCommand"
+    },
+    {
+      "path": "src/bootstrap/agents-routes.ts",
+      "export": "turborepoBlockName"
+    },
+    {
+      "path": "src/cli-inventory/cli-inventory.ts",
+      "export": "documentationEntries"
+    },
+    {
+      "path": "src/cli-inventory/cli-inventory.ts",
+      "export": "importedSources"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "Checked"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "Commit"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "Result"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "Step"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "check"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "main"
+    },
+    {
+      "path": "src/commits/check.ts",
+      "export": "release"
+    },
+    {
+      "path": "src/dependency-advisory/report.ts",
+      "export": "readDependencyPaths"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "FallowCheck"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "FallowReport"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "dependencyAdvisoryCheck"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "fallowCheck"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "fallowReadiness"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "fallowReport"
+    },
+    {
+      "path": "src/doctor/doctor.ts",
+      "export": "lintTimingRoute"
+    },
+    {
+      "path": "src/doctor/fallow-cache.ts",
+      "export": "fallowCacheLimitBytes"
+    },
+    {
+      "path": "src/kernel-trial/kernel-trial.ts",
+      "export": "kernelTrialInstallArgs"
+    },
+    {
+      "path": "src/kernel-trial/kernel-trial.ts",
+      "export": "trialMilliseconds"
+    },
+    {
+      "path": "src/kernel-trial/kernel-trial.ts",
+      "export": "trialRefusalCodes"
+    },
+    {
+      "path": "src/kernel/kernel.ts",
+      "export": "kernelRefusalCodes"
+    },
+    {
+      "path": "src/pin/move-branch.ts",
+      "export": "parseGitChanges"
+    },
+    {
+      "path": "src/pin/move-branch.ts",
+      "export": "repositoryPinRefusalCodes"
+    },
+    {
+      "path": "src/pin/move.ts",
+      "export": "fetchBranchCommit"
+    },
+    {
+      "path": "src/pin/move.ts",
+      "export": "pinBranchCommit"
+    },
+    {
+      "path": "src/pin/move.ts",
+      "export": "pinRefusalCodes"
+    },
+    {
+      "path": "src/pin/pin.ts",
+      "export": "kernelCachePath"
+    },
+    {
+      "path": "src/pin/verification.ts",
+      "export": "verifyPinPlaces"
+    },
+    {
+      "path": "src/planted-faults/add.ts",
+      "export": "add"
+    },
+    {
+      "path": "src/planted-faults/planted-faults.ts",
+      "export": "FaultKeyParts"
+    },
+    {
+      "path": "src/planted-faults/planted-faults.ts",
+      "export": "faultKeyFor"
+    },
+    {
+      "path": "src/planted-faults/planted-faults.ts",
+      "export": "faultKeyParts"
+    },
+    {
+      "path": "src/planted-faults/records.ts",
+      "export": "RecordPatchIntegrityResult"
+    },
+    {
+      "path": "src/planted-faults/records.ts",
+      "export": "checkRecordPatchIntegrity"
+    },
+    {
+      "path": "src/planted-faults/records.ts",
+      "export": "isFaultId"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "Fault"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "Report"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "replay"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "replayAll"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "replayOutput"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "report"
+    },
+    {
+      "path": "src/planted-faults/replay.ts",
+      "export": "stepLimitMilliseconds"
+    },
+    {
+      "path": "src/planted-faults/verdict.ts",
+      "export": "timeoutErrorName"
+    },
+    {
+      "path": "src/release-age-wait/rules.ts",
+      "export": "parseReleaseAgeWaitValue"
+    },
+    {
+      "path": "src/repository-settings/github-fixture-seam.ts",
+      "export": "FixtureState"
+    },
+    {
+      "path": "src/repository-settings/github-fixture-seam.ts",
+      "export": "createFixtureSeam"
+    },
+    {
+      "path": "src/repository-settings/github-seam.ts",
+      "export": "commandSeamArguments"
+    },
+    {
+      "path": "src/repository-settings/settings-apply.ts",
+      "export": "ApplyOutcome"
+    },
+    {
+      "path": "src/repository-settings/settings-apply.ts",
+      "export": "applyRepositorySettings"
+    },
+    {
+      "path": "src/repository-settings/workflow-checks.ts",
+      "export": "workflowChecks"
+    },
+    {
+      "path": "src/shared/git-identities.ts",
+      "export": "blobIdentity"
+    },
+    {
+      "path": "src/shared/recipe.ts",
+      "export": "GITHUB_FOLDER"
+    },
+    {
+      "path": "src/shared/recipe.ts",
+      "export": "HOSTED_CHECK_FOLDER"
+    },
+    {
+      "path": "src/shared/recipe.ts",
+      "export": "LINT_RULE_FILES"
+    },
+    {
+      "path": "src/shared/recipe.ts",
+      "export": "REPOSITORY_CHECK_FILES"
+    },
+    {
+      "path": "src/shared/recipe.ts",
+      "export": "REPOSITORY_SETTINGS_FILES"
+    },
+    {
+      "path": "src/source-layout/source-layout.ts",
+      "export": "FormatOutcome"
+    },
+    {
+      "path": "src/source-layout/source-layout.ts",
+      "export": "parseMoveDiffFindings"
+    },
+    {
+      "path": "src/template-upgrade/changesets/changeset-write.ts",
+      "export": "repositoryChangesetPlanErrorCodes"
+    },
+    {
+      "path": "src/template-upgrade/changesets/changeset-write.ts",
+      "export": "repositoryChangesetWriteErrorCodes"
+    },
+    {
+      "path": "src/template-upgrade/gates/compiler-gate.ts",
+      "export": "readCompilerDiagnostics"
+    },
+    {
+      "path": "src/template-upgrade/gates/fallow-gate.ts",
+      "export": "addedFallowIgnorePatterns"
+    },
+    {
+      "path": "src/template-upgrade/gates/fallow-gate.ts",
+      "export": "onlyTemplateAddedIgnorePatternFindings"
+    },
+    {
+      "path": "src/template-upgrade/gates/fallow-gate.ts",
+      "export": "readFallowIgnorePatterns"
+    },
+    {
+      "path": "src/template-upgrade/gates/fallow-ignore.ts",
+      "export": "readFallowIgnorePatterns"
+    },
+    {
+      "path": "src/template-upgrade/gates/gates.ts",
+      "export": "classifyTemplateUpgradeGateFailureAsync"
+    },
+    {
+      "path": "src/template-upgrade/merge/json-merge.ts",
+      "export": "diffPackageDependencies"
+    },
+    {
+      "path": "src/template-upgrade/merge/json-merge.ts",
+      "export": "mergeJsonDocuments"
+    },
+    {
+      "path": "src/template-upgrade/merge/merge.ts",
+      "export": "classifyTemplateUpgradeFileOwner"
+    },
+    {
+      "path": "src/template-upgrade/moved-paths.ts",
+      "export": "formatMovedPathReaderLine"
+    },
+    {
+      "path": "src/template-upgrade/recorded-hits/names.ts",
+      "export": "WorktreeGlossaryRead"
+    },
+    {
+      "path": "src/template-upgrade/recorded-hits/names.ts",
+      "export": "readWorktreeGlossary"
+    },
+    {
+      "path": "src/template-upgrade/report.ts",
+      "export": "formatPlanRefusalLine"
+    },
+    {
+      "path": "src/template-upgrade/worktree-lock.ts",
+      "export": "TEMPLATE_UPGRADE_LOCK_PREFIX"
+    },
+    {
+      "path": "src/template-upgrade/worktree-lock.ts",
+      "export": "listGitWorktrees"
+    },
+    {
+      "path": "src/test-area/test-area.ts",
+      "export": "testArea"
+    },
+    {
+      "path": "src/turbo/turbo.ts",
+      "export": "shutdownMilliseconds"
+    },
+    {
+      "path": "src/turbo/turbo.ts",
+      "export": "turboBinary"
+    }
+  ]
+}

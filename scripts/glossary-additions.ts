@@ -111,6 +111,11 @@ function arrayEntries(
     });
   };
 }
+const exportHits = (kind: string) =>
+  arrayEntries("hits", ["path", "export"], ["reason"], (own) => {
+    const name = own.get("export");
+    return `a recorded ${kind} for ${String(own.get("path"))}${typeof name === "string" ? ` export ${name}` : ""}`;
+  });
 function countEntries(
   file: string,
   table: unknown,
@@ -305,13 +310,7 @@ const recordedLists: readonly RecordedList[] = [
     file: "tests/template/standards/coverage-gaps-recorded-hits.json",
     gate: "the coverage gaps test",
     repair: "add a test that imports it",
-    entries: arrayEntries(
-      "hits",
-      ["path", "export"],
-      ["reason"],
-      (own) =>
-        `a recorded coverage gap for ${String(own.get("path"))}${own.get("export") === undefined ? "" : ` export ${String(own.get("export"))}`}`,
-    ),
+    entries: exportHits("coverage gap"),
   },
   {
     file: fileSizeRecordedHitsFile,
@@ -390,6 +389,12 @@ const recordedLists: readonly RecordedList[] = [
     entries: healthEntries,
   },
   {
+    file: "recorded-hits/fallow-test-only-exports.json",
+    gate: "Fallow's production pass",
+    repair: "use it in production code, move it into its test, or delete it",
+    entries: exportHits("test-only export"),
+  },
+  {
     file: "recorded-hits/flaky-tests.json",
     gate: "the flaky-test hunt",
     repair:
@@ -457,12 +462,8 @@ function baseText(
       ? undefined
       : readCommittedFileIfPresent(root, base, movedFrom));
   if (atBase !== undefined || movable !== true) return atBase;
-  return textAt(
-    root,
-    base,
-    file,
-    repositoryNamePaths(root, false, [file]).length === 0,
-  );
+  const unnamed = repositoryNamePaths(root, false, [file]).length === 0;
+  return textAt(root, base, file, unnamed);
 }
 
 export function recordedAdditionProblems(

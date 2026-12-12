@@ -14,7 +14,7 @@ import {
   findAuditReport,
   hasZeroOtherIssues,
 } from "./fallow-audit-report.ts";
-import { readMovedEntryKeys } from "./fallow-entry-moves.ts";
+import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
 import { runFallowProcess } from "./fallow-process.ts";
 
 const repositoryLocation = new Set(
@@ -240,7 +240,7 @@ async function gateStagedTree(
     const args = [
       "--staged",
       ...common,
-      ...(allowed.size > 0 ? ["--format", "json"] : []),
+      ...(allows(allowed) ? ["--format", "json"] : []),
     ];
     return acceptAllowedFindings(
       await runFallow(root, root, args, env),
@@ -277,7 +277,7 @@ async function gateStagedTree(
       "--base",
       audit.base,
       ...common,
-      ...(allowed.size > 0 ? ["--format", "json"] : []),
+      ...(allows(allowed) ? ["--format", "json"] : []),
     ];
     return acceptAllowedFindings(
       await runFallow(root, tree, args, withoutRepositoryLocation(env)),
@@ -368,37 +368,37 @@ function allowedUpgradePatterns(
   return allowed;
 }
 
+type Allowance = {
+  readonly upgrade: ReadonlySet<string>;
+  readonly moved: MovedEntries;
+};
+
+function allows(allowance: Allowance): boolean {
+  return allowance.upgrade.size > 0 || allowance.moved.size > 0;
+}
+
 function allowedPatterns(
   root: string,
   base: string,
   head: string,
   env: Env,
-  checkWorkingTreeClean: boolean,
+  clean: boolean,
   movedTo: string = head,
-): ReadonlySet<string> {
-  const upgrade = allowedUpgradePatterns(
-    root,
-    base,
-    head,
-    env,
-    checkWorkingTreeClean,
-  );
+): Allowance {
+  const upgrade = allowedUpgradePatterns(root, base, head, env, clean);
   if (
-    checkWorkingTreeClean &&
+    clean &&
     git(root, ["diff", "--quiet", head, "--", ".fallowrc.json"], env).code !== 0
   )
-    return upgrade;
-  const moved = readMovedEntryKeys(
-    (args) => git(root, args, env),
-    base,
-    movedTo,
-  );
-  return new Set([...upgrade, ...moved]);
+    return { upgrade, moved: new Map() };
+  const read = (args: readonly string[]) => git(root, args, env);
+  return { upgrade, moved: readMovedEntries(read, base, movedTo) };
 }
 
 function isAllowedIgnoreFinding(
   entry: unknown,
   allowed: ReadonlySet<string>,
+  moved: MovedEntries,
 ): boolean {
   const f = asRecord(entry);
   if (
@@ -410,6 +410,7 @@ function isAllowedIgnoreFinding(
   if (f.kind === "ignore-pattern") {
     const m = ignorePatternEvidence.exec(f.evidence);
     if (!m?.[1] || !m[2]) return false;
+    if (moved.get(m[1])?.has(m[2].trim())) return true;
     const key =
       m[1] === "ignorePatterns" ? m[2].trim() : `${m[1]}: ${m[2].trim()}`;
     return allowed.has(key);
@@ -426,23 +427,22 @@ function isAllowedIgnoreFinding(
 
 function onlyAllowedIgnoreFindings(
   stdout: string,
-  allowed: ReadonlySet<string>,
+  allowance: Allowance,
 ): boolean {
-  if (allowed.size === 0) return false;
+  if (!allows(allowance)) return false;
   const parsed = findAuditReport(stdout);
   if (parsed?.verdict !== "fail" || !hasZeroOtherIssues(parsed)) return false;
   const diffRisk = asRecord(parsed.diff_risk);
   const findings = Array.isArray(diffRisk?.findings) ? diffRisk.findings : [];
   return (
     findings.length > 0 &&
-    findings.every((entry) => isAllowedIgnoreFinding(entry, allowed))
+    findings.every((entry) =>
+      isAllowedIgnoreFinding(entry, allowance.upgrade, allowance.moved),
+    )
   );
 }
 
-function acceptAllowedFindings(
-  result: Finished,
-  allowed: ReadonlySet<string>,
-): Finished {
+function acceptAllowedFindings(result: Finished, allowed: Allowance): Finished {
   if (result.code !== 0 && onlyAllowedIgnoreFindings(result.stdout, allowed))
     return { stdout: result.stdout, stderr: result.stderr, code: 0 };
   return result;

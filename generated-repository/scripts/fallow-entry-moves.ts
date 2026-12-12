@@ -11,6 +11,8 @@ const entryKinds: readonly EntryKind[] = [
   "boundaries.coverage.allowUnmatched",
 ];
 
+export type MovedEntries = ReadonlyMap<string, ReadonlySet<string>>;
+
 type RevisionTree = {
   readonly config: unknown;
   readonly files: readonly string[];
@@ -31,10 +33,6 @@ function patternsOf(config: unknown, kind: EntryKind): readonly string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
-}
-
-function entryKey(kind: EntryKind, pattern: string): string {
-  return kind === "ignorePatterns" ? pattern : `${kind}: ${pattern}`;
 }
 
 function matching(pattern: string, files: readonly string[]): string[] {
@@ -92,12 +90,12 @@ function isMove(
   );
 }
 
-function movedEntryKeys(
+function movedEntries(
   before: RevisionTree,
   after: RevisionTree,
   renames: ReadonlyMap<string, string>,
-): ReadonlySet<string> {
-  const keys = new Set<string>();
+): MovedEntries {
+  const entries = new Map<string, Set<string>>();
   for (const kind of entryKinds) {
     const was = patternsOf(before.config, kind);
     const now = patternsOf(after.config, kind);
@@ -108,10 +106,10 @@ function movedEntryKeys(
       );
       if (from < 0) continue;
       removed.splice(from, 1);
-      keys.add(entryKey(kind, pattern));
+      entries.set(kind, (entries.get(kind) ?? new Set()).add(pattern));
     }
   }
-  return keys;
+  return entries;
 }
 
 function parseConfig(text: string): unknown {
@@ -156,13 +154,13 @@ function unchangedRenames(
   return renames;
 }
 
-export function readMovedEntryKeys(
+export function readMovedEntries(
   git: GitRead,
   base: string,
   head: string,
-): ReadonlySet<string> {
+): MovedEntries {
   const before = revisionTree(git, base);
   const after = revisionTree(git, head);
-  if (!before || !after) return new Set();
-  return movedEntryKeys(before, after, unchangedRenames(git, base, head));
+  if (!before || !after) return new Map();
+  return movedEntries(before, after, unchangedRenames(git, base, head));
 }

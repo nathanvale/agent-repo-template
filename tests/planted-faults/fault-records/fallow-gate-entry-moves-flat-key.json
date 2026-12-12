@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-entry-moves-flat-key",
+  "patch": "tests/planted-faults/patches/fallow-gate-entry-moves-flat-key.patch",
+  "testFile": "tests/template/fallow/fallow-gate-entry-moves.test.ts",
+  "title": "^the Fallow gate on a moved entry point a moved entry does not admit a new skip-list pattern whose text names that entry$",
+  "source": "PR 424 review: moved entries keep kind and pattern apart, so an entry move cannot admit a lookalike ignorePatterns value"
+}

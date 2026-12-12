@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readMovedEntryKeys } from "../../../generated-repository/scripts/fallow-entry-moves.ts";
+import { readMovedEntries } from "../../../generated-repository/scripts/fallow-entry-moves.ts";
 
 type EntryKind =
   | "ignorePatterns"
@@ -9,7 +9,7 @@ type RevisionTree = {
   readonly config: unknown;
   readonly files: readonly string[];
 };
-type GitRead = Parameters<typeof readMovedEntryKeys>[0];
+type GitRead = Parameters<typeof readMovedEntries>[0];
 
 function fakeGit(
   before: RevisionTree,
@@ -50,16 +50,19 @@ function fakeGit(
   };
 }
 
-function movedEntryKeys(
+function movedEntryPairs(
   before: RevisionTree,
   after: RevisionTree,
   renames: ReadonlyMap<string, string>,
   edited: ReadonlySet<string> = new Set(),
-): ReadonlySet<string> {
-  return readMovedEntryKeys(
+): (readonly [string, string])[] {
+  const moved = readMovedEntries(
     fakeGit(before, after, renames, edited),
     "base",
     "head",
+  );
+  return [...moved].flatMap(([kind, patterns]) =>
+    [...patterns].map((pattern) => [kind, pattern] as const),
   );
 }
 
@@ -88,10 +91,6 @@ function configWith(kind: EntryKind, patterns: readonly string[]): unknown {
   if (kind === "ignorePatterns") return { ignorePatterns: patterns };
   if (kind === "entry") return { entry: patterns };
   return { boundaries: { coverage: { allowUnmatched: patterns } } };
-}
-
-function keyOf(kind: EntryKind, pattern: string): string {
-  return kind === "ignorePatterns" ? pattern : `${kind}: ${pattern}`;
 }
 
 type Move = {
@@ -156,14 +155,14 @@ function generatedMove(seed: number): Move {
 
 const seeds = Array.from({ length: cases }, (_, at) => at + 1);
 
-describe("readMovedEntryKeys over generated moves", () => {
+describe("readMovedEntries over generated moves", () => {
   test("a pure move of every matched file with its pattern is allowed", () => {
     for (const seed of seeds) {
       const move = generatedMove(seed);
       expect(
-        [...movedEntryKeys(move.before, move.after, move.renames)],
+        movedEntryPairs(move.before, move.after, move.renames),
         `seed ${seed}`,
-      ).toEqual([keyOf(move.kind, move.to)]);
+      ).toEqual([[move.kind, move.to]]);
     }
   });
 
@@ -172,7 +171,7 @@ describe("readMovedEntryKeys over generated moves", () => {
       const move = generatedMove(seed);
       const edited = new Set([...move.renames.keys()].slice(0, 1));
       expect(
-        movedEntryKeys(move.before, move.after, move.renames, edited).size,
+        movedEntryPairs(move.before, move.after, move.renames, edited).length,
         `seed ${seed}`,
       ).toBe(0);
     }
@@ -188,7 +187,7 @@ describe("readMovedEntryKeys over generated moves", () => {
         files: [...move.after.files, `${folder}/extra-file.ts`],
       };
       expect(
-        movedEntryKeys(move.before, after, move.renames).size,
+        movedEntryPairs(move.before, after, move.renames).length,
         `seed ${seed}`,
       ).toBe(0);
     }
@@ -202,7 +201,7 @@ describe("readMovedEntryKeys over generated moves", () => {
         files: move.before.files,
       };
       expect(
-        movedEntryKeys(move.before, after, new Map()).size,
+        movedEntryPairs(move.before, after, new Map()).length,
         `seed ${seed}`,
       ).toBe(0);
     }
@@ -227,7 +226,7 @@ describe("readMovedEntryKeys over generated moves", () => {
         config: configWith(kind, ["packages/x/tests/support/*.ts"]),
         files: [...renames.values()],
       };
-      expect(movedEntryKeys(before, after, renames).size, kind).toBe(0);
+      expect(movedEntryPairs(before, after, renames).length, kind).toBe(0);
     }
   });
 
@@ -241,7 +240,7 @@ describe("readMovedEntryKeys over generated moves", () => {
       config: configWith("ignorePatterns", ["packages/x/tests/a.ts"]),
       files: [...renames.values()],
     };
-    expect([...movedEntryKeys(before, after, renames)]).toEqual([]);
+    expect(movedEntryPairs(before, after, renames)).toEqual([]);
   });
 
   test("a rename that changes the file name is not a folder move, so its glob is refused", () => {
@@ -254,7 +253,7 @@ describe("readMovedEntryKeys over generated moves", () => {
       config: configWith("ignorePatterns", ["packages/x/*.ts"]),
       files: [...renames.values()],
     };
-    expect([...movedEntryKeys(before, after, renames)]).toEqual([]);
+    expect(movedEntryPairs(before, after, renames)).toEqual([]);
   });
 
   test("a moved pattern that matches other files of the same count is refused", () => {
@@ -269,7 +268,9 @@ describe("readMovedEntryKeys over generated moves", () => {
         config: configWith(move.kind, [[...one.keys()][0] ?? ""]),
         files: move.before.files,
       };
-      expect(movedEntryKeys(before, after, one).size, `seed ${seed}`).toBe(0);
+      expect(movedEntryPairs(before, after, one).length, `seed ${seed}`).toBe(
+        0,
+      );
     }
   });
 
@@ -279,7 +280,7 @@ describe("readMovedEntryKeys over generated moves", () => {
       const before: RevisionTree = { config: move.before.config, files: [] };
       const after: RevisionTree = { config: move.after.config, files: [] };
       expect(
-        movedEntryKeys(before, after, new Map()).size,
+        movedEntryPairs(before, after, new Map()).length,
         `seed ${seed}`,
       ).toBe(0);
     }
@@ -295,7 +296,7 @@ describe("readMovedEntryKeys over generated moves", () => {
         files: move.after.files,
       };
       expect(
-        movedEntryKeys(move.before, after, move.renames).size,
+        movedEntryPairs(move.before, after, move.renames).length,
         `seed ${seed}`,
       ).toBe(0);
     }
@@ -312,7 +313,7 @@ describe("readMovedEntryKeys over generated moves", () => {
         config: configWith(move.kind, [`**/${move.movedName}`]),
         files: move.after.files,
       };
-      expect(movedEntryKeys(move.before, after, move.renames).size).toBe(0);
+      expect(movedEntryPairs(move.before, after, move.renames).length).toBe(0);
     }
     expect(kinds.size).toBe(3);
   });
@@ -324,6 +325,6 @@ describe("readMovedEntryKeys over generated moves", () => {
       config: configWith(other, [move.to]),
       files: move.after.files,
     };
-    expect(movedEntryKeys(move.before, after, move.renames).size).toBe(0);
+    expect(movedEntryPairs(move.before, after, move.renames).length).toBe(0);
   });
 });

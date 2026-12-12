@@ -20,11 +20,15 @@ const after = "packages/probe/tests/support/probe.ts";
 const probe = "export function probe(): number {\n  return 42;\n}\n";
 const fallowMilliseconds = 30_000;
 
-function fallowConfig(ignorePatterns: readonly string[]): string {
+function fallowConfig(
+  ignorePatterns: readonly string[],
+  entry: readonly string[] = [],
+): string {
   return `${JSON.stringify({
     rules: { "weakened-tests": "error", "added-suppression": "error" },
     audit: { gate: "all" },
     ignorePatterns,
+    ...(entry.length > 0 ? { entry } : {}),
   })}\n`;
 }
 
@@ -37,14 +41,14 @@ function gateEnv(): Record<string, string | undefined> {
   return env;
 }
 
-function fixture(withRemote = true): string {
+function fixture(withRemote = true, config = fallowConfig([before])): string {
   const root = folder("fallow-gate-entry-moves-");
   initRepository(root);
   symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
   commitIn(root, "base", {
     ".gitignore": "node_modules\n.fallow/\n",
     "package.json": `${JSON.stringify({ name: "fixture", private: true, type: "module", main: "src/index.ts" })}\n`,
-    ".fallowrc.json": fallowConfig([before]),
+    ".fallowrc.json": config,
     "src/index.ts": "export const one = 1;\n",
     [before]: probe,
   });
@@ -52,11 +56,16 @@ function fixture(withRemote = true): string {
   return root;
 }
 
-function stageMove(root: string, pattern: string, content = probe): void {
+function stageMove(
+  root: string,
+  pattern: string,
+  content = probe,
+  config = fallowConfig([pattern]),
+): void {
   mkdirSync(join(root, "packages/probe/tests/support"), { recursive: true });
   git(root, "mv", "--", before, after);
   write(root, after, content);
-  write(root, ".fallowrc.json", fallowConfig([pattern]));
+  write(root, ".fallowrc.json", config);
   git(root, "add", "--", after, ".fallowrc.json");
 }
 
@@ -175,6 +184,32 @@ describe("the Fallow gate on a moved entry", () => {
       const done = await gate(root, ["--staged"]);
       expect(done.code).toBe(1);
       expect(done.stdout).toContain(`ignorePatterns: + ${added}`);
+    },
+    fallowMilliseconds,
+  );
+});
+
+describe("the Fallow gate on a moved entry point", () => {
+  test(
+    "a staged move with its entry pattern moved passes",
+    async () => {
+      const root = fixture(true, fallowConfig([], [before]));
+      stageMove(root, after, probe, fallowConfig([], [after]));
+      const done = await gate(root, ["--staged"]);
+      expect(done.code, done.stdout).toBe(0);
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "a moved entry does not admit a new skip-list pattern whose text names that entry",
+    async () => {
+      const root = fixture(true, fallowConfig([], [before]));
+      const lookalike = `entry: ${after}`;
+      stageMove(root, after, probe, fallowConfig([lookalike], [after]));
+      const done = await gate(root, ["--staged"]);
+      expect(done.code).toBe(1);
+      expect(done.stdout).toContain(`ignorePatterns: + ${lookalike}`);
     },
     fallowMilliseconds,
   );

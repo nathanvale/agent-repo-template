@@ -23,6 +23,13 @@ writing.
 A GitHub repository branch ruleset matched by name (excluding organisation
 rulesets) and normalised before comparison.
 
+**Candidate ruleset**:
+A repository ruleset under another name whose target and conditions match the
+settings definition's ruleset. When no ruleset has the wanted name,
+`repo-settings` refuses on a candidate ruleset instead of adopting it or
+creating a second ruleset beside it; renaming the candidate to the wanted name
+lets the next run update it.
+
 **Rule suite**:
 A GitHub rule-suite evaluation record returned by the rule-suites API, read by
 `--explain` to show which rule, ruleset and ref refused a push or merge.

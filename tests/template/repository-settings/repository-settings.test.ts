@@ -11,6 +11,7 @@ import {
   applyRepositorySettings,
   planRepositorySettings,
   readRuleSuites,
+  type SettingsRefusal,
 } from "../../../src/repository-settings/settings-apply.ts";
 import { SETTINGS_DEFINITION_FILE } from "../../../src/repository-settings/settings-definition.ts";
 import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
@@ -226,25 +227,101 @@ test("plan refuses duplicate rulesets by name and prints their ids", async () =>
   expect(planned.message).toContain("27489699");
 });
 
-test("plan warns on renamed ruleset with same target and conditions and on unknown required checks", async () => {
+test("plan warns on a required check that has not run recently", async () => {
   const state = loadFixture("template-settings.json");
-  if (state.rulesets?.[0] !== undefined) {
-    state.rulesets[0]["name"] = "default-branch-renamed";
-  }
   state.check_runs = { check_runs: [{ name: "check" }] };
   const { seam } = trackingSeam(state);
   const planned = await planRepositorySettings(ROOT, seam, templateSlug);
   expect(planned.ok).toBe(true);
   if (!planned.ok) return;
-  expect(planned.plan.rulesetAction).toBe("create");
-  expect(
-    planned.plan.warnings.some((line) =>
-      line.includes("default-branch-renamed"),
-    ),
-  ).toBe(true);
+  expect(planned.plan.rulesetAction).toBe("none");
   expect(
     planned.plan.warnings.some((line) => line.includes('"upgrade-gate"')),
   ).toBe(true);
+});
+
+function driftedStateWithRuleset(
+  overrides: Record<string, unknown>,
+): FixtureState {
+  const state = loadFixture("settings-drift.json");
+  const [templateRuleset] =
+    loadFixture("template-settings.json").rulesets ?? [];
+  if (templateRuleset === undefined)
+    throw new Error("template-settings.json fixture has no ruleset");
+  state.rulesets = [{ ...templateRuleset, ...overrides }];
+  return state;
+}
+
+test("plan and apply refuse a candidate ruleset under another name, naming it, and write nothing", async () => {
+  const state = driftedStateWithRuleset({ id: 28216365, name: "main branch" });
+  const { seam, writes } = trackingSeam(state);
+
+  const planned = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  const applied = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+
+  const expected: SettingsRefusal = {
+    ok: false,
+    kind: "candidate-ruleset",
+    message:
+      'No ruleset named "main" on nathanvale/throwaway-repo, but ruleset "main branch" (id 28216365) has the same target and conditions; repo-settings will not adopt it or create a second ruleset beside it.',
+    repair:
+      'rename ruleset "main branch" (id 28216365) to "main" so the next run updates it, or delete it, then rerun bun run repo-settings.',
+  };
+  expect(planned).toEqual(expected);
+  expect(applied).toEqual(expected);
+  expect(writes).toEqual([]);
+});
+
+test("a candidate ruleset renamed to the wanted name is updated in place, not created beside", async () => {
+  const state = driftedStateWithRuleset({
+    id: 28216365,
+    name: "main",
+    enforcement: "evaluate",
+  });
+  const { seam, writes } = trackingSeam(state);
+
+  const planned = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.rulesetAction).toBe("update");
+  expect(planned.plan.matchedRulesetId).toBe(28216365);
+
+  const applied = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(applied.ok).toBe(true);
+  const rulesetWrites = writes.filter((write) =>
+    write.endpoint.includes("/rulesets"),
+  );
+  expect(rulesetWrites).toEqual([
+    {
+      method: "PUT",
+      endpoint: "/repos/nathanvale/throwaway-repo/rulesets/28216365",
+    },
+  ]);
+  expect(state.rulesets?.map((ruleset) => ruleset["id"])).toEqual([28216365]);
+});
+
+test("a ruleset under another name with other conditions is no candidate, so the wanted ruleset is still created", async () => {
+  const state = driftedStateWithRuleset({
+    id: 28216365,
+    name: "release branches",
+    conditions: {
+      ref_name: { include: ["refs/heads/release/*"], exclude: [] },
+    },
+  });
+  const { seam, writes } = trackingSeam(state);
+
+  const planned = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.rulesetAction).toBe("create");
+
+  const applied = await applyRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(applied.ok).toBe(true);
+  expect(
+    writes.filter((write) => write.endpoint.includes("/rulesets")),
+  ).toEqual([
+    { method: "POST", endpoint: "/repos/nathanvale/throwaway-repo/rulesets" },
+  ]);
 });
 
 test("plan refuses when repository merge fields are unreadable rather than reporting a diff", async () => {

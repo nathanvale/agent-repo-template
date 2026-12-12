@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
+import { boundedWait } from "../../support/bounded-wait.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import {
   absentCommit,
@@ -369,10 +370,18 @@ describe("pin-move --repository", () => {
     );
     const started = watchLedger(ledger, "check-started", 60_000);
     try {
-      const reached = await Promise.race([
-        started.reached.then(() => "started"),
-        first.finished.then((run) => `${run.kind}: ${run.stdout}${run.stderr}`),
-      ]);
+      const reached = await boundedWait(
+        [
+          started.reached.then(() => "started"),
+          first.finished.then(
+            (run) => `${run.kind}: ${run.stdout}${run.stderr}`,
+          ),
+        ],
+        {
+          limitMilliseconds: 60_000,
+          what: "The check-started ledger line or the child's finish",
+        },
+      );
       expect(reached).toBe("started");
 
       const second = await runPinMove([

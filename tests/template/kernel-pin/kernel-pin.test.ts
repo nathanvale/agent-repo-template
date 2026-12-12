@@ -14,7 +14,6 @@ import {
   WORKSPACE_KERNEL_LOCKFILE,
 } from "../../../src/shared/recipe.ts";
 import { commitIn, initRepository } from "../../support/git-fixture.ts";
-import { kernelCacheEnv } from "../../support/kernel-cache-fixture.ts";
 import { spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -233,6 +232,9 @@ test("frontDoorStateRoot resolves under XDG_STATE_HOME with the user-folder suit
 });
 
 test("changing userFolderSuite moves both the kernel cache and frontDoorStateRoot", async () => {
+  const { kernelCacheEnv } = await import(
+    "../../support/kernel-cache-fixture.ts"
+  );
   const work = testFolder("kernel-pin-suite-");
   try {
     const template = join(work, "template");

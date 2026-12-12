@@ -3,7 +3,7 @@ import { afterEach } from "bun:test";
 import { readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { siblingKernel } from "./kernel-sibling.ts";
-import { spawnBounded } from "./process.ts";
+import { generatedCheckBound, spawnBounded } from "./process.ts";
 import { testFolder } from "./test-folder.ts";
 
 export const ROOT = resolve(import.meta.dir, "../..");
@@ -51,6 +51,10 @@ export function runIn(
     { ...process.env, ...env },
     boundMilliseconds,
   );
+}
+
+export function runCheck(cwd: string): Promise<Invocation> {
+  return runIn(cwd, ["run", "check"], {}, generatedCheckBound);
 }
 
 export async function runCommand(

@@ -244,7 +244,9 @@ export type ShortFileCount = {
 export type UnreadSummary = { readonly kind: "unsummarised" } | OutputFailure;
 
 export type FileCount =
-  { readonly kind: "complete" } | UnreadSummary | ShortFileCount;
+  | { readonly kind: "complete" }
+  | UnreadSummary
+  | ShortFileCount;
 
 export type GivenRun = {
   readonly args: readonly string[];

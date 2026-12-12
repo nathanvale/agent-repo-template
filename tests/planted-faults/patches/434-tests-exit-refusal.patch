@@ -1,17 +1,16 @@
 diff --git a/eslint.config.mjs b/eslint.config.mjs
-index 5c3a103f..2bde7ed7 100644
+index 5c3a103f..6090574e 100644
 --- a/eslint.config.mjs
 +++ b/eslint.config.mjs
-@@ -228,12 +228,6 @@ export default defineConfig(
-       "repository/process-runner-only": ["error", { directExit: "fallow" }],
+@@ -232,7 +232,10 @@ export default defineConfig(
+     files: ["tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+     plugins: { repository: localRules },
+     rules: {
+-      "repository/process-runner-only": ["error", { spawns: "detached" }],
++      "repository/process-runner-only": [
++        "error",
++        { spawns: "detached", directExit: "fallow" },
++      ],
      },
    },
--  {
--    files: ["tests/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
--    plugins: { repository: localRules },
--    rules: {
--      "repository/process-runner-only": ["error", { spawns: "detached" }],
--    },
-   },
    {
-     files: detachedSpawnOwners.map(({ path }) => path),

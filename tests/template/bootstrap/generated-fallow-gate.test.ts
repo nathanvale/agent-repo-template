@@ -13,7 +13,7 @@ import {
   gitEnv,
   initRepository,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 const skip = ["test", "skip"].join(".");
@@ -72,12 +72,17 @@ describe("a bootstrapped repository's Fallow gate", () => {
     "with no remote it passes bun run check, saying once that it compares with HEAD",
     async () => {
       const destination = await bootstrapRepository(false);
-      const checked = await runIn(destination, ["run", "check"], gitEnv);
+      const checked = await runIn(
+        destination,
+        ["run", "check"],
+        gitEnv,
+        generatedCheckBound,
+      );
       requireSuccess(checked, "check with no remote");
       expect(checked.stderr).toContain("origin/main is missing");
       expect(checked.stderr.split("origin/main is missing")).toHaveLength(2);
     },
-    processWatchdog(4),
+    processWatchdog(4, 1),
   );
 
   test(
@@ -89,13 +94,18 @@ describe("a bootstrapped repository's Fallow gate", () => {
           .replace("\ntest(", `\n${skip}(`)
           .replace('from any folder"', 'from any folder [skip: planted]"'),
       );
-      const refused = await runIn(destination, ["run", "check"], gitEnv);
+      const refused = await runIn(
+        destination,
+        ["run", "check"],
+        gitEnv,
+        generatedCheckBound,
+      );
       expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
         0,
       );
       expect(refused.stdout).toContain("weakened-tests");
     },
-    processWatchdog(4),
+    processWatchdog(4, 1),
   );
 
   test(
@@ -107,7 +117,12 @@ describe("a bootstrapped repository's Fallow gate", () => {
         "src/cli.ts",
         (text) => `${text}\n${suppression}`,
       );
-      const refused = await runIn(destination, ["run", "check"], gitEnv);
+      const refused = await runIn(
+        destination,
+        ["run", "check"],
+        gitEnv,
+        generatedCheckBound,
+      );
       expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
         0,
       );
@@ -119,7 +134,7 @@ describe("a bootstrapped repository's Fallow gate", () => {
       expect(gated.exitCode, `${gated.stderr}${gated.stdout}`).toBe(1);
       expect(gated.stdout).toContain("added-suppression");
     },
-    processWatchdog(4),
+    processWatchdog(4, 1),
   );
 
   test(

@@ -11,7 +11,7 @@ import {
 } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   bootstrapGeneratedRepository,
@@ -127,7 +127,7 @@ test(
       "install upgraded dependencies on branch",
     );
     requireSuccess(
-      await runIn(repository, ["run", "check"], env),
+      await runIn(repository, ["run", "check"], env, generatedCheckBound),
       "upgraded check passes with recorded predating names",
     );
     requireSuccess(
@@ -199,7 +199,7 @@ test(
     expect(wideningRefusal.stderr).toContain("AddedKind");
     expect(wideningRefusal.stderr).toContain("so this change widens what");
   },
-  processWatchdog(12),
+  processWatchdog(12, 1),
 );
 
 test(

@@ -27,13 +27,13 @@ export const same = known;
   },
   {
     ruleId: "anti-slop/no-module-mocking",
-    refused: `import { vi } from "vitest";
+    refused: `import { mock } from "bun:test";
 
-vi.mock("./dependency.ts");
+void mock.module("./dependency.ts", () => ({}));
 `,
-    admitted: `import { vi } from "vitest";
+    admitted: `import { mock } from "bun:test";
 
-export const spy = vi.fn();
+export const spy = mock(() => 1);
 `,
   },
   {
@@ -160,6 +160,27 @@ export const folder = testFolder("example-");
     refused: `export const settled = Bun.sleep(1);
 `,
     admitted: `export const settled = Promise.resolve(1);
+`,
+  },
+  {
+    ruleId: "repository/tests-no-only",
+    kind: "test",
+    refused: `import { test } from "bun:test";
+
+const { only } = test;
+export const chosen = only;
+`,
+    admitted: `import { test } from "bun:test";
+
+export const chosen = test.skip;
+`,
+  },
+  {
+    ruleId: "repository/tests-use-bounded-wait",
+    kind: "test",
+    refused: `export const first = Promise.race([Promise.resolve(1)]);
+`,
+    admitted: `export const every = Promise.all([Promise.resolve(1)]);
 `,
   },
 ] as const;

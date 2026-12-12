@@ -16,7 +16,7 @@ import {
   gitOutput,
   initRepository,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   bootstrapGeneratedRepository,
@@ -97,7 +97,7 @@ test(
       "install upgraded dependencies on branch",
     );
     requireSuccess(
-      await runIn(repository, ["run", "check"], env),
+      await runIn(repository, ["run", "check"], env, generatedCheckBound),
       "upgraded check passes with recorded base oversized file",
     );
     requireSuccess(
@@ -116,7 +116,7 @@ test(
     expect(grown.stderr).toContain("6100");
     expect(grown.stderr).toContain("6001");
   },
-  processWatchdog(12),
+  processWatchdog(12, 1),
 );
 
 test(

@@ -9,6 +9,7 @@
     "config/platform-rules.mjs",
     "config/rule-docs.mjs",
     "config/template-rules.mjs",
+    "config/test-api-rules.mjs",
     "config/test-rules.mjs",
     "scripts/rewrites/expect-messages.ts",
     "scripts/check-recorded-health-sizes.ts",
@@ -57,7 +58,8 @@
     "packages/__FRONT_DOOR_PACKAGE__/tests/cli.test.ts",
     "packages/test-support/src/loopback-connect-probe.ts",
     "packages/test-support/src/test-run.ts",
-    "packages/test-support/src/test-run-report.ts"
+    "packages/test-support/src/test-run-report.ts",
+    "packages/test-support/tests/support/bounded-wait.ts"
   ],
   "boundaries": {
     "zones": [

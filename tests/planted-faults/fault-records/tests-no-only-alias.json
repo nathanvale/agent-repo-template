@@ -1,0 +1,7 @@
+{
+  "id": "tests-no-only-alias",
+  "patch": "tests/planted-faults/patches/tests-no-only-alias.patch",
+  "testFile": "tests/template/lint/test-api-rules.test.ts",
+  "title": "refuses \\.only read from test by alias",
+  "source": "issue #434 part 1: tests-no-only traces an alias of the test API"
+}

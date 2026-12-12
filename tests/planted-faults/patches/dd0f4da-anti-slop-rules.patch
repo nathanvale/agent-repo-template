@@ -1,12 +1,12 @@
 diff --git a/config/anti-slop-rules.mjs b/config/anti-slop-rules.mjs
-index d8fb73a..5c43ed6 100644
+index 7c22fe1a..ce2a2801 100644
 --- a/config/anti-slop-rules.mjs
 +++ b/config/anti-slop-rules.mjs
-@@ -165,8 +165,16 @@ function resolveArrayBinding(sourceCode, node) {
+@@ -163,8 +163,16 @@ function resolveArrayBinding(sourceCode, node) {
  function arrayMethodTarget(node) {
    const member = unwrapArrayExpression(node);
    if (member.type !== "MemberExpression") return null;
--  const name = staticPropertyName(member);
+-  const name = fixedPropertyName(member);
 -  return name === null ? null : { name, object: member.object };
 +  const { property } = member;
 +  if (!member.computed && property.type === "Identifier")

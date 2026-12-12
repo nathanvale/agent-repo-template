@@ -1,0 +1,13 @@
+diff --git a/tests/support/bounded-wait.ts b/tests/support/bounded-wait.ts
+index e4d8e764..e7c1de42 100644
+--- a/tests/support/bounded-wait.ts
++++ b/tests/support/bounded-wait.ts
+@@ -35,7 +35,7 @@ export async function boundedWaitWith<Value, Timer>(
+   try {
+     return await Promise.race([...events, expired]);
+   } finally {
+-    if (timer.held !== undefined) timers.clearTimeout(timer.held);
++    void timer;
+   }
+ }
+ 

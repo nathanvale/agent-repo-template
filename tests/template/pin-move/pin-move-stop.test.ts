@@ -32,7 +32,11 @@ import {
   installedKernelCommit,
   pinMoveRepositoryFixture,
 } from "../../support/pin-move-repository-fixture.ts";
-import { spawnBounded, watchLedger } from "../../support/process.ts";
+import {
+  ledgerLineOrFinish,
+  spawnBounded,
+  watchLedger,
+} from "../../support/process.ts";
 import { templateCopy } from "../../support/template-copy.ts";
 
 const pin = readKernelPin(ROOT);
@@ -236,13 +240,7 @@ await new Promise<void>((resolve) => {
     const started = watchLedger(ledger, "check-started", 90_000);
     let elapsedMilliseconds: number;
     try {
-      const reached = await Promise.race([
-        started.reached.then(() => "started"),
-        child.finished.then(
-          (run) =>
-            `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-        ),
-      ]);
+      const reached = await ledgerLineOrFinish(started, child.finished);
       expect(reached).toBe("started");
       const signaledAt = performance.now();
       child.signal("SIGTERM");

@@ -13,7 +13,7 @@ import {
 } from "../../support/bootstrap-cli-fixture.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { generatedCheckBound, processWatchdog } from "../../support/process.ts";
 import {
   messages,
   ruleHits,
@@ -273,7 +273,7 @@ test(
       "install strict checks specimen",
     );
     requireSuccess(
-      await runIn(destination, ["run", "check"], {}),
+      await runIn(destination, ["run", "check"], {}, generatedCheckBound),
       "fresh Bootstrap passes bun run check with strict checks on",
     );
 
@@ -282,7 +282,12 @@ test(
 
     try {
       await writeFile(commandsPath, plantUnusedParameter(original));
-      const plainCheck = await runIn(destination, ["run", "check"], {});
+      const plainCheck = await runIn(
+        destination,
+        ["run", "check"],
+        {},
+        generatedCheckBound,
+      );
       expect(
         plainCheck.exitCode,
         `${plainCheck.stderr}${plainCheck.stdout}`,
@@ -292,7 +297,12 @@ test(
       );
 
       await writeFile(commandsPath, plantUnreachableReturn(original));
-      const unreachableCheck = await runIn(destination, ["run", "check"], {});
+      const unreachableCheck = await runIn(
+        destination,
+        ["run", "check"],
+        {},
+        generatedCheckBound,
+      );
       expect(
         unreachableCheck.exitCode,
         `${unreachableCheck.stderr}${unreachableCheck.stdout}`,
@@ -302,7 +312,12 @@ test(
       ).toContain("TS7027");
 
       await writeFile(commandsPath, plantBrowserGlobal(original));
-      const browserGlobalCheck = await runIn(destination, ["run", "check"], {});
+      const browserGlobalCheck = await runIn(
+        destination,
+        ["run", "check"],
+        {},
+        generatedCheckBound,
+      );
       expect(
         browserGlobalCheck.exitCode,
         `${browserGlobalCheck.stderr}${browserGlobalCheck.stdout}`,
@@ -314,5 +329,5 @@ test(
       await writeFile(commandsPath, original);
     }
   },
-  processWatchdog(15),
+  processWatchdog(15, 4),
 );

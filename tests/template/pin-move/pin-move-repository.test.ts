@@ -23,7 +23,11 @@ import {
   pinMoveRepositoryFixture,
   updatedSkillDescription,
 } from "../../support/pin-move-repository-fixture.ts";
-import { processWatchdog, watchLedger } from "../../support/process.ts";
+import {
+  ledgerLineOrFinish,
+  processWatchdog,
+  watchLedger,
+} from "../../support/process.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 
 const fixture = pinMoveRepositoryFixture();
@@ -369,12 +373,8 @@ describe("pin-move --repository", () => {
     );
     const started = watchLedger(ledger, "check-started", 60_000);
     try {
-      const reached = await Promise.race([
-        started.reached.then(() => "started"),
-        first.finished.then((run) => `${run.kind}: ${run.stdout}${run.stderr}`),
-      ]);
+      const reached = await ledgerLineOrFinish(started, first.finished);
       expect(reached).toBe("started");
-
       const second = await runPinMove([
         fixture.targetCommit,
         "--kernel",

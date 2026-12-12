@@ -17,7 +17,11 @@ import {
   kernelTrials,
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
-import { spawnBounded, watchLedger } from "../../support/process.ts";
+import {
+  ledgerLineOrFinish,
+  spawnBounded,
+  watchLedger,
+} from "../../support/process.ts";
 import { templateCopy } from "../../support/template-copy.ts";
 
 const folder = ownedFolders();
@@ -87,13 +91,7 @@ describe("front-door kernel-trial stop signal", () => {
       );
       const started = watchLedger(ledger, "started", 120_000);
       try {
-        const reached = await Promise.race([
-          started.reached.then(() => "started"),
-          child.finished.then(
-            (run) =>
-              `${run.kind === "exited" ? `exited ${run.exitCode}` : run.stream}: ${run.stdout}${run.stderr}`,
-          ),
-        ]);
+        const reached = await ledgerLineOrFinish(started, child.finished);
         expect(reached).toBe("started");
         expect(
           readdirSync(tempRoot).some((entry) =>

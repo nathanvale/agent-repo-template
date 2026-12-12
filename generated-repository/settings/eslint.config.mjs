@@ -7,6 +7,7 @@ import antiSlop from "./config/anti-slop-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
 import templateRules from "./config/template-rules.mjs";
+import testApiRules from "./config/test-api-rules.mjs";
 import testRules from "./config/test-rules.mjs";
 
 const bunBuiltInReaders = [
@@ -25,12 +26,21 @@ const bunBuiltInReaderMessage =
 const repository = {
   rules: {
     ...templateRules.rules,
+    ...testApiRules.rules,
     ...testRules.rules,
     ...platformRules.rules,
     ...payloadRules.rules,
     ...kernelRules.rules,
   },
 };
+
+const moduleMockingExemptions = [
+  {
+    path: "tests/support/quiet-test-output.ts",
+    reason:
+      "The template's test API wrapper replaces bun:test once, in the test preload, so every test file sees the wrapped test and afterEach; no test file mocks a module.",
+  },
+];
 
 export default tseslint.config(
   {
@@ -105,6 +115,8 @@ export default tseslint.config(
       "repository/require-awaited-async-expect": "error",
       "repository/tests-use-test-folder": "error",
       "repository/tests-no-sleep": "error",
+      "repository/tests-no-only": "error",
+      "repository/tests-use-bounded-wait": "error",
       "repository/tests-skip-reason": "error",
     },
   },
@@ -123,6 +135,10 @@ export default tseslint.config(
       "anti-slop/no-module-mocking": "error",
       "anti-slop/no-reduce-accumulator-copy": "error",
     },
+  },
+  {
+    files: moduleMockingExemptions.map(({ path }) => path),
+    rules: { "anti-slop/no-module-mocking": "off" },
   },
   {
     files: ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],

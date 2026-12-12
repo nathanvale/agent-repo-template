@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
+import { expectRules } from "./expect-rules.mjs";
 import { platformForms } from "./platform-rules.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
 const localeNames = new Set(["localeCompare", "Collator"]);
@@ -392,6 +393,7 @@ function labelRefusal(source, block, placed) {
 
 export default {
   rules: withRuleDocs({
+    ...expectRules,
     "no-comments": {
       meta: {
         type: "problem",

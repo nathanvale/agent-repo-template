@@ -16,6 +16,7 @@ const requiredHeadings = ["## Why", "## Bad", "## Good"];
 const expectedCustomRules = [
   "no-accumulating-spread",
   "no-chained-type-assertions",
+  "no-collapsed-boolean-expect",
   "no-comments",
   "no-host-path-literal",
   "no-in-operator",
@@ -26,6 +27,8 @@ const expectedCustomRules = [
   "no-unknown-type-aliases",
   "no-widen-then-assert",
   "process-runner-only",
+  "require-awaited-async-expect",
+  "require-exit-code-message",
   "require-to-throw-message",
   "scripts-are-glue",
   "subject-interface-imports",

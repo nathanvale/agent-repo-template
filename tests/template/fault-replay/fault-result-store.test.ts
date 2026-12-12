@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import {
   addEditingFault,
   addNestingFault,
@@ -35,6 +35,28 @@ const stalePatch = `--- a/src/limit.ts
 -  if (Number.isFinite(value)) throw new TypeError("no such line");
    return value;
 `;
+
+// Platform: the step limit also bounds the worktree cleanup, and Linux git
+// starts in under 1 ms, so a limit short enough to time out git itself can
+// leave a worktree entry. A worktree add that hangs times out at any speed
+// and leaves nothing to clean.
+function gitWithHangingWorktreeAdd(): string {
+  const realGit = Bun.which("git");
+  if (realGit === null) throw new Error("git is not on PATH.");
+  const tools = folder("fault-result-store-hung-add-");
+  write(
+    tools,
+    "bin/git",
+    `#!/bin/sh
+if [ "$3" = worktree ] && [ "$4" = add ]; then
+  exec sleep 20
+fi
+exec '${realGit}' "$@"
+`,
+  );
+  chmodSync(join(tools, "bin/git"), 0o755);
+  return join(tools, "bin");
+}
 
 function addStaleFault(root: string, record: object): void {
   write(root, "tests/planted-faults/patches/stale.patch", stalePatch);
@@ -210,7 +232,11 @@ describe("the Fault result store", () => {
       expect(storeEntries(store).map((entry) => entry.id)).toEqual([id]);
 
       const failed = await faultReplay(root, [id, "--fresh"], {
-        env: { ...env, FAULT_REPLAY_STEP_SECONDS: "0.001" },
+        env: {
+          ...env,
+          FAULT_REPLAY_STEP_SECONDS: "1",
+          PATH: `${gitWithHangingWorktreeAdd()}${delimiter}${process.env.PATH}`,
+        },
       });
       expect(verdicts(failed.lines)).toEqual([`TIMEOUT ${id}`]);
       expect(failed.exit).toBe(3);

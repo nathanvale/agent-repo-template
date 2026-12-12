@@ -1,9 +1,67 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type EntryKind,
-  movedEntryKeys,
-  type RevisionTree,
-} from "../../../generated-repository/scripts/fallow-entry-moves.ts";
+import { readMovedEntryKeys } from "../../../generated-repository/scripts/fallow-entry-moves.ts";
+
+type EntryKind =
+  | "ignorePatterns"
+  | "entry"
+  | "boundaries.coverage.allowUnmatched";
+type RevisionTree = {
+  readonly config: unknown;
+  readonly files: readonly string[];
+};
+type GitRead = Parameters<typeof readMovedEntryKeys>[0];
+
+function fakeGit(
+  before: RevisionTree,
+  after: RevisionTree,
+  renames: ReadonlyMap<string, string>,
+  edited: ReadonlySet<string>,
+): GitRead {
+  const trees = new Map([
+    ["base", before],
+    ["head", after],
+  ]);
+  return (args) => {
+    const [command, ...rest] = args;
+    const rev = rest.at(-1) ?? "";
+    if (command === "ls-tree") {
+      const tree = trees.get(rev);
+      return tree
+        ? { code: 0, stdout: tree.files.map((file) => `${file}\0`).join("") }
+        : { code: 128, stdout: "" };
+    }
+    if (command === "show") {
+      const tree = trees.get(rev.replace(/:.*$/u, ""));
+      return tree
+        ? { code: 0, stdout: JSON.stringify(tree.config) }
+        : { code: 128, stdout: "" };
+    }
+    if (command === "diff" && rest.at(-2) === "base" && rev === "head")
+      return {
+        code: 0,
+        stdout: [...renames]
+          .map(
+            ([from, to]) =>
+              `${edited.has(from) ? "R087" : "R100"}\0${from}\0${to}\0`,
+          )
+          .join(""),
+      };
+    return { code: 1, stdout: "" };
+  };
+}
+
+function movedEntryKeys(
+  before: RevisionTree,
+  after: RevisionTree,
+  renames: ReadonlyMap<string, string>,
+  edited: ReadonlySet<string> = new Set(),
+): ReadonlySet<string> {
+  return readMovedEntryKeys(
+    fakeGit(before, after, renames, edited),
+    "base",
+    "head",
+  );
+}
 
 const cases = 200;
 const words = ["support", "probe", "fixtures", "loopback", "helpers", "data"];
@@ -88,7 +146,7 @@ function generatedMove(seed: number): Move {
 
 const seeds = Array.from({ length: cases }, (_, at) => at + 1);
 
-describe("movedEntryKeys over generated moves", () => {
+describe("readMovedEntryKeys over generated moves", () => {
   test("a pure move of every matched file with its pattern is allowed", () => {
     for (const seed of seeds) {
       const move = generatedMove(seed);
@@ -99,14 +157,12 @@ describe("movedEntryKeys over generated moves", () => {
     }
   });
 
-  test("a matched file renamed with edits, so absent from the unchanged renames, is refused", () => {
+  test("a matched file renamed with edits (below R100) is refused", () => {
     for (const seed of seeds) {
       const move = generatedMove(seed);
-      const edited = new Map(move.renames);
-      const first = [...edited.keys()][0];
-      if (first !== undefined) edited.delete(first);
+      const edited = new Set([...move.renames.keys()].slice(0, 1));
       expect(
-        movedEntryKeys(move.before, move.after, edited).size,
+        movedEntryKeys(move.before, move.after, move.renames, edited).size,
         `seed ${seed}`,
       ).toBe(0);
     }

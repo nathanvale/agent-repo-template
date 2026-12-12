@@ -227,6 +227,7 @@ async function treeForCommitIndex(
     chmodSync(hookPath, 0o755);
     for (const file of [
       "check-fallow-gate.ts",
+      "fallow-audit-report.ts",
       "fallow-entry-moves.ts",
       "fallow-process.ts",
     ]) {

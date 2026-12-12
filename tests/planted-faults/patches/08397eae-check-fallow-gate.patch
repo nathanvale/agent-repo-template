@@ -1,27 +1,28 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
-index 2e64f8bf..a361b8d1 100644
+index 9f0c90f0..9d8db8d5 100644
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -229,13 +229,7 @@ function gateStagedTree(root: string, say: Written, env: Env): Finished {
+@@ -229,14 +229,7 @@ async function gateStagedTree(
      }
      const audit = planGate(root, "HEAD", env);
      say(audit.notice ?? "");
--    const allowed = allowedUpgradePatterns(
+-    const allowed = allowedPatterns(
 -      root,
 -      audit.base,
 -      "HEAD",
 -      env,
 -      false,
+-      stagedTreeOrHead(root, env),
 -    );
 +    const allowed = allowedUpgradeIgnorePatterns(env);
      const args = [
        "--staged",
        ...common,
-@@ -245,7 +239,7 @@ function gateStagedTree(root: string, say: Written, env: Env): Finished {
+@@ -249,7 +242,7 @@ async function gateStagedTree(
    }
    const commit = stagedCommit(root, env);
    const audit = planGate(root, commit, env);
--  const allowed = allowedUpgradePatterns(root, audit.base, commit, env, false);
+-  const allowed = allowedPatterns(root, audit.base, commit, env, false);
 +  const allowed = allowedUpgradeIgnorePatterns(env);
    const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
    const tree = join(scratch, "tree");

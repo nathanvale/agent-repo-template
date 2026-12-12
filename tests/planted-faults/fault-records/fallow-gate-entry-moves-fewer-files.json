@@ -2,6 +2,6 @@
   "id": "fallow-gate-entry-moves-fewer-files",
   "patch": "tests/planted-faults/patches/fallow-gate-entry-moves-fewer-files.patch",
   "testFile": "tests/template/fallow/fallow-entry-moves.test.ts",
-  "title": "^movedEntryKeys over generated moves a moved pattern that matches fewer files than moved is refused$",
+  "title": "^readMovedEntryKeys over generated moves a moved pattern that matches fewer files than moved is refused$",
   "source": "issue 410: a moved entry's pattern matches exactly the files that moved"
 }

@@ -1,7 +1,7 @@
 const fallowConfigFile = ".fallowrc.json";
 const unchangedRename = "R100";
 
-export type EntryKind =
+type EntryKind =
   | "ignorePatterns"
   | "entry"
   | "boundaries.coverage.allowUnmatched";
@@ -11,11 +11,11 @@ const entryKinds: readonly EntryKind[] = [
   "boundaries.coverage.allowUnmatched",
 ];
 
-export type RevisionTree = {
+type RevisionTree = {
   readonly config: unknown;
   readonly files: readonly string[];
 };
-export type GitRead = (args: readonly string[]) => {
+type GitRead = (args: readonly string[]) => {
   readonly stdout: string;
   readonly code: number;
 };
@@ -60,12 +60,7 @@ function isMove(
   );
 }
 
-/**
- * Returns the keys, in the Fallow gate's allowance form, of every entry whose
- * pattern moved with its files: each file the old pattern matched was renamed
- * with unchanged content, and the new pattern matches exactly those files.
- */
-export function movedEntryKeys(
+function movedEntryKeys(
   before: RevisionTree,
   after: RevisionTree,
   renames: ReadonlyMap<string, string>,
@@ -129,10 +124,6 @@ function unchangedRenames(
   return renames;
 }
 
-/**
- * Reads two revisions through Git and returns the moved entry keys between
- * them; an unreadable side yields none, so the gate keeps refusing.
- */
 export function readMovedEntryKeys(
   git: GitRead,
   base: string,

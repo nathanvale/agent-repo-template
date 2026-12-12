@@ -29,7 +29,9 @@ const liveGroups = new Map<number, Promise<unknown>>();
 
 function holdGroup(pid: number, finished: Promise<unknown>): void {
   liveGroups.set(pid, finished);
-  const release = () => liveGroups.delete(pid);
+  const release = () => {
+    if (liveGroups.get(pid) === finished) liveGroups.delete(pid);
+  };
   finished.then(release, release);
 }
 

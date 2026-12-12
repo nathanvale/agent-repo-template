@@ -1,8 +1,11 @@
 diff --git a/generated-repository/settings/eslint.config.mjs b/generated-repository/settings/eslint.config.mjs
-index 75575f5..214801c 100644
+index 6b4ca366..a86aa881 100644
 --- a/generated-repository/settings/eslint.config.mjs
 +++ b/generated-repository/settings/eslint.config.mjs
-@@ -77,12 +77,6 @@ export default tseslint.config(
+@@ -66,18 +66,12 @@ export default tseslint.config(
+   {
+     files: ["scripts/**/*.ts"],
+     extends: [
        js.configs.recommended,
        ...tseslint.configs.recommendedTypeChecked,
      ],
@@ -15,3 +18,6 @@ index 75575f5..214801c 100644
      plugins: { repository },
      rules: {
        "@typescript-eslint/no-explicit-any": "error",
+       "@typescript-eslint/no-non-null-assertion": "error",
+       "no-console": "error",
+       "repository/no-locale-compare": "error",

@@ -93,16 +93,14 @@ test(
     );
     expect(planRun.exitCode, planRun.stderr).toBe(2);
     expect(planRun.stdout).toBe("");
-    const planError = JSON.parse(planRun.stderr) as {
+    const plan = JSON.parse(planRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
-    expect(planError.status).toBe("refused");
-    expect(planError.error.code, planError.error.message).toBe(
-      "symlink_ancestor",
-    );
-    expect(planError.error.message).toContain("config");
-    expect(planError.error.repair).toContain("config");
+    expect(plan.status).toBe("refused");
+    expect(plan.error.code, plan.error.message).toBe("symlink_ancestor");
+    expect(plan.error.message).toContain("config");
+    expect(plan.error.repair).toContain("config");
     expect(readFileSync(externalFile, "utf8")).toBe(externalBefore);
     expect(existsSync(join(externalConfig, "host-platform-rules.mjs"))).toBe(
       false,
@@ -116,15 +114,13 @@ test(
     );
     expect(applyRun.exitCode, applyRun.stderr).toBe(2);
     expect(applyRun.stdout).toBe("");
-    const applyError = JSON.parse(applyRun.stderr) as {
+    const apply = JSON.parse(applyRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
-    expect(applyError.status).toBe("refused");
-    expect(applyError.error.code, applyError.error.message).toBe(
-      "symlink_ancestor",
-    );
-    expect(applyError.error.message).toContain("config");
+    expect(apply.status).toBe("refused");
+    expect(apply.error.code, apply.error.message).toBe("symlink_ancestor");
+    expect(apply.error.message).toContain("config");
     expect(readFileSync(externalFile, "utf8")).toBe(externalBefore);
     expect(existsSync(join(externalConfig, "host-platform-rules.mjs"))).toBe(
       false,
@@ -170,16 +166,14 @@ test(
       runtime,
     );
     expect(applyRun.exitCode, applyRun.stderr).toBe(2);
-    const applyError = JSON.parse(applyRun.stderr) as {
+    const apply = JSON.parse(applyRun.stderr) as {
       status: string;
       error: { code: string; message: string; repair: string };
     };
-    expect(applyError.status).toBe("refused");
-    expect(applyError.error.code, applyError.error.message).toBe(
-      "symlink_ancestor",
-    );
-    expect(applyError.error.message).toContain(".worktrees");
-    expect(applyError.error.repair).toContain(".worktrees");
+    expect(apply.status).toBe("refused");
+    expect(apply.error.code, apply.error.message).toBe("symlink_ancestor");
+    expect(apply.error.message).toContain(".worktrees");
+    expect(apply.error.repair).toContain(".worktrees");
     expect(worktrees(repo)).toHaveLength(1);
   },
   processWatchdog(4),
@@ -204,8 +198,8 @@ test(
     expect(firstRun.exitCode, firstRun.stderr).toBe(2);
     const firstPayload = JSON.parse(firstRun.stdout) as { worktree: string };
     const worktreePath = firstPayload.worktree;
-    const ownerResolutionFile = join(worktreePath, "owner-resolution.txt");
-    writeFileSync(ownerResolutionFile, "owner work must survive\n");
+    const ownerFile = join(worktreePath, "owner-resolution.txt");
+    writeFileSync(ownerFile, "owner work must survive\n");
     const partialPath = join(worktreePath, "tests/add-on-start-up.test.ts");
     const partialContent = `${readFileSync(partialPath, "utf8")}\n// partial\n`;
     writeFileSync(partialPath, partialContent);
@@ -236,10 +230,8 @@ test(
       `bun run upgrade recover --repository ${repo} --to ${targetCommit.slice(0, 7)}`,
     );
     expect(errorPayload.error.repair).not.toContain("--force");
-    expect(existsSync(ownerResolutionFile)).toBe(true);
-    expect(readFileSync(ownerResolutionFile, "utf8")).toBe(
-      "owner work must survive\n",
-    );
+    expect(existsSync(ownerFile)).toBe(true);
+    expect(readFileSync(ownerFile, "utf8")).toBe("owner work must survive\n");
     expect(readFileSync(partialPath, "utf8")).toBe(partialContent);
   },
   processWatchdog(4),

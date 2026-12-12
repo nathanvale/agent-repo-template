@@ -137,13 +137,9 @@ test(
     try {
       const blocked = await preflight.runRecover();
       expect(blocked.exitCode, blocked.stderr).toBe(1);
-      const blockedErr = parseRefusal(blocked.stderr).error;
-      expect(blockedErr.code, blockedErr.message).toBe(
-        "worktree_remove_failed",
-      );
-      expect(blockedErr.message).toContain(
-        "worktree left locked and untouched",
-      );
+      const refusal = parseRefusal(blocked.stderr).error;
+      expect(refusal.code, refusal.message).toBe("worktree_remove_failed");
+      expect(refusal.message).toContain("worktree left locked and untouched");
       expect(existsSync(nestedFile)).toBe(true);
       expect(existsSync(join(preflight.targetWorktree, "package.json"))).toBe(
         true,
@@ -411,11 +407,7 @@ test(
     const stopAfterUnlock = writeStopAfterUnlockGit("git-stop-after-unlock-");
     const afterUnlockRun = await afterUnlock.runRecover(stopAfterUnlock.env);
     expect(afterUnlockRun.exitCode, afterUnlockRun.stderr).toBe(1);
-    const unlockCommit = git(
-      afterUnlock.repo,
-      "rev-parse",
-      afterUnlock.branch1,
-    );
+    const unlockSha = git(afterUnlock.repo, "rev-parse", afterUnlock.branch1);
     const unlockPatch = readFileSync(afterUnlock.patch1);
     const unlockRecord = JSON.parse(
       readFileSync(readRecoverRecordPath(afterUnlock.targetWorktree), "utf8"),
@@ -424,7 +416,7 @@ test(
     expect(
       gitOutput(afterUnlock.repo, "worktree", "list", "--porcelain"),
     ).not.toContain("locked");
-    await assertRetryMatchesSaved(afterUnlock, unlockCommit, unlockPatch);
+    await assertRetryMatchesSaved(afterUnlock, unlockSha, unlockPatch);
 
     const afterRemove = await createFailedApplyWorktree(
       folder,
@@ -464,10 +456,8 @@ test(
       captureStream,
       "recover-unlocked-invalid-app",
     );
-    const stopAfterUnlock = writeStopAfterUnlockGit(
-      "git-stop-unlocked-invalid-",
-    );
-    const setupRun = await setup.runRecover(stopAfterUnlock.env);
+    const stop = writeStopAfterUnlockGit("git-stop-unlocked-invalid-");
+    const setupRun = await setup.runRecover(stop.env);
     expect(setupRun.exitCode, setupRun.stderr).toBe(1);
     const recordPath = readRecoverRecordPath(setup.targetWorktree);
     const validRaw = readFileSync(recordPath, "utf8");

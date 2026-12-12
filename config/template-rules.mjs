@@ -65,12 +65,10 @@ function constantText(context, node, depth = 0) {
   if (!node || depth > 8) return undefined;
   return folders[node.type]?.(context, node, depth + 1);
 }
-
 function foldAll(context, nodes, depth) {
   const parts = nodes.map((node) => constantText(context, node, depth));
   return parts.includes(undefined) ? undefined : parts;
 }
-
 const folders = {
   Literal: (context, node) => staticString(node),
   TemplateLiteral(context, node, depth) {

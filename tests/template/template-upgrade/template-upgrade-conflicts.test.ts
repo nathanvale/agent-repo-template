@@ -394,13 +394,9 @@ test(
     expect(gitOutput(setup.repo, "show", `${setup.branch}:README.md`)).toBe(
       originalReadme,
     );
-    const catFile = gitResult(
-      setup.repo,
-      "cat-file",
-      "-e",
-      `${setup.branch}:${deletedMagic}`,
-    );
-    expect(catFile.exitCode, catFile.stderr.toString()).not.toBe(0);
+    const gone = `${setup.branch}:${deletedMagic}`;
+    const cat = gitResult(setup.repo, "cat-file", "-e", gone);
+    expect(cat.exitCode, cat.stderr.toString()).not.toBe(0);
     expect(gitOutput(setup.repo, "show", `${setup.branch}:${addedMagic}`)).toBe(
       "added literal file\n",
     );

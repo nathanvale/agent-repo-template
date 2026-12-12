@@ -1,6 +1,9 @@
 import { rmdir } from "node:fs/promises";
 import { join } from "node:path";
-import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
+import {
+  stageTemplateUpgradeChangesetBeforeCheck,
+  writeUpgradeChangeset,
+} from "./changesets/changeset-stage.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import {
@@ -310,13 +313,7 @@ async function publishTemplateUpgradeBranch(
     changesets,
     mergeData.addedFallowIgnorePatterns,
   );
-  await writeTemplateUpgradeChangeset({
-    repository: inputs.repository,
-    worktree: targetWorktree,
-    baseCommit: inputs.baseCommit,
-    targetCommit: inputs.targetCommit,
-    env,
-  });
+  await writeUpgradeChangeset(session);
   const commitEnv: ProcessEnvMap =
     mergeData.addedFallowIgnorePatterns.length > 0
       ? {
@@ -352,30 +349,6 @@ async function publishTemplateUpgradeBranch(
     steps,
     ...mergeData,
   });
-}
-
-async function stageTemplateUpgradeChangesetBeforeCheck(
-  session: ApplySession,
-): Promise<void> {
-  const { inputs, targetWorktree, env } = session;
-  const plan = await writeTemplateUpgradeChangeset({
-    repository: inputs.repository,
-    worktree: targetWorktree,
-    baseCommit: inputs.baseCommit,
-    targetCommit: inputs.targetCommit,
-    env,
-  });
-  if (plan === undefined) return;
-  runGitText(
-    targetWorktree,
-    ["add", "--", plan.path],
-    {
-      code: "changeset_stage_failed",
-      message: `cannot stage ${plan.path} in ${targetWorktree}`,
-      repair: `inspect ${targetWorktree} with git status, then rerun`,
-    },
-    { env },
-  );
 }
 
 async function finalizeTemplateUpgradeWorktree(

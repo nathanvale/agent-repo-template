@@ -621,24 +621,19 @@ export async function runTemplateUpgradeCheckSteps(options: {
   );
   const recordedBeforeRepair =
     recordedHitsRecordedBeforeRepair(recordedHitsRequest);
-  const recordedFailure = (output: string): TemplateUpgradeBunResult => ({
-    ok: false,
-    output,
-    exitCode: 1,
-    timedOut: false,
-    signalCode: null,
-  });
   const recorded = runRecordedHitsStep(
     recordedHitsRequest,
     checkTimeoutMilliseconds,
     checkTimeoutMessage(RECORDED_HITS_STEP, checkLimitSeconds),
   );
   if (!recorded.ok) {
-    return failWith(
-      RECORDED_HITS_STEP,
-      [...installed, ...recorded.steps],
-      recordedFailure(recorded.output),
-    );
+    return failWith(RECORDED_HITS_STEP, [...installed, ...recorded.steps], {
+      ok: false,
+      output: recorded.output,
+      exitCode: 1,
+      timedOut: false,
+      signalCode: null,
+    });
   }
   const addedIgnorePatterns = options.addedFallowIgnorePatterns ?? [];
   const checkEnv: ProcessEnvMap =

@@ -87,6 +87,7 @@ const ownFiles = [
   "scripts/recorded-hits-json.ts",
   "scripts/fallow-health-at-base-settings.ts",
   "scripts/repo-settings.ts",
+  "scripts/rewrites/expect-messages.ts",
   "scripts/commit-labels/labels.ts",
   ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),
   "scripts/test-run.ts",

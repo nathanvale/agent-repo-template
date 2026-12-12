@@ -76,6 +76,30 @@ const refused: Readonly<Record<string, Refused>> = {
     call: dotted("test", "todo"),
     title: '"reads the socket"',
   },
+  "a todo test on a condition with no reason": {
+    code: `${dotted("test", "todoIf")}(true)("reads the socket");`,
+    reasoned: `${dotted("test", "todoIf")}(true)("reads the socket [skip: not built]");`,
+    call: dotted("test", "todoIf"),
+    title: '"reads the socket"',
+  },
+  "a skipped it with no reason": {
+    code: `import { it } from "bun:test";\n${dotted("it", "skip")}("reads the socket", () => {});`,
+    reasoned: `import { it } from "bun:test";\n${dotted("it", "skip")}("reads the socket [skip: no loopback]", () => {});`,
+    call: dotted("it", "skip"),
+    title: '"reads the socket"',
+  },
+  "a template literal title with no reason": {
+    code: `const port = 1;\n${dotted("test", "skip")}(\`reads port \${port}\`, () => {});`,
+    reasoned: `const port = 1;\n${dotted("test", "skip")}(\`reads port \${port} [skip: no loopback]\`, () => {});`,
+    call: dotted("test", "skip"),
+    title: "`reads port ${port}`",
+  },
+  "a skipped test inside a describe that is not skipped": {
+    code: `describe("socket", () => { ${dotted("test", "skip")}("reads", () => {}); });`,
+    reasoned: `describe("socket", () => { ${dotted("test", "skip")}("reads [skip: no loopback]", () => {}); });`,
+    call: dotted("test", "skip"),
+    title: '"reads"',
+  },
 };
 
 const withHeader = (code: string) =>
@@ -101,6 +125,7 @@ const passing: Readonly<Record<string, string>> = {
   "a template literal title ending with a reason": `const port = 1;\n${dotted("test", "skip")}(\`reads port \${port} [skip: needs loopback]\`, () => {});`,
   "a skip method on an object that is not bun:test's": `const runner = { skip: (title: string) => title };\n${dotted("runner", "skip")}("reads the socket");`,
   "a plain test": 'test("reads the socket", () => {});',
+  "a skipped test with no reason inside a skipped describe with a reason": `${dotted("describe", "skip")}("socket [skip: needs loopback]", () => {\n  ${dotted("test", "skip")}("reads", () => {});\n});`,
 };
 
 test.each(Object.entries(passing))(

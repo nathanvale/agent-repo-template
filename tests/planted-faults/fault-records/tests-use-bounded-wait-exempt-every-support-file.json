@@ -2,6 +2,6 @@
   "id": "tests-use-bounded-wait-exempt-every-support-file",
   "patch": "tests/planted-faults/patches/tests-use-bounded-wait-exempt-every-support-file.patch",
   "testFile": "tests/template/lint/test-api-rules.test.ts",
-  "title": "refuses race read from Promise by member",
+  "title": "refuses Promise.race in a support file that is not the bounded-wait owner",
   "source": "issue #432 part 3: tests-use-bounded-wait admits only the bounded-wait owner"
 }

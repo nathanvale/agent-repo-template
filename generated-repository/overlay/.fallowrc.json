@@ -56,7 +56,8 @@
   "entry": [
     "packages/__FRONT_DOOR_PACKAGE__/tests/cli.test.ts",
     "packages/test-support/src/loopback-connect-probe.ts",
-    "packages/test-support/src/test-run.ts"
+    "packages/test-support/src/test-run.ts",
+    "packages/test-support/src/test-run-report.ts"
   ],
   "boundaries": {
     "zones": [

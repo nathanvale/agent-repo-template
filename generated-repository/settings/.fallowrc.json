@@ -54,7 +54,11 @@
     "scripts/repository-settings/settings-refusal.ts",
     "scripts/repository-settings/workflow-checks.ts"
   ],
-  "entry": ["tests/cli.test.ts", "tests/support/loopback-connect-probe.ts"],
+  "entry": [
+    "tests/cli.test.ts",
+    "tests/support/loopback-connect-probe.ts",
+    "scripts/test-run-report.ts"
+  ],
   "typeAware": {
     "enabled": true,
     "projects": ["tsconfig.json"],

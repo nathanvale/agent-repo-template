@@ -27,3 +27,32 @@ test("status reports that the command-line tool runs, from any folder", () => {
     rmSync(elsewhere, { recursive: true });
   }
 });
+
+test("importing src/cli.ts prints nothing and exits 0, where running it prints its usage", () => {
+  const elsewhere = testFolder("cli-");
+  try {
+    const run = (args: readonly string[]) => {
+      const child = Bun.spawnSync([process.execPath, ...args], {
+        cwd: elsewhere,
+        env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      return {
+        exitCode: child.exitCode,
+        output: `${child.stdout.toString()}${child.stderr.toString()}`,
+      };
+    };
+    const ran = run([cli]);
+    const imported = run(["--eval", `await import(${JSON.stringify(cli)});`]);
+    expect({
+      ranPrintsUsage: ran.output.includes("Usage"),
+      imported,
+    }).toEqual({
+      ranPrintsUsage: true,
+      imported: { exitCode: 0, output: "" },
+    });
+  } finally {
+    rmSync(elsewhere, { recursive: true });
+  }
+});

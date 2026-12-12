@@ -303,12 +303,8 @@ const copyDifferences: ReadonlyMap<
     "tests/entry-files.test.ts",
     [
       [
-        'const root = resolve(import.meta.dir, "..");\nconst cli = join(root, "src/cli.ts");',
-        'const root = repositoryRoot();\nconst cli = join(root, "packages/demo/src/cli.ts");',
-      ],
-      [
-        '["src/cli.ts", cli, "Usage"]',
-        '["packages/demo/src/cli.ts", cli, "Usage"]',
+        'const root = resolve(import.meta.dir, "..");',
+        "const root = repositoryRoot();",
       ],
     ],
   ],

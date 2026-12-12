@@ -2,6 +2,6 @@
   "id": "entry-files-cli-import",
   "patch": "tests/planted-faults/patches/entry-files-cli-import.patch",
   "testFile": "tests/template/bootstrap/generated-entry-files.test.ts",
-  "title": "the shipped entry files test passes for cli\\.ts in a one-package and a Workspace repository$",
+  "title": "the shipped import test passes for cli\\.ts in a one-package and a Workspace repository$",
   "source": "#430 fix(entry-files): a generated entry file runs its command only when run, never when imported"
 }

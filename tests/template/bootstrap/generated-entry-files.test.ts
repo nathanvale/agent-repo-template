@@ -11,11 +11,12 @@ import { processWatchdog } from "../../support/process.ts";
 const temporaryRoot = bootstrapCliFixture();
 
 const layouts = [
-  { name: "one-package", options: [], testFolder: "." },
+  { name: "one-package", options: [], checksFolder: ".", cliFolder: "." },
   {
     name: "Workspace",
     options: ["--front-door-package", "packages/demo"],
-    testFolder: "packages/repository-checks",
+    checksFolder: "packages/repository-checks",
+    cliFolder: "packages/demo",
   },
 ] as const;
 
@@ -40,8 +41,18 @@ async function shippedEntryTest(
     `install the ${layout.name} repository`,
   );
   const ran = await runIn(
-    join(destination, layout.testFolder),
-    ["test", "tests/entry-files.test.ts", "-t", entryFile.replace(".", "\\.")],
+    join(
+      destination,
+      entryFile === "cli.ts" ? layout.cliFolder : layout.checksFolder,
+    ),
+    [
+      "test",
+      entryFile === "cli.ts"
+        ? "tests/cli.test.ts"
+        : "tests/entry-files.test.ts",
+      "-t",
+      `importing (src/)?(scripts/)?${entryFile.replace(".", "\\.")}`,
+    ],
     {},
   );
   return {
@@ -53,7 +64,7 @@ async function shippedEntryTest(
 
 describe("a generated repository's entry files run nothing on import", () => {
   test.each(["cli.ts", "check-commit-labels.ts", "check-gated-paths.ts"])(
-    "the shipped entry files test passes for %s in a one-package and a Workspace repository",
+    "the shipped import test passes for %s in a one-package and a Workspace repository",
     async (entryFile) => {
       const results = [];
       for (const layout of layouts)

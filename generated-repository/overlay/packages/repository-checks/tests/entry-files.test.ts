@@ -5,7 +5,6 @@ import { repositoryRoot } from "@repo/test-support";
 import { git, gitFixture } from "./support/git-fixture.ts";
 
 const root = repositoryRoot();
-const cli = join(root, "packages/__FRONT_DOOR_PACKAGE__/src/cli.ts");
 const runMilliseconds = 20_000;
 const repositoryLocation: readonly string[] = [
   "GIT_DIR",
@@ -75,7 +74,6 @@ function run(fixture: string, args: readonly string[]) {
 }
 
 const entryFiles = [
-  ["packages/__FRONT_DOOR_PACKAGE__/src/cli.ts", cli, "Usage"],
   [
     "scripts/check-commit-labels.ts",
     join(root, "scripts/check-commit-labels.ts"),
@@ -90,7 +88,7 @@ const entryFiles = [
 
 describe("an entry file runs its command only when run, never when imported", () => {
   test.each(entryFiles)(
-    "importing %s prints nothing and exits 0, where running it prints its refusal or usage",
+    "importing %s prints nothing and exits 0, where running it prints its refusal",
     (_name, file, refusal) => {
       const fixture = refusingFixture();
       const ran = run(fixture, [file]);

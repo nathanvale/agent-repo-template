@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -155,8 +155,6 @@
+@@ -158,8 +158,6 @@
    const time = fields.get("time");
    if (typeof time !== "string")
      return { kind: "untrusted", reason: "it has no time" };

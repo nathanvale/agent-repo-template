@@ -1,0 +1,7 @@
+{
+  "id": "7ca13aeb-fault-result-store-write-check-dropped",
+  "patch": "tests/planted-faults/patches/7ca13aeb-fault-result-store-write-check-dropped.patch",
+  "testFile": "tests/template/fault-replay/fault-result-store-location.test.ts",
+  "title": "FL\\.none set to a folder that can be read but not written ",
+  "source": "7ca13aeb fix(fault-replay): treat a store folder that cannot be written as no store"
+}

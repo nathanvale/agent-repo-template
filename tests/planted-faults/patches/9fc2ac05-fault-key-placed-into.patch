@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -79,9 +79,7 @@
+@@ -82,9 +82,7 @@
        fault.patch,
        fault.testFile,
        ...hunksOf(patch).map(({ path }) => path),

@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -237,7 +237,7 @@
+@@ -257,7 +257,7 @@
      try {
        return readFileSync(entryFile(key), "utf8");
      } catch (error) {

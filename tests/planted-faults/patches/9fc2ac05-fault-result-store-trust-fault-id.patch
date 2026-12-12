@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -157,8 +157,6 @@
+@@ -160,8 +160,6 @@
      return { kind: "untrusted", reason: "it has no time" };
    if (fields.get("key") !== key)
      return { kind: "untrusted", reason: "it names another Fault key" };

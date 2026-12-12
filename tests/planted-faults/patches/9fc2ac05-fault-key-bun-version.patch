@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -91,7 +91,6 @@
+@@ -94,7 +94,6 @@
        .update(
          JSON.stringify({
            storeVersion: parts.storeVersion,

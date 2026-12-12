@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -77,7 +77,6 @@
+@@ -80,7 +80,6 @@
      const paths = new Set([
        recordFilePath(fault.id),
        fault.patch,

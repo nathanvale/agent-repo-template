@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -147,8 +147,6 @@
+@@ -150,8 +150,6 @@
  // trusted only if it parses, names the same key and fault id, and says KILLED.
  function entryTrust(text: string, key: FaultKey, id: Fault["id"]): EntryTrust {
    const parsed = parsedJson(text);

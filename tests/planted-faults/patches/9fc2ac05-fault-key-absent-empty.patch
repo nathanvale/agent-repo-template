@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -86,7 +86,7 @@
+@@ -89,7 +89,7 @@
      ]);
      const files = [...paths]
        .toSorted()

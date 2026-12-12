@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -153,8 +153,6 @@
+@@ -156,8 +156,6 @@
      Object.entries(parsed),
    );
    const time = fields.get("time");

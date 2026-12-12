@@ -1,8 +1,8 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -235,7 +235,7 @@
-   let unwritable = false;
+@@ -255,7 +255,7 @@
+   let writeFailed = false;
    const read = (key: FaultKey): string | undefined => {
      try {
 -      return readFileSync(entryFile(key), "utf8");

@@ -1,7 +1,7 @@
 diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
 --- a/src/planted-faults/fault-result-store.ts
 +++ b/src/planted-faults/fault-result-store.ts
-@@ -75,7 +75,6 @@
+@@ -78,7 +78,6 @@
      const patch = patchTextAt(atCommit, root, fault);
      const placement = place(fault.patch, patch, atCommit);
      const paths = new Set([

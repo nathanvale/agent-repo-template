@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -136,7 +136,7 @@
+   );
+   if (text === ours)
+     return { outcome: old === next ? "untouched" : "already-applied" };
+-  await writeFile(join(targetFolder, relativePath), text);
++  await writeFile(join(targetFolder, relativePath), next);
+   const outcome = ours === old ? "take" : "merge";
+   return notices.length === 0
+     ? { outcome }

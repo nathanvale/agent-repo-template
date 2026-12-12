@@ -400,7 +400,7 @@ test("when the template moves an action pin and the generated workflow does not,
 const GROWTH_STEP_NAME = "Check Fallow recorded hits did not grow";
 const BUILD_AND_TEST_STEP_NAME =
   "Build and test what this pull request can affect, or everything uncached on main and nightly";
-const LONGEST_MEASURED_WIKI_CORE_CHECK_JOB_MINUTES = 9 + 41 / 60;
+const CANCELLED_WIKI_CORE_CHECK_JOB_NEEDED_MINUTES = 10 + 3 / 60;
 
 function stepBlocks(workflow: string): {
   head: string;
@@ -437,7 +437,7 @@ test.each([
   "generated-repository/hosted-check/ci.yml",
   "generated-repository/overlay/.github/workflows/hosted-check.yml",
 ])(
-  "%s runs the Fallow recorded-hits growth check before build and test, in a check job bounded above Wiki Core's longest measured check job (run 48984560026, 9 min 41 s)",
+  "%s runs the Fallow recorded-hits growth check before build and test, in a check job bounded above the 10 min 3 s that Wiki Core's cancelled run 48959857834 needed (9 min 34 s to finish build and test, then the longest measured growth step, 29 s)",
   (path) => {
     const { document } = parseYamlFile(join(ROOT, path), path);
     const jobs =
@@ -454,7 +454,7 @@ test.each([
       names.indexOf(GROWTH_STEP_NAME) >= 0,
       names.indexOf(GROWTH_STEP_NAME) < names.indexOf(BUILD_AND_TEST_STEP_NAME),
       typeof bound === "number" &&
-        bound > LONGEST_MEASURED_WIKI_CORE_CHECK_JOB_MINUTES,
+        bound > CANCELLED_WIKI_CORE_CHECK_JOB_NEEDED_MINUTES,
     ]).toEqual([true, true, true]);
   },
 );

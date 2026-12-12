@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-write.ts b/src/template-upgrade/changesets/changeset-write.ts
+index 2dcc29e0..6349ccde 100644
+--- a/src/template-upgrade/changesets/changeset-write.ts
++++ b/src/template-upgrade/changesets/changeset-write.ts
+@@ -325,7 +325,7 @@ export async function writeRepositoryChangeset(
+     throw new CliError(
+       "changeset_add_failed",
+       `cannot write changeset ${plan.path} with changeset add${detail}`,
+-      `run bun install in ${formatCommandPath(worktree)}, or add ${plan.path} with bun run --bun changeset add ${releases.join(" ")} -m ${JSON.stringify(plan.summary)}, then rerun`,
++      `ensure dependencies are installed in ${formatCommandPath(worktree)} or add ${plan.path} with bun run --bun changeset add ${releases.join(" ")} -m ${JSON.stringify(plan.summary)}, then rerun`,
+       1,
+       false,
+     );

@@ -51,6 +51,9 @@ const SOURCE = [
 ];
 const TEST = [
   ...EVERY_FILE,
+  "repository/no-collapsed-boolean-expect",
+  "repository/require-awaited-async-expect",
+  "repository/require-exit-code-message",
   "repository/require-to-throw-message",
   "repository/tests-no-sleep",
   "repository/tests-use-test-folder",

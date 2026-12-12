@@ -35,7 +35,7 @@ type TestCountResult =
 
 const reportName = "junit.xml";
 const reportFolder = ".test-results";
-const skippedFolders = new Set([".git", "node_modules"]);
+const skippedFolders = new Set([".git", ".worktrees", "node_modules"]);
 const statementPattern = /^Tests removed: (\S+) (\d+): \S/;
 const statementForm = "Tests removed: <path> <count>: <reason>";
 
@@ -189,7 +189,6 @@ if (import.meta.main) {
           "--find-renames",
           "--no-relative",
           mergeBase,
-          "HEAD",
         ),
       ),
     );
@@ -205,7 +204,7 @@ if (import.meta.main) {
     );
     if (head.kind === "missing" && unrun.length > 0) {
       process.stderr.write(
-        `This branch changes ${unrun.length} test file(s) (first: ${JSON.stringify(unrun[0]?.headPath)}) but its own test reports are missing: ${head.cause}. Repair: run the tests first (bun run test), then run ${rerun} again.\n`,
+        `This branch changes ${unrun.length} test file(s) (first: ${JSON.stringify(unrun[0]?.headPath)}) but its own test reports are missing: ${head.cause}. Repair: run the tests with their JUnit reports first (CI=true bun run test; a run without CI=true writes none), then run ${rerun} again.\n`,
       );
       process.exitCode = 1;
     } else if (result.kind === "dropped") {

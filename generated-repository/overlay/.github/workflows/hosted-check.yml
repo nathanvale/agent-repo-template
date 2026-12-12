@@ -77,9 +77,11 @@ jobs:
         run: |
           mkdir -p "$MAIN_TEST_RESULTS"
           run_id=$(gh run list --workflow "${{ github.workflow }}" --commit "$BASE" --event push --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$run_id" ]; then
-            gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
+          if [ -z "$run_id" ]; then
+            echo "::error::No finished push run of this workflow exists for base commit ${BASE}, so main's test counts are unknown; they are never read as zero. Repair: if main's Hosted check for ${BASE} is still going, wait for it and rerun this job; if this pull request's base is not main, retarget it to main."
+            exit 1
           fi
+          gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
           bun run check:test-counts
       - name: Check Fallow recorded hits did not grow
         if: github.event_name != 'schedule'

@@ -51,7 +51,7 @@ test(
       );
       expect(cut).not.toBe(kernelReader);
       expect(cut).toMatch(
-        /kernelRefusalCodes = \[[^\]]*"kernel_commit_missing",/,
+        /KernelRefusalCode =[^;]*\| "kernel_commit_missing"\n/,
       );
       return cut;
     });

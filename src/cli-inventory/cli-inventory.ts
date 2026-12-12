@@ -108,7 +108,7 @@ function documentationOwner(
   return owner;
 }
 
-export async function documentationEntries(
+async function documentationEntries(
   root: string,
   path: string,
   files: Set<string>,
@@ -192,7 +192,7 @@ function sourceTranspiler(options: Bun.TranspilerOptions): Bun.Transpiler {
   return new Bun.Transpiler({ ...options, ...macroControl });
 }
 
-export async function importedSources(paths: string[]): Promise<Set<string>> {
+async function importedSources(paths: string[]): Promise<Set<string>> {
   const files = new Set(paths);
   const imported = new Set<string>();
   for (const path of paths) {

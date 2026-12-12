@@ -1,7 +1,7 @@
-diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
---- a/src/planted-faults/fault-result-store.ts
-+++ b/src/planted-faults/fault-result-store.ts
-@@ -41,7 +41,6 @@
+diff --git a/src/planted-faults/fault-key.ts b/src/planted-faults/fault-key.ts
+--- a/src/planted-faults/fault-key.ts
++++ b/src/planted-faults/fault-key.ts
+@@ -24,7 +24,6 @@
    sharedFiles: [
      "bun.lock",
      "mise.toml",

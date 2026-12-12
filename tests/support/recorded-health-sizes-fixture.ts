@@ -1,8 +1,6 @@
 import { readPublicSurface } from "../../scripts/public-surface.ts";
-import {
-  RECORDED_HITS_FILES,
-  REPOSITORY_CHECK_FILES,
-} from "../../src/shared/recipe.ts";
+import { RECORDED_HITS_FILES } from "../../src/shared/recipe.ts";
+import { REPOSITORY_CHECK_FILES } from "./recipe-copies.ts";
 import { readFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";

@@ -104,10 +104,10 @@ export type TurboRun =
 
 const turboMilliseconds = 30 * 60 * 1_000;
 const turboOutputBytes = 16 * 1_048_576;
-export const shutdownMilliseconds = 5_000;
+const shutdownMilliseconds = 5_000;
 const packageRunnerBin = /[\\/]node_modules[\\/]\.bin[\\/]?$/;
 
-export function turboBinary(root: string): string {
+function turboBinary(root: string): string {
   return join(root, "node_modules", ".bin", "turbo");
 }
 

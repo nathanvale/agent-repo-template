@@ -45,6 +45,7 @@
     "scripts/git-environment.ts",
     "scripts/process-runner.ts",
     "scripts/repo-settings.ts",
+    "scripts/repository-settings/fixture-file-seam.ts",
     "scripts/repository-settings/github-fixture-seam.ts",
     "scripts/repository-settings/github-seam.ts",
     "scripts/repository-settings/ruleset-read.ts",

@@ -19,7 +19,7 @@ import {
 const WORKTREE_TIMEOUT_MS = 30_000;
 const UTF8 = new TextDecoder("utf-8");
 
-export const TEMPLATE_UPGRADE_LOCK_PREFIX = "template-upgrade ";
+const TEMPLATE_UPGRADE_LOCK_PREFIX = "template-upgrade ";
 
 export function templateUpgradeLockReason(targetCommit: string): string {
   return `${TEMPLATE_UPGRADE_LOCK_PREFIX}${targetCommit}`;
@@ -138,7 +138,7 @@ function parsePorcelainBlock(
   return Object.freeze(record);
 }
 
-export function listGitWorktrees(
+function listGitWorktrees(
   repository: string,
   env: ProcessEnvMap = process.env,
 ): readonly GitWorktreeRecord[] {

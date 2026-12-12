@@ -8,7 +8,6 @@ import {
   escapeVariants,
   type MoveChangedLine,
   parseMoveDiffEntries,
-  parseMoveDiffFindings,
   parseRenamesOutput,
   refusePathRenameBlocks,
   type SrcRenamesResult,
@@ -26,10 +25,8 @@ import {
 
 export {
   type ContentReader,
-  type FormatOutcome,
   type FormatRunner,
   type MoveChangedLine,
-  parseMoveDiffFindings,
   type FileRefusal,
 };
 

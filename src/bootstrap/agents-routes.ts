@@ -7,9 +7,8 @@ import {
 import { endMarker, startBlockMarker } from "../../scripts/marked-block.ts";
 import { CliError } from "../shared/cli-error.ts";
 
-export const turborepoBlockName = "turborepo-agent-rules";
+const turborepoBlockName = "turborepo-agent-rules";
 
-export const templateNamesCommand = "bun run test:area names-check";
 export const generatedNamesCommand = "bun run check:names";
 
 function blockOf(name: string, lines: readonly string[]): string {
@@ -64,9 +63,7 @@ function nativeCompilerPin(manifestPath: string): string | undefined {
   return typeof pin === "string" && pin !== "" ? pin : undefined;
 }
 
-export function languageServerPinMatches(
-  root: string = resolve(import.meta.dir, "..", ".."),
-): boolean {
+function languageServerPinMatches(root: string): boolean {
   const templatePin = nativeCompilerPin(join(root, "package.json"));
   const generatedPin = nativeCompilerPin(
     join(root, "generated-repository/settings/package.json"),
@@ -76,8 +73,10 @@ export function languageServerPinMatches(
 
 export function checkRoutesBlock(
   variant: "template" | "generated" = "generated",
-  languageServer = variant === "template" || languageServerPinMatches(),
+  root: string = resolve(import.meta.dir, "..", ".."),
 ): string {
+  const languageServer =
+    variant === "template" || languageServerPinMatches(root);
   return blockOf(checkRoutesBlockName, [
     "",
     "## Check routes",

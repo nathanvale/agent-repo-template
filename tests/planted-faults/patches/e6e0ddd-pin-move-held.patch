@@ -1,12 +1,11 @@
 diff --git a/src/pin/move.ts b/src/pin/move.ts
-index 8c4849b..3985d55 100644
 --- a/src/pin/move.ts
 +++ b/src/pin/move.ts
-@@ -184,7 +184,6 @@ export function pinBranchCommitHeld(
-   repository: string,
+@@ -157,7 +157,6 @@
+   limitMilliseconds = remoteMilliseconds,
  ): string {
-   const branchCommit = pinBranchCommit(pin);
--  fetchBranchCommit(repository, pin.remote, branchCommit);
+   const branchCommit = pinBranchCommit(pin, limitMilliseconds);
+-  fetchBranchCommit(repository, pin.remote, branchCommit, limitMilliseconds);
    return branchCommit;
  }
  

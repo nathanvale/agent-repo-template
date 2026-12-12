@@ -5,7 +5,7 @@ import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../../../src/shared/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
-import { REPOSITORY_SETTINGS_FILES } from "../../../src/shared/recipe.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
 import { repoSettingsApplyCommand } from "../../../src/repository-settings/command.ts";
 import { repoSettingsCommand } from "../../../src/repository-settings/command.ts";
 import {

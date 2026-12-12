@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import {
   findSiblingKernel,
-  kernelCachePath,
   kernelPinFile,
   readKernelPin,
 } from "../../../src/pin/pin.ts";
@@ -18,6 +17,7 @@ import {
   commitBytes,
   holds,
   kernelCacheEnv,
+  kernelCacheIn,
   replaceObject,
   unpackObjects,
 } from "../../support/kernel-cache-fixture.ts";
@@ -45,8 +45,9 @@ function smallRemote() {
   const source = folder("kernel-cache-source-");
   const commit = kernelRepository(source);
   const bare = bareRemote(folder("kernel-cache-remote-"), source, commit);
-  const env = kernelCacheEnv(bare, folder("kernel-cache-home-"));
-  return { source, bare, commit, env, cache: kernelCachePath(env) };
+  const cacheHome = folder("kernel-cache-home-");
+  const env = kernelCacheEnv(bare, cacheHome);
+  return { source, bare, commit, env, cache: kernelCacheIn(cacheHome) };
 }
 
 function cliRefusalOf(work: () => unknown) {
@@ -66,17 +67,36 @@ function missingRepair(cache: string): string {
 
 describe("with neither KERNEL_REPOSITORY nor a sibling repository, Bootstrap and a Template upgrade find the kernel in the kernel cache", () => {
   test("the cache sits at my-agent-dojo/bun-typescript-template/agent-cli-kernel.git under XDG_CACHE_HOME when it is set, and under ~/.cache otherwise", () => {
-    expect(
-      kernelCachePath({ XDG_CACHE_HOME: "/x/cache", HOME: "/x/home" }),
-    ).toBe(
-      "/x/cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
-    );
-    expect(kernelCachePath({ HOME: "/x/home" })).toBe(
-      "/x/home/.cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
-    );
-    expect(kernelCachePath({ XDG_CACHE_HOME: "", HOME: "/x/home" })).toBe(
-      "/x/home/.cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
-    );
+    const { commit, env } = smallRemote();
+    const root = templatePinnedAt(commit);
+    const cacheHome = folder("kernel-cache-xdg-");
+    const home = folder("kernel-cache-user-");
+    const underHome = kernelCacheIn(join(home, ".cache"));
+    expect([
+      findSiblingKernel(root, {
+        ...env,
+        XDG_CACHE_HOME: cacheHome,
+        HOME: home,
+      }),
+      existsSync(underHome),
+    ]).toEqual([
+      join(
+        cacheHome,
+        "my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
+      ),
+      false,
+    ]);
+    for (const named of [undefined, ""]) {
+      const unset = folder("kernel-cache-user-");
+      expect(
+        findSiblingKernel(root, { ...env, XDG_CACHE_HOME: named, HOME: unset }),
+      ).toBe(
+        join(
+          unset,
+          ".cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
+        ),
+      );
+    }
   });
 
   test("an empty cache is filled with a bare clone of the pin's remote that holds the pinned commit", () => {

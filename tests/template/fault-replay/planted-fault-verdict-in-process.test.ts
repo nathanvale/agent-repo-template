@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { replay } from "../../../src/planted-faults/replay.ts";
 import { write } from "../../support/fixture-files.ts";
 import {
   createPlantedFaultFixture,
-  headOf,
   type Planted,
+  replayVerdict,
 } from "../../support/planted-fault-in-process-fixture.ts";
 
 const { isolated, planted } = createPlantedFaultFixture();
@@ -42,9 +41,7 @@ async function replayed(subject: Planted, removesBound?: true) {
     removesBound === undefined
       ? subject.fault
       : { ...subject.fault, removesBound };
-  const run = await isolated(() =>
-    replay(subject.root, fault, headOf(subject.root), 120_000),
-  );
+  const run = await isolated(() => replayVerdict(subject.root, fault));
   expect(run.leftovers).toEqual([]);
   return run.result;
 }

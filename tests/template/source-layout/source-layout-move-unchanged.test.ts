@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type {
   ContentReader,
-  FormatOutcome,
+  FormatRunner,
   MoveUnchangedResult,
 } from "../../../src/source-layout/source-layout.ts";
 import {
@@ -376,7 +376,7 @@ test("move:unchanged drops import lines from both sides of a moved test file bef
 });
 
 test("move:unchanged keeps a renamed block and names the cause when the formatter fails", async () => {
-  const failure: FormatOutcome = {
+  const failure: Awaited<ReturnType<FormatRunner>> = {
     kind: "failed",
     cause:
       "Biome could not format tests/thing.test.ts: timed out after 30000 ms",

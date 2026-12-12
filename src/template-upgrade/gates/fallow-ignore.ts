@@ -55,9 +55,7 @@ function readStringArray(
   );
 }
 
-export function readFallowIgnorePatterns(
-  text: string | undefined,
-): readonly string[] {
+function readFallowIgnorePatterns(text: string | undefined): readonly string[] {
   if (text === undefined) return [];
   let parsed: unknown;
   try {

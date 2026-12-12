@@ -17,12 +17,6 @@ const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const LEGACY_NOTES_FOLDER = "change-notes";
 const LEGACY_NOTES_PREFIX = `${LEGACY_NOTES_FOLDER}/`;
 
-export const repositoryChangesetReadErrorCodes = [
-  "changeset_invalid",
-  "changesets_unreadable",
-  "invalid_utf8",
-] as const;
-
 export function listTreeAt(
   repositoryRoot: string,
   commit: string,

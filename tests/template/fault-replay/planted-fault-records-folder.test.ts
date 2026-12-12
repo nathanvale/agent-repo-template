@@ -2,15 +2,57 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  checkRecordPatchIntegrity,
   type Fault,
   faultRecordsFolder,
-  isFaultId,
+  patchFolder,
   type RecordFileListing,
   readRecords,
+  recordFilePath,
 } from "../../../src/planted-faults/records.ts";
 
 const repositoryRoot = join(import.meta.dir, "../../..");
+
+type RecordPatchIntegrityResult =
+  | { readonly kind: "ok" }
+  | { readonly kind: "refused"; readonly problems: readonly string[] };
+
+const byCodeUnit = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0;
+
+function checkRecordPatchIntegrity(
+  records: readonly Fault[],
+  patchFiles: readonly string[],
+): RecordPatchIntegrityResult {
+  const problems: string[] = [];
+  const knownPatches = new Set(
+    patchFiles.map((name) => `${patchFolder}/${name}`),
+  );
+  const owners = new Map<string, Fault["id"][]>();
+  for (const record of records) {
+    const existing = owners.get(record.patch);
+    if (existing === undefined) owners.set(record.patch, [record.id]);
+    else existing.push(record.id);
+    if (!knownPatches.has(record.patch))
+      problems.push(
+        `${recordFilePath(record.id)} names ${record.patch}, which does not exist in ${patchFolder}. Repair: add ${record.patch} or delete ${recordFilePath(record.id)}.`,
+      );
+  }
+  for (const [patch, ids] of [...owners.entries()].toSorted(([a], [b]) =>
+    byCodeUnit(a, b),
+  ))
+    if (ids.length > 1)
+      problems.push(
+        `${patch} is named by multiple fault records (${ids.join(", ")}). Repair: give each fault record its own patch file.`,
+      );
+  for (const name of [...patchFiles].toSorted(byCodeUnit)) {
+    const patch = `${patchFolder}/${name}`;
+    if (!owners.has(patch))
+      problems.push(
+        `${patch} has no fault record in ${faultRecordsFolder}. Repair: add its record file or delete ${patch}.`,
+      );
+  }
+  return problems.length === 0 ? { kind: "ok" } : { kind: "refused", problems };
+}
 
 function listingFor(options: {
   readonly files?: Readonly<Record<string, string>>;
@@ -239,35 +281,38 @@ describe("one-to-one integrity between fault records and patches", () => {
     const loaded = readRecords(
       "/virtual-root",
       listingFor({
-        files: { "a-limit.json": recordJson("a-limit") },
+        files: {
+          "a-limit.json": recordJson("a-limit"),
+          "b-limit.json": recordJson("b-limit", {
+            patch: "tests/planted-faults/patches/a-limit.patch",
+          }),
+        },
         existingPaths: new Set(["tests/limit.test.ts"]),
       }),
     );
     expect(loaded.kind).toBe("records");
     if (loaded.kind !== "records") return;
-    const [only] = loaded.records;
-    if (only === undefined) throw new Error("Expected one record.");
+    const [only, second] = loaded.records;
+    if (only === undefined || second === undefined)
+      throw new Error("Expected two records.");
 
-    const orphanPatch = checkRecordPatchIntegrity(loaded.records, [
-      "a-limit.patch",
-      "orphan.patch",
-    ]);
+    const orphanPatch = checkRecordPatchIntegrity(
+      [only],
+      ["a-limit.patch", "orphan.patch"],
+    );
     expect(orphanPatch.kind).toBe("refused");
     if (orphanPatch.kind === "refused") {
       expect(orphanPatch.problems.join("\n")).toContain("orphan.patch");
       expect(orphanPatch.problems.join("\n")).toContain("Repair:");
     }
 
-    const missingPatch = checkRecordPatchIntegrity(loaded.records, []);
+    const missingPatch = checkRecordPatchIntegrity([only], []);
     expect(missingPatch.kind).toBe("refused");
     if (missingPatch.kind === "refused") {
       expect(missingPatch.problems.join("\n")).toContain("a-limit.patch");
       expect(missingPatch.problems.join("\n")).toContain("Repair:");
     }
 
-    const secondId = "b-limit";
-    if (!isFaultId(secondId)) throw new Error("Expected valid FaultId.");
-    const second: Fault = { ...only, id: secondId };
     const sharedPatch = checkRecordPatchIntegrity(
       [only, second],
       ["a-limit.patch"],

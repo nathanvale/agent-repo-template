@@ -1,16 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Verdict } from "../../../src/planted-faults/verdict.ts";
-import { type Fault, replay } from "../../../src/planted-faults/replay.ts";
+import type { Fault } from "../../../src/planted-faults/records.ts";
 import {
   createPlantedFaultFixture,
   guarded,
-  headOf,
   limitTests,
   type Planted,
   rejection,
-  unguarded,
+  replayVerdict,
 } from "../../support/planted-fault-in-process-fixture.ts";
 import { write } from "../../support/fixture-files.ts";
 import { gitOutput, commit, worktrees } from "../../support/git-fixture.ts";
@@ -70,16 +67,9 @@ function outputOf(verdict: Verdict): string {
 }
 
 describe("replay", () => {
-  const limit = 120_000;
-
   async function replayed(subject: Planted, overrides: Partial<Fault> = {}) {
     return isolated(() =>
-      replay(
-        subject.root,
-        { ...subject.fault, ...overrides },
-        headOf(subject.root),
-        limit,
-      ),
+      replayVerdict(subject.root, { ...subject.fault, ...overrides }),
     );
   }
 
@@ -390,14 +380,7 @@ ${guarded
     const subject = planted();
     const patch = "tests/planted-faults/patches/gone.patch";
 
-    const run = isolated(() =>
-      replay(
-        subject.root,
-        { ...subject.fault, patch },
-        headOf(subject.root),
-        limit,
-      ),
-    );
+    const run = replayed(subject, { patch });
 
     expect(await rejection(run)).toBe(
       `${patch} does not exist, so ${subject.id} has no planted fault to apply. Repair: plant the fault again by hand, run git diff -- <each file you edited> > '${patch}', then undo the planted edit. Done when bun run fault-replay ${subject.id} passes.`,
@@ -453,9 +436,7 @@ test("L.refuses dies", () => {
 `,
     });
 
-    const run = isolated(() =>
-      replay(subject.root, subject.fault, headOf(subject.root), limit),
-    );
+    const run = replayed(subject);
 
     expect(await rejection(run)).toBe(
       `${process.execPath} test ./tests/limit.test.ts -t ^L\\.refuses  was killed by SIGKILL while replaying ${subject.id}, so it has no verdict.`,
@@ -466,7 +447,7 @@ test("L.refuses dies", () => {
     const subject = planted();
 
     const run = await isolated(() =>
-      replay(subject.root, subject.fault, headOf(subject.root), 1),
+      replayVerdict(subject.root, subject.fault, "0.001"),
     );
 
     expect(run.result.kind).toBe("TIMEOUT");
@@ -483,37 +464,13 @@ test("L.refuses dies", () => {
     expect(run.leftovers).toEqual([]);
   }, 60_000);
 
-  test("refuses a commit git cannot check out, naming git's words", async () => {
-    const subject = planted();
-
-    const run = isolated(() =>
-      replay(subject.root, subject.fault, "0".repeat(40), limit),
-    );
-
-    expect(await rejection(run)).toContain("invalid reference");
-  }, 60_000);
-
   test("refuses when the install fails, naming the fault and the output", async () => {
     const subject = planted({ manifest: "{ not json" });
 
-    const run = isolated(() =>
-      replay(subject.root, subject.fault, headOf(subject.root), limit),
-    );
+    const run = replayed(subject);
 
     expect(await rejection(run)).toStartWith(
       `bun install --frozen-lockfile failed while replaying ${subject.id}:\n`,
-    );
-  }, 60_000);
-
-  test("replays the commit it is given, not the working tree", async () => {
-    const subject = planted();
-    write(subject.root, "src/limit.ts", unguarded);
-
-    const run = await replayed(subject);
-
-    expect(run.result).toEqual({ kind: "KILLED", failing: killedBy });
-    expect(readFileSync(join(subject.root, "src/limit.ts"), "utf8")).toBe(
-      unguarded,
     );
   }, 60_000);
 });

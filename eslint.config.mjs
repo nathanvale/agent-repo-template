@@ -15,6 +15,7 @@ import tseslint from "typescript-eslint";
 const glueDocs = ruleDocsUrl("scripts-are-glue");
 const shippedSubjectFiles = [
   "src/commits/labels.ts",
+  "src/repository-settings/fixture-file-seam.ts",
   "src/repository-settings/github-fixture-seam.ts",
   "src/repository-settings/github-seam.ts",
   "src/repository-settings/ruleset-read.ts",

@@ -176,37 +176,3 @@ export async function runTestArea(
     }
   }
 }
-
-export async function testArea(
-  root: string,
-  args: readonly string[],
-): Promise<number> {
-  const [area, ...options] = args;
-  const outcome = await runTestArea(root, area ?? "", options);
-  switch (outcome.kind) {
-    case "empty":
-      process.stderr.write(
-        `repository.json has test areas with no test file: ${outcome.areas.join(", ")}. Repair: restore their tests, or remove them from testAreas.\n`,
-      );
-      return 1;
-    case "shared":
-      process.stderr.write(
-        `repository.json gives one test area name to several folders: ${outcome.areas.join("; ")}. Repair: rename an area in testAreas, or a subfolder.\n`,
-      );
-      return 1;
-    case "unknown":
-      process.stderr.write(
-        `Usage: bun run test:area <area> [bun test options]. ${area === undefined ? "No area given" : `Unknown area "${area}"`}. Valid areas: ${outcome.valid.join(", ")}.\n`,
-      );
-      return 2;
-    case "not-ready":
-      process.stdout.write(outcome.report);
-      return 1;
-    case "passed":
-      process.stdout.write(outcome.output);
-      return 0;
-    case "failed":
-      process.stdout.write(outcome.output);
-      return outcome.exitCode;
-  }
-}

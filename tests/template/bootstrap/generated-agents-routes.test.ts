@@ -6,7 +6,6 @@ import {
   generatedNamesCommand,
   namingRoutesBlock,
   turborepoBlock,
-  turborepoBlockName,
 } from "../../../src/bootstrap/agents-routes.ts";
 import {
   checkRoutesBlockName,
@@ -25,6 +24,8 @@ import {
 import { processWatchdog } from "../../support/process.ts";
 
 const temporaryRoot = bootstrapCliFixture();
+
+const turborepoBlockName = "turborepo-agent-rules";
 
 async function bootstrapped(name: string): Promise<string> {
   const destination = join(temporaryRoot(), name);

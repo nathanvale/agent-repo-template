@@ -1,7 +1,7 @@
-diff --git a/src/commits/check.ts b/src/commits/check.ts
---- a/src/commits/check.ts
-+++ b/src/commits/check.ts
-@@ -381,7 +381,7 @@ async function failedRange(
+diff --git a/src/commits/check-range.ts b/src/commits/check-range.ts
+--- a/src/commits/check-range.ts
++++ b/src/commits/check-range.ts
+@@ -57,7 +57,7 @@
    stderr: string,
  ): Promise<Error> {
    for (const [name, revision] of Object.entries(revisions))

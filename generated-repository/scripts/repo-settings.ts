@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { fileFixtureSeam } from "./repository-settings/github-fixture-seam.ts";
+import { fileFixtureSeam } from "./repository-settings/fixture-file-seam.ts";
 import {
   commandSeam,
   resolveRepositoryTarget,

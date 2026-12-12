@@ -6,11 +6,16 @@ import type {
   ProgramRequest,
   ProgramsCapability,
 } from "agent-cli-kernel";
-import { runTurboTasks, turboBinary } from "../../../src/turbo/turbo.ts";
+import { runTurboTasks } from "../../../src/turbo/turbo.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const thirtyMinutes = 30 * 60 * 1_000;
 const sixteenMegabytes = 16 * 1_048_576;
+const fiveSeconds = 5_000;
+
+function turboBinary(root: string): string {
+  return join(root, "node_modules", ".bin", "turbo");
+}
 
 function recordingPrograms(requests: ProgramRequest[]): ProgramsCapability {
   const refuse = () => Promise.reject(new Error("not used by tasks run"));
@@ -50,10 +55,12 @@ test("turbo runs for at most 30 minutes and 16 MB of output, with the quiet flag
       count: requests.length,
       timeout: request?.timeoutMilliseconds,
       limit: request?.outputLimitBytes,
+      shutdown: request?.shutdownMilliseconds,
     }).toEqual({
       count: 1,
       timeout: thirtyMinutes,
       limit: sixteenMegabytes,
+      shutdown: fiveSeconds,
     });
     expect(request?.args).toEqual([
       expect.stringMatching(/^PATH=/),

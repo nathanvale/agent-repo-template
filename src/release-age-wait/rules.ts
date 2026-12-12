@@ -108,7 +108,7 @@ function makeWait(raw: string, seconds: number): ParseWaitResult {
   };
 }
 
-export function parseReleaseAgeWaitValue(value: unknown): ParseWaitResult {
+function parseReleaseAgeWaitValue(value: unknown): ParseWaitResult {
   if (typeof value === "number") {
     if (!Number.isFinite(value) || !Number.isInteger(value) || value < 0)
       return {

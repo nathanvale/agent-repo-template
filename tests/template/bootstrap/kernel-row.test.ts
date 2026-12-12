@@ -9,13 +9,11 @@ import {
 import { join } from "node:path";
 import {
   RECORDED_HITS_FILES,
-  REPOSITORY_CHECK_FILES,
-  REPOSITORY_SETTINGS_FILES,
   copiesOf,
   KERNEL_RECIPE,
-  LINT_RULE_FILES,
   TEMPLATE_JSON_FILE,
 } from "../../../src/shared/recipe.ts";
+import * as copied from "../../support/recipe-copies.ts";
 import { listFiles, ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { gitResult, initRepository } from "../../support/git-fixture.ts";
 import {
@@ -49,7 +47,7 @@ const ownFiles = [
   "public-surface.json",
   "recorded-hits/names-check.json",
   "recorded-hits/unused-terms.json",
-  ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
+  ...copied.REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
   ".github/ISSUE_TEMPLATE/issue.md",
   ".github/copilot-instructions.md",
   ".github/instructions/src.instructions.md",
@@ -64,7 +62,7 @@ const ownFiles = [
   "README.md",
   "biome.json",
   "bunfig.toml",
-  ...LINT_RULE_FILES.map((file) => `config/${file}`),
+  ...copied.LINT_RULE_FILES.map((file) => `config/${file}`),
   "eslint.config.mjs",
   "recorded-hits/eslint-suppressions.json",
   "recorded-hits/fallow-approvals.json",
@@ -83,7 +81,9 @@ const ownFiles = [
     .map((name) => `scripts/${name}.ts`),
   "scripts/rewrites/expect-messages.ts",
   "scripts/commit-labels/labels.ts",
-  ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),
+  ...copied.REPOSITORY_SETTINGS_FILES.map(
+    (f) => `scripts/repository-settings/${f}`,
+  ),
   "scripts/test-run.ts",
   "src/cli.ts",
   "src/commands.ts",

@@ -81,11 +81,11 @@ function existingDeclarationHitKeys(hits: readonly unknown[]): Set<string> {
   return keys;
 }
 
-export type WorktreeGlossaryRead =
+type WorktreeGlossaryRead =
   | { readonly ok: true; readonly glossary: Glossary }
   | { readonly ok: false; readonly problems: readonly string[] };
 
-export function readWorktreeGlossary(worktree: string): WorktreeGlossaryRead {
+function readWorktreeGlossary(worktree: string): WorktreeGlossaryRead {
   try {
     return {
       ok: true,

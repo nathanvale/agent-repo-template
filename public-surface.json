@@ -47,6 +47,7 @@
     "scripts/git-environment.ts",
     "scripts/process-runner.ts",
     "src/commits/labels.ts",
+    "src/repository-settings/fixture-file-seam.ts",
     "src/repository-settings/github-fixture-seam.ts",
     "src/repository-settings/github-seam.ts",
     "src/repository-settings/ruleset-read.ts",

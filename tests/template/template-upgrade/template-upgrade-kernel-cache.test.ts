@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import { existsSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { kernelCachePath, readKernelPin } from "../../../src/pin/pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   bareRemote,
   holds,
   kernelCacheEnv,
+  kernelCacheIn,
 } from "../../support/kernel-cache-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
@@ -35,8 +36,9 @@ test(
     const targetCommit = commitTemplateLintChange(templateClone);
     const remoteFolder = folder("upgrade-cache-remote-");
     const bare = bareRemote(remoteFolder);
-    const env = kernelCacheEnv(bare, folder("upgrade-cache-home-"));
-    const cache = kernelCachePath(env);
+    const cacheHome = folder("upgrade-cache-home-");
+    const env = kernelCacheEnv(bare, cacheHome);
+    const cache = kernelCacheIn(cacheHome);
     expect(existsSync(join(dirname(templateClone), kernelName))).toBe(false);
     expect(existsSync(cache)).toBe(false);
     const stdout = captureStream(process.stdout);

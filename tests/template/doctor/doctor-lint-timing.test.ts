@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import type { BunRun } from "../../../src/dependency-advisory/dependency-advisory.ts";
-import { doctor, lintTimingRoute } from "../../../src/doctor/doctor.ts";
+import { doctor } from "../../../src/doctor/doctor.ts";
 import type { SettingsSeam } from "../../../src/repository-settings/github-seam.ts";
 import { inherited } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
+const lintTimingRoute =
+  "Lint is slow? Run TIMING=1 bunx eslint . (or --stats -f json) and time rules one at a time: the first type-aware rule always looks slowest.";
 const cleanAudit: BunRun = () =>
   Promise.resolve({
     stdout: "{}",

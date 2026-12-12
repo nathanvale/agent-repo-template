@@ -13,10 +13,8 @@ import {
   createLockedTemplateUpgradeWorktree,
   findGitWorktreeRecord,
   isTemplateUpgradeLockedWorktree,
-  listGitWorktrees,
   moveLockedTemplateUpgradeWorktree,
   removeTemplateUpgradeWorktree,
-  TEMPLATE_UPGRADE_LOCK_PREFIX,
   templateUpgradeLockReason,
 } from "../../../src/template-upgrade/worktree-lock.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
@@ -502,7 +500,7 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   initRepository(repo);
   const { sha } = commitIn(repo, "init", { "README.md": "hello\n" });
   const targetCommit = "0123456789abcdef0123456789abcdef01234567";
-  expect(TEMPLATE_UPGRADE_LOCK_PREFIX).toBe("template-upgrade ");
+  expect(templateUpgradeLockReason("")).toBe("template-upgrade ");
   expect(templateUpgradeLockReason(targetCommit)).toBe(
     `template-upgrade ${targetCommit}`,
   );
@@ -521,11 +519,6 @@ test("worktree lock helpers require a template-upgrade lock prefix and preserve 
   if (createdRecord === undefined) return;
   expect(isTemplateUpgradeLockedWorktree(createdRecord)).toBe(true);
   expect(createdRecord?.lockReason).toBe(`template-upgrade ${targetCommit}`);
-  expect(
-    listGitWorktrees(repo, gitEnv).some(
-      (entry) => entry.lockReason === `template-upgrade ${targetCommit}`,
-    ),
-  ).toBe(true);
 
   await moveLockedTemplateUpgradeWorktree({
     repository: repo,

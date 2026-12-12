@@ -8,14 +8,20 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
+  changedPaths,
   commitPinMoveBranch,
   failedAttempt,
-  parseGitChanges,
   RepositoryPinRefusal,
   repositoryGit,
 } from "../../../src/pin/move-branch.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
-import { commitIn, git, gitEnv, gitOutput } from "../../support/git-fixture.ts";
+import {
+  commitIn,
+  git,
+  gitEnv,
+  gitOutput,
+  initRepository,
+} from "../../support/git-fixture.ts";
 import { trialBase } from "../../support/kernel-sibling.ts";
 import {
   expectRefused,
@@ -350,22 +356,47 @@ describe("pin-move --repository with a regenerate step", () => {
     expect(cleanStatus(repo)).toBe("");
   }, 240_000);
 
-  test("in process: parseGitChanges keeps both paths of a rename record and marks staged-only deletions", () => {
-    const parsed = parseGitChanges(
-      "R  new.txt\0old.txt\0D  del.txt\0 D unstaged.txt\0?? :literal.txt\0",
-    );
-    expect(parsed.all).toEqual([
-      ":literal.txt",
-      "del.txt",
-      "new.txt",
-      "old.txt",
-      "unstaged.txt",
-    ]);
-    expect([...parsed.stagedOnly].sort()).toEqual([
-      "del.txt",
-      "new.txt",
-      "old.txt",
-    ]);
+  test("in process: the pin move's git status reading keeps both paths of a rename record and commits staged-only deletions without adding them again", async () => {
+    const repo = testFolder("pin-move-status-");
+    try {
+      initRepository(repo);
+      commitIn(repo, "initial", {
+        "old.txt": "moved\n",
+        "del.txt": "deleted\n",
+        "unstaged.txt": "deleted later\n",
+      });
+      git(repo, "mv", "old.txt", "new.txt");
+      git(repo, "rm", "--quiet", "del.txt");
+      rmSync(join(repo, "unstaged.txt"));
+      writeFileSync(join(repo, ":literal.txt"), "untracked\n");
+      expect(gitOutput(repo, "status", "--porcelain", "-z")).toBe(
+        "D  del.txt\0R  new.txt\0old.txt\0 D unstaged.txt\0?? :literal.txt\0",
+      );
+      expect(changedPaths(repo)).toEqual([
+        ":literal.txt",
+        "del.txt",
+        "new.txt",
+        "old.txt",
+        "unstaged.txt",
+      ]);
+      await withEnvironment(gitEnv, () =>
+        Promise.resolve().then(() =>
+          commitPinMoveBranch(repo, trialBase, "1".repeat(40), [
+            "del.txt",
+            "new.txt",
+            "old.txt",
+          ]),
+        ),
+      );
+      expect(gitOutput(repo, "ls-tree", "--name-only", "HEAD")).toBe(
+        "new.txt\nunstaged.txt\n",
+      );
+      expect(gitOutput(repo, "status", "--porcelain", "-z")).toBe(
+        " D unstaged.txt\0?? :literal.txt\0",
+      );
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   test("in process: when git branch -m times out during failed-attempt recovery, checkout still runs and the original failure and repair stay", async () => {

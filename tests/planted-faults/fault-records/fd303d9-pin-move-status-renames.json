@@ -2,6 +2,6 @@
   "id": "fd303d9-pin-move-status-renames",
   "patch": "tests/planted-faults/patches/fd303d9-pin-move-status-renames.patch",
   "testFile": "tests/template/pin-move/pin-move-regenerate.test.ts",
-  "title": "in process: parseGitChanges keeps both paths of a rename record and marks staged-only deletions$",
+  "title": "in process: the pin move's git status reading keeps both paths of a rename record and commits staged-only deletions without adding them again$",
   "source": "fd303d9 fix(pin-move): handle git renames, literal pathspecs, recovery timeouts, and commit-failure repairs"
 }

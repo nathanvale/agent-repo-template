@@ -179,7 +179,7 @@ function addDependent(branch: RegExpExecArray, open: DependencyPath[]): void {
   open.splice(depth, open.length - depth, node);
 }
 
-export function readDependencyPaths(text: string): readonly DependencyPath[] {
+function readDependencyPaths(text: string): readonly DependencyPath[] {
   const trees: DependencyPath[] = [];
   const open: DependencyPath[] = [];
   for (const line of Bun.stripANSI(text).split("\n")) {

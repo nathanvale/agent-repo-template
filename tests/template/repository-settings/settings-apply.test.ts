@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { REPOSITORY_SETTINGS_FILES } from "../../../src/shared/recipe.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
   createFixtureSeam,
   type FixtureState,
 } from "../../../src/repository-settings/github-fixture-seam.ts";
 import {
-  commandSeamArguments,
+  commandSeam,
   originRepositoryTarget,
   resolveRepositoryTarget,
   type SettingsSeam,
@@ -18,9 +18,9 @@ import {
   planRepositorySettings,
 } from "../../../src/repository-settings/settings-apply.ts";
 import { SETTINGS_DEFINITION_FILE } from "../../../src/repository-settings/settings-definition.ts";
-import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
+import { workflowChecks } from "../../support/workflow-checks.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
+import { ownedFolders, writeExecutable } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();
 const fixturesDir = join(
@@ -132,7 +132,7 @@ function initGitRemote(
   return dir;
 }
 
-test("git target discovery strips GIT_DIR, aligns Doctor with apply on split remotes, and binds gh api to github.com", () => {
+test("git target discovery strips GIT_DIR, aligns Doctor with apply on split remotes, and binds gh api to github.com", async () => {
   const realRepo = initGitRemote(
     "real-origin-",
     "https://github.com/owner/fetch-repo.git",
@@ -156,10 +156,21 @@ test("git target discovery strips GIT_DIR, aligns Doctor with apply on split rem
     repositoryOwner: "owner",
     name: "push-repo",
   });
-  expect(commandSeamArguments("GET", "/repos/owner/repo", false)).toContain(
-    "--hostname",
+  const echoGh = writeExecutable(
+    folder("fake-gh-arguments-"),
+    "gh",
+    [
+      "printf '['",
+      "sep=''",
+      `for arg in "$@"; do printf '%s"%s"' "$sep" "$arg"; sep=','; done`,
+      "printf ']'",
+    ].join("\n"),
   );
-  const args = commandSeamArguments("PATCH", "/repos/owner/repo", true);
+  const echoSeam = commandSeam(realRepo, process.env, echoGh);
+  const read = await echoSeam.request("GET", "/repos/owner/repo");
+  expect(read.body).toContain("--hostname");
+  const written = await echoSeam.request("PATCH", "/repos/owner/repo", {});
+  const args: unknown[] = Array.isArray(written.body) ? written.body : [];
   expect(args[args.indexOf("--hostname") + 1]).toBe("github.com");
   expect(args).toContain("--input");
 });

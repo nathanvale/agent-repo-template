@@ -318,9 +318,7 @@ export function createTemplateUpgradeApplyRun(
   return { exitCode: options.exitCode, result: Object.freeze(result) };
 }
 
-export function formatPlanRefusalLine(
-  refusal: TemplateUpgradePlanRefusal,
-): string {
+function formatPlanRefusalLine(refusal: TemplateUpgradePlanRefusal): string {
   return `${refusal.message} Repair: ${refusal.repair}`;
 }
 

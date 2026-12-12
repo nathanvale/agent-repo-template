@@ -21,8 +21,8 @@ export function bootstrapEntryPath(checkoutFolder: string): string {
 }
 
 export const SKILL_FOLDER = ".agents/skills";
-export const GITHUB_FOLDER = ".github";
-export const HOSTED_CHECK_FOLDER = ".github/workflows";
+const GITHUB_FOLDER = ".github";
+const HOSTED_CHECK_FOLDER = ".github/workflows";
 export const CHANGESET_FOLDER = ".changeset";
 
 export interface RecipeCopy {
@@ -54,7 +54,7 @@ export interface Recipe {
   readonly checkCommand: string;
 }
 
-export const LINT_RULE_FILES: readonly string[] = [
+const LINT_RULE_FILES: readonly string[] = [
   "agent-lint-format.mjs",
   "anti-slop-bindings.mjs",
   "anti-slop-rules.mjs",
@@ -69,7 +69,7 @@ export const LINT_RULE_FILES: readonly string[] = [
   "test-rules.mjs",
 ];
 
-export const REPOSITORY_CHECK_FILES: readonly string[] = [
+const REPOSITORY_CHECK_FILES: readonly string[] = [
   "check-names.ts",
   "check-file-size.ts",
   "check-toolchain.ts",
@@ -97,7 +97,8 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
   "process-runner.ts",
 ];
 
-export const REPOSITORY_SETTINGS_FILES: readonly string[] = [
+const REPOSITORY_SETTINGS_FILES: readonly string[] = [
+  "fixture-file-seam.ts",
   "github-fixture-seam.ts",
   "github-seam.ts",
   "ruleset-read.ts",

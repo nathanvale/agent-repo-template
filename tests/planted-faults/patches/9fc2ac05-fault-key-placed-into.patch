@@ -1,7 +1,7 @@
-diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
---- a/src/planted-faults/fault-result-store.ts
-+++ b/src/planted-faults/fault-result-store.ts
-@@ -82,9 +82,7 @@
+diff --git a/src/planted-faults/fault-key.ts b/src/planted-faults/fault-key.ts
+--- a/src/planted-faults/fault-key.ts
++++ b/src/planted-faults/fault-key.ts
+@@ -65,9 +65,7 @@
        fault.patch,
        fault.testFile,
        ...hunksOf(patch).map(({ path }) => path),

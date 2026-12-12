@@ -1,5 +1,4 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
 import {
   type Child,
   type Finished,
@@ -296,7 +295,7 @@ export async function spawnBounded(
         new Error(
           `${argv.join(" ")} did not exit within ${bound} ms.\n${left}`,
         ),
-        { name: timeoutErrorName },
+        { name: "TimeoutError" },
       );
     switch (run.kind) {
       case "exited":

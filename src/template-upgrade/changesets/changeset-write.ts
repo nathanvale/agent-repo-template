@@ -13,7 +13,6 @@ import {
   type AddedChangeset,
   addedChangesetsNamePackages,
   repositoryAddedChangesets,
-  repositoryChangesetReadErrorCodes,
 } from "./changesets.ts";
 import {
   formatCommandPath,
@@ -35,21 +34,6 @@ const CHANGESET_PREFIX = `${CHANGESET_FOLDER}/`;
 const CHANGESET_CONFIG_FILE = "config.json";
 const DEFAULT_BASE_BRANCH = "main";
 const CHANGESET_TIMEOUT_MS = 30_000;
-
-export const repositoryChangesetPlanErrorCodes = [
-  ...repositoryChangesetReadErrorCodes,
-  "changeset_config_invalid",
-  "changeset_package_missing",
-  "symlink_ancestor",
-  "unreadable_file",
-  "worktree_status_failed",
-] as const;
-
-export const repositoryChangesetWriteErrorCodes = [
-  ...repositoryChangesetPlanErrorCodes,
-  "changeset_add_failed",
-  "changeset_add_unexpected_files",
-] as const;
 
 export interface TemplateUpgradeChangesetPlan {
   readonly path: string;

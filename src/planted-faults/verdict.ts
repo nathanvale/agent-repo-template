@@ -7,7 +7,7 @@ export type Verdict =
   | { kind: "BROKEN"; cause: string; output: string }
   | { kind: "TIMEOUT"; step: string };
 
-export const timeoutErrorName = "TimeoutError";
+const timeoutErrorName = "TimeoutError";
 
 export type TestResult = {
   name: string;

@@ -3,7 +3,6 @@ import { OLD_RECORDED_HITS_FILES } from "../../../src/shared/recipe.ts";
 import type { TemplateUpgradeRow } from "../../../src/template-upgrade/merge/merge.ts";
 import {
   findMovedPathReaders,
-  formatMovedPathReaderLine,
   formatMovedPathReadersSection,
   type TemplateUpgradeMovedPathReader,
 } from "../../../src/template-upgrade/moved-paths.ts";
@@ -250,7 +249,9 @@ test("findMovedPathReaders covers every moved path in OLD_RECORDED_HITS_FILES ac
     const section = formatMovedPathReadersSection(readers);
     expect(section[1]).toBe("Moved paths still named by repository files:");
     for (const reader of readers) {
-      expect(section).toContain(`  - ${formatMovedPathReaderLine(reader)}`);
+      expect(section).toContain(
+        `  - ${reader.path}:${reader.line} names ${reader.oldPath}. Repair: ${reader.repair}`,
+      );
     }
   }
 

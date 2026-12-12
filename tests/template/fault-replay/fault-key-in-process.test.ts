@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type FaultKeyParts,
-  faultKeyFor,
-  faultKeyParts,
-} from "../../../src/planted-faults/planted-faults.ts";
 import { commitIn } from "../../support/git-fixture.ts";
+import { faultKeyIn } from "../../support/planted-fault-in-process-fixture.ts";
 import {
   createPlantedFaultFixture,
   guarded,
@@ -28,11 +24,8 @@ const unrelatedChanges = 12;
 
 async function keyed() {
   const { root, id } = await repositoryWithFault({});
-  const keyAt = (parts: FaultKeyParts = faultKeyParts): string => {
-    const key = faultKeyFor(root, id, parts);
-    if (key === undefined) throw new Error(`No fault record ${id}.`);
-    return key;
-  };
+  const keyAt = (change?: Parameters<typeof faultKeyIn>[2]): string =>
+    faultKeyIn(root, id, change);
   return { root, keyAt };
 }
 
@@ -67,13 +60,13 @@ describe("the Fault key", () => {
     async () => {
       const { root, keyAt } = await keyed();
       const keys = [keyAt()];
-      keys.push(keyAt({ ...faultKeyParts, storeVersion: "next" }));
-      keys.push(keyAt({ ...faultKeyParts, bunVersion: "0.0.0" }));
+      keys.push(keyAt((parts) => ({ ...parts, storeVersion: "next" })));
+      keys.push(keyAt((parts) => ({ ...parts, bunVersion: "0.0.0" })));
       keys.push(
-        keyAt({
-          ...faultKeyParts,
-          sharedFiles: [...faultKeyParts.sharedFiles, "extra.txt"],
-        }),
+        keyAt((parts) => ({
+          ...parts,
+          sharedFiles: [...parts.sharedFiles, "extra.txt"],
+        })),
       );
       commitIn(root, "make mise.lock empty", { "mise.lock": "" });
       keys.push(keyAt());
@@ -94,7 +87,7 @@ describe("the Fault key", () => {
     "FK.c changes when the store format version given to the key builder changes",
     async () => {
       const { keyAt } = await keyed();
-      expect(keyAt({ ...faultKeyParts, storeVersion: "next" })).not.toBe(
+      expect(keyAt((parts) => ({ ...parts, storeVersion: "next" }))).not.toBe(
         keyAt(),
       );
     },
@@ -105,7 +98,7 @@ describe("the Fault key", () => {
     "FK.d changes when the Bun version given to the key builder changes",
     async () => {
       const { keyAt } = await keyed();
-      expect(keyAt({ ...faultKeyParts, bunVersion: "0.0.0" })).not.toBe(
+      expect(keyAt((parts) => ({ ...parts, bunVersion: "0.0.0" }))).not.toBe(
         keyAt(),
       );
     },

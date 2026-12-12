@@ -1,7 +1,7 @@
-diff --git a/src/planted-faults/fault-result-store.ts b/src/planted-faults/fault-result-store.ts
---- a/src/planted-faults/fault-result-store.ts
-+++ b/src/planted-faults/fault-result-store.ts
-@@ -42,7 +42,6 @@
+diff --git a/src/planted-faults/fault-key.ts b/src/planted-faults/fault-key.ts
+--- a/src/planted-faults/fault-key.ts
++++ b/src/planted-faults/fault-key.ts
+@@ -25,7 +25,6 @@
      "bun.lock",
      "mise.toml",
      "bunfig.toml",

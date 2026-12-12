@@ -1,5 +1,4 @@
 import { mkdirSync } from "node:fs";
-import { timeoutErrorName } from "../../src/planted-faults/verdict.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { write } from "./fixture-files.ts";
 
@@ -38,7 +37,7 @@ export function gitResult(root: string, ...args: string[]) {
       new Error(
         `git ${args.join(" ")} did not exit within ${gitMilliseconds} ms.`,
       ),
-      { name: timeoutErrorName },
+      { name: "TimeoutError" },
     );
   return result;
 }

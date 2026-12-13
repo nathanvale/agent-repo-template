@@ -1,13 +1,13 @@
 diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
-index 68a546a3..2ca83eae 100644
+index 9c27a965..53b78fe5 100644
 --- a/src/template-upgrade/git.ts
 +++ b/src/template-upgrade/git.ts
-@@ -165,7 +165,7 @@ export function runGitText(
-   }
+@@ -166,7 +166,7 @@ export function runGitText(
    if (result.exitCode !== 0) {
      const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
--    if (PERMISSION_TEXT_PATTERN.test(detail)) {
-+    if (PERMISSION_TEXT_PATTERN.test("")) {
-       const quoted = QUOTED_PATH_PATTERN.exec(detail)?.[1];
+     const refusedPath = GIT_PERMISSION_PATTERN.exec(detail)?.[1];
+-    if (refusedPath !== undefined) {
++    if (refusedPath === "") {
        throw permissionRefusal(
-         `git ${args.join(" ")}`,
+         refusal.message,
+         resolve(cwd, refusedPath),

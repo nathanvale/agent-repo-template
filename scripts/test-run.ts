@@ -304,10 +304,13 @@ function leftoverProblems(
   options: TestRunOptions,
 ): string[] {
   if (leftovers.length === 0) return [];
-  const message = `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${leftovers.map((path) => `  ${path}`).join("\n")}\nRepair: make temporary files under os.tmpdir() (testFolder in tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`;
-  if (options.strict) return [message];
+  const list = leftovers.map((path) => `  ${path}`).join("\n");
+  if (options.strict)
+    return [
+      `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${list}\nRepair: make temporary files under os.tmpdir() (testFolder in tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`,
+    ];
   options.report(
-    `Warning (another program on this machine may have made these): ${message}`,
+    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the hosted check) refuses any entry its own tests leave and names the repair.`,
   );
   return [];
 }

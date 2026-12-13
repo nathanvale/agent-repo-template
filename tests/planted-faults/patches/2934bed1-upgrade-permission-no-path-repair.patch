@@ -1,0 +1,13 @@
+diff --git a/src/shared/permission-refusal.ts b/src/shared/permission-refusal.ts
+index a8fbc482..920b2a5f 100644
+--- a/src/shared/permission-refusal.ts
++++ b/src/shared/permission-refusal.ts
+@@ -23,7 +23,7 @@ function permissionRefusal(
+     return new CliError(
+       "permission_refused",
+       `${step}: refused permission: ${detail}`,
+-      "rerun outside the sandbox",
++      "rerun outside the sandbox, or allow this process to run the program named above, then rerun",
+       1,
+       false,
+     );

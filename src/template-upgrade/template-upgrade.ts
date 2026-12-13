@@ -30,13 +30,14 @@ import {
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
 import type { Layout } from "../shared/layout.ts";
-import type { ProcessEnvMap } from "./git.ts";
+import { formatCommandPath as commandPath, type ProcessEnvMap } from "./git.ts";
 import {
   checkLimitRefusal,
   readTemplateUpgradeCheckLimitSeconds,
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
+import { spawnRefusalOf } from "../shared/permission-refusal.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
@@ -157,6 +158,10 @@ export function templateUpgradeCommitCommand(
   return commitCommand(worktree, messageFile, addedFallowIgnorePatterns);
 }
 
+export function formatCommandPath(value: string): string {
+  return commandPath(value);
+}
+
 export async function templateUpgradePlan(
   inputs: TemplateUpgradeInputs,
   env: ProcessEnvMap = process.env,
@@ -216,7 +221,7 @@ export async function main(
     );
     return execution.exitCode;
   } catch (error) {
-    return writeCliError(error, json);
+    return writeCliError(spawnRefusalOf(error) ?? error, json);
   }
 }
 

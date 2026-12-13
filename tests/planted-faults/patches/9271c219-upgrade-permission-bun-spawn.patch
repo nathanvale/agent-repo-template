@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/template-upgrade.ts b/src/template-upgrade/template-upgrade.ts
+index 3991bc9d..ddb3520f 100644
+--- a/src/template-upgrade/template-upgrade.ts
++++ b/src/template-upgrade/template-upgrade.ts
+@@ -200,7 +200,7 @@ export async function main(
+     );
+     return execution.exitCode;
+   } catch (error) {
+-    return writeCliError(spawnRefusalOf(error) ?? error, json);
++    return writeCliError(error, json);
+   }
+ }
+ 

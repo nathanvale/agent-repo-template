@@ -1,0 +1,7 @@
+{
+  "id": "c501c359-doctor-push-root-quoted",
+  "patch": "tests/planted-faults/patches/c501c359-doctor-push-root-quoted.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check the worktree repair it prints runs through sh when the paths hold spaces$",
+  "source": "c501c359 fix(doctor): shell-quote the worktree root and HTTPS target in the push check repairs"
+}

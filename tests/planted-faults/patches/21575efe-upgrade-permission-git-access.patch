@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
+index b443fdd9..208f451b 100644
+--- a/src/template-upgrade/git.ts
++++ b/src/template-upgrade/git.ts
+@@ -99,7 +99,7 @@ export function runGitText(
+   }
+   if (result.exitCode !== 0) {
+     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
+-    refuseGitPermission(refusal.message, cwd, detail, options.access);
++    refuseGitPermission(refusal.message, cwd, detail);
+     const message =
+       detail === "" ? refusal.message : `${refusal.message}: ${detail}`;
+     throw new CliError(

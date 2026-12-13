@@ -1,0 +1,7 @@
+{
+  "id": "readme-install-before-git-init",
+  "patch": "tests/planted-faults/patches/readme-install-before-git-init.patch",
+  "testFile": "tests/template/bootstrap/generated-agents-file.test.ts",
+  "title": "has a README whose steps run git init before the install",
+  "source": "the generated README gives the first-commit order AGENTS.md gives (#221)"
+}

@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { commitIn, git } from "../../support/git-fixture.ts";
+import { commitIn, git, gitOutput } from "../../support/git-fixture.ts";
 import { pinMoveRepositoryFixture } from "../../support/pin-move-repository-fixture.ts";
 
 const fixture = pinMoveRepositoryFixture();
-const { installedRepository, runPinMove } = fixture;
+const { freshRepository, installedRepository, runPinMove } = fixture;
 
 test("stops the check at templateUpgrade.checkTimeoutSeconds from the repository's package.json and names the key in the repair", async () => {
   const repo = await installedRepository("pin-move-check-limit-");
@@ -38,3 +38,36 @@ test("stops the check at templateUpgrade.checkTimeoutSeconds from the repository
   expect(git(repo, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
   expect(git(repo, "rev-parse", "main")).toBe(mainBefore);
 }, 180_000);
+
+test("refuses a check limit that is not a positive integer before its first write", async () => {
+  const repo = freshRepository("pin-move-check-limit-invalid-");
+  const manifest = JSON.parse(
+    readFileSync(join(repo, "package.json"), "utf8"),
+  ) as { templateUpgrade?: unknown };
+  manifest.templateUpgrade = { checkTimeoutSeconds: 0 };
+  commitIn(repo, "set a check limit of 0 seconds", {
+    "package.json": `${JSON.stringify(manifest, null, 2)}\n`,
+  });
+  const mainBefore = git(repo, "rev-parse", "main");
+
+  const run = await runPinMove([
+    fixture.targetCommit,
+    "--kernel",
+    fixture.kernelRepo,
+    "--repository",
+    repo,
+  ]);
+  expect(run.exit, run.stderr).not.toBe(0);
+  expect(run.stderr).toContain("[DOMAIN_PIN_REPOSITORY_INVALID]");
+  expect(run.stderr).toContain(
+    "HEAD:package.json templateUpgrade.checkTimeoutSeconds (0) must be a positive integer in ",
+  );
+  expect(run.stderr).toContain(
+    "set templateUpgrade.checkTimeoutSeconds to a positive integer (1 to 2147483) in package.json, or remove it to use the default 900 seconds, and commit it, then run bun run pin:move again.",
+  );
+  expect(git(repo, "rev-parse", "main")).toBe(mainBefore);
+  expect(gitOutput(repo, "branch", "--list", "pin-move/*")).toBe("");
+  expect(
+    gitOutput(repo, "status", "--porcelain", "--untracked-files=all"),
+  ).toBe("");
+}, 120_000);

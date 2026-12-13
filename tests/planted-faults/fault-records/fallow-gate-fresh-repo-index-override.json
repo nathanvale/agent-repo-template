@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-fresh-repo-index-override",
+  "patch": "tests/planted-faults/patches/fallow-gate-fresh-repo-index-override.patch",
+  "testFile": "tests/template/fallow/fallow-gate-entry-moves.test.ts",
+  "title": "^the Fallow gate on a moved entry with no commits yet and a missing or out-of-repo GIT_INDEX_FILE, the gate still fails closed with a Repair$",
+  "source": "PR 462 Copilot review PRRT_kwDOUWQWSM7DeLN8: validate GIT_INDEX_FILE before the no-commit early return"
+}

@@ -148,8 +148,8 @@ function mergeParents(root: string): string[] {
   return readFileSync(file, "utf8").split("\n").filter(Boolean);
 }
 
-// Platform: mirrors gitStagedEnvironment in scripts/git-environment.ts; this file runs
-// directly at generated-repository/scripts/ in the template and at scripts/ in generated repos.
+// Platform: Bun and TypeScript resolve static relative imports from the file's folder, so this
+// script mirrors scripts/git-environment.ts while running at generated-repository/scripts/ and scripts/.
 const unsetIndexRepair = "or unset GIT_INDEX_FILE to check the default index.";
 
 function stagedIndexOverride(
@@ -241,11 +241,11 @@ async function gateStagedTree(
   say: Written,
   env: Env,
 ): Promise<Finished> {
+  const override = stagedIndexOverride(root, env);
   if (!hasRemoteMain(root, env) && !hasHeadCommit(root, env)) {
     say(noCommitNotice);
     return { stdout: "", stderr: "", code: 0 };
   }
-  const override = stagedIndexOverride(root, env);
   const staged = stagedTree(root, env, override);
   if (!hasRemoteMain(root, env)) {
     const audit = planGate(root, "HEAD", env);

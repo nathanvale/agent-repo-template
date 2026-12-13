@@ -238,6 +238,36 @@ describe("the Fallow gate on a moved entry", () => {
   );
 
   test(
+    "with no commits yet and a missing or out-of-repo GIT_INDEX_FILE, the gate still fails closed with a Repair",
+    async () => {
+      const root = folder("fallow-gate-no-head-");
+      initRepository(root);
+      const outside = join(folder("fallow-gate-no-head-index-"), "index");
+      write(outside, "index", "");
+      const outsideRun = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: join(outside, "index"),
+      });
+      expect(outsideRun.code, `${outsideRun.stderr}${outsideRun.stdout}`).toBe(
+        2,
+      );
+      expect(outsideRun.stderr).toContain("outside the git folder");
+      expect(outsideRun.stderr).toContain("Repair:");
+
+      const missingRun = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: join(root, ".git/missing-index"),
+      });
+      expect(missingRun.code, `${missingRun.stderr}${missingRun.stdout}`).toBe(
+        2,
+      );
+      expect(missingRun.stderr).toContain("does not exist");
+      expect(missingRun.stderr).toContain("Repair:");
+    },
+    fallowMilliseconds,
+  );
+
+  test(
     "with no origin/main and an unmerged index, the gate fails closed on write-tree with a Repair instead of falling back to HEAD",
     async () => {
       const root = fixture(false);

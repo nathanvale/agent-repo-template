@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   diffPackageDependencies,
+  type JsonValue,
   mergeJsonDocuments,
   readPackageChanges,
   tryMergeJsonText,
@@ -281,4 +282,61 @@ test("diffPackageDependencies reports added, changed, and removed dependency ent
       after: null,
     },
   ]);
+});
+
+function conflictPathAt(names: readonly string[]): string | undefined {
+  const nest = (leaf: number) =>
+    names.reduceRight<JsonValue>((inner, name) => ({ [name]: inner }), {
+      leaf,
+    });
+  const result = mergeJsonDocuments(nest(2), nest(1), nest(3), "package.json");
+  return result.conflictPaths[0];
+}
+
+test("a dotted member name and the same names nested print as different conflict paths", () => {
+  expect([
+    conflictPathAt(["a.b"]),
+    conflictPathAt(["a", "b"]),
+    conflictPathAt(["devDependencies", "@biomejs/biome"]),
+    conflictPathAt(['say "hi"[0]']),
+    conflictPathAt([""]),
+  ]).toEqual([
+    '$["a.b"].leaf',
+    "$.a.b.leaf",
+    "$.devDependencies.@biomejs/biome.leaf",
+    '$["say \\"hi\\"[0]"].leaf',
+    '$[""].leaf',
+  ]);
+});
+
+function seededRandom(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test("every generated list of member names prints its own conflict path", () => {
+  const random = seededRandom(227);
+  const pick = (count: number) => Math.floor(random() * count);
+  const characters = ["a", "b", ".", "[", "]", '"', "\\", " ", "@", "/", "é"];
+  const pathOwners = new Map<string, string>();
+  const lists = new Set<string>();
+  for (let round = 0; round < 400; round += 1) {
+    const names = Array.from({ length: 1 + pick(3) }, () =>
+      Array.from({ length: pick(4) }, () => characters[pick(11)]).join(""),
+    );
+    const list = JSON.stringify(names);
+    lists.add(list);
+    const path = conflictPathAt(names);
+    expect(path, list).toBeDefined();
+    const owner = pathOwners.get(path ?? "");
+    expect(owner ?? list, `${path} names both ${owner} and ${list}`).toBe(list);
+    pathOwners.set(path ?? "", list);
+  }
+  expect(lists.size).toBeGreaterThan(300);
+  expect(pathOwners.size).toBe(lists.size);
 });

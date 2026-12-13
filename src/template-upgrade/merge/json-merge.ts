@@ -94,6 +94,14 @@ function makeJsonKeyConflict(
   });
 }
 
+const PLAIN_MEMBER_NAME = /^[^\s.[\]"\\\p{Cc}]+$/u;
+
+function memberPath(parent: string, name: string): string {
+  return PLAIN_MEMBER_NAME.test(name)
+    ? `${parent}.${name}`
+    : `${parent}[${JSON.stringify(name)}]`;
+}
+
 function mergeObjectKeyOrder(
   oursKeys: readonly string[],
   nextKeys: readonly string[],
@@ -241,7 +249,7 @@ function mergeJsonObjects(options: {
       oursValue: oursEntries.get(key),
       baseValue: baseEntries.get(key),
       nextValue: nextEntries.get(key),
-      path: `${path}.${key}`,
+      path: memberPath(path, key),
       conflicts,
       indent: indent + 2,
       turboConfig: options.turboConfig,

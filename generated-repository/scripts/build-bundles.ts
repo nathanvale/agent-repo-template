@@ -11,12 +11,15 @@ import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 type Bundle = {
   readonly output: string;
   readonly entry: string;
-  readonly kind: "module" | "executable";
+  readonly kind: "plain" | "executable";
 };
-type Output = { readonly bytes: Buffer; readonly executable: boolean };
+type CurrentOutput = { readonly bytes: Buffer; readonly ownerExecutes: boolean };
+type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
 
 const KERNEL = "agent-cli-kernel";
-const SHEBANG = "#!/usr/bin/env bun";
+const SHEBANG = "#!/usr/bin/env -S bun --no-env-file";
+const OWNER_EXECUTE = 0o100;
+const EXECUTABLE_MODE = 0o755;
 const BUNDLE_KEYS = new Set(["entry", "executable"]);
 const USAGE = "Usage: bun scripts/build-bundles.ts [--check]\n";
 const REBUILD =
@@ -60,14 +63,24 @@ function plainPath(path: string, extension: string): boolean {
   );
 }
 
-const SHAPE = `package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path>, "executable": true or false }, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.`;
+const SHAPE_REFUSAL = `package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path>, "executable": true or false }, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.`;
 
 function readBundle(output: string, listed: unknown): Bundle {
-  const entry = typeof listed === "string" ? listed : field(listed, "entry");
-  const executable =
-    typeof listed === "string" ? false : (field(listed, "executable") ?? false);
+  if (typeof listed === "string") return readFields(output, listed, false, []);
   const keys =
     typeof listed === "object" && listed !== null ? Object.keys(listed) : [];
+  const executable = keys.includes("executable")
+    ? field(listed, "executable")
+    : false;
+  return readFields(output, field(listed, "entry"), executable, keys);
+}
+
+function readFields(
+  output: string,
+  entry: unknown,
+  executable: unknown,
+  keys: readonly string[],
+): Bundle {
   if (
     typeof entry !== "string" ||
     typeof executable !== "boolean" ||
@@ -75,15 +88,15 @@ function readBundle(output: string, listed: unknown): Bundle {
     !plainPath(output, ".mjs") ||
     !plainPath(entry, ".ts")
   )
-    throw new Error(SHAPE);
-  return { output, entry, kind: executable ? "executable" : "module" };
+    throw new Error(SHAPE_REFUSAL);
+  return { output, entry, kind: executable ? "executable" : "plain" };
 }
 
 function readBundles(manifest: unknown): Bundle[] {
   const listed = field(manifest, "bundles");
   if (listed === undefined) return [];
   if (typeof listed !== "object" || listed === null || Array.isArray(listed))
-    throw new Error(SHAPE);
+    throw new Error(SHAPE_REFUSAL);
   return Object.entries(listed)
     .map(([output, value]: [string, unknown]) => readBundle(output, value))
     .toSorted((a, b) => (a.output < b.output ? -1 : 1));
@@ -164,7 +177,7 @@ async function render(
     format: "esm",
     minify: true,
     sourcemap: "none",
-    banner: kind === "executable" ? `${SHEBANG}\n${stamp}` : stamp,
+    banner: stamp,
     throw: false,
   });
   const [output] = built.outputs;
@@ -172,10 +185,15 @@ async function render(
     throw new Error(
       `Bun.build cannot bundle ${entry} into one file: ${built.logs.map((log) => log.message).join("; ") || `${built.outputs.length} outputs`}. Repair: fix ${entry}, then run bun run build:bundles.`,
     );
-  return Buffer.from(await output.arrayBuffer());
+  const text = await output.text();
+  if (kind === "plain") return Buffer.from(text);
+  const withoutSourceShebang = text.startsWith("#!")
+    ? text.slice(text.indexOf("\n") + 1)
+    : text;
+  return Buffer.from(`${SHEBANG}\n${withoutSourceShebang}`);
 }
 
-function readOutput(root: string, output: string): Output | undefined {
+function readOutput(root: string, output: string): CurrentOutput | undefined {
   const path = join(root, output);
   const found = lstatSync(path, { throwIfNoEntry: false });
   if (found === undefined) return undefined;
@@ -183,19 +201,37 @@ function readOutput(root: string, output: string): Output | undefined {
     throw new Error(
       `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
     );
-  return { bytes: readFileSync(path), executable: (found.mode & 0o100) !== 0 };
+  return {
+    bytes: readFileSync(path),
+    ownerExecutes: (found.mode & OWNER_EXECUTE) !== 0,
+  };
 }
 
-function staleness(
-  bundle: Bundle,
-  rendered: Buffer,
-  current: Output | undefined,
-): string | undefined {
-  if (current === undefined) return `${bundle.output} (missing)`;
-  if (!current.bytes.equals(rendered)) return bundle.output;
-  if (bundle.kind === "executable" && !current.executable)
-    return `${bundle.output} (not executable)`;
-  return undefined;
+function staleness(found: {
+  readonly kind: Bundle["kind"];
+  readonly rendered: Buffer;
+  readonly current: CurrentOutput | undefined;
+}): Staleness {
+  if (found.current === undefined) return "missing";
+  if (!found.current.bytes.equals(found.rendered)) return "changed";
+  if (found.kind === "executable" && !found.current.ownerExecutes)
+    return "mode-lost";
+  return "fresh";
+}
+
+function staleName(output: string, stale: Exclude<Staleness, "fresh">): string {
+  switch (stale) {
+    case "missing":
+      return `${output} (missing)`;
+    case "changed":
+      return output;
+    case "mode-lost":
+      return `${output} (not executable)`;
+    default: {
+      const unhandled: never = stale;
+      return unhandled;
+    }
+  }
 }
 
 async function buildBundles(root: string, check: boolean): Promise<string> {
@@ -208,14 +244,14 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
   for (const bundle of bundles) {
     const rendered = await render(root, bundle, stamp);
     const current = readOutput(root, bundle.output);
-    const stale = staleness(bundle, rendered, current);
-    if (stale === undefined) continue;
-    changed.push(stale);
+    const stale = staleness({ kind: bundle.kind, rendered, current });
+    if (stale === "fresh") continue;
+    changed.push(staleName(bundle.output, stale));
     if (check) continue;
     const path = join(root, bundle.output);
     mkdirSync(dirname(path), { recursive: true });
-    if (current?.bytes.equals(rendered) !== true) writeFileSync(path, rendered);
-    if (bundle.kind === "executable") chmodSync(path, 0o755);
+    if (stale !== "mode-lost") writeFileSync(path, rendered);
+    if (bundle.kind === "executable") chmodSync(path, EXECUTABLE_MODE);
   }
   if (check && changed.length > 0)
     throw new Refusal(

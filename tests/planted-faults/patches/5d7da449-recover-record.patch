@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/recover/recover-record.ts b/src/template-upgrade/recover/recover-record.ts
+index 28fea396..8f75ed18 100644
+--- a/src/template-upgrade/recover/recover-record.ts
++++ b/src/template-upgrade/recover/recover-record.ts
+@@ -95,7 +95,7 @@ function collectUsedBranchIndices(
+       "for-each-ref",
+       // Platform: git prints %(refname:short) as heads/<name> when a tag or
+       // other ref shares the name, so read the full name.
+-      "--format=%(refname)",
++      "--format=%(refname:short)",
+       `${BRANCH_REF_PREFIX}${RECOVER_BRANCH_PREFIX}${target7}-failed-*`,
+     ],
+     { env, timeoutMilliseconds },

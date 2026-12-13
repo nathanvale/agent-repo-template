@@ -1,0 +1,7 @@
+{
+  "id": "ff4f0713-apply",
+  "patch": "tests/planted-faults/patches/ff4f0713-apply.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-branch-exists.test.ts",
+  "title": "^refuses when the template upgrade branch already exists from another HEAD, and its repair keeps unmerged work$",
+  "source": "ff4f0713 fix(template-upgrade): branch_exists_other_head repair checks the branch and deletes with -d"
+}

@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
+index 4a030d8..53609f2 100644
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
+@@ -16,7 +16,7 @@ function repeatsMember(text: string): boolean {
+   for (const [token, quotedName, colon] of text.matchAll(JSON_TOKEN)) {
+     const names = scopes.at(-1);
+     if (quotedName !== undefined && colon !== undefined) {
+-      const name = decodedMemberName(quotedName);
++      const name = quotedName;
+       if (names?.has(name)) {
+         return true;
+       }

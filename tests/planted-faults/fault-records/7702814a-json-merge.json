@@ -1,0 +1,7 @@
+{
+  "id": "7702814a-json-merge",
+  "patch": "tests/planted-faults/patches/7702814a-json-merge.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-merge.test.ts",
+  "title": "^a dotted member name and the same names nested print as different conflict paths$",
+  "source": "7702814a fix(template-upgrade): print a dotted member name in brackets, so a.b and nested a > b differ in the conflict list"
+}

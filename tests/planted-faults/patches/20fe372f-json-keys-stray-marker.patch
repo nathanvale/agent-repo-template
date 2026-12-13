@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
+index b9b4823..73bb51d 100644
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
+@@ -93,7 +93,7 @@ export function markedKeyNames(markedText: string): MarkedKeys {
+   for (const block of markedText.matchAll(CONFLICT_HUNK)) {
+     const [whole, ours = "", next = ""] = block;
+     const before = markedText.slice(scanned, block.index);
+-    if ([before, ours, next].some((text) => MARKER_LINE.test(text))) {
++    if ([before].some((text) => MARKER_LINE.test(text))) {
+       return { kind: "unnamed" };
+     }
+     scanTokens(scope, before);

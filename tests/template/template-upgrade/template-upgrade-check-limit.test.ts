@@ -1,18 +1,25 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/shared/cli-error.ts";
-import { formatApply } from "../../../src/template-upgrade/format-report.ts";
-import { checkTimedOutField } from "../../../src/template-upgrade/gates/check-limit-steps.ts";
-import { checkTimeoutMessage } from "../../../src/template-upgrade/inputs.ts";
 import {
   templateUpgradeCheckLimitRefusal,
   templateUpgradeCheckLimitSeconds,
 } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { spawnBounded } from "../../support/process.ts";
+import { git } from "../../support/git-fixture.ts";
+import { processWatchdog, spawnBounded } from "../../support/process.ts";
+import { streamWrites } from "../../support/stream-writes.ts";
+import {
+  bootstrapGeneratedRepository,
+  cloneTemplateAtHead,
+  commitTemplateLintChange,
+  invokeTemplateUpgradeMain,
+  writeScriptedBun,
+} from "../../support/template-upgrade-fixture.ts";
 
 const folder = ownedFolders();
+const captureStream = streamWrites();
 
 test("every check limit the reader accepts is the one the refusal names, and every other value is refused", () => {
   const largestWholeSecondAMillisecondTimerHolds = 2_147_483;
@@ -53,65 +60,86 @@ test("every check limit the reader accepts is the one the refusal names, and eve
   }
 });
 
-const repository = "/work/app";
-const targetCommit = "0123456789abcdef0123456789abcdef01234567";
-
-function timedOutRunText(
-  failedStep: "bun install" | "biome format --write" | "bun run check",
-) {
-  const result = {
-    schemaVersion: 1 as const,
-    action: "apply" as const,
-    status: "check-failed" as const,
-    baseCommit: "fedcba9876543210fedcba9876543210fedcba98",
-    targetCommit,
-    branch: "template-upgrade-0123456",
-    worktree: `${repository}/.worktrees/template-upgrade-0123456`,
-    rows: [],
-    conflicts: [],
-    dependencyChanges: [],
-    templateCopyChanges: [],
-    changesets: [],
-    steps: [],
-    failedStep,
-    checkCommandOutput: `${failedStep} did not finish in time`,
-    ...checkTimedOutField(failedStep, true),
-  };
-  return { result, text: formatApply(result, repository) };
+async function upgradeFixture(name: string, bunScript: string) {
+  const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+  const targetCommit = commitTemplateLintChange(templateClone);
+  const repo = await bootstrapGeneratedRepository(
+    folder,
+    templateClone,
+    baseCommit,
+    name,
+  );
+  const { env } = writeScriptedBun(folder, `${name}-bun-`, bunScript);
+  return { templateClone, targetCommit, repo, env };
 }
 
-const genericRepair = `Repair the failure in that worktree, then rerun the same upgrade apply command.
-To save any edits in this locked worktree and remove it instead of resuming, run:
-  bun run upgrade recover --repository ${repository} --to 0123456
-`;
-
-test("a timed out bun install or JSON format step keeps the generic repair and is not a check limit time out", () => {
-  for (const failedStep of ["bun install", "biome format --write"] as const) {
-    const { result, text } = timedOutRunText(failedStep);
-    expect(result, failedStep).not.toHaveProperty("checkTimedOut");
-    expect(text, failedStep).toEndWith(
-      `${failedStep} did not finish in time\n${genericRepair}`,
+test(
+  "a bun install stopped by its own limit keeps the generic repair and is not a check limit time out",
+  async () => {
+    const { templateClone, targetCommit, repo, env } = await upgradeFixture(
+      "install-limit-app",
+      `#!/bin/sh
+if [ "$1" = "install" ]; then exec sleep 5; fi
+exit 0
+`,
     );
-  }
-  const check = timedOutRunText("bun run check");
-  expect(check.result).toHaveProperty("checkTimedOut", true);
-  expect(check.text).toEndWith("bun run check did not finish in time\n");
-});
+    const apply = (format: readonly string[]) =>
+      invokeTemplateUpgradeMain(
+        captureStream(process.stdout),
+        captureStream(process.stderr),
+        ["apply", "--repository", repo, "--to", targetCommit, ...format],
+        { templateRoot: templateClone, env, installLimitMilliseconds: 200 },
+      );
+    const jsonRun = await apply(["--json"]);
+    expect(jsonRun.exitCode, `${jsonRun.stderr}${jsonRun.stdout}`).toBe(1);
+    const result: unknown = JSON.parse(jsonRun.stdout);
+    expect(result).toMatchObject({
+      status: "check-failed",
+      failedStep: "bun install",
+    });
+    expect(result).not.toHaveProperty("checkTimedOut");
+    const textRun = await apply([]);
+    expect(textRun.exitCode, `${textRun.stderr}${textRun.stdout}`).toBe(1);
+    expect(textRun.stdout).toEndWith(
+      `Repair the failure in that worktree, then rerun the same upgrade apply command.\nTo save any edits in this locked worktree and remove it instead of resuming, run:\n  bun run upgrade recover --repository ${repo} --to ${targetCommit.slice(0, 7)}\n`,
+    );
+  },
+  processWatchdog(3),
+);
 
-test("the package.json path the check limit repair names is one shell word when the repository path holds a space", async () => {
-  const repositoryWithSpace = join(folder("check-limit-"), "my app");
-  mkdirSync(repositoryWithSpace);
-  writeFileSync(join(repositoryWithSpace, "package.json"), "{}\n");
-  const message = checkTimeoutMessage("bun run check", {
-    repository: repositoryWithSpace,
-    targetCommit,
-    checkLimitSeconds: 60,
-  });
-  const named =
-    /raise templateUpgrade\.checkTimeoutSeconds in (.+) and commit it/u.exec(
-      message,
-    )?.[1];
-  expect(named, message).toBeDefined();
-  const run = await spawnBounded(["sh", "-c", `test -f ${named}`]);
-  expect(run.exit, `${message}\n${run.stderr}`).toBe(0);
-});
+test(
+  "the package.json path the check limit repair names is one shell word when the repository path holds a space",
+  async () => {
+    const fixture = await upgradeFixture(
+      "check-limit-app",
+      `#!/bin/sh
+if [ "$1" = "run" ] && [ "$2" = "check" ]; then exec sleep 5; fi
+exit 0
+`,
+    );
+    const repo = join(folder("check limit "), "my app");
+    renameSync(fixture.repo, repo);
+    const packagePath = join(repo, "package.json");
+    const manifest: unknown = JSON.parse(readFileSync(packagePath, "utf8"));
+    writeFileSync(
+      packagePath,
+      `${JSON.stringify({ ...Object(manifest), templateUpgrade: { checkTimeoutSeconds: 1 } }, null, 2)}\n`,
+    );
+    git(repo, "commit", "--quiet", "-am", "set the check limit to 1 second");
+    const run = await invokeTemplateUpgradeMain(
+      captureStream(process.stdout),
+      captureStream(process.stderr),
+      ["apply", "--repository", repo, "--to", fixture.targetCommit],
+      { templateRoot: fixture.templateClone, env: fixture.env },
+    );
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(1);
+    const named =
+      /raise templateUpgrade\.checkTimeoutSeconds in (.+) and commit it/u.exec(
+        run.stdout,
+      )?.[1];
+    expect(named, run.stdout).toBeDefined();
+    const shell = await spawnBounded(["sh", "-c", `test -f ${named}`]);
+    expect(shell.exit, `${run.stdout}\n${shell.stderr}`).toBe(0);
+  },
+  processWatchdog(3),
+);

@@ -45,6 +45,7 @@ const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export interface TemplateUpgradeRuntime {
   readonly templateRoot?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly installLimitMilliseconds?: number;
 }
 
 export function readRepositoryChangesets(
@@ -194,6 +195,7 @@ export async function main(
       repository: options.repository,
       targetRef: options.targetRef,
       env,
+      installLimitMilliseconds: runtime.installLimitMilliseconds,
     });
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);

@@ -41,6 +41,7 @@ export interface TemplateUpgradeInputs {
   readonly repositoryPinnedCommit: string;
   readonly templatePinnedCommit: string;
   readonly checkLimitSeconds: number;
+  readonly installLimitMilliseconds?: number;
   readonly templateHeadNotice?: string;
   readonly repositoryHeadNotice?: string;
   readonly layout: Layout;
@@ -51,6 +52,7 @@ export interface TemplateUpgradeInputRequest {
   readonly repository: string;
   readonly targetRef: string;
   readonly env: Readonly<Record<string, string | undefined>>;
+  readonly installLimitMilliseconds?: number | undefined;
 }
 
 function parseJsonObject(
@@ -388,7 +390,8 @@ function readTemplateHeadNotice(
 export function resolveTemplateUpgradeInputs(
   request: TemplateUpgradeInputRequest,
 ): TemplateUpgradeInputs {
-  const { templateRoot, repository, targetRef, env } = request;
+  const { templateRoot, repository, targetRef, env, installLimitMilliseconds } =
+    request;
   const repositoryHead = verifyGitRepository(repository, env);
   const { stampFile, fields: stampFields } = readStampFields(repository, env);
 
@@ -480,6 +483,9 @@ export function resolveTemplateUpgradeInputs(
     repositoryPinnedCommit,
     templatePinnedCommit,
     checkLimitSeconds,
+    ...(installLimitMilliseconds === undefined
+      ? {}
+      : { installLimitMilliseconds }),
     ...(templateHeadNotice === undefined ? {} : { templateHeadNotice }),
     ...(repositoryHeadNotice === undefined ? {} : { repositoryHeadNotice }),
     layout: stampLayout.layout,

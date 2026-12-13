@@ -565,7 +565,8 @@ export async function runTemplateUpgradeCheckSteps(options: {
       options.dependencyChanges,
       options.newLockfileText,
     ),
-    timeoutMilliseconds: INSTALL_TIMEOUT_MS,
+    timeoutMilliseconds:
+      options.inputs.installLimitMilliseconds ?? INSTALL_TIMEOUT_MS,
     env: options.env,
   });
   if (!install.ok) {

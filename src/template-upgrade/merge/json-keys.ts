@@ -1,13 +1,22 @@
 const JSON_TOKEN =
-  /("(?:[^"\\]|\\.)*")(\s*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
+  /("(?:[^"\\]|\\.)*")((?:\s|\/\/.*|\/\*[\s\S]*?\*\/)*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
 const CONFLICT_HUNK =
   /^<{7} ours\r?\n([\s\S]*?)(?:^\|{7} old\r?\n[\s\S]*?)?^={7}\r?\n([\s\S]*?)^>{7} new(?:\r?\n|$)/gm;
 
+function decodedMemberName(quotedName: string): string {
+  try {
+    return String(JSON.parse(quotedName));
+  } catch {
+    return quotedName;
+  }
+}
+
 function repeatsMember(text: string): boolean {
   const scopes: Set<string>[] = [];
-  for (const [token, name, colon] of text.matchAll(JSON_TOKEN)) {
+  for (const [token, quotedName, colon] of text.matchAll(JSON_TOKEN)) {
     const names = scopes.at(-1);
-    if (name !== undefined && colon !== undefined) {
+    if (quotedName !== undefined && colon !== undefined) {
+      const name = decodedMemberName(quotedName);
       if (names?.has(name)) {
         return true;
       }

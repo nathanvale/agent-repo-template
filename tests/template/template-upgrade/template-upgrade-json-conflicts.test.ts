@@ -211,6 +211,48 @@ test("a JSON file that does not parse and whose text conflict leaves a repeated 
   await expectWholeFileMarked(commentedHunkShape);
 });
 
+function spellingsOfBoundaries(): string[] {
+  const unicodeEscape = (character: string) =>
+    `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+  const names = [
+    "boundaries",
+    `${unicodeEscape("b")}oundaries`,
+    [..."boundaries"]
+      .map(unicodeEscape)
+      .join("")
+      .toUpperCase()
+      .replaceAll("\\U", "\\u"),
+    "bound\\u0061ries",
+  ];
+  const gaps = ["", " /* owner */ ", " // owner\n  ", "\n  /**/"];
+  return names.flatMap((name) => gaps.map((gap) => `"${name}"${gap}:`));
+}
+
+test("a JSON file that does not parse and whose clean text merge repeats a member spelled with escapes or split from its colon by a comment is written as one marked conflict", async () => {
+  const spellings = spellingsOfBoundaries().slice(1);
+  expect(spellings).toHaveLength(15);
+  for (const spelling of spellings) {
+    expect(Bun.JSONC.parse(`{${spelling} 1}`), spelling).toEqual({
+      boundaries: 1,
+    });
+    const oldDir = folder("json-spelling-old-");
+    const newDir = folder("json-spelling-new-");
+    const oursDir = folder("json-spelling-ours-");
+    const next = NEW_BOUNDARIES.replace('"boundaries":', spelling);
+    write(oldDir, ".fallowrc.json", OLD_JSON);
+    write(newDir, ".fallowrc.json", next);
+    write(oursDir, ".fallowrc.json", commentedShape.ours);
+
+    const rows = await mergeTemplateUpgradeTrees(oldDir, newDir, oursDir);
+    expect(rows, spelling).toEqual([
+      { path: ".fallowrc.json", ownerLabel: "shared", outcome: "conflict" },
+    ]);
+    expect(readFileSync(join(oursDir, ".fallowrc.json"), "utf8")).toBe(
+      markedJsonShape(commentedShape.ours, next).marked,
+    );
+  }
+});
+
 test("a JSON file that does not parse and whose clean text merge repeats no member is still a clean merge", async () => {
   const oldDir = folder("json-comment-old-");
   const newDir = folder("json-comment-new-");

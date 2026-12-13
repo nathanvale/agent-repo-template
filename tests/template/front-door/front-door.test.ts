@@ -196,7 +196,7 @@ test.each(stateCommands.map((route) => [route] as const))(
 
 test("pre-push hook calls bun run fault-replay instead of deleted scripts/planted-faults.ts", () => {
   const hook = readFileSync(join(ROOT, ".githooks", "pre-push"), "utf8");
-  expect(hook).toContain('bun run fault-replay --changed-since "$base"');
+  expect(hook).toContain('bun run fault-replay --changed-since "$replay_base"');
   expect(hook).not.toContain("scripts/planted-faults.ts");
 });
 

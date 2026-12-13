@@ -11,6 +11,13 @@ it. Each patch yields a Verdict, except a remembered fault (see Fault result
 store), which reports the earlier KILLED Verdict of its Fault key and is not
 replayed. `--fresh` replays every selected fault; the nightly runs that way.
 
+**Touched fault**:
+A Planted fault whose Fault record, patch or test file changed since the
+branch left its base (`origin/main` unless named), or whose patch names or is
+placed into a file that changed. The pre-push hook, `bun run check:branch` and
+the pull request `fault-replay` job replay exactly the touched faults.
+_Avoid_: changed fault, affected fault (for a touched fault)
+
 **Verdict**:
 The result of judging one thing once: one planted fault in a fault replay, or
 one commit at the commit message check. A remembered fault reports an earlier

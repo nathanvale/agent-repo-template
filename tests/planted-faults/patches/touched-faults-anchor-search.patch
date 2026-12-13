@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/changes.ts b/src/planted-faults/changes.ts
+index 181daa33..74742224 100644
+--- a/src/planted-faults/changes.ts
++++ b/src/planted-faults/changes.ts
+@@ -125,7 +125,6 @@ export function faultsTouchedSince(root: string, base: string): string[] {
+     const text = patchText(root, fault);
+     const hunks = hunksOf(text);
+     if (hunks.some(({ path }) => changed.has(path))) return true;
+-    if (!hunks.some(mayMoveInto)) return false;
+     const placement = place(fault.patch, text, atBase);
+     const placed =
+       placement.kind === "placed"

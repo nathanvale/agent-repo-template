@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/changes.ts b/src/planted-faults/changes.ts
+index 181daa33..50132243 100644
+--- a/src/planted-faults/changes.ts
++++ b/src/planted-faults/changes.ts
+@@ -94,7 +94,7 @@ export function faultsTouchedSince(root: string, base: string): string[] {
+     throw new Error(
+       `${base} is not a commit in this repository. Repair: pass a commit or branch, such as origin/main.`,
+     );
+-  const from = forkPoint(root, base);
++  const from = base;
+   const changed = new Set(
+     gitOrThrow(root, [
+       "diff",

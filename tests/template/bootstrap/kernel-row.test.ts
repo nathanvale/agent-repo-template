@@ -9,11 +9,8 @@ import {
 import { join } from "node:path";
 import {
   RECORDED_HITS_FILES,
-  REPOSITORY_CHECK_FILES,
-  REPOSITORY_SETTINGS_FILES,
   copiesOf,
   KERNEL_RECIPE,
-  LINT_RULE_FILES,
   TEMPLATE_JSON_FILE,
 } from "../../../src/shared/recipe.ts";
 import { listFiles, ROOT } from "../../support/bootstrap-cli-fixture.ts";
@@ -26,6 +23,7 @@ import {
   bootstrapRow,
   generatedJson,
   kernelRowFixture,
+  publicSurfaceCopies,
 } from "../../support/recipe-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
@@ -49,7 +47,6 @@ const ownFiles = [
   "public-surface.json",
   "recorded-hits/names-check.json",
   "recorded-hits/unused-terms.json",
-  ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
   ".github/ISSUE_TEMPLATE/issue.md",
   ".github/copilot-instructions.md",
   ".github/instructions/src.instructions.md",
@@ -64,7 +61,6 @@ const ownFiles = [
   "README.md",
   "biome.json",
   "bunfig.toml",
-  ...LINT_RULE_FILES.map((file) => `config/${file}`),
   "eslint.config.mjs",
   "recorded-hits/eslint-suppressions.json",
   "recorded-hits/fallow-approvals.json",
@@ -73,32 +69,7 @@ const ownFiles = [
   "mise.toml",
   "package.json",
   "repository-settings.json",
-  ...`branch-changes build-bundles check-commit-labels check-fallow-gate
-    check-gated-paths check-recorded-health-sizes check-test-counts
-    check-template-owned-paths fallow-audit-report fallow-entry-moves
-    fallow-process fallow-health-at-base-settings pointer-skill pointer-skill-pin recorded-health-growth
-    recorded-hit-keys recorded-hits-git recorded-hits-json repo-settings
-    skip-branch-gates`
-    .split(/\s+/)
-    .map((name) => `scripts/${name}.ts`),
-  "scripts/rewrites/expect-messages.ts",
-  "scripts/commit-labels/labels.ts",
-  ...REPOSITORY_SETTINGS_FILES.map((f) => `scripts/repository-settings/${f}`),
-  "scripts/test-run.ts",
-  "src/cli.ts",
-  "src/commands.ts",
-  "tests/add-on-start-up.test.ts",
-  "tests/changeset-action.test.ts",
-  "tests/cli.test.ts",
-  "tests/entry-files.test.ts",
-  "tests/git-fixture.test.ts",
-  "tests/pointer-skills.test.ts",
-  "tests/support/bounded-wait.ts",
-  "tests/support/git-fixture.ts",
-  "tests/support/loopback-connect-probe.ts",
-  "tests/support/quiet-test-output.ts",
-  "tests/support/test-folder.ts",
-  ...["folder", "report"].map((part) => `tests/support/test-run-${part}.ts`),
+  ...publicSurfaceCopies(ROOT),
   "tsconfig.base.json",
   "tsconfig.json",
   "turbo.json",

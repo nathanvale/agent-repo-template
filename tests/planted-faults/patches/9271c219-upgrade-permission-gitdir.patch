@@ -1,15 +1,12 @@
 diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
-index 68a546a3..f7ffe130 100644
+index 7e6103a7..98f4ea41 100644
 --- a/src/template-upgrade/git.ts
 +++ b/src/template-upgrade/git.ts
-@@ -271,9 +271,7 @@ function notGitRepositoryRefusal(
-   repository: string,
-   realRepository: string,
- ): CliError {
--  return (
--    gitLocationRefusal(realRepository) ?? notGitRepositoryError(repository)
--  );
-+  return notGitRepositoryError(repository);
- }
- 
- function requireGitWorkTreeRoot(
+@@ -181,7 +181,6 @@ function requireGitWorkTreeRoot(
+   } catch {
+     throw notGitRepositoryError(repository);
+   }
+-  refuseUnreadableGitLocation(realRepository);
+   const inside = runGitCommand(
+     realRepository,
+     ["rev-parse", "--is-inside-work-tree"],

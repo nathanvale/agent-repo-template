@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { cpSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   pushResult,
@@ -10,7 +11,7 @@ import {
   write,
   writeExecutable,
 } from "../../support/fixture-files.ts";
-import { git, initRepository } from "../../support/git-fixture.ts";
+import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 import {
   timed,
   whileGitHangs,
@@ -252,6 +253,55 @@ describe("doctor push transport check", () => {
       expect(result.detail).toContain(`.git points at gitdir ${gitdir},`);
     },
     processWatchdog(1),
+  );
+
+  test(
+    "the worktree repair it prints runs through sh when the paths hold spaces",
+    async () => {
+      const base = folder("doctor-push-moved-checkout-");
+      const main = join(base, "main checkout");
+      const root = join(base, "my worktree");
+      initRepository(main);
+      git(main, "commit", "--quiet", "--allow-empty", "-m", "base");
+      git(
+        main,
+        "worktree",
+        "add",
+        "--quiet",
+        "--detach",
+        "--no-checkout",
+        root,
+      );
+      cpSync(readyProject(folder), root, {
+        recursive: true,
+        verbatimSymlinks: true,
+      });
+      const moved = join(base, "moved checkout");
+      renameSync(main, moved);
+      const detail = pushResult(
+        (await runDoctor(root, { GIT_CEILING_DIRECTORIES: base })).results,
+      ).detail;
+      const command =
+        /run (git -C <main checkout> worktree repair .*?); if its/.exec(
+          detail,
+        )?.[1];
+      if (command === undefined)
+        throw new Error(`push check printed no worktree repair: ${detail}`);
+
+      const shell = Bun.spawnSync(
+        ["sh", "-c", command.replace("<main checkout>", `'${moved}'`)],
+        { env: { ...process.env, ...gitEnv }, stderr: "pipe" },
+      );
+
+      expect(command).toBe(`git -C <main checkout> worktree repair '${root}'`);
+      expect(shell.exitCode, shell.stderr.toString()).toBe(0);
+      expect(
+        pushResult(
+          (await runDoctor(root, { GIT_CEILING_DIRECTORIES: base })).results,
+        ).status,
+      ).toBe("ok");
+    },
+    processWatchdog(2),
   );
 
   test(

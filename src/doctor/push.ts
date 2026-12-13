@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import type { GitCommandResult } from "../shared/git-environment.ts";
+import { formatCommandPath } from "../template-upgrade/template-upgrade.ts";
 
 export type PushCheck = {
   readonly status: "ok" | "WARN" | "FAIL";
@@ -91,7 +92,7 @@ function pushGitFailure(
     return {
       status: "FAIL",
       check: "push",
-      detail: `.git points at gitdir ${gitdir}, which git cannot open as a repository. Repair: if the main checkout moved, run git -C <main checkout> worktree repair ${root}; if its worktree entry was pruned, recreate this worktree with git worktree add.`,
+      detail: `.git points at gitdir ${gitdir}, which git cannot open as a repository. Repair: if the main checkout moved, run git -C <main checkout> worktree repair ${formatCommandPath(root)}; if its worktree entry was pruned, recreate this worktree with git worktree add.`,
     };
   if (
     (exitCode === 2 && stderr.includes("No such remote 'origin'")) ||
@@ -142,10 +143,6 @@ function decodePushUrls(
   }
 }
 
-function shellQuoted(value: string): string {
-  return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
 function exactPattern(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -156,10 +153,10 @@ function sshRepair(
   copies: number,
   push: string,
 ): string {
-  const pattern = shellQuoted(`^${exactPattern(url)}$`);
+  const pattern = formatCommandPath(`^${exactPattern(url)}$`);
   if (copies === 1)
-    return `git remote set-url${push} origin ${https} ${pattern}`;
-  return `git remote set-url --add${push} origin ${https} && git remote set-url --delete${push} origin ${pattern}`;
+    return `git remote set-url${push} origin ${formatCommandPath(https)} ${pattern}`;
+  return `git remote set-url --add${push} origin ${formatCommandPath(https)} && git remote set-url --delete${push} origin ${pattern}`;
 }
 
 function sshPushWarning(
@@ -178,7 +175,7 @@ function sshPushWarning(
     return {
       status: "WARN",
       check: "push",
-      detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${only.https}`,
+      detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${formatCommandPath(only.https)}`,
     };
   const push = pushUrlSet() ? " --push" : "";
   const named = sshUrls.map(({ url }) => url).join(" and ");

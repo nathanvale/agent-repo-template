@@ -141,6 +141,45 @@ describe("doctor push transport check", () => {
   );
 
   test(
+    "quotes an HTTPS target that holds a space so the printed repairs run through sh",
+    async () => {
+      const root = readyProject(folder);
+      initRepository(root);
+      const https = "https://github.com/nathanvale/bun-typescript-template.git";
+      git(
+        root,
+        "remote",
+        "add",
+        "origin",
+        "git@git.example.org:team/my mirror.git",
+      );
+      expect(await runRepair(root)).toEqual({ exitCode: 0, stderr: "" });
+      expect(pushUrls(root)).toEqual([
+        "https://git.example.org/team/my mirror.git",
+      ]);
+
+      git(root, "config", "--unset-all", "remote.origin.pushurl");
+      git(root, "remote", "set-url", "--add", "--push", "origin", https);
+      git(
+        root,
+        "remote",
+        "set-url",
+        "--add",
+        "--push",
+        "origin",
+        "git@git.example.org:team/my mirror.git",
+      );
+
+      expect(await runRepair(root)).toEqual({ exitCode: 0, stderr: "" });
+      expect(pushUrls(root)).toEqual([
+        https,
+        "https://git.example.org/team/my mirror.git",
+      ]);
+    },
+    processWatchdog(2),
+  );
+
+  test(
     "warns exactly when some origin push URL is SSH, for every order of up to three",
     async () => {
       const https = "https://github.com/nathanvale/repo.git";

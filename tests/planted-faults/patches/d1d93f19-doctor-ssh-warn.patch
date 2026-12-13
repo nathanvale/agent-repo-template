@@ -1,12 +1,12 @@
 diff --git a/src/doctor/push.ts b/src/doctor/push.ts
 --- a/src/doctor/push.ts
 +++ b/src/doctor/push.ts
-@@ -152,7 +152,7 @@
+@@ -173,7 +173,7 @@
    if (only === undefined) return undefined;
    if (urls.length === 1)
      return {
 -      status: "WARN",
 +      status: "ok",
        check: "push",
-       detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${only.https}`,
+       detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${formatCommandPath(only.https)}`,
      };

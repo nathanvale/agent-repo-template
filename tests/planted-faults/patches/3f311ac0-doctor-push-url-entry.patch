@@ -1,9 +1,9 @@
 diff --git a/src/doctor/push.ts b/src/doctor/push.ts
 --- a/src/doctor/push.ts
 +++ b/src/doctor/push.ts
-@@ -171,7 +171,7 @@
+@@ -177,7 +177,7 @@
        check: "push",
-       detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${only.https}`,
+       detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${formatCommandPath(only.https)}`,
      };
 -  const push = pushUrlSet() ? " --push" : "";
 +  const push = " --push";

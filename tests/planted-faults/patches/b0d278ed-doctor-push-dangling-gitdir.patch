@@ -1,8 +1,8 @@
 diff --git a/src/doctor/push.ts b/src/doctor/push.ts
 --- a/src/doctor/push.ts
 +++ b/src/doctor/push.ts
-@@ -78,7 +78,7 @@
-   const gitdir = isNotRepository(exitCode, stderr)
+@@ -88,7 +88,7 @@
+   const gitdir = gitFileRefused(exitCode, stderr)
      ? gitFileTarget(root)
      : undefined;
 -  if (gitdir !== undefined)

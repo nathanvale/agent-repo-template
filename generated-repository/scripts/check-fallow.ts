@@ -3,7 +3,6 @@ import { constants } from "node:os";
 const check = "quality:fallow";
 const passLine = `${check}: no new Fallow issues. Run bun run ${check} for the full report.\n`;
 const maxReportBytes = 64 * 1024 * 1024;
-const forwardedSignals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -40,25 +39,13 @@ function exitCodeOf(
   return code ?? 1;
 }
 
-async function runFallow(
-  root: string,
-  args: readonly string[],
-  env: Env,
-): Promise<FallowRun> {
-  const child = Bun.spawn(
-    [process.execPath, "run", "--silent", check, ...args],
-    {
-      cwd: root,
-      env: { ...env },
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "inherit",
-    },
-  );
-  const listeners = forwardedSignals.map((signal) => {
-    const listener = (): void => child.kill(signal);
-    process.on(signal, listener);
-    return [signal, listener] as const;
+async function runFallow(root: string, env: Env): Promise<FallowRun> {
+  const child = Bun.spawn([process.execPath, "run", "--silent", check], {
+    cwd: root,
+    env: { ...env },
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "inherit",
   });
   try {
     const { report, truncated } = await readReport(child.stdout);
@@ -68,17 +55,15 @@ async function runFallow(
       truncated,
       code: exitCodeOf(child.exitCode, child.signalCode),
     };
-  } finally {
-    for (const [signal, listener] of listeners) process.off(signal, listener);
+  } catch (error) {
+    child.kill("SIGKILL");
+    await child.exited;
+    throw error;
   }
 }
 
 if (import.meta.main) {
-  const run = await runFallow(
-    process.cwd(),
-    process.argv.slice(2),
-    process.env,
-  );
+  const run = await runFallow(process.cwd(), process.env);
   if (run.code === 0) {
     await Bun.write(Bun.stdout, passLine);
   } else {

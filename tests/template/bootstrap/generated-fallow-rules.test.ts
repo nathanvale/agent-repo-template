@@ -91,6 +91,7 @@ test(
         {},
       );
       expect(step.exitCode, `${step.stderr}${step.stdout}`).toBe(1);
+      expect(step.stdout).toContain('"kind":"combined"');
       expect(
         parseCombinedReport(
           step.stdout,

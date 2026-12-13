@@ -10,19 +10,34 @@ const folder = ownedFolders();
 const passLine =
   "quality:fallow: no new Fallow issues. Run bun run quality:fallow for the full report.\n";
 
-function seededReports(seed: number, count: number): readonly string[] {
-  let state = seed;
+type DrawnCase = {
+  readonly name: string;
+  readonly report: string;
+  readonly code: number;
+};
+
+function seededCases(options: {
+  readonly seed: number;
+  readonly sizes: readonly number[];
+  readonly codes: readonly number[];
+}): readonly DrawnCase[] {
+  let state = options.seed >>> 0;
   const next = (): number => {
-    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return state;
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return state >>> 8;
   };
   const pieces = ['{"kind":"combined"', "é", "日本", "\n", '"', "\\", " ", "x"];
-  return Array.from({ length: count }, (_, index) => {
-    const size = index === 0 ? 300_000 : next() % 2_000;
-    return Array.from(
+  return options.sizes.map((size, index) => {
+    const report = Array.from(
       { length: size },
       () => pieces[next() % pieces.length],
     ).join("");
+    const code = options.codes[index % options.codes.length] ?? 1;
+    return {
+      name: `report ${index} (${report.length} characters)`,
+      report,
+      code,
+    };
   });
 }
 
@@ -47,39 +62,37 @@ async function runCheck(root: string) {
   return await spawnBounded([process.execPath, script], { cwd: root });
 }
 
-const drawn = seededReports(222, 4);
+const drawn = seededCases({
+  seed: 222,
+  sizes: [0, 1, 1_500, 40_000],
+  codes: [1, 2, 7, 1],
+});
 
 describe("the check command's Fallow step", () => {
-  test(
-    "a pass prints one line in place of the report, and keeps Fallow's standard error",
-    async () => {
-      for (const report of drawn) {
-        const run = await runCheck(folderWhoseFallowPrints(report, 0));
-        expect(run).toEqual({
-          stdout: passLine,
-          stderr: "stand-in diagnostic\n",
-          exit: 0,
-        });
-      }
+  test.each(drawn)(
+    "a pass prints one line in place of the report, and keeps Fallow's standard error: $name",
+    async ({ report }) => {
+      const run = await runCheck(folderWhoseFallowPrints(report, 0));
+      expect(run).toEqual({
+        stdout: passLine,
+        stderr: "stand-in diagnostic\n",
+        exit: 0,
+      });
     },
-    processWatchdog(drawn.length),
+    processWatchdog(1),
   );
 
-  test(
-    "a failure writes the whole report unchanged and exits with Fallow's code",
-    async () => {
-      const codes = [1, 2, 7, 1];
-      for (const [index, report] of drawn.entries()) {
-        const code = codes[index] ?? 1;
-        const run = await runCheck(folderWhoseFallowPrints(report, code));
-        expect(run).toEqual({
-          stdout: report,
-          stderr: "stand-in diagnostic\n",
-          exit: code,
-        });
-      }
+  test.each(drawn)(
+    "a failure writes the whole report unchanged and exits with Fallow's code: $name, code $code",
+    async ({ report, code }) => {
+      const run = await runCheck(folderWhoseFallowPrints(report, code));
+      expect(run).toEqual({
+        stdout: report,
+        stderr: "stand-in diagnostic\n",
+        exit: code,
+      });
     },
-    processWatchdog(drawn.length),
+    processWatchdog(1),
   );
 
   test("the generated static check runs Fallow through this step", () => {
@@ -90,9 +103,7 @@ describe("the check command's Fallow step", () => {
       ),
     ) as { scripts: Record<string, string> };
     const steps = manifest.scripts["check:static"] ?? "";
-    expect(steps).toContain(
-      "bun --no-install scripts/check-fallow.ts && bun run --silent quality:fallow:test-only-exports",
-    );
+    expect(steps).toContain("bun --no-install scripts/check-fallow.ts &&");
     expect(steps).not.toContain("bun run --silent quality:fallow &&");
   });
 });

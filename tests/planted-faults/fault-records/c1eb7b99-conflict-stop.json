@@ -1,0 +1,7 @@
+{
+  "id": "c1eb7b99-conflict-stop",
+  "patch": "tests/planted-faults/patches/c1eb7b99-conflict-stop.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-conflict-report.test.ts",
+  "title": "^rerunning apply after resolving one of two package\\.json key conflicts names only the key still in conflict$",
+  "source": "c1eb7b99 fix(template-upgrade): a rerun after a partial resolution lists only the key conflicts whose markers remain"
+}

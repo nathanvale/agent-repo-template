@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/apply.ts b/src/template-upgrade/apply.ts
+index 2cefdc07..2a5ca2bd 100644
+--- a/src/template-upgrade/apply.ts
++++ b/src/template-upgrade/apply.ts
+@@ -213,7 +213,7 @@ async function inspectExistingTemplateUpgradeBranch(
+   throw new CliError(
+     "branch_exists_other_head",
+     `branch ${branch} already exists from another commit`,
+-    `check what the branch holds with git -C ${formatCommandPath(inputs.repository)} log HEAD..${branch}; if you need none of it, delete it with git -C ${formatCommandPath(inputs.repository)} branch -d ${branch}, then retry`,
++    `delete it with git -C ${formatCommandPath(inputs.repository)} branch -D ${branch} to retry`,
+     4,
+     false,
+   );

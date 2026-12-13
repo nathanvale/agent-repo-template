@@ -91,7 +91,7 @@ export function runGitText(
   if (result.timedOut) {
     throw new CliError(
       refusal.code,
-      `${refusal.message}: git ${args.join(" ")} did not finish within ${timeoutMilliseconds} ms`,
+      `${refusal.message}: git ${["-C", cwd, ...args].map(formatCommandPath).join(" ")} did not finish within ${timeoutMilliseconds} ms`,
       refusal.repair,
       refusal.exitCode ?? 1,
       refusal.retrySafe ?? false,

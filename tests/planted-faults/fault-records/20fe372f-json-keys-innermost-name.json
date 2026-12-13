@@ -1,0 +1,7 @@
+{
+  "id": "20fe372f-json-keys-innermost-name",
+  "patch": "tests/planted-faults/patches/20fe372f-json-keys-innermost-name.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-merge.test.ts",
+  "title": "^a conflict between a value and an object stays listed while its block remains, after both sides become objects that still differ$",
+  "source": "20fe372f fix(template-upgrade): a rerun lists a key conflict while its marker block remains, whatever the two sides now hold"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "c7478686-json-keys",
+  "patch": "tests/planted-faults/patches/c7478686-json-keys.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts",
+  "title": "^a JSON file that does not parse and whose clean text merge repeats a member spelled with escapes or split from its colon by a comment is written as one marked conflict$",
+  "source": "c7478686 fix(template-upgrade): compare decoded member names, so an escaped name or one split from its colon by a comment cannot repeat a key"
+}

@@ -4,7 +4,10 @@ import { RECORDED_HITS_SCRIPT } from "../shared/recipe.ts";
 import { writeTemplateUpgradeCommitMessage } from "./commit-message.ts";
 import { type ProcessEnvMap, readCommittedBytesAt } from "./git.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
-import type { PackageDependencyChange } from "./merge/json-merge.ts";
+import {
+  type PackageDependencyChange,
+  markedKeyConflicts,
+} from "./merge/json-merge.ts";
 import {
   isTemplateUpgradeConflict,
   type TemplateUpgradeCopyChange,
@@ -98,6 +101,24 @@ export async function createTemplateUpgradeStopRun(
   return createTemplateUpgradeApplyRun({ ...options, ...kept });
 }
 
+async function withMarkedKeyConflicts(
+  rows: readonly TemplateUpgradeRow[],
+  worktree: string,
+): Promise<readonly TemplateUpgradeRow[]> {
+  return await Promise.all(
+    rows.map(async (row) => {
+      const { keyConflicts, ...rest } = row;
+      if (keyConflicts === undefined) return row;
+      const text = await readTextIfFile(join(worktree, row.path));
+      const marked =
+        text === undefined ? [] : markedKeyConflicts(text, keyConflicts);
+      return Object.freeze(
+        marked.length === 0 ? rest : { ...rest, keyConflicts: marked },
+      );
+    }),
+  );
+}
+
 export async function createTemplateUpgradeResolutionRun(options: {
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
@@ -120,6 +141,7 @@ export async function createTemplateUpgradeResolutionRun(options: {
   });
   return await createTemplateUpgradeStopRun({
     ...stop,
+    rows: await withMarkedKeyConflicts(options.rows, worktree),
     exitCode: 5,
     status: "resolution-in-progress",
     worktree,

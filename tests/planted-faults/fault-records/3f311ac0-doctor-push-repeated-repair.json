@@ -1,0 +1,7 @@
+{
+  "id": "3f311ac0-doctor-push-repeated-repair",
+  "patch": "tests/planted-faults/patches/3f311ac0-doctor-push-repeated-repair.patch",
+  "testFile": "tests/template/doctor/doctor-push-urls.test.ts",
+  "title": "^doctor push transport check names a repeated SSH push URL once and its repair moves every copy to HTTPS$",
+  "source": "3f311ac0 fix(doctor): repair SSH url entries when origin has no pushurl, and name a repeated SSH push URL once"
+}

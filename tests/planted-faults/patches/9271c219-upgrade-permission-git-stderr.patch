@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
+index 68a546a3..2ca83eae 100644
+--- a/src/template-upgrade/git.ts
++++ b/src/template-upgrade/git.ts
+@@ -165,7 +165,7 @@ export function runGitText(
+   }
+   if (result.exitCode !== 0) {
+     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
+-    if (PERMISSION_TEXT_PATTERN.test(detail)) {
++    if (PERMISSION_TEXT_PATTERN.test("")) {
+       const quoted = QUOTED_PATH_PATTERN.exec(detail)?.[1];
+       throw permissionRefusal(
+         `git ${args.join(" ")}`,

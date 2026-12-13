@@ -1,0 +1,15 @@
+diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
+index 68a546a3..f7ffe130 100644
+--- a/src/template-upgrade/git.ts
++++ b/src/template-upgrade/git.ts
+@@ -271,9 +271,7 @@ function notGitRepositoryRefusal(
+   repository: string,
+   realRepository: string,
+ ): CliError {
+-  return (
+-    gitLocationRefusal(realRepository) ?? notGitRepositoryError(repository)
+-  );
++  return notGitRepositoryError(repository);
+ }
+ 
+ function requireGitWorkTreeRoot(

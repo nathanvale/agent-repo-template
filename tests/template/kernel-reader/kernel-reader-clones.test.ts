@@ -1,14 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { withoutRepositoryLocation } from "../../../scripts/git-environment.ts";
 import { readKernel } from "../../../src/kernel/kernel.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import {
-  git,
-  gitEnv,
-  gitResult,
-  inherited,
-} from "../../support/git-fixture.ts";
+import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { listedFiles } from "../../support/git-object-fixture.ts";
 import {
   timed,
@@ -60,7 +56,12 @@ describe("the kernel reader, given a partial clone", () => {
     expect(readKernel({ repository: origin, commit }, path).commit).toBe(
       commit,
     );
-    const catFile = gitResult(repository, "cat-file", "-e", declaration);
+    const catFile = Bun.spawnSync(["git", "cat-file", "-e", declaration], {
+      cwd: repository,
+      env: { ...withoutRepositoryLocation(process.env), ...gitEnv },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     expect(
       catFile.exitCode,
       `${catFile.stderr.toString()}${catFile.stdout.toString()}`,

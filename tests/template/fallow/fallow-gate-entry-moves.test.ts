@@ -5,6 +5,7 @@ import {
   type Finished,
   runFallowGate,
 } from "../../../generated-repository/scripts/check-fallow-gate.ts";
+import { gitStagedEnvironment } from "../../../scripts/git-environment.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {
   commitIn,
@@ -168,10 +169,15 @@ describe("the Fallow gate on a moved entry", () => {
         ...gateEnv(),
         GIT_INDEX_FILE: outside,
       });
+      const canonical = gitStagedEnvironment(root, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: outside,
+      });
+      expect(canonical.kind).toBe("refused");
       expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
-      expect(done.stderr).toContain("GIT_INDEX_FILE");
-      expect(done.stderr).toContain("outside the git folder");
-      expect(done.stderr).toContain("Repair:");
+      expect(done.stderr).toContain(
+        canonical.kind === "refused" ? canonical.refusal : "",
+      );
     },
     fallowMilliseconds,
   );
@@ -187,10 +193,15 @@ describe("the Fallow gate on a moved entry", () => {
         ...gateEnv(),
         GIT_INDEX_FILE: outside,
       });
+      const canonical = gitStagedEnvironment(root, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: outside,
+      });
+      expect(canonical.kind).toBe("refused");
       expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
-      expect(done.stderr).toContain("GIT_INDEX_FILE");
-      expect(done.stderr).toContain("outside the git folder");
-      expect(done.stderr).toContain("Repair:");
+      expect(done.stderr).toContain(
+        canonical.kind === "refused" ? canonical.refusal : "",
+      );
     },
     fallowMilliseconds,
   );
@@ -205,10 +216,15 @@ describe("the Fallow gate on a moved entry", () => {
         ...gateEnv(),
         GIT_INDEX_FILE: missing,
       });
+      const canonical = gitStagedEnvironment(root, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: missing,
+      });
+      expect(canonical.kind).toBe("refused");
       expect(refused.code, `${refused.stderr}${refused.stdout}`).toBe(2);
-      expect(refused.stderr).toContain("GIT_INDEX_FILE");
-      expect(refused.stderr).toContain("does not exist");
-      expect(refused.stderr).toContain("Repair:");
+      expect(refused.stderr).toContain(
+        canonical.kind === "refused" ? canonical.refusal : "",
+      );
 
       const inside = join(root, ".git/custom-index");
       copyFileSync(join(root, ".git/index"), inside);

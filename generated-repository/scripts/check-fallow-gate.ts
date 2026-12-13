@@ -148,6 +148,8 @@ function mergeParents(root: string): string[] {
   return readFileSync(file, "utf8").split("\n").filter(Boolean);
 }
 
+// Platform: mirrors gitStagedEnvironment in scripts/git-environment.ts; this file runs
+// directly at generated-repository/scripts/ in the template and at scripts/ in generated repos.
 const unsetIndexRepair = "or unset GIT_INDEX_FILE to check the default index.";
 
 function stagedIndexOverride(
@@ -256,10 +258,9 @@ async function gateStagedTree(
       false,
       staged,
     );
-    const args = auditArgs(["--staged"], allowed);
     const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
     return acceptAllowedFindings(
-      await runFallow(root, root, args, stagedEnv),
+      await runFallow(root, root, auditArgs(["--staged"], allowed), stagedEnv),
       allowed,
     );
   }

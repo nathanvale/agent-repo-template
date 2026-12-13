@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -183,11 +183,7 @@ function stagedTree(
+@@ -185,11 +185,7 @@ function stagedTree(
    override: Readonly<Record<string, string>>,
  ): string {
    const tree = git(root, ["write-tree"], env, override);

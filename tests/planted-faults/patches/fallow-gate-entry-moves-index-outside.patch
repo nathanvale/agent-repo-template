@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -170,11 +170,7 @@ function stagedIndexOverride(
+@@ -172,11 +172,7 @@ function stagedIndexOverride(
      throw failure(`${named} names ${resolved}, which does not exist.`, repair);
    const realIndex = realpathSync(resolved);
    if (!realIndex.startsWith(`${realDir}${sep}`))

@@ -254,17 +254,22 @@ test("plants", () => {
       temp,
       false,
     );
-    expect(run.exit, run.text).toBe(0);
-    expect(run.text, names.join(" ")).toContain(
-      `Warning: ${names.length} entry(ies) appeared in the system temp folder`,
+    const planted = names.join(" ");
+    expect(run.exit, `${planted}\n${run.text}`).toBe(0);
+    const lines = run.text.split("\n");
+    const start = lines.findIndex((line) => line.startsWith("Warning: "));
+    const warning = lines.slice(start, start + names.length + 2);
+    expect(warning[0], planted).toBe(
+      `Warning: ${names.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:`,
     );
-    for (const name of names)
-      expect(run.text).toContain(`\n  ${join(temp, name)}\n`);
-    expect(run.text).toContain(
-      "Leave them in place, since another program may own them. A strict run (CI=true, as on the hosted check) refuses any entry its own tests leave and names the repair.",
+    expect(warning.slice(1, -1).toSorted(), planted).toEqual(
+      names.map((name) => `  ${join(temp, name)}`).toSorted(),
     );
-    expect(run.text).not.toContain("Repair:");
-    expect(run.text.toLowerCase()).not.toContain("remove");
+    expect(warning.at(-1), planted).toBe(
+      "Leave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry and names the repair.",
+    );
+    expect(run.text, planted).not.toContain("Repair:");
+    expect(warning.join("\n").toLowerCase(), planted).not.toContain("remove");
   },
   processWatchdog(1),
 );

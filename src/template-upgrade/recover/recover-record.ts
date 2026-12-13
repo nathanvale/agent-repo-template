@@ -92,7 +92,7 @@ function collectUsedBranchIndices(
     repository,
     [
       "for-each-ref",
-      "--format=%(refname:short)",
+      "--format=%(refname:lstrip=2)",
       `refs/heads/${RECOVER_BRANCH_PREFIX}${target7}-failed-*`,
     ],
     { env, timeoutMilliseconds },

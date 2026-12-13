@@ -167,3 +167,7 @@ When `bun run check` fails cleanly (without timing out, crashing, or failing tes
 On any failure that keeps a locked worktree (`conflicts`, `resolution-in-progress`, `gate-adoption-required`, `check-failed`), `apply` prints the resume instruction plus `bun run upgrade recover --repository PATH --to <target7>` to save edits and remove the worktree cleanly. For Fallow gate adoption, fixing the listed problems is the default repair; `bun run quality:fallow:record-hits` is noted only for intentionally deferring pre-existing Fallow findings.
 
 Limit: a recorded complex function that gets more complex is not caught. Re-running `bun run quality:fallow:record-hits` after fixing a recorded finding is fine (the file shrinks); recording a new finding is refused by the hosted check on a pull request.
+
+## Moving a generated repository's Pin
+
+A Template upgrade never moves a generated repository's kernel Pin. [Moving a generated repository's Pin](pin-move.md) covers what a Pin move needs, what it leaves behind and its order with a Template upgrade.

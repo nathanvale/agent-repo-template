@@ -1,0 +1,7 @@
+{
+  "id": "b0d278ed-doctor-push-exact-pattern",
+  "patch": "tests/planted-faults/patches/b0d278ed-doctor-push-exact-pattern.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check the named repair moves the SSH push URL to HTTPS and leaves the others$",
+  "source": "b0d278ed fix(doctor): fail the push check on a dangling .git file and check every push URL (#236)"
+}

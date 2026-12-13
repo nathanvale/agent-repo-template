@@ -1,0 +1,7 @@
+{
+  "id": "b0d278ed-doctor-push-every-url",
+  "patch": "tests/planted-faults/patches/b0d278ed-doctor-push-every-url.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check warns on every SSH origin push URL, not only the first, and names each one$",
+  "source": "b0d278ed fix(doctor): fail the push check on a dangling .git file and check every push URL (#236)"
+}

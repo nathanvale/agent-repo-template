@@ -1,0 +1,13 @@
+diff --git a/src/doctor/push.ts b/src/doctor/push.ts
+--- a/src/doctor/push.ts
++++ b/src/doctor/push.ts
+@@ -116,7 +116,8 @@
+       urls: decodeUtf8Strict(stdoutBytes, "origin push URL")
+         .split("\n")
+         .map((url) => url.trim())
+-        .filter((url) => url !== ""),
++        .filter((url) => url !== "")
++        .slice(0, 1),
+     };
+   } catch (error) {
+     const reason = firstLine(

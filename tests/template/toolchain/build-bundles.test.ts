@@ -79,6 +79,10 @@ const badBundles: ReadonlyArray<readonly [string, unknown]> = [
     { [bundleOutput]: { entry: bundleEntry, executable: "yes" } },
   ],
   [
+    "an executable that is null",
+    { [bundleOutput]: { entry: bundleEntry, executable: null } },
+  ],
+  [
     "an object with an unknown key",
     { [bundleOutput]: { entry: bundleEntry, shebang: true } },
   ],

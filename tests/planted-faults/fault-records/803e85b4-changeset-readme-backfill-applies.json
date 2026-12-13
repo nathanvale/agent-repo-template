@@ -1,0 +1,7 @@
+{
+  "id": "803e85b4-changeset-readme-backfill-applies",
+  "patch": "tests/planted-faults/patches/803e85b4-changeset-readme-backfill-applies.patch",
+  "testFile": "tests/template/changesets/changeset-version.test.ts",
+  "title": "^release step documentation Release backfill applies only to a repository that adopted Changesets after its first pull requests and has no Earlier changes heading yet$",
+  "source": "803e85b4 fix(changeset): say when the changelog backfill applies and run agent-gates through bun"
+}

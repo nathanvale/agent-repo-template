@@ -1,0 +1,7 @@
+{
+  "id": "3af9fb8c-git",
+  "patch": "tests/planted-faults/patches/3af9fb8c-git.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-git-timeout.test.ts",
+  "title": "^a git timeout prints a command a shell splits back into the same arguments$",
+  "source": "3af9fb8c fix(template-upgrade): a git timeout prints a command a shell can run"
+}

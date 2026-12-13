@@ -213,7 +213,7 @@ async function inspectExistingTemplateUpgradeBranch(
   throw new CliError(
     "branch_exists_other_head",
     `branch ${branch} already exists from another commit`,
-    `delete it with git -C ${formatCommandPath(inputs.repository)} branch -D ${branch} to retry`,
+    `check what the branch holds with git -C ${formatCommandPath(inputs.repository)} log HEAD..${branch}; if you need none of it, delete it with git -C ${formatCommandPath(inputs.repository)} branch -d ${branch}, then retry`,
     4,
     false,
   );

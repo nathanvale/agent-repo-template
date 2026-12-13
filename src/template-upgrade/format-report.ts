@@ -40,12 +40,16 @@ function formatRows(rows: readonly TemplateUpgradeRow[]): string[] {
 }
 
 function formatTargetCommitLines(
-  targetCommit: string,
-  templateHeadNotice: string | undefined,
+  result: Pick<
+    TemplateUpgradePlanResult,
+    "targetCommit" | "templateHeadNotice" | "repositoryHeadNotice"
+  >,
 ): string[] {
   return [
-    `Target commit: ${targetCommit}`,
-    ...(templateHeadNotice === undefined ? [] : [templateHeadNotice]),
+    `Target commit: ${result.targetCommit}`,
+    ...[result.templateHeadNotice, result.repositoryHeadNotice].filter(
+      (notice): notice is string => notice !== undefined,
+    ),
   ];
 }
 
@@ -187,10 +191,7 @@ function formatUpgradeChangesetLine(
 export function formatPlan(result: TemplateUpgradePlanResult): string {
   const base7 = result.baseCommit.slice(0, 7);
   const target7 = result.targetCommit.slice(0, 7);
-  const targetLines = formatTargetCommitLines(
-    result.targetCommit,
-    result.templateHeadNotice,
-  );
+  const targetLines = formatTargetCommitLines(result);
   if (result.status === "up-to-date") {
     return `${[`Template upgrade plan: up-to-date at ${target7}`, ...targetLines, ...formatPinMoveNoticeLines(result.pinMoveNotice)].join("\n")}\n`;
   }
@@ -376,10 +377,7 @@ export function formatApply(
 ): string {
   const base7 = result.baseCommit.slice(0, 7);
   const target7 = result.targetCommit.slice(0, 7);
-  const targetLines = formatTargetCommitLines(
-    result.targetCommit,
-    result.templateHeadNotice,
-  );
+  const targetLines = formatTargetCommitLines(result);
   const stepLines = formatApplySteps(result.steps);
   const changesetLines = formatChangesetsSection(result.changesets);
   const ignorePatternLines = formatAddedFallowIgnorePatternsSection(

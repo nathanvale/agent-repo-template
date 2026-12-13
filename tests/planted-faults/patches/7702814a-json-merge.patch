@@ -1,0 +1,15 @@
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
+index eaf9f73..d5eb15c 100644
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
+@@ -6,9 +6,7 @@ const CONFLICT_HUNK =
+ const PLAIN_MEMBER_NAME = /^[^\s.[\]"\\\p{Cc}]+$/u;
+ 
+ export function keyPath(objectPath: string, key: string): string {
+-  return PLAIN_MEMBER_NAME.test(key)
+-    ? `${objectPath}.${key}`
+-    : `${objectPath}[${JSON.stringify(key)}]`;
++  return `${objectPath}.${key}`;
+ }
+ 
+ const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

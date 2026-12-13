@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   type JsonMergeResult,
   type JsonValue,
+  markedKeyConflicts,
   readPackageChanges,
   tryMergeJsonText,
 } from "../../../src/template-upgrade/merge/json-merge.ts";
@@ -297,4 +298,136 @@ test("readPackageChanges reports added, changed, and removed dependency entries"
       after: null,
     },
   ]);
+});
+
+function conflictPathAt(names: readonly string[]): string | undefined {
+  const nest = (leaf: number) =>
+    names.reduceRight<JsonValue>((inner, name) => ({ [name]: inner }), {
+      leaf,
+    });
+  const result = mergeJsonDocuments(nest(2), nest(1), nest(3), "package.json");
+  return result.conflictPaths[0];
+}
+
+test("a dotted member name and the same names nested print as different conflict paths", () => {
+  expect([
+    conflictPathAt(["a.b"]),
+    conflictPathAt(["a", "b"]),
+    conflictPathAt(["devDependencies", "@biomejs/biome"]),
+    conflictPathAt(['say "hi"[0]']),
+    conflictPathAt([""]),
+    conflictPathAt(["bell\u0007"]),
+  ]).toEqual([
+    '$["a.b"].leaf',
+    "$.a.b.leaf",
+    "$.devDependencies.@biomejs/biome.leaf",
+    '$["say \\"hi\\"[0]"].leaf',
+    '$[""].leaf',
+    '$["bell\\u0007"].leaf',
+  ]);
+});
+
+test("every list of up to two member names over dots, brackets, quotes, slashes, spaces and control characters prints its own conflict path", () => {
+  const characters = ["a", ".", "[", "]", '"', "\\", " ", "\n", "@/"];
+  const names = [
+    "",
+    ...characters,
+    ...characters.flatMap((first) =>
+      characters.map((second) => `${first}${second}`),
+    ),
+  ];
+  const lists = [
+    ...names.map((name) => [name]),
+    ...names.flatMap((first) => names.map((second) => [first, second])),
+  ];
+  const pathOwners = new Map<string, string>();
+  for (const names of lists) {
+    const list = JSON.stringify(names);
+    const path = conflictPathAt(names) ?? "";
+    const owner = pathOwners.get(path);
+    expect(owner ?? list, `${path} names both ${owner} and ${list}`).toBe(list);
+    pathOwners.set(path, list);
+  }
+  expect(lists).toHaveLength(8372);
+  expect(pathOwners.size).toBe(lists.length);
+});
+
+function settleFirstHunk(markedText: string): string {
+  return markedText.replace(
+    /^<{7} ours\n([\s\S]*?)^={7}\n[\s\S]*?^>{7} new\n/m,
+    "$1",
+  );
+}
+
+function threeKeyConflicts() {
+  const base = { "a.b": 1, a: { b: 1 }, c: 1 };
+  const ours = { "a.b": 2, a: { b: 2 }, c: 2 };
+  const next = { "a.b": 3, a: { b: 3 }, c: 3 };
+  const { markedText, conflicts } = mergeJsonDocuments(
+    ours,
+    base,
+    next,
+    "package.json",
+  );
+  const paths = (text: string) =>
+    markedKeyConflicts(text, conflicts).map((conflict) => conflict.path);
+  return { markedText, conflicts, paths };
+}
+
+test("only the key conflicts whose markers remain stay listed", () => {
+  const { markedText, conflicts, paths } = threeKeyConflicts();
+  const firstSettled = settleFirstHunk(markedText);
+
+  expect(markedKeyConflicts(markedText, conflicts)).toEqual(conflicts);
+  expect(paths(markedText)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
+  expect(markedKeyConflicts(firstSettled, conflicts)).toEqual(
+    conflicts.slice(1),
+  );
+  expect(paths(settleFirstHunk(settleFirstHunk(firstSettled)))).toEqual([]);
+});
+
+test("every key conflict stays listed when either side of the marked text does not parse", () => {
+  const { markedText, paths } = threeKeyConflicts();
+  const all = ['$["a.b"]', "$.a.b", "$.c"];
+  const breakOurs = markedText.replace('  "c": 2', '  "c": 2 2');
+  const breakNext = markedText.replace('  "c": 3', '  "c": 3 3');
+
+  expect(breakOurs).not.toBe(markedText);
+  expect(breakNext).not.toBe(markedText);
+  expect(paths(breakOurs)).toEqual(all);
+  expect(paths(breakNext)).toEqual(all);
+  expect(paths(`${markedText}}`)).toEqual(all);
+});
+
+test("a key conflict stays listed while its marker block remains, even when both sides now hold the same value", () => {
+  const { markedText, paths } = threeKeyConflicts();
+  const sameValue = markedText.replace('  "c": 2', '  "c": 3');
+
+  expect(sameValue).not.toBe(markedText);
+  expect(paths(sameValue)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
+});
+
+test("a conflict between a value and an object stays listed while its block remains, after both sides become objects that still differ", () => {
+  const { markedText, conflicts } = mergeJsonDocuments(
+    { foo: 2, bar: 2 },
+    { foo: 1, bar: 1 },
+    { foo: { a: 1 }, bar: 1 },
+    "package.json",
+  );
+  const paths = (text: string) =>
+    markedKeyConflicts(text, conflicts).map((conflict) => conflict.path);
+  const bothObjects = markedText.replace('  "foo": 2,', '  "foo": {"a": 2},');
+
+  expect(conflicts.map((conflict) => conflict.path)).toEqual(["$.foo"]);
+  expect(bothObjects).not.toBe(markedText);
+  expect(paths(bothObjects)).toEqual(["$.foo"]);
+  expect(paths(settleFirstHunk(bothObjects))).toEqual([]);
+});
+
+test("every key conflict stays listed while a marker line sits outside any whole marker block", () => {
+  const { markedText, paths } = threeKeyConflicts();
+  const strayMarker = settleFirstHunk(markedText).replace(/^={7}\n/m, "");
+
+  expect(strayMarker.match(/^<{7} ours$/gm)?.length).toBe(2);
+  expect(paths(strayMarker)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
 });

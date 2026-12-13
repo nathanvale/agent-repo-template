@@ -1,0 +1,7 @@
+{
+  "id": "20fe372f-json-keys-equal-sides",
+  "patch": "tests/planted-faults/patches/20fe372f-json-keys-equal-sides.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-merge.test.ts",
+  "title": "^a key conflict stays listed while its marker block remains, even when both sides now hold the same value$",
+  "source": "20fe372f fix(template-upgrade): a rerun lists a key conflict while its marker block remains, whatever the two sides now hold"
+}

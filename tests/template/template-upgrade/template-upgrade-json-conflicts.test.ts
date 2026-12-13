@@ -211,25 +211,94 @@ test("a JSON file that does not parse and whose text conflict leaves a repeated 
   await expectWholeFileMarked(commentedHunkShape);
 });
 
-test("a JSON file that does not parse and whose clean text merge repeats no member is still a clean merge", async () => {
+function spellingsOfBoundaries(): string[] {
+  const unicodeEscape = (character: string) =>
+    `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+  const names = [
+    "boundaries",
+    `${unicodeEscape("b")}oundaries`,
+    [..."boundaries"]
+      .map(unicodeEscape)
+      .join("")
+      .toUpperCase()
+      .replaceAll("\\U", "\\u"),
+    "bound\\u0061ries",
+  ];
+  const gaps = [
+    "",
+    " /* owner */ ",
+    " // owner\n  ",
+    " // owner\r  ",
+    " // owner\r\n  ",
+    "\n  /**/",
+  ];
+  return names.flatMap((name) => gaps.map((gap) => `"${name}"${gap}:`));
+}
+
+test("a JSON file that does not parse and whose clean text merge repeats a member spelled with escapes or split from its colon by a comment is written as one marked conflict", async () => {
+  const spellings = spellingsOfBoundaries().slice(1);
+  expect(spellings).toHaveLength(23);
+  for (const spelling of spellings) {
+    expect(Bun.JSONC.parse(`{${spelling} 1}`), spelling).toEqual({
+      boundaries: 1,
+    });
+    const oldDir = folder("json-spelling-old-");
+    const newDir = folder("json-spelling-new-");
+    const oursDir = folder("json-spelling-ours-");
+    const next = NEW_BOUNDARIES.replace('"boundaries":', spelling);
+    write(oldDir, ".fallowrc.json", OLD_JSON);
+    write(newDir, ".fallowrc.json", next);
+    write(oursDir, ".fallowrc.json", commentedShape.ours);
+
+    const rows = await mergeTemplateUpgradeTrees(oldDir, newDir, oursDir);
+    expect(rows, spelling).toEqual([
+      { path: ".fallowrc.json", ownerLabel: "shared", outcome: "conflict" },
+    ]);
+    expect(
+      readFileSync(join(oursDir, ".fallowrc.json"), "utf8"),
+      spelling,
+    ).toBe(markedJsonShape(commentedShape.ours, next).marked);
+  }
+});
+
+test("a JSON file that does not parse and whose clean text merge repeats a member after a long comment divider is written as one marked conflict", async () => {
+  const divider = `  "entry": "a" ${"/".repeat(80)}\n  ,\n`;
+  await expectWholeFileMarked(
+    markedJsonShape(
+      OURS_BOUNDARIES.replace(ENTRY_LINE, divider),
+      NEW_BOUNDARIES,
+    ),
+  );
+});
+
+async function expectCommentedCleanMerge(ownerEntry: string): Promise<void> {
   const oldDir = folder("json-comment-old-");
   const newDir = folder("json-comment-new-");
   const oursDir = folder("json-comment-ours-");
-  const ours = OLD_JSON.replace(
-    ENTRY_LINE,
-    '  "entry": ["a"], // owner note\n',
-  );
   write(oldDir, ".fallowrc.json", OLD_JSON);
   write(newDir, ".fallowrc.json", NEW_BOUNDARIES);
-  write(oursDir, ".fallowrc.json", ours);
+  write(oursDir, ".fallowrc.json", OLD_JSON.replace(ENTRY_LINE, ownerEntry));
 
   const rows = await mergeTemplateUpgradeTrees(oldDir, newDir, oursDir);
-  expect(rows).toEqual([
+  expect(rows, ownerEntry).toEqual([
     { path: ".fallowrc.json", ownerLabel: "shared", outcome: "merge" },
   ]);
   expect(readFileSync(join(oursDir, ".fallowrc.json"), "utf8")).toBe(
-    NEW_BOUNDARIES.replace(ENTRY_LINE, '  "entry": ["a"], // owner note\n'),
+    NEW_BOUNDARIES.replace(ENTRY_LINE, ownerEntry),
   );
+}
+
+test("a JSON file that does not parse and whose clean text merge repeats no member is still a clean merge", async () => {
+  await expectCommentedCleanMerge('  "entry": ["a"], // owner note\n');
+});
+
+test("a JSON file that does not parse and whose string value is followed by a comment holding a colon is still a clean merge", async () => {
+  for (const ownerEntry of [
+    '  "entry": ["a"],\n  "owner": {"x": 1, "y": "x" // x: mirrors x\n  },\n',
+    '  "entry": ["a"],\n  "owner": {"x": 1, "y": "x" /* y */ /* x: */ },\n',
+  ]) {
+    await expectCommentedCleanMerge(ownerEntry);
+  }
 });
 
 async function expectGitMarkersKept(lineEnding: (text: string) => string) {

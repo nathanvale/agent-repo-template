@@ -394,7 +394,8 @@ _Avoid_: build step, codegen (for the regenerate step)
 
 **Bundle**:
 A committed, minified, single-file build of one entry, stamped with the kernel
-commit. A check refuses a bundle that differs from a fresh build.
+commit. A check refuses a bundle that differs from a fresh build, or an
+executable one (shebang, mode 755) its owner cannot run.
 
 **Kernel trial**:
 Making one repository from a candidate kernel commit, with every add-on

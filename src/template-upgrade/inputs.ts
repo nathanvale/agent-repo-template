@@ -6,6 +6,7 @@ import {
   TEMPLATE_JSON_FILE,
 } from "../shared/recipe.ts";
 import {
+  formatCommandPath,
   readCommittedBytes,
   readCommittedBytesAt,
   resolveTemplateCommit,
@@ -39,6 +40,7 @@ export interface TemplateUpgradeInputs {
   readonly templatePinnedCommit: string;
   readonly checkLimitSeconds: number;
   readonly templateHeadNotice?: string;
+  readonly repositoryHeadNotice?: string;
   readonly layout: Layout;
 }
 
@@ -285,15 +287,14 @@ function readCommittedPackageFields(
   );
 }
 
-function readBehindOriginMainNotice(
-  templateRoot: string,
+function readBehindCount(
+  root: string,
+  range: string,
   env: Readonly<Record<string, string | undefined>>,
-): string | undefined {
-  const behindRun = runGitCommand(
-    templateRoot,
-    ["rev-list", "--count", "HEAD..origin/main"],
-    { env },
-  );
+): number | undefined {
+  const behindRun = runGitCommand(root, ["rev-list", "--count", range], {
+    env,
+  });
   if (behindRun.timedOut || behindRun.exitCode !== 0) {
     return undefined;
   }
@@ -302,11 +303,33 @@ function readBehindOriginMainNotice(
     return undefined;
   }
   const count = Number.parseInt(countText, 10);
-  if (count <= 0) {
+  return count > 0 ? count : undefined;
+}
+
+function commitCount(count: number): string {
+  return `${count} ${count === 1 ? "commit" : "commits"}`;
+}
+
+function readBehindOriginMainNotice(
+  templateRoot: string,
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  const count = readBehindCount(templateRoot, "HEAD..origin/main", env);
+  if (count === undefined) {
     return undefined;
   }
-  const noun = count === 1 ? "commit" : "commits";
-  return `Warning: template checkout HEAD is ${count} ${noun} behind origin/main. Repair: run git pull in the template, or pass --to origin/main.`;
+  return `Warning: template checkout HEAD is ${commitCount(count)} behind origin/main. Repair: run git pull in the template, or pass --to origin/main.`;
+}
+
+function readRepositoryHeadNotice(
+  repository: string,
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  const count = readBehindCount(repository, "HEAD..@{upstream}", env);
+  if (count === undefined) {
+    return undefined;
+  }
+  return `Warning: repository HEAD is ${commitCount(count)} behind its upstream, and the upgrade reads committed HEAD. Repair: run git -C ${formatCommandPath(repository)} pull, then rerun.`;
 }
 
 function readTemplateHeadNotice(
@@ -413,6 +436,7 @@ export function resolveTemplateUpgradeInputs(
     targetCommit,
     env,
   );
+  const repositoryHeadNotice = readRepositoryHeadNotice(repository, env);
 
   return Object.freeze({
     templateRoot,
@@ -427,6 +451,7 @@ export function resolveTemplateUpgradeInputs(
     templatePinnedCommit,
     checkLimitSeconds,
     ...(templateHeadNotice === undefined ? {} : { templateHeadNotice }),
+    ...(repositoryHeadNotice === undefined ? {} : { repositoryHeadNotice }),
     layout: stampLayout.layout,
   });
 }

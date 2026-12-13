@@ -67,7 +67,7 @@ export function lockResolving(commit: string): string {
 }
 
 export type BundleRepository = {
-  readonly bundles?: Readonly<Record<string, string>>;
+  readonly bundles?: Readonly<Record<string, unknown>>;
   readonly kernelAt?: string;
   readonly pins?: string;
   readonly lock?: string;

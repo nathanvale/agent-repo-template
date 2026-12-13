@@ -1,12 +1,12 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
-index 81a9ad8..d3f9318 100644
+index ae68ea2a..d3f9318e 100644
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
 @@ -310,7 +310,7 @@ function leftoverProblems(
        `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${list}\nRepair: make temporary files under os.tmpdir() (testFolder in tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`,
      ];
    options.report(
--    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry and names the repair.`,
+-    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder or Bun's own bun-node folder, and names the repair.`,
 +    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nRepair: make temporary files under os.tmpdir() (testFolder in tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`,
    );
    return [];

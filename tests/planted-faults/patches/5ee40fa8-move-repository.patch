@@ -1,0 +1,12 @@
+diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
+--- a/src/pin/move-repository.ts
++++ b/src/pin/move-repository.ts
+@@ -340,7 +340,7 @@ async function runRepositoryCheckSteps(
+   checkLimit: PinMoveCheckLimit,
+   beforeCheck: () => Promise<void>,
+ ): Promise<readonly string[]> {
+-  const checkMilliseconds = checkLimit.seconds * 1000;
++  const checkMilliseconds = 240_000;
+   await runCheckSteps(
+     repository,
+     branch,

@@ -94,9 +94,15 @@ export type TrialRefusalCode = "trial_failed" | "trial_stopped";
 
 export class TrialRefusal extends Error {
   readonly code: TrialRefusalCode;
-  constructor(cause: string, code: TrialRefusalCode = "trial_failed") {
+  readonly timedOut: boolean;
+  constructor(
+    cause: string,
+    code: TrialRefusalCode = "trial_failed",
+    options: { readonly timedOut?: boolean } = {},
+  ) {
     super(`${cause} Repair: ${code === "trial_stopped" ? stopRepair : repair}`);
     this.code = code;
+    this.timedOut = options.timedOut ?? false;
   }
 }
 
@@ -193,6 +199,8 @@ function assertTrialStepOutcome(
       if (run.timedOut || run.exitCode !== 0)
         throw new TrialRefusal(
           `The kernel trial's ${name} in ${folder} ${run.timedOut ? `did not finish within ${limitMilliseconds} ms` : `exited ${run.exitCode}`}. ${shownOutput(run.stdout + run.stderr)}\n`,
+          "trial_failed",
+          { timedOut: run.timedOut },
         );
       return;
     case "stream-error":

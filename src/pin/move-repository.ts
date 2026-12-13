@@ -6,11 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import {
-  exactPinnedInstallArgs,
-  TrialRefusal,
-  trialStep,
-} from "../kernel-trial/kernel-trial.ts";
+import { exactPinnedInstallArgs } from "../kernel-trial/kernel-trial.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
 import {
   type PinMoveReport,
@@ -38,9 +34,15 @@ import {
   pinMoveChangesetOptions,
   stagePinMoveChangeset,
 } from "./move-changeset.ts";
+import {
+  type CheckStep,
+  type PinMoveCheckLimit,
+  readPinMoveCheckLimitSeconds,
+  refuseInvalidCommittedCheckLimit,
+  runCheckSteps,
+} from "./move-check-limit.ts";
 
 const repositoryInstallMilliseconds = 120_000;
-const repositoryCheckMilliseconds = 240_000;
 
 function requireCleanWorkTree(repository: string): void {
   const status = requireRepositoryGit(
@@ -312,8 +314,6 @@ function declaresRegenerate(packageText: string): boolean {
   return typeof ownPropertyValue(scripts, REGENERATE_SCRIPT) === "string";
 }
 
-type CheckStep = readonly [string, readonly string[], number];
-
 function repositoryInstallSteps(repository: string): readonly CheckStep[] {
   return [
     [
@@ -338,56 +338,34 @@ async function runRepositoryCheckSteps(
   branch: string,
   active: TrialActive,
   regenerate: boolean,
+  checkLimit: PinMoveCheckLimit,
   beforeCheck: () => Promise<void>,
 ): Promise<readonly string[]> {
-  await runCheckSteps(repository, branch, active, [
-    ...repositoryInstallSteps(repository),
-    ...(regenerate
-      ? [
-          [
-            REGENERATE_SCRIPT,
-            ["run", REGENERATE_SCRIPT],
-            repositoryCheckMilliseconds,
-          ] as const,
-        ]
-      : []),
-  ]);
+  const checkMilliseconds = checkLimit.seconds * 1000;
+  await runCheckSteps(
+    repository,
+    branch,
+    active,
+    repositoryInstallSteps(repository),
+  );
+  if (regenerate)
+    await runCheckSteps(
+      repository,
+      branch,
+      active,
+      [[REGENERATE_SCRIPT, ["run", REGENERATE_SCRIPT], checkMilliseconds]],
+      checkLimit,
+    );
   const regenerated = regenerate ? changedPaths(repository) : [];
   await beforeCheck();
-  await runCheckSteps(repository, branch, active, [
-    ["check command", ["run", "check"], repositoryCheckMilliseconds],
-  ]);
+  await runCheckSteps(
+    repository,
+    branch,
+    active,
+    [["check command", ["run", "check"], checkMilliseconds]],
+    checkLimit,
+  );
   return regenerated;
-}
-
-async function runCheckSteps(
-  repository: string,
-  branch: string,
-  active: TrialActive,
-  steps: readonly CheckStep[],
-): Promise<void> {
-  for (const [name, args, limit] of steps) {
-    try {
-      await trialStep(repository, name, args, limit, active);
-    } catch (error) {
-      if (error instanceof TrialRefusal && error.code === "trial_failed") {
-        const detail = error.message.split(" Repair: ")[0] ?? error.message;
-        throw new RepositoryPinRefusal(
-          "repository_check_failed",
-          `${name} failed on branch ${branch} in ${repository}: ${detail}`,
-          `Fix the failure ${name} reports, then run bun run pin:move again.`,
-        );
-      }
-      if (error instanceof TrialRefusal && error.code === "trial_stopped") {
-        throw new RepositoryPinRefusal(
-          "trial_stopped",
-          `Pin move in ${repository} was stopped by ${active.stoppedBy ?? "a signal"} during ${name} on branch ${branch}.`,
-          "Run bun run pin:move again when it can run to its end.",
-        );
-      }
-      throw error;
-    }
-  }
 }
 
 function requireBranchAbsent(repository: string, kernelCommit: string): string {
@@ -429,6 +407,7 @@ async function applyRepositoryPinMove(
   reportText: string,
   active: TrialActive,
   kernelPackage: string,
+  checkLimitSeconds: number,
 ): Promise<RepositoryPinMoveOutcome> {
   const editedPaths = edits.map((edit) => edit.path);
   const attempt: PinMoveAttempt = {
@@ -452,6 +431,7 @@ async function applyRepositoryPinMove(
       branch,
       active,
       attempt.regenerate,
+      { seconds: checkLimitSeconds, startingRef },
       async () => {
         editedPaths.push(
           ...(await stagePinMoveChangeset(
@@ -574,6 +554,7 @@ export async function moveRepositoryPin(
   const repository = resolveGeneratedRepository(givenRepository);
   const kernelRepository = verifyTarget(kernel, pin);
   readKernel(kernel);
+  refuseInvalidCommittedCheckLimit(repository);
   return runWrite(repository, () => {
     const startingRef = requireStartingBranch(repository, true);
     requireCleanWorkTree(repository);
@@ -603,6 +584,10 @@ export async function moveRepositoryPin(
       current,
     );
     requireWritableIndexPaths(repository, edits);
+    const checkLimitSeconds = readPinMoveCheckLimitSeconds(
+      repository,
+      current.packageText,
+    );
     requireBranchAbsent(repository, kernel.commit);
     return {
       apply: () => {
@@ -618,6 +603,7 @@ export async function moveRepositoryPin(
           reportText,
           active,
           pin.repository,
+          checkLimitSeconds,
         );
       },
     };

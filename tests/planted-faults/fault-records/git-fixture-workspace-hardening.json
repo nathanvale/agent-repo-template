@@ -1,0 +1,7 @@
+{
+  "id": "git-fixture-workspace-hardening",
+  "patch": "tests/planted-faults/patches/git-fixture-workspace-hardening.patch",
+  "testFile": "tests/template/test-helpers/git-fixture.test.ts",
+  "title": "^the workspace git fixture test passes in a bootstrapped Workspace repository and hardens every git call$",
+  "source": "Batch 14 hermetic git fixture: generated Workspace packages/repository-checks/tests/support/git-fixture.ts uses gitEnvironment(process.env)"
+}

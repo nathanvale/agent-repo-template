@@ -101,6 +101,7 @@ export interface TemplateUpgradeApplyResult {
   readonly recordedHitsCommand?: string;
   readonly failedStep?: string;
   readonly checkCommandOutput?: string;
+  readonly checkTimedOut?: true;
   readonly gate?: TemplateUpgradeGateName;
   readonly gateFiles?: readonly string[];
   readonly gateProblems?: readonly TemplateUpgradeGateProblem[];
@@ -155,6 +156,7 @@ export interface TemplateUpgradeApplyReportOptions {
   readonly recordedHitsCommand?: string;
   readonly failedStep?: string;
   readonly checkCommandOutput?: string;
+  readonly checkTimedOut?: true;
   readonly gate?: TemplateUpgradeGateName;
   readonly gateFiles?: readonly string[];
   readonly gateProblems?: readonly TemplateUpgradeGateProblem[];
@@ -291,6 +293,7 @@ function definedApplyFields(
     ["recordedHitsCommand", options.recordedHitsCommand],
     ["failedStep", options.failedStep],
     ["checkCommandOutput", options.checkCommandOutput],
+    ["checkTimedOut", options.checkTimedOut],
     ["gate", options.gate],
     ["gateFiles", options.gateFiles],
     ["gateProblems", options.gateProblems],

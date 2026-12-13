@@ -1,0 +1,7 @@
+{
+  "id": "regenerate-fixed-limit",
+  "patch": "tests/planted-faults/patches/regenerate-fixed-limit.patch",
+  "testFile": "tests/template/pin-move/pin-move-check-limit.test.ts",
+  "title": "stops a slow regenerate at templateUpgrade.checkTimeoutSeconds and names the key in the repair",
+  "source": "5ee40fa8 fix(upgrade): the check limit refusal names the steps that work, and pin:move uses the same limit"
+}

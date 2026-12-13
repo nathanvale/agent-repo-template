@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-base-non-string-entry",
+  "patch": "tests/planted-faults/patches/template-owned-base-non-string-entry.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "a non-string templateOwnedPaths entry at the merge base refuses with a Repair, never falling back to an empty base map$",
+  "source": "Batch 14 fail-closed guard: baseOwned refuses malformed non-string entries instead of falling back to an empty map"
+}

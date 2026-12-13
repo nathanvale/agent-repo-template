@@ -220,8 +220,56 @@ test(
     const root = specimen({ "tests/fixed.test.ts": hardCoded(leftover) });
     const run = await runIn(root, temp, false);
     expect(run.exit).toBe(0);
-    expect(run.text).toContain(`Warning (another program on this machine`);
+    expect(run.text).toContain(
+      "Warning: 1 entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:",
+    );
     expect(run.text).toContain(`\n  ${leftover}\n`);
+  },
+  processWatchdog(1),
+);
+
+const plantedNames = (count: number): string[] =>
+  Array.from(
+    { length: count },
+    (_, index) => `planted-${index}-${Math.random().toString(36).slice(2, 10)}`,
+  );
+
+test(
+  "for any set of new entries, a test run that is not strict names each one and gives no Repair line and no instruction to remove them, since another program may own them",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const names = plantedNames(1 + Math.floor(Math.random() * 5));
+    const body = `import { test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+test("plants", () => {
+  ${JSON.stringify(names)}.forEach((name, index) =>
+    index % 2 === 0
+      ? mkdirSync(join(${JSON.stringify(temp)}, name))
+      : writeFileSync(join(${JSON.stringify(temp)}, name), "x"));
+});
+`;
+    const run = await runIn(
+      specimen({ "tests/plants.test.ts": body }),
+      temp,
+      false,
+    );
+    const planted = names.join(" ");
+    expect(run.exit, `${planted}\n${run.text}`).toBe(0);
+    const lines = run.text.split("\n");
+    const start = lines.findIndex((line) => line.startsWith("Warning: "));
+    const warning = lines.slice(start, start + names.length + 2);
+    expect(warning[0], planted).toBe(
+      `Warning: ${names.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:`,
+    );
+    expect(warning.slice(1, -1).toSorted(), planted).toEqual(
+      names.map((name) => `  ${join(temp, name)}`).toSorted(),
+    );
+    expect(warning.at(-1), planted).toBe(
+      "Leave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder or Bun's own bun-node folder, and names the repair.",
+    );
+    expect(run.text, planted).not.toContain("Repair:");
+    expect(warning.join("\n").toLowerCase(), planted).not.toContain("remove");
   },
   processWatchdog(1),
 );

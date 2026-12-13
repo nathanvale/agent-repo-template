@@ -1,0 +1,19 @@
+diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+--- a/generated-repository/scripts/check-template-owned-paths.ts
++++ b/generated-repository/scripts/check-template-owned-paths.ts
+@@ -301,15 +301,6 @@ function checkMain(): void {
+     rerun,
+   });
+   const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
+-  if (baseOwned.kind === "invalid") {
+-    process.stderr.write(
+-      invalidOwnedLines(
+-        `${surfaceFile} at ${mergeBase}`,
+-        baseOwned.entries,
+-        rerun,
+-      ),
+-    );
+-    process.exitCode = 1;
+-    return;
+-  }
+   const [newRevision] = stampFiles.flatMap((file) => {

@@ -1,14 +1,18 @@
 diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
 --- a/src/pin/move-repository.ts
 +++ b/src/pin/move-repository.ts
-@@ -353,10 +353,10 @@ async function runRepositoryCheckSteps(
-       : []),
-   ]);
+@@ -361,7 +361,6 @@ async function runRepositoryCheckSteps(
+       checkLimit,
+     );
    const regenerated = regenerate ? changedPaths(repository) : [];
 -  await beforeCheck();
-   await runCheckSteps(repository, branch, active, [
-     ["check command", ["run", "check"], repositoryCheckMilliseconds],
-   ]);
+   await runCheckSteps(
+     repository,
+     branch,
+@@ -369,6 +368,7 @@ async function runRepositoryCheckSteps(
+     [["check command", ["run", "check"], checkMilliseconds]],
+     checkLimit,
+   );
 +  await beforeCheck();
    return regenerated;
  }

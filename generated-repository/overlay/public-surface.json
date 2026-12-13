@@ -19,6 +19,7 @@
     "packages/test-support/src/git-environment.ts#repositoryLocation",
     "packages/test-support/src/git-environment.ts#withoutRepositoryLocation",
     "packages/test-support/src/index.ts#boundedWait",
+    "packages/test-support/src/index.ts#gitEnvironment",
     "packages/test-support/src/index.ts#repositoryRoot",
     "packages/test-support/src/index.ts#startChild",
     "packages/test-support/src/index.ts#stopLiveGroups",

@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
 --- a/src/template-upgrade/gates/gate-check.ts
 +++ b/src/template-upgrade/gates/gate-check.ts
-@@ -487,13 +487,7 @@ function runCheckAndRepairSteps(options: {
+@@ -500,13 +500,7 @@ function runCheckAndRepairSteps(options: {
        stepResult: check,
      };
    }
@@ -9,7 +9,7 @@ diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gat
 -    ? runRecordedHitsRepairStep(
 -        options.recordedHitsRequest,
 -        options.checkTimeoutMilliseconds,
--        checkTimeoutMessage(RECORDED_HITS_STEP, options.checkLimitSeconds),
+-        checkTimeoutMessage(RECORDED_HITS_STEP, options.checkLimit),
 -      )
 -    : { ok: true as const, steps: [] };
 +  const recordedAfterRepair = { ok: true as const, steps: [] };

@@ -5,11 +5,13 @@ import {
   type Finished,
   runFallowGate,
 } from "../../../generated-repository/scripts/check-fallow-gate.ts";
+import { gitStagedEnvironment } from "../../../scripts/git-environment.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import {
   commitIn,
   git,
   gitEnv,
+  gitResult,
   initRepository,
 } from "../../support/git-fixture.ts";
 
@@ -157,7 +159,7 @@ describe("the Fallow gate on a moved entry", () => {
   );
 
   test(
-    "with no origin/main and a commit index outside the Git folder, a staged move is refused, not crashed",
+    "with no origin/main and a commit index outside the Git folder, the gate fails closed naming GIT_INDEX_FILE and a Repair",
     async () => {
       const root = fixture(false);
       stageMove(root, after);
@@ -167,8 +169,125 @@ describe("the Fallow gate on a moved entry", () => {
         ...gateEnv(),
         GIT_INDEX_FILE: outside,
       });
-      expect(done.code, `${done.stderr}${done.stdout}`).toBe(1);
-      expect(done.stdout).toContain(`ignorePatterns: + ${after}`);
+      const canonical = gitStagedEnvironment(root, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: outside,
+      });
+      expect(canonical.kind).toBe("refused");
+      expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
+      expect(done.stderr).toContain(
+        canonical.kind === "refused" ? canonical.refusal : "",
+      );
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "with origin/main and a commit index outside the Git folder, the gate fails closed instead of using the default index",
+    async () => {
+      const root = fixture(true);
+      stageMove(root, after);
+      const outside = join(folder("fallow-gate-entry-moves-index-"), "index");
+      copyFileSync(join(root, ".git/index"), outside);
+      const done = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: outside,
+      });
+      const canonical = gitStagedEnvironment(root, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: outside,
+      });
+      expect(canonical.kind).toBe("refused");
+      expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
+      expect(done.stderr).toContain(
+        canonical.kind === "refused" ? canonical.refusal : "",
+      );
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "a missing GIT_INDEX_FILE fails closed naming the path and a Repair, while a valid in-repo commit index passes",
+    async () => {
+      const root = fixture(false);
+      stageMove(root, after);
+      const missing = join(root, ".git/missing-index");
+      const refused = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: missing,
+      });
+      const canonical = gitStagedEnvironment(root, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: missing,
+      });
+      expect(canonical.kind).toBe("refused");
+      expect(refused.code, `${refused.stderr}${refused.stdout}`).toBe(2);
+      expect(refused.stderr).toContain(
+        canonical.kind === "refused" ? canonical.refusal : "",
+      );
+
+      const inside = join(root, ".git/custom-index");
+      copyFileSync(join(root, ".git/index"), inside);
+      const passed = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: inside,
+      });
+      expect(passed.code, `${passed.stderr}${passed.stdout}`).toBe(0);
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "with no commits yet and a missing or out-of-repo GIT_INDEX_FILE, the gate still fails closed with a Repair",
+    async () => {
+      const root = folder("fallow-gate-no-head-");
+      initRepository(root);
+      const outside = join(folder("fallow-gate-no-head-index-"), "index");
+      write(outside, "index", "");
+      const outsideRun = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: join(outside, "index"),
+      });
+      expect(outsideRun.code, `${outsideRun.stderr}${outsideRun.stdout}`).toBe(
+        2,
+      );
+      expect(outsideRun.stderr).toContain("outside the git folder");
+      expect(outsideRun.stderr).toContain("Repair:");
+
+      const missingRun = await runFallowGate(["--staged"], root, () => {}, {
+        ...gateEnv(),
+        GIT_INDEX_FILE: join(root, ".git/missing-index"),
+      });
+      expect(missingRun.code, `${missingRun.stderr}${missingRun.stdout}`).toBe(
+        2,
+      );
+      expect(missingRun.stderr).toContain("does not exist");
+      expect(missingRun.stderr).toContain("Repair:");
+    },
+    fallowMilliseconds,
+  );
+
+  test(
+    "with no origin/main and an unmerged index, the gate fails closed on write-tree with a Repair instead of falling back to HEAD",
+    async () => {
+      const root = fixture(false);
+      git(root, "switch", "--quiet", "-c", "side");
+      commitIn(root, "side edit", {
+        "src/index.ts": "export const one = 2;\n",
+      });
+      git(root, "switch", "--quiet", "main");
+      commitIn(root, "main edit", {
+        "src/index.ts": "export const one = 3;\n",
+      });
+      const merge = gitResult(root, "merge", "--no-commit", "side");
+      expect(
+        merge.exitCode,
+        `${merge.stderr.toString()}${merge.stdout.toString()}`,
+      ).not.toBe(0);
+      const done = await gate(root, ["--staged"]);
+      expect(done.code, `${done.stderr}${done.stdout}`).toBe(2);
+      expect(done.stderr).toContain("git could not write the staged tree");
+      expect(done.stderr).toContain("Repair:");
     },
     fallowMilliseconds,
   );

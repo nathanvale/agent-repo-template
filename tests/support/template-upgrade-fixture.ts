@@ -52,7 +52,7 @@ export async function invokeTemplateUpgradeMain(
   stdout: () => string,
   stderr: () => string,
   argv: readonly string[],
-  runtime: {
+  runtime: Parameters<typeof main>[1] & {
     readonly templateRoot: string;
     readonly env: Readonly<Record<string, string | undefined>>;
   },

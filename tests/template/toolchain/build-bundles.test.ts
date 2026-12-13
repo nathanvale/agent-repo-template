@@ -72,6 +72,20 @@ const badBundles: ReadonlyArray<readonly [string, unknown]> = [
   ["an output not ending .mjs", { "tools/greeting/dist/cli.js": bundleEntry }],
   ["an entry not ending .ts", { [bundleOutput]: "tools/greeting/src/main.js" }],
   ["an entry that climbs out", { [bundleOutput]: "../main.ts" }],
+  ["an object with no entry", { [bundleOutput]: { executable: true } }],
+  ["an object entry not ending .ts", { [bundleOutput]: { entry: "a.js" } }],
+  [
+    "an executable that is not a boolean",
+    { [bundleOutput]: { entry: bundleEntry, executable: "yes" } },
+  ],
+  [
+    "an executable that is null",
+    { [bundleOutput]: { entry: bundleEntry, executable: null } },
+  ],
+  [
+    "an object with an unknown key",
+    { [bundleOutput]: { entry: bundleEntry, shebang: true } },
+  ],
 ];
 
 function expectRefusal(

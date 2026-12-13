@@ -1,0 +1,7 @@
+{
+  "id": "f30d9e9d-build-bundles-source-shebang",
+  "patch": "tests/planted-faults/patches/f30d9e9d-build-bundles-source-shebang.patch",
+  "testFile": "tests/template/toolchain/build-bundles-executable.test.ts",
+  "title": "^executable bundles an executable bundle runs by its own path with one shebang, even when its entry has its own, and ignores a \\.env in the working folder$",
+  "source": "f30d9e9d fix(build-bundles): the shebang skips .env and replaces the entry's own, a null executable is refused, and staleness is a tagged state"
+}

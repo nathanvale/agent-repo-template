@@ -13,17 +13,29 @@ import {
   invokeTemplateUpgradeMain,
 } from "../../support/template-upgrade-fixture.ts";
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readGlossaryFrom } from "../../../scripts/repository-glossary.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
-import {
-  planGlossaryContractRefusals,
-  readWorktreeGlossary,
-} from "../../../src/template-upgrade/recorded-hits/names.ts";
-import { formatPlanRefusalLine } from "../../../src/template-upgrade/report.ts";
+import { planGlossaryContractRefusals } from "../../../src/template-upgrade/recorded-hits/names.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();
+
+function readGlossaryProblems(worktree: string): readonly string[] {
+  try {
+    readGlossaryFrom((path) => {
+      const fullPath = join(worktree, path);
+      return existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
+    });
+    return [];
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Repair:")) {
+      return error.message.split("\n").filter((line) => line.trim() !== "");
+    }
+    throw error;
+  }
+}
 const captureStream = streamWrites();
 
 test.each([true, false])(
@@ -282,7 +294,7 @@ test(
   processWatchdog(6),
 );
 
-test("planGlossaryContractRefusals covers the class of glossary contract violations and matches readWorktreeGlossary word for word", () => {
+test("planGlossaryContractRefusals covers the class of glossary contract violations and matches the glossary reader word for word", () => {
   const rootGlossary = "# Root glossary\n\n**Catalog**:\nRoot domain term.\n";
   const packageGlossary =
     "# Package glossary\n\n**Widget**:\nPackage domain term.\n";
@@ -364,18 +376,19 @@ test("planGlossaryContractRefusals covers the class of glossary contract violati
     for (const [relativePath, content] of Object.entries(testCase.files)) {
       write(worktree, relativePath, content);
     }
-    const read = readWorktreeGlossary(worktree);
-    expect(read.ok, testCase.label).toBe(false);
-    if (read.ok) continue;
+    const problems = readGlossaryProblems(worktree);
+    expect(problems.length, testCase.label).toBeGreaterThan(0);
 
     const predicted = planGlossaryContractRefusals(worktree);
-    expect(predicted.length, testCase.label).toBe(read.problems.length);
+    expect(predicted.length, testCase.label).toBe(problems.length);
     for (const refusal of predicted) {
       expect(refusal.message.length, testCase.label).toBeGreaterThan(0);
       expect(refusal.repair.length, testCase.label).toBeGreaterThan(0);
     }
-    const formatted = predicted.map(formatPlanRefusalLine);
-    expect(formatted, testCase.label).toEqual([...read.problems]);
+    const formatted = predicted.map(
+      (refusal) => `${refusal.message} Repair: ${refusal.repair}`,
+    );
+    expect(formatted, testCase.label).toEqual([...problems]);
     expect(formatted.join("\n"), testCase.label).toContain(
       testCase.expectedFragment,
     );

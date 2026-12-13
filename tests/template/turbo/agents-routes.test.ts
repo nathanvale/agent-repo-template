@@ -3,10 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
-  languageServerPinMatches,
   namingRoutesBlock,
   turborepoBlock,
-  turborepoBlockName,
 } from "../../../src/bootstrap/agents-routes.ts";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import {
@@ -25,6 +23,8 @@ import { ownedFolders } from "../../support/fixture-files.ts";
 import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
 
 const folder = ownedFolders();
+
+const turborepoBlockName = "turborepo-agent-rules";
 
 const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
 const repair = "Repair: restore the block; put repository rules outside it.";
@@ -149,8 +149,11 @@ test("only the template's check routes name the fresh worktree route, because a 
 });
 
 test("both variants name the edit-time language server route and its fallback when both pin the same native compiler", () => {
-  expect(languageServerPinMatches(ROOT)).toBe(true);
-  for (const block of [checkRoutesBlock(), checkRoutesBlock("template")]) {
+  for (const block of [
+    checkRoutesBlock(),
+    checkRoutesBlock("generated", ROOT),
+    checkRoutesBlock("template"),
+  ]) {
     expect(block).toContain(
       "Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`)",
     );
@@ -181,16 +184,12 @@ test("the generated check routes omit the language server route when the generat
     }),
   );
 
-  expect(languageServerPinMatches(root)).toBe(false);
-  const generated = checkRoutesBlock(
-    "generated",
-    languageServerPinMatches(root),
-  );
+  const generated = checkRoutesBlock("generated", root);
   expect(generated).not.toContain("tsc --lsp --stdio");
   expect(generated).not.toContain("textDocument/diagnostic");
 });
 
-test("languageServerPinMatches refuses an invalid or unreadable manifest with a manifest-specific Repair", () => {
+test("the check routes refuse an invalid or unreadable native compiler manifest with a manifest-specific Repair", () => {
   const root = folder("agents-routes-invalid-manifest-");
   mkdirSync(join(root, "generated-repository", "settings"), {
     recursive: true,
@@ -206,7 +205,7 @@ test("languageServerPinMatches refuses an invalid or unreadable manifest with a 
 
   let parseCaught: unknown;
   try {
-    languageServerPinMatches(root);
+    checkRoutesBlock("generated", root);
   } catch (error) {
     parseCaught = error;
   }
@@ -220,7 +219,7 @@ test("languageServerPinMatches refuses an invalid or unreadable manifest with a 
   rmSync(badManifest);
   let readCaught: unknown;
   try {
-    languageServerPinMatches(root);
+    checkRoutesBlock("generated", root);
   } catch (error) {
     readCaught = error;
   }

@@ -7,7 +7,7 @@ export const patchFolder = "tests/planted-faults/patches";
 
 export type FaultId = string & { readonly __brand: "FaultId" };
 
-export function isFaultId(value: unknown): value is FaultId {
+function isFaultId(value: unknown): value is FaultId {
   return (
     typeof value === "string" &&
     value !== "" &&
@@ -40,10 +40,6 @@ export type ReadRecordsResult =
       readonly file: string;
       readonly message: string;
     };
-
-export type RecordPatchIntegrityResult =
-  | { readonly kind: "ok" }
-  | { readonly kind: "refused"; readonly problems: readonly string[] };
 
 const defaultListing: RecordFileListing = {
   exists: (path) => existsSync(path),
@@ -274,39 +270,4 @@ export function readRecordsOrThrow(
       throw new Error(`Unhandled record read result: ${String(unhandled)}`);
     }
   }
-}
-
-export function checkRecordPatchIntegrity(
-  records: readonly Fault[],
-  patchFiles: readonly string[],
-): RecordPatchIntegrityResult {
-  const problems: string[] = [];
-  const knownPatches = new Set(
-    patchFiles.map((name) => `${patchFolder}/${name}`),
-  );
-  const owners = new Map<string, FaultId[]>();
-  for (const record of records) {
-    const existing = owners.get(record.patch);
-    if (existing === undefined) owners.set(record.patch, [record.id]);
-    else existing.push(record.id);
-    if (!knownPatches.has(record.patch))
-      problems.push(
-        `${recordFilePath(record.id)} names ${record.patch}, which does not exist in ${patchFolder}. Repair: add ${record.patch} or delete ${recordFilePath(record.id)}.`,
-      );
-  }
-  for (const [patch, ids] of [...owners.entries()].toSorted(([a], [b]) =>
-    byCodeUnit(a, b),
-  ))
-    if (ids.length > 1)
-      problems.push(
-        `${patch} is named by multiple fault records (${ids.join(", ")}). Repair: give each fault record its own patch file.`,
-      );
-  for (const name of [...patchFiles].toSorted(byCodeUnit)) {
-    const patch = `${patchFolder}/${name}`;
-    if (!owners.has(patch))
-      problems.push(
-        `${patch} has no fault record in ${faultRecordsFolder}. Repair: add its record file or delete ${patch}.`,
-      );
-  }
-  return problems.length === 0 ? { kind: "ok" } : { kind: "refused", problems };
 }

@@ -1,13 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { add } from "../../../src/planted-faults/add.ts";
+import { contractFor, runInProcess } from "agent-cli-kernel";
+import { stateAddon } from "agent-cli-kernel/addons/state";
+import { pendingCommand } from "../../../src/pending/command.ts";
+import { plantedFaultAddCommand } from "../../../src/planted-faults/command.ts";
 import {
   type Fault,
   readRecords,
   readRecordsOrThrow,
   recordFilePath,
 } from "../../../src/planted-faults/records.ts";
+import { cliCauses } from "../../../src/shared/causes.ts";
+import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import { write } from "../../support/fixture-files.ts";
 import { commit, gitOutput } from "../../support/git-fixture.ts";
 import {
@@ -16,7 +21,6 @@ import {
   guarded,
   limitTests,
   recordsFolder,
-  rejection,
   sample,
   unguarded,
 } from "../../support/planted-fault-in-process-fixture.ts";
@@ -207,7 +211,7 @@ describe("readRecords", () => {
   });
 });
 
-describe("add", () => {
+describe("planted-fault add", () => {
   function fixed() {
     const root = repository("planted-faults-add-");
     commit(root, "base", {
@@ -225,7 +229,37 @@ describe("add", () => {
   }
 
   async function added(root: string, args: readonly string[]) {
-    return isolated(() => add(root, args));
+    const stateHome = join(folder("planted-faults-add-state-"), "state");
+    const state = stateAddon({ root: stateHome, report: pendingIdentity });
+    const contract = contractFor({
+      cli: "bun-typescript-template",
+      causes: cliCauses,
+      installedAddons: ["state"],
+      state: state.descriptor,
+      commands: [
+        plantedFaultAddCommand(state, stateHome),
+        pendingCommand(state, stateHome),
+      ],
+    });
+    const run = await isolated(() =>
+      runInProcess(contract, { emergencyRecord: state.emergencyRecord })([
+        "planted-fault",
+        "add",
+        ...args,
+        "--root",
+        root,
+        "--json",
+      ]),
+    );
+    if (run.result.kind !== "envelope")
+      throw new Error(`planted-fault add gave ${run.result.kind}.`);
+    const { exitCode, envelope } = run.result;
+    return {
+      exitCode,
+      causeCode: envelope.result.causeCode,
+      message: envelope.message,
+      leftovers: run.leftovers,
+    };
   }
 
   function savedRecords(root: string): readonly Fault[] {
@@ -245,11 +279,11 @@ describe("add", () => {
     const run = await added(root, args(fix));
 
     const id = faultId(`${fix}-limit`);
-    expect(run.result).toBe(0);
-    expect(run.stdout).toBe(
-      `Added ${id}. Replay it: bun run fault-replay ${id}\n`,
+    expect(run.exitCode, run.message).toBe(0);
+    expect(run.causeCode).toBe("SUCCESS_COMPLETED");
+    expect(run.message).toBe(
+      `Added ${id}. Replay it: bun run fault-replay ${id}`,
     );
-    expect(run.stderr).toBe("");
     expect(savedRecords(root)).toEqual([
       {
         id,
@@ -289,8 +323,8 @@ describe("add", () => {
 
     const run = await added(root, [full, ...args(fix).slice(1)]);
 
-    expect(run.result).toBe(0);
-    expect(run.stdout).toStartWith(`Added ${fix}-limit.`);
+    expect(run.exitCode, run.message).toBe(0);
+    expect(run.message).toStartWith(`Added ${fix}-limit.`);
     expect(savedRecords(root)[0]?.source).toBe(
       `${fix} fix: refuse a NaN limit`,
     );
@@ -299,7 +333,7 @@ describe("add", () => {
   test("adds to the records already there, sorted by id", async () => {
     const { root, fix } = fixed();
     const first = await added(root, args(fix));
-    expect(first.result).toBe(0);
+    expect(first.exitCode, first.message).toBe(0);
 
     const second = await added(root, [
       fix,
@@ -308,7 +342,7 @@ describe("add", () => {
       "x",
     ]);
 
-    expect(second.result).toBe(0);
+    expect(second.exitCode, second.message).toBe(0);
     expect(savedRecords(root).map(({ id, title }) => [id, title])).toEqual([
       [faultId(`${fix}-limit`), "^L\\.refuses "],
       [faultId(`${fix}-other`), "x"],
@@ -325,8 +359,8 @@ describe("add", () => {
     const plain = await added(root, [short, "Makefile", "t.test.ts", "t"]);
     const dotted = await added(root, [short, "src/x.tar.gz", "t.test.ts", "t"]);
 
-    expect(plain.result).toBe(0);
-    expect(dotted.result).toBe(0);
+    expect(plain.exitCode, plain.message).toBe(0);
+    expect(dotted.exitCode, dotted.message).toBe(0);
     expect(savedRecords(root).map(({ id }) => id)).toEqual([
       faultId(`${short}-Makefile`),
       faultId(`${short}-x.tar`),
@@ -347,35 +381,33 @@ describe("add", () => {
 
     const run = await added(root, args(fix));
 
-    expect(run.result).toBe(2);
-    expect(run.stdout).toBe("");
-    expect(run.stderr).toBe(
-      `${recordsFolder} already lists ${fix}-limit. Repair: plant it again by hand, run git diff -- 'src/limit.ts' > 'tests/planted-faults/patches/${fix}-limit.patch', then undo the planted edit; or add the new record by hand under another id.\n`,
+    expect(run.exitCode, run.message).toBe(3);
+    expect(run.causeCode).toBe("DOMAIN_PLANTED_FAULT_DUPLICATE");
+    expect(run.message).toBe(
+      `${recordsFolder} already lists ${fix}-limit. Repair: plant it again by hand, run git diff -- 'src/limit.ts' > 'tests/planted-faults/patches/${fix}-limit.patch', then undo the planted edit; or add the new record by hand under another id.`,
     );
     expect(readFileSync(recordFile, "utf8")).toBe(before);
     expect(readFileSync(patchPath, "utf8")).toBe("edited by hand\n");
   });
 
   test.each([
-    ["the fix sha", 0],
-    ["the source path", 1],
-    ["the test file", 2],
-    ["the title", 3],
-  ])("exits 2 with usage when %s is missing", async (_name, missing) => {
+    ["the fix sha", 0, "sha"],
+    ["the source path", 1, "source-path"],
+    ["the test file", 2, "test-file"],
+    ["the title", 3, "title"],
+  ])("refuses with usage when %s is missing", async (_name, missing, named) => {
     const { root, fix } = fixed();
     const given = args(fix).slice(0, missing);
 
     const run = await added(root, given);
 
-    expect(run.result).toBe(2);
-    expect(run.stdout).toBe("");
-    expect(run.stderr).toBe(
-      "Usage: bun run planted-fault:add <fix sha> <source path> <test file> <title>\n",
-    );
+    expect(run.exitCode, run.message).toBe(2);
+    expect(run.causeCode).toBe("USAGE_INVALID_INVOCATION");
+    expect(run.message).toBe(`The required argument ${named} is missing.`);
     expect(existsSync(join(root, recordsFolder))).toBe(false);
   });
 
-  test("exits 2 and names the short sha when the fix leaves the source path alone", async () => {
+  test("refuses and names the short sha when the fix leaves the source path alone", async () => {
     const { root, fix } = fixed();
 
     const run = await added(root, [
@@ -385,9 +417,10 @@ describe("add", () => {
       "t",
     ]);
 
-    expect(run.result).toBe(2);
-    expect(run.stderr).toBe(
-      `${fix} does not change src/untouched.ts. Repair: pass a path that git diff --name-only ${fix}^ ${fix} lists.\n`,
+    expect(run.exitCode, run.message).toBe(3);
+    expect(run.causeCode).toBe("DOMAIN_PLANTED_FAULT_UNCHANGED");
+    expect(run.message).toBe(
+      `${fix} does not change src/untouched.ts. Repair: pass a path that git diff --name-only ${fix}^ ${fix} lists.`,
     );
     expect(existsSync(join(root, recordsFolder))).toBe(false);
     expect(existsSync(join(root, "tests/planted-faults"))).toBe(false);
@@ -396,29 +429,29 @@ describe("add", () => {
   test("refuses a sha that is no commit, in git's words", async () => {
     const { root } = fixed();
 
-    const run = added(root, [
+    const run = await added(root, [
       "nope",
       "src/limit.ts",
       "tests/limit.test.ts",
       "t",
     ]);
 
-    expect(await rejection(run)).toStartWith(
-      "git rev-parse --verify nope^{commit}:",
-    );
+    expect(run.causeCode).toBe("DOMAIN_PLANTED_FAULT_INVALID");
+    expect(run.message).toStartWith("git rev-parse --verify nope^{commit}:");
   });
 
   test("refuses a test file that does not exist and writes nothing", async () => {
     const { root, fix } = fixed();
 
-    const run = added(root, [
+    const run = await added(root, [
       fix,
       "src/limit.ts",
       "tests/missing.test.ts",
       "t",
     ]);
 
-    expect(await rejection(run)).toBe(
+    expect(run.causeCode).toBe("DOMAIN_PLANTED_FAULT_INVALID");
+    expect(run.message).toBe(
       "planted-fault:add names testFile tests/missing.test.ts, which does not exist. Repair: name a test file relative to the repository root.",
     );
     expect(existsSync(join(root, recordsFolder))).toBe(false);
@@ -432,7 +465,7 @@ describe("add", () => {
 
     const run = await added(root, args(fix));
 
-    expect(run.result).toBe(0);
+    expect(run.exitCode, run.message).toBe(0);
     expect(existsSync(join(elsewhere, recordsFolder))).toBe(false);
     expect(readdirSync(join(root, "tests/planted-faults")).sort()).toEqual([
       "fault-records",

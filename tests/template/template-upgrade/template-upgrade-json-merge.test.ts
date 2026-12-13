@@ -1,12 +1,27 @@
 import { expect, test } from "bun:test";
 import {
-  diffPackageDependencies,
+  type JsonMergeResult,
   type JsonValue,
-  mergeJsonDocuments,
+  markedKeyConflicts,
   readPackageChanges,
   tryMergeJsonText,
-  markedKeyConflicts,
 } from "../../../src/template-upgrade/merge/json-merge.ts";
+
+function mergeJsonDocuments(
+  ours: JsonValue,
+  base: JsonValue,
+  next: JsonValue,
+  relativePath: string,
+): JsonMergeResult {
+  const result = tryMergeJsonText(
+    JSON.stringify(ours),
+    JSON.stringify(base),
+    JSON.stringify(next),
+    relativePath,
+  );
+  if (result === undefined) throw new Error("expected JSON documents");
+  return result;
+}
 
 function samplePackageDocuments() {
   const base = {
@@ -240,7 +255,7 @@ test("readPackageChanges reports unavailable instead of removals when package.js
   });
 });
 
-test("diffPackageDependencies reports added, changed, and removed dependency entries", () => {
+test("readPackageChanges reports added, changed, and removed dependency entries", () => {
   const before = JSON.stringify({
     dependencies: { "agent-cli-kernel": "github:org/repo#aaa" },
     devDependencies: {
@@ -257,7 +272,7 @@ test("diffPackageDependencies reports added, changed, and removed dependency ent
     },
     overrides: { old: "1.0.0" },
   });
-  expect(diffPackageDependencies(before, after)).toEqual([
+  expect(readPackageChanges(before, after).changes).toEqual([
     {
       section: "dependencies",
       packageName: "agent-cli-kernel",

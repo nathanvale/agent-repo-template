@@ -9,7 +9,7 @@ function ownValue(value: unknown, key: string): unknown {
   return found;
 }
 
-export function verifyPinPlaces(root: string, pin: KernelPin): void {
+function verifyManifestPlace(root: string, pin: KernelPin): void {
   const manifestPath = join(root, "package.json");
   if (!existsSync(manifestPath))
     throw new PinRefusal(
@@ -33,6 +33,9 @@ export function verifyPinPlaces(root: string, pin: KernelPin): void {
       "pin_places_disagree",
       `package.json pins agent-cli-kernel at ${packageCommit ?? JSON.stringify(spec)}, while ${kernelPinFile} pins ${pin.commit}.`,
     );
+}
+
+function verifyLockfilePlace(root: string, pin: KernelPin): void {
   const lockPath = join(root, "bun.lock");
   if (!existsSync(lockPath))
     throw new PinRefusal(
@@ -57,6 +60,11 @@ export function verifyPinPlaces(root: string, pin: KernelPin): void {
       "pin_places_disagree",
       `bun.lock resolves agent-cli-kernel to ${resolved ?? "no record"}, while ${kernelPinFile} pins ${pin.commit}.`,
     );
+}
+
+function verifyPinPlaces(root: string, pin: KernelPin): void {
+  verifyManifestPlace(root, pin);
+  verifyLockfilePlace(root, pin);
 }
 
 export function verifyKernelPin(root: string, kernel: string): string {

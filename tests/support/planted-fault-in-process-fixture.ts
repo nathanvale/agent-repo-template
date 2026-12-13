@@ -1,10 +1,17 @@
 import { spyOn } from "bun:test";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { Fault } from "../../src/planted-faults/replay.ts";
 import {
+  type FaultKeyParts,
+  faultKeyAt,
+  faultKeyParts,
+} from "../../src/planted-faults/fault-key.ts";
+import { runPlantedFaultReplay } from "../../src/planted-faults/planted-faults.ts";
+import {
+  type Fault,
   faultRecordsFolder,
-  isFaultId,
+  parseFault,
+  readRecordsOrThrow,
   recordFilePath,
 } from "../../src/planted-faults/records.ts";
 import { repositoryLocation } from "../../scripts/git-environment.ts";
@@ -14,8 +21,14 @@ import { commit, gitEnv, gitOutput, initRepository } from "./git-fixture.ts";
 export const recordsFolder = faultRecordsFolder;
 
 export function faultId(value: string): Fault["id"] {
-  if (!isFaultId(value)) throw new Error(`Invalid test fault id: ${value}`);
-  return value;
+  const record = {
+    id: value,
+    patch: "p",
+    testFile: "t",
+    title: "t",
+    source: "s",
+  };
+  return parseFault(record, "test fault id", "/", () => true).id;
 }
 
 export const stepVariable = "FAULT_REPLAY_STEP_SECONDS";
@@ -74,7 +87,7 @@ export function recorded(root: string, faults: readonly Fault[]): void {
   gitOutput(root, "commit", "--quiet", "-m", "record the faults");
 }
 
-export async function captured<T>(run: () => Promise<T> | T) {
+async function captured<T>(run: () => Promise<T> | T) {
   const out: string[] = [];
   const err: string[] = [];
   const stdout = spyOn(process.stdout, "write").mockImplementation(
@@ -105,6 +118,48 @@ export async function rejection(run: Promise<unknown>): Promise<string> {
     return error instanceof Error ? error.message : String(error);
   }
   throw new Error("The call resolved, but the test expected it to reject.");
+}
+
+function verdictInReport(kind: string, report: readonly string[]) {
+  const [headline = "", ...rest] = report;
+  const detail = rest.slice(0, -1).join("\n");
+  const after = (pattern: RegExp) => headline.match(pattern)?.[1] ?? "";
+  switch (kind) {
+    case "KILLED":
+      return { kind, failing: after(/ Failed: (.*)$/).split(" | ") };
+    case "SURVIVED":
+      return { kind };
+    case "STALE":
+      return { kind, output: detail };
+    case "BROKEN":
+      return {
+        kind,
+        cause: after(/ -t '(?:[^']|'\\'')*' (.*)$/),
+        output: detail,
+      };
+    case "TIMEOUT":
+      return { kind, step: after(/ s\. (.*) did not finish within /) };
+    default:
+      throw new Error(`The replay reported an unknown Verdict ${kind}.`);
+  }
+}
+
+export async function replayVerdict(
+  root: string,
+  fault: Fault,
+  seconds = "120",
+) {
+  write(root, recordFilePath(fault.id), `${JSON.stringify(fault, null, 2)}\n`);
+  const outcome = await runPlantedFaultReplay(root, [fault.id], {
+    [stepVariable]: seconds,
+    FAULT_RESULT_STORE: "off",
+  });
+  if (outcome.kind === "aborted") throw outcome.error;
+  const [verdict] = outcome.kind === "done" ? outcome.verdicts : [];
+  if (outcome.kind !== "done" || verdict === undefined)
+    throw new Error(`The replay of ${fault.id} gave no Verdict.`);
+  const report = outcome.output.split("\n").slice(0, -2);
+  return verdictInReport(verdict.kind, report);
 }
 
 export const sample: Fault = {
@@ -194,4 +249,14 @@ export function createPlantedFaultFixture() {
   }
 
   return { folder, isolated, planted, repository };
+}
+
+export function faultKeyIn(
+  root: string,
+  id: string,
+  change: (parts: FaultKeyParts) => FaultKeyParts = (parts) => parts,
+): string {
+  const fault = readRecordsOrThrow(root).find((each) => each.id === id);
+  if (fault === undefined) throw new Error(`No fault record ${id}.`);
+  return faultKeyAt(root, headOf(root), change(faultKeyParts))(fault);
 }

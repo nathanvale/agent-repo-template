@@ -267,7 +267,7 @@ function mergeJsonObjects(options: {
   };
 }
 
-export function mergeJsonDocuments(
+function mergeJsonDocuments(
   ours: JsonValue,
   base: JsonValue,
   next: JsonValue,
@@ -471,13 +471,6 @@ export function readPackageChanges(
     diffDependencySection(before.value, after.value, section),
   );
   return Object.freeze({ changes: Object.freeze(changes) });
-}
-
-export function diffPackageDependencies(
-  beforeText: string | undefined,
-  afterText: string | undefined,
-): readonly PackageDependencyChange[] {
-  return readPackageChanges(beforeText, afterText).changes;
 }
 
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

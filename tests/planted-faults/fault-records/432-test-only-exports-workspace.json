@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-workspace",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-workspace.patch",
+  "testFile": "tests/template/fallow/test-only-exports-workspace.test.ts",
+  "title": "judges the Front door package's src",
+  "source": "#432 part 1 fix round: a Workspace repository's pass judges the Front door package's src/, not the root src/"
+}

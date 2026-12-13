@@ -6,6 +6,7 @@ import {
   type FormatRunner,
   type GitCommandOutput,
   type GitCommandRunner,
+  type MoveChangedLine,
   type MoveUnchangedResult,
 } from "../../src/source-layout/source-layout.ts";
 
@@ -86,6 +87,7 @@ function gitAnswering(
   diff: string,
   deleted: readonly string[],
   committed: readonly string[],
+  renames = renamesOutput,
 ): GitCommandRunner {
   return (_root, args) => {
     const answer = (stdout: string): GitCommandOutput => ({
@@ -104,7 +106,7 @@ function gitAnswering(
     if (args.includes("--diff-filter=D")) {
       return answer(deleted.map((path) => `${path}\0`).join(""));
     }
-    if (args.at(-1) === "src") return answer(renamesOutput);
+    if (args.at(-1) === "src") return answer(renames);
     if (args.at(-1) === "tests") return answer(diff);
     throw new Error(`unexpected git ${args.join(" ")}`);
   };
@@ -185,6 +187,21 @@ export async function judge({
     },
     { folds },
   );
+}
+
+export async function diffFindings(
+  diff: string,
+): Promise<readonly MoveChangedLine[]> {
+  const result = await checkMoveUnchanged(ROOT, "main", {
+    runGit: gitAnswering(diff, [], [], ""),
+    readContent: () =>
+      Promise.resolve({ kind: "missing", cause: "no content is read" }),
+    format: checkoutSeams.format,
+  });
+  if (result.kind === "unchanged") return [];
+  if (result.kind !== "changed" || result.fileRefusals.length > 0)
+    throw new Error(`unexpected move check: ${JSON.stringify(result)}`);
+  return result.findings;
 }
 
 export function withCausesCutTo(

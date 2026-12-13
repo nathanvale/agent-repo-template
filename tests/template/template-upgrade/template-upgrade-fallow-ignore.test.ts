@@ -5,8 +5,7 @@ import {
   addedFallowIgnorePatterns,
   formatAddedFallowIgnorePatternLine,
   onlyTemplateAddedIgnorePatternFindings,
-  readFallowIgnorePatterns,
-} from "../../../src/template-upgrade/gates/fallow-gate.ts";
+} from "../../../src/template-upgrade/gates/fallow-ignore.ts";
 import { bunInstallArgs } from "../../../src/template-upgrade/merge/json-format.ts";
 import { readPendingSnapshots } from "../../../src/template-upgrade/recorded-hits/pending.ts";
 import { templateUpgradeCommitMessage } from "../../../src/template-upgrade/worktree.ts";
@@ -29,7 +28,7 @@ test("addedFallowIgnorePatterns and templateUpgradeCommitMessage name each added
   const after = JSON.stringify({
     ignorePatterns: ["dist/**", ".turbo/**", ".cache/**"],
   });
-  expect(readFallowIgnorePatterns(before)).toEqual(["dist/**"]);
+  expect(addedFallowIgnorePatterns(undefined, before)).toEqual(["dist/**"]);
   const added = addedFallowIgnorePatterns(before, after);
   expect(added).toEqual([".turbo/**", ".cache/**"]);
   expect(formatAddedFallowIgnorePatternLine(".turbo/**")).toBe(

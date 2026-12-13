@@ -5,7 +5,6 @@ import {
   type KernelTrial,
   kernelTrial,
   type TrialPassed,
-  trialMilliseconds,
 } from "../../src/kernel-trial/kernel-trial.ts";
 import {
   generatedPin,
@@ -18,6 +17,10 @@ import { gitEnv } from "./git-fixture.ts";
 import { withEnvironment } from "./recipe-fixture.ts";
 import { testFolder } from "./test-folder.ts";
 import { commitOn, fileAt, moveBranch } from "./kernel-sibling.ts";
+
+const trialInstallMilliseconds = 120_000;
+const trialCheckMilliseconds = 240_000;
+const trialMilliseconds = 4 * trialInstallMilliseconds + trialCheckMilliseconds;
 
 export function trialTimeout(trials: number): number {
   return trials * trialMilliseconds + 30_000;

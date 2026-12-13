@@ -7,6 +7,7 @@ import {
 } from "./check-file-size.ts";
 import {
   declarationMatchesWord,
+  exportedAtBase,
   indexDeclarationsByKey,
   publicDeclarationsAtCommit,
 } from "./public-declarations.ts";
@@ -32,6 +33,7 @@ type RecordedEntry = {
   readonly path?: string;
   readonly word?: string;
   readonly declaration?: string;
+  readonly export?: string;
   readonly lifetime?: "standing" | "temporary";
 };
 type BaseAdmitter = (
@@ -84,10 +86,13 @@ function arrayEntries(
   label: (own: ReadonlyMap<string, unknown>) => string,
 ): RecordedList["entries"] {
   const shape = `{ "${list}": [{ ${[...identity, ...fields].join(", ")}, approved? }] }`;
-  const textField = (own: ReadonlyMap<string, unknown>, key: string) => {
-    const value = own.get(key);
-    return typeof value === "string" && value !== "" ? { [key]: value } : {};
-  };
+  const textFields = (own: ReadonlyMap<string, unknown>) =>
+    Object.fromEntries(
+      ["path", "word", "declaration", "export"].flatMap((key) => {
+        const value = own.get(key);
+        return typeof value === "string" && value !== "" ? [[key, value]] : [];
+      }),
+    );
   return (file, text) => {
     const entries = shaped(JSON.parse(text), file, shape, ["about", list]).get(
       list,
@@ -104,13 +109,16 @@ function arrayEntries(
         label: label(own),
         size: 1,
         approved: approvalOf(own, file, shape),
-        ...textField(own, "path"),
-        ...textField(own, "word"),
-        ...textField(own, "declaration"),
+        ...textFields(own),
       };
     });
   };
 }
+const exportHits = (kind: string) =>
+  arrayEntries("hits", ["path", "export"], ["reason"], (own) => {
+    const name = own.get("export");
+    return `a recorded ${kind} for ${String(own.get("path"))}${typeof name === "string" ? ` export ${name}` : ""}`;
+  });
 function countEntries(
   file: string,
   table: unknown,
@@ -170,17 +178,8 @@ function healthEntries(file: string, text: string): RecordedEntry[] {
     }));
   });
   return [
-    ...countEntries(
-      file,
-      own.get("identity_finding_counts"),
-      "identity_finding_counts",
-      healthLabel,
-    ),
-    ...countEntries(
-      file,
-      own.get("finding_counts"),
-      "finding_counts",
-      healthLabel,
+    ...["identity_finding_counts", "finding_counts"].flatMap((field) =>
+      countEntries(file, own.get(field), field, healthLabel),
     ),
     ...keys,
   ];
@@ -305,13 +304,7 @@ const recordedLists: readonly RecordedList[] = [
     file: "tests/template/standards/coverage-gaps-recorded-hits.json",
     gate: "the coverage gaps test",
     repair: "add a test that imports it",
-    entries: arrayEntries(
-      "hits",
-      ["path", "export"],
-      ["reason"],
-      (own) =>
-        `a recorded coverage gap for ${String(own.get("path"))}${own.get("export") === undefined ? "" : ` export ${String(own.get("export"))}`}`,
-    ),
+    entries: exportHits("coverage gap"),
   },
   {
     file: fileSizeRecordedHitsFile,
@@ -390,6 +383,13 @@ const recordedLists: readonly RecordedList[] = [
     entries: healthEntries,
   },
   {
+    file: "recorded-hits/fallow-test-only-exports.json",
+    gate: "Fallow's production pass",
+    repair: "use it in production code, move it into its test, or delete it",
+    entries: exportHits("test-only export"),
+    admittedAtBase: exportedAtBase,
+  },
+  {
     file: "recorded-hits/flaky-tests.json",
     gate: "the flaky-test hunt",
     repair:
@@ -457,12 +457,8 @@ function baseText(
       ? undefined
       : readCommittedFileIfPresent(root, base, movedFrom));
   if (atBase !== undefined || movable !== true) return atBase;
-  return textAt(
-    root,
-    base,
-    file,
-    repositoryNamePaths(root, false, [file]).length === 0,
-  );
+  const unnamed = repositoryNamePaths(root, false, [file]).length === 0;
+  return textAt(root, base, file, unnamed);
 }
 
 export function recordedAdditionProblems(

@@ -8,6 +8,7 @@
     "recorded-hits/unused-terms.json",
     "names-plain-words.json",
     "recorded-hits/file-size.json",
-    "recorded-hits/eslint-suppressions.json"
+    "recorded-hits/eslint-suppressions.json",
+    "recorded-hits/fallow-test-only-exports.json"
   ]
 }

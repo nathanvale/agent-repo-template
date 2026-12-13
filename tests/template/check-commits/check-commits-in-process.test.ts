@@ -1,15 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   existsSync,
-  mkdirSync,
   readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { check, release } from "../../../src/commits/check.ts";
+import { check } from "../../../src/commits/check.ts";
 import {
   captured,
   createCommitCheckFixture,
@@ -17,7 +15,7 @@ import {
   ledgerScript,
   refusal,
 } from "../../support/check-commits-in-process-fixture.ts";
-import { git, worktreeLines } from "../../support/git-fixture.ts";
+import { worktreeLines } from "../../support/git-fixture.ts";
 import { whileGitHangs } from "../../support/hung-git.ts";
 import { processWatchdog } from "../../support/process.ts";
 
@@ -30,110 +28,131 @@ const lockfileListingADroppedDependency = JSON.stringify({
   packages: { dep: ["dep@file:dep", {}] },
 });
 
-describe("release", () => {
-  test("a registered worktree is removed with its administrative folder", () => {
-    const { root, run } = repositoryAt();
-    const { dir, admin } = worktreeAt(root, "plain");
+function registrations(root: string): string[] {
+  const folder = join(root, ".git", "worktrees");
+  return existsSync(folder) ? readdirSync(folder) : [];
+}
 
-    release(run, dir, admin);
+describe("the worktree release after a check", () => {
+  test(
+    "a registered worktree is removed with its administrative folder",
+    async () => {
+      const { root, commit, run } = repositoryAt();
+      const plain = commit("a plain commit", { "a.txt": "a" });
 
-    expect(existsSync(dir)).toBe(false);
-    expect(existsSync(admin)).toBe(false);
-    expect(worktreeLines(root)).toEqual([`worktree ${realpathSync(root)}`]);
-  });
+      const shown = await inTemporaryFolder(async (temporary) => {
+        const result = await captured(() => check(run, plain));
+        expect(readdirSync(temporary)).toEqual([]);
+        return result;
+      });
 
-  test("a worktree git refuses to remove loses the administrative folder that still names it", async () => {
-    const { root, run } = repositoryAt();
-    const { dir, admin } = worktreeAt(root, "locked");
-    git(root, "worktree", "lock", dir);
+      expect(shown.value).toEqual({ ...plain, result: { status: "green" } });
+      expect(shown.stderr).toBe("");
+      expect(worktreeLines(root)).toEqual([`worktree ${realpathSync(root)}`]);
+      expect(registrations(root)).toEqual([]);
+    },
+    processWatchdog(1),
+  );
 
-    const shown = await captured(() => release(run, dir, admin));
+  test(
+    "a worktree git refuses to remove keeps a registration that names another folder, and says how to repair it",
+    async () => {
+      const { root, commit, run } = repositoryAt({
+        scripts: {
+          typecheck:
+            'git worktree lock "$PWD" && echo "$PWD/elsewhere/.git" > "$(git rev-parse --git-dir)/gitdir"',
+          lint: "true",
+        },
+      });
+      const moved = commit("repoint the registration", { "a.txt": "a" });
 
-    expect(existsSync(dir)).toBe(false);
-    expect(existsSync(admin)).toBe(false);
-    expect(worktreeLines(root)).toEqual([`worktree ${realpathSync(root)}`]);
-    expect(shown.stderr).toBe("");
-  });
+      const { shown, temporary } = await inTemporaryFolder(
+        async (temporary) => {
+          const result = await captured(() => check(run, moved));
+          expect(readdirSync(temporary)).toEqual([]);
+          return { shown: result, temporary };
+        },
+      );
 
-  test("a worktree git refuses to remove keeps a registration that names another folder, and says how to repair it", async () => {
-    const { root, run } = repositoryAt();
-    const { dir, admin } = worktreeAt(root, "moved");
-    git(root, "worktree", "lock", dir);
-    writeFileSync(join(admin, "gitdir"), join(dir, "elsewhere", ".git"));
+      const [name = ""] = registrations(root);
+      const dir = join(realpathSync(temporary), name);
+      const admin = join(realpathSync(root), ".git", "worktrees", name);
+      expect(registrations(root)).toEqual([name]);
+      expect(name.startsWith("check-commits-")).toBe(true);
+      expect(shown.stderr).toBe(
+        `git worktree remove failed for ${dir}, and ${admin} no longer names it, so that registration stays. Repair: git worktree prune\n`,
+      );
+    },
+    processWatchdog(1),
+  );
 
-    const shown = await captured(() => release(run, dir, admin));
+  test(
+    "a worktree git refuses to remove leaves another worktree's stale registration, which git worktree prune would delete",
+    async () => {
+      const { root, commit, run } = repositoryAt({
+        scripts: { typecheck: 'git worktree lock "$PWD"', lint: "true" },
+      });
+      const stale = worktreeAt(root, "stale");
+      rmSync(stale.dir, { recursive: true, force: true });
+      const locked = commit("lock the worktree from a step", { "a.txt": "a" });
 
-    expect(existsSync(dir)).toBe(false);
-    expect(existsSync(admin)).toBe(true);
-    expect(shown.stderr).toBe(
-      `git worktree remove failed for ${dir}, and ${admin} no longer names it, so that registration stays. Repair: git worktree prune\n`,
-    );
-  });
+      await inTemporaryFolder(() => captured(() => check(run, locked)));
 
-  test("a worktree git refuses to remove leaves another worktree's stale registration, which git worktree prune would delete", async () => {
-    const { root, run } = repositoryAt();
-    const stale = worktreeAt(root, "stale");
-    rmSync(stale.dir, { recursive: true, force: true });
-    const { dir, admin } = worktreeAt(root, "locked");
-    git(root, "worktree", "lock", dir);
+      expect(registrations(root)).toEqual([basename(stale.admin)]);
+      expect(existsSync(stale.admin)).toBe(true);
+    },
+    processWatchdog(1),
+  );
 
-    await captured(() => release(run, dir, admin));
+  test(
+    "a locked worktree whose administrative folder lost its gitdir file keeps that folder",
+    async () => {
+      const { root, commit, run } = repositoryAt({
+        scripts: {
+          typecheck:
+            'git worktree lock "$PWD" && rm "$(git rev-parse --git-dir)/gitdir"',
+          lint: "true",
+        },
+      });
+      const headless = commit("drop the gitdir file", { "a.txt": "a" });
 
-    expect(existsSync(admin)).toBe(false);
-    expect(existsSync(stale.admin)).toBe(true);
-  });
+      const shown = await inTemporaryFolder(async (temporary) => {
+        const result = await captured(() => check(run, headless));
+        expect(readdirSync(temporary)).toEqual([]);
+        return result;
+      });
 
-  test("a locked worktree whose administrative folder lost its gitdir file keeps that folder", async () => {
-    const { root, run } = repositoryAt();
-    const { dir, admin } = worktreeAt(root, "headless");
-    git(root, "worktree", "lock", dir);
-    rmSync(join(admin, "gitdir"));
+      expect(registrations(root)).toHaveLength(1);
+      expect(shown.stderr).toContain("no longer names it");
+    },
+    processWatchdog(1),
+  );
 
-    const shown = await captured(() => release(run, dir, admin));
+  test(
+    "a worktree whose administrative folder is already gone is deleted quietly",
+    async () => {
+      const { root, commit, run } = repositoryAt({
+        scripts: {
+          typecheck: 'rm -rf "$(git rev-parse --git-dir)"',
+          lint: "true",
+        },
+      });
+      const orphaned = commit("drop the administrative folder", {
+        "a.txt": "a",
+      });
 
-    expect(existsSync(dir)).toBe(false);
-    expect(existsSync(admin)).toBe(true);
-    expect(shown.stderr).toContain("no longer names it");
-  });
+      const shown = await inTemporaryFolder(async (temporary) => {
+        const result = await captured(() => check(run, orphaned));
+        expect(readdirSync(temporary)).toEqual([]);
+        return result;
+      });
 
-  test("a folder git does not know is deleted quietly when no administrative folder was found", async () => {
-    const { root, run } = repositoryAt();
-    const dir = join(folder("check-commits-process-tree-"), "unknown");
-    mkdirSync(dir);
-    writeFileSync(join(dir, "left-over"), "");
-
-    const shown = await captured(() => release(run, dir, undefined));
-
-    expect(existsSync(dir)).toBe(false);
-    expect(shown.stderr).toBe("");
-    expect(worktreeLines(root)).toHaveLength(1);
-  });
-
-  test("a folder git does not know is deleted quietly when its administrative folder is already gone", async () => {
-    const { run } = repositoryAt();
-    const dir = join(folder("check-commits-process-tree-"), "unknown");
-    mkdirSync(dir);
-
-    const shown = await captured(() =>
-      release(run, dir, join(dir, "no-such-admin")),
-    );
-
-    expect(existsSync(dir)).toBe(false);
-    expect(shown.stderr).toBe("");
-  });
-
-  test("a worktree git removed itself leaves any folder that was passed as its administrative folder alone", async () => {
-    const { root, run } = repositoryAt();
-    const { dir } = worktreeAt(root, "removed-by-git");
-    const bystander = folder("check-commits-process-bystander-");
-    writeFileSync(join(bystander, "gitdir"), join(dir, ".git"));
-
-    const shown = await captured(() => release(run, dir, bystander));
-
-    expect(existsSync(dir)).toBe(false);
-    expect(existsSync(bystander)).toBe(true);
-    expect(shown.stderr).toBe("");
-  });
+      expect(shown.stderr).toBe("");
+      expect(registrations(root)).toEqual([]);
+      expect(worktreeLines(root)).toEqual([`worktree ${realpathSync(root)}`]);
+    },
+    processWatchdog(1),
+  );
 });
 
 describe("check", () => {
@@ -268,11 +287,13 @@ describe("check", () => {
       const sha = "0".repeat(40);
 
       await inTemporaryFolder(async (temporary) => {
-        expect(
-          await refusal(
+        const shown = await captured(() =>
+          refusal(
             check(run, { sha, short: "0000000", subject: "no such commit" }),
           ),
-        ).toBe(`fatal: bad object ${sha}`);
+        );
+        expect(shown.value).toBe(`fatal: bad object ${sha}`);
+        expect(shown.stderr).toBe("");
         expect(readdirSync(temporary)).toEqual([]);
       });
 

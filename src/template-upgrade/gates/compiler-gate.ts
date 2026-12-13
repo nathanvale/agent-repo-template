@@ -239,7 +239,7 @@ async function collectProjectDiagnostics(
   return Object.freeze(diagnostics);
 }
 
-export async function readCompilerDiagnostics(
+async function readCompilerDiagnostics(
   worktree: string,
   normalizePath: (rawPath: string) => string,
   options: CompilerDiagnosticReaderOptions = {},

@@ -7,7 +7,6 @@ import {
   diffNewVersions,
   judgeReleaseAgeWait,
   parseBunfigReleaseAgeWait,
-  parseReleaseAgeWaitValue,
 } from "../../../src/release-age-wait/rules.ts";
 import { lookupPackageTimes } from "../../../src/release-age-wait/seam.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -19,19 +18,25 @@ afterAll(() => {
     rmSync(folder, { recursive: true, force: true });
 });
 
+function waitSetTo(tomlValue: string) {
+  return parseBunfigReleaseAgeWait(
+    `[install]\nminimumReleaseAge = ${tomlValue}\n`,
+  );
+}
+
 describe("release-age-wait boundary property", () => {
   const durations: ReadonlyArray<{
-    readonly raw: string | number;
+    readonly raw: string;
     readonly seconds: number;
   }> = [
-    { raw: "1s", seconds: 1 },
-    { raw: "30m", seconds: 1_800 },
-    { raw: "1h", seconds: 3_600 },
-    { raw: "72h", seconds: 259_200 },
-    { raw: "3d", seconds: 259_200 },
-    { raw: "1w", seconds: 604_800 },
-    { raw: 259_200, seconds: 259_200 },
+    { raw: '"1s"', seconds: 1 },
+    { raw: '"30m"', seconds: 1_800 },
+    { raw: '"1h"', seconds: 3_600 },
+    { raw: '"72h"', seconds: 259_200 },
+    { raw: '"3d"', seconds: 259_200 },
+    { raw: '"1w"', seconds: 604_800 },
     { raw: "259200", seconds: 259_200 },
+    { raw: '"259200"', seconds: 259_200 },
   ];
 
   const baseTimesMs = [
@@ -43,7 +48,7 @@ describe("release-age-wait boundary property", () => {
 
   test("judges exact release-age-wait boundary as allowed, one second under as refused, and one second over as allowed across generated durations and timestamps", () => {
     for (const { raw, seconds } of durations) {
-      const parsed = parseReleaseAgeWaitValue(raw);
+      const parsed = waitSetTo(raw);
       expect(parsed.ok).toBe(true);
       if (!parsed.ok) continue;
       expect(parsed.wait.seconds).toBe(seconds);
@@ -103,20 +108,21 @@ describe("release-age-wait parser must-refuse inputs", () => {
       false,
     );
     for (const bad of [
-      "",
-      "   ",
-      "-3d",
-      "3x",
-      "3.5d",
-      "3 days",
-      true,
-      null,
-      undefined,
-      -1,
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
+      '""',
+      '"   "',
+      '"-3d"',
+      '"3x"',
+      '"3.5d"',
+      '"3 days"',
+      "true",
+      "[]",
+      "{}",
+      "-1",
+      "1.5",
+      "nan",
+      "inf",
     ]) {
-      expect(parseReleaseAgeWaitValue(bad).ok).toBe(false);
+      expect(waitSetTo(bad).ok, bad).toBe(false);
     }
   });
 

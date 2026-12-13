@@ -4,17 +4,15 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import {
   copiesOf,
-  GITHUB_FOLDER,
-  HOSTED_CHECK_FOLDER,
   KERNEL_LOCKFILE,
   KERNEL_RECIPE,
-  LINT_RULE_FILES,
   PIN_SETTINGS,
 } from "../../../src/shared/recipe.ts";
 import { listFiles } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { siblingKernel } from "../../support/kernel-sibling.ts";
 import { EXPECTED_RULE_FILES } from "../../support/lint-rule-files.ts";
+import { LINT_RULE_FILES } from "../../support/recipe-copies.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import {
   bootstrapRow,
@@ -134,12 +132,12 @@ describe("the recipe", () => {
   test("it copies the Hosted check and Copilot setup workflows into .github/workflows", async () => {
     expect(
       (await copiedFiles(ROOT, KERNEL_RECIPE))
-        .filter((file) => file.startsWith(`${HOSTED_CHECK_FOLDER}/`))
+        .filter((file) => file.startsWith(".github/workflows/"))
         .toSorted(),
     ).toEqual([
-      `${HOSTED_CHECK_FOLDER}/ci.yml`,
-      `${HOSTED_CHECK_FOLDER}/copilot-setup-steps.yml`,
-      `${HOSTED_CHECK_FOLDER}/mutation.yml`,
+      ".github/workflows/ci.yml",
+      ".github/workflows/copilot-setup-steps.yml",
+      ".github/workflows/mutation.yml",
     ]);
   });
 
@@ -147,8 +145,7 @@ describe("the recipe", () => {
     const githubTemplates = (await copiedFiles(ROOT, KERNEL_RECIPE))
       .filter(
         (file) =>
-          file.startsWith(`${GITHUB_FOLDER}/`) &&
-          !file.startsWith(`${HOSTED_CHECK_FOLDER}/`),
+          file.startsWith(".github/") && !file.startsWith(".github/workflows/"),
       )
       .toSorted();
     expect(githubTemplates).toEqual([

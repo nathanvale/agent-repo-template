@@ -1,7 +1,7 @@
-diff --git a/src/commits/check.ts b/src/commits/check.ts
---- a/src/commits/check.ts
-+++ b/src/commits/check.ts
-@@ -474,7 +474,7 @@ export async function checkRange(
+diff --git a/src/commits/check-range.ts b/src/commits/check-range.ts
+--- a/src/commits/check-range.ts
++++ b/src/commits/check-range.ts
+@@ -150,7 +150,7 @@
    const pace = ` in ${seconds.toFixed(1)} s, ${(seconds / commits.length).toFixed(1)} s per commit`;
    if (red > 0) {
      print(run, `${red} of ${commits.length} commits are red${pace}.`);

@@ -1,0 +1,11 @@
+--- a/scripts/public-declarations.ts
++++ b/scripts/public-declarations.ts
+@@ -430,7 +430,7 @@
+     const texts = new Map([[path, utf8Strict.decode(shown.stdout)]]);
+     const surface = { exports: [path], consumedExports: [], importers: [] };
+     return publicDeclarations(root, texts, surface).some(
+-      (found) => found.declaration === name,
++      (found) => found.declaration !== "",
+     );
+   };
+ }

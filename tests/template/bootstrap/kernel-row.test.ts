@@ -69,6 +69,7 @@ const ownFiles = [
   "mise.toml",
   "package.json",
   "repository-settings.json",
+  "recorded-hits/fallow-test-only-exports.json",
   ...publicSurfaceCopies(ROOT),
   "tsconfig.base.json",
   "tsconfig.json",
@@ -243,7 +244,7 @@ describe("the kernel row", () => {
       qualityFallow:
         "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
       recordHits:
-        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && biome format --write recorded-hits",
+        "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && bun --no-install scripts/check-test-only-exports.ts --record && biome format --write recorded-hits",
       stampScripts: [],
       fallowSettings: {
         deadCodeBaseline: "recorded-hits/fallow-dead-code.json",

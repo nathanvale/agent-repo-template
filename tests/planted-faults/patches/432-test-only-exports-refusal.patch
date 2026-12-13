@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-test-only-exports.ts b/generated-repository/scripts/check-test-only-exports.ts
+--- a/generated-repository/scripts/check-test-only-exports.ts
++++ b/generated-repository/scripts/check-test-only-exports.ts
+@@ -66,7 +66,7 @@ export function judgeTestOnlyExports(
+   const foundKeys = new Set(found.map(keyOf));
+   const recordedKeys = new Set(recorded.map(keyOf));
+   return {
+-    added: found.filter((entry) => !recordedKeys.has(keyOf(entry))),
++    added: [],
+     gone: recorded.filter((entry) => !foundKeys.has(keyOf(entry))),
+   };
+ }

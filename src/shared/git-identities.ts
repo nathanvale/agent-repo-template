@@ -79,15 +79,11 @@ type Tree = Map<string, GitFile | Tree>;
 
 const encoder = new TextEncoder();
 
-function identity(kind: "blob" | "tree", body: Uint8Array): string {
+function identity(body: Uint8Array): string {
   return createHash("sha1")
-    .update(encoder.encode(`${kind} ${body.byteLength}\0`))
+    .update(encoder.encode(`tree ${body.byteLength}\0`))
     .update(body)
     .digest("hex");
-}
-
-export function blobIdentity(bytes: Uint8Array): string {
-  return identity("blob", bytes);
 }
 
 // Platform: git orders a tree's entries by the UTF-8 bytes of their names, and
@@ -103,10 +99,7 @@ function identityOfTree(tree: Tree): string {
       };
     })
     .sort((one, other) => Buffer.compare(one.order, other.order));
-  return identity(
-    "tree",
-    Buffer.concat(entries.flatMap(({ head, id }) => [head, id])),
-  );
+  return identity(Buffer.concat(entries.flatMap(({ head, id }) => [head, id])));
 }
 
 function folderIn(tree: Tree, name: string, path: string): Tree {

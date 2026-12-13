@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
+import { workflowChecks } from "../../support/workflow-checks.ts";
 
 const noRequiredCheck =
   ".github/workflows/ci.yml: gives no required check, since its jobs and matrix rows expand to no job, and repo-settings would leave the branch with no required check. Repair: add a job, or keep at least one strategy.matrix row, in .github/workflows/ci.yml before running repo-settings.";

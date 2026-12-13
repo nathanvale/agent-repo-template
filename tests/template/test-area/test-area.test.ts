@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import {
   chmodSync,
   existsSync,
@@ -8,7 +8,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { testArea } from "../../../src/test-area/test-area.ts";
+import {
+  runTestArea,
+  type TestAreaOutcome,
+} from "../../../src/test-area/test-area.ts";
 import {
   doctorKernelFiles,
   testRunFiles,
@@ -118,6 +121,18 @@ function packageManifest(pin: string): string {
   return JSON.stringify(bunPin(pin));
 }
 
+function outputOf(outcome: TestAreaOutcome): string {
+  switch (outcome.kind) {
+    case "passed":
+    case "failed":
+      return outcome.output;
+    case "not-ready":
+      return outcome.report;
+    default:
+      return JSON.stringify(outcome);
+  }
+}
+
 function ran(root: string): string[] {
   const ledger = join(root, ledgerName);
   return existsSync(ledger)
@@ -125,83 +140,62 @@ function ran(root: string): string[] {
     : [];
 }
 
-async function captured(run: () => Promise<number>) {
-  const out: string[] = [];
-  const err: string[] = [];
-  const stdout = spyOn(process.stdout, "write").mockImplementation((chunk) => {
-    out.push(String(chunk));
-    return true;
-  });
-  const stderr = spyOn(process.stderr, "write").mockImplementation((chunk) => {
-    err.push(String(chunk));
-    return true;
-  });
-  try {
-    const exitCode = await run();
-    return { exitCode, stdout: out.join(""), stderr: err.join("") };
-  } finally {
-    stdout.mockRestore();
-    stderr.mockRestore();
-  }
-}
-
-describe("testArea", () => {
-  test("an unknown area returns 2 and lists the areas found on disk, sorted", async () => {
+describe("runTestArea", () => {
+  test("an unknown area is refused, listing the areas found on disk, sorted", async () => {
     const root = rootWith();
-    const result = await captured(() => testArea(root, ["nope"]));
+    const outcome = await runTestArea(root, "nope");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(2);
-    expect(result.stderr).toBe(
-      'Usage: bun run test:area <area> [bun test options]. Unknown area "nope". Valid areas: kernel, probe, template.\n',
-    );
-    expect(result.stdout).toBe("");
+    expect(outcome).toEqual({
+      kind: "unknown",
+      area: "nope",
+      valid: ["kernel", "probe", "template"],
+    });
     expect(ran(root)).toEqual([]);
   });
 
-  test("no area given returns 2 and says so", async () => {
+  test("no area given is refused as an unknown area", async () => {
     const root = rootWith();
-    const result = await captured(() => testArea(root, []));
+    const outcome = await runTestArea(root, "");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(2);
-    expect(result.stderr).toBe(
-      "Usage: bun run test:area <area> [bun test options]. No area given. Valid areas: kernel, probe, template.\n",
-    );
+    expect(outcome).toEqual({
+      kind: "unknown",
+      area: "",
+      valid: ["kernel", "probe", "template"],
+    });
   });
 
   test("an area runs only its own folder, from the root, and passes options to bun test", async () => {
     const root = rootWith();
-    const result = await captured(() =>
-      testArea(root, ["probe", "-t", "probe-chosen"]),
-    );
+    const outcome = await runTestArea(root, "probe", ["-t", "probe-chosen"]);
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["probe-chosen"]);
-    expect(result.stdout).toContain(`ok bun: Bun ${Bun.version} matches`);
-    expect(result.stdout).toContain("ok toolchain: ");
-    expect(result.stdout).toContain("ok fallow: fallow doctor passes.");
+    expect(outputOf(outcome)).toContain(`ok bun: Bun ${Bun.version} matches`);
+    expect(outputOf(outcome)).toContain("ok toolchain: ");
+    expect(outputOf(outcome)).toContain("ok fallow: fallow doctor passes.");
   });
 
   test("the template area runs only the test files directly under its folder", async () => {
     const root = rootWith();
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["first", "second"]);
   });
 
   test("a folder area never runs a sibling file whose name starts with its own", async () => {
     const root = rootWith();
-    const result = await captured(() => testArea(root, ["probe"]));
+    const outcome = await runTestArea(root, "probe");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["probe-chosen", "probe-other"]);
   });
 
   test("the kernel area runs its own files and not its subfolders", async () => {
     const root = rootWith();
-    const result = await captured(() => testArea(root, ["kernel"]));
+    const outcome = await runTestArea(root, "kernel");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["seam"]);
   });
 
@@ -209,9 +203,9 @@ describe("testArea", () => {
     const root = rootWith({
       "tests/folder.test.ts/inside.test.ts": probe("inside"),
     });
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["first", "second"]);
   });
 
@@ -225,9 +219,9 @@ describe("testArea", () => {
       "tests/deep/top.test.ts": probe("top"),
       "tests/deep/a/skip.ts": probe("skip"),
     });
-    const result = await captured(() => testArea(root, ["deep"]));
+    const outcome = await runTestArea(root, "deep");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["c", "top"]);
   });
 
@@ -238,13 +232,9 @@ describe("testArea", () => {
         { name: "lost", folder: "tests/lost", holds: "folder" },
       ]),
     });
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json has test areas with no test file: lost (tests/lost). Repair: restore their tests, or remove them from testAreas.\n",
-    );
-    expect(result.stdout).toBe("");
+    expect(outcome).toEqual({ kind: "empty", areas: ["lost (tests/lost)"] });
     expect(ran(root)).toEqual([]);
   });
 
@@ -255,12 +245,9 @@ describe("testArea", () => {
         { name: "gone", folder: "tests/gone", holds: "files" },
       ]),
     });
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stderr).toContain(
-      "lost".replace("lost", "gone (tests/gone)"),
-    );
+    expect(outcome).toEqual({ kind: "empty", areas: ["gone (tests/gone)"] });
   });
 
   test("a declared area whose folder holds no test file fails, naming every such area", async () => {
@@ -273,12 +260,12 @@ describe("testArea", () => {
       "tests/bare/readme.txt": "no tests here\n",
       "tests/plain/notes.ts": "export {};\n",
     });
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json has test areas with no test file: bare (tests/bare), plain (tests/plain). Repair: restore their tests, or remove them from testAreas.\n",
-    );
+    expect(outcome).toEqual({
+      kind: "empty",
+      areas: ["bare (tests/bare)", "plain (tests/plain)"],
+    });
   });
 
   test("two declared areas with one name fail, naming both folders, and run nothing", async () => {
@@ -289,13 +276,12 @@ describe("testArea", () => {
       ]),
       "tests/more/more.test.ts": probe("more"),
     });
-    const result = await captured(() => testArea(root, ["kernel"]));
+    const outcome = await runTestArea(root, "kernel");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json gives one test area name to several folders: template (tests, tests/more). Repair: rename an area in testAreas, or a subfolder.\n",
-    );
-    expect(result.stdout).toBe("");
+    expect(outcome).toEqual({
+      kind: "shared",
+      areas: ["template (tests, tests/more)"],
+    });
     expect(ran(root)).toEqual([]);
   });
 
@@ -307,9 +293,9 @@ describe("testArea", () => {
       ]),
       "tests/buried/a/b/only.test.ts": probe("only"),
     });
-    const result = await captured(() => testArea(root, ["buried"]));
+    const outcome = await runTestArea(root, "buried");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["only"]);
   });
 
@@ -323,24 +309,27 @@ describe("testArea", () => {
       "tests/more/more.test.ts": probe("more"),
       "tests/other/other.test.ts": probe("other"),
     });
-    const result = await captured(() => testArea(root, ["kernel"]));
+    const outcome = await runTestArea(root, "kernel");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json gives one test area name to several folders: template (tests, tests/more); kernel (tests/kernel, tests/other). Repair: rename an area in testAreas, or a subfolder.\n",
-    );
+    expect(outcome).toEqual({
+      kind: "shared",
+      areas: [
+        "template (tests, tests/more)",
+        "kernel (tests/kernel, tests/other)",
+      ],
+    });
   });
 
   test("a subfolder named like a declared area fails, naming both folders", async () => {
     const root = rootWith({
       "tests/kernel/template/template.test.ts": probe("subfolder"),
     });
-    const result = await captured(() => testArea(root, ["kernel"]));
+    const outcome = await runTestArea(root, "kernel");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stderr).toBe(
-      "repository.json gives one test area name to several folders: template (tests, tests/kernel/template). Repair: rename an area in testAreas, or a subfolder.\n",
-    );
+    expect(outcome).toEqual({
+      kind: "shared",
+      areas: ["template (tests, tests/kernel/template)"],
+    });
   });
 
   test("an area whose test files sit only in its subfolders is not empty, and each subfolder runs", async () => {
@@ -356,30 +345,30 @@ describe("testArea", () => {
       ]),
       "tests/nested/deep/deep.test.ts": probe("deep"),
     });
-    const result = await captured(() => testArea(root, ["deep"]));
+    const outcome = await runTestArea(root, "deep");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
+    expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["deep"]);
   });
 
-  test("a failing doctor returns 1, prints its findings, and runs no tests", async () => {
+  test("a failing doctor is not ready, keeps its findings, and runs no tests", async () => {
     const root = rootWith({}, null);
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(1);
-    expect(result.stdout).toContain(
+    expect(outcome.kind, outputOf(outcome)).toBe("not-ready");
+    expect(outputOf(outcome)).toContain(
       "FAIL bun: package.json has no toolchain pin.",
     );
-    expect(result.stdout).toContain("Done when bun run doctor passes.");
+    expect(outputOf(outcome)).toContain("Done when bun run doctor passes.");
     expect(ran(root)).toEqual([]);
   });
 
-  test("the exit code of the bun test run is the exit code returned", async () => {
+  test("the exit code of the bun test run is the failed exit code", async () => {
     const root = rootWith({
       "tests/exit.test.ts": probe("exit", "  process.exit(3);\n"),
     });
-    const result = await captured(() => testArea(root, ["template"]));
+    const outcome = await runTestArea(root, "template");
 
-    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
+    expect(outcome).toMatchObject({ kind: "failed", exitCode: 3 });
   });
 });

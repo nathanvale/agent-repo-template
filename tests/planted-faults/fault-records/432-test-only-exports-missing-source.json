@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-missing-source",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-missing-source.patch",
+  "testFile": "tests/template/fallow/test-only-exports.test.ts",
+  "title": "a Front door package whose src/ folder is missing is refused with a Repair, not judged as having no findings",
+  "source": "PR 448 review fix: refuse a Front door package with no src/ folder"
+}

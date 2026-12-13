@@ -7,10 +7,10 @@ import {
 } from "../../../src/repository-settings/github-fixture-seam.ts";
 import type { SettingsSeam } from "../../../src/repository-settings/github-seam.ts";
 import {
-  applyRepositorySettings,
   planRepositorySettings,
   type SettingsRefusal,
 } from "../../../src/repository-settings/settings-apply.ts";
+import { applyRepositorySettings } from "../../support/shipped-repo-settings.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 
 const fixturesDir = join(

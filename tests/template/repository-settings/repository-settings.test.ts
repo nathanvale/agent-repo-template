@@ -8,12 +8,12 @@ import {
 } from "../../../src/repository-settings/github-fixture-seam.ts";
 import { type SettingsSeam } from "../../../src/repository-settings/github-seam.ts";
 import {
-  applyRepositorySettings,
   planRepositorySettings,
   readRuleSuites,
 } from "../../../src/repository-settings/settings-apply.ts";
+import { applyRepositorySettings } from "../../support/shipped-repo-settings.ts";
 import { SETTINGS_DEFINITION_FILE } from "../../../src/repository-settings/settings-definition.ts";
-import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
+import { workflowChecks } from "../../support/workflow-checks.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 

@@ -25,7 +25,6 @@ import {
 export const RECOVER_RECORD_FILE = "template-upgrade-recover.json";
 
 const RECOVER_BRANCH_PREFIX = "template-upgrade/";
-const BRANCH_REF_PREFIX = "refs/heads/";
 const RECOVER_PATCH_PREFIX = "template-upgrade-";
 const RECOVER_PATCH_EXTENSION = ".patch";
 const FULL_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
@@ -93,10 +92,8 @@ function collectUsedBranchIndices(
     repository,
     [
       "for-each-ref",
-      // Platform: git prints %(refname:short) as heads/<name> when a tag or
-      // other ref shares the name, so read the full name.
-      "--format=%(refname)",
-      `${BRANCH_REF_PREFIX}${RECOVER_BRANCH_PREFIX}${target7}-failed-*`,
+      "--format=%(refname:lstrip=2)",
+      `refs/heads/${RECOVER_BRANCH_PREFIX}${target7}-failed-*`,
     ],
     { env, timeoutMilliseconds },
   );
@@ -116,10 +113,7 @@ function collectUsedBranchIndices(
     result.stdout,
     "git for-each-ref output",
   ).split("\n")) {
-    const parsed = parseRecoverBranchName(
-      line.trim().slice(BRANCH_REF_PREFIX.length),
-      target7,
-    );
+    const parsed = parseRecoverBranchName(line.trim(), target7);
     if (parsed !== undefined) {
       used.add(parsed);
     }

@@ -15,6 +15,7 @@ import {
   lstatIfPresent,
   runGitCommand,
   runGitText,
+  spawnOrRefuse,
   toolchainEnvironment,
   type ProcessEnvMap,
 } from "./git.ts";
@@ -540,17 +541,19 @@ export function runWorktreeStep(options: {
 }): TemplateUpgradeBunResult {
   const { worktree, command, label, timeoutMilliseconds, timeoutMessage, env } =
     options;
-  const child = Bun.spawnSync([...command], {
-    cwd: worktree,
-    env: {
-      ...toolchainEnvironment(env),
-      TURBO_CACHE_DIR: join(worktree, ".turbo", "cache"),
-    },
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: timeoutMilliseconds,
-    killSignal: "SIGKILL",
-  });
+  const child = spawnOrRefuse(label, command[0], () =>
+    Bun.spawnSync([...command], {
+      cwd: worktree,
+      env: {
+        ...toolchainEnvironment(env),
+        TURBO_CACHE_DIR: join(worktree, ".turbo", "cache"),
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: timeoutMilliseconds,
+      killSignal: "SIGKILL",
+    }),
+  );
   const combined =
     `${UTF8.decode(child.stdout)}${UTF8.decode(child.stderr)}`.trim();
   const signalCode =

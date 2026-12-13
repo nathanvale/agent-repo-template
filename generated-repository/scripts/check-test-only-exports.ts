@@ -94,13 +94,21 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const onePackageFolder = (root: string): Read<string> =>
+  existsSync(join(root, "src"))
+    ? { kind: "read", value: "src/" }
+    : {
+        kind: "refused",
+        reason: `src/ does not exist, so the pass would judge nothing. Repair: restore src/, or record the Workspace layout Bootstrap wrote in ${templateRecordFile}, {"kind": "workspace", "frontDoorPackage": "packages/NAME"}, then run bun run ${check} again.`,
+      };
+
 function sourceFolderOf(root: string): Read<string> {
   const path = join(root, templateRecordFile);
   const refused = (cause: string): Read<string> => ({
     kind: "refused",
     reason: `${templateRecordFile} ${cause}, so the pass cannot tell which src/ folder to judge. Repair: restore the layout Bootstrap wrote, {"kind": "workspace", "frontDoorPackage": "packages/NAME"}, or remove the layout field for one package, then run bun run ${check} again.`,
   });
-  if (!existsSync(path)) return { kind: "read", value: "src/" };
+  if (!existsSync(path)) return onePackageFolder(root);
   let record: unknown;
   try {
     record = JSON.parse(readFileSync(path, "utf8"));
@@ -109,7 +117,7 @@ function sourceFolderOf(root: string): Read<string> {
   }
   if (!isRecord(record)) return refused("is not a JSON object");
   const layout = record.layout;
-  if (layout === undefined) return { kind: "read", value: "src/" };
+  if (layout === undefined) return onePackageFolder(root);
   if (
     !isRecord(layout) ||
     layout.kind !== "workspace" ||

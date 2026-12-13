@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, cpSync, readFileSync, symlinkSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   judgeTestOnlyExports,
@@ -156,6 +162,44 @@ describe("the source folder the pass judges", () => {
       });
     },
     processWatchdog(1, 1),
+  );
+});
+
+describe("a one-package repository whose src/ folder is missing", () => {
+  test.each([
+    ["no .template.json", undefined],
+    ["a .template.json with no layout", { templateRevision: "abc" }],
+  ])(
+    "with %s, the pass and --record refuse with a Repair, and the list is not rewritten",
+    async (_case, record) => {
+      const copy = templateCopy();
+      rmSync(join(copy, "src"), { recursive: true });
+      if (record !== undefined)
+        write(copy, ".template.json", `${JSON.stringify(record)}\n`);
+      const list = join(copy, "recorded-hits/fallow-test-only-exports.json");
+      const before = readFileSync(list, "utf8");
+      const refusal = `${pass}: src/ does not exist, so the pass would judge nothing. Repair: restore src/, or record the Workspace layout Bootstrap wrote in .template.json, {"kind": "workspace", "frontDoorPackage": "packages/NAME"}, then run bun run ${pass} again.\n`;
+      const run = await runPass(copy);
+      expect({ exit: run.exit, stderr: run.stderr }).toEqual({
+        exit: 2,
+        stderr: refusal,
+      });
+      const recording = await spawnBounded(
+        [
+          process.execPath,
+          "--no-install",
+          "generated-repository/scripts/check-test-only-exports.ts",
+          "--record",
+        ],
+        { cwd: copy, boundMilliseconds: 60_000 },
+      );
+      expect({ exit: recording.exit, stderr: recording.stderr }).toEqual({
+        exit: 2,
+        stderr: refusal,
+      });
+      expect(readFileSync(list, "utf8")).toBe(before);
+    },
+    processWatchdog(2, 1),
   );
 });
 

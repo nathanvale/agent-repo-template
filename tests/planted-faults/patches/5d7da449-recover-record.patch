@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/recover/recover-record.ts b/src/template-upgrade/recover/recover-record.ts
+index f0183fca..e5c504bb 100644
+--- a/src/template-upgrade/recover/recover-record.ts
++++ b/src/template-upgrade/recover/recover-record.ts
+@@ -92,7 +92,7 @@ function collectUsedBranchIndices(
+     repository,
+     [
+       "for-each-ref",
+-      "--format=%(refname:lstrip=2)",
++      "--format=%(refname:short)",
+       `refs/heads/${RECOVER_BRANCH_PREFIX}${target7}-failed-*`,
+     ],
+     { env, timeoutMilliseconds },

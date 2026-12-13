@@ -38,6 +38,7 @@ import {
   type CheckStep,
   type PinMoveCheckLimit,
   readPinMoveCheckLimitSeconds,
+  refuseInvalidCommittedCheckLimit,
   runCheckSteps,
 } from "./move-check-limit.ts";
 
@@ -553,6 +554,7 @@ export async function moveRepositoryPin(
   const repository = resolveGeneratedRepository(givenRepository);
   const kernelRepository = verifyTarget(kernel, pin);
   readKernel(kernel);
+  refuseInvalidCommittedCheckLimit(repository);
   return runWrite(repository, () => {
     const startingRef = requireStartingBranch(repository, true);
     requireCleanWorkTree(repository);

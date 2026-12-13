@@ -5,7 +5,7 @@ import {
   templateUpgradeCheckLimitRefusal,
   templateUpgradeCheckLimitSeconds,
 } from "../template-upgrade/template-upgrade.ts";
-import { RepositoryPinRefusal } from "./move-branch.ts";
+import { RepositoryPinRefusal, repositoryGit } from "./move-branch.ts";
 
 export type CheckStep = readonly [string, readonly string[], number];
 
@@ -34,6 +34,21 @@ export function readPinMoveCheckLimitSeconds(
       `${error.repair}, then run bun run pin:move again.`,
     );
   }
+}
+
+function parsesAsJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function refuseInvalidCommittedCheckLimit(repository: string): void {
+  const committed = repositoryGit(repository, ["show", "HEAD:package.json"]);
+  if (committed.ok && parsesAsJson(committed.stdout))
+    readPinMoveCheckLimitSeconds(repository, committed.stdout);
 }
 
 function checkStepRefusal(

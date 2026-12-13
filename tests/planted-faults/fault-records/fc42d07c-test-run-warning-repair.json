@@ -1,0 +1,7 @@
+{
+  "id": "fc42d07c-test-run-warning-repair",
+  "patch": "tests/planted-faults/patches/fc42d07c-test-run-warning-repair.patch",
+  "testFile": "tests/template/test-run/test-run.test.ts",
+  "title": "^for any set of new entries, a test run that is not strict names each one and gives no Repair line",
+  "source": "fc42d07c fix(test-run): a test run that is not strict warns about new temp entries without a Repair line"
+}

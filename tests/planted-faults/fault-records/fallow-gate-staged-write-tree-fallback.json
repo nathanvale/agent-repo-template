@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-staged-write-tree-fallback",
+  "patch": "tests/planted-faults/patches/fallow-gate-staged-write-tree-fallback.patch",
+  "testFile": "tests/template/fallow/fallow-gate-entry-moves.test.ts",
+  "title": "^the Fallow gate on a moved entry with no origin/main and an unmerged index, the gate fails closed on write-tree with a Repair instead of falling back to HEAD$",
+  "source": "Batch 14 fail-closed guard: stagedTree fails closed on git write-tree failure instead of falling back to HEAD"
+}

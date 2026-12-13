@@ -1,0 +1,18 @@
+diff --git a/generated-repository/application/tests/support/git-fixture.ts b/generated-repository/application/tests/support/git-fixture.ts
+--- a/generated-repository/application/tests/support/git-fixture.ts
++++ b/generated-repository/application/tests/support/git-fixture.ts
+@@ -1,4 +1,4 @@
+-import { gitEnvironment } from "../../scripts/git-environment.ts";
++import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+ import { testFolder } from "./test-folder.ts";
+ 
+ const gitMilliseconds = 4_000;
+@@ -21,7 +21,7 @@ const gitEnv = {
+ export function git(root: string, ...args: string[]): string {
+   const result = Bun.spawnSync(["git", ...args], {
+     cwd: root,
+-    env: { ...gitEnvironment(process.env), ...gitEnv },
++    env: { ...withoutRepositoryLocation(process.env), ...gitEnv },
+     stdout: "pipe",
+     stderr: "pipe",
+     timeout: gitMilliseconds,

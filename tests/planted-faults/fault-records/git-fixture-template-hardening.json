@@ -1,0 +1,7 @@
+{
+  "id": "git-fixture-template-hardening",
+  "patch": "tests/planted-faults/patches/git-fixture-template-hardening.patch",
+  "testFile": "tests/template/test-helpers/git-fixture.test.ts",
+  "title": "^the template git fixture hardens every git call against caller lock, fetch, prompt and replace settings$",
+  "source": "Batch 14 hermetic git fixture: template tests/support/git-fixture.ts uses gitEnvironment(process.env)"
+}

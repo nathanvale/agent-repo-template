@@ -7,9 +7,18 @@ import { kernelPinRefusalText, resolveKernelPin } from "./pointer-skill-pin.ts";
 
 type OwnedEntries = ReadonlyMap<string, string>;
 
+type InvalidOwnedEntry = {
+  readonly path: string;
+  readonly type: string;
+};
+
 type OwnedRead =
   | { readonly kind: "read"; readonly entries: OwnedEntries }
-  | { readonly kind: "missing" };
+  | { readonly kind: "missing" }
+  | {
+      readonly kind: "invalid";
+      readonly entries: readonly InvalidOwnedEntry[];
+    };
 
 type OwnedEdit = {
   readonly path: string;
@@ -111,6 +120,22 @@ function pointerLines(
   return `${named}\nRepair: ${repair} Then run ${rerun} again.\n`;
 }
 
+function invalidEntries(field: object): InvalidOwnedEntry[] {
+  const invalid: InvalidOwnedEntry[] = [];
+  for (const [path, entry] of Object.entries(field))
+    if (typeof entry !== "string")
+      invalid.push({
+        path,
+        type:
+          entry === null
+            ? "null"
+            : Array.isArray(entry)
+              ? "array"
+              : typeof entry,
+      });
+  return invalid;
+}
+
 function ownedEntries(text: string | undefined): OwnedRead {
   if (text === undefined) return { kind: "missing" };
   let parsed: unknown;
@@ -125,7 +150,23 @@ function ownedEntries(text: string | undefined): OwnedRead {
   const entries = new Map<string, string>();
   for (const [path, entry] of Object.entries(field))
     if (typeof entry === "string") entries.set(path, entry);
+  const invalid = invalidEntries(field);
+  if (invalid.length > 0) return { kind: "invalid", entries: invalid };
   return { kind: "read", entries };
+}
+
+function invalidOwnedLines(
+  source: string,
+  invalid: readonly InvalidOwnedEntry[],
+  rerun: string,
+): string {
+  const named = invalid
+    .map(
+      ({ path, type }) =>
+        `${source} has a non-string ${ownedField} entry for ${path} (${type}); this check never drops malformed entries as unowned.`,
+    )
+    .join("\n");
+  return `${named}\nRepair: restore ${surfaceFile} or run the Template upgrade, which writes string mode-and-blob entries for every template-owned file, then run ${rerun} again.\n`;
 }
 
 function gitBlobId(bytes: Uint8Array): string {
@@ -237,7 +278,7 @@ function editRepair(
   return repairs.join(" Then ");
 }
 
-if (import.meta.main) {
+function checkMain(): void {
   const root = process.cwd();
   const base = process.env.BASE ?? "origin/main";
   const rerun = "bun run check:template-owned-paths";
@@ -247,55 +288,73 @@ if (import.meta.main) {
       `${surfaceFile} records no ${ownedField}, so this check cannot tell which files the template owns; it never reads that as "no template-owned files". Repair: run the Template upgrade, which records them, then run ${rerun} again.\n`,
     );
     process.exitCode = 1;
-  } else {
-    const { mergeBase, changedPaths, git } = branchChanges({
-      root,
-      base,
-      rerun,
-    });
-    const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
-    const [newRevision] = stampFiles.flatMap((file) => {
-      const revision = revisionOf(workingText(root, file));
-      return revision !== undefined &&
-        revision !== revisionOf(shown(git, mergeBase, file))
-        ? [revision]
-        : [];
-    });
-    const edits = judgeOwnedEdits({
-      changedPaths,
-      base: baseOwned.kind === "read" ? baseOwned.entries : new Map(),
-      head: head.entries,
-      upgraded: newRevision !== undefined,
-      entryAtHead: (path) => workingEntry(root, path),
-    });
-    const baseText = (path: string) => shown(git, mergeBase, path);
-    const pointers = edits.filter((edit) =>
-      isPointerSkill(edit.path, baseText(edit.path)),
+    return;
+  }
+  if (head.kind === "invalid") {
+    process.stderr.write(invalidOwnedLines(surfaceFile, head.entries, rerun));
+    process.exitCode = 1;
+    return;
+  }
+  const { mergeBase, changedPaths, git } = branchChanges({
+    root,
+    base,
+    rerun,
+  });
+  const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
+  if (baseOwned.kind === "invalid") {
+    process.stderr.write(
+      invalidOwnedLines(
+        `${surfaceFile} at ${mergeBase}`,
+        baseOwned.entries,
+        rerun,
+      ),
     );
-    const owned = edits.filter((edit) => !pointers.includes(edit));
-    if (owned.length > 0 && !hatchTaken(root, changedPaths)) {
-      process.stderr.write(
-        `${owned.map(editLine).join("\n")}\nRepair: ${editRepair(owned, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
-      );
-      process.exitCode = 1;
-    }
-    const pin = kernelPin(root);
-    const refused =
-      pin.kind === "read"
-        ? judgePointerSkills({
-            paths: pointers.map((edit) => edit.path),
-            kernelCommit: pin.commit,
-            baseText,
-            workingText: (path) => workingText(root, path),
-            fullSkillText: (fullSkill) => installedText(root, fullSkill),
-          })
-        : pointers.map((edit) => ({ path: edit.path, regenerated: "" }));
-    if (pin.kind === "read" && process.argv.includes(writePointerSkills))
-      for (const edit of refused)
-        writeFileSync(join(root, edit.path), edit.regenerated);
-    else if (refused.length > 0) {
-      process.stderr.write(pointerLines(refused, base, pin, rerun));
-      process.exitCode = 1;
-    }
+    process.exitCode = 1;
+    return;
+  }
+  const [newRevision] = stampFiles.flatMap((file) => {
+    const revision = revisionOf(workingText(root, file));
+    return revision !== undefined &&
+      revision !== revisionOf(shown(git, mergeBase, file))
+      ? [revision]
+      : [];
+  });
+  const edits = judgeOwnedEdits({
+    changedPaths,
+    base: baseOwned.kind === "read" ? baseOwned.entries : new Map(),
+    head: head.entries,
+    upgraded: newRevision !== undefined,
+    entryAtHead: (path) => workingEntry(root, path),
+  });
+  const baseText = (path: string) => shown(git, mergeBase, path);
+  const pointers = edits.filter((edit) =>
+    isPointerSkill(edit.path, baseText(edit.path)),
+  );
+  const owned = edits.filter((edit) => !pointers.includes(edit));
+  if (owned.length > 0 && !hatchTaken(root, changedPaths)) {
+    process.stderr.write(
+      `${owned.map(editLine).join("\n")}\nRepair: ${editRepair(owned, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
+    );
+    process.exitCode = 1;
+  }
+  const pin = kernelPin(root);
+  const refused =
+    pin.kind === "read"
+      ? judgePointerSkills({
+          paths: pointers.map((edit) => edit.path),
+          kernelCommit: pin.commit,
+          baseText,
+          workingText: (path) => workingText(root, path),
+          fullSkillText: (fullSkill) => installedText(root, fullSkill),
+        })
+      : pointers.map((edit) => ({ path: edit.path, regenerated: "" }));
+  if (pin.kind === "read" && process.argv.includes(writePointerSkills))
+    for (const edit of refused)
+      writeFileSync(join(root, edit.path), edit.regenerated);
+  else if (refused.length > 0) {
+    process.stderr.write(pointerLines(refused, base, pin, rerun));
+    process.exitCode = 1;
   }
 }
+
+if (import.meta.main) checkMain();

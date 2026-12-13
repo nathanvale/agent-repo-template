@@ -1,0 +1,12 @@
+diff --git a/generated-repository/overlay/packages/repository-checks/tests/support/git-fixture.ts b/generated-repository/overlay/packages/repository-checks/tests/support/git-fixture.ts
+--- a/generated-repository/overlay/packages/repository-checks/tests/support/git-fixture.ts
++++ b/generated-repository/overlay/packages/repository-checks/tests/support/git-fixture.ts
+@@ -20,7 +20,7 @@ const gitEnv = {
+ export function git(root: string, ...args: string[]): string {
+   const result = Bun.spawnSync(["git", ...args], {
+     cwd: root,
+-    env: { ...gitEnvironment(process.env), ...gitEnv },
++    env: { ...process.env, ...gitEnv },
+     stdout: "pipe",
+     stderr: "pipe",
+     timeout: gitMilliseconds,

@@ -30,7 +30,9 @@ function repeatsMember(text: string): boolean {
   return false;
 }
 
-export function oursAndNextText(
+const MARKER_LINE = /^(?:<{7}|\|{7}|={7}|>{7})(?:[ \r\n]|$)/m;
+
+function oursAndNextText(
   markedText: string,
 ): readonly [ours: string, next: string] {
   return [
@@ -41,4 +43,66 @@ export function oursAndNextText(
 
 export function mergeDuplicatesMember(mergedText: string): boolean {
   return oursAndNextText(mergedText).some(repeatsMember);
+}
+
+export type MarkedKeys =
+  | { readonly kind: "named"; readonly names: readonly (readonly string[])[] }
+  | { readonly kind: "unnamed" };
+
+interface ScanScope {
+  readonly owners: (string | undefined)[];
+  memberName: string | undefined;
+}
+
+function scanTokens(scope: ScanScope, text: string): void {
+  for (const [token, quotedName, colon] of text.matchAll(JSON_TOKEN)) {
+    if (quotedName !== undefined && colon !== undefined) {
+      scope.memberName = decodedMemberName(quotedName);
+    } else if (token === "{" || token === "[") {
+      scope.owners.push(scope.memberName);
+      scope.memberName = undefined;
+    } else if (token === "}" || token === "]") {
+      scope.owners.pop();
+      scope.memberName = undefined;
+    }
+  }
+}
+
+function blockNames(
+  owners: readonly (string | undefined)[],
+  sides: readonly string[],
+): readonly string[] | undefined {
+  const parents = owners.slice(1);
+  if (parents.some((owner) => owner === undefined)) return undefined;
+  const named = parents.filter((owner) => owner !== undefined);
+  for (const side of sides) {
+    const first = side.matchAll(JSON_TOKEN).next();
+    if (first.done === true) continue;
+    const [, quotedName, colon] = first.value;
+    return quotedName !== undefined && colon !== undefined
+      ? [...named, decodedMemberName(quotedName)]
+      : named;
+  }
+  return undefined;
+}
+
+export function markedKeyNames(markedText: string): MarkedKeys {
+  const scope: ScanScope = { owners: [], memberName: undefined };
+  const names: (readonly string[])[] = [];
+  let scanned = 0;
+  for (const block of markedText.matchAll(CONFLICT_HUNK)) {
+    const [whole, ours = "", next = ""] = block;
+    const before = markedText.slice(scanned, block.index);
+    if ([before, ours, next].some((text) => MARKER_LINE.test(text))) {
+      return { kind: "unnamed" };
+    }
+    scanTokens(scope, before);
+    const blockName = blockNames(scope.owners, [ours, next]);
+    if (blockName === undefined) return { kind: "unnamed" };
+    names.push(blockName);
+    scanTokens(scope, ours);
+    scanned = block.index + whole.length;
+  }
+  if (MARKER_LINE.test(markedText.slice(scanned))) return { kind: "unnamed" };
+  return { kind: "named", names };
 }

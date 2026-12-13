@@ -398,3 +398,36 @@ test("every key conflict stays listed when either side of the marked text does n
   expect(paths(breakNext)).toEqual(all);
   expect(paths(`${markedText}}`)).toEqual(all);
 });
+
+test("a key conflict stays listed while its marker block remains, even when both sides now hold the same value", () => {
+  const { markedText, paths } = threeKeyConflicts();
+  const sameValue = markedText.replace('  "c": 2', '  "c": 3');
+
+  expect(sameValue).not.toBe(markedText);
+  expect(paths(sameValue)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
+});
+
+test("a conflict between a value and an object stays listed while its block remains, after both sides become objects that still differ", () => {
+  const { markedText, conflicts } = mergeJsonDocuments(
+    { foo: 2, bar: 2 },
+    { foo: 1, bar: 1 },
+    { foo: { a: 1 }, bar: 1 },
+    "package.json",
+  );
+  const paths = (text: string) =>
+    markedKeyConflicts(text, conflicts).map((conflict) => conflict.path);
+  const bothObjects = markedText.replace('  "foo": 2,', '  "foo": {"a": 2},');
+
+  expect(conflicts.map((conflict) => conflict.path)).toEqual(["$.foo"]);
+  expect(bothObjects).not.toBe(markedText);
+  expect(paths(bothObjects)).toEqual(["$.foo"]);
+  expect(paths(settleFirstHunk(bothObjects))).toEqual([]);
+});
+
+test("every key conflict stays listed while a marker line sits outside any whole marker block", () => {
+  const { markedText, paths } = threeKeyConflicts();
+  const strayMarker = settleFirstHunk(markedText).replace(/^={7}\n/m, "");
+
+  expect(strayMarker.match(/^<{7} ours$/gm)?.length).toBe(2);
+  expect(paths(strayMarker)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
+});

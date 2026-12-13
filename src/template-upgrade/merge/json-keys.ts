@@ -3,6 +3,24 @@ const JSON_TOKEN =
 const CONFLICT_HUNK =
   /^<{7} ours\r?\n([\s\S]*?)(?:^\|{7} old\r?\n[\s\S]*?)?^={7}\r?\n([\s\S]*?)^>{7} new(?:\r?\n|$)/gm;
 
+const PLAIN_MEMBER_NAME = /^[^\s.[\]"\\\p{Cc}]+$/u;
+
+export function keyPath(objectPath: string, key: string): string {
+  return PLAIN_MEMBER_NAME.test(key)
+    ? `${objectPath}.${key}`
+    : `${objectPath}[${JSON.stringify(key)}]`;
+}
+
+const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+export function decodeUtf8IfValid(bytes: Uint8Array): string | undefined {
+  try {
+    return STRICT_UTF8.decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
 function decodedMemberName(quotedName: string): string {
   try {
     return String(JSON.parse(quotedName));
@@ -45,7 +63,7 @@ export function mergeDuplicatesMember(mergedText: string): boolean {
   return oursAndNextText(mergedText).some(repeatsMember);
 }
 
-export type MarkedKeys =
+type MarkedKeys =
   | { readonly kind: "named"; readonly names: readonly (readonly string[])[] }
   | { readonly kind: "unnamed" };
 
@@ -86,7 +104,7 @@ function blockNames(
   return undefined;
 }
 
-export function markedKeyNames(markedText: string): MarkedKeys {
+function markedKeyNames(markedText: string): MarkedKeys {
   const scope: ScanScope = { owners: [], memberName: undefined };
   const names: (readonly string[])[] = [];
   let scanned = 0;
@@ -105,4 +123,18 @@ export function markedKeyNames(markedText: string): MarkedKeys {
   }
   if (MARKER_LINE.test(markedText.slice(scanned))) return { kind: "unnamed" };
   return { kind: "named", names };
+}
+
+export function markedKeyConflicts<Conflict extends { readonly path: string }>(
+  markedText: string,
+  conflicts: readonly Conflict[],
+): readonly Conflict[] {
+  const marked = markedKeyNames(markedText);
+  if (marked.kind === "unnamed") return conflicts;
+  const paths = new Set(
+    marked.names.map((names) => names.reduce(keyPath, "$")),
+  );
+  return Object.freeze(
+    conflicts.filter((conflict) => paths.has(conflict.path)),
+  );
 }

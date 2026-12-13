@@ -1,9 +1,14 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gitMergeFile } from "../git.ts";
-import { markedKeyNames, mergeDuplicatesMember } from "./json-keys.ts";
+import {
+  decodeUtf8IfValid,
+  keyPath,
+  mergeDuplicatesMember,
+} from "./json-keys.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 import { isTurboConfigPath, mergeTurboExtendsArray } from "./turbo-extends.ts";
+export { markedKeyConflicts } from "./json-keys.ts";
 
 export type JsonValue =
   | null
@@ -92,14 +97,6 @@ function makeJsonKeyConflict(
     ...(ours === undefined ? {} : { ours }),
     ...(next === undefined ? {} : { next }),
   });
-}
-
-const PLAIN_MEMBER_NAME = /^[^\s.[\]"\\\p{Cc}]+$/u;
-
-function memberPath(parent: string, name: string): string {
-  return PLAIN_MEMBER_NAME.test(name)
-    ? `${parent}.${name}`
-    : `${parent}[${JSON.stringify(name)}]`;
 }
 
 function mergeObjectKeyOrder(
@@ -249,7 +246,7 @@ function mergeJsonObjects(options: {
       oursValue: oursEntries.get(key),
       baseValue: baseEntries.get(key),
       nextValue: nextEntries.get(key),
-      path: memberPath(path, key),
+      path: keyPath(path, key),
       conflicts,
       indent: indent + 2,
       turboConfig: options.turboConfig,
@@ -313,20 +310,6 @@ function mergeJsonDocuments(
     conflictPaths: Object.freeze(["$"]),
     conflicts: Object.freeze(conflicts),
   });
-}
-
-export function markedKeyConflicts(
-  markedText: string,
-  conflicts: readonly JsonKeyConflict[],
-): readonly JsonKeyConflict[] {
-  const marked = markedKeyNames(markedText);
-  if (marked.kind === "unnamed") return conflicts;
-  const paths = new Set(
-    marked.names.map((names) => names.reduce(memberPath, "$")),
-  );
-  return Object.freeze(
-    conflicts.filter((conflict) => paths.has(conflict.path)),
-  );
 }
 
 function parseJsonValue(
@@ -440,16 +423,6 @@ export function readPackageChanges(
     diffDependencySection(before.value, after.value, section),
   );
   return Object.freeze({ changes: Object.freeze(changes) });
-}
-
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
-function decodeUtf8IfValid(bytes: Uint8Array): string | undefined {
-  try {
-    return STRICT_UTF8.decode(bytes);
-  } catch {
-    return undefined;
-  }
 }
 
 function withTrailingNewline(content: string): string {

@@ -1,0 +1,7 @@
+{
+  "id": "check-limit-steps-any-timeout",
+  "patch": "tests/planted-faults/patches/check-limit-steps-any-timeout.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-check-limit.test.ts",
+  "title": "a bun install stopped by its own fixed limit keeps the generic repair and is not reported as a check limit time out",
+  "source": "5e749588 fix(upgrade): only a step bounded by the check limit is reported as a check limit time out"
+}

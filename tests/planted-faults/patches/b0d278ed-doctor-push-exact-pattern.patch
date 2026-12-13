@@ -1,0 +1,12 @@
+diff --git a/src/doctor/push.ts b/src/doctor/push.ts
+--- a/src/doctor/push.ts
++++ b/src/doctor/push.ts
+@@ -153,7 +153,7 @@
+   copies: number,
+   push: string,
+ ): string {
+-  const pattern = formatCommandPath(`^${exactPattern(url)}$`);
++  const pattern = formatCommandPath(`^${url}$`);
+   if (copies === 1)
+     return `git remote set-url${push} origin ${formatCommandPath(https)} ${pattern}`;
+   return `git remote set-url --add${push} origin ${formatCommandPath(https)} && git remote set-url --delete${push} origin ${pattern}`;

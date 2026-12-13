@@ -1,0 +1,12 @@
+diff --git a/src/doctor/push.ts b/src/doctor/push.ts
+--- a/src/doctor/push.ts
++++ b/src/doctor/push.ts
+@@ -175,7 +175,7 @@
+     return {
+       status: "WARN",
+       check: "push",
+-      detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${formatCommandPath(only.https)}`,
++      detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${only.https}`,
+     };
+   const push = pushUrlSet() ? " --push" : "";
+   const named = sshUrls.map(({ url }) => url).join(" and ");

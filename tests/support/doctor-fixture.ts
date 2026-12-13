@@ -14,6 +14,15 @@ import { testFolder } from "./test-folder.ts";
 
 const repository = join(import.meta.dir, "../..");
 
+export function copyPinFiles(root: string): void {
+  copyFileSync(
+    join(repository, "kernel-pin.json"),
+    join(root, "kernel-pin.json"),
+  );
+  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
+}
+
 export type FallowCheck = {
   readonly id: string;
   readonly status: string;
@@ -91,12 +100,7 @@ export function doctorFixture() {
     cpSync(join(repository, "scripts"), join(root, "scripts"), {
       recursive: true,
     });
-    copyFileSync(
-      join(repository, "kernel-pin.json"),
-      join(root, "kernel-pin.json"),
-    );
-    copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
-    copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
+    copyPinFiles(root);
     write(root, "package.json", JSON.stringify(manifest));
     for (const [path, content] of Object.entries({
       ...testRunFiles(),

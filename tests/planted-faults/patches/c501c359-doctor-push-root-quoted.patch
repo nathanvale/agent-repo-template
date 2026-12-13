@@ -1,0 +1,12 @@
+diff --git a/src/doctor/push.ts b/src/doctor/push.ts
+--- a/src/doctor/push.ts
++++ b/src/doctor/push.ts
+@@ -92,7 +92,7 @@
+     return {
+       status: "FAIL",
+       check: "push",
+-      detail: `.git points at gitdir ${gitdir}, which git cannot open as a repository. Repair: if the main checkout moved, run git -C <main checkout> worktree repair ${formatCommandPath(root)}; if its worktree entry was pruned, recreate this worktree with git worktree add.`,
++      detail: `.git points at gitdir ${gitdir}, which git cannot open as a repository. Repair: if the main checkout moved, run git -C <main checkout> worktree repair ${root}; if its worktree entry was pruned, recreate this worktree with git worktree add.`,
+     };
+   if (
+     (exitCode === 2 && stderr.includes("No such remote 'origin'")) ||

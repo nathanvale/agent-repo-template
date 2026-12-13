@@ -10,13 +10,12 @@ import {
 } from "../dependency-advisory/dependency-advisory.ts";
 import { type AgentCheckOptions, agentChecks } from "./agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
+import { type GitRead, gitTimeoutMilliseconds, pushCheck } from "./push.ts";
 import {
   repositorySettingsDriftChecks,
   type SettingsDriftOptions,
 } from "../repository-settings/repository-settings.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "../pin/pin.ts";
-import { decodeUtf8Strict } from "../shared/cli-error.ts";
-import type { GitCommandResult } from "../shared/git-environment.ts";
 import { runGitCommand } from "../template-upgrade/git.ts";
 import { readBunPin, resolveToolchain } from "../toolchain/toolchain.ts";
 
@@ -215,49 +214,6 @@ function hostLoad(): CheckResult {
   return { status: "ok", check: "load", detail: `${summary}.` };
 }
 
-const gitTimeoutMilliseconds = 4_000;
-const scpSshPattern = /^(?:[^/@:]+@)?([^/@:]+):(.+)$/;
-const urlSchemePattern = /^([a-z][a-z0-9+.-]*):\/\//i;
-
-function sshTarget(url: string): { host: string; path: string } | undefined {
-  const schemeMatch = urlSchemePattern.exec(url);
-  if (schemeMatch !== null) {
-    const scheme = schemeMatch[1]?.toLowerCase();
-    if (scheme !== "ssh" && scheme !== "git+ssh") return undefined;
-    try {
-      const parsed = new URL(url);
-      if (parsed.hostname === "") return undefined;
-      return {
-        host: parsed.hostname,
-        path: parsed.pathname.replace(/^\/+/, ""),
-      };
-    } catch {
-      return undefined;
-    }
-  }
-  const scpMatch = scpSshPattern.exec(url);
-  if (scpMatch === null) return undefined;
-  const [, host, rawPath] = scpMatch;
-  if (host === undefined || rawPath === undefined) return undefined;
-  return { host, path: rawPath.replace(/^\/+/, "") };
-}
-
-function transportLabel(url: string): string {
-  const scheme = urlSchemePattern.exec(url)?.[1]?.toLowerCase();
-  if (scheme === "https") return "HTTPS";
-  if (scheme === "http") return "HTTP";
-  if (scheme !== undefined) return scheme;
-  return "a local path";
-}
-
-type GitRead =
-  | { readonly launched: false; readonly reason: string }
-  | { readonly launched: true; readonly result: GitCommandResult };
-
-function firstLine(value: string): string {
-  return value.trim().split("\n")[0]?.trim() ?? "";
-}
-
 function gitRead(root: string, args: readonly string[]): GitRead {
   try {
     return {
@@ -278,101 +234,6 @@ function gitRead(root: string, args: readonly string[]): GitRead {
       reason: error instanceof Error ? error.message : String(error),
     };
   }
-}
-
-function isAbsentOrigin(exitCode: number, stderr: string): boolean {
-  return (
-    (exitCode === 2 && stderr.includes("No such remote 'origin'")) ||
-    (exitCode === 128 && stderr.includes("fatal: not a git repository"))
-  );
-}
-
-function pushGitFailure(
-  exitCode: number,
-  stderrBytes: Uint8Array,
-): CheckResult {
-  const stderr = new TextDecoder("utf-8").decode(stderrBytes).trim();
-  if (isAbsentOrigin(exitCode, stderr))
-    return {
-      status: "ok",
-      check: "push",
-      detail: "no origin push URL to check.",
-    };
-  const reason = firstLine(stderr);
-  const problem =
-    reason === ""
-      ? `git remote get-url --push origin exited ${String(exitCode)}.`
-      : `git remote get-url --push origin exited ${String(exitCode)} (${reason}).`;
-  return {
-    status: "WARN",
-    check: "push",
-    detail: `${problem} Repair: run git remote get-url --push origin in the repository root to see why.`,
-  };
-}
-
-function decodePushUrl(
-  stdoutBytes: Uint8Array,
-):
-  | { readonly ok: true; readonly url: string }
-  | { readonly ok: false; readonly result: CheckResult } {
-  try {
-    return {
-      ok: true,
-      url: decodeUtf8Strict(stdoutBytes, "origin push URL").trim(),
-    };
-  } catch (error) {
-    const reason = firstLine(
-      error instanceof Error ? error.message : String(error),
-    );
-    return {
-      ok: false,
-      result: {
-        status: "WARN",
-        check: "push",
-        detail: `origin push URL could not be decoded (${reason}). Repair: check the origin push URL in .git/config.`,
-      },
-    };
-  }
-}
-
-function pushTransport(root: string): CheckResult {
-  const read = gitRead(root, ["remote", "get-url", "--push", "origin"]);
-  if (!read.launched)
-    return {
-      status: "WARN",
-      check: "push",
-      detail: `git could not start (${firstLine(read.reason)}). Repair: install git or add it to PATH.`,
-    };
-  const { result } = read;
-  if (result.timedOut)
-    return {
-      status: "WARN",
-      check: "push",
-      detail: `git remote get-url --push origin timed out after ${gitTimeoutMilliseconds} ms. Repair: run git remote get-url --push origin in the repository root to see why it hung.`,
-    };
-  if (result.exitCode !== 0)
-    return pushGitFailure(result.exitCode, result.stderr);
-  const decoded = decodePushUrl(result.stdout);
-  if (!decoded.ok) return decoded.result;
-  const { url } = decoded;
-  if (url === "")
-    return {
-      status: "ok",
-      check: "push",
-      detail: "no origin push URL to check.",
-    };
-  const ssh = sshTarget(url);
-  if (ssh !== undefined)
-    return {
-      status: "WARN",
-      check: "push",
-      detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin https://${ssh.host}/${ssh.path}`,
-    };
-  return {
-    status: "ok",
-    check: "push",
-    detail: `origin pushes over ${transportLabel(url)}.`,
-  };
 }
 
 async function dependencyAdvisoryCheck(
@@ -442,7 +303,7 @@ export async function doctor(
     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),
     fallowCache(root),
     hostLoad(),
-    pushTransport(root),
+    pushCheck(root, gitRead),
     ...(await dependencyAdvisoryCheck(root, bun)),
     ...agentChecks(agent),
     ...(options.slowLint === true

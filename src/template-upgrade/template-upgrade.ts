@@ -30,7 +30,7 @@ import {
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
 import type { Layout } from "../shared/layout.ts";
-import type { ProcessEnvMap } from "./git.ts";
+import { formatCommandPath as commandPath, type ProcessEnvMap } from "./git.ts";
 import {
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
@@ -139,6 +139,10 @@ export function templateUpgradeCommitCommand(
   addedFallowIgnorePatterns: readonly string[],
 ): string {
   return commitCommand(worktree, messageFile, addedFallowIgnorePatterns);
+}
+
+export function formatCommandPath(value: string): string {
+  return commandPath(value);
 }
 
 export async function templateUpgradePlan(

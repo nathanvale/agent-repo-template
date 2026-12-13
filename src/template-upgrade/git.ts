@@ -8,15 +8,15 @@ import {
   withoutGitLocation,
 } from "../shared/git-environment.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../shared/recipe.ts";
-import { formatCommandPath } from "./command-path.ts";
+import { formatCommandPath } from "../shared/command-path.ts";
 import {
   refuseGitPermission,
   refuseUnreadableGitLocation,
-} from "./permission-refusal.ts";
+} from "../shared/permission-refusal.ts";
 export {
   formatCommandPath,
   formatTemplateUpgradeCommand,
-} from "./command-path.ts";
+} from "../shared/command-path.ts";
 
 export type ProcessEnvMap = Readonly<Record<string, string | undefined>>;
 
@@ -29,6 +29,7 @@ export interface GitRefusal {
   readonly repair: string;
   readonly exitCode?: number;
   readonly retrySafe?: boolean;
+  readonly access?: "read" | "read and write";
 }
 
 function isNodeModulesBinaryFolder(entry: string): boolean {
@@ -85,7 +86,8 @@ export function runGitText(
 ): string {
   const timeoutMilliseconds =
     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
-  const result = runGitCommand(cwd, args, options);
+  const env = { ...(options.env ?? process.env), LC_ALL: "C" };
+  const result = runGitCommand(cwd, args, { ...options, env });
   if (result.timedOut) {
     throw new CliError(
       refusal.code,
@@ -97,7 +99,7 @@ export function runGitText(
   }
   if (result.exitCode !== 0) {
     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
-    refuseGitPermission(refusal.message, cwd, detail);
+    refuseGitPermission(refusal, cwd, detail);
     const message =
       detail === "" ? refusal.message : `${refusal.message}: ${detail}`;
     throw new CliError(
@@ -125,6 +127,7 @@ export function resolveTemplateCommit(
       repair: `pass --to with a commit, branch, or tag that exists in ${templateRoot}`,
       exitCode: 2,
       retrySafe: true,
+      access: "read",
     },
     { env },
   );
@@ -231,6 +234,7 @@ export function verifyGitRepository(
       repair: "commit the initial repository state before running upgrade",
       exitCode: 2,
       retrySafe: true,
+      access: "read",
     },
     { env },
   );

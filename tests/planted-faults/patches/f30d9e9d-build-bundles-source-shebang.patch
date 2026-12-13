@@ -1,0 +1,15 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 44b09919..1f5d2bfe 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -187,9 +187,7 @@ async function render(
+     );
+   const text = await output.text();
+   if (kind === "plain") return Buffer.from(text);
+-  const withoutSourceShebang = text.startsWith("#!")
+-    ? text.slice(text.indexOf("\n") + 1)
+-    : text;
++  const withoutSourceShebang = text;
+   return Buffer.from(`${SHEBANG}\n${withoutSourceShebang}`);
+ }
+ 

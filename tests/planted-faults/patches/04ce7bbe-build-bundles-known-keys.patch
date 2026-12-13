@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 44b09919..a7a29d5d 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -84,7 +84,6 @@ function readFields(
+   if (
+     typeof entry !== "string" ||
+     typeof executable !== "boolean" ||
+-    keys.some((key) => !BUNDLE_KEYS.has(key)) ||
+     !plainPath(output, ".mjs") ||
+     !plainPath(entry, ".ts")
+   )

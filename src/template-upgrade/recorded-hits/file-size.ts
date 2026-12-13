@@ -112,7 +112,7 @@ function listShippedRecordedHitsPaths(
       message: `cannot list ${TEMPLATE_RECORDED_HITS_DIR} at ${targetShort}`,
       repair: `check template commit ${targetShort} in ${request.templateRoot}, then rerun`,
     },
-    { env: request.env },
+    { env: request.env, access: "read" },
   );
   if (listed === "") return [];
   return listed.split("\n").filter((entry) => entry.endsWith(".json"));

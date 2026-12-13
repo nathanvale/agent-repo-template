@@ -53,6 +53,16 @@ If `templateRevision` equals the resolved target commit, `plan` and `apply` exit
 
 The Template upgrade check limit bounds each check step: `templateUpgrade.checkTimeoutSeconds` in the committed `package.json` (default `900`); a bad value refuses as `check_limit_invalid`.
 
+### Running in a sandbox
+
+`plan` and `apply` need three things a sandbox may refuse:
+
+- write access to the repository's git folder, because both create a locked worktree under `.git/worktrees/`;
+- read access to the gitdir that a linked worktree's `.git` file names, when `--repository` is a linked worktree;
+- permission to run `git` and `bun`, because both spawn them.
+
+The command refuses as `permission_refused` in three cases: a git step whose error output names a path with `Operation not permitted` or `Permission denied`, an unreadable `.git` folder or gitdir, and a program it cannot start (`EPERM` or `EACCES`). Its message names the step and the refused path, and its repair says to rerun outside the sandbox or to grant that access to that path. Some git steps read git's result without this check; a permission refusal there keeps that step's own code.
+
 ### Where the kernel repository comes from
 
 Bootstrap and a Template upgrade read the kernel from the first of these places that exists:

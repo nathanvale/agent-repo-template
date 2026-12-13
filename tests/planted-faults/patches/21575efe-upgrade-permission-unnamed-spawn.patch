@@ -1,0 +1,13 @@
+diff --git a/src/shared/permission-refusal.ts b/src/shared/permission-refusal.ts
+index a8fbc482..98086850 100644
+--- a/src/shared/permission-refusal.ts
++++ b/src/shared/permission-refusal.ts
+@@ -22,7 +22,7 @@ function permissionRefusal(
+   if (refusedPath === undefined) {
+     return new CliError(
+       "permission_refused",
+-      `${step}: refused permission: ${detail}`,
++      `${step}: refused permission at : ${detail}`,
+       "rerun outside the sandbox",
+       1,
+       false,

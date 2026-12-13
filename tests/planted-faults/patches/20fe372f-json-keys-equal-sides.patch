@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
+index b9b4823..b82ad1e 100644
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
+@@ -99,7 +99,7 @@ export function markedKeyNames(markedText: string): MarkedKeys {
+     scanTokens(scope, before);
+     const blockName = blockNames(scope.owners, [ours, next]);
+     if (blockName === undefined) return { kind: "unnamed" };
+-    names.push(blockName);
++    if (ours.trim() !== next.trim()) names.push(blockName);
+     scanTokens(scope, ours);
+     scanned = block.index + whole.length;
+   }

@@ -1,0 +1,7 @@
+{
+  "id": "026ed2b0-json-keys",
+  "patch": "tests/planted-faults/patches/026ed2b0-json-keys.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts",
+  "title": "^a JSON file that does not parse and whose (string value is followed by a comment holding a colon is still a clean merge|clean text merge repeats a member after a long comment divider is written as one marked conflict)$",
+  "source": "026ed2b0 fix(template-upgrade): end a line comment at its newline between a member name and its colon, so a value is never read as a name and a long divider cannot stall the scan"
+}

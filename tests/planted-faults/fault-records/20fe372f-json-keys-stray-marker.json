@@ -1,0 +1,7 @@
+{
+  "id": "20fe372f-json-keys-stray-marker",
+  "patch": "tests/planted-faults/patches/20fe372f-json-keys-stray-marker.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-merge.test.ts",
+  "title": "^every key conflict stays listed while a marker line sits outside any whole marker block$",
+  "source": "20fe372f fix(template-upgrade): a rerun lists a key conflict while its marker block remains, whatever the two sides now hold"
+}

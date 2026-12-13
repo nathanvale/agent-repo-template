@@ -1,0 +1,7 @@
+{
+  "id": "9271c219-upgrade-permission-bun-spawn",
+  "patch": "tests/planted-faults/patches/9271c219-upgrade-permission-bun-spawn.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-permission-refusals.test.ts",
+  "title": "plan that cannot write the git folder and apply that cannot run bun",
+  "source": "9271c219 fix(template-upgrade): refuse permission refusals as permission_refused with the refused path and a sandbox repair"
+}

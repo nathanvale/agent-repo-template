@@ -1,30 +1,13 @@
 diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
-index 59a16235..b1d49aad 100644
+index 4a030d8..53609f2 100644
 --- a/src/template-upgrade/merge/json-keys.ts
 +++ b/src/template-upgrade/merge/json-keys.ts
-@@ -1,22 +1,13 @@
- const JSON_TOKEN =
--  /("(?:[^"\\]|\\.)*")((?:\s|\/\/.*|\/\*[\s\S]*?\*\/)*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
-+  /("(?:[^"\\]|\\.)*")(\s*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
- const CONFLICT_HUNK =
-   /^<{7} ours\r?\n([\s\S]*?)(?:^\|{7} old\r?\n[\s\S]*?)?^={7}\r?\n([\s\S]*?)^>{7} new(?:\r?\n|$)/gm;
- 
--function decodedMemberName(quotedName: string): string {
--  try {
--    return String(JSON.parse(quotedName));
--  } catch {
--    return quotedName;
--  }
--}
--
- function repeatsMember(text: string): boolean {
-   const scopes: Set<string>[] = [];
--  for (const [token, quotedName, colon] of text.matchAll(JSON_TOKEN)) {
-+  for (const [token, name, colon] of text.matchAll(JSON_TOKEN)) {
+@@ -16,7 +16,7 @@ function repeatsMember(text: string): boolean {
+   for (const [token, quotedName, colon] of text.matchAll(JSON_TOKEN)) {
      const names = scopes.at(-1);
--    if (quotedName !== undefined && colon !== undefined) {
+     if (quotedName !== undefined && colon !== undefined) {
 -      const name = decodedMemberName(quotedName);
-+    if (name !== undefined && colon !== undefined) {
++      const name = quotedName;
        if (names?.has(name)) {
          return true;
        }

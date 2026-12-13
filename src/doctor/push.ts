@@ -141,8 +141,23 @@ function exactPattern(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function sshPushWarning(urls: readonly string[]): PushCheck | undefined {
-  const sshUrls = urls.flatMap((url) => {
+function sshRepair(
+  url: string,
+  https: string,
+  copies: number,
+  push: string,
+): string {
+  const pattern = shellQuoted(`^${exactPattern(url)}$`);
+  if (copies === 1)
+    return `git remote set-url${push} origin ${https} ${pattern}`;
+  return `git remote set-url --add${push} origin ${https} && git remote set-url --delete${push} origin ${pattern}`;
+}
+
+function sshPushWarning(
+  urls: readonly string[],
+  pushUrlSet: () => boolean,
+): PushCheck | undefined {
+  const sshUrls = [...new Set(urls)].flatMap((url) => {
     const ssh = sshTarget(url);
     return ssh === undefined
       ? []
@@ -156,11 +171,11 @@ function sshPushWarning(urls: readonly string[]): PushCheck | undefined {
       check: "push",
       detail: `origin pushes over SSH, which can drop while the pre-push fault replay runs. Repair: git remote set-url --push origin ${only.https}`,
     };
+  const push = pushUrlSet() ? " --push" : "";
   const named = sshUrls.map(({ url }) => url).join(" and ");
   const repairs = sshUrls
-    .map(
-      ({ url, https }) =>
-        `git remote set-url --push origin ${https} ${shellQuoted(`^${exactPattern(url)}$`)}`,
+    .map(({ url, https }) =>
+      sshRepair(url, https, urls.filter((entry) => entry === url).length, push),
     )
     .join(" && ");
   return {
@@ -205,7 +220,18 @@ export function pushCheck(
       check: "push",
       detail: "no origin push URL to check.",
     };
-  const warning = sshPushWarning(urls);
+  const warning = sshPushWarning(urls, () => {
+    const config = gitRead(root, [
+      "config",
+      "--get-all",
+      "remote.origin.pushurl",
+    ]);
+    return !(
+      config.launched &&
+      !config.result.timedOut &&
+      config.result.exitCode === 1
+    );
+  });
   if (warning !== undefined) return warning;
   const transports = [...new Set(urls.map(transportLabel))].join(" and ");
   return {

@@ -67,7 +67,7 @@ export function readyProject(folder: (prefix: string) => string): string {
   return root;
 }
 
-export function pushCheck(results: readonly CheckResult[]): CheckResult {
+export function pushResult(results: readonly CheckResult[]): CheckResult {
   const found = results.find((result) => result.check === "push");
   if (found === undefined) throw new Error("doctor report has no push check.");
   return found;

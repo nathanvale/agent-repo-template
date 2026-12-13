@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import {
-  pushCheck,
+  pushResult,
   readyProject,
   runDoctor,
 } from "../../support/doctor-push-fixture.ts";
@@ -35,7 +35,7 @@ describe("doctor push transport check", () => {
       );
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
@@ -51,7 +51,7 @@ describe("doctor push transport check", () => {
         "origin",
         "deploy@git.example.org:team/sub/repo.git",
       );
-      const customHost = pushCheck((await runDoctor(root)).results);
+      const customHost = pushResult((await runDoctor(root)).results);
 
       expect(customHost.status).toBe("WARN");
       expect(customHost.detail).toContain(
@@ -76,7 +76,7 @@ describe("doctor push transport check", () => {
       );
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
@@ -103,7 +103,7 @@ describe("doctor push transport check", () => {
       );
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("ok");
@@ -134,7 +134,7 @@ describe("doctor push transport check", () => {
       );
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("ok");
@@ -165,7 +165,7 @@ describe("doctor push transport check", () => {
       );
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
@@ -183,7 +183,7 @@ describe("doctor push transport check", () => {
       initRepository(root);
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("ok");
@@ -200,7 +200,7 @@ describe("doctor push transport check", () => {
       const report = await runDoctor(root, {
         GIT_CEILING_DIRECTORIES: dirname(root),
       });
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("ok");
@@ -219,7 +219,7 @@ describe("doctor push transport check", () => {
       const report = await runDoctor(root, {
         GIT_CEILING_DIRECTORIES: dirname(root),
       });
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(false);
       expect(result).toEqual({
@@ -237,7 +237,7 @@ describe("doctor push transport check", () => {
       const root = readyProject(folder);
       write(root, ".git", "gitdir: ../gone-relative\n");
 
-      const result = pushCheck(
+      const result = pushResult(
         (
           await runDoctor(root, {
             GIT_CEILING_DIRECTORIES: dirname(root),
@@ -268,7 +268,7 @@ describe("doctor push transport check", () => {
       git(root, "remote", "set-url", "--push", "origin", "DISABLED");
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("ok");
@@ -285,7 +285,7 @@ describe("doctor push transport check", () => {
       const emptyPath = folder("doctor-push-empty-path-");
 
       const report = await runDoctor(root, { PATH: emptyPath });
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
@@ -311,7 +311,7 @@ describe("doctor push transport check", () => {
       write(root, ".git/config", "[core\nbroken\n");
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
@@ -332,7 +332,7 @@ describe("doctor push transport check", () => {
         folder("doctor-push-slow-git-"),
         () => timed(() => runDoctor(root)),
       );
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");
@@ -352,7 +352,7 @@ describe("doctor push transport check", () => {
       writeExecutable(tools, "git", "printf '\\377\\376\\n'");
 
       const report = await withToolsFirst(tools, () => runDoctor(root));
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result.status).toBe("WARN");

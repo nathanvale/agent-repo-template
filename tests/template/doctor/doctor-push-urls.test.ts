@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  pushCheck,
+  pushResult,
   readyProject,
   runDoctor,
 } from "../../support/doctor-push-fixture.ts";
@@ -9,6 +9,27 @@ import { git, gitEnv, initRepository } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const folder = ownedFolders();
+
+async function runRepair(
+  root: string,
+): Promise<{ exitCode: number; stderr: string }> {
+  const detail = pushResult((await runDoctor(root)).results).detail;
+  const repair = detail.split("Repair: ")[1];
+  if (repair === undefined)
+    throw new Error(`push check named no repair: ${detail}`);
+  const shell = Bun.spawnSync(["sh", "-c", repair], {
+    cwd: root,
+    env: { ...process.env, ...gitEnv },
+    stderr: "pipe",
+  });
+  return { exitCode: shell.exitCode, stderr: shell.stderr.toString() };
+}
+
+function pushUrls(root: string): string[] {
+  return git(root, "remote", "get-url", "--push", "--all", "origin").split(
+    "\n",
+  );
+}
 
 describe("doctor push transport check", () => {
   test(
@@ -23,7 +44,7 @@ describe("doctor push transport check", () => {
       git(root, "remote", "set-url", "--add", "--push", "origin", ssh);
 
       const report = await runDoctor(root);
-      const result = pushCheck(report.results);
+      const result = pushResult(report.results);
 
       expect(report.ready).toBe(true);
       expect(result).toEqual({
@@ -53,24 +74,70 @@ describe("doctor push transport check", () => {
         "origin",
         "git+ssh://git@git.example.org/team/mirror.git",
       );
-      const repair = pushCheck((await runDoctor(root)).results).detail.split(
-        "Repair: ",
-      )[1];
-      if (repair === undefined) throw new Error("push check named no repair.");
+      const repair = await runRepair(root);
 
-      const shell = Bun.spawnSync(["sh", "-c", repair], {
-        cwd: root,
-        env: { ...process.env, ...gitEnv },
-        stderr: "pipe",
-      });
-
-      expect(shell.stderr.toString()).toBe("");
-      expect(
-        git(root, "remote", "get-url", "--push", "--all", "origin").split("\n"),
-      ).toEqual([https, "https://git.example.org/team/mirror.git"]);
-      expect(pushCheck((await runDoctor(root)).results).status).toBe("ok");
+      expect(repair).toEqual({ exitCode: 0, stderr: "" });
+      expect(pushUrls(root)).toEqual([
+        https,
+        "https://git.example.org/team/mirror.git",
+      ]);
+      expect(pushResult((await runDoctor(root)).results).status).toBe("ok");
     },
     processWatchdog(2),
+  );
+
+  test(
+    "the named repair moves an SSH url entry to HTTPS when origin has no pushurl",
+    async () => {
+      const root = readyProject(folder);
+      initRepository(root);
+      const https = "https://github.com/nathanvale/bun-typescript-template.git";
+      git(root, "remote", "add", "origin", https);
+      git(
+        root,
+        "config",
+        "--add",
+        "remote.origin.url",
+        "git@git.example.org:team/mirror.git",
+      );
+      expect(pushResult((await runDoctor(root)).results).status).toBe("WARN");
+
+      const repair = await runRepair(root);
+
+      expect(repair).toEqual({ exitCode: 0, stderr: "" });
+      expect(pushUrls(root)).toEqual([
+        https,
+        "https://git.example.org/team/mirror.git",
+      ]);
+      expect(pushResult((await runDoctor(root)).results).status).toBe("ok");
+    },
+    processWatchdog(3),
+  );
+
+  test(
+    "names a repeated SSH push URL once and its repair moves every copy to HTTPS",
+    async () => {
+      const root = readyProject(folder);
+      initRepository(root);
+      const https = "https://github.com/nathanvale/bun-typescript-template.git";
+      const ssh = "git@git.example.org:team/mirror.git";
+      git(root, "remote", "add", "origin", https);
+      git(root, "remote", "set-url", "--add", "--push", "origin", https);
+      git(root, "remote", "set-url", "--add", "--push", "origin", ssh);
+      git(root, "remote", "set-url", "--add", "--push", "origin", ssh);
+      const detail = pushResult((await runDoctor(root)).results).detail;
+      expect(detail.split(ssh).length - 1).toBe(1);
+
+      const repair = await runRepair(root);
+
+      expect(repair).toEqual({ exitCode: 0, stderr: "" });
+      expect(pushUrls(root)).toEqual([
+        https,
+        "https://git.example.org/team/mirror.git",
+      ]);
+      expect(pushResult((await runDoctor(root)).results).status).toBe("ok");
+    },
+    processWatchdog(4),
   );
 
   test(
@@ -93,7 +160,7 @@ describe("doctor push transport check", () => {
         for (const url of urls)
           git(root, "remote", "set-url", "--add", "--push", "origin", url);
 
-        const result = pushCheck((await runDoctor(root)).results);
+        const result = pushResult((await runDoctor(root)).results);
 
         expect({ urls, status: result.status }).toEqual({
           urls,

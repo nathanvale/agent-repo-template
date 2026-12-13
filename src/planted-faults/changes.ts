@@ -1,5 +1,11 @@
 import { git, gitOrThrow, sourceAt } from "./git.ts";
-import { hunksOf, patchText, place } from "./patch.ts";
+import {
+  type Hunk,
+  hunksOf,
+  movedAnchorLine,
+  patchText,
+  place,
+} from "./patch.ts";
 import {
   type Fault,
   faultRecordsFolder,
@@ -78,39 +84,62 @@ function baseRecordLookup(
   };
 }
 
+function forkPoint(root: string, base: string): string {
+  const found = git(root, ["merge-base", base, "HEAD"]);
+  if (found.exitCode === 1)
+    throw new Error(
+      `${base} shares no history with HEAD, so there is no point where this branch left it to compare with. Repair: run git fetch origin (in a shallow clone, git fetch --unshallow origin), then run this command again.`,
+    );
+  if (!found.ok)
+    throw new Error(
+      `git merge-base ${base} HEAD failed: ${found.stderr.trim()}. Repair: run it by hand in ${root} to see why, then run this command again.`,
+    );
+  return found.stdout.trim();
+}
+
 export function faultsTouchedSince(root: string, base: string): string[] {
   if (!git(root, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]).ok)
     throw new Error(
       `${base} is not a commit in this repository. Repair: pass a commit or branch, such as origin/main.`,
     );
+  const from = forkPoint(root, base);
   const changed = new Set(
     gitOrThrow(root, [
       "diff",
       "--name-only",
       "--no-renames",
       "-z",
-      base,
+      from,
       "HEAD",
     ])
       .split("\0")
       .filter((path) => path !== ""),
   );
-  const atBase = sourceAt(root, base);
-  const baseRecordOf = baseRecordLookup(root, base, (path) =>
+  const atBase = sourceAt(root, from);
+  const baseRecordOf = baseRecordLookup(root, from, (path) =>
     atBase.read(path),
   );
+  const changedAtBase = [...changed].flatMap((path) => atBase.read(path) ?? []);
   const recordChanged = (fault: Fault): boolean =>
     changed.has(recordFilePath(fault.id)) &&
     !sameFaultContent(fault, baseRecordOf(fault.id));
-  const patched = (fault: Fault): string[] => {
+  const mayMoveInto = (hunk: Hunk): boolean => {
+    const line = movedAnchorLine(hunk);
+    return (
+      line !== undefined && changedAtBase.some((text) => text.includes(line))
+    );
+  };
+  const patched = (fault: Fault): boolean => {
     const text = patchText(root, fault);
+    const hunks = hunksOf(text);
+    if (hunks.some(({ path }) => changed.has(path))) return true;
+    if (!hunks.some(mayMoveInto)) return false;
     const placement = place(fault.patch, text, atBase);
-    return [
-      ...hunksOf(text).map(({ path }) => path),
-      ...(placement.kind === "placed"
-        ? placement.files.keys()
-        : placement.candidates),
-    ];
+    const placed =
+      placement.kind === "placed"
+        ? [...placement.files.keys()]
+        : placement.candidates;
+    return placed.some((path) => changed.has(path));
   };
   return readRecordsOrThrow(root)
     .filter(
@@ -118,7 +147,7 @@ export function faultsTouchedSince(root: string, base: string): string[] {
         recordChanged(fault) ||
         changed.has(fault.patch) ||
         changed.has(fault.testFile) ||
-        patched(fault).some((path) => changed.has(path)),
+        patched(fault),
     )
     .map(({ id }) => id);
 }

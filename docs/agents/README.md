@@ -29,7 +29,10 @@ command, then run `bun src/cli.ts commits message --from-env`:
 `bun run check:commits <base>` remains available to install, type-check and
 lint each commit locally. For a red `fault-replay` job, run
 `bun run fault-replay <id>`; add `--fresh` to replay it even when the Fault
-result store remembers it KILLED.
+result store remembers it KILLED. Before a push, `bun run check:branch` (and
+the pre-push hook) replays every Touched fault since the branch left
+`origin/main` (`BASE` overrides it), the same set the `fault-replay` job
+replays; a branch that touches no fault adds under a second.
 
 `bun run doctor` verifies the pinned Bun, the installed toolchain, fallow's
 readiness and the machine's load, and names a repair for each failure.

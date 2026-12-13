@@ -1,0 +1,7 @@
+{
+  "id": "recipe-shipped-process-runner",
+  "patch": "tests/planted-faults/patches/recipe-shipped-process-runner.patch",
+  "testFile": "tests/template/bootstrap/kernel-row.test.ts",
+  "title": "gives a generated repository its settings and application files and no kernel source, from a kernel in the first layout",
+  "source": "#446 derive the shipped-file lists from public-surface.json"
+}

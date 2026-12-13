@@ -17,6 +17,26 @@ import { commit, gitOutput } from "../../support/git-fixture.ts";
 
 const { folder, isolated, planted } = createPlantedFaultFixture();
 
+function failingGrep(): <Result>(work: () => Result) => Result {
+  const real = Bun.which("git");
+  if (real === null) throw new Error("No git on PATH.");
+  const tools = folder("planted-faults-failing-grep-");
+  writeFileSync(
+    join(tools, "git"),
+    `#!/bin/sh\nif [ "$1" = grep ]; then echo "fatal: planted grep failure" >&2; exit 128; fi\nexec '${real}' "$@"\n`,
+    { mode: 0o755 },
+  );
+  return (work) => {
+    const path = process.env.PATH;
+    process.env.PATH = `${tools}:${path}`;
+    try {
+      return work();
+    } finally {
+      process.env.PATH = path;
+    }
+  };
+}
+
 describe("faultsTouchedSince", () => {
   const other: Fault = {
     id: faultId("def5678-other"),
@@ -108,6 +128,73 @@ describe("faultsTouchedSince", () => {
     });
     const { result } = await isolated(() => faultsTouchedSince(root, base));
     expect(result).toEqual([id]);
+  });
+
+  function movedAnchorBase() {
+    const fixture = twoFaults();
+    gitOutput(fixture.root, "mv", "src/limit.ts", "src/bound.ts");
+    gitOutput(fixture.root, "commit", "--quiet", "-m", "rename limit");
+    return { ...fixture, base: headOf(fixture.root) };
+  }
+
+  test("searches no tracked file for a moved anchor when no changed file holds it", async () => {
+    const { root, base } = movedAnchorBase();
+    commit(root, "notes", { "README.md": "notes\n" });
+    const withFailingGrep = failingGrep();
+    const { result } = await isolated(() =>
+      withFailingGrep(() => faultsTouchedSince(root, base)),
+    );
+    expect(result).toEqual([]);
+  });
+
+  const changeSets = [
+    [],
+    ["README.md"],
+    ["src/bound.ts"],
+    ["src/other.ts"],
+    ["README.md", "src/bound.ts"],
+    ["README.md", "src/other.ts"],
+    ["src/bound.ts", "src/other.ts"],
+    ["README.md", "src/bound.ts", "src/other.ts"],
+  ] as const;
+
+  test.each(changeSets.map((paths) => [paths.join(" ") || "nothing", paths]))(
+    "property: with a moved anchor, changing %s names exactly the faults whose placed file changed",
+    async (_shown, paths) => {
+      const { root, id, base } = movedAnchorBase();
+      const edits = new Map<string, string>([
+        ["README.md", "notes\n"],
+        ["src/bound.ts", `${guarded}export const bound = 1;\n`],
+        ["src/other.ts", "export const other = 2;\nexport const more = 3;\n"],
+      ]);
+      if (paths.length > 0)
+        commit(
+          root,
+          "change",
+          Object.fromEntries(
+            paths.map((path) => [path, edits.get(path) ?? ""]),
+          ),
+        );
+      const { result } = await isolated(() => faultsTouchedSince(root, base));
+      expect(result).toEqual(
+        [
+          ...(paths.some((path) => path === "src/bound.ts") ? [id] : []),
+          ...(paths.some((path) => path === "src/other.ts") ? [other.id] : []),
+        ].toSorted(),
+      );
+    },
+  );
+
+  test("compares with where the branch left the base, so the base's own later changes name no fault", async () => {
+    const { root, base: forked } = twoFaults();
+    commit(root, "reword the refusal on main", {
+      "src/limit.ts": guarded.replace("must be", "has to be"),
+    });
+    const mainTip = headOf(root);
+    gitOutput(root, "checkout", "--quiet", "-b", "branch", forked);
+    commit(root, "notes", { "README.md": "notes\n" });
+    const { result } = await isolated(() => faultsTouchedSince(root, mainTip));
+    expect(result).toEqual([]);
   });
 
   test("names a fault whose patch deletes a whole file when only that file changed", async () => {
@@ -263,30 +350,44 @@ deleted file mode 100644
     gitOutput(root, "mv", "src/limit.ts", "src/bound.ts");
     gitOutput(root, "commit", "--quiet", "-m", "rename limit");
     const base = headOf(root);
-    const real = Bun.which("git");
-    if (real === null) throw new Error("No git on PATH.");
-    const tools = folder("planted-faults-failing-grep-");
-    writeFileSync(
-      join(tools, "git"),
-      `#!/bin/sh\nif [ "$1" = grep ]; then echo "fatal: planted grep failure" >&2; exit 128; fi\nexec '${real}' "$@"\n`,
-      { mode: 0o755 },
-    );
-    const path = process.env.PATH;
+    commit(root, "export a bound", {
+      "src/bound.ts": `${guarded}export const bound = 1;\n`,
+    });
+
+    const withFailingGrep = failingGrep();
 
     const message = await rejection(
-      isolated(() => {
-        process.env.PATH = `${tools}:${path}`;
-        try {
-          return faultsTouchedSince(root, base);
-        } finally {
-          process.env.PATH = path;
-        }
-      }),
+      isolated(() => withFailingGrep(() => faultsTouchedSince(root, base))),
     );
 
     const anchor = guarded.split("\n")[1] ?? "";
     expect(message).toBe(
       `git grep -l -F -e '${anchor}' ${base} failed: fatal: planted grep failure. Repair: run it by hand in ${root} to see why, then run this command again.`,
+    );
+  });
+
+  test("refuses a base that shares no history with HEAD, even one whose files match, rather than selecting no fault", async () => {
+    const { root } = twoFaults();
+    gitOutput(root, "checkout", "--quiet", "--orphan", "unrelated");
+    commit(root, "unrelated start", { "README.md": "unrelated\n" });
+    const unrelated = headOf(root);
+    gitOutput(root, "checkout", "--quiet", "main");
+    expect(
+      await rejection(isolated(() => faultsTouchedSince(root, unrelated))),
+    ).toBe(
+      `${unrelated} shares no history with HEAD, so there is no point where this branch left it to compare with. Repair: run git fetch origin (in a shallow clone, git fetch --unshallow origin), then run this command again.`,
+    );
+  });
+
+  test("refuses a fork point git cannot find, naming git's words and the repair", async () => {
+    const { root, base } = twoFaults();
+    gitOutput(root, "checkout", "--quiet", "--orphan", "unborn");
+    const message = await rejection(
+      isolated(() => faultsTouchedSince(root, base)),
+    );
+    expect(message).toStartWith(`git merge-base ${base} HEAD failed: fatal: `);
+    expect(message).toEndWith(
+      `. Repair: run it by hand in ${root} to see why, then run this command again.`,
     );
   });
 

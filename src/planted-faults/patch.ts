@@ -170,6 +170,16 @@ function anchorRefusal(hunk: Hunk, spots: readonly Spot[]): string {
   return `anchor ambiguous: ${what}, is at ${spots.length} places: ${named.join(", ")}. Its context lines do not choose one, and a planted fault in the wrong place still fails its test, so it was not applied.`;
 }
 
+// Interface: the one line place() searches every tracked file for when a
+// hunk's anchor has left its recorded file; an insertion is never searched for.
+export function movedAnchorLine(hunk: Hunk): string | undefined {
+  if (hunk.insertion) return undefined;
+  return hunk.anchor.reduce(
+    (kept, line) => (line.length > kept.length ? line : kept),
+    "",
+  );
+}
+
 export function place(
   patchPath: string,
   patch: string,
@@ -196,11 +206,7 @@ export function place(
     let spots =
       recorded === undefined ? [] : spotsIn(hunk.path, recorded, hunk.anchor);
     if (spots.length === 0 && !hunk.insertion) {
-      const longest = hunk.anchor.reduce(
-        (kept, line) => (line.length > kept.length ? line : kept),
-        "",
-      );
-      spots = source.holding(longest).flatMap((path) => {
+      spots = source.holding(movedAnchorLine(hunk) ?? "").flatMap((path) => {
         const text = textOf(path);
         return text === undefined ? [] : spotsIn(path, text, hunk.anchor);
       });

@@ -7,7 +7,13 @@ import {
   type KernelBootstrap,
 } from "../../src/bootstrap/bootstrap.ts";
 import { KernelRefusal } from "../../src/kernel/kernel.ts";
-import { copiesOf, type Recipe } from "../../src/shared/recipe.ts";
+import {
+  copiesOf,
+  KERNEL_RECIPE,
+  type Recipe,
+} from "../../src/shared/recipe.ts";
+import { readPublicSurface } from "../../scripts/public-surface.ts";
+import { publicSurfaceFile } from "../../scripts/surface-match.ts";
 import { listFiles } from "./bootstrap-cli-fixture.ts";
 import { ownedFolders } from "./fixture-files.ts";
 import { gitEnv } from "./git-fixture.ts";
@@ -126,4 +132,30 @@ export async function copiedFiles(
   recipe: Recipe,
 ): Promise<string[]> {
   return (await copiedPairs(root, recipe)).map(({ to }) => to);
+}
+
+// Interface: the generated repository paths that the template's public surface
+// exports ship to, each through the Recipe copy that reads its folder; it
+// ignores each copy's `only` list, so a copy that misses one is caught.
+export function publicSurfaceCopies(
+  root: string,
+  recipe: Recipe = KERNEL_RECIPE,
+): string[] {
+  const { exports } = readPublicSurface(
+    readFileSync(join(root, publicSurfaceFile), "utf8"),
+  );
+  const copies = copiesOf(recipe)
+    .filter(({ from }) => from !== ".")
+    .toSorted((one, other) => other.from.length - one.from.length);
+  const shipped = new Set<string>();
+  for (const pattern of exports)
+    for (const path of new Bun.Glob(pattern).scanSync({ cwd: root })) {
+      const copy = copies.find(({ from }) => path.startsWith(`${from}/`));
+      if (copy === undefined)
+        throw new Error(
+          `${publicSurfaceFile} exports ${path}, which no Recipe copy reads. Repair: add a Recipe copy for its folder in src/shared/recipe.ts, or remove it from exports.`,
+        );
+      shipped.add(join(copy.into, path.slice(copy.from.length + 1)));
+    }
+  return [...shipped].toSorted();
 }

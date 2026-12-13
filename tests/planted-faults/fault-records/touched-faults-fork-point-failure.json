@@ -1,0 +1,7 @@
+{
+  "id": "touched-faults-fork-point-failure",
+  "patch": "tests/planted-faults/patches/touched-faults-fork-point-failure.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-changes-in-process.test.ts",
+  "title": "refuses a fork point git cannot find",
+  "source": "2d2356c0 fix(fault-replay): refuse a base that shares no history with HEAD instead of selecting from unrelated trees (#446)"
+}

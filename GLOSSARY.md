@@ -369,11 +369,9 @@ A pin move and the template's Hosted check run it.
 _Avoid_: pin check (say pin verification)
 
 **Pin move**:
-Creating or changing a pin in the template or a generated repository: the
-Toolkit pin, the kernel pin or both in one move. It applies the Toolchain list
-and every Toolkit migration not yet recorded, then runs the check command. Once
-the Toolkit lands, it is the only way a generated repository takes the
-template's changes.
+Creating or changing the Toolkit pin, kernel pin or both. Applies the Toolchain
+list and unrecorded Toolkit migrations, then runs the check command; once the
+Toolkit lands, the only way a generated repository takes template changes.
 _Avoid_: bump, update, upgrade, template upgrade (for a pin move)
 
 **Pin move report**:
@@ -383,20 +381,18 @@ _Avoid_: diff, changelog (for a pin move report)
 
 **Index flag**:
 A Git index setting on a tracked file that can hide a local edit from status. A
-Pin move refuses either such flag on the paths it writes and names the repair.
+Pin move refuses either flag on paths it writes and names the repair.
 _Avoid_: hidden file, locked file (for an index flag)
 
 **Regenerate step**:
-The script a generated repository may declare to rewrite the tracked files it
-builds from installed packages. A Pin move runs it after installing and before
-the check command, and commits what it changed with the move. Running it again
-changes nothing.
+Optional script that rewrites tracked files built from installed packages. A
+Pin move runs it after install and before check, committing its changes;
+rerunning changes nothing.
 _Avoid_: build step, codegen (for the regenerate step)
 
 **Bundle**:
-A committed, minified, single-file build of one entry, stamped with the kernel
-commit. A check refuses a bundle that differs from a fresh build, or an
-executable one (shebang, mode 755) its owner cannot run.
+Committed, minified single-file build stamped with the kernel commit. Checked
+against a fresh build, plus owner execute (shebang, mode 755) when executable.
 
 **Kernel trial**:
 Making one repository from a candidate kernel commit, with every add-on

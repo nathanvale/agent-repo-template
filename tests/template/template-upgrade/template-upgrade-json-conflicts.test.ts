@@ -224,13 +224,20 @@ function spellingsOfBoundaries(): string[] {
       .replaceAll("\\U", "\\u"),
     "bound\\u0061ries",
   ];
-  const gaps = ["", " /* owner */ ", " // owner\n  ", "\n  /**/"];
+  const gaps = [
+    "",
+    " /* owner */ ",
+    " // owner\n  ",
+    " // owner\r  ",
+    " // owner\r\n  ",
+    "\n  /**/",
+  ];
   return names.flatMap((name) => gaps.map((gap) => `"${name}"${gap}:`));
 }
 
 test("a JSON file that does not parse and whose clean text merge repeats a member spelled with escapes or split from its colon by a comment is written as one marked conflict", async () => {
   const spellings = spellingsOfBoundaries().slice(1);
-  expect(spellings).toHaveLength(15);
+  expect(spellings).toHaveLength(23);
   for (const spelling of spellings) {
     expect(Bun.JSONC.parse(`{${spelling} 1}`), spelling).toEqual({
       boundaries: 1,

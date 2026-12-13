@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-watcher-throw",
+  "patch": "tests/planted-faults/patches/process-runner-watcher-throw.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.h startChild stops a child whose onOutput watcher throws, reports that error and still settles$",
+  "source": "Issue #447 part 2 review: startChild keeps its output limit and stop working when a watcher throws or a pipe stays open, and runChildAndWait refuses an unbounded limit"
+}

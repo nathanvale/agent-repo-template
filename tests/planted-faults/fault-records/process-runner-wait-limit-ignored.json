@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-wait-limit-ignored",
+  "patch": "tests/planted-faults/patches/process-runner-wait-limit-ignored.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.e runChildAndWait stops a child at its time limit and reports it timed out$",
+  "source": "Issue #447 blind review P1: the time limit runChildAndWait passes to Bun.spawnSync had no planted fault"
+}

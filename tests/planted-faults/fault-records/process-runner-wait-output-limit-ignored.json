@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-wait-output-limit-ignored",
+  "patch": "tests/planted-faults/patches/process-runner-wait-output-limit-ignored.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.f runChildAndWait reports the stream that passed outputLimitBytes and keeps no more than the limit of each$",
+  "source": "Issue #447 part 2: startChild takes input, an output limit and an output watcher, and runChildAndWait is its bounded synchronous form"
+}

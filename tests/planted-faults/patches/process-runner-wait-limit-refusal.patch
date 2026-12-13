@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 1fa32448..d9161048 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -338,7 +338,6 @@ export function runChildAndWait(
+     outputLimitBytes,
+   }: ChildWaitOptions,
+ ): Finished {
+-  refuseLimit("runChildAndWait", "limitMilliseconds", limitMilliseconds, 1);
+   refuseLimit("runChildAndWait", "outputLimitBytes", outputLimitBytes);
+   const run = Bun.spawnSync([...argv], {
+     ...(cwd === undefined ? {} : { cwd }),

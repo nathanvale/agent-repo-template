@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 3ba7d68a..6f539509 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -340,7 +340,6 @@ export function runChildAndWait(
+     stdout: "pipe",
+     stderr: "pipe",
+     detached: ownGroup,
+-    timeout: Math.min(limitMilliseconds, longestTimerMilliseconds),
+     killSignal: "SIGKILL",
+     maxBuffer: outputLimitBytes,
+   });

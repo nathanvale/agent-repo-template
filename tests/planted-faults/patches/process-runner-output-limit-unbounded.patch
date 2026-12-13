@@ -1,0 +1,13 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 1fa32448..46e5e289 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -305,7 +305,7 @@ function signalNumber(signal: NodeJS.Signals | number | null): number {
+ }
+ 
+ function refuseLimit(form: string, name: string, value?: number, least = 0) {
+-  if (value === undefined || (Number.isSafeInteger(value) && value >= least))
++  if (value === undefined || value >= least)
+     return;
+   throw new RangeError(
+     `${form} was given ${name} ${value}. Repair: pass a whole number, ${least} or more.`,

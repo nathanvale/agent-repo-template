@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index e66b9559..ed3e8b56 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -242,7 +242,6 @@ function collectStream(
+         next = await reader.read()
+       )
+         take(next.value);
+-      await Promise.all(watching);
+       if (status.kind === "open") status = { kind: "closed" };
+     } catch (error) {
+       if (status.kind === "open")

@@ -1,0 +1,7 @@
+{
+  "id": "check-gated-paths-repository-list-ignored",
+  "patch": "tests/planted-faults/patches/check-gated-paths-repository-list-ignored.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-repository.test.ts",
+  "title": "^RG\\.a a path package\\.json changesets\\.gatedPaths lists, changed with no changeset, is refused with its Repair$",
+  "source": "Issue #447 part 3: the changeset check reads extra gated paths from package.json changesets.gatedPaths"
+}

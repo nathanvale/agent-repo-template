@@ -3,8 +3,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
-  hostedCheckReportArgs,
-  hostedCheckTestResultsFolder,
   insideFolder,
   leftoverFolders,
   runTests,
@@ -12,6 +10,10 @@ import {
   testRunFolderVariable,
   testRunProcessVariable,
 } from "../../../scripts/test-run.ts";
+import {
+  hostedCheckReportArgs,
+  hostedCheckTestResultsFolder,
+} from "../../support/test-run-report.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   processAlive,

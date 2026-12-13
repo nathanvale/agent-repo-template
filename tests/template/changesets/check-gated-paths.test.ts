@@ -118,7 +118,7 @@ describe("changedFilePatterns and script predicate parity", () => {
       'import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";',
     );
     expect(scriptText).toContain(
-      ".filter((path) => isGatedPath(path, packages));",
+      "isGatedPath(path, packages) || listed.some((glob) => glob.match(path)),",
     );
     const isGeneratedGated = (candidate: string) =>
       isGatedPath(candidate, ["."]);

@@ -1,0 +1,12 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+index 1ec9f22f..70e62047 100644
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -18,7 +18,6 @@ import { basename, isAbsolute, join, relative, resolve } from "node:path";
+ import * as junit from "../tests/support/test-run-report.ts";
+ const { hostedCheckReportArgs, outfileOf, testTimeoutArgs } = junit;
+ export const { hostedCheckTestResultsFolder } = junit;
+-export { hostedCheckReportArgs };
+ 
+ export type TestRunEnvironment = Readonly<Record<string, string | undefined>>;
+ export const testRunFolderVariable = "TEST_RUN_FOLDER";

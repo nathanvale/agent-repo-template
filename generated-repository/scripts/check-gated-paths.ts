@@ -33,28 +33,79 @@ function packagesAt(tree: string, paths: readonly string[]): string[] {
     : ["."];
 }
 
+type RepositoryGatedPaths =
+  | { readonly kind: "listed"; readonly globs: readonly Bun.Glob[] }
+  | { readonly kind: "refused"; readonly refusal: string };
+
+function repositoryGatedPaths(
+  tree: string,
+  paths: readonly string[],
+): RepositoryGatedPaths {
+  const none = { kind: "listed", globs: [] } as const;
+  if (!paths.includes("package.json")) return none;
+  const changesets: unknown = Reflect.get(
+    Object(readManifest(tree, "package.json")),
+    "changesets",
+  );
+  if (changesets === undefined) return none;
+  const patterns: unknown =
+    typeof changesets === "object" && changesets !== null
+      ? Reflect.get(changesets, "gatedPaths")
+      : null;
+  if (patterns === undefined) return none;
+  if (
+    Array.isArray(patterns) &&
+    patterns.every(
+      (pattern: unknown): pattern is string =>
+        typeof pattern === "string" && pattern !== "",
+    )
+  )
+    return {
+      kind: "listed",
+      globs: patterns.map((pattern) => new Bun.Glob(pattern)),
+    };
+  return {
+    kind: "refused",
+    refusal: `package.json changesets is ${JSON.stringify(changesets)}, which gives no gatedPaths list of path patterns, so the changeset check cannot tell which of this repository's own paths need a changeset. Repair: write "changesets": { "gatedPaths": ["skills/**"] } with one non-empty glob pattern per path, or remove it, then run bun run check:changesets again.\n`,
+  };
+}
+
 if (import.meta.main) {
   git("cat-file", "-e", `${baseRef}^{commit}`);
   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
+  const trees = [
+    [
+      mergeBase,
+      zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+    ],
+    ["", zeroSeparated(git("ls-files", "-z"))],
+  ] as const;
   const packages = [
-    ...new Set([
-      ...packagesAt(
-        mergeBase,
-        zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
-      ),
-      ...packagesAt("", zeroSeparated(git("ls-files", "-z"))),
-    ]),
+    ...new Set(trees.flatMap(([tree, paths]) => packagesAt(tree, paths))),
   ];
+  const [atBase, inIndex] = trees.map(([tree, paths]) =>
+    repositoryGatedPaths(tree, paths),
+  );
+  const listed = [atBase, inIndex].flatMap((read) =>
+    read?.kind === "listed" ? read.globs : [],
+  );
+  const refusal = inIndex?.kind === "refused" ? inIndex.refusal : undefined;
   const gatedPaths = [
     ...new Set([
       ...changedPaths(mergeBase, "HEAD"),
       ...changedPaths("--cached", mergeBase),
       ...changedPaths(mergeBase),
     ]),
-  ].filter((path) => isGatedPath(path, packages));
+  ].filter(
+    (path) =>
+      isGatedPath(path, packages) || listed.some((glob) => glob.match(path)),
+  );
   const [firstGatedPath] = gatedPaths;
 
-  if (
+  if (refusal !== undefined) {
+    process.stderr.write(refusal);
+    process.exitCode = 1;
+  } else if (
     firstGatedPath !== undefined &&
     (await readChangesets(root, baseRef)).length === 0
   ) {

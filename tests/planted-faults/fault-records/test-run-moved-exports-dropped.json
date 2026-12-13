@@ -1,0 +1,7 @@
+{
+  "id": "test-run-moved-exports-dropped",
+  "patch": "tests/planted-faults/patches/test-run-moved-exports-dropped.patch",
+  "testFile": "tests/template/test-run/test-run-test-timeout.test.ts",
+  "title": "^TT\\.g the exports the 500-line split moved stay importable from their old paths$",
+  "source": "PR 449 Copilot review: the 500-line split dropped exports from their old paths"
+}

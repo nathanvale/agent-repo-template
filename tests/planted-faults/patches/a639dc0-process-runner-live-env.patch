@@ -1,41 +1,21 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index bbb989b3..259b68b4 100644
+index 13e80e8e..0d05d6a8 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -14,16 +14,17 @@ function ownTools(
-         (entry) =>
-           basename(entry) !== ".bin" ||
-           basename(dirname(entry)) !== "node_modules",
-       )
-       .join(delimiter),
-   };
- }
+@@ -3,6 +3,7 @@ import { ownTools } from "./git-environment.ts";
  
-+const loadedTools = ownTools(process.env);
  const defaultGraceMilliseconds = 2_000;
  const defaultStreamCloseMilliseconds = 500;
++const loadedTools = ownTools(process.env);
+ const longestTimerMilliseconds = 2_147_483_647;
  // Platform: POSIX keeps a group id while any member lives. ESRCH: every member is
  // reaped. EPERM: macOS answers it when every member left is a zombie.
- const groupGone = new Set<unknown>(["ESRCH", "EPERM"]);
- 
- const liveGroups = new Map<number, Promise<unknown>>();
- 
-@@ -128,17 +129,17 @@ export type ChildOptions = {
- export type StartChildOptions = ChildOptions & {
-   readonly spawn?: SpawnChild | undefined;
- };
- 
- export function startChild(
+@@ -124,7 +125,7 @@ export function startChild(
    argv: readonly string[],
-   {
-     cwd,
--    env = ownTools(process.env),
-+    env = loadedTools,
-     ownGroup = true,
-     limitMilliseconds,
-     graceMilliseconds = defaultGraceMilliseconds,
-     streamCloseMilliseconds = defaultStreamCloseMilliseconds,
-     spawn,
-   }: StartChildOptions = {},
+   options: StartChildOptions = {},
  ): Child {
-   const streams = {
+-  const { cwd, env = ownTools(process.env), ownGroup = true } = options;
++  const { cwd, env = loadedTools, ownGroup = true } = options;
+   const { spawn, input, outputLimitBytes, onOutput } = options;
+   const spawnOptions = {
+     ...(cwd === undefined ? {} : { cwd }),

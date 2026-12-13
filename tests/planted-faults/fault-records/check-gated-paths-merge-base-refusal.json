@@ -1,0 +1,7 @@
+{
+  "id": "check-gated-paths-merge-base-refusal",
+  "patch": "tests/planted-faults/patches/check-gated-paths-merge-base-refusal.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-repository.test.ts",
+  "title": "^RG\\.f a malformed list on the merge base does not refuse the branch that repairs it$",
+  "source": "Issue #447 part 3 review: the merge base's list still gates a branch, and only the branch's own list can be refused"
+}

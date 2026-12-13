@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 1fa32448..2470a719 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -457,7 +457,6 @@ async function settle(
+       ladder.state.timedOut,
+     );
+   } finally {
+-    ladder.state.settled = true;
+     for (const stream of streams) stream.cancel();
+     ladder.clear();
+   }

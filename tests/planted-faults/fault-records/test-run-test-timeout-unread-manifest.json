@@ -1,0 +1,7 @@
+{
+  "id": "test-run-test-timeout-unread-manifest",
+  "patch": "tests/planted-faults/patches/test-run-test-timeout-unread-manifest.patch",
+  "testFile": "tests/template/test-run/test-run-test-timeout.test.ts",
+  "title": "^TT\\.f a package\\.json that cannot be read is refused as unreadable, not as invalid JSON$",
+  "source": "PR 449 Copilot review: a package.json the test run could not read was refused as invalid JSON"
+}

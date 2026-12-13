@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-input-ignored",
+  "patch": "tests/planted-faults/patches/process-runner-input-ignored.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.a startChild passes input bytes to the child's standard input and closes it$",
+  "source": "Issue #447 part 2: startChild takes input, an output limit and an output watcher, and runChildAndWait is its bounded synchronous form"
+}

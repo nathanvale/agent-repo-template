@@ -4,7 +4,6 @@ import {
   existsSync,
   fstatSync,
   lstatSync,
-  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
@@ -17,6 +16,9 @@ import {
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import * as junit from "./test-run-report.ts";
+const { hostedCheckReportArgs, outfileOf, testTimeoutArgs } = junit;
+export const { hostedCheckTestResultsFolder } = junit;
+export { hostedCheckReportArgs };
 
 export type TestRunEnvironment = Readonly<Record<string, string | undefined>>;
 export const testRunFolderVariable = "TEST_RUN_FOLDER";
@@ -311,30 +313,17 @@ function leftoverProblems(
 }
 
 const reportRefusals = {
-  missing: (path: string) =>
-    `bun test exited 0 but wrote no JUnit report at ${path}, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.`,
-  unparseable: (path: string) =>
-    `bun test exited 0 but its JUnit report at ${path} is not a complete <testsuites> report with tests and failures counts, so the test run cannot show that it reached its end. Repair: make sure no test or code under test writes to that path or calls process.exit, then run the tests again.`,
-  special: (path: string, kind: string) =>
-    `The JUnit report path ${path} holds a ${kind}, not a regular file, so the test run left it untouched and cannot read a report there. Repair: give --reporter-outfile a path that is free or holds a regular file, make sure no test or code under test creates anything at that path, then run the tests again.`,
-  malformed: () =>
-    `--reporter-outfile gives bun test no report path (its value is empty, missing or another option), so the test run cannot check a report. Repair: give the path in the same argument, as --reporter-outfile=<path>, then run the tests again.`,
-  empty: (path: string) =>
-    `bun test exited 0 but its JUnit report at ${path} counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.`,
-  failed: (path: string, failures: number) =>
-    `bun test exited 0 but its JUnit report at ${path} counts ${failures} failure(s), so the exit code hid failed tests. Repair: find what set the exit code to 0 after a failure (process.exit(0) or process.exitCode = 0 in a test, a hook or the code under test), remove it, then run the tests again.`,
-  short: junit.shortReportRefusal,
-  extra: (path: string, ran: number, listed: number) =>
-    `bun test exited 0 and ran ${ran} test file(s), but its JUnit report at ${path} lists ${listed}, more than it ran. Repair: make sure nothing else writes to that path, then run the tests again.`,
-  unreadable: ({ path, cause }: junit.UnreadableEntry) =>
-    `The test run cannot read ${path} (${cause}), so it cannot check the run. Repair: make it and its folders readable, then run the tests again.`,
+  ...junit.reportRefusals,
   cutShort: () =>
     `bun test exited 0, but its ${signalGraceMilliseconds} ms grace ended while the test run was still relaying its standard error, before Bun's summary line. Repair: read that standard error promptly, then run the tests again.`,
-  unsummarised: junit.missingSummaryRefusal,
 };
 
-function prepareCallerReport(path: string | undefined, cwd: string) {
-  if (path === undefined) return undefined;
+function prepareCallerReport(
+  path: string | undefined,
+  cwd: string,
+  earlier: string | undefined,
+) {
+  if (earlier !== undefined || path === undefined) return earlier;
   if (path === "") return reportRefusals.malformed();
   const target = resolve(cwd, path);
   const kind = junit.reportEntryKind(target);
@@ -389,11 +378,17 @@ function testRunResult(
 }
 
 export async function runTests(
-  args: readonly string[],
+  givenArgs: readonly string[],
   options: TestRunOptions,
 ): Promise<TestRunResult> {
+  const timeout = testTimeoutArgs(givenArgs, options.cwd);
+  const args = [...timeout.args, ...givenArgs];
   const callerReport = outfileOf(args);
-  const refusal = prepareCallerReport(callerReport, options.cwd);
+  const refusal = prepareCallerReport(
+    callerReport,
+    options.cwd,
+    timeout.refusal,
+  );
   if (refusal !== undefined) {
     options.report(refusal);
     return { exitCode: 1, signalCode: null };
@@ -455,31 +450,6 @@ export async function runTests(
   );
   for (const problem of problems) options.report(problem);
   return testRunResult(code, child.signalCode, problems.length);
-}
-
-export const hostedCheckTestResultsFolder = ".test-results";
-
-const outfilePattern = /^--reporter-outfile(?:=([\s\S]*))?$/;
-function outfileOf(args: readonly string[]): string | undefined {
-  const at = args.findLastIndex((arg) => outfilePattern.test(arg));
-  if (at < 0) return undefined;
-  const next = args[at + 1] ?? "";
-  const inline = outfilePattern.exec(args[at] ?? "")?.[1];
-  return inline ?? (next.startsWith("-") ? "" : next);
-}
-
-export function hostedCheckReportArgs(
-  env: TestRunEnvironment,
-  cwd: string,
-  existingArgs: readonly string[] = [],
-): string[] {
-  if (env.CI !== "true" || outfileOf(existingArgs) !== undefined) return [];
-  const folder = join(cwd, hostedCheckTestResultsFolder);
-  mkdirSync(folder, { recursive: true });
-  return [
-    "--reporter=junit",
-    `--reporter-outfile=${join(folder, "junit.xml")}`,
-  ];
 }
 
 if (import.meta.main) {

@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-stop-after-finish",
+  "patch": "tests/planted-faults/patches/process-runner-stop-after-finish.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.m startChild sends no signal when stopped after its child has finished$",
+  "source": "PR 449 Copilot review: startChild left its stop able to signal a process group after the child had finished and been reaped"
+}

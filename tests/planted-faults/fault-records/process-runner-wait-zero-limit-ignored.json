@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-wait-zero-limit-ignored",
+  "patch": "tests/planted-faults/patches/process-runner-wait-zero-limit-ignored.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.k runChildAndWait and startChild both report a child that writes past an output limit of 0$",
+  "source": "Issue #447 blind review P2: Bun reads maxBuffer 0 as no limit, so runChildAndWait passed output that startChild refused"
+}

@@ -1,0 +1,12 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -327,7 +327,7 @@ export function runChildAndWait(
+     killSignal: "SIGKILL",
+     maxBuffer: outputLimitBytes,
+   });
+-  if (ownGroup) signalGroup(run.pid, "SIGKILL");
++  void signalGroup;
+   const stdout = run.stdout.subarray(0, outputLimitBytes).toString();
+   const stderr = run.stderr.subarray(0, outputLimitBytes).toString();
+   const error = overLimit(outputLimitBytes);

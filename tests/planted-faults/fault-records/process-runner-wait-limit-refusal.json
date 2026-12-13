@@ -1,0 +1,7 @@
+{
+  "id": "process-runner-wait-limit-refusal",
+  "patch": "tests/planted-faults/patches/process-runner-wait-limit-refusal.patch",
+  "testFile": "tests/template/process-runner/process-runner-input.test.ts",
+  "title": "^PI\\.j runChildAndWait refuses a time limit that would not bound the child$",
+  "source": "Issue #447 part 2 review: startChild keeps its output limit and stop working when a watcher throws or a pipe stays open, and runChildAndWait refuses an unbounded limit"
+}

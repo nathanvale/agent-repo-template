@@ -1,0 +1,13 @@
+diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 3ba7d68a..92ac22cc 100644
+--- a/scripts/process-runner.ts
++++ b/scripts/process-runner.ts
+@@ -252,7 +252,7 @@ function collectStream(
+   return {
+     closed,
+     cancel: () => {
+-      if (!reading || cancelled) return;
++      if (status.kind !== "open") return;
+       cancelled = true;
+       void reader.cancel().catch(() => {});
+     },

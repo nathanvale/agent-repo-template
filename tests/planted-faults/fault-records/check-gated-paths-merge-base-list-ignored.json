@@ -1,0 +1,7 @@
+{
+  "id": "check-gated-paths-merge-base-list-ignored",
+  "patch": "tests/planted-faults/patches/check-gated-paths-merge-base-list-ignored.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-repository.test.ts",
+  "title": "^RG\\.e a list the merge base holds still gates the branch that removes it$",
+  "source": "Issue #447 part 3 review: the merge base's list still gates a branch, and only the branch's own list can be refused"
+}

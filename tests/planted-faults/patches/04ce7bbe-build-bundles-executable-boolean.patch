@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 726cb45d..85c3c93c 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -70,7 +70,6 @@ function readBundle(output: string, listed: unknown): Bundle {
+     typeof listed === "object" && listed !== null ? Object.keys(listed) : [];
+   if (
+     typeof entry !== "string" ||
+-    typeof executable !== "boolean" ||
+     keys.some((key) => !BUNDLE_KEYS.has(key)) ||
+     !plainPath(output, ".mjs") ||
+     !plainPath(entry, ".ts")

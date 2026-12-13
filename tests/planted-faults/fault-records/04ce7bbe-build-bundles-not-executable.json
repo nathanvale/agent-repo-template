@@ -1,0 +1,7 @@
+{
+  "id": "04ce7bbe-build-bundles-not-executable",
+  "patch": "tests/planted-faults/patches/04ce7bbe-build-bundles-not-executable.patch",
+  "testFile": "tests/template/toolchain/build-bundles-executable.test.ts",
+  "title": "^executable bundles check:bundles refuses bundle_stale for an executable bundle that lost its mode, and changes nothing$",
+  "source": "04ce7bbe fix(build-bundles): an executable bundle gets a bun shebang and mode 755, and --check refuses one that lost its mode"
+}

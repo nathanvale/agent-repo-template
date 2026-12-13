@@ -1,0 +1,13 @@
+diff --git a/src/shared/permission-refusal.ts b/src/shared/permission-refusal.ts
+index b8ba9c34..685b0444 100644
+--- a/src/shared/permission-refusal.ts
++++ b/src/shared/permission-refusal.ts
+@@ -79,7 +79,7 @@ export function refuseGitPermission(
+   throw permissionRefusal(
+     refusal.message,
+     resolve(cwd, refusedPath),
+-    refusal.access ?? "read and write",
++    "read and write",
+     detail,
+   );
+ }

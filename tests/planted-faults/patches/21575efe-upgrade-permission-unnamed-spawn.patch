@@ -1,0 +1,13 @@
+diff --git a/src/shared/permission-refusal.ts b/src/shared/permission-refusal.ts
+index b8ba9c34..d0fd0d4a 100644
+--- a/src/shared/permission-refusal.ts
++++ b/src/shared/permission-refusal.ts
+@@ -27,7 +27,7 @@ function permissionRefusal(
+     access === "run"
+       ? `allow this process to run ${target}`
+       : `grant ${access} access to ${target}`;
+-  const at = refusedPath === undefined ? "" : ` at ${refusedPath}`;
++  const at = ` at ${refusedPath ?? ""}`;
+   return new CliError(
+     "permission_refused",
+     `${step}: refused permission${at}: ${detail}`,

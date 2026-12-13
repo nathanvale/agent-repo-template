@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/git.ts b/src/template-upgrade/git.ts
+index 8af659af..8cd0523e 100644
+--- a/src/template-upgrade/git.ts
++++ b/src/template-upgrade/git.ts
+@@ -86,7 +86,7 @@ export function runGitText(
+ ): string {
+   const timeoutMilliseconds =
+     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
+-  const env = { ...(options.env ?? process.env), LC_ALL: "C" };
++  const env = { ...(options.env ?? process.env) };
+   const result = runGitCommand(cwd, args, { ...options, env });
+   if (result.timedOut) {
+     throw new CliError(

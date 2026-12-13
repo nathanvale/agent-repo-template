@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
+--- a/generated-repository/scripts/check-fallow.ts
++++ b/generated-repository/scripts/check-fallow.ts
+@@ -80,6 +80,7 @@
+     process.env,
+   );
+   if (run.code === 0) {
++    await Bun.write(Bun.stdout, run.report);
+     await Bun.write(Bun.stdout, passLine);
+   } else {
+     await Bun.write(Bun.stdout, run.report);

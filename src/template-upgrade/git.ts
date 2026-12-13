@@ -42,8 +42,8 @@ const PERMISSION_ERROR_CODES: ReadonlySet<unknown> = new Set([
   "EPERM",
   "EACCES",
 ]);
-const PERMISSION_TEXT_PATTERN = /Operation not permitted|Permission denied/;
-const QUOTED_PATH_PATTERN = /'([^']+)'/;
+const GIT_PERMISSION_PATTERN =
+  /'([^']+)': (?:Operation not permitted|Permission denied)$/m;
 
 type RefusedAccess = "read" | "read and write" | "run";
 
@@ -59,7 +59,7 @@ function permissionRefusal(
       : `grant ${access} access to ${formatCommandPath(refusedPath)}`;
   return new CliError(
     "permission_refused",
-    `${step} was refused permission at ${refusedPath}: ${detail}`,
+    `${step}: refused permission at ${refusedPath}: ${detail}`,
     `rerun outside the sandbox, or ${grant}, then rerun`,
     1,
     false,
@@ -165,11 +165,11 @@ export function runGitText(
   }
   if (result.exitCode !== 0) {
     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
-    if (PERMISSION_TEXT_PATTERN.test(detail)) {
-      const quoted = QUOTED_PATH_PATTERN.exec(detail)?.[1];
+    const refusedPath = GIT_PERMISSION_PATTERN.exec(detail)?.[1];
+    if (refusedPath !== undefined) {
       throw permissionRefusal(
-        `git ${args.join(" ")}`,
-        quoted === undefined ? cwd : resolve(cwd, quoted),
+        refusal.message,
+        resolve(cwd, refusedPath),
         "read and write",
         detail,
       );

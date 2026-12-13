@@ -3,6 +3,7 @@ import { chmodSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   bootstrapGeneratedRepository,
@@ -76,19 +77,24 @@ test.skipIf(runsAsRoot)(
   },
 );
 
+async function upgradeFixture() {
+  const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+  const targetCommit = commitTemplateUpgradeChanges(templateClone);
+  const repository = realpathSync(
+    await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      baseCommit,
+      "permission-app",
+    ),
+  );
+  return { templateClone, targetCommit, repository };
+}
+
 test.skipIf(runsAsRoot)(
-  "plan that cannot write the git folder and apply that cannot run bun both refuse as permission_refused naming the refused path [skip: root ignores file modes]",
+  "plan that cannot write the git folder refuses as permission_refused, not worktree_create_failed [skip: root ignores file modes]",
   async () => {
-    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
-    const targetCommit = commitTemplateUpgradeChanges(templateClone);
-    const repository = realpathSync(
-      await bootstrapGeneratedRepository(
-        folder,
-        templateClone,
-        baseCommit,
-        "permission-app",
-      ),
-    );
+    const { templateClone, targetCommit, repository } = await upgradeFixture();
     const gitFolder = join(repository, ".git");
     await withMode(gitFolder, 0o555, () =>
       expectPermissionRefusal({
@@ -106,7 +112,14 @@ test.skipIf(runsAsRoot)(
         grant: "grant read and write access to",
       }),
     );
+  },
+  processWatchdog(4),
+);
 
+test.skipIf(runsAsRoot)(
+  "apply that cannot run bun refuses as permission_refused, not runtime_failure [skip: root ignores file modes]",
+  async () => {
+    const { templateClone, targetCommit, repository } = await upgradeFixture();
     const programs = realpathSync(folder("permission-bin-"));
     const lockedShell = join(programs, "locked-sh");
     writeFileSync(lockedShell, "#!/bin/sh\n", { mode: 0o644 });
@@ -130,5 +143,5 @@ test.skipIf(runsAsRoot)(
       grant: "allow this process to run",
     });
   },
-  180_000,
+  processWatchdog(4),
 );

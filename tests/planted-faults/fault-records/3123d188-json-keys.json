@@ -1,0 +1,7 @@
+{
+  "id": "3123d188-json-keys",
+  "patch": "tests/planted-faults/patches/3123d188-json-keys.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts",
+  "title": "^a JSON file that does not parse and whose clean text merge repeats a member spelled with escapes or split from its colon by a comment is written as one marked conflict$",
+  "source": "3123d188 fix(template-upgrade): end a line comment before a member's colon at CR, CRLF or LF, so a bare CR cannot hide a repeated key"
+}

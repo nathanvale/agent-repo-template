@@ -1,7 +1,7 @@
 {
   "id": "752cfbcf-2026-11-24-kernel-pin-move",
   "patch": "tests/planted-faults/patches/752cfbcf-2026-11-24-kernel-pin-move.patch",
-  "testFile": "tests/template/changesets/changeset-action.test.ts",
+  "testFile": "tests/template/changesets/changeset-action-pin.test.ts",
   "title": "^every pending changeset Action line that runs a Pin script names one package.json declares$",
   "source": "752cfbcf fix(changesets): Pin move Action lines name bun run pin:move and pin:plan"
 }

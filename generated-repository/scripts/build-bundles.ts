@@ -13,7 +13,10 @@ type Bundle = {
   readonly entry: string;
   readonly kind: "plain" | "executable";
 };
-type CurrentOutput = { readonly bytes: Buffer; readonly ownerExecutes: boolean };
+type CurrentOutput = {
+  readonly bytes: Buffer;
+  readonly ownerExecutes: boolean;
+};
 type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
 
 const KERNEL = "agent-cli-kernel";
@@ -63,7 +66,7 @@ function plainPath(path: string, extension: string): boolean {
   );
 }
 
-const SHAPE_REFUSAL = `package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path>, "executable": true or false }, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.`;
+const SHAPE_REFUSAL = `package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path> } with optional "executable": true or false, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.`;
 
 function readBundle(output: string, listed: unknown): Bundle {
   if (typeof listed === "string") return readFields(output, listed, false, []);

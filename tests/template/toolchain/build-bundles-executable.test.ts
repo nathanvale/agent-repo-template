@@ -24,7 +24,7 @@ const bunHead = ["// @bun", stamp];
 const executableHead = [shebang, ...bunHead];
 const rebuild =
   "Repair: run bun install --frozen-lockfile, then bun run build:bundles.";
-const shapeRefusal = `build-bundles: package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path>, "executable": true or false }, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.\n`;
+const shapeRefusal = `build-bundles: package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path> } with optional "executable": true or false, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.\n`;
 
 function head(root: string, output: string): string[] {
   return readFileSync(join(root, output), "utf8").split("\n").slice(0, 3);

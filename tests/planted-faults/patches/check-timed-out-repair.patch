@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/format-report.ts b/src/template-upgrade/format-report.ts
+--- a/src/template-upgrade/format-report.ts
++++ b/src/template-upgrade/format-report.ts
+@@ -360,7 +360,7 @@ function formatCheckCommandFailureApply(
+   }
+   lines.push(
+     ...notices,
+-    ...(result.checkTimedOut === true
++    ...(result.checkTimedOut === undefined
+       ? []
+       : [
+           "Repair the failure in that worktree, then rerun the same upgrade apply command.",

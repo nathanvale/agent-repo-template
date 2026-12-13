@@ -1,0 +1,7 @@
+{
+  "id": "move-check-limit-invalid",
+  "patch": "tests/planted-faults/patches/move-check-limit-invalid.patch",
+  "testFile": "tests/template/pin-move/pin-move-check-limit.test.ts",
+  "title": "refuses a check limit that is not a positive integer before its first write",
+  "source": "pin:move reads templateUpgrade.checkTimeoutSeconds before its first write (#224)"
+}

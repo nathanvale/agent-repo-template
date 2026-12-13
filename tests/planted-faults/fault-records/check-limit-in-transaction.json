@@ -1,0 +1,7 @@
+{
+  "id": "check-limit-in-transaction",
+  "patch": "tests/planted-faults/patches/check-limit-in-transaction.patch",
+  "testFile": "tests/template/pin-move/pin-move-check-limit.test.ts",
+  "title": "refuses a check limit that is not a positive integer before its first write",
+  "source": "2ca5e168 fix(pin-move): refuse an invalid check limit before the state transaction opens (PR 461 review)"
+}

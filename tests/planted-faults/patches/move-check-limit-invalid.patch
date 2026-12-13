@@ -1,0 +1,11 @@
+diff --git a/src/pin/move-check-limit.ts b/src/pin/move-check-limit.ts
+--- a/src/pin/move-check-limit.ts
++++ b/src/pin/move-check-limit.ts
+@@ -24,6 +24,7 @@ export function readPinMoveCheckLimitSeconds(
+   try {
+     return templateUpgradeCheckLimitSeconds(fields);
+   } catch (error) {
++    if (error instanceof CliError) return 900;
+     if (!(error instanceof CliError)) throw error;
+     throw new RepositoryPinRefusal(
+       "repository_invalid",

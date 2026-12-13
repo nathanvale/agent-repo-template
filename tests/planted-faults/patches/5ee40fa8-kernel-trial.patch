@@ -1,0 +1,30 @@
+diff --git a/src/kernel-trial/kernel-trial.ts b/src/kernel-trial/kernel-trial.ts
+index 1112801f..e8fdb87f 100644
+--- a/src/kernel-trial/kernel-trial.ts
++++ b/src/kernel-trial/kernel-trial.ts
+@@ -97,15 +97,9 @@ export type TrialRefusalCode = (typeof trialRefusalCodes)[number];
+ 
+ export class TrialRefusal extends Error {
+   readonly code: TrialRefusalCode;
+-  readonly timedOut: boolean;
+-  constructor(
+-    cause: string,
+-    code: TrialRefusalCode = "trial_failed",
+-    options: { readonly timedOut?: boolean } = {},
+-  ) {
++  constructor(cause: string, code: TrialRefusalCode = "trial_failed") {
+     super(`${cause} Repair: ${code === "trial_stopped" ? stopRepair : repair}`);
+     this.code = code;
+-    this.timedOut = options.timedOut ?? false;
+   }
+ }
+ 
+@@ -202,8 +196,6 @@ function assertTrialStepOutcome(
+       if (run.timedOut || run.exitCode !== 0)
+         throw new TrialRefusal(
+           `The kernel trial's ${name} in ${folder} ${run.timedOut ? `did not finish within ${limitMilliseconds} ms` : `exited ${run.exitCode}`}. ${shownOutput(run.stdout + run.stderr)}\n`,
+-          "trial_failed",
+-          { timedOut: run.timedOut },
+         );
+       return;
+     case "stream-error":

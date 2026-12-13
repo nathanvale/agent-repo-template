@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/inputs.ts b/src/template-upgrade/inputs.ts
+--- a/src/template-upgrade/inputs.ts
++++ b/src/template-upgrade/inputs.ts
+@@ -250,7 +250,7 @@ export function checkTimeoutMessage(
+     inputs.repository,
+     target7,
+   );
+-  return `${checkLimitRefusal(label, inputs.checkLimitSeconds)}; raising it in the upgrade worktree does nothing. Repair: run ${recover} to clear this attempt, raise ${CHECK_LIMIT_SETTING_KEY} in ${formatCommandPath(join(inputs.repository, PACKAGE_FILE))} and commit it, then run ${apply} again.`;
++  return `${label} did not finish within ${inputs.checkLimitSeconds} seconds. Raise templateUpgrade.checkTimeoutSeconds in package.json to give this repository's check more time.`;
+ }
+ 
+ export function readTemplateUpgradeCheckLimitSeconds(

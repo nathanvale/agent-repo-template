@@ -1,11 +1,18 @@
 diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
+index 45fd7ef0..d99a14a8 100644
 --- a/src/pin/move-repository.ts
 +++ b/src/pin/move-repository.ts
-@@ -317,7 +317,6 @@ async function runRepositoryCheckSteps(
-       ["install", "--frozen-lockfile"],
-       repositoryInstallMilliseconds,
-     ],
--    ["check command", ["run", "check"], repositoryCheckMilliseconds],
-   ];
-   for (const [name, args, limit] of steps) {
-     try {
+@@ -357,13 +357,6 @@ async function runRepositoryCheckSteps(
+     );
+   const regenerated = regenerate ? changedPaths(repository) : [];
+   await beforeCheck();
+-  await runCheckSteps(
+-    repository,
+-    branch,
+-    active,
+-    [["check command", ["run", "check"], checkMilliseconds]],
+-    checkLimit,
+-  );
+   return regenerated;
+ }
+ 

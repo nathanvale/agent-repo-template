@@ -32,6 +32,8 @@ import {
 import type { Layout } from "../shared/layout.ts";
 import { formatCommandPath as commandPath, type ProcessEnvMap } from "./git.ts";
 import {
+  checkLimitRefusal,
+  readTemplateUpgradeCheckLimitSeconds,
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
@@ -44,6 +46,7 @@ const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export interface TemplateUpgradeRuntime {
   readonly templateRoot?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly installLimitMilliseconds?: number;
 }
 
 export function readRepositoryChangesets(
@@ -134,6 +137,19 @@ export function templateUpgradeInstallArguments(
   return bunInstallArgs(worktree, dependencyChanges);
 }
 
+export function templateUpgradeCheckLimitSeconds(
+  packageFields: ReadonlyMap<string, unknown>,
+): number {
+  return readTemplateUpgradeCheckLimitSeconds(packageFields);
+}
+
+export function templateUpgradeCheckLimitRefusal(
+  label: string,
+  limitSeconds: number,
+): string {
+  return checkLimitRefusal(label, limitSeconds);
+}
+
 export function templateUpgradeCommitCommand(
   worktree: string,
   messageFile: string,
@@ -184,6 +200,7 @@ export async function main(
       repository: options.repository,
       targetRef: options.targetRef,
       env,
+      installLimitMilliseconds: runtime.installLimitMilliseconds,
     });
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);

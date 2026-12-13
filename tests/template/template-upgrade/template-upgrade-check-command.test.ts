@@ -427,20 +427,14 @@ exit 0
       runtime,
     );
     expect(timeoutJsonRun.exitCode, output(timeoutJsonRun)).toBe(1);
-    const timeoutPayload = JSON.parse(timeoutJsonRun.stdout) as {
-      status: string;
-      failedStep: string;
-      checkCommandOutput: string;
-    };
-    expect(timeoutPayload.status).toBe("check-failed");
-    expect(timeoutPayload.failedStep).toBe("bun run check");
-    expect(timeoutPayload.checkCommandOutput).toContain(
-      "did not finish within 1 second",
-    );
-    expect(timeoutPayload.checkCommandOutput).toContain(
-      "templateUpgrade.checkTimeoutSeconds",
-    );
-    expect(timeoutPayload.checkCommandOutput).toContain("package.json");
+    const target7 = targetCommit.slice(0, 7);
+    const timeoutRefusal = `bun run check did not finish within 1 second, the check limit templateUpgrade.checkTimeoutSeconds sets in the repository's committed package.json; raising it in the upgrade worktree does nothing. Repair: run bun run upgrade recover --repository ${repo} --to ${target7} to clear this attempt, raise templateUpgrade.checkTimeoutSeconds in ${join(repo, "package.json")} and commit it, then run bun run upgrade apply --repository ${repo} --to ${target7} again.`;
+    expect(JSON.parse(timeoutJsonRun.stdout)).toMatchObject({
+      status: "check-failed",
+      failedStep: "bun run check",
+      checkTimedOut: true,
+      checkCommandOutput: timeoutRefusal,
+    });
 
     const timeoutTextRun = await invokeTemplateUpgradeMain(
       stdout,
@@ -449,12 +443,9 @@ exit 0
       runtime,
     );
     expect(timeoutTextRun.exitCode, output(timeoutTextRun)).toBe(1);
-    expect(timeoutTextRun.stdout).toContain("did not finish within 1 second");
-    expect(timeoutTextRun.stdout).toContain(
-      "templateUpgrade.checkTimeoutSeconds",
+    expect(timeoutTextRun.stdout).toBe(
+      `Template upgrade: bun run check failed in ${join(repo, ".worktrees", `template-upgrade-${target7}`)}\nTarget commit: ${targetCommit}\nbun install: passed\nbun run check: failed\n${timeoutRefusal}\n`,
     );
-    expect(timeoutTextRun.stdout).toContain("package.json");
-    expect(timeoutTextRun.stdout).toContain("upgrade recover");
 
     const recoverRun = await invokeTemplateUpgradeMain(
       stdout,

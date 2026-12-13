@@ -20,6 +20,7 @@ import {
 import { SETTINGS_DEFINITION_FILE } from "../../../src/repository-settings/settings-definition.ts";
 import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { inherited } from "../../support/git-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 
 const folder = ownedFolders();
@@ -122,11 +123,15 @@ function initGitRemote(
   pushUrl?: string,
 ): string {
   const dir = folder(prefix);
-  Bun.spawnSync(["git", "init", "-q"], { cwd: dir });
-  Bun.spawnSync(["git", "remote", "add", "origin", fetchUrl], { cwd: dir });
+  Bun.spawnSync(["git", "init", "-q"], { cwd: dir, env: inherited() });
+  Bun.spawnSync(["git", "remote", "add", "origin", fetchUrl], {
+    cwd: dir,
+    env: inherited(),
+  });
   if (pushUrl !== undefined) {
     Bun.spawnSync(["git", "remote", "set-url", "--push", "origin", pushUrl], {
       cwd: dir,
+      env: inherited(),
     });
   }
   return dir;

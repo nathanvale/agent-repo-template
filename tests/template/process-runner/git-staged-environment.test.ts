@@ -2,9 +2,12 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { runNamesCheck } from "../../../scripts/check-names.ts";
+import { withoutGitLocation } from "../../../src/shared/git-environment.ts";
 import {
+  gitEnvironment,
   gitHardening,
   gitStagedEnvironment,
+  withoutRepositoryLocation,
 } from "../../../scripts/git-environment.ts";
 import { stagedNewPaths } from "../../../scripts/glossary.ts";
 import { stagedTexts } from "../../../scripts/staged-texts.ts";
@@ -140,4 +143,21 @@ test("S1 both callers, the names check's git and the staged public surface, refu
     if (chosen === undefined) delete process.env.GIT_INDEX_FILE;
     else process.env.GIT_INDEX_FILE = chosen;
   }
+});
+
+test("CE.j each stripped environment helper drops the hook variables a calling git sets with the repository location, and keeps every other variable", () => {
+  const caller = {
+    GIT_DIR: "/caller/.git",
+    GIT_WORK_TREE: "/caller",
+    GIT_INDEX_FILE: "/caller/.git/index",
+    GIT_PREFIX: "nested/",
+    GIT_SUPER_PREFIX: "super/",
+    GIT_QUARANTINE_PATH: "/caller/.git/objects/incoming",
+    PATH: "fixture-tools",
+    GIT_AUTHOR_NAME: "Fixture",
+  };
+  const kept = { PATH: "fixture-tools", GIT_AUTHOR_NAME: "Fixture" };
+  expect(withoutRepositoryLocation(caller)).toEqual(kept);
+  expect(withoutGitLocation(caller)).toEqual(kept);
+  expect(gitEnvironment(caller)).toEqual({ ...kept, ...gitHardening });
 });

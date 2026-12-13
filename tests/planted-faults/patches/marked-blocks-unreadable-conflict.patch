@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -143,7 +143,7 @@ export async function mergeMarkedBlocks(
+   if (blocks.length === 0) return undefined;
+   for (const { name } of blocks) {
+     const conflict = unreadableBlock(relativePath, ours, name);
+-    if (conflict !== undefined) return conflict;
++    if (conflict !== undefined) return undefined;
+   }
+   const old = textOf(entries.oldEntry, relativePath);
+   const beforeBlocks = blocks.every(

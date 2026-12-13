@@ -9,9 +9,6 @@ import { CliError } from "../shared/cli-error.ts";
 
 export const turborepoBlockName = "turborepo-agent-rules";
 
-export const templateNamesCommand = "bun run test:area names-check";
-export const generatedNamesCommand = "bun run check:names";
-
 function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
@@ -20,8 +17,6 @@ const languageServerRoute =
   "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.";
 
 const templateOnlyRoutes: readonly string[] = [
-  "- Claude Code's Stop hook runs `bun run stop-hook`: it blocks a stop while the affected `build` and `test` tasks fail, and steps aside after three blocked stops in a row. The commit hook and the Hosted check stay the gates for everyone.",
-  "- Changes that started and never finished: `bun run pending`.",
   "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.",
 ];
 
@@ -82,13 +77,11 @@ export function checkRoutesBlock(
     "",
     "## Check routes",
     "",
-    "- The whole gate: `bun run check`. Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).",
+    "- Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).",
     ...(languageServer ? [languageServerRoute] : []),
     "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
     "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
     "- Run only what my change affects: `bunx turbo run build test --affected`.",
-    "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
-    "- Quick loop (stops after 3 failures): `bun run test:quick`; full runs (`bun run check`, Hosted check) never bail.",
     variant === "template"
       ? "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads each shard's JUnit report as `test-results-<shard>` (`gh run download <run> -n test-results-1`)."
       : "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads the JUnit report as `test-results` (`gh run download <run> -n test-results`).",
@@ -104,14 +97,13 @@ export function checkRoutesBlock(
   ]);
 }
 
-export function namingRoutesBlock(namesCommand: string): string {
+export function namingRoutesBlock(): string {
   return blockOf(namingRoutesBlockName, [
     "",
     "## Naming routes",
     "",
     "- While designing, run `domain-modeling`: it finds the terms and records them in `GLOSSARY.md`.",
     "- To structure or audit the glossary (one preferred term per concept, synonyms on _Avoid_), run `taxonomy-design`.",
-    `- Name files, folders and symbols with glossary terms; \`${namesCommand}\` enforces it.`,
     "",
   ]);
 }

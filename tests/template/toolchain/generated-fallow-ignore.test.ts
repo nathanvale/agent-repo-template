@@ -21,6 +21,7 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "config/anti-slop-rules.mjs",
     "config/anti-slop-type-rules.mjs",
     "config/expect-rules.mjs",
+    "config/git-environment-rules.mjs",
     "config/payload-rules.mjs",
     "config/platform-rules.mjs",
     "config/process-runner-only.mjs",

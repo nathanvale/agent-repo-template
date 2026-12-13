@@ -1,0 +1,7 @@
+{
+  "id": "check-runs-branch-gates",
+  "patch": "tests/planted-faults/patches/check-runs-branch-gates.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^the generated check runs the branch gates after the static checks and before build and test, and check:pr requires them$",
+  "source": "03d89b1f feat(check): bun run check runs the branch gates in a generated repository"
+}

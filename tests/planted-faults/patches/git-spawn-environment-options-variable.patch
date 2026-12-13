@@ -1,0 +1,12 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -160,7 +160,7 @@ export default {
+         return {
+           CallExpression(node) {
+             const [argv, written] = node.arguments;
+-            const options = spawnOptions(context, written);
++            const options = written;
+             if (!isSpawn(node.callee) || !isGitArgv(argv)) return;
+             const bare = isBunSpawn(node.callee);
+             if (options === undefined) {

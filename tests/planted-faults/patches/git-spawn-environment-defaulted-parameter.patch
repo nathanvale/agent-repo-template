@@ -1,0 +1,12 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -109,7 +109,7 @@ const strippedBy = {
+     return def.type === "Parameter" &&
+       pattern?.type === "AssignmentPattern" &&
+       pattern.left === def.name
+-      ? next(pattern.right)
++      ? true
+       : true;
+   },
+ };

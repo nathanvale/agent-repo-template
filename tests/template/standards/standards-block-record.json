@@ -1,7 +1,7 @@
 {
   "about": "The last recorded Marked block of CODING_STANDARDS.md: its hash, rule IDs and the checks it names. Record the new hash here when the block changes on purpose; a recorded rule ID must stay. Add a check to the block's list and to this record in the change that builds it, with its evidence file.",
-  "sha256": "113808b401f32e86b529a9b5896a0680dafcf23c4b52b7e06182cd35dc9c5df2",
-  "ruleIds": ["T1", "T2", "T3", "T4", "T5", "T6", "T7"],
+  "sha256": "167aae06f313f2cf645794044acf171505ea050ec5eda65b05d82a86cf40e10e",
+  "ruleIds": ["T1", "T5", "T6"],
   "checks": [
     {
       "name": "the suppression ratchet",

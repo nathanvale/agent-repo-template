@@ -21,7 +21,7 @@ reviews:
       instructions: |
         First, read the ticket the pull request closes ("Closes #N" in the body) and the spec it names under Parent, then judge the diff against the ticket's acceptance criteria.
         Review against CODING_STANDARDS.md. Cite a finding as "CODING_STANDARDS.md T<n>".
-        Report the judgement rules (T1, T5, T6) and a refusal that names no cause or no Repair (T4).
+        Report the judgement rules (T1, T5, T6).
         Skip what a gate enforces: the Names check, the file size gate, the suppression ratchet and the glossary contract.
         Skip the smell-baseline overrides that CODING_STANDARDS.md lists.
         Comment only on issues that block merging: bugs, security, data loss, a CODING_STANDARDS.md rule or an acceptance criterion.

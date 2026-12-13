@@ -1,6 +1,9 @@
 import { rmdir } from "node:fs/promises";
 import { join } from "node:path";
-import { writeTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
+import {
+  stageTemplateUpgradeChangesetBeforeCheck,
+  writeUpgradeChangeset,
+} from "./changesets/changeset-stage.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import {
@@ -310,13 +313,7 @@ async function publishTemplateUpgradeBranch(
     changesets,
     mergeData.addedFallowIgnorePatterns,
   );
-  await writeTemplateUpgradeChangeset({
-    repository: inputs.repository,
-    worktree: targetWorktree,
-    baseCommit: inputs.baseCommit,
-    targetCommit: inputs.targetCommit,
-    env,
-  });
+  await writeUpgradeChangeset(session);
   const commitEnv: ProcessEnvMap =
     mergeData.addedFallowIgnorePatterns.length > 0
       ? {
@@ -430,6 +427,7 @@ async function finalizeTemplateUpgradeWorktree(
       changesets,
       env: session.env,
       ...mergeData,
+      addChangeset: () => stageTemplateUpgradeChangesetBeforeCheck(session),
     });
     if (!checked.ok) {
       return checked.run;

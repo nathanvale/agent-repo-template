@@ -1,0 +1,7 @@
+{
+  "id": "86dc0da8-pin-move-changeset-before-check",
+  "patch": "tests/planted-faults/patches/86dc0da8-pin-move-changeset-before-check.patch",
+  "testFile": "tests/template/pin-move/pin-move-changeset.test.ts",
+  "title": "writes one patch changeset on a Pin move so check:changesets passes, and a rerun leaves one$",
+  "source": "86dc0da8 fix(pin): write and stage the Pin move changeset before bun run check"
+}

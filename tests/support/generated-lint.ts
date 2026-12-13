@@ -28,6 +28,7 @@ const TEMPLATE_ONLY_RULES = new Set([
   "repository/subject-interface-imports",
 ]);
 const TEMPLATE_OPTIONS_RULES = new Set([
+  "repository/git-spawn-environment",
   "repository/no-loose-source-with-subjects",
   "repository/process-runner-only",
 ]);

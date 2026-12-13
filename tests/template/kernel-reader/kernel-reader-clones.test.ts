@@ -93,11 +93,12 @@ describe("the kernel reader keeps git to the repository it was given", () => {
       { path: "README.md", bytes: "Another repository.\n" },
     ]);
     const held = process.env.GIT_DIR;
-    process.env.GIT_DIR = join(other, ".git");
+    const otherGitDir = join(other, ".git");
+    process.env.GIT_DIR = otherGitDir;
     try {
       const plainGit = Bun.spawnSync(["git", "rev-parse", "HEAD"], {
         cwd: repository,
-        env: { ...inherited(), ...gitEnv, GIT_DIR: process.env.GIT_DIR },
+        env: { ...inherited(), ...gitEnv, GIT_DIR: otherGitDir },
         stdout: "pipe",
         stderr: "pipe",
         timeout: 4_000,

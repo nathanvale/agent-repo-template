@@ -1,0 +1,7 @@
+{
+  "id": "marked-blocks-outside-lines",
+  "patch": "tests/planted-faults/patches/marked-blocks-outside-lines.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-agents-blocks.test.ts",
+  "title": "^a repository line outside the blocks survives byte for byte",
+  "source": "4c6f97fc feat(template-upgrade): rewrite only the template's marked blocks in AGENTS.md"
+}

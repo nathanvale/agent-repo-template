@@ -3,10 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
-  generatedNamesCommand,
   languageServerPinMatches,
   namingRoutesBlock,
-  templateNamesCommand,
   turborepoBlock,
   turborepoBlockName,
 } from "../../../src/bootstrap/agents-routes.ts";
@@ -47,7 +45,7 @@ test("the template's AGENTS.md holds the check routes, the naming routes and Tur
     checkRoutesBlock("template"),
   );
   expect(markedBlockOf(agents, namingRoutesBlockName)).toBe(
-    namingRoutesBlock(templateNamesCommand),
+    namingRoutesBlock(),
   );
   expect(markedBlockOf(agents, turborepoBlockName)).toBe(turborepoBlock());
 });
@@ -78,49 +76,58 @@ test("the check routes name the Fallow audit, guard, Decision section and record
   expect(block).toContain("`bunx fallow baselines prune`");
 });
 
-test("the naming routes hold the three lines, with each variant's own names check", () => {
-  for (const command of [templateNamesCommand, generatedNamesCommand]) {
-    const lines = namingRoutesBlock(command)
-      .split("\n")
-      .filter((line) => line.startsWith("- "));
-    expect(lines).toEqual([
-      "- While designing, run `domain-modeling`: it finds the terms and records them in `GLOSSARY.md`.",
-      "- To structure or audit the glossary (one preferred term per concept, synonyms on _Avoid_), run `taxonomy-design`.",
-      `- Name files, folders and symbols with glossary terms; \`${command}\` enforces it.`,
-    ]);
-  }
+test("the naming routes hold the two skill lines and leave the names check to its gates", () => {
+  const lines = namingRoutesBlock()
+    .split("\n")
+    .filter((line) => line.startsWith("- "));
+  expect(lines).toEqual([
+    "- While designing, run `domain-modeling`: it finds the terms and records them in `GLOSSARY.md`.",
+    "- To structure or audit the glossary (one preferred term per concept, synonyms on _Avoid_), run `taxonomy-design`.",
+  ]);
 });
 
-test("the template's check routes name the Stop hook and pending, and a generated repository's do not", () => {
-  const stopHook = "`bun run stop-hook`";
-  const pending = "`bun run pending`";
-  expect(checkRoutesBlock("template")).toContain(stopHook);
-  expect(checkRoutesBlock("template")).toContain(
-    "steps aside after three blocked stops in a row",
-  );
-  expect(checkRoutesBlock("template")).toContain(pending);
-  expect(checkRoutesBlock()).not.toContain("stop-hook");
-  expect(checkRoutesBlock()).not.toContain("pending");
+const scriptRoute = /^bun run (?:--silent )?([\w:-]+)$/;
+
+test.each([
+  ["template", "package.json"],
+  ["generated", "generated-repository/settings/package.json"],
+] as const)(
+  "every %s route line names a command an agent cannot find in package.json scripts",
+  (variant, manifest) => {
+    const scripts = scriptsOf(manifest);
+    const onlyScripts = [checkRoutesBlock(variant), namingRoutesBlock()]
+      .flatMap((block) => block.split("\n"))
+      .filter((line) => line.startsWith("- "))
+      .filter((line) =>
+        [...line.matchAll(/`([^`]+)`/g)].every(([, code = ""]) =>
+          scripts.includes(scriptRoute.exec(code)?.[1] ?? ""),
+        ),
+      );
+    expect(onlyScripts).toEqual([]);
+  },
+);
+
+test("neither variant names the Stop hook, pending or the quick loop, because each is a package.json script", () => {
+  for (const variant of ["template", "generated"] as const)
+    for (const script of ["stop-hook", "pending", "test:quick"])
+      expect(checkRoutesBlock(variant)).not.toContain(`bun run ${script}`);
 });
 
 test.each([
-  ["the template", "package.json", templateNamesCommand, "template"],
+  ["the template", "package.json", "template"],
   [
     "a generated repository",
     "generated-repository/settings/package.json",
-    generatedNamesCommand,
     "generated",
   ],
 ] as const)(
   "%s names only commands its package.json has",
-  (_home, manifest, namesCommand, variant) => {
+  (_home, manifest, variant) => {
     const scripts = scriptsOf(manifest);
     expect(routeCommandProblems(checkRoutesBlock(variant), scripts)).toEqual(
       [],
     );
-    expect(
-      routeCommandProblems(namingRoutesBlock(namesCommand), scripts),
-    ).toEqual([]);
+    expect(routeCommandProblems(namingRoutesBlock(), scripts)).toEqual([]);
   },
 );
 
@@ -226,15 +233,9 @@ test("languageServerPinMatches refuses an invalid or unreadable manifest with a 
 });
 
 test("a route naming a command the repository lacks is refused", () => {
-  expect(
-    routeCommandProblems(namingRoutesBlock(generatedNamesCommand), ["check"]),
-  ).toEqual([
-    "The block names bun run check:names, and package.json has no script check:names. Repair: name a script the repository has, or add the script.",
-  ]);
-  expect(
-    routeCommandProblems(namingRoutesBlock(templateNamesCommand), ["check"]),
-  ).toEqual([
-    "The block names bun run test:area, and package.json has no script test:area. Repair: name a script the repository has, or add the script.",
+  expect(routeCommandProblems(checkRoutesBlock("template"), [])).toEqual([
+    "The block names bun run check, and package.json has no script check. Repair: name a script the repository has, or add the script.",
+    "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
   ]);
 });
 
@@ -250,7 +251,7 @@ test("an END marker whose name differs from its BEGIN marker is refused", () => 
 });
 
 test("changed owner text inside a block is refused, and text outside it passes", () => {
-  const sealed = markedBlockRecord(namingRoutesBlock(templateNamesCommand));
+  const sealed = markedBlockRecord(namingRoutesBlock());
   expect(
     markedBlockProblems(
       agents.replace("run `taxonomy-design`", "run `glossary-design`"),
@@ -273,7 +274,7 @@ test("a block rewrite leaves the text outside the block as it was", () => {
   const rewritten = replaceMarkedBlock(
     agents,
     checkRoutesBlockName,
-    checkRoutesBlock("template").replace("Run everything", "Run all of it"),
+    checkRoutesBlock("template").replace("Types only", "Type errors only"),
   );
   const outside = (text: string) =>
     text.replace(markedBlockOf(text, checkRoutesBlockName), "");

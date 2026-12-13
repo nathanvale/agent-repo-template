@@ -225,12 +225,12 @@ describe("the Overlay's JSON key overlay", () => {
 });
 
 describe("the Overlay target of an Overlay path", () => {
-  test("is overlayTargetOf, not workspacePathOf: hosted-check.yml goes to .github/workflows/ci.yml, check-test-counts.ts to scripts/, and Front door package files go to the Front door package", () => {
+  test("is overlayTargetOf, not workspacePathOf: hosted-check.yml goes to .github/workflows/ci.yml, check-test-counts.ts and pointer-skill-pin.ts to scripts/, and Front door package files go to the Front door package", () => {
     const overlay = filesUnder(join(ROOT, OVERLAY_FOLDER)).toSorted();
     const hostedCheck = ".github/workflows/hosted-check.yml";
-    const testCounts = "check-test-counts.ts";
+    const scriptFiles = ["check-test-counts.ts", "pointer-skill-pin.ts"];
     expect(overlay).toContain(hostedCheck);
-    expect(overlay).toContain(testCounts);
+    expect(scriptFiles.filter((path) => !overlay.includes(path))).toEqual([]);
     expect({
       targets: overlay.map((path) => overlayTargetOf(path, "packages/demo")),
       workspacePath: workspacePathOf(hostedCheck, "packages/demo"),
@@ -238,8 +238,8 @@ describe("the Overlay target of an Overlay path", () => {
       targets: overlay.map((path) =>
         path === hostedCheck
           ? ".github/workflows/ci.yml"
-          : path === testCounts
-            ? "scripts/check-test-counts.ts"
+          : scriptFiles.includes(path)
+            ? `scripts/${path}`
             : path.replace(/^packages\/front-door-package\//, "packages/demo/"),
       ),
       workspacePath: hostedCheck,

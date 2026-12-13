@@ -94,6 +94,8 @@ function readOptionalFile(
     : readFileSync(join(root, path), "utf8");
 }
 
+const templateNamedFiles = ["AGENTS.md"];
+
 export function repositoryNamePaths(
   root: string,
   staged: boolean,
@@ -102,7 +104,10 @@ export function repositoryNamePaths(
   const text = readOptionalFile(root, publicSurfaceFile, staged);
   if (text === undefined) return [...paths];
   const copies = new Set(
-    namesOnPaths(readPublicSurface(text).templatePaths ?? []),
+    namesOnPaths([
+      ...templateNamedFiles,
+      ...(readPublicSurface(text).templatePaths ?? []),
+    ]),
   );
   return paths.filter((path) => !copies.has(path));
 }

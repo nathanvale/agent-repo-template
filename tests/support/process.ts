@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
+import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import {
   type Child,
   type Finished,
@@ -265,7 +266,7 @@ export async function spawnBounded(
   const bound = options.boundMilliseconds ?? exitBound;
   const child = startChild(argv, {
     cwd: options.cwd,
-    env: options.env ?? process.env,
+    env: options.env ?? withoutRepositoryLocation(process.env),
     ownGroup: options.processGroup === true,
     graceMilliseconds: 0,
   });

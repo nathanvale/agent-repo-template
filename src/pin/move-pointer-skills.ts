@@ -1,28 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { git } from "../kernel/kernel.ts";
+import {
+  fullSkillOf,
+  regeneratePointerSkill,
+} from "../shared/pointer-skill.ts";
 import { SKILL_FOLDER } from "../shared/recipe.ts";
 
 export type PinMoveFile = { readonly path: string; readonly text: string };
-
-function frontmatterLine(text: string, label: string): string | undefined {
-  const block = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1];
-  if (block === undefined) return undefined;
-  return new RegExp(`^${label}: (.*)$`, "m").exec(block)?.[1];
-}
-
-function replaceFrontmatterLine(
-  text: string,
-  label: string,
-  value: string,
-): string {
-  return text.replace(/^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/, (block) =>
-    block.replace(
-      new RegExp(`^${label}: .*$`, "m"),
-      () => `${label}: ${value}`,
-    ),
-  );
-}
 
 function syncPointerSkill(
   text: string,
@@ -30,22 +15,15 @@ function syncPointerSkill(
   kernelCommit: string,
   skillRelPath: string,
 ): string {
-  let next = text.replace(
-    /^Pinned commit: `[^`\n]*`$/m,
-    () => `Pinned commit: \`${kernelCommit}\``,
-  );
   const full = git(kernelRepository, "cat-file", [
     "-p",
     `${kernelCommit}:${skillRelPath}`,
   ]);
-  if (!full.ok) return next;
-  const fullText = full.stdout.toString("utf8");
-  for (const label of ["name", "description"] as const) {
-    const expected = frontmatterLine(fullText, label);
-    if (expected !== undefined)
-      next = replaceFrontmatterLine(next, label, expected);
-  }
-  return next;
+  return regeneratePointerSkill(
+    text,
+    kernelCommit,
+    full.ok ? full.stdout.toString("utf8") : undefined,
+  );
 }
 
 export function pointerSkillFiles(
@@ -70,7 +48,7 @@ export function pointerSkillFiles(
     if (!existsSync(join(skillDir, "SKILL.md"))) continue;
     const file = requirePlainEntry(repository, relativeSkill, "file");
     const text = readFileSync(file, "utf8");
-    const fullSkill = /^Full skill: `([^`\n]+)`$/m.exec(text)?.[1];
+    const fullSkill = fullSkillOf(text);
     if (fullSkill === undefined || !fullSkill.startsWith(installedPrefix))
       continue;
     const next = syncPointerSkill(

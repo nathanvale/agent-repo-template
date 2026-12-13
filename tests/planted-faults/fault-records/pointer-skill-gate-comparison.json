@@ -1,0 +1,7 @@
+{
+  "id": "pointer-skill-gate-comparison",
+  "patch": "tests/planted-faults/patches/pointer-skill-gate-comparison.patch",
+  "testFile": "tests/template/pointer-skills/pointer-skill-gate.test.ts",
+  "title": "refuses a hand edit to a pointer, even with the changeset escape line",
+  "source": "cfe28774 feat(pin): regenerate and compare the pointer skills instead of judging them as template-owned edits"
+}

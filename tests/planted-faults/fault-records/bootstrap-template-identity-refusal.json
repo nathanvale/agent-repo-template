@@ -1,0 +1,7 @@
+{
+  "id": "bootstrap-template-identity-refusal",
+  "patch": "tests/planted-faults/patches/bootstrap-template-identity-refusal.patch",
+  "testFile": "tests/template/front-door/front-door-refusals.test.ts",
+  "title": "^kernel-trial reports a bootstrap CliError as DOMAIN_PIN_TRIAL_FAILED with its Repair$",
+  "source": "PR 443 round 3: the kernel trial refusal test breaks the template's git read with a malformed global git config, since bootstrap now strips GIT_DIR"
+}

@@ -53,13 +53,11 @@
 
 ## Check routes
 
-- The whole gate: `bun run check`. Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).
+- Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).
 - Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.
 - What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.
 - Where the packages and their tasks are: `bunx turbo ls --output=json`.
 - Run only what my change affects: `bunx turbo run build test --affected`.
-- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.
-- Quick loop (stops after 3 failures): `bun run test:quick`; full runs (`bun run check`, Hosted check) never bail.
 - Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads each shard's JUnit report as `test-results-<shard>` (`gh run download <run> -n test-results-1`).
 - Apply safe lint fixes: `bunx eslint . --fix --fix-type layout,suggestion` (never `problem` fixes); preview with `--fix-dry-run -f json`.
 - Did my change add code problems, weaken a test or add a suppression? `bunx fallow audit --format json --quiet --explain` (changed files only; `bun run check` runs the same audit against the merge base with `origin/main`, and the commit hook runs it on the staged tree).
@@ -68,8 +66,6 @@
 - Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.
 - Why a package is installed: `bun why <package>`.
 - Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).
-- Claude Code's Stop hook runs `bun run stop-hook`: it blocks a stop while the affected `build` and `test` tasks fail, and steps aside after three blocked stops in a row. The commit hook and the Hosted check stay the gates for everyone.
-- Changes that started and never finished: `bun run pending`.
 - Fresh worktree: `bun install --frozen-lockfile && bun run setup`.
 
 <!-- END:agent-repo-template-check-routes -->
@@ -80,7 +76,6 @@
 
 - While designing, run `domain-modeling`: it finds the terms and records them in `GLOSSARY.md`.
 - To structure or audit the glossary (one preferred term per concept, synonyms on _Avoid_), run `taxonomy-design`.
-- Name files, folders and symbols with glossary terms; `bun run test:area names-check` enforces it.
 
 <!-- END:agent-repo-template-naming-routes -->
 

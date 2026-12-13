@@ -1,0 +1,12 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -104,7 +104,7 @@ const strippedBy = {
+     const def = scopeEntry(context, node)?.defs[0];
+     if (def === undefined) return node.name !== "undefined";
+     if (def.type === "Variable" && def.node.id === def.name)
+-      return def.node.init ? next(def.node.init) : false;
++      return def.node.init ? next(def.node.init) : true;
+     const pattern = def.name.parent;
+     return def.type === "Parameter" &&
+       pattern?.type === "AssignmentPattern" &&

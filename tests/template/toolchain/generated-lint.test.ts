@@ -66,6 +66,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     "src/recipe.ts",
     [
       ...SOURCE,
+      "repository/git-spawn-environment",
       "repository/no-loose-source-with-subjects",
       "repository/process-runner-only",
       "repository/subject-interface-imports",
@@ -75,6 +76,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     "scripts/doctor.ts",
     [
       ...SOURCE,
+      "repository/git-spawn-environment",
       "repository/process-runner-only",
       "repository/scripts-are-glue",
       "repository/subject-interface-imports",
@@ -84,6 +86,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     "tests/template/doctor/doctor.test.ts",
     [
       ...TEST,
+      "repository/git-spawn-environment",
       "repository/process-runner-only",
       "repository/subject-interface-imports",
     ],

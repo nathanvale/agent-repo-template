@@ -541,6 +541,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
+  readonly addChangeset: () => Promise<void>;
 }): Promise<
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
@@ -620,24 +621,19 @@ export async function runTemplateUpgradeCheckSteps(options: {
   );
   const recordedBeforeRepair =
     recordedHitsRecordedBeforeRepair(recordedHitsRequest);
-  const recordedFailure = (output: string): TemplateUpgradeBunResult => ({
-    ok: false,
-    output,
-    exitCode: 1,
-    timedOut: false,
-    signalCode: null,
-  });
   const recorded = runRecordedHitsStep(
     recordedHitsRequest,
     checkTimeoutMilliseconds,
     checkTimeoutMessage(RECORDED_HITS_STEP, checkLimitSeconds),
   );
   if (!recorded.ok) {
-    return failWith(
-      RECORDED_HITS_STEP,
-      [...installed, ...recorded.steps],
-      recordedFailure(recorded.output),
-    );
+    return failWith(RECORDED_HITS_STEP, [...installed, ...recorded.steps], {
+      ok: false,
+      output: recorded.output,
+      exitCode: 1,
+      timedOut: false,
+      signalCode: null,
+    });
   }
   const addedIgnorePatterns = options.addedFallowIgnorePatterns ?? [];
   const checkEnv: ProcessEnvMap =
@@ -648,6 +644,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
             JSON.stringify(addedIgnorePatterns),
         }
       : options.env;
+  await options.addChangeset();
   const checkAndRepair = runCheckAndRepairSteps({
     worktree: options.worktree,
     checkEnv,

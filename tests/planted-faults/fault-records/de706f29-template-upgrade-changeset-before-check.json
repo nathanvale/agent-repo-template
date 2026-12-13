@@ -1,0 +1,7 @@
+{
+  "id": "de706f29-template-upgrade-changeset-before-check",
+  "patch": "tests/planted-faults/patches/de706f29-template-upgrade-changeset-before-check.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-gated-path.test.ts",
+  "title": "^with origin/main present, the upgrade's bun run check passes the gated path and template-owned path gates on the uncommitted upgrade$",
+  "source": "de706f29 fix(template-upgrade): stage the upgrade changeset before bun run check"
+}

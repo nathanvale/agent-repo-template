@@ -1,0 +1,12 @@
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
+@@ -197,7 +197,7 @@ function templateIdentity(args: string[]) {
+       1,
+       false,
+     );
+-  if (child.exitCode !== 0)
++  if (child.exitCode === null)
+     throw new CliError(
+       "template_revision_unavailable",
+       "cannot read the template's commit with git",

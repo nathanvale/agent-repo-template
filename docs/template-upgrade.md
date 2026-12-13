@@ -61,7 +61,7 @@ The Template upgrade check limit bounds each check step: `templateUpgrade.checkT
 - read access to the gitdir that a linked worktree's `.git` file names, when `--repository` is a linked worktree;
 - permission to run `git` and `bun`, because both spawn them.
 
-When the system refuses one of these (`EPERM` or `EACCES`, which git prints as `Operation not permitted` or `Permission denied`), the command refuses as `permission_refused`. Its message names the step and the refused path, and its repair says to rerun outside the sandbox or to grant that access to that path.
+The command refuses as `permission_refused` in three cases: a git step whose error output names a path with `Operation not permitted` or `Permission denied`, an unreadable `.git` folder or gitdir, and a program it cannot start (`EPERM` or `EACCES`). Its message names the step and the refused path, and its repair says to rerun outside the sandbox or to grant that access to that path. Some git steps read git's result without this check; a permission refusal there keeps that step's own code.
 
 ### Where the kernel repository comes from
 

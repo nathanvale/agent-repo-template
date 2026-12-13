@@ -184,6 +184,51 @@ test(
   processWatchdog(6),
 );
 
+const REFS_SHADOWING_A_BRANCH_SHORT_NAME = [
+  (name: string) => `refs/tags/${name}`,
+  (name: string) => `refs/${name}`,
+  (name: string) => `refs/remotes/${name}`,
+  (name: string) => `refs/remotes/${name}/HEAD`,
+] as const;
+
+test(
+  "counts a scrap branch as used when a tag, remote-tracking ref or top-level ref shares its short name",
+  async () => {
+    const setup = await createFailedApplyWorktree(
+      folder,
+      captureStream,
+      "recover-shadow-app",
+    );
+    REFS_SHADOWING_A_BRANCH_SHORT_NAME.forEach((shadow, offset) => {
+      const branch = `template-upgrade/${setup.target7}-failed-${offset + 1}`;
+      git(setup.repo, "branch", branch);
+      git(setup.repo, "update-ref", shadow(branch), "HEAD");
+    });
+    const free = REFS_SHADOWING_A_BRANCH_SHORT_NAME.length + 1;
+
+    const run = await invokeTemplateUpgradeMain(
+      setup.stdout,
+      setup.stderr,
+      setup.recoverArgs,
+      setup.runtime,
+    );
+
+    expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
+    const payload = parseRecover(run.stdout);
+    expect(payload.branch).toBe(
+      `template-upgrade/${setup.target7}-failed-${free}`,
+    );
+    expect(payload.patchPath).toBe(
+      join(
+        setup.repo,
+        ".worktrees",
+        `template-upgrade-${setup.target7}-failed-${free}.patch`,
+      ),
+    );
+  },
+  processWatchdog(6),
+);
+
 test(
   "picks lowest unused n across scrap branches and patch files, prints text output, and supports in-process calls",
   async () => {

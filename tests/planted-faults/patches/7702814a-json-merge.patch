@@ -1,0 +1,28 @@
+diff --git a/src/template-upgrade/merge/json-merge.ts b/src/template-upgrade/merge/json-merge.ts
+index 159f5603..10b94135 100644
+--- a/src/template-upgrade/merge/json-merge.ts
++++ b/src/template-upgrade/merge/json-merge.ts
+@@ -94,14 +94,6 @@ function makeJsonKeyConflict(
+   });
+ }
+ 
+-const PLAIN_MEMBER_NAME = /^[^\s.[\]"\\\p{Cc}]+$/u;
+-
+-function memberPath(parent: string, name: string): string {
+-  return PLAIN_MEMBER_NAME.test(name)
+-    ? `${parent}.${name}`
+-    : `${parent}[${JSON.stringify(name)}]`;
+-}
+-
+ function mergeObjectKeyOrder(
+   oursKeys: readonly string[],
+   nextKeys: readonly string[],
+@@ -249,7 +241,7 @@ function mergeJsonObjects(options: {
+       oursValue: oursEntries.get(key),
+       baseValue: baseEntries.get(key),
+       nextValue: nextEntries.get(key),
+-      path: memberPath(path, key),
++      path: `${path}.${key}`,
+       conflicts,
+       indent: indent + 2,
+       turboConfig: options.turboConfig,

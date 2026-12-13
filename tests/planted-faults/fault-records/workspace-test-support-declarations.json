@@ -1,0 +1,7 @@
+{
+  "id": "workspace-test-support-declarations",
+  "patch": "tests/planted-faults/patches/workspace-test-support-declarations.patch",
+  "testFile": "tests/template/bootstrap/generated-agents-file.test.ts",
+  "title": "Workspace repository names first-commit steps",
+  "source": "a Workspace repository's first commit passes its names check (#221)"
+}

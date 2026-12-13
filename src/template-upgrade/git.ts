@@ -8,27 +8,20 @@ import {
   withoutGitLocation,
 } from "../shared/git-environment.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../shared/recipe.ts";
+import { formatCommandPath } from "../shared/command-path.ts";
+import {
+  refuseGitPermission,
+  refuseUnreadableGitLocation,
+} from "../shared/permission-refusal.ts";
+export {
+  formatCommandPath,
+  formatTemplateUpgradeCommand,
+} from "../shared/command-path.ts";
 
 export type ProcessEnvMap = Readonly<Record<string, string | undefined>>;
 
 const DEFAULT_GIT_TIMEOUT_MS = 10_000;
 const FULL_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
-const SAFE_COMMAND_PATH_PATTERN = /^[A-Za-z0-9_@%+=:,./-]+$/;
-
-export function formatCommandPath(value: string): string {
-  if (value !== "" && SAFE_COMMAND_PATH_PATTERN.test(value)) {
-    return value;
-  }
-  return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
-export function formatTemplateUpgradeCommand(
-  action: "apply" | "recover",
-  repository: string,
-  target7: string,
-): string {
-  return `bun run upgrade ${action} --repository ${formatCommandPath(repository)} --to ${target7}`;
-}
 
 export interface GitRefusal {
   readonly code: string;
@@ -88,11 +81,13 @@ export function runGitText(
   options: {
     readonly env?: ProcessEnvMap;
     readonly timeoutMilliseconds?: number;
+    readonly access?: "read" | "read and write";
   } = {},
 ): string {
   const timeoutMilliseconds =
     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
-  const result = runGitCommand(cwd, args, options);
+  const env = { ...(options.env ?? process.env), LC_ALL: "C" };
+  const result = runGitCommand(cwd, args, { ...options, env });
   if (result.timedOut) {
     throw new CliError(
       refusal.code,
@@ -104,6 +99,7 @@ export function runGitText(
   }
   if (result.exitCode !== 0) {
     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
+    refuseGitPermission(refusal.message, cwd, detail, options.access);
     const message =
       detail === "" ? refusal.message : `${refusal.message}: ${detail}`;
     throw new CliError(
@@ -132,7 +128,7 @@ export function resolveTemplateCommit(
       exitCode: 2,
       retrySafe: true,
     },
-    { env },
+    { env, access: "read" },
   );
   if (!FULL_COMMIT_PATTERN.test(commit)) {
     throw new CliError(
@@ -187,6 +183,7 @@ function requireGitWorkTreeRoot(
   } catch {
     throw notGitRepositoryError(repository);
   }
+  refuseUnreadableGitLocation(realRepository);
   const inside = runGitCommand(
     realRepository,
     ["rev-parse", "--is-inside-work-tree"],
@@ -237,7 +234,7 @@ export function verifyGitRepository(
       exitCode: 2,
       retrySafe: true,
     },
-    { env },
+    { env, access: "read" },
   );
 }
 

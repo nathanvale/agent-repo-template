@@ -35,6 +35,7 @@ import {
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
+import { spawnRefusalOf } from "../shared/permission-refusal.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
@@ -203,7 +204,7 @@ export async function main(
     );
     return execution.exitCode;
   } catch (error) {
-    return writeCliError(error, json);
+    return writeCliError(spawnRefusalOf(error) ?? error, json);
   }
 }
 

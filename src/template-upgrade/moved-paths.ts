@@ -164,7 +164,9 @@ export async function findMovedPathReaders(
       message: `cannot list tracked files in ${options.worktree}`,
       repair: `check git status in ${options.worktree} and rerun`,
     },
-    options.env === undefined ? {} : { env: options.env },
+    options.env === undefined
+      ? { access: "read" }
+      : { env: options.env, access: "read" },
   );
   const trackedPaths = trackedOutput
     .split("\0")

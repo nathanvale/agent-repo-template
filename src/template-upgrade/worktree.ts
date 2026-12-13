@@ -518,7 +518,7 @@ export async function stageAndCommitWorktree(options: {
       message: `cannot read committed HEAD in ${worktree}`,
       repair: `inspect ${quotedWorktree} with git rev-parse HEAD`,
     },
-    { env },
+    { env, access: "read" },
   );
 }
 

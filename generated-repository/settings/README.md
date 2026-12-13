@@ -5,11 +5,14 @@ A Bun command-line tool on the CLI kernel.
 Source packet: `__SOURCE_PACKET__`
 
 ```sh
+git init -b main
 bun install --frozen-lockfile
 bun run start -- --help
 bun run start -- status
 bun run check
 ```
+
+Commit every path Bootstrap wrote, the `.claude/skills/` links included; "First commit" in `AGENTS.md` has the staging line.
 
 ## Adding a command
 

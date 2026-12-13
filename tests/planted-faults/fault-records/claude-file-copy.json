@@ -1,0 +1,7 @@
+{
+  "id": "claude-file-copy",
+  "patch": "tests/planted-faults/patches/claude-file-copy.patch",
+  "testFile": "tests/template/bootstrap/generated-agents-file.test.ts",
+  "title": "has a CLAUDE.md that loads its AGENTS.md$",
+  "source": "Bootstrap writes the CLAUDE.md pointer to AGENTS.md (#228)"
+}

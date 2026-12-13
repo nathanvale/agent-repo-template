@@ -58,6 +58,7 @@ const ownFiles = [
   ".rumdl.toml",
   ".template.json",
   "AGENTS.md",
+  "CLAUDE.md",
   "README.md",
   "biome.json",
   "bunfig.toml",

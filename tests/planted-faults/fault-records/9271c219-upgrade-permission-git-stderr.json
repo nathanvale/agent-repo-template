@@ -1,0 +1,7 @@
+{
+  "id": "9271c219-upgrade-permission-git-stderr",
+  "patch": "tests/planted-faults/patches/9271c219-upgrade-permission-git-stderr.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-permission-refusals.test.ts",
+  "title": "plan that cannot write the git folder refuses",
+  "source": "9271c219 fix(template-upgrade): refuse permission refusals as permission_refused with the refused path and a sandbox repair"
+}

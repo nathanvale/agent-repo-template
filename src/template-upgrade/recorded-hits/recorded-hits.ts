@@ -144,7 +144,7 @@ function gitWorktreePath(options: RecordedHitsRequest, name: string): string {
       message: `cannot locate the recorded-hits mark for ${options.worktree}`,
       repair: `inspect ${options.worktree} with git rev-parse --git-dir, then rerun`,
     },
-    { env: options.env },
+    { env: options.env, access: "read" },
   );
 }
 

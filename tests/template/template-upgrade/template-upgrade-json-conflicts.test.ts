@@ -247,31 +247,51 @@ test("a JSON file that does not parse and whose clean text merge repeats a membe
     expect(rows, spelling).toEqual([
       { path: ".fallowrc.json", ownerLabel: "shared", outcome: "conflict" },
     ]);
-    expect(readFileSync(join(oursDir, ".fallowrc.json"), "utf8")).toBe(
-      markedJsonShape(commentedShape.ours, next).marked,
-    );
+    expect(
+      readFileSync(join(oursDir, ".fallowrc.json"), "utf8"),
+      spelling,
+    ).toBe(markedJsonShape(commentedShape.ours, next).marked);
   }
 });
 
-test("a JSON file that does not parse and whose clean text merge repeats no member is still a clean merge", async () => {
+test("a JSON file that does not parse and whose clean text merge repeats a member after a long comment divider is written as one marked conflict", async () => {
+  const divider = `  "entry": "a" ${"/".repeat(80)}\n  ,\n`;
+  await expectWholeFileMarked(
+    markedJsonShape(
+      OURS_BOUNDARIES.replace(ENTRY_LINE, divider),
+      NEW_BOUNDARIES,
+    ),
+  );
+});
+
+async function expectCommentedCleanMerge(ownerEntry: string): Promise<void> {
   const oldDir = folder("json-comment-old-");
   const newDir = folder("json-comment-new-");
   const oursDir = folder("json-comment-ours-");
-  const ours = OLD_JSON.replace(
-    ENTRY_LINE,
-    '  "entry": ["a"], // owner note\n',
-  );
   write(oldDir, ".fallowrc.json", OLD_JSON);
   write(newDir, ".fallowrc.json", NEW_BOUNDARIES);
-  write(oursDir, ".fallowrc.json", ours);
+  write(oursDir, ".fallowrc.json", OLD_JSON.replace(ENTRY_LINE, ownerEntry));
 
   const rows = await mergeTemplateUpgradeTrees(oldDir, newDir, oursDir);
-  expect(rows).toEqual([
+  expect(rows, ownerEntry).toEqual([
     { path: ".fallowrc.json", ownerLabel: "shared", outcome: "merge" },
   ]);
   expect(readFileSync(join(oursDir, ".fallowrc.json"), "utf8")).toBe(
-    NEW_BOUNDARIES.replace(ENTRY_LINE, '  "entry": ["a"], // owner note\n'),
+    NEW_BOUNDARIES.replace(ENTRY_LINE, ownerEntry),
   );
+}
+
+test("a JSON file that does not parse and whose clean text merge repeats no member is still a clean merge", async () => {
+  await expectCommentedCleanMerge('  "entry": ["a"], // owner note\n');
+});
+
+test("a JSON file that does not parse and whose string value is followed by a comment holding a colon is still a clean merge", async () => {
+  for (const ownerEntry of [
+    '  "entry": ["a"],\n  "owner": {"x": 1, "y": "x" // x: mirrors x\n  },\n',
+    '  "entry": ["a"],\n  "owner": {"x": 1, "y": "x" /* y */ /* x: */ },\n',
+  ]) {
+    await expectCommentedCleanMerge(ownerEntry);
+  }
 });
 
 async function expectGitMarkersKept(lineEnding: (text: string) => string) {

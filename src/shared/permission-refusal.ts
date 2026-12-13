@@ -19,18 +19,23 @@ function permissionRefusal(
   access: RefusedAccess,
   detail: string,
 ): CliError {
-  const target =
-    refusedPath === undefined
-      ? `the ${access === "run" ? "program" : "path"} named above`
-      : formatCommandPath(refusedPath);
+  if (refusedPath === undefined) {
+    return new CliError(
+      "permission_refused",
+      `${step}: refused permission: ${detail}`,
+      "rerun outside the sandbox",
+      1,
+      false,
+    );
+  }
+  const target = formatCommandPath(refusedPath);
   const grant =
     access === "run"
       ? `allow this process to run ${target}`
       : `grant ${access} access to ${target}`;
-  const at = refusedPath === undefined ? "" : ` at ${refusedPath}`;
   return new CliError(
     "permission_refused",
-    `${step}: refused permission${at}: ${detail}`,
+    `${step}: refused permission at ${refusedPath}: ${detail}`,
     `rerun outside the sandbox, or ${grant}, then rerun`,
     1,
     false,
@@ -67,21 +72,14 @@ export function spawnRefusalOf(error: unknown): CliError | undefined {
 }
 
 export function refuseGitPermission(
-  refusal: {
-    readonly message: string;
-    readonly access?: "read" | "read and write";
-  },
+  step: string,
   cwd: string,
   detail: string,
+  access: "read" | "read and write" = "read and write",
 ): void {
   const refusedPath = GIT_PERMISSION_PATTERN.exec(detail)?.[1];
   if (refusedPath === undefined) return;
-  throw permissionRefusal(
-    refusal.message,
-    resolve(cwd, refusedPath),
-    refusal.access ?? "read and write",
-    detail,
-  );
+  throw permissionRefusal(step, resolve(cwd, refusedPath), access, detail);
 }
 
 export function refuseUnreadableGitLocation(repository: string): void {

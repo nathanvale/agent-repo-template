@@ -51,7 +51,7 @@ export async function writeTemplateUpgradeCommitMessage(options: {
       message: `cannot locate the commit message file for ${worktree}`,
       repair: `inspect ${formatCommandPath(worktree)} with git rev-parse --git-dir, then rerun`,
     },
-    { env },
+    { env, access: "read" },
   );
   await writeFile(commitMessageFile, `${message}\n`);
   return {

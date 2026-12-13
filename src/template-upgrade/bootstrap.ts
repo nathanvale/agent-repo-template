@@ -191,7 +191,7 @@ function pinTemplateCloneToRepositoryPin(
       message: `cannot read temporary commit in ${label} template clone`,
       repair: `verify git in the temporary clone at ${commit.slice(0, 7)}, then rerun`,
     },
-    { env, timeoutMilliseconds: CLONE_TIMEOUT_MS },
+    { env, timeoutMilliseconds: CLONE_TIMEOUT_MS, access: "read" },
   );
 }
 

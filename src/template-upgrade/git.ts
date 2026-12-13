@@ -29,7 +29,6 @@ export interface GitRefusal {
   readonly repair: string;
   readonly exitCode?: number;
   readonly retrySafe?: boolean;
-  readonly access?: "read" | "read and write";
 }
 
 function isNodeModulesBinaryFolder(entry: string): boolean {
@@ -82,6 +81,7 @@ export function runGitText(
   options: {
     readonly env?: ProcessEnvMap;
     readonly timeoutMilliseconds?: number;
+    readonly access?: "read" | "read and write";
   } = {},
 ): string {
   const timeoutMilliseconds =
@@ -99,7 +99,7 @@ export function runGitText(
   }
   if (result.exitCode !== 0) {
     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
-    refuseGitPermission(refusal, cwd, detail);
+    refuseGitPermission(refusal.message, cwd, detail, options.access);
     const message =
       detail === "" ? refusal.message : `${refusal.message}: ${detail}`;
     throw new CliError(
@@ -127,9 +127,8 @@ export function resolveTemplateCommit(
       repair: `pass --to with a commit, branch, or tag that exists in ${templateRoot}`,
       exitCode: 2,
       retrySafe: true,
-      access: "read",
     },
-    { env },
+    { env, access: "read" },
   );
   if (!FULL_COMMIT_PATTERN.test(commit)) {
     throw new CliError(
@@ -234,9 +233,8 @@ export function verifyGitRepository(
       repair: "commit the initial repository state before running upgrade",
       exitCode: 2,
       retrySafe: true,
-      access: "read",
     },
-    { env },
+    { env, access: "read" },
   );
 }
 

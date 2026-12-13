@@ -202,7 +202,7 @@ test.skipIf(runsAsRoot)(
   },
 );
 
-test("a refused spawn whose error names no path asks to run the program named above", () => {
+test("a refused spawn whose error names no path only asks to rerun outside the sandbox", () => {
   const refused = Object.assign(
     new Error("EPERM: operation not permitted, posix_spawn"),
     { code: "EPERM", syscall: "posix_spawn" },
@@ -216,7 +216,40 @@ test("a refused spawn whose error names no path asks to run the program named ab
     code: "permission_refused",
     message:
       "spawn: refused permission: EPERM: operation not permitted, posix_spawn",
-    repair:
-      "rerun outside the sandbox, or allow this process to run the program named above, then rerun",
+    repair: "rerun outside the sandbox",
   });
 });
+
+test.skipIf(runsAsRoot)(
+  "apply whose template tree listing git refuses asks for read access, not read and write [skip: root ignores file modes]",
+  async () => {
+    const { templateClone, targetCommit, repository } = await upgradeFixture();
+    const programs = realpathSync(folder("permission-git-"));
+    writeExecutable(
+      programs,
+      "git",
+      `case "$*" in
+  *"ls-tree -r --name-only"*) echo "fatal: unable to open '.git/objects/pack': Permission denied" >&2; exit 128 ;;
+esac
+exec ${JSON.stringify(Bun.which("git") ?? "git")} "$@"`,
+    );
+    await expectPermissionRefusal({
+      argv: [
+        "apply",
+        "--repository",
+        repository,
+        "--to",
+        targetCommit,
+        "--json",
+      ],
+      templateRoot: templateClone,
+      env: {
+        ...templateUpgradeEnv(),
+        PATH: `${programs}${delimiter}${process.env.PATH ?? ""}`,
+      },
+      refusedPath: join(templateClone, ".git", "objects", "pack"),
+      grant: "grant read access to",
+    });
+  },
+  processWatchdog(4),
+);

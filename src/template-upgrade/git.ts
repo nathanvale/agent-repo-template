@@ -1,7 +1,7 @@
-import { realpathSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { lstat, mkdtemp, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, join } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
 import {
   type GitCommandResult,
@@ -38,6 +38,65 @@ export interface GitRefusal {
   readonly retrySafe?: boolean;
 }
 
+const PERMISSION_ERROR_CODES: ReadonlySet<unknown> = new Set([
+  "EPERM",
+  "EACCES",
+]);
+const PERMISSION_TEXT_PATTERN = /Operation not permitted|Permission denied/;
+const QUOTED_PATH_PATTERN = /'([^']+)'/;
+
+type RefusedAccess = "read" | "read and write" | "run";
+
+function permissionRefusal(
+  step: string,
+  refusedPath: string,
+  access: RefusedAccess,
+  detail: string,
+): CliError {
+  const grant =
+    access === "run"
+      ? `allow this process to run ${formatCommandPath(refusedPath)}`
+      : `grant ${access} access to ${formatCommandPath(refusedPath)}`;
+  return new CliError(
+    "permission_refused",
+    `${step} was refused permission at ${refusedPath}: ${detail}`,
+    `rerun outside the sandbox, or ${grant}, then rerun`,
+    1,
+    false,
+  );
+}
+
+function permissionRefusalOf(
+  error: unknown,
+  step: string,
+  fallbackPath: string,
+  access: RefusedAccess,
+): CliError | undefined {
+  if (!(error instanceof Error)) return undefined;
+  if (!PERMISSION_ERROR_CODES.has(Reflect.get(error, "code"))) return undefined;
+  const refusedPath: unknown = Reflect.get(error, "path");
+  return permissionRefusal(
+    step,
+    typeof refusedPath === "string" && refusedPath !== ""
+      ? refusedPath
+      : fallbackPath,
+    access,
+    error.message,
+  );
+}
+
+export function spawnOrRefuse<T>(
+  step: string,
+  program: string,
+  spawn: () => T,
+): T {
+  try {
+    return spawn();
+  } catch (error) {
+    throw permissionRefusalOf(error, step, program, "run") ?? error;
+  }
+}
+
 function isNodeModulesBinaryFolder(entry: string): boolean {
   return (
     basename(entry) === ".bin" && basename(dirname(entry)) === "node_modules"
@@ -66,13 +125,15 @@ export function runGitCommand(
 ): GitCommandResult {
   const timeoutMilliseconds =
     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
-  const child = Bun.spawnSync(["git", "-C", cwd, ...args], {
-    env: withoutGitLocation(options.env ?? process.env),
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: timeoutMilliseconds,
-    killSignal: "SIGKILL",
-  });
+  const child = spawnOrRefuse(`git ${args[0] ?? ""}`, "git", () =>
+    Bun.spawnSync(["git", "-C", cwd, ...args], {
+      env: withoutGitLocation(options.env ?? process.env),
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: timeoutMilliseconds,
+      killSignal: "SIGKILL",
+    }),
+  );
   return {
     exitCode: child.exitCode,
     stdout: new Uint8Array(child.stdout),
@@ -104,6 +165,15 @@ export function runGitText(
   }
   if (result.exitCode !== 0) {
     const detail = new TextDecoder("utf-8").decode(result.stderr).trim();
+    if (PERMISSION_TEXT_PATTERN.test(detail)) {
+      const quoted = QUOTED_PATH_PATTERN.exec(detail)?.[1];
+      throw permissionRefusal(
+        `git ${args.join(" ")}`,
+        quoted === undefined ? cwd : resolve(cwd, quoted),
+        "read and write",
+        detail,
+      );
+    }
     const message =
       detail === "" ? refusal.message : `${refusal.message}: ${detail}`;
     throw new CliError(
@@ -177,6 +247,35 @@ function notGitRepositoryError(repository: string): CliError {
   );
 }
 
+function gitLocationRefusal(repository: string): CliError | undefined {
+  const gitEntry = join(repository, ".git");
+  try {
+    if (!lstatSync(gitEntry).isFile()) {
+      readdirSync(gitEntry);
+      return undefined;
+    }
+    const gitdir = /^gitdir: (.+)$/m.exec(readFileSync(gitEntry, "utf8"))?.[1];
+    if (gitdir !== undefined) readdirSync(resolve(repository, gitdir.trim()));
+    return undefined;
+  } catch (error) {
+    return permissionRefusalOf(
+      error,
+      `reading the git folder of ${repository}`,
+      gitEntry,
+      "read",
+    );
+  }
+}
+
+function notGitRepositoryRefusal(
+  repository: string,
+  realRepository: string,
+): CliError {
+  return (
+    gitLocationRefusal(realRepository) ?? notGitRepositoryError(repository)
+  );
+}
+
 function requireGitWorkTreeRoot(
   repository: string,
   env: ProcessEnvMap,
@@ -197,7 +296,7 @@ function requireGitWorkTreeRoot(
     inside.exitCode !== 0 ||
     new TextDecoder("utf-8").decode(inside.stdout).trim() !== "true"
   ) {
-    throw notGitRepositoryError(repository);
+    throw notGitRepositoryRefusal(repository, realRepository);
   }
   const topLevel = runGitCommand(
     realRepository,
@@ -205,7 +304,7 @@ function requireGitWorkTreeRoot(
     { env },
   );
   if (topLevel.timedOut || topLevel.exitCode !== 0) {
-    throw notGitRepositoryError(repository);
+    throw notGitRepositoryRefusal(repository, realRepository);
   }
   const topLevelPath = realpathSync(
     decodeUtf8Strict(topLevel.stdout, "git top-level path").trim(),

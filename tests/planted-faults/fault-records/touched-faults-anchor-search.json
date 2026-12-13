@@ -1,0 +1,7 @@
+{
+  "id": "touched-faults-anchor-search",
+  "patch": "tests/planted-faults/patches/touched-faults-anchor-search.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-changes-in-process.test.ts",
+  "title": "searches no tracked file for a moved anchor when no changed file holds it",
+  "source": "6e11aab8 feat(fault-replay): replay the touched faults since the branch left origin/main, in under a second when none is touched (#446)"
+}

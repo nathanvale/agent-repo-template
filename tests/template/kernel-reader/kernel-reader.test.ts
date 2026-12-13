@@ -7,6 +7,7 @@ import {
   statSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { withoutRepositoryLocation } from "../../../scripts/git-environment.ts";
 import {
   type Kernel,
   kernelDeclarationPath,
@@ -14,7 +15,7 @@ import {
   type KernelRoot,
 } from "../../../src/kernel/kernel.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
-import { git } from "../../support/git-fixture.ts";
+import { git, gitEnv } from "../../support/git-fixture.ts";
 import {
   commitObjects,
   listedFiles,
@@ -181,9 +182,14 @@ describe("the kernel reader, given a local path and one full commit", () => {
       index,
       blobs.get("engine/lib/core/deep/leaf.ts") ?? "",
     );
-    expect(git(repository, "cat-file", "blob", index)).toBe(
-      sources.leaf.trim(),
-    );
+    const plain = Bun.spawnSync(["git", "cat-file", "blob", index], {
+      cwd: repository,
+      env: { ...withoutRepositoryLocation(process.env), ...gitEnv },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(plain.exitCode, plain.stderr.toString()).toBe(0);
+    expect(plain.stdout.toString().trim()).toBe(sources.leaf.trim());
     const [core] = readKernel({ repository, commit }, firstPath).roots;
     expect(core === undefined ? [] : summary(core)).toEqual(committedCore);
   });

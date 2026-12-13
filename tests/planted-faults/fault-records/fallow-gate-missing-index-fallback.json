@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-missing-index-fallback",
+  "patch": "tests/planted-faults/patches/fallow-gate-missing-index-fallback.patch",
+  "testFile": "tests/template/fallow/fallow-gate-entry-moves.test.ts",
+  "title": "^the Fallow gate on a moved entry a missing GIT_INDEX_FILE fails closed naming the path and a Repair, while a valid in-repo commit index passes$",
+  "source": "Batch 14 fail-closed guard: missing GIT_INDEX_FILE fails closed instead of falling back to the default index"
+}

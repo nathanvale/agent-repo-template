@@ -1,0 +1,7 @@
+{
+  "id": "git-fixture-generated-hardening",
+  "patch": "tests/planted-faults/patches/git-fixture-generated-hardening.patch",
+  "testFile": "tests/template/test-helpers/git-fixture.test.ts",
+  "title": "^the shipped git fixture test passes in a bootstrapped generated repository$",
+  "source": "Batch 14 hermetic git fixture: generated one-package tests/support/git-fixture.ts uses gitEnvironment(process.env)"
+}

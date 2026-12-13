@@ -343,6 +343,71 @@ describe("a generated repository's template-owned file check", () => {
   );
 
   test(
+    "a non-string templateOwnedPaths entry refuses with its path, value type and a Repair, never dropping it as unowned",
+    async () => {
+      const cases: readonly (readonly [string, unknown])[] = [
+        ["null", null],
+        ["number", 123],
+        ["boolean", true],
+        ["array", []],
+        ["object", {}],
+      ];
+      for (const [label, badValue] of cases) {
+        const repo = repository();
+        const surface = jsonAt(repo, "public-surface.json");
+        surface.templateOwnedPaths = {
+          ...ownedPathsOf(surface),
+          [templateOwned]: badValue,
+        };
+        commitIn(repo, `chore: corrupt owned entry with ${label}`, {
+          "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+        });
+        const checked = await checkTemplateOwned(repo);
+        expect(checked.exit, `${label}: ${checked.stderr}`).toBe(1);
+        expect(checked.stderr).toContain(
+          `public-surface.json has a non-string templateOwnedPaths entry for ${templateOwned} (${label})`,
+        );
+        expect(checked.stderr).toContain("Repair:");
+      }
+    },
+    processWatchdog(6),
+  );
+
+  test(
+    "a non-string templateOwnedPaths entry at the merge base refuses with a Repair, never falling back to an empty base map",
+    async () => {
+      const repo = repository();
+      const baseSurface = jsonAt(repo, "public-surface.json");
+      baseSurface.templateOwnedPaths = {
+        ...ownedPathsOf(baseSurface),
+        [templateOwned]: null,
+      };
+      commitIn(repo, "chore: corrupt base surface", {
+        "public-surface.json": `${JSON.stringify(baseSurface, null, 2)}\n`,
+      });
+      git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+      const headSurface = jsonAt(repo, "public-surface.json");
+      const rest = Object.fromEntries(
+        Object.entries(ownedPathsOf(headSurface)).filter(
+          ([path]) => path !== templateOwned,
+        ),
+      );
+      headSurface.templateOwnedPaths = rest;
+      commitIn(repo, "fix: drop owned entry and edit file", {
+        "public-surface.json": `${JSON.stringify(headSurface, null, 2)}\n`,
+        [templateOwned]: `${read(repo, templateOwned)}\nexport const local = 1;\n`,
+      });
+      const checked = await checkTemplateOwned(repo);
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain(
+        `has a non-string templateOwnedPaths entry for ${templateOwned} (null)`,
+      );
+      expect(checked.stderr).toContain("Repair:");
+    },
+    processWatchdog(3),
+  );
+
+  test(
     "in a Workspace repository a hand edit to a template-owned package file is refused, and one to the Front door package's commands passes",
     async () => {
       const owned = "packages/test-support/src/test-run.ts";

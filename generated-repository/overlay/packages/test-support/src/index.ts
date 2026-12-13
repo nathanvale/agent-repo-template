@@ -1,4 +1,5 @@
 export { boundedWait } from "../tests/support/bounded-wait.ts";
+export { gitEnvironment } from "./git-environment.ts";
 export {
   runChildAndWait,
   startChild,

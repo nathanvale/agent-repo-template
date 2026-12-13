@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -166,8 +166,7 @@ function stagedIndexOverride(
+   const resolved = resolve(root, indexFile);
+   const realDir = realpathSync(gitDir.stdout);
+   const repair = `point GIT_INDEX_FILE at an index file inside ${realDir}, ${unsetIndexRepair}`;
+-  if (!existsSync(resolved))
+-    throw failure(`${named} names ${resolved}, which does not exist.`, repair);
++  if (!existsSync(resolved)) return {};
+   const realIndex = realpathSync(resolved);
+   if (!realIndex.startsWith(`${realDir}${sep}`))
+     throw failure(

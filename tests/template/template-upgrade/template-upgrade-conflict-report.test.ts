@@ -268,15 +268,19 @@ test(
   processWatchdog(4),
 );
 
-const FIRST_CONFLICT_HUNK =
-  /^<{7} ours\r?\n([\s\S]*?)^={7}\r?\n[\s\S]*?^>{7} new\r?\n/m;
+const CHECK_CONFLICT_HUNK =
+  /^<{7} ours\n( {4}"check": [^\n]*\n)={7}\n[^\n]*\n>{7} new\n/m;
 
 test(
   "rerunning apply after resolving one of two package.json key conflicts names only the key still in conflict",
   async () => {
-    const { repo, templateClone, targetCommit } = await ownerPackageConflict(
-      "skills-package-partial",
-    );
+    const {
+      repo,
+      templateClone,
+      targetCommit,
+      ownerRegenerate,
+      targetRegenerate,
+    } = await ownerPackageConflict("skills-package-partial");
     const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -300,7 +304,9 @@ test(
     );
     const conflicted = readFileSync(packagePath, "utf8");
     expect(conflicted.match(/^<{7} ours$/gm)?.length).toBe(2);
-    writeFileSync(packagePath, conflicted.replace(FIRST_CONFLICT_HUNK, "$1"));
+    const checkSettled = conflicted.replace(CHECK_CONFLICT_HUNK, "$1");
+    expect(checkSettled.match(/^<{7} ours$/gm)?.length).toBe(1);
+    writeFileSync(packagePath, checkSettled);
 
     const rerunText = await invokeTemplateUpgradeMain(
       stdout,
@@ -326,17 +332,25 @@ test(
     );
     const report = JSON.parse(rerunJson.stdout) as {
       conflicts: string[];
-      rows: { path: string; keyConflicts?: { path: string }[] }[];
+      rows: { path: string; keyConflicts?: unknown[] }[];
     };
     expect(report.conflicts).toEqual(["package.json"]);
     expect(
       report.rows
         .filter((row) => row.keyConflicts !== undefined)
-        .map((row) => ({
-          path: row.path,
-          keys: row.keyConflicts?.map((conflict) => conflict.path),
-        })),
-    ).toEqual([{ path: "package.json", keys: ["$.scripts.regenerate"] }]);
+        .map((row) => ({ path: row.path, keyConflicts: row.keyConflicts })),
+    ).toEqual([
+      {
+        path: "package.json",
+        keyConflicts: [
+          {
+            path: "$.scripts.regenerate",
+            ours: ownerRegenerate,
+            next: targetRegenerate,
+          },
+        ],
+      },
+    ]);
   },
   processWatchdog(4),
 );

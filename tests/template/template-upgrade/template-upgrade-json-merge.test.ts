@@ -301,48 +301,50 @@ test("a dotted member name and the same names nested print as different conflict
     conflictPathAt(["devDependencies", "@biomejs/biome"]),
     conflictPathAt(['say "hi"[0]']),
     conflictPathAt([""]),
+    conflictPathAt(["bell\u0007"]),
   ]).toEqual([
     '$["a.b"].leaf',
     "$.a.b.leaf",
     "$.devDependencies.@biomejs/biome.leaf",
     '$["say \\"hi\\"[0]"].leaf',
     '$[""].leaf',
+    '$["bell\\u0007"].leaf',
   ]);
 });
 
-function seededRandom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-test("every generated list of member names prints its own conflict path", () => {
-  const random = seededRandom(227);
-  const pick = (count: number) => Math.floor(random() * count);
-  const characters = ["a", "b", ".", "[", "]", '"', "\\", " ", "@", "/", "é"];
+test("every list of up to two member names over dots, brackets, quotes, slashes, spaces and control characters prints its own conflict path", () => {
+  const characters = ["a", ".", "[", "]", '"', "\\", " ", "\n", "@/"];
+  const names = [
+    "",
+    ...characters,
+    ...characters.flatMap((first) =>
+      characters.map((second) => `${first}${second}`),
+    ),
+  ];
+  const lists = [
+    ...names.map((name) => [name]),
+    ...names.flatMap((first) => names.map((second) => [first, second])),
+  ];
   const pathOwners = new Map<string, string>();
-  const lists = new Set<string>();
-  for (let round = 0; round < 400; round += 1) {
-    const names = Array.from({ length: 1 + pick(3) }, () =>
-      Array.from({ length: pick(4) }, () => characters[pick(11)]).join(""),
-    );
+  for (const names of lists) {
     const list = JSON.stringify(names);
-    lists.add(list);
-    const path = conflictPathAt(names);
-    expect(path, list).toBeDefined();
-    const owner = pathOwners.get(path ?? "");
+    const path = conflictPathAt(names) ?? "";
+    const owner = pathOwners.get(path);
     expect(owner ?? list, `${path} names both ${owner} and ${list}`).toBe(list);
-    pathOwners.set(path ?? "", list);
+    pathOwners.set(path, list);
   }
-  expect(lists.size).toBeGreaterThan(300);
-  expect(pathOwners.size).toBe(lists.size);
+  expect(lists).toHaveLength(8372);
+  expect(pathOwners.size).toBe(lists.length);
 });
 
-test("only the key conflicts whose markers remain stay listed, and every one stays when a side does not parse", () => {
+function settleFirstHunk(markedText: string): string {
+  return markedText.replace(
+    /^<{7} ours\n([\s\S]*?)^={7}\n[\s\S]*?^>{7} new\n/m,
+    "$1",
+  );
+}
+
+function threeKeyConflicts() {
   const base = { "a.b": 1, a: { b: 1 }, c: 1 };
   const ours = { "a.b": 2, a: { b: 2 }, c: 2 };
   const next = { "a.b": 3, a: { b: 3 }, c: 3 };
@@ -354,13 +356,30 @@ test("only the key conflicts whose markers remain stay listed, and every one sta
   );
   const paths = (text: string) =>
     markedKeyConflicts(text, conflicts).map((conflict) => conflict.path);
-  const hunk = /^<{7} ours\n([\s\S]*?)^={7}\n[\s\S]*?^>{7} new\n/m;
-  const firstSettled = markedText.replace(hunk, "$1");
+  return { markedText, conflicts, paths };
+}
 
+test("only the key conflicts whose markers remain stay listed", () => {
+  const { markedText, conflicts, paths } = threeKeyConflicts();
+  const firstSettled = settleFirstHunk(markedText);
+
+  expect(markedKeyConflicts(markedText, conflicts)).toEqual(conflicts);
   expect(paths(markedText)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
-  expect(paths(firstSettled)).toEqual(["$.a.b", "$.c"]);
-  expect(paths(firstSettled.replace(hunk, "$1").replace(hunk, "$1"))).toEqual(
-    [],
+  expect(markedKeyConflicts(firstSettled, conflicts)).toEqual(
+    conflicts.slice(1),
   );
-  expect(paths(`${markedText}}`)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
+  expect(paths(settleFirstHunk(settleFirstHunk(firstSettled)))).toEqual([]);
+});
+
+test("every key conflict stays listed when either side of the marked text does not parse", () => {
+  const { markedText, paths } = threeKeyConflicts();
+  const all = ['$["a.b"]', "$.a.b", "$.c"];
+  const breakOurs = markedText.replace('  "c": 2', '  "c": 2 2');
+  const breakNext = markedText.replace('  "c": 3', '  "c": 3 3');
+
+  expect(breakOurs).not.toBe(markedText);
+  expect(breakNext).not.toBe(markedText);
+  expect(paths(breakOurs)).toEqual(all);
+  expect(paths(breakNext)).toEqual(all);
+  expect(paths(`${markedText}}`)).toEqual(all);
 });

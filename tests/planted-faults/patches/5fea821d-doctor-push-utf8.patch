@@ -1,13 +1,13 @@
-diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
-index 501bdcf2..0142b1d8 100644
---- a/src/doctor/doctor.ts
-+++ b/src/doctor/doctor.ts
-@@ -310,7 +310,7 @@ function decodePushUrl(
+diff --git a/src/doctor/push.ts b/src/doctor/push.ts
+--- a/src/doctor/push.ts
++++ b/src/doctor/push.ts
+@@ -113,7 +113,8 @@
    try {
      return {
        ok: true,
--      url: decodeUtf8Strict(stdoutBytes, "origin push URL").trim(),
-+      url: new TextDecoder("utf-8").decode(stdoutBytes).trim(),
-     };
-   } catch (error) {
-     const reason = firstLine(
+-      urls: decodeUtf8Strict(stdoutBytes, "origin push URL")
++      urls: new TextDecoder("utf-8")
++        .decode(stdoutBytes)
+         .split("\n")
+         .map((url) => url.trim())
+         .filter((url) => url !== ""),

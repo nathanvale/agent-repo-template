@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { write } from "./fixture-files.ts";
 
 const gitMilliseconds = 4_000;
@@ -20,7 +20,7 @@ export const gitEnv = {
 };
 
 export function inherited(): Record<string, string | undefined> {
-  return withoutRepositoryLocation(process.env);
+  return gitEnvironment(process.env);
 }
 
 export function gitResult(root: string, ...args: string[]) {

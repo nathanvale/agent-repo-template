@@ -1,0 +1,7 @@
+{
+  "id": "2934bed1-upgrade-permission-read-listing",
+  "patch": "tests/planted-faults/patches/2934bed1-upgrade-permission-read-listing.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-permission-refusals.test.ts",
+  "title": "apply whose template tree listing git refuses asks for read access",
+  "source": "2934bed1 fix(template-upgrade): read-only git steps ask for read access, and a refusal with no path only asks to rerun outside the sandbox"
+}

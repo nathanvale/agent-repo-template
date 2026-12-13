@@ -1,8 +1,8 @@
 # Template upgrade
 
-A Template upgrade carries changes made in this template between the commit a generated repository was created from and a newer template commit into that repository while keeping the repository's own edits.
+A Template upgrade carries changes from a newer template commit into a generated repository while keeping the repository's own edits.
 
-It works by reading `.template.json` (or `.cli-design-template.json` when `.template.json` is absent) from the repository's committed `HEAD`, regenerating the old and new trees with each template commit's own Bootstrap entry, and merging old-to-new into the repository file by file. When a repository still carries `.cli-design-template.json`, the upgrade removes it and writes `.template.json` with the current fields (`name`, `templateRevision`, `templateDirty`, and `sourcePacket`).
+It reads `.template.json` (or `.cli-design-template.json` if absent) from committed `HEAD`, regenerates the old and new trees with each commit's Bootstrap entry, and merges old-to-new file by file. When `.cli-design-template.json` is present, the upgrade replaces it with `.template.json` (`name`, `templateRevision`, `templateDirty`, `sourcePacket`).
 
 ## Commands
 
@@ -26,10 +26,10 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 ### Options
 
-- `--repository PATH`: Path to the generated repository root. The upgrade reads its committed `HEAD`. When that `HEAD` is behind its upstream branch (checked locally via `git rev-list --count HEAD..@{upstream}`, without fetching), `plan` and `apply` print one warning line (`repositoryHeadNotice` in `--json`) naming the count and repair (`git pull` in the repository). A branch with no upstream gets no warning.
-- `--to REF`: Target template commit, branch, or tag (default: `HEAD` of this template checkout). The target must descend from the repository's recorded `templateRevision`; downgrades are refused. Both `plan` and `apply` print `Target commit: <sha>`. When targeting `HEAD` while it is behind `origin/main` (checked locally via `git rev-list --count HEAD..origin/main`, without fetching), both print one warning line (`templateHeadNotice` in `--json`) naming the count and repair (`git pull` in the template, or `--to origin/main`).
-- `--no-check`: Available with `apply`. Skips `bun install` and `bun run check` in the upgrade worktree before committing.
-- `--json`: Prints a single JSON result envelope (`stdout` on completion or conflict/check status, `stderr` on refusal).
+- `--repository PATH`: Generated repository root (reads committed `HEAD`). If behind its upstream (`git rev-list --count HEAD..@{upstream}`, no fetch), `plan` and `apply` warn once (`repositoryHeadNotice` in `--json`) with count and `git pull` repair.
+- `--to REF`: Target template ref (default: template checkout `HEAD`), which must descend from `templateRevision`. Both print `Target commit: <sha>`. If `HEAD` is behind `origin/main` (checked locally, no fetch), both warn once (`templateHeadNotice` in `--json`) with count and repair (`git pull` or `--to origin/main`).
+- `--no-check`: With `apply`, skips `bun install` and `bun run check` before committing.
+- `--json`: Prints one JSON result envelope (`stdout` on completion or conflict/check status, `stderr` on refusal).
 
 ### Inputs and refusals
 
@@ -51,7 +51,17 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 If `templateRevision` equals the resolved target commit, `plan` and `apply` exit `0` with status `up-to-date` and write nothing. When the template's Pin at the target (`kernel-pin.json`) differs from the repository's Pin, both print one notice (`pinMoveNotice` in `--json`) naming both Pins and reminding you that a Template upgrade does not move a Pin.
 
-The Template upgrade check limit bounds each check step: `templateUpgrade.checkTimeoutSeconds` in the committed `package.json` (default `900`); a bad value refuses as `check_limit_invalid`.
+The Template upgrade check limit bounds each check step: `templateUpgrade.checkTimeoutSeconds` in the committed `package.json` (default `900`); a bad value refuses as `check_limit_invalid`. The limit is read from the repository's committed `package.json`, never from the upgrade worktree, so after a step runs past it: run `bun run upgrade recover`, raise the key in the repository's own `package.json` and commit it, then run `bun run upgrade apply` again. `bun run pin:move` bounds its check command and regenerate step by the same key.
+
+### Running in a sandbox
+
+`plan` and `apply` need three things a sandbox may refuse:
+
+- write access to the repository's git folder, because both create a locked worktree under `.git/worktrees/`;
+- read access to the gitdir that a linked worktree's `.git` file names, when `--repository` is a linked worktree;
+- permission to run `git` and `bun`, because both spawn them.
+
+The command refuses as `permission_refused` in three cases: a git step whose error output names a path with `Operation not permitted` or `Permission denied`, an unreadable `.git` folder or gitdir, and a program it cannot start (`EPERM` or `EACCES`). Its message names the step and the refused path, and its repair says to rerun outside the sandbox or to grant that access to that path. Some git steps read git's result without this check; a permission refusal there keeps that step's own code.
 
 ### Where the kernel repository comes from
 
@@ -61,9 +71,9 @@ Bootstrap and a Template upgrade read the kernel from the first of these places 
 2. A clone of the kernel repository beside the template checkout. From a worktree, the clone beside the checkout that the worktree shares its objects with also counts.
 3. The kernel cache: a bare clone of the remote in `kernel-pin.json`, at `$XDG_CACHE_HOME/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git`. When `XDG_CACHE_HOME` is unset, the kernel cache is at `~/.cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git`.
 
-The first run that reaches the kernel cache clones the remote into it. A later run uses the kernel cache without the network while the kernel cache holds the pinned commit. When the pinned commit is missing, the run fetches the remote's branches into the kernel cache and looks again. A Template upgrade looks for the repository's Pin, because it regenerates both trees at that Pin.
+The first run reaching the kernel cache clones the remote into it; later runs reuse it offline while the pinned commit is present, and fetch remote branches if missing. A Template upgrade looks for the repository's Pin to regenerate both trees at that Pin.
 
-Each user has one kernel cache. Every checkout of the template that you run shares your kernel cache, because its path depends only on your `XDG_CACHE_HOME` or your home folder. The kernel repository is public, so the clone and the fetch need no login. The kernel reader checks the kernel cache's content by commit identity, as it checks a clone you name.
+Each user shares one kernel cache under `$XDG_CACHE_HOME` or `~/.cache`. Because the kernel repository is public, clone and fetch need no login, and the kernel reader verifies content by commit identity.
 
 ### Oldest supported base
 

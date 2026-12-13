@@ -18,7 +18,7 @@ import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
 import { runFallowProcess } from "./fallow-process.ts";
 
 const repositoryLocation = new Set(
-  "GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR".split(
+  "GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_PREFIX GIT_SUPER_PREFIX GIT_QUARANTINE_PATH".split(
     " ",
   ),
 );
@@ -148,37 +148,52 @@ function mergeParents(root: string): string[] {
   return readFileSync(file, "utf8").split("\n").filter(Boolean);
 }
 
+// Platform: Bun and TypeScript resolve static relative imports from the file's folder, so this
+// script mirrors scripts/git-environment.ts while running at generated-repository/scripts/ and scripts/.
+const unsetIndexRepair = "or unset GIT_INDEX_FILE to check the default index.";
+
 function stagedIndexOverride(
   root: string,
   env: Env,
 ): Readonly<Record<string, string>> {
   const indexFile = env.GIT_INDEX_FILE;
-  if (indexFile === undefined || indexFile === "") return {};
+  if (!indexFile) return {};
+  const named = `GIT_INDEX_FILE ${JSON.stringify(indexFile)}`;
   const gitDir = git(root, ["rev-parse", "--absolute-git-dir"], env);
-  if (gitDir.code !== 0 || gitDir.stdout === "") return {};
-  const resolvedIndex = resolve(root, indexFile);
-  if (!existsSync(resolvedIndex)) return {};
+  if (gitDir.code !== 0 || !gitDir.stdout)
+    throw failure(
+      `${named} cannot be checked: git rev-parse --absolute-git-dir exited ${String(gitDir.code)} in ${root}.`,
+      `run the check inside the repository whose index GIT_INDEX_FILE names, ${unsetIndexRepair}`,
+    );
+  const resolved = resolve(root, indexFile);
   const realDir = realpathSync(gitDir.stdout);
-  const realIndex = realpathSync(resolvedIndex);
-  return realIndex.startsWith(`${realDir}${sep}`)
-    ? { GIT_INDEX_FILE: realIndex }
-    : {};
+  const repair = `point GIT_INDEX_FILE at an index file inside ${realDir}, ${unsetIndexRepair}`;
+  if (!existsSync(resolved))
+    throw failure(`${named} names ${resolved}, which does not exist.`, repair);
+  const realIndex = realpathSync(resolved);
+  if (!realIndex.startsWith(`${realDir}${sep}`))
+    throw failure(
+      `${named} resolves to ${realIndex}, outside the git folder ${realDir}.`,
+      repair,
+    );
+  return { GIT_INDEX_FILE: realIndex };
 }
 
-function stagedTreeOrHead(root: string, env: Env): string {
-  const override = stagedIndexOverride(root, env);
-  const outside = (env.GIT_INDEX_FILE ?? "") !== "" && !override.GIT_INDEX_FILE;
-  const tree = outside ? undefined : git(root, ["write-tree"], env, override);
-  return tree?.code === 0 ? tree.stdout : "HEAD";
-}
-
-function stagedCommit(root: string, env: Env): string {
-  const tree = git(root, ["write-tree"], env, stagedIndexOverride(root, env));
+function stagedTree(
+  root: string,
+  env: Env,
+  override: Readonly<Record<string, string>>,
+): string {
+  const tree = git(root, ["write-tree"], env, override);
   if (tree.code !== 0)
     throw failure(
       `git could not write the staged tree: ${tree.stderr}.`,
       "resolve the unmerged paths, stage the result, then run the check again.",
     );
+  return tree.stdout;
+}
+
+function stagedCommit(root: string, tree: string): string {
   const parents = ["HEAD", ...mergeParents(root)].flatMap((parent) => [
     "-p",
     parent,
@@ -192,7 +207,7 @@ function stagedCommit(root: string, env: Env): string {
     ...parents,
     "-m",
     "pre-commit fallow audit",
-    tree.stdout,
+    tree,
   ]);
   if (commit.code !== 0)
     throw failure(
@@ -217,16 +232,22 @@ function removeScratch(root: string, scratch: string, tree: string): void {
   rmSync(scratch, { force: true, recursive: true });
 }
 
+function auditArgs(mode: readonly string[], allowed: Allowance): string[] {
+  return [...mode, ...common, ...(allows(allowed) ? ["--format", "json"] : [])];
+}
+
 async function gateStagedTree(
   root: string,
   say: Written,
   env: Env,
 ): Promise<Finished> {
+  const override = stagedIndexOverride(root, env);
+  if (!hasRemoteMain(root, env) && !hasHeadCommit(root, env)) {
+    say(noCommitNotice);
+    return { stdout: "", stderr: "", code: 0 };
+  }
+  const staged = stagedTree(root, env, override);
   if (!hasRemoteMain(root, env)) {
-    if (!hasHeadCommit(root, env)) {
-      say(noCommitNotice);
-      return { stdout: "", stderr: "", code: 0 };
-    }
     const audit = planGate(root, "HEAD", env);
     say(audit.notice ?? "");
     const allowed = allowedPatterns(
@@ -235,19 +256,15 @@ async function gateStagedTree(
       "HEAD",
       env,
       false,
-      stagedTreeOrHead(root, env),
+      staged,
     );
-    const args = [
-      "--staged",
-      ...common,
-      ...(allows(allowed) ? ["--format", "json"] : []),
-    ];
+    const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
     return acceptAllowedFindings(
-      await runFallow(root, root, args, env),
+      await runFallow(root, root, auditArgs(["--staged"], allowed), stagedEnv),
       allowed,
     );
   }
-  const commit = stagedCommit(root, env);
+  const commit = stagedCommit(root, staged);
   const audit = planGate(root, commit, env);
   const allowed = allowedPatterns(root, audit.base, commit, env, false);
   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
@@ -273,12 +290,7 @@ async function gateStagedTree(
         "run git worktree prune, then run the check again.",
       );
     symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
-    const args = [
-      "--base",
-      audit.base,
-      ...common,
-      ...(allows(allowed) ? ["--format", "json"] : []),
-    ];
+    const args = auditArgs(["--base", audit.base], allowed);
     return acceptAllowedFindings(
       await runFallow(root, tree, args, withoutRepositoryLocation(env)),
       allowed,

@@ -1,0 +1,7 @@
+{
+  "id": "21575efe-upgrade-permission-git-access",
+  "patch": "tests/planted-faults/patches/21575efe-upgrade-permission-git-access.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-permission-refusals.test.ts",
+  "title": "plan whose template git config it cannot read asks for read access",
+  "source": "21575efe fix(template-upgrade): read git's permission line in the C locale, ask for the access a step needs, and word a refused spawn with no path"
+}

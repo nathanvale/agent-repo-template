@@ -16,6 +16,7 @@ const copied = [
   "src",
   ...REPOSITORY_CHECK_FILES.map((file) => `scripts/${file}`),
   "scripts/marked-block.ts",
+  "CLAUDE.md",
   "CODING_STANDARDS.md",
   "mise.toml",
   "mise.lock",

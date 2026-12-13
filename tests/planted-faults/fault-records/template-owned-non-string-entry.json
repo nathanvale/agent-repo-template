@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-non-string-entry",
+  "patch": "tests/planted-faults/patches/template-owned-non-string-entry.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "a non-string templateOwnedPaths entry refuses with its path, value type and a Repair, never dropping it as unowned$",
+  "source": "Batch 14 fail-closed guard: ownedEntries refuses non-string templateOwnedPaths entries instead of dropping them"
+}

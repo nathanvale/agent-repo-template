@@ -2,7 +2,7 @@ diff --git a/tests/support/git-fixture.ts b/tests/support/git-fixture.ts
 --- a/tests/support/git-fixture.ts
 +++ b/tests/support/git-fixture.ts
 @@ -2,8 +2,6 @@
- import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+ import { gitEnvironment } from "../../scripts/git-environment.ts";
  import { write } from "./fixture-files.ts";
  
 -const gitMilliseconds = 4_000;

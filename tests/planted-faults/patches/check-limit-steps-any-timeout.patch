@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/gates/check-limit-steps.ts b/src/template-upgrade/gates/check-limit-steps.ts
+--- a/src/template-upgrade/gates/check-limit-steps.ts
++++ b/src/template-upgrade/gates/check-limit-steps.ts
+@@ -13,7 +13,7 @@ export function checkTimedOutField(
+   failedStep: TemplateUpgradeStepCommand,
+   timedOut: boolean,
+ ): { readonly checkTimedOut?: true } {
+-  return timedOut && CHECK_LIMIT_STEPS.has(failedStep)
++  return timedOut
+     ? { checkTimedOut: true }
+     : {};
+ }

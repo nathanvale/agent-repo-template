@@ -122,7 +122,8 @@ the repository's working tree. It does not move a pin on its own.
 **Template upgrade check limit**:
 The longest a Template upgrade waits for a generated repository's own check
 command and follow-up check steps, set by `templateUpgrade.checkTimeoutSeconds`
-in `HEAD:package.json` (default: 900 seconds).
+in `HEAD:package.json` (default: 900 seconds). A Pin move's check command and
+regenerate step wait the same limit.
 
 ### The Toolkit
 

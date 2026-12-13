@@ -30,11 +30,14 @@ import {
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
 import type { Layout } from "../shared/layout.ts";
-import type { ProcessEnvMap } from "./git.ts";
+import { formatCommandPath as commandPath, type ProcessEnvMap } from "./git.ts";
 import {
+  checkLimitRefusal,
+  readTemplateUpgradeCheckLimitSeconds,
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
+import { spawnRefusalOf } from "../shared/permission-refusal.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
@@ -43,6 +46,7 @@ const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export interface TemplateUpgradeRuntime {
   readonly templateRoot?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly installLimitMilliseconds?: number;
 }
 
 export function readRepositoryChangesets(
@@ -133,12 +137,29 @@ export function templateUpgradeInstallArguments(
   return bunInstallArgs(worktree, dependencyChanges);
 }
 
+export function templateUpgradeCheckLimitSeconds(
+  packageFields: ReadonlyMap<string, unknown>,
+): number {
+  return readTemplateUpgradeCheckLimitSeconds(packageFields);
+}
+
+export function templateUpgradeCheckLimitRefusal(
+  label: string,
+  limitSeconds: number,
+): string {
+  return checkLimitRefusal(label, limitSeconds);
+}
+
 export function templateUpgradeCommitCommand(
   worktree: string,
   messageFile: string,
   addedFallowIgnorePatterns: readonly string[],
 ): string {
   return commitCommand(worktree, messageFile, addedFallowIgnorePatterns);
+}
+
+export function formatCommandPath(value: string): string {
+  return commandPath(value);
 }
 
 export async function templateUpgradePlan(
@@ -179,6 +200,7 @@ export async function main(
       repository: options.repository,
       targetRef: options.targetRef,
       env,
+      installLimitMilliseconds: runtime.installLimitMilliseconds,
     });
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);
@@ -199,7 +221,7 @@ export async function main(
     );
     return execution.exitCode;
   } catch (error) {
-    return writeCliError(error, json);
+    return writeCliError(spawnRefusalOf(error) ?? error, json);
   }
 }
 

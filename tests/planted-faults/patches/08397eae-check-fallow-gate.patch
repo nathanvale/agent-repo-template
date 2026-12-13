@@ -1,9 +1,8 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
-index 9f0c90f0..9d8db8d5 100644
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -229,14 +229,7 @@ async function gateStagedTree(
-     }
+@@ -250,15 +250,11 @@ async function gateStagedTree(
+   if (!hasRemoteMain(root, env)) {
      const audit = planGate(root, "HEAD", env);
      say(audit.notice ?? "");
 -    const allowed = allowedPatterns(
@@ -12,18 +11,26 @@ index 9f0c90f0..9d8db8d5 100644
 -      "HEAD",
 -      env,
 -      false,
--      stagedTreeOrHead(root, env),
+-      staged,
 -    );
-+    const allowed = allowedUpgradeIgnorePatterns(env);
-     const args = [
-       "--staged",
-       ...common,
-@@ -249,7 +242,7 @@ async function gateStagedTree(
+-    const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
++    const allowed: Allowance = {
++      upgrade: allowedUpgradeIgnorePatterns(env),
++      moved: new Map(),
++    };
++    const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
+     return acceptAllowedFindings(
+       await runFallow(root, root, auditArgs(["--staged"], allowed), stagedEnv),
+       allowed,
+@@ -266,7 +262,10 @@ async function gateStagedTree(
    }
-   const commit = stagedCommit(root, env);
+   const commit = stagedCommit(root, staged);
    const audit = planGate(root, commit, env);
 -  const allowed = allowedPatterns(root, audit.base, commit, env, false);
-+  const allowed = allowedUpgradeIgnorePatterns(env);
++  const allowed: Allowance = {
++    upgrade: allowedUpgradeIgnorePatterns(env),
++    moved: new Map(),
++  };
    const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
    const tree = join(scratch, "tree");
    try {

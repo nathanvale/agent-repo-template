@@ -1,0 +1,19 @@
+diff --git a/tests/support/git-fixture.ts b/tests/support/git-fixture.ts
+--- a/tests/support/git-fixture.ts
++++ b/tests/support/git-fixture.ts
+@@ -1,5 +1,5 @@
+ import { mkdirSync } from "node:fs";
+-import { gitEnvironment } from "../../scripts/git-environment.ts";
++import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+ import { write } from "./fixture-files.ts";
+ 
+ const gitMilliseconds = 4_000;
+@@ -20,7 +20,7 @@ export const gitEnv = {
+ };
+ 
+ export function inherited(): Record<string, string | undefined> {
+-  return gitEnvironment(process.env);
++  return withoutRepositoryLocation(process.env);
+ }
+ 
+ export function gitResult(root: string, ...args: string[]) {

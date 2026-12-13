@@ -1,0 +1,7 @@
+{
+  "id": "5ee40fa8-kernel-trial",
+  "patch": "tests/planted-faults/patches/5ee40fa8-kernel-trial.patch",
+  "testFile": "tests/template/pin-move/pin-move-check-limit.test.ts",
+  "title": "stops the check at templateUpgrade.checkTimeoutSeconds from the repository's package.json and names the key in the repair",
+  "source": "5ee40fa8 fix(upgrade): the check limit refusal names the steps that work, and pin:move uses the same limit"
+}

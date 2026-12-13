@@ -27,8 +27,12 @@ import {
   type TemplateUpgradeGateProblem,
   type TemplateUpgradeGateResult,
 } from "./gates.ts";
-import { type ProcessEnvMap, runGitCommand } from "../git.ts";
-import type { TemplateUpgradeInputs } from "../inputs.ts";
+import {
+  formatTemplateUpgradeCommand,
+  type ProcessEnvMap,
+  runGitCommand,
+} from "../git.ts";
+import { checkLimitRefusal, type TemplateUpgradeInputs } from "../inputs.ts";
 import {
   bunInstallArgs,
   JSON_FORMAT_STEP,
@@ -65,9 +69,24 @@ const FALLOW_AUDIT_STEP = "fallow audit";
 const FALLOW_BIN = "node_modules/.bin/fallow";
 const INSTALL_TIMEOUT_MS = 120_000;
 
-function checkTimeoutMessage(label: string, limitSeconds: number): string {
-  const unit = limitSeconds === 1 ? "second" : "seconds";
-  return `${label} did not finish within ${limitSeconds} ${unit}. Raise templateUpgrade.checkTimeoutSeconds in package.json to give this repository's check more time.`;
+type CheckLimitInputs = Pick<
+  TemplateUpgradeInputs,
+  "repository" | "targetCommit" | "checkLimitSeconds"
+>;
+
+function checkTimeoutMessage(label: string, inputs: CheckLimitInputs): string {
+  const target7 = inputs.targetCommit.slice(0, 7);
+  const recover = formatTemplateUpgradeCommand(
+    "recover",
+    inputs.repository,
+    target7,
+  );
+  const apply = formatTemplateUpgradeCommand(
+    "apply",
+    inputs.repository,
+    target7,
+  );
+  return `${checkLimitRefusal(label, inputs.checkLimitSeconds)}; raising it in the upgrade worktree does nothing. Repair: run ${recover} to clear this attempt, raise templateUpgrade.checkTimeoutSeconds in ${join(inputs.repository, "package.json")} and commit it, then run ${apply} again.`;
 }
 
 const GATE_SCRIPT_ARGS: Readonly<
@@ -364,7 +383,7 @@ async function createTemplateUpgradeCheckFailureRun(options: {
 function runPushFallowAuditStep(
   worktree: string,
   base: string,
-  checkLimitSeconds: number,
+  checkLimit: CheckLimitInputs,
   env: ProcessEnvMap,
   addedFallowIgnorePatterns: readonly string[] = [],
 ):
@@ -394,8 +413,8 @@ function runPushFallowAuditStep(
       ...(hasAddedIgnorePatterns ? ["--format", "json"] : []),
     ],
     label: FALLOW_AUDIT_STEP,
-    timeoutMilliseconds: checkLimitSeconds * 1000,
-    timeoutMessage: checkTimeoutMessage(FALLOW_AUDIT_STEP, checkLimitSeconds),
+    timeoutMilliseconds: checkLimit.checkLimitSeconds * 1000,
+    timeoutMessage: checkTimeoutMessage(FALLOW_AUDIT_STEP, checkLimit),
     env,
   });
   if (
@@ -444,7 +463,7 @@ function runStaleRecheck(
 function runCheckAndRepairSteps(options: {
   readonly worktree: string;
   readonly checkEnv: ProcessEnvMap;
-  readonly checkLimitSeconds: number;
+  readonly checkLimit: CheckLimitInputs;
   readonly checkTimeoutMilliseconds: number;
   readonly recordedBeforeRepair: boolean;
   readonly recordedHitsRequest: ReturnType<typeof recordedHitsRequestFor>;
@@ -462,10 +481,7 @@ function runCheckAndRepairSteps(options: {
       worktree: options.worktree,
       args: ["run", "check"],
       timeoutMilliseconds: options.checkTimeoutMilliseconds,
-      timeoutMessage: checkTimeoutMessage(
-        "bun run check",
-        options.checkLimitSeconds,
-      ),
+      timeoutMessage: checkTimeoutMessage("bun run check", options.checkLimit),
       env: options.checkEnv,
     });
   const check = runCheck();
@@ -488,7 +504,7 @@ function runCheckAndRepairSteps(options: {
     ? runRecordedHitsRepairStep(
         options.recordedHitsRequest,
         options.checkTimeoutMilliseconds,
-        checkTimeoutMessage(RECORDED_HITS_STEP, options.checkLimitSeconds),
+        checkTimeoutMessage(RECORDED_HITS_STEP, options.checkLimit),
       )
     : { ok: true as const, steps: [] };
   const passedCheck = createTemplateUpgradeApplyStep(
@@ -546,8 +562,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
   | { readonly ok: false; readonly run: TemplateUpgradeApplyRun }
 > {
-  const checkLimitSeconds = options.inputs.checkLimitSeconds;
-  const checkTimeoutMilliseconds = checkLimitSeconds * 1000;
+  const checkTimeoutMilliseconds = options.inputs.checkLimitSeconds * 1000;
   const failWith = async (
     failedStep: TemplateUpgradeApplyStep["command"],
     steps: readonly TemplateUpgradeApplyStep[],
@@ -624,7 +639,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   const recorded = runRecordedHitsStep(
     recordedHitsRequest,
     checkTimeoutMilliseconds,
-    checkTimeoutMessage(RECORDED_HITS_STEP, checkLimitSeconds),
+    checkTimeoutMessage(RECORDED_HITS_STEP, options.inputs),
   );
   if (!recorded.ok) {
     return failWith(RECORDED_HITS_STEP, [...installed, ...recorded.steps], {
@@ -648,7 +663,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   const checkAndRepair = runCheckAndRepairSteps({
     worktree: options.worktree,
     checkEnv,
-    checkLimitSeconds,
+    checkLimit: options.inputs,
     checkTimeoutMilliseconds,
     recordedBeforeRepair,
     recordedHitsRequest,
@@ -665,7 +680,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   const audit = runPushFallowAuditStep(
     options.worktree,
     options.inputs.repositoryHead,
-    checkLimitSeconds,
+    options.inputs,
     options.env,
     addedIgnorePatterns,
   );

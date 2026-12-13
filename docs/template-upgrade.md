@@ -51,7 +51,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 If `templateRevision` equals the resolved target commit, `plan` and `apply` exit `0` with status `up-to-date` and write nothing. When the template's Pin at the target (`kernel-pin.json`) differs from the repository's Pin, both print one notice (`pinMoveNotice` in `--json`) naming both Pins and reminding you that a Template upgrade does not move a Pin.
 
-The Template upgrade check limit bounds each check step: `templateUpgrade.checkTimeoutSeconds` in the committed `package.json` (default `900`); a bad value refuses as `check_limit_invalid`.
+The Template upgrade check limit bounds each check step: `templateUpgrade.checkTimeoutSeconds` in the committed `package.json` (default `900`); a bad value refuses as `check_limit_invalid`. The limit is read from the repository's committed `package.json`, never from the upgrade worktree, so after a step runs past it: run `bun run upgrade recover`, raise the key in the repository's own `package.json` and commit it, then run `bun run upgrade apply` again. `bun run pin:move` bounds its check command and regenerate step by the same key.
 
 ### Where the kernel repository comes from
 

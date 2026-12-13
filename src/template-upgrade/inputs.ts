@@ -221,7 +221,12 @@ function readTemplatePinnedCommit(
   }
 }
 
-function readTemplateUpgradeCheckLimitSeconds(
+export function checkLimitRefusal(label: string, limitSeconds: number): string {
+  const unit = limitSeconds === 1 ? "second" : "seconds";
+  return `${label} did not finish within ${limitSeconds} ${unit}, the check limit ${CHECK_LIMIT_SETTING_KEY} sets in the repository's committed ${PACKAGE_FILE}`;
+}
+
+export function readTemplateUpgradeCheckLimitSeconds(
   packageFields: ReadonlyMap<string, unknown>,
 ): number {
   const rawSection = packageFields.get("templateUpgrade");

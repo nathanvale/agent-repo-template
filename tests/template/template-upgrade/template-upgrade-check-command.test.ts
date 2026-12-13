@@ -434,13 +434,9 @@ exit 0
     };
     expect(timeoutPayload.status).toBe("check-failed");
     expect(timeoutPayload.failedStep).toBe("bun run check");
-    expect(timeoutPayload.checkCommandOutput).toContain(
-      "did not finish within 1 second",
-    );
-    expect(timeoutPayload.checkCommandOutput).toContain(
-      "templateUpgrade.checkTimeoutSeconds",
-    );
-    expect(timeoutPayload.checkCommandOutput).toContain("package.json");
+    const target7 = targetCommit.slice(0, 7);
+    const timeoutRefusal = `bun run check did not finish within 1 second, the check limit templateUpgrade.checkTimeoutSeconds sets in the repository's committed package.json; raising it in the upgrade worktree does nothing. Repair: run bun run upgrade recover --repository ${repo} --to ${target7} to clear this attempt, raise templateUpgrade.checkTimeoutSeconds in ${join(repo, "package.json")} and commit it, then run bun run upgrade apply --repository ${repo} --to ${target7} again.`;
+    expect(timeoutPayload.checkCommandOutput).toContain(timeoutRefusal);
 
     const timeoutTextRun = await invokeTemplateUpgradeMain(
       stdout,
@@ -449,12 +445,7 @@ exit 0
       runtime,
     );
     expect(timeoutTextRun.exitCode, output(timeoutTextRun)).toBe(1);
-    expect(timeoutTextRun.stdout).toContain("did not finish within 1 second");
-    expect(timeoutTextRun.stdout).toContain(
-      "templateUpgrade.checkTimeoutSeconds",
-    );
-    expect(timeoutTextRun.stdout).toContain("package.json");
-    expect(timeoutTextRun.stdout).toContain("upgrade recover");
+    expect(timeoutTextRun.stdout).toContain(timeoutRefusal);
 
     const recoverRun = await invokeTemplateUpgradeMain(
       stdout,

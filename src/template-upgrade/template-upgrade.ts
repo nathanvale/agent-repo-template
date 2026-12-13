@@ -32,6 +32,8 @@ import {
 import type { Layout } from "../shared/layout.ts";
 import type { ProcessEnvMap } from "./git.ts";
 import {
+  checkLimitRefusal,
+  readTemplateUpgradeCheckLimitSeconds,
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
@@ -131,6 +133,19 @@ export function templateUpgradeInstallArguments(
   dependencyChanges: readonly PackageDependencyChange[],
 ): readonly string[] {
   return bunInstallArgs(worktree, dependencyChanges);
+}
+
+export function templateUpgradeCheckLimitSeconds(
+  packageFields: ReadonlyMap<string, unknown>,
+): number {
+  return readTemplateUpgradeCheckLimitSeconds(packageFields);
+}
+
+export function templateUpgradeCheckLimitRefusal(
+  label: string,
+  limitSeconds: number,
+): string {
+  return checkLimitRefusal(label, limitSeconds);
 }
 
 export function templateUpgradeCommitCommand(

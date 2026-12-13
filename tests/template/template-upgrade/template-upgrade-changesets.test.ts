@@ -268,23 +268,21 @@ test(
       configPath,
       `${JSON.stringify({ ...config, ignore: ["example-ignored"] }, null, 2)}\n`,
     );
-    const bootstrapPath = join(templateClone, "src/bootstrap/bootstrap.ts");
-    const agentsNote = "preserve one public application CLI.";
-    const updatedAgentsNote =
-      "preserve one public application CLI (keep one front door).";
+    const routesPath = join(templateClone, "src/bootstrap/agents-routes.ts");
+    const agentsNote = "run `taxonomy-design`.";
+    const updatedAgentsNote = "run `taxonomy-design` before naming.";
+    const routesSource = readFileSync(routesPath, "utf8");
+    expect(routesSource).toContain(agentsNote);
     writeFileSync(
-      bootstrapPath,
-      readFileSync(bootstrapPath, "utf8").replace(
-        agentsNote,
-        updatedAgentsNote,
-      ),
+      routesPath,
+      routesSource.replace(agentsNote, updatedAgentsNote),
     );
     git(
       templateClone,
       "add",
       "--",
       "generated-repository/changeset/config.json",
-      "src/bootstrap/bootstrap.ts",
+      "src/bootstrap/agents-routes.ts",
     );
     const targetCommit = commitTemplateUpgradeChanges(templateClone);
     const branch = `template-upgrade/${baseCommit.slice(0, 7)}-${targetCommit.slice(0, 7)}`;
@@ -303,11 +301,12 @@ test(
     );
     const addedSection =
       "\n## Repository rules\n\nKeep custom gateway routes in src/routes.ts.\n";
+    const editedAgents = `${readFileSync(join(editedRepo, "AGENTS.md"), "utf8")}${addedSection}`;
     const repoConfig = JSON.parse(
       readFileSync(join(editedRepo, ".changeset/config.json"), "utf8"),
     ) as Record<string, unknown>;
     commitIn(editedRepo, "edit AGENTS.md and .changeset/config.json", {
-      "AGENTS.md": `${readFileSync(join(editedRepo, "AGENTS.md"), "utf8")}${addedSection}`,
+      "AGENTS.md": editedAgents,
       ".changeset/config.json": `${JSON.stringify({ ...repoConfig, linked: [["a", "b"]] }, null, 2)}\n`,
     });
 
@@ -387,8 +386,9 @@ test(
     );
     expect(applyRun.exitCode, runOutput(applyRun)).toBe(0);
     const mergedAgents = gitOutput(editedRepo, "show", `${branch}:AGENTS.md`);
-    expect(mergedAgents).toContain(updatedAgentsNote);
-    expect(mergedAgents).toContain("## Repository rules");
+    expect(mergedAgents).toBe(
+      editedAgents.replace(agentsNote, updatedAgentsNote),
+    );
     const mergedConfig = JSON.parse(
       gitOutput(editedRepo, "show", `${branch}:.changeset/config.json`),
     ) as Record<string, unknown>;

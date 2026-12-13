@@ -1,67 +1,19 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import {
-  chmodSync,
-  cpSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { describe, expect, test } from "bun:test";
+import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  invoke,
-  requireSuccess,
-  stageGeneratedRepository,
-} from "../../support/bootstrap-cli-fixture.ts";
 import { mergeTemplateUpgradeJson } from "../../../src/template-upgrade/template-upgrade.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
-import { commitIn, git, gitEnv, inherited } from "../../support/git-fixture.ts";
-import { processWatchdog, spawnBounded } from "../../support/process.ts";
-import { testFolder } from "../../support/test-folder.ts";
+import { commitIn, git } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
+import {
+  checkTemplateOwned,
+  generatedRepositories,
+  read,
+} from "../../support/template-owned-fixture.ts";
 
-const folder = ownedFolders();
-const pristine: Record<string, string> = {};
+const repository = generatedRepositories();
 const templateOwned = "scripts/check-gated-paths.ts";
 const otherTemplateOwned = "config/test-rules.mjs";
 const hatchLine = 'add a line "Template-owned edit: <reason>"';
-
-beforeAll(async () => {
-  for (const [layout, options] of [
-    ["one-package", []],
-    ["workspace", ["--front-door-package", "packages/demo"]],
-  ] as const) {
-    const destination = join(testFolder("template-owned-pristine-"), "repo");
-    requireSuccess(
-      await invoke(
-        "--destination",
-        destination,
-        "--source-packet",
-        "https://example.test/source",
-        ...options,
-        "--json",
-      ),
-      `bootstrap the ${layout} repository`,
-    );
-    pristine[layout] = destination;
-  }
-});
-
-afterAll(() => {
-  for (const destination of Object.values(pristine))
-    rmSync(join(destination, ".."), { recursive: true, force: true });
-});
-
-function repository(layout = "one-package"): string {
-  const repo = join(folder("template-owned-"), "repo");
-  cpSync(pristine[layout] ?? "", repo, { recursive: true });
-  stageGeneratedRepository(repo);
-  git(repo, "commit", "--quiet", "--no-verify", "-m", "chore: base");
-  git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
-  return repo;
-}
-
-function read(repo: string, path: string): string {
-  return readFileSync(join(repo, path), "utf8");
-}
 
 function jsonAt(repo: string, path: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(read(repo, path));
@@ -103,18 +55,6 @@ function upgradeCommit(
     ".template.json": `${JSON.stringify({ ...stamp, templateRevision: "f".repeat(40) }, null, 2)}\n`,
     "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
   });
-}
-
-async function checkTemplateOwned(repo: string) {
-  const ran = await spawnBounded(
-    [process.execPath, "scripts/check-template-owned-paths.ts"],
-    {
-      cwd: repo,
-      env: { ...inherited(), ...gitEnv, NO_COLOR: "1" },
-      processGroup: true,
-    },
-  );
-  return { exit: ran.exit, stderr: ran.stderr };
 }
 
 describe("Bootstrap records the template-owned files", () => {

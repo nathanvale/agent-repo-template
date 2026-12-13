@@ -9,6 +9,7 @@ import { gitOutput } from "../../support/git-fixture.ts";
 
 const folder = ownedFolders();
 const ungatedRevision = "61ff0ff9";
+const gatedRevision = "fbb85401";
 const cliGate = "if (import.meta.main) await runProcess";
 
 const layouts: readonly { readonly layout: Layout; readonly cli: string }[] = [
@@ -40,7 +41,7 @@ function templatePath(path: string): string {
 }
 
 function templateFile(path: string): string {
-  return readFileSync(join(ROOT, templatePath(path)), "utf8");
+  return gitOutput(ROOT, "show", `${gatedRevision}:${templatePath(path)}`);
 }
 
 function ungatedFile(path: string): string {

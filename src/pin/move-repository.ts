@@ -18,7 +18,6 @@ import {
   pinMoveReportText,
   type RepositoryPinMoveOutcome,
 } from "./move-report.ts";
-import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { clonePin, generatedPin, type KernelPin } from "./pin.ts";
 import { type KernelSeam, openCommit, readKernel } from "../kernel/kernel.ts";
 import {
@@ -34,10 +33,11 @@ import {
 } from "./move-branch.ts";
 import { type PinMoveFile, pointerSkillFiles } from "./move-pointer-skills.ts";
 import { REGENERATE_SCRIPT } from "../shared/recipe.ts";
+import { planRepositoryChangeset } from "../template-upgrade/changesets/changeset-write.ts";
 import {
-  planRepositoryChangeset,
-  writeRepositoryChangeset,
-} from "../template-upgrade/changesets/changeset-write.ts";
+  pinMoveChangesetOptions,
+  stagePinMoveChangeset,
+} from "./move-changeset.ts";
 
 const repositoryInstallMilliseconds = 120_000;
 const repositoryCheckMilliseconds = 240_000;
@@ -338,6 +338,7 @@ async function runRepositoryCheckSteps(
   branch: string,
   active: TrialActive,
   regenerate: boolean,
+  beforeCheck: () => Promise<void>,
 ): Promise<readonly string[]> {
   await runCheckSteps(repository, branch, active, [
     ...repositoryInstallSteps(repository),
@@ -352,6 +353,7 @@ async function runRepositoryCheckSteps(
       : []),
   ]);
   const regenerated = regenerate ? changedPaths(repository) : [];
+  await beforeCheck();
   await runCheckSteps(repository, branch, active, [
     ["check command", ["run", "check"], repositoryCheckMilliseconds],
   ]);
@@ -416,28 +418,6 @@ function createPinMoveBranch(repository: string, kernelCommit: string): string {
   return branch;
 }
 
-function pinMoveChangesetOptions(
-  repository: string,
-  oldCommit: string,
-  kernelCommit: string,
-  changedPaths?: readonly string[],
-) {
-  const old7 = oldCommit.slice(0, 7);
-  const new7 = kernelCommit.slice(0, 7);
-  return {
-    repository,
-    worktree: repository,
-    fileName: `kernel-pin-${new7}.md`,
-    summary: `Moved the kernel Pin from ${old7} to ${new7}`,
-    env: withoutRepositoryLocation(process.env),
-    ...(changedPaths === undefined ? {} : { changedPaths }),
-  };
-}
-
-function isTrackedInHead(repository: string, path: string): boolean {
-  return repositoryGit(repository, ["cat-file", "-e", `HEAD:${path}`]).ok;
-}
-
 async function applyRepositoryPinMove(
   repository: string,
   startingRef: string,
@@ -472,19 +452,16 @@ async function applyRepositoryPinMove(
       branch,
       active,
       attempt.regenerate,
+      async () => {
+        editedPaths.push(
+          ...(await stagePinMoveChangeset(
+            repository,
+            current.oldCommit,
+            kernelCommit,
+          )),
+        );
+      },
     );
-    const changeset = await writeRepositoryChangeset(
-      pinMoveChangesetOptions(repository, current.oldCommit, kernelCommit),
-    );
-    if (changeset !== undefined) {
-      editedPaths.push(changeset.path);
-      if (
-        changeset.createdPath !== undefined &&
-        isTrackedInHead(repository, changeset.createdPath)
-      ) {
-        editedPaths.push(changeset.createdPath);
-      }
-    }
     const written = attemptPaths(repository, editedPaths, regenerated);
     const commit = commitPinMoveBranch(
       repository,

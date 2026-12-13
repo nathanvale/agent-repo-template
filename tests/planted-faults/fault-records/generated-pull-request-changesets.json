@@ -2,6 +2,6 @@
   "id": "generated-pull-request-changesets",
   "patch": "tests/planted-faults/patches/generated-pull-request-changesets.patch",
   "testFile": "tests/template/bootstrap/generated-pull-request-check.test.ts",
-  "title": "^a bootstrapped pre-push check refuses a missing changeset while check passes$",
+  "title": "^a bootstrapped check refuses a missing changeset before build and test, and a clean branch passes$",
   "source": "f33272b5 fix(template): share generated pre-push gates for #215"
 }

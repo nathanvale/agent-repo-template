@@ -1,0 +1,7 @@
+{
+  "id": "marked-blocks-retired-source-line",
+  "patch": "tests/planted-faults/patches/marked-blocks-retired-source-line.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-agents-blocks.test.ts",
+  "title": "^an AGENTS.md with blocks drops the retired Template source line and keeps the owner line written after it$",
+  "source": "PR 443 round 2: the marked-block merge now owns dropping the retired Template source line from an AGENTS.md with blocks"
+}

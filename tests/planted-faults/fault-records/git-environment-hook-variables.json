@@ -1,0 +1,7 @@
+{
+  "id": "git-environment-hook-variables",
+  "patch": "tests/planted-faults/patches/git-environment-hook-variables.patch",
+  "testFile": "tests/template/process-runner/git-staged-environment.test.ts",
+  "title": "^CE\\.j each stripped environment helper drops the hook variables",
+  "source": "bef8adba feat(lint): refuse a git spawn whose env skips the stripped environment helper"
+}

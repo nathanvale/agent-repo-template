@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, readlinkSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { branchChanges } from "./branch-changes.ts";
+import { fullSkillOf, regeneratePointerSkill } from "./pointer-skill.ts";
+import { kernelPinRefusalText, resolveKernelPin } from "./pointer-skill-pin.ts";
 
 type OwnedEntries = ReadonlyMap<string, string>;
 
@@ -20,6 +22,94 @@ const stampFiles: readonly string[] = [stampFile, ".cli-design-template.json"];
 const ownedField = "templateOwnedPaths";
 const hatchPattern = /^Template-owned edit: \S/;
 const hatchForm = "Template-owned edit: <reason>";
+const writePointerSkills = "--write-pointer-skills";
+const pointerSkillPath = /^\.agents\/skills\/[^/]+\/SKILL\.md$/;
+
+type KernelPin =
+  | { readonly kind: "read"; readonly commit: string }
+  | {
+      readonly kind: "unreadable";
+      readonly cause: string;
+      readonly repair: string;
+    };
+
+function kernelPin(root: string): KernelPin {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(workingText(root, "package.json") ?? "");
+  } catch {
+    manifest = undefined;
+  }
+  const fields =
+    typeof manifest === "object" && manifest !== null
+      ? Object.entries(manifest)
+      : [];
+  const pin = resolveKernelPin(new Map(fields));
+  return pin.status === "resolved"
+    ? { kind: "read", commit: pin.commit }
+    : { kind: "unreadable", ...kernelPinRefusalText(pin) };
+}
+
+function isPointerSkill(path: string, text: string | undefined): boolean {
+  return (
+    pointerSkillPath.test(path) &&
+    text !== undefined &&
+    fullSkillOf(text) !== undefined
+  );
+}
+
+type PointerSkillEdit = {
+  readonly path: string;
+  readonly regenerated: string;
+};
+
+function judgePointerSkills(input: {
+  readonly paths: readonly string[];
+  readonly kernelCommit: string;
+  readonly baseText: (path: string) => string | undefined;
+  readonly workingText: (path: string) => string | undefined;
+  readonly fullSkillText: (fullSkill: string) => string | undefined;
+}): PointerSkillEdit[] {
+  return input.paths.flatMap((path): PointerSkillEdit[] => {
+    const base = input.baseText(path) ?? "";
+    const fullSkill = fullSkillOf(base);
+    const regenerated = regeneratePointerSkill(
+      base,
+      input.kernelCommit,
+      fullSkill === undefined ? undefined : input.fullSkillText(fullSkill),
+    );
+    return input.workingText(path) === regenerated
+      ? []
+      : [{ path, regenerated }];
+  });
+}
+
+function installedText(root: string, path: string): string | undefined {
+  try {
+    return readFileSync(join(root, path), "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+function pointerLines(
+  refused: readonly PointerSkillEdit[],
+  base: string,
+  pin: KernelPin,
+  rerun: string,
+): string {
+  const named = refused
+    .map(
+      ({ path }) =>
+        `${path} is a generated pointer skill and differs from what the Pin regenerates from its ${base} copy: only its Pinned commit, name and description lines may change, and only to what the Pin gives. Never edit it by hand.`,
+    )
+    .join("\n");
+  const repair =
+    pin.kind === "read"
+      ? `run ${rerun} -- ${writePointerSkills}, which rewrites each file from its ${base} copy and the Pin ${pin.commit}; make any other change upstream in the template.`
+      : `${pin.cause}; ${pin.repair}, then run ${rerun} -- ${writePointerSkills}.`;
+  return `${named}\nRepair: ${repair} Then run ${rerun} again.\n`;
+}
 
 function ownedEntries(text: string | undefined): OwnedRead {
   if (text === undefined) return { kind: "missing" };
@@ -178,10 +268,33 @@ if (import.meta.main) {
       upgraded: newRevision !== undefined,
       entryAtHead: (path) => workingEntry(root, path),
     });
-    if (edits.length > 0 && !hatchTaken(root, changedPaths)) {
+    const baseText = (path: string) => shown(git, mergeBase, path);
+    const pointers = edits.filter((edit) =>
+      isPointerSkill(edit.path, baseText(edit.path)),
+    );
+    const owned = edits.filter((edit) => !pointers.includes(edit));
+    if (owned.length > 0 && !hatchTaken(root, changedPaths)) {
       process.stderr.write(
-        `${edits.map(editLine).join("\n")}\nRepair: ${editRepair(edits, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
+        `${owned.map(editLine).join("\n")}\nRepair: ${editRepair(owned, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
       );
+      process.exitCode = 1;
+    }
+    const pin = kernelPin(root);
+    const refused =
+      pin.kind === "read"
+        ? judgePointerSkills({
+            paths: pointers.map((edit) => edit.path),
+            kernelCommit: pin.commit,
+            baseText,
+            workingText: (path) => workingText(root, path),
+            fullSkillText: (fullSkill) => installedText(root, fullSkill),
+          })
+        : pointers.map((edit) => ({ path: edit.path, regenerated: "" }));
+    if (pin.kind === "read" && process.argv.includes(writePointerSkills))
+      for (const edit of refused)
+        writeFileSync(join(root, edit.path), edit.regenerated);
+    else if (refused.length > 0) {
+      process.stderr.write(pointerLines(refused, base, pin, rerun));
       process.exitCode = 1;
     }
   }

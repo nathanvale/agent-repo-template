@@ -310,7 +310,7 @@ export async function kernelTrial(trial: KernelTrial): Promise<TrialPassed> {
   await trialStep(
     second,
     "git add",
-    ["add", "--", ...paths],
+    ["add", "--", "AGENTS.md", ...paths],
     4_000,
     active,
     "git",

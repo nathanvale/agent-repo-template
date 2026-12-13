@@ -7,7 +7,7 @@ import {
   findPathsNaming,
   parseMoveDiffFindings,
 } from "../../../src/source-layout/source-layout.ts";
-import { gitEnv } from "../../support/git-fixture.ts";
+import { gitEnv, inherited } from "../../support/git-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
@@ -22,7 +22,7 @@ afterEach(async () => {
 
 function git(cwd: string, args: readonly string[]): string {
   const result = Bun.spawnSync(["git", "-C", cwd, ...args], {
-    env: { ...process.env, ...gitEnv },
+    env: { ...inherited(), ...gitEnv },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -67,7 +67,7 @@ async function initRepo(): Promise<string> {
 function runFrontDoor(args: readonly string[]) {
   const result = Bun.spawnSync(["bun", "src/cli.ts", ...args], {
     cwd: ROOT,
-    env: { ...process.env, ...gitEnv },
+    env: { ...inherited(), ...gitEnv },
     stdout: "pipe",
     stderr: "pipe",
   });

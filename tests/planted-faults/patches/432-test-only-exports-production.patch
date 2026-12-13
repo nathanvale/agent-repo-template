@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/check-test-only-exports.ts b/generated-repository/scripts/check-test-only-exports.ts
+--- a/generated-repository/scripts/check-test-only-exports.ts
++++ b/generated-repository/scripts/check-test-only-exports.ts
+@@ -36,7 +36,6 @@ const about =
+ // generated repository's "require complete" gate fails on that partial run.
+ const fallowArguments = [
+   "dead-code",
+-  "--production",
+   "--unused-exports",
+   "--unused-types",
+   "--no-type-aware",

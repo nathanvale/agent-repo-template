@@ -149,7 +149,7 @@ export function userFolderSuite(): string {
 
 const networkMilliseconds = 300_000;
 
-export function kernelCachePath(
+function kernelCachePath(
   environment: Readonly<Record<string, string | undefined>>,
 ): string {
   const named = environment.XDG_CACHE_HOME;

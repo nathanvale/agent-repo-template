@@ -147,6 +147,7 @@ const generatedGuarded = new Set([
   "generated-repository/settings/recorded-hits/file-size.json",
   "generated-repository/settings/recorded-hits/eslint-suppressions.json",
   "generated-repository/settings/recorded-hits/fallow-approvals.json",
+  "generated-repository/settings/recorded-hits/fallow-test-only-exports.json",
   ...(fallowRuns.get(`${generatedSettings}package.json`)?.[1] ?? "")
     .split(" ")
     .filter((word) => word.endsWith(".json"))

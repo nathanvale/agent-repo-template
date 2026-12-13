@@ -30,15 +30,12 @@ export type PinMove = {
   readonly written: readonly string[];
 };
 
-export const pinRefusalCodes = [
-  "pin_places_disagree",
-  "kernel_commit_unreachable",
-  "kernel_commit_before_carry_out",
-  "kernel_history_unreadable",
-  "kernel_branch_unreadable",
-] as const;
-
-export type PinRefusalCode = (typeof pinRefusalCodes)[number];
+export type PinRefusalCode =
+  | "pin_places_disagree"
+  | "kernel_commit_unreachable"
+  | "kernel_commit_before_carry_out"
+  | "kernel_history_unreadable"
+  | "kernel_branch_unreadable";
 
 const repairs: { readonly [Code in PinRefusalCode]: string } = {
   pin_places_disagree:
@@ -68,9 +65,9 @@ export class PinRefusal extends Error {
 
 const remoteMilliseconds = 20_000;
 
-export function pinBranchCommit(
+function pinBranchCommit(
   { remote, branch }: Pick<KernelPin, "remote" | "branch">,
-  limitMilliseconds = remoteMilliseconds,
+  limitMilliseconds: number,
 ): string {
   const run = Bun.spawnSync(
     ["git", "ls-remote", "--", remote, `refs/heads/${branch}`],
@@ -110,11 +107,11 @@ export function pinBranchCommit(
 
 // Platform: git starts automatic maintenance in the background after a fetch,
 // and it writes into the clone after the fetch returns.
-export function fetchBranchCommit(
+function fetchBranchCommit(
   repository: string,
   remote: string,
   commit: string,
-  limitMilliseconds = remoteMilliseconds,
+  limitMilliseconds: number,
 ): boolean {
   const local = repositoryAt(repository);
   const held = () =>
@@ -157,9 +154,10 @@ export function fetchBranchCommit(
 export function pinBranchCommitHeld(
   pin: Pick<KernelPin, "remote" | "branch">,
   repository: string,
+  limitMilliseconds = remoteMilliseconds,
 ): string {
-  const branchCommit = pinBranchCommit(pin);
-  fetchBranchCommit(repository, pin.remote, branchCommit);
+  const branchCommit = pinBranchCommit(pin, limitMilliseconds);
+  fetchBranchCommit(repository, pin.remote, branchCommit, limitMilliseconds);
   return branchCommit;
 }
 

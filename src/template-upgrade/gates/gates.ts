@@ -465,20 +465,3 @@ export function classifyTemplateUpgradeGateMatch(
       : { diagnosticPath: match.diagnosticPath }),
   });
 }
-
-export async function classifyTemplateUpgradeGateFailureAsync(
-  options: TemplateUpgradeGateFailureInput & {
-    readonly predatedProblems?:
-      | readonly TemplateUpgradeGateProblem[]
-      | undefined;
-    readonly compilerReader?: CompilerDiagnosticReaderOptions | undefined;
-  },
-): Promise<TemplateUpgradeGateResult | undefined> {
-  const matched = await matchTemplateUpgradeGateFailureAsync(options);
-  if (matched === undefined) return undefined;
-  return classifyTemplateUpgradeGateMatch(
-    matched,
-    options.worktree,
-    options.predatedProblems,
-  );
-}

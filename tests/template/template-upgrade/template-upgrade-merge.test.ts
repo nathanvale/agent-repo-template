@@ -8,8 +8,8 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { REPOSITORY_RECIPE_COPIES } from "../../../src/shared/recipe.ts";
+import { templateUpgradeFileLabel } from "../../../src/shared/template-owned.ts";
 import {
-  classifyTemplateUpgradeFileOwner,
   diffTemplateUpgradeCopyChanges,
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
@@ -50,12 +50,12 @@ function seedRepositoryStartingCopies() {
 }
 
 test("classifies generated, repository, shared (including root *.toml), and template paths per MAG-108", () => {
-  expect(classifyTemplateUpgradeFileOwner(".template.json")).toBe("generated");
-  expect(classifyTemplateUpgradeFileOwner(".cli-design-template.json")).toBe(
+  expect(templateUpgradeFileLabel(".template.json")).toBe("generated");
+  expect(templateUpgradeFileLabel(".cli-design-template.json")).toBe(
     "generated",
   );
-  expect(classifyTemplateUpgradeFileOwner("bun.lock")).toBe("generated");
-  expect(classifyTemplateUpgradeFileOwner(".claude/skills/verify-cli")).toBe(
+  expect(templateUpgradeFileLabel("bun.lock")).toBe("generated");
+  expect(templateUpgradeFileLabel(".claude/skills/verify-cli")).toBe(
     "generated",
   );
 
@@ -66,43 +66,33 @@ test("classifies generated, repository, shared (including root *.toml), and temp
     "tests/cli.test.ts",
   ]);
   for (const path of REPOSITORY_RECIPE_COPIES) {
-    expect(classifyTemplateUpgradeFileOwner(path)).toBe("repository");
+    expect(templateUpgradeFileLabel(path)).toBe("repository");
   }
 
-  expect(classifyTemplateUpgradeFileOwner("package.json")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner("tsconfig.json")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner("tsconfig.base.json")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner(".fallowrc.json")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner("biome.json")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner("bunfig.toml")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner("custom.toml")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner(".gitignore")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner(".github/workflows/ci.yml")).toBe(
-    "shared",
-  );
-  expect(classifyTemplateUpgradeFileOwner("AGENTS.md")).toBe("shared");
-  expect(classifyTemplateUpgradeFileOwner(".changeset/config.json")).toBe(
-    "shared",
-  );
-  expect(classifyTemplateUpgradeFileOwner(".changeset/README.md")).toBe(
-    "template",
-  );
+  expect(templateUpgradeFileLabel("package.json")).toBe("shared");
+  expect(templateUpgradeFileLabel("tsconfig.json")).toBe("shared");
+  expect(templateUpgradeFileLabel("tsconfig.base.json")).toBe("shared");
+  expect(templateUpgradeFileLabel(".fallowrc.json")).toBe("shared");
+  expect(templateUpgradeFileLabel("biome.json")).toBe("shared");
+  expect(templateUpgradeFileLabel("bunfig.toml")).toBe("shared");
+  expect(templateUpgradeFileLabel("custom.toml")).toBe("shared");
+  expect(templateUpgradeFileLabel(".gitignore")).toBe("shared");
+  expect(templateUpgradeFileLabel(".github/workflows/ci.yml")).toBe("shared");
+  expect(templateUpgradeFileLabel("AGENTS.md")).toBe("shared");
+  expect(templateUpgradeFileLabel(".changeset/config.json")).toBe("shared");
+  expect(templateUpgradeFileLabel(".changeset/README.md")).toBe("template");
 
-  expect(classifyTemplateUpgradeFileOwner("config/template-rules.mjs")).toBe(
+  expect(templateUpgradeFileLabel("config/template-rules.mjs")).toBe(
     "template",
   );
-  expect(
-    classifyTemplateUpgradeFileOwner(".agents/skills/verify-cli/SKILL.md"),
-  ).toBe("template");
-  expect(
-    classifyTemplateUpgradeFileOwner("tests/add-on-start-up.test.ts"),
-  ).toBe("template");
-  expect(classifyTemplateUpgradeFileOwner("nested/settings.json")).toBe(
+  expect(templateUpgradeFileLabel(".agents/skills/verify-cli/SKILL.md")).toBe(
     "template",
   );
-  expect(classifyTemplateUpgradeFileOwner("nested/settings.toml")).toBe(
+  expect(templateUpgradeFileLabel("tests/add-on-start-up.test.ts")).toBe(
     "template",
   );
+  expect(templateUpgradeFileLabel("nested/settings.json")).toBe("template");
+  expect(templateUpgradeFileLabel("nested/settings.toml")).toBe("template");
 });
 
 test("identifies conflict outcomes accurately", () => {

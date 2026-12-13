@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import {
   generatedPin,
-  kernelCachePath,
+  kernelPinFile,
   parseKernelPin,
   readKernelPin,
   userFolderSuite,
@@ -13,6 +13,7 @@ import {
   KERNEL_LOCKFILE,
   WORKSPACE_KERNEL_LOCKFILE,
 } from "../../../src/shared/recipe.ts";
+import { commitIn, initRepository } from "../../support/git-fixture.ts";
 import { spawnBounded } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -220,14 +221,8 @@ test("the Pin a generated repository holds names the kernel pin's GitHub reposit
   );
 });
 
-test("kernelCachePath and frontDoorStateRoot resolve under XDG_CACHE_HOME and XDG_STATE_HOME with the user-folder suite", () => {
+test("frontDoorStateRoot resolves under XDG_STATE_HOME with the user-folder suite", () => {
   expect(userFolderSuite()).toBe("my-agent-dojo");
-  expect(kernelCachePath({ XDG_CACHE_HOME: "/x/cache", HOME: "/x/home" })).toBe(
-    "/x/cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
-  );
-  expect(kernelCachePath({ HOME: "/x/home" })).toBe(
-    "/x/home/.cache/my-agent-dojo/bun-typescript-template/agent-cli-kernel.git",
-  );
   expect(
     frontDoorStateRoot({ XDG_STATE_HOME: "/x/state", HOME: "/x/home" }),
   ).toBe("/x/state/my-agent-dojo/bun-typescript-template/state");
@@ -236,35 +231,58 @@ test("kernelCachePath and frontDoorStateRoot resolve under XDG_CACHE_HOME and XD
   );
 });
 
-test("changing userFolderSuite moves both kernelCachePath and frontDoorStateRoot", async () => {
-  const probe = [
-    "Bun.plugin({",
-    '  name: "planted-user-folder-suite",',
-    "  setup(build) {",
-    "    build.onLoad({ filter: /src\\/pin\\/pin\\.ts$/ }, async ({ path }) => {",
-    "      const source = await Bun.file(path).text();",
-    "      const replaced = source.replace('return \"my-agent-dojo\";', 'return \"planted-suite\";');",
-    '      if (replaced === source) throw new Error("expected userFolderSuite return literal");',
-    '      return { contents: replaced, loader: "ts" };',
-    "    });",
-    "  },",
-    "});",
-    'const { kernelCachePath, userFolderSuite } = await import("./src/pin/pin.ts");',
-    'const { frontDoorStateRoot } = await import("./src/shared/state-home.ts");',
-    "console.log(JSON.stringify({",
-    "  suite: userFolderSuite(),",
-    '  cache: kernelCachePath({ XDG_CACHE_HOME: "/x/cache", HOME: "/x/home" }),',
-    '  state: frontDoorStateRoot({ XDG_STATE_HOME: "/x/state", HOME: "/x/home" }),',
-    "}));",
-  ].join("\n");
-  const result = await spawnBounded([process.execPath, "-e", probe], {
-    cwd: root,
-  });
-  expect(result.exit).toBe(0);
-  expect(JSON.parse(result.stdout.trim())).toEqual({
-    suite: "planted-suite",
-    cache:
-      "/x/cache/planted-suite/bun-typescript-template/agent-cli-kernel.git",
-    state: "/x/state/planted-suite/bun-typescript-template/state",
-  });
+test("changing userFolderSuite moves both the kernel cache and frontDoorStateRoot", async () => {
+  const { kernelCacheEnv } = await import(
+    "../../support/kernel-cache-fixture.ts"
+  );
+  const work = testFolder("kernel-pin-suite-");
+  try {
+    const template = join(work, "template");
+    initRepository(template);
+    commitIn(template, "the kernel pin", {
+      [kernelPinFile]: readFileSync(join(root, kernelPinFile), "utf8"),
+    });
+    const cacheHome = join(work, "cache");
+    const probe = [
+      "Bun.plugin({",
+      '  name: "planted-user-folder-suite",',
+      "  setup(build) {",
+      "    build.onLoad({ filter: /src\\/pin\\/pin\\.ts$/ }, async ({ path }) => {",
+      "      const source = await Bun.file(path).text();",
+      "      const replaced = source.replace('return \"my-agent-dojo\";', 'return \"planted-suite\";');",
+      '      if (replaced === source) throw new Error("expected userFolderSuite return literal");',
+      '      return { contents: replaced, loader: "ts" };',
+      "    });",
+      "  },",
+      "});",
+      'const { findSiblingKernel, userFolderSuite } = await import("./src/pin/pin.ts");',
+      'const { frontDoorStateRoot } = await import("./src/shared/state-home.ts");',
+      'let cache = "";',
+      "try {",
+      `  findSiblingKernel(${JSON.stringify(template)}, process.env);`,
+      "} catch (error) {",
+      '  cache = /the kernel cache at (\\S+)$/.exec(String(error?.repair))?.[1] ?? "";',
+      "}",
+      "console.log(JSON.stringify({",
+      "  suite: userFolderSuite(),",
+      "  cache,",
+      '  state: frontDoorStateRoot({ XDG_STATE_HOME: "/x/state", HOME: "/x/home" }),',
+      "}));",
+    ].join("\n");
+    const result = await spawnBounded([process.execPath, "-e", probe], {
+      cwd: root,
+      env: kernelCacheEnv(join(work, "absent.git"), cacheHome),
+    });
+    expect([result.exit, result.stderr]).toEqual([0, ""]);
+    expect(JSON.parse(result.stdout.trim())).toEqual({
+      suite: "planted-suite",
+      cache: join(
+        cacheHome,
+        "planted-suite/bun-typescript-template/agent-cli-kernel.git",
+      ),
+      state: "/x/state/planted-suite/bun-typescript-template/state",
+    });
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });

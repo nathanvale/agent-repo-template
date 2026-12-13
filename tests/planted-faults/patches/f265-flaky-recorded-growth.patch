@@ -1,9 +1,9 @@
 diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
 --- a/scripts/glossary-additions.ts
 +++ b/scripts/glossary-additions.ts
-@@ -390,19 +390,6 @@
-       "simplify the function or split the file, since fallow health --save-baseline writes the entry. A runtime_coverage_findings or target_keys entry takes its approval in the top-level approved object, under its field and keyed by the entry",
-     entries: healthEntries,
+@@ -389,19 +389,6 @@ const recordedLists: readonly RecordedList[] = [
+     entries: exportHits("test-only export"),
+     admittedAtBase: exportedAtBase,
    },
 -  {
 -    file: "recorded-hits/flaky-tests.json",

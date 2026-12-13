@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
-import { languageServerPinMatches } from "../../../src/bootstrap/agents-routes.ts";
+import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
 import { checkoutRoot } from "../../../src/shared/programs.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
@@ -142,5 +142,5 @@ test("module-relative default roots reach the repository root", () => {
   expect(checkoutRoot).toBe(ROOT);
   expect(existsSync(join(checkoutRoot, "package.json"))).toBe(true);
   expect(existsSync(join(checkoutRoot, ".git"))).toBe(true);
-  expect(languageServerPinMatches()).toBe(languageServerPinMatches(ROOT));
+  expect(checkRoutesBlock()).toBe(checkRoutesBlock("generated", ROOT));
 });

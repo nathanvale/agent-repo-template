@@ -1,11 +1,8 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  KERNEL_RECIPE,
-  REPOSITORY_CHECK_FILES,
-  copiesOf,
-} from "../../../src/shared/recipe.ts";
+import { KERNEL_RECIPE, copiesOf } from "../../../src/shared/recipe.ts";
+import { REPOSITORY_CHECK_FILES } from "../../support/recipe-copies.ts";
 import { root, syntaxLintRuleHits } from "../../support/template-lint.ts";
 
 const rule = "repository/scripts-are-glue";

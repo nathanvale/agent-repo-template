@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-production",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-production.patch",
+  "testFile": "tests/template/fallow/test-only-exports.test.ts",
+  "title": "a planted export that only a test reaches is refused",
+  "source": "#432 part 1: the pass runs Fallow in production mode, so it finds a planted test-only export"
+}

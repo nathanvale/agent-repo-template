@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  blobIdentity,
   fileModeOf,
   type GitFile,
   treeIdentity,
@@ -59,33 +58,7 @@ function gitFiles(root: string, commit: string): GitFile[] {
   });
 }
 
-function bytesOf(entry: ObjectEntry): Uint8Array {
-  if (!("bytes" in entry)) throw new Error(`${entry.path} holds no bytes.`);
-  return typeof entry.bytes === "string"
-    ? new TextEncoder().encode(entry.bytes)
-    : entry.bytes;
-}
-
-describe("a blob identity computed in process", () => {
-  test("equals git's for an empty file, an executable file, CRLF line ends, a byte-order mark and bytes that are not UTF-8", () => {
-    const { root, commit } = committed(hardCases);
-    const listed = new Map(
-      listedFiles(root, commit).map(({ path, blob }) => [path, blob]),
-    );
-    expect(listed.size).toBe(hardCases.length);
-    for (const entry of hardCases)
-      expect([entry.path, blobIdentity(bytesOf(entry))]).toEqual([
-        entry.path,
-        listed.get(entry.path) ?? "git listed no such file",
-      ]);
-  });
-
-  test("changes when one byte changes", () => {
-    expect(blobIdentity(new TextEncoder().encode("bar\n"))).not.toBe(
-      blobIdentity(new TextEncoder().encode("baz\n")),
-    );
-  });
-});
+const gitEmptyBlob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 
 describe("a tree identity computed in process", () => {
   test("equals git's for the whole commit and for each folder, nested folders included", () => {
@@ -130,7 +103,7 @@ describe("a tree identity computed in process", () => {
     const file: GitFile = {
       path: "lib/a.ts",
       mode: "100644",
-      blob: blobIdentity(new Uint8Array()),
+      blob: gitEmptyBlob,
     };
     expect(() => treeIdentity([file, file], "lib")).toThrow(
       "lib/a.ts is listed twice.",
@@ -138,7 +111,7 @@ describe("a tree identity computed in process", () => {
   });
 
   test("refuses a file and a folder that share one name", () => {
-    const blob = blobIdentity(new Uint8Array());
+    const blob = gitEmptyBlob;
     expect(() =>
       treeIdentity(
         [
@@ -151,7 +124,7 @@ describe("a tree identity computed in process", () => {
   });
 
   test("refuses a folder that holds no listed file", () => {
-    const blob = blobIdentity(new Uint8Array());
+    const blob = gitEmptyBlob;
     expect(() =>
       treeIdentity([{ path: "library/a.ts", mode: "100644", blob }], "lib"),
     ).toThrow('No listed file is under "lib".');

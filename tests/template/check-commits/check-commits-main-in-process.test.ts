@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, main } from "../../../src/commits/check.ts";
+import { checkRange } from "../../../src/commits/check-range.ts";
 import {
   absentFixedPoint,
   captured,
@@ -15,11 +15,18 @@ import { git, worktreeLines } from "../../support/git-fixture.ts";
 
 const { folder, repositoryAt, inTemporaryFolder } = createCommitCheckFixture();
 
-describe("main", () => {
+async function rangeExitCode(
+  argv: readonly string[],
+  run: Parameters<typeof checkRange>[1],
+): Promise<number> {
+  return (await checkRange(argv, run)).code;
+}
+
+describe("checkRange", () => {
   test("no base is refused with the usage line and exit code 2", async () => {
     const { run } = repositoryAt();
 
-    const shown = await captured(() => main([], run));
+    const shown = await captured(() => rangeExitCode([], run));
 
     expect(shown.value).toBe(2);
     expect(shown.stderr).toBe("Usage: bun run check:commits <base> [head]\n");
@@ -32,7 +39,7 @@ describe("main", () => {
       const { base, commit, run } = repositoryAt({ pin: "0.0.1" });
       commit("a commit that is never checked", { "a.txt": "a" });
 
-      const shown = await captured(() => main([base.sha], run));
+      const shown = await captured(() => rangeExitCode([base.sha], run));
 
       expect(shown.value).toBe(1);
       expect(
@@ -57,7 +64,7 @@ describe("main", () => {
     async () => {
       const { base, run } = repositoryAt();
 
-      const shown = await captured(() => main([base.sha], run));
+      const shown = await captured(() => rangeExitCode([base.sha], run));
 
       expect(shown.value).toBe(1);
       expect(shown.lines).toContain(
@@ -80,7 +87,9 @@ describe("main", () => {
 
       const started = performance.now();
       const shown = await inTemporaryFolder(async (temporary) => {
-        const result = await captured(() => main([base.sha, second.sha], run));
+        const result = await captured(() =>
+          rangeExitCode([base.sha, second.sha], run),
+        );
         expect(readdirSync(temporary)).toEqual([]);
         return result;
       });
@@ -126,7 +135,7 @@ describe("main", () => {
       const red = commit("add a type error", { "type-error": "" });
       const fix = commit("remove the type error", { "type-error": null });
 
-      const shown = await captured(() => main([base.sha], run));
+      const shown = await captured(() => rangeExitCode([base.sha], run));
 
       expect(shown.value).toBe(1);
       expect(shown.lines.filter((line) => /^(GREEN|RED) /.test(line))).toEqual([
@@ -165,7 +174,7 @@ describe("main", () => {
       const fix = commit("remove the type error", { "type-error": null });
 
       const shown = await captured(() =>
-        main([base.sha], { ...run, fixedPoint: since.sha }),
+        rangeExitCode([base.sha], { ...run, fixedPoint: since.sha }),
       );
 
       expect(shown.value).toBe(1);
@@ -192,7 +201,7 @@ describe("main", () => {
       const { base, run } = repositoryAt();
 
       const shown = await captured(() =>
-        refusal(main([base.sha, "no-such-head"], run)),
+        refusal(rangeExitCode([base.sha, "no-such-head"], run)),
       );
 
       expect(shown.value).toStartWith(
@@ -209,8 +218,8 @@ describe("main", () => {
 test(
   "check opens each commit's worktree with Git hooks off, though the same hook runs for a plain git worktree add",
   async () => {
-    const { root, commit, run } = repositoryAt();
-    const checked = commit("checked with a hook configured", { "a.txt": "a" });
+    const { root, base, commit, run } = repositoryAt();
+    commit("checked with a hook configured", { "a.txt": "a" });
     const hooks = folder("check-commits-hooks-");
     const ran = join(hooks, "ran");
     writeFileSync(
@@ -220,7 +229,7 @@ test(
     );
     git(root, "config", "core.hooksPath", hooks);
 
-    await inTemporaryFolder(() => check(run, checked));
+    await inTemporaryFolder(() => captured(() => checkRange([base.sha], run)));
     expect(existsSync(ran)).toBe(false);
 
     const plain = join(folder("check-commits-plain-"), "tree");
@@ -234,7 +243,7 @@ describe("after a stop signal", () => {
   test(
     "check gives no verdict for the commit it was checking, naming the signal, and leaves no worktree behind",
     async () => {
-      const { root, commit, run } = repositoryAt();
+      const { root, base, commit, run } = repositoryAt();
       const stopped = commit("stop while the worktree is added", {
         "a.txt": "a",
         ".gitattributes": "a.txt filter=stop\n",
@@ -247,7 +256,7 @@ describe("after a stop signal", () => {
       );
 
       await inTemporaryFolder(async (temporary) => {
-        expect(await refusal(check(run, stopped))).toBe(
+        expect(await refusal(captured(() => checkRange([base.sha], run)))).toBe(
           `Stopped by SIGTERM while checking ${stopped.short}, so it has no verdict.`,
         );
         expect(readdirSync(temporary)).toEqual([]);
@@ -262,7 +271,7 @@ describe("after a stop signal", () => {
     "check gives no verdict when the stop arrives while a step runs, ends that step, and leaves no worktree behind",
     async () => {
       const ledger = join(folder("check-commits-process-ledger-"), "steps");
-      const { root, run, active, commit } = repositoryAt({
+      const { root, base, run, active, commit } = repositoryAt({
         scripts: {
           typecheck: ledgerScript(ledger, "typecheck", "sleep 30"),
           lint: ledgerScript(ledger, "lint", "true"),
@@ -280,7 +289,9 @@ describe("after a stop signal", () => {
 
       try {
         await inTemporaryFolder(async (temporary) => {
-          expect(await refusal(check(run, stopped))).toBe(
+          expect(
+            await refusal(captured(() => checkRange([base.sha], run))),
+          ).toBe(
             `Stopped by SIGINT while checking ${stopped.short}, so it has no verdict.`,
           );
           expect(readdirSync(temporary)).toEqual([]);

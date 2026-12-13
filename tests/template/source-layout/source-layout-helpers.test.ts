@@ -5,9 +5,9 @@ import {
   checkMoveUnchanged,
   checkoutSeams,
   findPathsNaming,
-  parseMoveDiffFindings,
 } from "../../../src/source-layout/source-layout.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
+import { diffFindings } from "../../support/move-unchanged-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
@@ -212,7 +212,7 @@ test("checkMoveUnchanged compares against merge-base when main advances and refu
   expect(missing.kind).toBe("git-failed");
 });
 
-test("property: parseMoveDiffFindings drops every import/from line and catches every non-import edit", () => {
+test("property: the move check drops every import/from line and catches every non-import edit", async () => {
   const cases = Array.from({ length: 10 }, (_, index) => ({
     file: `tests/area-${index}/case-${index}.test.ts`,
     importOld: `-import { fn${index} } from "../../src/old-${index}.ts";`,
@@ -236,12 +236,12 @@ test("property: parseMoveDiffFindings drops every import/from line and catches e
     )
     .join("\n");
 
-  expect(parseMoveDiffFindings(diff)).toEqual(
+  expect(await diffFindings(diff)).toEqual(
     cases.map((entry) => ({ file: entry.file, line: entry.bodyChange })),
   );
 });
 
-test("parseMoveDiffFindings reports removed --flag and added ++x inside a hunk while skipping file headers", () => {
+test("the move check reports removed --flag and added ++x inside a hunk while skipping file headers", async () => {
   const diff = [
     "diff --git a/tests/flags.test.ts b/tests/flags.test.ts",
     "index 1111111..2222222 100644",
@@ -252,7 +252,7 @@ test("parseMoveDiffFindings reports removed --flag and added ++x inside a hunk w
     "+++x",
   ].join("\n");
 
-  expect(parseMoveDiffFindings(diff)).toEqual([
+  expect(await diffFindings(diff)).toEqual([
     { file: "tests/flags.test.ts", line: "---flag" },
     { file: "tests/flags.test.ts", line: "+++x" },
   ]);

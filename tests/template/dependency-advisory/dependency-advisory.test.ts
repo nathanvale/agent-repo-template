@@ -12,9 +12,8 @@ import {
   type ProgramOutput,
   readAdvisoryReport,
   readDependencyPathReport,
-  readDependencyPaths,
 } from "../../../src/dependency-advisory/report.ts";
-import { dependencyAdvisoryCheck } from "../../../src/doctor/doctor.ts";
+import { doctor } from "../../../src/doctor/doctor.ts";
 import { ownedFolders, writeExecutable } from "../../support/fixture-files.ts";
 
 const fixtures = join(import.meta.dir, "../../fixtures/dependency-advisory");
@@ -26,6 +25,16 @@ const recordedWhy = readFileSync(join(fixtures, "dependency-path.txt"), "utf8");
 
 const registryRefused =
   "error: POST http://127.0.0.1:9/-/npm/v1/security/advisories/bulk - ConnectionRefused\n";
+
+const doctorFolder = ownedFolders();
+
+async function doctorAdvisories(bun: BunRun) {
+  const { results } = await doctor(doctorFolder("advisory-doctor-"), bun);
+  return results.filter(
+    (result) =>
+      result.check === "dependency-advisory" || result.check === "audit",
+  );
+}
 
 function stubbedBun(
   answers: Readonly<Record<string, ProgramOutput>>,
@@ -129,7 +138,11 @@ describe("the Dependency advisory finding, from a recorded bun audit --json", ()
     expect(
       messages(
         dependencyAdvisoryResults(audit, {
-          which: { kind: "read", trees: readDependencyPaths(tree) },
+          which: readDependencyPathReport({
+            stdout: tree,
+            stderr: "",
+            exitCode: 0,
+          }),
         }),
       ),
     ).toEqual([
@@ -212,8 +225,7 @@ describe("a bun why that fails", () => {
 
 describe("the Doctor with no network", () => {
   test("reports audit unavailable as one warning with its cause and repair", async () => {
-    const results = await dependencyAdvisoryCheck(
-      "/repository",
+    const results = await doctorAdvisories(
       stubbedBun({
         "audit --json": { stdout: "", stderr: registryRefused, exitCode: 1 },
       }),
@@ -229,7 +241,7 @@ describe("the Doctor with no network", () => {
   });
 
   test("turns a bun that cannot start into the same warning instead of a crash", async () => {
-    const results = await dependencyAdvisoryCheck("/repository", () =>
+    const results = await doctorAdvisories(() =>
       Promise.reject(new Error("spawn failed")),
     );
     expect(results).toMatchObject([{ status: "WARN", check: "audit" }]);
@@ -241,8 +253,7 @@ describe("the Doctor with no network", () => {
 
 describe("the Doctor with a recorded advisory", () => {
   test("warns on each advisory and never fails the checkout", async () => {
-    const results = await dependencyAdvisoryCheck(
-      "/repository",
+    const results = await doctorAdvisories(
       stubbedBun({ "audit --json": auditPrints, "why cross-spawn": whyPrints }),
     );
     expect(results).toEqual([
@@ -256,8 +267,7 @@ describe("the Doctor with a recorded advisory", () => {
   });
 
   test("reports ok when the audit finds nothing high or critical", async () => {
-    const results = await dependencyAdvisoryCheck(
-      "/repository",
+    const results = await doctorAdvisories(
       stubbedBun({ "audit --json": { stdout: "{}", stderr: "", exitCode: 0 } }),
     );
     expect(results).toEqual([

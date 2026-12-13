@@ -5,14 +5,13 @@ import { readKernelPin } from "../../../src/pin/pin.ts";
 import { KernelRefusal, readKernel } from "../../../src/kernel/kernel.ts";
 import {
   pinBranchCommitHeld,
-  fetchBranchCommit,
   PinRefusal,
-  pinBranchCommit,
   verifyPin,
 } from "../../../src/pin/move.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
+  gitListingBranchAt,
   gitReadingRemoteAs,
   gitTracingTo,
   withToolsFirst,
@@ -103,7 +102,11 @@ function branchRefusalOf(
   limitMilliseconds?: number,
 ) {
   try {
-    return pinBranchCommit({ remote, branch }, limitMilliseconds);
+    return pinBranchCommitHeld(
+      { remote, branch },
+      folder("pin-verification-unread-"),
+      limitMilliseconds,
+    );
   } catch (error) {
     if (error instanceof PinRefusal)
       return { code: error.code, message: error.message };
@@ -161,7 +164,10 @@ describe("pin verification", () => {
     const repository = kernelClone(folder("pin-verification-"));
     const unpushed = commitOn(repository, [pin.commit], "not pushed");
     moveBranch(repository, "main", unpushed);
-    const branchCommit = pinBranchCommit({ remote, branch: pin.branch });
+    const branchCommit = pinBranchCommitHeld(
+      { remote, branch: pin.branch },
+      repository,
+    );
     expect(branchCommit).toBe(pin.commit);
     expect([
       refusalOf(repository, pin.commit, branchCommit),
@@ -182,9 +188,11 @@ describe("pin verification", () => {
     const repository = join(work, "clone");
     const moved = commitOn(remote, [pin.commit], "after the clone");
     moveBranch(remote, "main", moved);
-    const branchCommit = pinBranchCommit({ remote, branch: pin.branch });
+    const branchCommit = git(remote, "rev-parse", pin.branch);
     expect([branchCommit, holds(repository, moved)]).toEqual([moved, false]);
-    expect(fetchBranchCommit(repository, remote, branchCommit)).toBe(true);
+    expect(
+      pinBranchCommitHeld({ remote, branch: pin.branch }, repository),
+    ).toBe(branchCommit);
     expect([
       holds(repository, moved),
       refusalOf(repository, pin.commit, branchCommit),
@@ -204,12 +212,16 @@ describe("pin verification", () => {
       gitTracingTo(bin, trace);
       const first = commitOn(remote, [pin.commit], "first after the clone");
       moveBranch(remote, "main", first);
-      const fetched = await withToolsFirst(bin, () =>
-        fetchBranchCommit(repository, remote, first),
+      const branchCommit = await withToolsFirst(bin, () =>
+        pinBranchCommitHeld({ remote, branch: pin.branch }, repository),
       );
       const maintenanceStarted = () =>
         readFileSync(trace, "utf8").includes('"maintenance","run"');
-      expect([fetched, maintenanceStarted()]).toEqual([true, false]);
+      expect([
+        branchCommit,
+        holds(repository, first),
+        maintenanceStarted(),
+      ]).toEqual([first, true, false]);
       const second = commitOn(remote, [first], "second after the clone");
       moveBranch(remote, "main", second);
       const control = await withToolsFirst(bin, () =>
@@ -263,7 +275,7 @@ describe("pin verification", () => {
     const inside = join(enclosing, "src");
     let refusal: unknown = "no refusal";
     try {
-      fetchBranchCommit(inside, remote, moved);
+      pinBranchCommitHeld({ remote, branch: pin.branch }, inside);
     } catch (error) {
       refusal =
         error instanceof KernelRefusal
@@ -281,12 +293,20 @@ describe("pin verification", () => {
     expect(holds(enclosing, moved)).toBe(false);
   });
 
-  test("leaves a commit the remote cannot give missing, so pin verification refuses it as unreadable history", () => {
+  test("leaves a commit the remote cannot give missing, so pin verification refuses it as unreadable history", async () => {
     const repository = kernelClone(folder("pin-verification-"));
     const missing = "e".repeat(40);
     const remote = join(folder("pin-verification-"), "no-repository-here");
-    expect(fetchBranchCommit(repository, remote, missing)).toBe(false);
-    expect(refusalOf(repository, pin.commit, missing)).toMatchObject({
+    const bin = folder("pin-verification-bin-");
+    gitListingBranchAt(bin, missing);
+    const branchCommit = await withToolsFirst(bin, () =>
+      pinBranchCommitHeld({ remote, branch: pin.branch }, repository),
+    );
+    expect([branchCommit, holds(repository, missing)]).toEqual([
+      missing,
+      false,
+    ]);
+    expect(refusalOf(repository, pin.commit, branchCommit)).toMatchObject({
       code: "kernel_history_unreadable",
     });
   });
@@ -294,7 +314,7 @@ describe("pin verification", () => {
   describe.skipIf(skipLoopback)(
     "needs-loopback [skip: the sandbox refuses loopback connections]",
     () => {
-      test("gives up a fetch that does not finish within its bound", () => {
+      test("gives up a fetch that does not finish within its bound", async () => {
         const silent = Bun.listen({
           hostname: "127.0.0.1",
           port: 0,
@@ -302,19 +322,27 @@ describe("pin verification", () => {
         });
         try {
           const repository = kernelClone(folder("pin-verification-"));
+          const missing = "e".repeat(40);
+          const bin = folder("pin-verification-bin-");
+          gitListingBranchAt(bin, missing);
           const started = performance.now();
-          const fetched = fetchBranchCommit(
-            repository,
-            `http://127.0.0.1:${silent.port}/kernel.git`,
-            "e".repeat(40),
-            500,
+          const branchCommit = await withToolsFirst(bin, () =>
+            pinBranchCommitHeld(
+              {
+                remote: `http://127.0.0.1:${silent.port}/kernel.git`,
+                branch: pin.branch,
+              },
+              repository,
+              500,
+            ),
           );
           const elapsed = performance.now() - started;
-          expect([fetched, elapsed >= 500, elapsed < 2_000]).toEqual([
-            false,
-            true,
-            true,
-          ]);
+          expect([
+            branchCommit,
+            holds(repository, missing),
+            elapsed >= 500,
+            elapsed < 2_000,
+          ]).toEqual([missing, false, true, true]);
         } finally {
           silent.stop(true);
         }

@@ -35,6 +35,15 @@ export function kernelCacheEnv(
   };
 }
 
+export function kernelCacheIn(cacheHome: string): string {
+  return join(
+    cacheHome,
+    "my-agent-dojo",
+    "bun-typescript-template",
+    "agent-cli-kernel.git",
+  );
+}
+
 export function holds(repository: string, commit: string): boolean {
   return (
     Bun.spawnSync(["git", "--git-dir", repository, "cat-file", "-e", commit], {

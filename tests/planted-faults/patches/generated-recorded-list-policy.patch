@@ -1,7 +1,7 @@
 diff --git a/generated-repository/settings/public-surface.json b/generated-repository/settings/public-surface.json
 --- a/generated-repository/settings/public-surface.json
 +++ b/generated-repository/settings/public-surface.json
-@@ -2,12 +2,5 @@
+@@ -2,13 +2,5 @@
    "exports": ["src/**/*.ts"],
    "consumedExports": [],
    "importers": [],
@@ -11,7 +11,8 @@ diff --git a/generated-repository/settings/public-surface.json b/generated-repos
 -    "recorded-hits/unused-terms.json",
 -    "names-plain-words.json",
 -    "recorded-hits/file-size.json",
--    "recorded-hits/eslint-suppressions.json"
+-    "recorded-hits/eslint-suppressions.json",
+-    "recorded-hits/fallow-test-only-exports.json"
 -  ]
 +  "templateDeclarations": ["src/commands.ts#commands"]
  }

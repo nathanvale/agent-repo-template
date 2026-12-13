@@ -10,11 +10,8 @@ import {
 import { delimiter, join } from "node:path";
 import { readKernelPin } from "../../../src/pin/pin.ts";
 import { KernelRefusal } from "../../../src/kernel/kernel.ts";
-import { PinRefusal, pinBranchCommit } from "../../../src/pin/move.ts";
-import {
-  verifyKernelPin,
-  verifyPinPlaces,
-} from "../../../src/pin/verification.ts";
+import { PinRefusal } from "../../../src/pin/move.ts";
+import { verifyKernelPin } from "../../../src/pin/verification.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
@@ -49,6 +46,17 @@ function gone(pid: number, boundMilliseconds: number): Promise<boolean> {
       resolve(!alive);
     }, 10);
   });
+}
+
+function branchCommitOnRemote(): string {
+  const [commit = ""] = git(
+    ROOT,
+    "ls-remote",
+    "--",
+    pin.remote,
+    `refs/heads/${pin.branch}`,
+  ).split("\t");
+  return commit;
 }
 
 function pinnedAt(commit: string): string {
@@ -94,7 +102,7 @@ describe("pin verification of the template's kernel pin", () => {
   test(
     "passes on the template's own kernel pin with the sibling kernel repository",
     async () => {
-      const branchCommit = pinBranchCommit(pin);
+      const branchCommit = branchCommitOnRemote();
       expect(await refusalOf(ROOT, siblingKernel())).toBe(
         `Pin verified: ${pin.commit} is reachable from ${branchCommit}, where branch ${pin.branch} points on ${pin.remote}, and has the carry-out commit ${pin.carryOutIdentity} as an ancestor.\n`,
       );
@@ -128,7 +136,7 @@ describe("pin verification of the template's kernel pin", () => {
     "fails on a pin that names a commit the pin's branch on its remote cannot reach",
     async () => {
       const { repository, commit } = unpushedCommit();
-      const branchCommit = pinBranchCommit(pin);
+      const branchCommit = branchCommitOnRemote();
       expect(await refusalOf(pinnedAt(commit), repository)).toEqual({
         code: "kernel_commit_unreachable",
         message: `Commit ${commit} is not reachable from ${branchCommit}, where branch ${pin.branch} points on the pin's remote, in the git repository at ${repository}. Repair: Give a commit that branch reaches on the pin's remote. Push the commit there first if it is only local.`,
@@ -323,8 +331,21 @@ describe("the pin verification command", () => {
     processWatchdog(1),
   );
 
-  test("verifyPinPlaces passes when kernel-pin.json, package.json and bun.lock agree", () => {
-    expect(() => verifyPinPlaces(ROOT, pin)).not.toThrow();
-    expect(() => verifyPinPlaces(pinnedAt(pin.commit), pin)).not.toThrow();
-  });
+  test(
+    "passes the places check when kernel-pin.json, package.json and bun.lock agree, and goes on to read the kernel",
+    async () => {
+      const bin = folder("pin-verification-bin-");
+      gitReadingRemoteAs(bin, pin.remote, siblingKernel());
+      const missingKernel = join(folder("no-kernel-"), "absent");
+      for (const root of [ROOT, pinnedAt(pin.commit)]) {
+        const result = await withToolsFirst(bin, () =>
+          refusalOf(root, missingKernel),
+        );
+        expect(result, root).toMatchObject({
+          code: "kernel_repository_missing",
+        });
+      }
+    },
+    processWatchdog(1),
+  );
 });

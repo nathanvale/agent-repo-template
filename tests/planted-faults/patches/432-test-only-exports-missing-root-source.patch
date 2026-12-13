@@ -1,0 +1,11 @@
+--- a/generated-repository/scripts/check-test-only-exports.ts
++++ b/generated-repository/scripts/check-test-only-exports.ts
+@@ -95,7 +95,7 @@
+ }
+ 
+ const onePackageFolder = (root: string): Read<string> =>
+-  existsSync(join(root, "src"))
++  true || existsSync(join(root, "src"))
+     ? { kind: "read", value: "src/" }
+     : {
+         kind: "refused",

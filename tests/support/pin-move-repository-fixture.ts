@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { kernelTrialInstallArgs } from "../../src/kernel-trial/kernel-trial.ts";
+import { exactPinnedInstallArgs } from "../../src/kernel-trial/kernel-trial.ts";
 import { pinCauseCode } from "../../src/shared/causes.ts";
 import { readKernelPin } from "../../src/pin/pin.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
@@ -82,7 +82,14 @@ async function installStartingKernel(
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<void> {
   const installed = await spawnBounded(
-    [process.execPath, ...kernelTrialInstallArgs()],
+    [
+      process.execPath,
+      ...exactPinnedInstallArgs(
+        join(ROOT, "generated-repository/settings"),
+        [],
+        [join(ROOT, "generated-repository"), ROOT],
+      ),
+    ],
     {
       cwd: repository,
       env,

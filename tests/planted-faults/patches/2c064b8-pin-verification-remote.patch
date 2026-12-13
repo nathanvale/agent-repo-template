@@ -1,13 +1,12 @@
-diff --git a/src/pin/verification.ts b/src/pin/verification.ts
-index 2f067c9..2b80fef 100644
---- a/src/pin/verification.ts
-+++ b/src/pin/verification.ts
-@@ -27,7 +27,7 @@ export function argumentsOf(
- // pinBranchCommit do.
- export function verifyKernelPin(root: string, kernel: string): string {
-   const pin = readKernelPin(root);
--  const branchCommit = pinBranchCommit(pin);
+diff --git a/src/pin/move.ts b/src/pin/move.ts
+--- a/src/pin/move.ts
++++ b/src/pin/move.ts
+@@ -156,7 +156,7 @@
+   repository: string,
+   limitMilliseconds = remoteMilliseconds,
+ ): string {
+-  const branchCommit = pinBranchCommit(pin, limitMilliseconds);
 +  const branchCommit = pin.commit;
-   verifyPin({ repository: kernel, commit: pin.commit }, pin, branchCommit);
-   return `Pin verified: ${pin.commit} is reachable from ${branchCommit}, where branch ${pin.branch} points on ${pin.remote}, and has the carry-out commit ${pin.carryOutIdentity} as an ancestor.\n`;
+   fetchBranchCommit(repository, pin.remote, branchCommit, limitMilliseconds);
+   return branchCommit;
  }

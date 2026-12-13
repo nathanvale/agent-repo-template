@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOSTED_CHECK_FOLDER, KERNEL_RECIPE } from "../../src/shared/recipe.ts";
+import { KERNEL_RECIPE } from "../../src/shared/recipe.ts";
 import { readBunPin } from "../../src/toolchain/toolchain.ts";
 import {
   asRecord,
@@ -12,6 +12,7 @@ import {
   workflowSteps,
 } from "./workflow-document.ts";
 
+const HOSTED_CHECK_FOLDER = ".github/workflows";
 const WORKFLOW_FILE = `${HOSTED_CHECK_FOLDER}/ci.yml`;
 const WORKFLOW_PATTERN = `${HOSTED_CHECK_FOLDER}/*.{yml,yaml}`;
 const CHECKOUT_ACTION = "actions/checkout";

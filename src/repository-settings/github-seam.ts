@@ -160,7 +160,7 @@ function extractMessage(stderr: string, body: unknown): string {
   return stderr.trim();
 }
 
-export function commandSeamArguments(
+function commandSeamArguments(
   method: SeamAction,
   endpoint: string,
   hasPayload: boolean,

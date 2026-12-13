@@ -3,7 +3,7 @@ import { chmodSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { doctor } from "../../../src/doctor/doctor.ts";
-import { REPOSITORY_SETTINGS_FILES } from "../../../src/shared/recipe.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
   commandSeam,

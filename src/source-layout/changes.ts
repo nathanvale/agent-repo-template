@@ -269,15 +269,6 @@ export function parseMoveDiffEntries(diffText: string): readonly DiffFinding[] {
   return findings;
 }
 
-export function parseMoveDiffFindings(
-  diffText: string,
-): readonly MoveChangedLine[] {
-  return parseMoveDiffEntries(diffText).map(({ file, line }) => ({
-    file,
-    line,
-  }));
-}
-
 export function parseRenamesOutput(stdout: string): SrcRenamesResult {
   if (stdout.length === 0) return { kind: "ok", renames: new Map() };
   if (!stdout.endsWith("\0")) {

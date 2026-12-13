@@ -3,16 +3,30 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type CompilerAsyncModule,
-  readCompilerDiagnostics,
+  parseCompilerGateProblemsAsync,
 } from "../../../src/template-upgrade/gates/compiler-gate.ts";
 import {
   classifyTemplateUpgradeGateFailure,
-  classifyTemplateUpgradeGateFailureAsync,
+  classifyTemplateUpgradeGateMatch,
+  matchTemplateUpgradeGateFailureAsync,
 } from "../../../src/template-upgrade/gates/gates.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const folder = ownedFolders();
+
+async function classifyTemplateUpgradeGateFailureAsync(
+  options: Parameters<typeof matchTemplateUpgradeGateFailureAsync>[0] &
+    Parameters<typeof classifyTemplateUpgradeGateFailure>[0],
+): Promise<ReturnType<typeof classifyTemplateUpgradeGateMatch>> {
+  const matched = await matchTemplateUpgradeGateFailureAsync(options);
+  if (matched === undefined) return undefined;
+  return classifyTemplateUpgradeGateMatch(
+    matched,
+    options.worktree,
+    options.predatedProblems,
+  );
+}
 
 const TSCONFIG_ROWS = [
   {
@@ -80,9 +94,17 @@ test(
       ].join("\n"),
     );
 
-    const diagnostics = await readCompilerDiagnostics(worktree, (raw) =>
-      raw.replace(`${worktree}/`, ""),
-    );
+    const checkCommandOutput = [
+      TWO_LINE_TS2339_TEXT_OUTPUT,
+      "src/probe.ts(5,57): error TS2322: Type 'string' is not assignable to type 'number'.",
+    ].join("\n");
+    const parsed = await parseCompilerGateProblemsAsync({
+      output: checkCommandOutput,
+      worktree,
+      normalizePath: (raw) => raw.replace(`${worktree}/`, ""),
+    });
+    expect(parsed?.diagnosticPath).toBe("structured");
+    const diagnostics = parsed?.structuredDiagnostics;
     expect(diagnostics).toBeDefined();
     if (diagnostics === undefined) throw new Error("expected diagnostics");
     const ts2339 = diagnostics.find((item) => item.code === "TS2339");
@@ -108,10 +130,7 @@ test(
     const result = await classifyTemplateUpgradeGateFailureAsync({
       rows: TSCONFIG_ROWS,
       dependencyChanges: [],
-      checkCommandOutput: [
-        TWO_LINE_TS2339_TEXT_OUTPUT,
-        "src/probe.ts(5,57): error TS2322: Type 'string' is not assignable to type 'number'.",
-      ].join("\n"),
+      checkCommandOutput,
       worktree,
       exitCode: 2,
       timedOut: false,

@@ -1,0 +1,7 @@
+{
+  "id": "05ed7fff-doctor-push-gitfile-message",
+  "patch": "tests/planted-faults/patches/05ed7fff-doctor-push-gitfile-message.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check fails the same way when git 2\\.56 says the gitfile does not point to a valid repository$",
+  "source": "05ed7fff fix(doctor): fail the push check on a dangling .git file under git 2.56 too"
+}

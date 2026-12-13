@@ -1,0 +1,14 @@
+diff --git a/src/doctor/push.ts b/src/doctor/push.ts
+--- a/src/doctor/push.ts
++++ b/src/doctor/push.ts
+@@ -61,9 +61,7 @@
+ // Platform: git 2.56 reports a .git file whose gitdir is gone as "gitfile does not point to a valid repository"; older git says "not a git repository".
+ function gitFileRefused(exitCode: number, stderr: string): boolean {
+   return (
+-    isNotRepository(exitCode, stderr) ||
+-    (exitCode === 128 &&
+-      stderr.includes("fatal: gitfile does not point to a valid repository"))
++    isNotRepository(exitCode, stderr)
+   );
+ }
+ 

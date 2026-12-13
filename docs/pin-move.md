@@ -11,11 +11,17 @@ bun run pin:move <full kernel commit> --repository PATH
 
 ## What a Pin move needs
 
+Both `pin:plan` and `pin:move` need:
+
 - The root folder of a git working tree whose `HEAD` has a commit.
-- A branch checked out: `pin:move` refuses a detached `HEAD` (`pin:plan` does not).
-- A clean `git status` in the repository, and no index flag on a path it writes.
-- The kernel repository cloned beside the template's main checkout, or `--kernel PATH`. A Pin move does not use the kernel cache.
-- A full 40-character kernel commit that the repository does not already pin.
+- The kernel repository cloned beside the template's main checkout, or `--kernel PATH`. Neither uses the kernel cache.
+- A full 40-character kernel commit.
+
+`pin:move` also needs, and `pin:plan` does not check:
+
+- A branch checked out, not a detached `HEAD`.
+- A clean `git status`, and no index flag on a path it writes.
+- A kernel commit the repository does not already pin.
 - No branch named `pin-move/<kernel7>` in the repository.
 
 ## What it runs and leaves behind

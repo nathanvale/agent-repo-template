@@ -1,0 +1,7 @@
+{
+  "id": "check-fallow-silent-stale-weed",
+  "patch": "tests/planted-faults/patches/check-fallow-silent-stale-weed.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts",
+  "title": "^isStaleRecordedHitWeedFailure recognises a prune-check failure after a silent Fallow pass and refuses a failed combined gate$",
+  "source": "issue #222: isStaleRecordedHitWeedFailure recognises a baselines-prune would-prune failure after a silent passing Fallow check"
+}

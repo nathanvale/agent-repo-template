@@ -1,0 +1,7 @@
+{
+  "id": "check-fallow-pass-line",
+  "patch": "tests/planted-faults/patches/check-fallow-pass-line.patch",
+  "testFile": "tests/template/fallow/check-fallow.test.ts",
+  "title": "^the check command's Fallow step a pass prints nothing on standard output",
+  "source": "6a4c6416 fix(check): a passing generated check prints one Fallow line in place of the whole report"
+}

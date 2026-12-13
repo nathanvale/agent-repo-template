@@ -199,6 +199,28 @@ function gateStatuses(report: CombinedFallowReport) {
   };
 }
 
+async function runQualityFallow(destination: string, label: string) {
+  const result = await runIn(
+    destination,
+    ["run", "--silent", "quality:fallow"],
+    {},
+  );
+  requireSuccess(result, label);
+  return parseCombinedFallow(result.stdout, result.stderr);
+}
+
+async function expectRecordedCheckPasses(destination: string, label: string) {
+  const run = await runCheck(destination);
+  requireSuccess(run, `check command with recorded ${label}`);
+  expect(run.stdout).not.toContain('"kind":"combined"');
+  const report = await runQualityFallow(destination, `recorded ${label}`);
+  expect(gateStatuses(report)).toEqual({
+    deadCode: "pass",
+    duplication: "pass",
+    health: "pass",
+  });
+}
+
 async function assertMissingRecordedHits(
   destination: string,
   cases: readonly { path: string; expectedMessage: string }[],
@@ -254,17 +276,7 @@ async function assertDeadCodeRecording(
       kind: "dead-code",
       unusedExports: ["unused-export:src/commands.ts:unusedValue"],
     });
-    const withRecorded = await runCheck(destination);
-    requireSuccess(withRecorded, "check command with recorded dead-code hits");
-    expect(
-      gateStatuses(
-        parseCombinedFallow(withRecorded.stdout, withRecorded.stderr),
-      ),
-    ).toEqual({
-      deadCode: "pass",
-      duplication: "pass",
-      health: "pass",
-    });
+    await expectRecordedCheckPasses(destination, "dead-code hits");
     await writeFile(
       commandsPath,
       `${original}\nexport const unusedValue = 1;\nexport const secondUnusedValue = 2;\n`,
@@ -343,20 +355,7 @@ async function assertDuplicatesRecording(
       cloneGroupCount: 1,
       fingerprintCount: 1,
     });
-    const withRecorded = await runCheck(destination);
-    requireSuccess(
-      withRecorded,
-      "check command with recorded duplication hits",
-    );
-    expect(
-      gateStatuses(
-        parseCombinedFallow(withRecorded.stdout, withRecorded.stderr),
-      ),
-    ).toEqual({
-      deadCode: "pass",
-      duplication: "pass",
-      health: "pass",
-    });
+    await expectRecordedCheckPasses(destination, "duplication hits");
     await writeFile(thirdDup, secondDuplicateModuleSource("tallyA"));
     await writeFile(fourthDup, secondDuplicateModuleSource("tallyB"));
     await writeFile(
@@ -442,17 +441,7 @@ async function assertComplexityRecording(
       recordedFunctions: ["src/complex-branching.ts\u0000decideBranch"],
     });
 
-    const withRecorded = await runCheck(destination);
-    requireSuccess(withRecorded, "check command with recorded complexity hits");
-    expect(
-      gateStatuses(
-        parseCombinedFallow(withRecorded.stdout, withRecorded.stderr),
-      ),
-    ).toEqual({
-      deadCode: "pass",
-      duplication: "pass",
-      health: "pass",
-    });
+    await expectRecordedCheckPasses(destination, "complexity hits");
 
     await writeFile(
       secondComplexPath,
@@ -495,7 +484,11 @@ async function assertFallowGates(
   await writeFile(commandsPath, original);
   const clean = await runCheck(destination);
   requireSuccess(clean, "clean generated check command");
-  const cleanReport = parseCombinedFallow(clean.stdout, clean.stderr);
+  expect(clean.stdout).not.toContain('"kind":"combined"');
+  const cleanReport = await runQualityFallow(
+    destination,
+    "clean generated quality:fallow",
+  );
   expect({
     kind: cleanReport.kind,
     deadCode: cleanReport.gate_outcomes["error-severity-findings"],

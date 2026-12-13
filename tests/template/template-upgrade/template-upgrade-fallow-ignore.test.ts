@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   addedFallowIgnorePatterns,
   formatAddedFallowIgnorePatternLine,
+  isStaleRecordedHitWeedFailure,
   onlyTemplateAddedIgnorePatternFindings,
 } from "../../../src/template-upgrade/gates/fallow-ignore.ts";
 import { bunInstallArgs } from "../../../src/template-upgrade/merge/json-format.ts";
@@ -255,6 +256,41 @@ test("onlyTemplateAddedIgnorePatternFindings admits only listed ignore-pattern f
       new Set(["rule-severity: weakened-tests: error -> off"]),
     ),
   ).toBe(false);
+});
+
+test("isStaleRecordedHitWeedFailure recognises a prune-check failure after a silent Fallow pass and refuses a failed combined gate", () => {
+  const wouldPrune = JSON.stringify({
+    kind: "baselines-prune",
+    files: [{ kind: "health", status: "would-prune" }],
+  });
+  const unchanged = JSON.stringify({
+    kind: "baselines-prune",
+    files: [{ kind: "health", status: "unchanged" }],
+  });
+  const combinedPass = JSON.stringify({
+    kind: "combined",
+    gate_outcomes: {
+      "error-severity-findings": { status: "pass" },
+      "duplication-findings": { status: "pass" },
+      "health-findings": { status: "pass" },
+    },
+  });
+  const combinedFail = JSON.stringify({
+    kind: "combined",
+    gate_outcomes: {
+      "error-severity-findings": { status: "pass" },
+      "duplication-findings": { status: "pass" },
+      "health-findings": { status: "fail" },
+    },
+  });
+  expect(isStaleRecordedHitWeedFailure(wouldPrune)).toBe(true);
+  expect(isStaleRecordedHitWeedFailure(`${combinedPass}\n${wouldPrune}`)).toBe(
+    true,
+  );
+  expect(isStaleRecordedHitWeedFailure(`${combinedFail}\n${wouldPrune}`)).toBe(
+    false,
+  );
+  expect(isStaleRecordedHitWeedFailure(unchanged)).toBe(false);
 });
 
 test(

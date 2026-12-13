@@ -292,16 +292,16 @@ function hasWouldPruneFile(parsed: Readonly<Record<string, unknown>>): boolean {
 }
 
 export function isStaleRecordedHitWeedFailure(output: string): boolean {
-  let sawCombinedPass = false;
+  let sawCombinedFail = false;
   let sawWouldPrune = false;
   for (const rawLine of output.split(/\r?\n/)) {
     const parsed = parseJsonLine(rawLine);
     if (parsed === undefined) continue;
-    if (parsed.kind === "combined" && combinedGatesPassed(parsed)) {
-      sawCombinedPass = true;
+    if (parsed.kind === "combined" && !combinedGatesPassed(parsed)) {
+      sawCombinedFail = true;
     } else if (parsed.kind === "baselines-prune" && hasWouldPruneFile(parsed)) {
       sawWouldPrune = true;
     }
   }
-  return sawCombinedPass && sawWouldPrune;
+  return sawWouldPrune && !sawCombinedFail;
 }

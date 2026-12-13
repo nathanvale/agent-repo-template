@@ -1,0 +1,24 @@
+diff --git a/src/template-upgrade/gates/fallow-ignore.ts b/src/template-upgrade/gates/fallow-ignore.ts
+--- a/src/template-upgrade/gates/fallow-ignore.ts
++++ b/src/template-upgrade/gates/fallow-ignore.ts
+@@ -292,16 +292,16 @@ function hasWouldPruneFile(parsed: Readonly<Record<string, unknown>>): boolean {
+ }
+ 
+ export function isStaleRecordedHitWeedFailure(output: string): boolean {
+-  let sawCombinedFail = false;
++  let sawCombinedPass = false;
+   let sawWouldPrune = false;
+   for (const rawLine of output.split(/\r?\n/)) {
+     const parsed = parseJsonLine(rawLine);
+     if (parsed === undefined) continue;
+-    if (parsed.kind === "combined" && !combinedGatesPassed(parsed)) {
+-      sawCombinedFail = true;
++    if (parsed.kind === "combined" && combinedGatesPassed(parsed)) {
++      sawCombinedPass = true;
+     } else if (parsed.kind === "baselines-prune" && hasWouldPruneFile(parsed)) {
+       sawWouldPrune = true;
+     }
+   }
+-  return sawWouldPrune && !sawCombinedFail;
++  return sawCombinedPass && sawWouldPrune;
+ }

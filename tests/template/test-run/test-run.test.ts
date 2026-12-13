@@ -266,7 +266,7 @@ test("plants", () => {
       names.map((name) => `  ${join(temp, name)}`).toSorted(),
     );
     expect(warning.at(-1), planted).toBe(
-      "Leave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry and names the repair.",
+      "Leave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder or Bun's own bun-node folder, and names the repair.",
     );
     expect(run.text, planted).not.toContain("Repair:");
     expect(warning.join("\n").toLowerCase(), planted).not.toContain("remove");

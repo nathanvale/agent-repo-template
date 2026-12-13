@@ -80,7 +80,11 @@ describe.each(variants)(
       const gateScript = manifest.startsWith("generated-repository/")
         ? "scripts/check-fallow-gate.ts"
         : "generated-repository/scripts/check-fallow-gate.ts";
-      expect(steps).toContain("quality:fallow &&");
+      expect(steps).toContain(
+        manifest.startsWith("generated-repository/")
+          ? "scripts/check-fallow.ts &&"
+          : "quality:fallow &&",
+      );
       expect(steps).toContain("quality:fallow:prune-check");
       expect(steps).toContain("quality:fallow:gate");
       expect(scripts["quality:fallow:gate"]).toBe(

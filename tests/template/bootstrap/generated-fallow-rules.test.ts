@@ -52,10 +52,20 @@ test(
       await runIn(destination, ["install", "--frozen-lockfile"], {}),
       "install fallow defaults specimen",
     );
+    const passed = await runIn(
+      destination,
+      ["run", "check"],
+      {},
+      generatedCheckBound,
+    );
     requireSuccess(
-      await runIn(destination, ["run", "check"], {}, generatedCheckBound),
+      passed,
       "fresh Bootstrap passes bun run check with default Fallow rules",
     );
+    expect(passed.stdout).toContain(
+      "quality:fallow: no new Fallow issues. Run bun run quality:fallow for the full report.\n",
+    );
+    expect(passed.stdout).not.toContain('"kind":"combined"');
 
     const commandsPath = join(destination, "src/commands.ts");
     const original = await readFile(commandsPath, "utf8");
@@ -75,10 +85,22 @@ test(
       expect(
         report.check?.unused_enum_members?.map((entry) => entry.member_name),
       ).toContain("Unused");
+      const step = await runIn(
+        destination,
+        ["--no-install", "scripts/check-fallow.ts"],
+        {},
+      );
+      expect(step.exitCode, `${step.stderr}${step.stdout}`).toBe(1);
+      expect(
+        parseCombinedReport(
+          step.stdout,
+          step.stderr,
+        ).check?.unused_enum_members?.map((entry) => entry.member_name),
+      ).toContain("Unused");
     } finally {
       await writeFile(commandsPath, original);
       await rm(enumPath, { force: true });
     }
   },
-  processWatchdog(10, 1),
+  processWatchdog(11, 1),
 );

@@ -1,10 +1,13 @@
-import type { TrialRefusal } from "../kernel-trial/kernel-trial.ts";
+import { TrialRefusal, trialStep } from "../kernel-trial/kernel-trial.ts";
+import type { TrialActive } from "../shared/stop-signals.ts";
 import { CliError } from "../shared/cli-error.ts";
 import {
   templateUpgradeCheckLimitRefusal,
   templateUpgradeCheckLimitSeconds,
 } from "../template-upgrade/template-upgrade.ts";
 import { RepositoryPinRefusal } from "./move-branch.ts";
+
+export type CheckStep = readonly [string, readonly string[], number];
 
 export type PinMoveCheckLimit = {
   readonly seconds: number;
@@ -33,7 +36,7 @@ export function readPinMoveCheckLimitSeconds(
   }
 }
 
-export function checkStepRefusal(
+function checkStepRefusal(
   error: TrialRefusal,
   step: { readonly name: string; readonly args: readonly string[] },
   where: { readonly repository: string; readonly branch: string },
@@ -53,4 +56,34 @@ export function checkStepRefusal(
     `${name} failed on branch ${branch} in ${repository}: ${detail}`,
     `Fix the failure ${name} reports, then run bun run pin:move again.`,
   );
+}
+
+export async function runCheckSteps(
+  repository: string,
+  branch: string,
+  active: TrialActive,
+  steps: readonly CheckStep[],
+  checkLimit?: PinMoveCheckLimit,
+): Promise<void> {
+  for (const [name, args, limit] of steps) {
+    try {
+      await trialStep(repository, name, args, limit, active);
+    } catch (error) {
+      if (error instanceof TrialRefusal && error.code === "trial_failed")
+        throw checkStepRefusal(
+          error,
+          { name, args },
+          { repository, branch },
+          checkLimit,
+        );
+      if (error instanceof TrialRefusal && error.code === "trial_stopped") {
+        throw new RepositoryPinRefusal(
+          "trial_stopped",
+          `Pin move in ${repository} was stopped by ${active.stoppedBy ?? "a signal"} during ${name} on branch ${branch}.`,
+          "Run bun run pin:move again when it can run to its end.",
+        );
+      }
+      throw error;
+    }
+  }
 }

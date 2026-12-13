@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
 import { type Layout, readStampLayout } from "../shared/layout.ts";
 import { kernelPinFile, parseKernelPin } from "../pin/pin.ts";
@@ -6,6 +7,7 @@ import {
   TEMPLATE_JSON_FILE,
 } from "../shared/recipe.ts";
 import {
+  formatTemplateUpgradeCommand,
   readCommittedBytes,
   readCommittedBytesAt,
   resolveTemplateCommit,
@@ -224,6 +226,29 @@ function readTemplatePinnedCommit(
 export function checkLimitRefusal(label: string, limitSeconds: number): string {
   const unit = limitSeconds === 1 ? "second" : "seconds";
   return `${label} did not finish within ${limitSeconds} ${unit}, the check limit ${CHECK_LIMIT_SETTING_KEY} sets in the repository's committed ${PACKAGE_FILE}`;
+}
+
+export type CheckLimitInputs = Pick<
+  TemplateUpgradeInputs,
+  "repository" | "targetCommit" | "checkLimitSeconds"
+>;
+
+export function checkTimeoutMessage(
+  label: string,
+  inputs: CheckLimitInputs,
+): string {
+  const target7 = inputs.targetCommit.slice(0, 7);
+  const recover = formatTemplateUpgradeCommand(
+    "recover",
+    inputs.repository,
+    target7,
+  );
+  const apply = formatTemplateUpgradeCommand(
+    "apply",
+    inputs.repository,
+    target7,
+  );
+  return `${checkLimitRefusal(label, inputs.checkLimitSeconds)}; raising it in the upgrade worktree does nothing. Repair: run ${recover} to clear this attempt, raise ${CHECK_LIMIT_SETTING_KEY} in ${join(inputs.repository, PACKAGE_FILE)} and commit it, then run ${apply} again.`;
 }
 
 export function readTemplateUpgradeCheckLimitSeconds(

@@ -360,12 +360,16 @@ function formatCheckCommandFailureApply(
   }
   lines.push(
     ...notices,
-    "Repair the failure in that worktree, then rerun the same upgrade apply command.",
-    ...formatWorktreeDiscardLines(
-      result.worktree,
-      repository,
-      result.targetCommit,
-    ),
+    ...(result.checkTimedOut === true
+      ? []
+      : [
+          "Repair the failure in that worktree, then rerun the same upgrade apply command.",
+          ...formatWorktreeDiscardLines(
+            result.worktree,
+            repository,
+            result.targetCommit,
+          ),
+        ]),
   );
   return `${lines.join("\n")}\n`;
 }

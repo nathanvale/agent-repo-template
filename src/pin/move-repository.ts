@@ -6,11 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import {
-  exactPinnedInstallArgs,
-  TrialRefusal,
-  trialStep,
-} from "../kernel-trial/kernel-trial.ts";
+import { exactPinnedInstallArgs } from "../kernel-trial/kernel-trial.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
 import {
   type PinMoveReport,
@@ -39,9 +35,10 @@ import {
   stagePinMoveChangeset,
 } from "./move-changeset.ts";
 import {
-  checkStepRefusal,
+  type CheckStep,
   type PinMoveCheckLimit,
   readPinMoveCheckLimitSeconds,
+  runCheckSteps,
 } from "./move-check-limit.ts";
 
 const repositoryInstallMilliseconds = 120_000;
@@ -316,8 +313,6 @@ function declaresRegenerate(packageText: string): boolean {
   return typeof ownPropertyValue(scripts, REGENERATE_SCRIPT) === "string";
 }
 
-type CheckStep = readonly [string, readonly string[], number];
-
 function repositoryInstallSteps(repository: string): readonly CheckStep[] {
   return [
     [
@@ -370,36 +365,6 @@ async function runRepositoryCheckSteps(
     checkLimit,
   );
   return regenerated;
-}
-
-async function runCheckSteps(
-  repository: string,
-  branch: string,
-  active: TrialActive,
-  steps: readonly CheckStep[],
-  checkLimit?: PinMoveCheckLimit,
-): Promise<void> {
-  for (const [name, args, limit] of steps) {
-    try {
-      await trialStep(repository, name, args, limit, active);
-    } catch (error) {
-      if (error instanceof TrialRefusal && error.code === "trial_failed")
-        throw checkStepRefusal(
-          error,
-          { name, args },
-          { repository, branch },
-          checkLimit,
-        );
-      if (error instanceof TrialRefusal && error.code === "trial_stopped") {
-        throw new RepositoryPinRefusal(
-          "trial_stopped",
-          `Pin move in ${repository} was stopped by ${active.stoppedBy ?? "a signal"} during ${name} on branch ${branch}.`,
-          "Run bun run pin:move again when it can run to its end.",
-        );
-      }
-      throw error;
-    }
-  }
 }
 
 function requireBranchAbsent(repository: string, kernelCommit: string): string {

@@ -27,12 +27,12 @@ import {
   type TemplateUpgradeGateProblem,
   type TemplateUpgradeGateResult,
 } from "./gates.ts";
+import { type ProcessEnvMap, runGitCommand } from "../git.ts";
 import {
-  formatTemplateUpgradeCommand,
-  type ProcessEnvMap,
-  runGitCommand,
-} from "../git.ts";
-import { checkLimitRefusal, type TemplateUpgradeInputs } from "../inputs.ts";
+  type CheckLimitInputs,
+  checkTimeoutMessage,
+  type TemplateUpgradeInputs,
+} from "../inputs.ts";
 import {
   bunInstallArgs,
   JSON_FORMAT_STEP,
@@ -68,26 +68,6 @@ import {
 const FALLOW_AUDIT_STEP = "fallow audit";
 const FALLOW_BIN = "node_modules/.bin/fallow";
 const INSTALL_TIMEOUT_MS = 120_000;
-
-type CheckLimitInputs = Pick<
-  TemplateUpgradeInputs,
-  "repository" | "targetCommit" | "checkLimitSeconds"
->;
-
-function checkTimeoutMessage(label: string, inputs: CheckLimitInputs): string {
-  const target7 = inputs.targetCommit.slice(0, 7);
-  const recover = formatTemplateUpgradeCommand(
-    "recover",
-    inputs.repository,
-    target7,
-  );
-  const apply = formatTemplateUpgradeCommand(
-    "apply",
-    inputs.repository,
-    target7,
-  );
-  return `${checkLimitRefusal(label, inputs.checkLimitSeconds)}; raising it in the upgrade worktree does nothing. Repair: run ${recover} to clear this attempt, raise templateUpgrade.checkTimeoutSeconds in ${join(inputs.repository, "package.json")} and commit it, then run ${apply} again.`;
-}
 
 const GATE_SCRIPT_ARGS: Readonly<
   Record<TemplateUpgradeGateName, readonly string[]>
@@ -373,6 +353,7 @@ async function createTemplateUpgradeCheckFailureRun(options: {
     exitCode: 1,
     status: "check-failed",
     ...shared,
+    ...(stepResult.timedOut ? { checkTimedOut: true } : {}),
     checkCommandOutput:
       refusal === undefined
         ? stepResult.output

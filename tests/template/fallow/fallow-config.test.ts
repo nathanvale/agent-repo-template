@@ -82,9 +82,14 @@ describe.each(variants)(
         : "generated-repository/scripts/check-fallow-gate.ts";
       expect(steps).toContain(
         manifest.startsWith("generated-repository/")
-          ? "scripts/check-fallow.ts &&"
+          ? "quality:fallow:check &&"
           : "quality:fallow &&",
       );
+      if (manifest.startsWith("generated-repository/")) {
+        expect(scripts["quality:fallow:check"]).toBe(
+          "bun --no-install scripts/check-fallow.ts",
+        );
+      }
       expect(steps).toContain("quality:fallow:prune-check");
       expect(steps).toContain("quality:fallow:gate");
       expect(scripts["quality:fallow:gate"]).toBe(

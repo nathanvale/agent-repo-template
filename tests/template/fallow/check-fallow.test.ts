@@ -100,7 +100,10 @@ describe("the check command's Fallow step", () => {
       ),
     ) as { scripts: Record<string, string> };
     const steps = manifest.scripts["check:static"] ?? "";
-    expect(steps).toContain("bun --no-install scripts/check-fallow.ts &&");
+    expect(manifest.scripts["quality:fallow:check"]).toBe(
+      "bun --no-install scripts/check-fallow.ts",
+    );
+    expect(steps).toContain("bun run --silent quality:fallow:check &&");
     expect(steps).not.toContain("bun run --silent quality:fallow &&");
   });
 });

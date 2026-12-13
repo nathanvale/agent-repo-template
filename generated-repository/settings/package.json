@@ -14,7 +14,7 @@
   "scripts": {
     "start": "bun --no-env-file run src/cli.ts",
     "check": "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
-    "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun --no-install scripts/check-fallow.ts && bun run --silent quality:fallow:test-only-exports && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
+    "check:static": "bun run check:standards-block && bun run check:file-size && bun run check:toolchain && bun run check:bundles && bun run lint && bun run lint:md && bun run format:check && bun run typecheck && turbo boundaries && bun run --silent quality:fallow:check && bun run --silent quality:fallow:test-only-exports && bun run --silent quality:fallow:prune-check && bun run --silent quality:fallow:gate",
     "build": "bun scripts/build-bundles.ts",
     "build:bundles": "bun scripts/build-bundles.ts",
     "check:bundles": "bun scripts/build-bundles.ts --check",
@@ -45,6 +45,7 @@
     "check:names": "bun run scripts/check-names.ts",
     "repo-settings": "bun scripts/repo-settings.ts",
     "prepare": "git config core.hooksPath .githooks || true",
+    "quality:fallow:check": "bun --no-install scripts/check-fallow.ts",
     "quality:fallow:gate": "bun --no-install scripts/check-fallow-gate.ts",
     "quality:fallow:prune-check": "node_modules/.bin/fallow baselines prune --check --format json --quiet",
     "quality:fallow:test-only-exports": "bun --no-install scripts/check-test-only-exports.ts"

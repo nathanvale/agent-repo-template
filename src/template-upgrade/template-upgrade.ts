@@ -35,7 +35,7 @@ import {
   resolveTemplateUpgradeInputs,
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
-import { spawnRefusalOf } from "./permission-refusal.ts";
+import { spawnRefusalOf } from "../shared/permission-refusal.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 

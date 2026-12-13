@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { CliError } from "../shared/cli-error.ts";
+import { CliError } from "./cli-error.ts";
 import { formatCommandPath } from "./command-path.ts";
 
 const PERMISSION_ERROR_CODES: ReadonlySet<unknown> = new Set([
@@ -9,22 +9,28 @@ const PERMISSION_ERROR_CODES: ReadonlySet<unknown> = new Set([
 ]);
 const GIT_PERMISSION_PATTERN =
   /'([^']+)': (?:Operation not permitted|Permission denied)$/m;
+const QUOTED_PATH_PATTERN = /'([^']+)'/;
 
 type RefusedAccess = "read" | "read and write" | "run";
 
 function permissionRefusal(
   step: string,
-  refusedPath: string,
+  refusedPath: string | undefined,
   access: RefusedAccess,
   detail: string,
 ): CliError {
+  const target =
+    refusedPath === undefined
+      ? `the ${access === "run" ? "program" : "path"} named above`
+      : formatCommandPath(refusedPath);
   const grant =
     access === "run"
-      ? `allow this process to run ${formatCommandPath(refusedPath)}`
-      : `grant ${access} access to ${formatCommandPath(refusedPath)}`;
+      ? `allow this process to run ${target}`
+      : `grant ${access} access to ${target}`;
+  const at = refusedPath === undefined ? "" : ` at ${refusedPath}`;
   return new CliError(
     "permission_refused",
-    `${step}: refused permission at ${refusedPath}: ${detail}`,
+    `${step}: refused permission${at}: ${detail}`,
     `rerun outside the sandbox, or ${grant}, then rerun`,
     1,
     false,
@@ -34,7 +40,7 @@ function permissionRefusal(
 function permissionRefusalOf(
   error: unknown,
   step: string,
-  fallbackPath: string,
+  fallbackPath: string | undefined,
   access: RefusedAccess,
 ): CliError | undefined {
   if (!(error instanceof Error)) return undefined;
@@ -51,24 +57,29 @@ function permissionRefusalOf(
 }
 
 export function spawnRefusalOf(error: unknown): CliError | undefined {
-  const syscall: unknown =
-    error instanceof Error ? Reflect.get(error, "syscall") : undefined;
-  return typeof syscall === "string" && syscall.includes("spawn")
-    ? permissionRefusalOf(error, "spawn", "", "run")
-    : undefined;
+  if (!(error instanceof Error)) return undefined;
+  const syscall: unknown = Reflect.get(error, "syscall");
+  if (typeof syscall !== "string" || !syscall.includes("spawn")) {
+    return undefined;
+  }
+  const named = QUOTED_PATH_PATTERN.exec(error.message)?.[1];
+  return permissionRefusalOf(error, "spawn", named, "run");
 }
 
 export function refuseGitPermission(
-  step: string,
+  refusal: {
+    readonly message: string;
+    readonly access?: "read" | "read and write";
+  },
   cwd: string,
   detail: string,
 ): void {
   const refusedPath = GIT_PERMISSION_PATTERN.exec(detail)?.[1];
   if (refusedPath === undefined) return;
   throw permissionRefusal(
-    step,
+    refusal.message,
     resolve(cwd, refusedPath),
-    "read and write",
+    refusal.access ?? "read and write",
     detail,
   );
 }

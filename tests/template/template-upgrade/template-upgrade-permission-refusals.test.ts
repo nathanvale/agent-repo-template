@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { chmodSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { ownedFolders } from "../../support/fixture-files.ts";
+import { spawnRefusalOf } from "../../../src/shared/permission-refusal.ts";
+import { ownedFolders, writeExecutable } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
@@ -13,6 +14,7 @@ import {
   templateUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
 import { parseRefusal } from "../../support/template-upgrade-recover-fixture.ts";
+import { trialBase } from "../../support/kernel-sibling.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -48,11 +50,12 @@ async function withMode(
   mode: number,
   run: () => Promise<void>,
 ): Promise<void> {
+  const before = statSync(path).mode;
   chmodSync(path, mode);
   try {
     await run();
   } finally {
-    chmodSync(path, 0o755);
+    chmodSync(path, before);
   }
 }
 
@@ -92,10 +95,21 @@ async function upgradeFixture() {
 }
 
 test.skipIf(runsAsRoot)(
-  "plan that cannot write the git folder refuses as permission_refused, not worktree_create_failed [skip: root ignores file modes]",
+  "plan that cannot write the git folder refuses as permission_refused, not worktree_create_failed, when git speaks German [skip: root ignores file modes]",
   async () => {
     const { templateClone, targetCommit, repository } = await upgradeFixture();
     const gitFolder = join(repository, ".git");
+    const programs = realpathSync(folder("permission-git-"));
+    writeExecutable(
+      programs,
+      "git",
+      `case "$LC_ALL $*" in
+  C*) ;;
+  *"worktree add"*) echo "fatal: konnte '.git/worktrees/plan-worktree' nicht erstellen: Keine Berechtigung" >&2; exit 128 ;;
+esac
+exec ${JSON.stringify(Bun.which("git") ?? "git")} "$@"`,
+    );
+    const env = templateUpgradeEnv();
     await withMode(gitFolder, 0o555, () =>
       expectPermissionRefusal({
         argv: [
@@ -107,7 +121,12 @@ test.skipIf(runsAsRoot)(
           "--json",
         ],
         templateRoot: templateClone,
-        env: templateUpgradeEnv(),
+        env: {
+          ...env,
+          LANG: "de_DE.UTF-8",
+          LC_ALL: "de_DE.UTF-8",
+          PATH: `${programs}${delimiter}${process.env.PATH ?? ""}`,
+        },
         refusedPath: join(gitFolder, "worktrees", "plan-worktree"),
         grant: "grant read and write access to",
       }),
@@ -145,3 +164,59 @@ test.skipIf(runsAsRoot)(
   },
   processWatchdog(4),
 );
+
+test.skipIf(runsAsRoot)(
+  "plan whose template git config it cannot read asks for read access, not read and write [skip: root ignores file modes]",
+  async () => {
+    const templateClone = realpathSync(
+      cloneTemplateAtHead(folder).templateClone,
+    );
+    const repository = realpathSync(folder("permission-stamped-"));
+    initRepository(repository);
+    const stamp = {
+      name: "permission-app",
+      templateRevision: git(templateClone, "rev-parse", "HEAD"),
+      templateDirty: false,
+      sourcePacket: "/abs/packet",
+    };
+    const manifest = {
+      name: "permission-app",
+      dependencies: {
+        "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${trialBase}`,
+      },
+    };
+    commitIn(repository, "initial", {
+      ".template.json": `${JSON.stringify(stamp, null, 2)}\n`,
+      "package.json": `${JSON.stringify(manifest, null, 2)}\n`,
+    });
+    const config = join(templateClone, ".git", "config");
+    await withMode(config, 0o000, () =>
+      expectPermissionRefusal({
+        argv: ["plan", "--repository", repository, "--json"],
+        templateRoot: templateClone,
+        env: templateUpgradeEnv(),
+        refusedPath: config,
+        grant: "grant read access to",
+      }),
+    );
+  },
+);
+
+test("a refused spawn whose error names no path asks to run the program named above", () => {
+  const refused = Object.assign(
+    new Error("EPERM: operation not permitted, posix_spawn"),
+    { code: "EPERM", syscall: "posix_spawn" },
+  );
+  const refusal = spawnRefusalOf(refused);
+  expect({
+    code: refusal?.code,
+    message: refusal?.message,
+    repair: refusal?.repair,
+  }).toEqual({
+    code: "permission_refused",
+    message:
+      "spawn: refused permission: EPERM: operation not permitted, posix_spawn",
+    repair:
+      "rerun outside the sandbox, or allow this process to run the program named above, then rerun",
+  });
+});

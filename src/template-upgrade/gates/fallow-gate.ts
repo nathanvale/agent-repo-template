@@ -362,9 +362,4 @@ export function parseFallowGateProblems(
   }));
 }
 
-export {
-  addedFallowIgnorePatterns,
-  formatAddedFallowIgnorePatternLine,
-  onlyTemplateAddedIgnorePatternFindings,
-  readFallowIgnorePatterns,
-} from "./fallow-ignore.ts";
+export { formatAddedFallowIgnorePatternLine } from "./fallow-ignore.ts";

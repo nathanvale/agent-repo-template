@@ -8,7 +8,7 @@ export type FallowCacheCheck = {
 };
 
 const bytesPerMegabyte = 1024 * 1024;
-export const fallowCacheLimitBytes = 512 * bytesPerMegabyte;
+const fallowCacheLimitBytes = 512 * bytesPerMegabyte;
 
 const shellSafeWord = /^[\w@%+=:,./-]+$/;
 

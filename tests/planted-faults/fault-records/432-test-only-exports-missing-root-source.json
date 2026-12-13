@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-missing-root-source",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-missing-root-source.patch",
+  "testFile": "tests/template/fallow/test-only-exports.test.ts",
+  "title": "a one-package repository whose src/ folder is missing",
+  "source": "PR 448 review fix: refuse a missing src/ in a one-package repository"
+}

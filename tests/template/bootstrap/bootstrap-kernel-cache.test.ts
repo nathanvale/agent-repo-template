@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { kernelCachePath, readKernelPin } from "../../../src/pin/pin.ts";
+import { readKernelPin } from "../../../src/pin/pin.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { git } from "../../support/git-fixture.ts";
@@ -9,6 +9,7 @@ import {
   bareRemote,
   holds,
   kernelCacheEnv,
+  kernelCacheIn,
 } from "../../support/kernel-cache-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { cloneTemplateAtHead } from "../../support/template-upgrade-fixture.ts";
@@ -20,11 +21,12 @@ test(
   "two Bootstraps at once with neither KERNEL_REPOSITORY nor a sibling repository both read the kernel through one kernel cache, cloned once into place",
   async () => {
     const { templateClone } = cloneTemplateAtHead(folder);
+    const cacheHome = folder("bootstrap-cache-home-");
     const env = kernelCacheEnv(
       bareRemote(folder("bootstrap-cache-remote-")),
-      folder("bootstrap-cache-home-"),
+      cacheHome,
     );
-    const cache = kernelCachePath(env);
+    const cache = kernelCacheIn(cacheHome);
     expect(existsSync(join(dirname(templateClone), kernelName))).toBe(false);
     expect(existsSync(cache)).toBe(false);
     const destinations = ["first", "second"].map((name) =>

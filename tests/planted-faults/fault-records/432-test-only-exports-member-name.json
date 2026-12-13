@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-member-name",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-member-name.patch",
+  "testFile": "tests/template/names-check/recorded-test-only-exports.test.ts",
+  "title": "the names command admits a default export by the name Fallow records",
+  "source": "PR 448 review fix: admit only top-level export names at base"
+}

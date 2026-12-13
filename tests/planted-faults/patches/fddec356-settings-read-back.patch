@@ -1,8 +1,8 @@
---- a/src/repository-settings/settings-apply.ts
-+++ b/src/repository-settings/settings-apply.ts
-@@ -571,7 +571,7 @@ export async function applyRepositorySettings(
- 
-   const readBack = await planRepositorySettings(root, seam, slug);
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -91,7 +91,7 @@
+     return writeError;
+   }
    if (!readBack.ok) return readBack;
 -  if (readBack.plan.differences.length > 0) {
 +  if (readBack.plan.differences.length < 0) {

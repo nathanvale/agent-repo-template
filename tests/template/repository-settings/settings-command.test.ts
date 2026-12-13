@@ -5,7 +5,7 @@ import { contractFor, runInProcess } from "agent-cli-kernel";
 import { stateAddon } from "agent-cli-kernel/addons/state";
 import { cliCauses } from "../../../src/shared/causes.ts";
 import { pendingCommand } from "../../../src/pending/command.ts";
-import { REPOSITORY_SETTINGS_FILES } from "../../../src/shared/recipe.ts";
+import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
 import { repoSettingsApplyCommand } from "../../../src/repository-settings/command.ts";
 import { repoSettingsCommand } from "../../../src/repository-settings/command.ts";
 import {
@@ -17,7 +17,7 @@ import {
   readRuleSuites,
 } from "../../../src/repository-settings/settings-apply.ts";
 import { formatRepairCommand } from "../../../src/repository-settings/settings-refusal.ts";
-import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
+import { workflowChecks } from "../../support/workflow-checks.ts";
 import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";

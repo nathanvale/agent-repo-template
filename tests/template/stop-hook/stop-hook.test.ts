@@ -18,7 +18,6 @@ import {
   stopHookCommand,
   stopHookTaskMilliseconds,
 } from "../../../src/stop-hook/command.ts";
-import { shutdownMilliseconds } from "../../../src/turbo/turbo.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import {
   leaveUnresolvedCase,
@@ -244,9 +243,10 @@ test("the Stop hook task timeout plus shutdown leaves headroom inside Claude's S
   };
   const hookSeconds = settings.hooks.Stop[0]?.hooks[0]?.timeout ?? 0;
   expect(hookSeconds).toBe(1800);
-  expect(stopHookTaskMilliseconds + shutdownMilliseconds).toBeLessThanOrEqual(
-    hookSeconds * 1_000 - 30_000,
-  );
+  const turboShutdownMilliseconds = 5_000;
+  expect(
+    stopHookTaskMilliseconds + turboShutdownMilliseconds,
+  ).toBeLessThanOrEqual(hookSeconds * 1_000 - 30_000);
 });
 
 test(

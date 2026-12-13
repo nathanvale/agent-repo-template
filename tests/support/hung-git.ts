@@ -57,6 +57,14 @@ export function gitReadingRemoteAs(
   );
 }
 
+export function gitListingBranchAt(bin: string, commit: string): void {
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh\nif [ "$1" = "ls-remote" ]; then printf '%s\\trefs/heads/main\\n' ${JSON.stringify(commit)}; exit 0; fi\nexec ${JSON.stringify(Bun.which("git"))} "$@"\n`,
+    { mode: 0o755 },
+  );
+}
+
 export function gitTracingTo(bin: string, trace: string): void {
   writeFileSync(
     join(bin, "git"),

@@ -2,13 +2,8 @@ import { resolve } from "node:path";
 import { readRepository } from "../../scripts/repository.ts";
 import { withStopSignals } from "../shared/stop-signals.ts";
 import { checkoutRoot } from "../shared/programs.ts";
-import {
-  type Active,
-  checkRange,
-  type Run,
-  UnresolvedRevision,
-  type Verdict,
-} from "./check.ts";
+import type { Active, Run } from "./check.ts";
+import { checkRange, UnresolvedRevision, type Verdict } from "./check-range.ts";
 import {
   formatLabelRefusal,
   labelRefusals,

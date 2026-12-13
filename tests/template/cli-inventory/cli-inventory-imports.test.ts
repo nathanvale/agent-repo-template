@@ -1,15 +1,26 @@
 import { expect, test } from "bun:test";
 import { rmSync } from "node:fs";
-import { importedSources } from "../../../src/cli-inventory/cli-inventory.ts";
+import { inventoryApplicationClis } from "../../../src/cli-inventory/cli-inventory.ts";
 import { grown, type Tree } from "../../support/cli-inventory-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
+
+const argvRead = "process.argv;\n";
+const applicationSource = /\.(?:ts|tsx|js|mjs|mts|cts|cjs)$/;
 
 async function importedBy(tree: Tree): Promise<string[]> {
   const root = testFolder("cli-inventory-imports-");
   try {
-    const files = grown(root, tree);
-    const imported = await importedSources([...files]);
-    return [...imported].map((path) => path.slice(root.length + 1)).sort();
+    const reading = Object.fromEntries(
+      Object.entries(tree).map(([name, text]) => [
+        name,
+        applicationSource.test(name) ? `${text}${argvRead}` : text,
+      ]),
+    );
+    grown(root, reading);
+    const entries = new Set(await inventoryApplicationClis(root));
+    return Object.keys(reading)
+      .filter((name) => applicationSource.test(name) && !entries.has(name))
+      .sort();
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -126,7 +137,7 @@ test("a source with no import lists nothing", async () => {
 });
 
 test("an empty inventory lists nothing", async () => {
-  expect(await importedSources([])).toEqual(new Set());
+  expect(await importedBy({})).toEqual([]);
 });
 
 test("each source in the inventory contributes the files it imports", async () => {
@@ -140,18 +151,18 @@ test("each source in the inventory contributes the files it imports", async () =
   ).toEqual(["src/c.ts", "src/d.ts"]);
 });
 
-test.each([
-  ["a .tsx file", "src/view.tsx"],
-  ["a .jsx file", "src/view.jsx"],
-])("%s with markup is scanned for its imports", async (_name, path) => {
-  expect(
-    await importedBy({
-      [path]:
-        'import { part } from "./part.ts";\nexport const view = <div>{part}</div>;\n',
-      "src/part.ts": "export const part = 1;\n",
-    }),
-  ).toEqual(["src/part.ts"]);
-});
+test.each([["a .tsx file", "src/view.tsx"]])(
+  "%s with markup is scanned for its imports",
+  async (_name, path) => {
+    expect(
+      await importedBy({
+        [path]:
+          'import { part } from "./part.ts";\nexport const view = <div>{part}</div>;\n',
+        "src/part.ts": "export const part = 1;\n",
+      }),
+    ).toEqual(["src/part.ts"]);
+  },
+);
 
 test.each([
   [

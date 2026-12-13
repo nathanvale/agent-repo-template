@@ -1,0 +1,7 @@
+{
+  "id": "432-test-only-exports-base-name",
+  "patch": "tests/planted-faults/patches/432-test-only-exports-base-name.patch",
+  "testFile": "tests/template/names-check/recorded-test-only-exports.test.ts",
+  "title": "the names check admits test-only exports a Template upgrade records",
+  "source": "#432 part 1 fix round: base admission matches the recorded export name, not any export in the file"
+}

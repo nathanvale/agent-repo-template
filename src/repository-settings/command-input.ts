@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import type { cliCauses } from "../shared/causes.ts";
 import { checkoutRoot } from "../shared/programs.ts";
-import { fileFixtureSeam } from "./github-fixture-seam.ts";
+import { fileFixtureSeam } from "./fixture-file-seam.ts";
 import {
   commandSeam,
   resolveRepositoryTarget,

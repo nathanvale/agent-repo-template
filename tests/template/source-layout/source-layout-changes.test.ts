@@ -5,9 +5,9 @@ import {
   checkMoveUnchanged,
   checkoutSeams,
   findPathsNaming,
-  parseMoveDiffFindings,
 } from "../../../src/source-layout/source-layout.ts";
 import { gitEnv, inherited } from "../../support/git-fixture.ts";
+import { diffFindings } from "../../support/move-unchanged-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
@@ -78,7 +78,7 @@ function runFrontDoor(args: readonly string[]) {
   };
 }
 
-test("parseMoveDiffFindings reports trailing assertions on static imports, dynamic imports, and from comments", () => {
+test("the move check reports trailing assertions on static imports, dynamic imports, and from comments", async () => {
   const diff = [
     "diff --git a/tests/smuggled.test.ts b/tests/smuggled.test.ts",
     "--- a/tests/smuggled.test.ts",
@@ -92,7 +92,7 @@ test("parseMoveDiffFindings reports trailing assertions on static imports, dynam
     '+// changed from "new.ts";',
   ].join("\n");
 
-  expect(parseMoveDiffFindings(diff)).toEqual([
+  expect(await diffFindings(diff)).toEqual([
     {
       file: "tests/smuggled.test.ts",
       line: '-import { expect } from "bun:test"; expect(1).toBe(1);',
@@ -120,7 +120,7 @@ test("parseMoveDiffFindings reports trailing assertions on static imports, dynam
   ]);
 });
 
-test("property: parseMoveDiffFindings exempts pure static import/export-from and reports smuggled code or comments", () => {
+test("property: the move check exempts pure static import/export-from and reports smuggled code or comments", async () => {
   const cases = Array.from({ length: 6 }, (_, index) => ({
     file: `tests/gen-${index}/case.test.ts`,
     validStaticImport: `+import { fn${index} } from "../src/sub-${index}/mod.ts";`,
@@ -146,7 +146,7 @@ test("property: parseMoveDiffFindings exempts pure static import/export-from and
     )
     .join("\n");
 
-  expect(parseMoveDiffFindings(diff)).toEqual(
+  expect(await diffFindings(diff)).toEqual(
     cases.flatMap((entry) => [
       { file: entry.file, line: entry.smuggledTrailing },
       { file: entry.file, line: entry.dynamicImport },
@@ -380,7 +380,7 @@ test("checkMoveUnchanged reports changed binary fixtures under tests/", async ()
     "literal 5",
     "McmZQzU|<0R00031",
   ].join("\n");
-  expect(parseMoveDiffFindings(binaryPatch)).toEqual([
+  expect(await diffFindings(binaryPatch)).toEqual([
     { file: "tests/fixture.bin", line: "GIT binary patch" },
   ]);
 });

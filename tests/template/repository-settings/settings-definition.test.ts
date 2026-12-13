@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { type SettingsSeam } from "../../../src/repository-settings/github-seam.ts";
 import { planRepositorySettings } from "../../../src/repository-settings/settings-apply.ts";
 import { SETTINGS_DEFINITION_FILE } from "../../../src/repository-settings/settings-definition.ts";
-import { workflowChecks } from "../../../src/repository-settings/workflow-checks.ts";
+import { workflowChecks } from "../../support/workflow-checks.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 

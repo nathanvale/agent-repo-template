@@ -4,7 +4,6 @@ import { join } from "node:path";
 import {
   type FallowCacheCheck,
   fallowCache,
-  fallowCacheLimitBytes,
 } from "../../../src/doctor/fallow-cache.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 
@@ -15,6 +14,8 @@ afterEach(() => {
 });
 
 const folder = ownedFolders();
+
+const fallowCacheLimitBytes = 512 * 1024 * 1024;
 
 function cacheOf(bytes: number): string {
   const root = folder("fallow-cache-");

@@ -189,7 +189,7 @@ export async function findMovedPathReaders(
   return Object.freeze(findings);
 }
 
-export function formatMovedPathReaderLine(
+function formatMovedPathReaderLine(
   movedPathReader: TemplateUpgradeMovedPathReader,
 ): string {
   return `${movedPathReader.path}:${movedPathReader.line} names ${movedPathReader.oldPath}. Repair: ${movedPathReader.repair}`;

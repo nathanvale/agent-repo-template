@@ -1,86 +1,109 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { BunRun } from "../../../src/dependency-advisory/dependency-advisory.ts";
 import { cliCauses } from "../../../src/shared/causes.ts";
 import { runFrontDoor } from "../../../src/cli.ts";
 import {
+  type CheckResult,
   doctor,
-  fallowCheck,
-  fallowReadiness,
-  fallowReport,
   formatDoctorReport,
 } from "../../../src/doctor/doctor.ts";
 import { bunPin } from "../../support/bun-pin.ts";
+import { doctorFixture, fallowDoctor } from "../../support/doctor-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
+const { withToolchain, cleanup } = doctorFixture();
 const folders: string[] = [];
 
 afterAll(() => {
+  cleanup();
   for (const folder of folders) rmSync(folder, { recursive: true });
 });
 
 const install = "bun install --frozen-lockfile";
+const cleanAudit: BunRun = () =>
+  Promise.resolve({ stdout: "{}", stderr: "", exitCode: 0 });
 
 function stub(body: string, exitCode = 0): string {
   return `#!/bin/sh\ncat <<'REPORT'\n${body}\nREPORT\nexit ${exitCode}\n`;
 }
 
 function root(fallow: string | null): string {
-  const folder = testFolder("doctor-fallow-");
-  folders.push(folder);
-  mkdirSync(join(folder, "node_modules/.bin"), { recursive: true });
-  if (fallow !== null) {
-    const binary = join(folder, "node_modules/.bin/fallow");
-    writeFileSync(binary, fallow);
-    chmodSync(binary, 0o755);
-  }
-  return folder;
+  return withToolchain("6.0.2", {}, fallow);
 }
 
 function reported(report: object, exitCode = 0): string {
-  return root(stub(JSON.stringify(report), exitCode));
+  return root(fallowDoctor(JSON.stringify(report), exitCode));
 }
 
-describe("fallowCheck", () => {
+async function fallowReadiness(folder: string) {
+  const { results } = await doctor(folder, cleanAudit);
+  return results.find((result) => result.check === "fallow");
+}
+
+function unreadable(exitCode: number): CheckResult {
+  return {
+    status: "FAIL",
+    check: "fallow",
+    detail: `fallow doctor exited ${exitCode} without a readiness report. Repair: ${install}, then run node_modules/.bin/fallow doctor to read its error.`,
+  };
+}
+
+const fallbackRepair =
+  "Repair: run node_modules/.bin/fallow doctor for the details.";
+
+describe("each check in a fallow doctor report", () => {
   const complete = { id: "cache", status: "warn", message: "Cache is cold." };
+
+  function checkReported(check: unknown) {
+    return fallowReadiness(reported({ status: "warn", checks: [check] }));
+  }
 
   test.each([
     ["null", null],
     ["a string", "cache"],
     ["a number", 7],
-    ["undefined", undefined],
-  ])("%s is not a check", (_kind, value) => {
-    expect(fallowCheck(value)).toBeUndefined();
+    ["a list", ["cache"]],
+  ])("%s is not a check", async (_kind, value) => {
+    expect(await checkReported(value)).toStrictEqual(unreadable(0));
   });
 
   test.each(["id", "status", "message"])(
     "a check with no %s is refused",
-    (field) => {
-      expect(fallowCheck({ ...complete, [field]: undefined })).toBeUndefined();
+    async (field) => {
+      expect(
+        await checkReported({ ...complete, [field]: undefined }),
+      ).toStrictEqual(unreadable(0));
     },
   );
 
   test.each(["id", "status", "message"])(
     "a check whose %s is not text is refused",
-    (field) => {
-      expect(fallowCheck({ ...complete, [field]: 3 })).toBeUndefined();
+    async (field) => {
+      expect(await checkReported({ ...complete, [field]: 3 })).toStrictEqual(
+        unreadable(0),
+      );
     },
   );
 
-  test("a check with no remediation keeps its three fields and has no repair", () => {
-    expect(fallowCheck({ ...complete, ignored: true })).toStrictEqual({
-      ...complete,
-      repair: undefined,
-    });
+  test("a check with no remediation keeps its three fields and has no repair", async () => {
+    expect((await checkReported({ ...complete, ignored: true }))?.detail).toBe(
+      `cache: Cache is cold. ${fallbackRepair}`,
+    );
   });
 
-  test("a remediation command becomes the repair", () => {
+  test("a remediation command becomes the repair", async () => {
     expect(
-      fallowCheck({
-        ...complete,
-        remediation: { command: "fallow dead-code --quiet", cwd: "." },
-      }),
-    ).toStrictEqual({ ...complete, repair: "fallow dead-code --quiet" });
+      (
+        await checkReported({
+          ...complete,
+          remediation: { command: "fallow dead-code --quiet", cwd: "." },
+        })
+      )?.detail,
+    ).toBe(
+      "cache: Cache is cold. Repair: run fallow dead-code --quiet from the repository root.",
+    );
   });
 
   test.each([
@@ -88,12 +111,14 @@ describe("fallowCheck", () => {
     ["a string", "fallow dead-code"],
     ["an object with no command", { cwd: "." }],
     ["an object whose command is not text", { command: 4 }],
-  ])("a remediation that is %s gives no repair", (_kind, remediation) => {
-    expect(fallowCheck({ ...complete, remediation })?.repair).toBeUndefined();
+  ])("a remediation that is %s gives no repair", async (_kind, remediation) => {
+    expect((await checkReported({ ...complete, remediation }))?.detail).toBe(
+      `cache: Cache is cold. ${fallbackRepair}`,
+    );
   });
 });
 
-describe("fallowReport", () => {
+describe("a fallow doctor report", () => {
   const warned = {
     id: "cache",
     status: "warn",
@@ -113,84 +138,83 @@ describe("fallowReport", () => {
     ["no checks", '{"status":"pass"}'],
     ["checks that are not a list", '{"status":"pass","checks":{}}'],
     ["checks that are null", '{"status":"pass","checks":null}'],
-  ])("%s is not a readiness report", (_kind, output) => {
-    expect(fallowReport(output)).toBeUndefined();
+  ])("%s is not a readiness report", async (_kind, output) => {
+    expect(await fallowReadiness(root(stub(output)))).toStrictEqual(
+      unreadable(0),
+    );
   });
 
-  test("one malformed check makes the whole report unreadable", () => {
-    const output = JSON.stringify({
+  test("one malformed check makes the whole report unreadable", async () => {
+    const folder = reported({
       status: "warn",
       checks: [warned, { id: "config", status: "fail" }],
     });
 
-    expect(fallowReport(output)).toBeUndefined();
+    expect(await fallowReadiness(folder)).toStrictEqual(unreadable(0));
   });
 
-  test("a report with no checks is read with an empty list", () => {
-    expect(fallowReport('{"status":"pass","checks":[]}')).toStrictEqual({
-      status: "pass",
-      checks: [],
-    });
-  });
-
-  test("each check is read in order with its repair, and other fields are dropped", () => {
-    const passed = { id: "root", status: "pass", message: "Root is readable." };
-    const output = JSON.stringify({
-      status: "warn",
-      version: "3.43.2",
-      checks: [passed, warned],
-    });
-
-    expect(fallowReport(output)).toStrictEqual({
-      status: "warn",
-      checks: [
-        { ...passed, repair: undefined },
-        {
-          id: "cache",
-          status: "warn",
-          message: "Cache is cold.",
-          repair: "fallow dead-code --quiet",
-        },
-      ],
-    });
-  });
-});
-
-describe("fallowReadiness", () => {
-  test("a missing fallow binary fails with the install repair", () => {
-    expect(fallowReadiness(root(null))).toStrictEqual({
-      status: "FAIL",
-      check: "fallow",
-      detail: `node_modules/.bin/fallow is missing. Repair: ${install}.`,
-    });
-  });
-
-  test("a passing report is ok whatever its checks say", () => {
-    const folder = reported({
-      status: "pass",
-      checks: [{ id: "cache", status: "fail", message: "Ignored." }],
-    });
-
-    expect(fallowReadiness(folder)).toStrictEqual({
+  test("a report with no checks is read with an empty list", async () => {
+    expect(
+      await fallowReadiness(reported({ status: "pass", checks: [] })),
+    ).toStrictEqual({
       status: "ok",
       check: "fallow",
       detail: "fallow doctor passes.",
     });
   });
 
-  test("fallow runs doctor in the root with JSON output and no chatter, and stderr is ignored", () => {
+  test("each check is read in order with its repair, and other fields are dropped", async () => {
+    const passed = { id: "root", status: "pass", message: "Root is readable." };
+    const folder = reported({
+      status: "warn",
+      version: "3.43.2",
+      checks: [passed, warned],
+    });
+
+    expect(await fallowReadiness(folder)).toStrictEqual({
+      status: "WARN",
+      check: "fallow",
+      detail:
+        "cache: Cache is cold. Repair: run fallow dead-code --quiet from the repository root.",
+    });
+  });
+});
+
+describe("the fallow readiness check", () => {
+  test("a missing fallow binary fails with the install repair", async () => {
+    expect(await fallowReadiness(root(null))).toStrictEqual({
+      status: "FAIL",
+      check: "fallow",
+      detail: `node_modules/.bin/fallow is missing. Repair: ${install}.`,
+    });
+  });
+
+  test("a passing report is ok whatever its checks say", async () => {
+    const folder = reported({
+      status: "pass",
+      checks: [{ id: "cache", status: "fail", message: "Ignored." }],
+    });
+
+    expect(await fallowReadiness(folder)).toStrictEqual({
+      status: "ok",
+      check: "fallow",
+      detail: "fallow doctor passes.",
+    });
+  });
+
+  test("fallow runs doctor in the root with JSON output and no chatter, and stderr is ignored", async () => {
     const folder = root(
       '#!/bin/sh\necho "noise" >&2\necho "{\\"status\\":\\"warn\\",\\"checks\\":[{\\"id\\":\\"run\\",\\"status\\":\\"warn\\",\\"message\\":\\"$* in $(pwd)\\"}]}"\n',
     );
 
-    expect(fallowReadiness(folder)).toStrictEqual({
+    expect(await fallowReadiness(folder)).toStrictEqual({
       status: "WARN",
       check: "fallow",
       detail: `run: doctor --format json --quiet in ${folder}. Repair: run node_modules/.bin/fallow doctor for the details.`,
     });
   });
 
-  test("a warning with a remediation is a WARN naming that command", () => {
+  test("a warning with a remediation is a WARN naming that command", async () => {
     const folder = reported({
       status: "warn",
       checks: [
@@ -204,7 +228,7 @@ describe("fallowReadiness", () => {
       ],
     });
 
-    expect(fallowReadiness(folder)).toStrictEqual({
+    expect(await fallowReadiness(folder)).toStrictEqual({
       status: "WARN",
       check: "fallow",
       detail:
@@ -212,18 +236,18 @@ describe("fallowReadiness", () => {
     });
   });
 
-  test("a message that already ends in a full stop gains no second one", () => {
+  test("a message that already ends in a full stop gains no second one", async () => {
     const folder = reported({
       status: "warn",
       checks: [{ id: "cache", status: "warn", message: "Cache is cold." }],
     });
 
-    expect(fallowReadiness(folder).detail).toBe(
+    expect((await fallowReadiness(folder))?.detail).toBe(
       "cache: Cache is cold. Repair: run node_modules/.bin/fallow doctor for the details.",
     );
   });
 
-  test("a failing check is a FAIL and wins over an earlier warning", () => {
+  test("a failing check is a FAIL and wins over an earlier warning", async () => {
     const folder = reported(
       {
         status: "fail",
@@ -240,7 +264,7 @@ describe("fallowReadiness", () => {
       2,
     );
 
-    expect(fallowReadiness(folder)).toStrictEqual({
+    expect(await fallowReadiness(folder)).toStrictEqual({
       status: "FAIL",
       check: "fallow",
       detail:
@@ -248,7 +272,7 @@ describe("fallowReadiness", () => {
     });
   });
 
-  test("a failing check without a remediation points at fallow doctor", () => {
+  test("a failing check without a remediation points at fallow doctor", async () => {
     const folder = reported(
       {
         status: "fail",
@@ -257,18 +281,18 @@ describe("fallowReadiness", () => {
       2,
     );
 
-    expect(fallowReadiness(folder).detail).toBe(
+    expect((await fallowReadiness(folder))?.detail).toBe(
       "config: Bad config. Repair: run node_modules/.bin/fallow doctor for the details.",
     );
   });
 
-  test("a warn report whose checks hold no failure or warning names the status", () => {
+  test("a warn report whose checks hold no failure or warning names the status", async () => {
     const folder = reported({
       status: "warn",
       checks: [{ id: "root", status: "pass", message: "Root is readable." }],
     });
 
-    expect(fallowReadiness(folder)).toStrictEqual({
+    expect(await fallowReadiness(folder)).toStrictEqual({
       status: "WARN",
       check: "fallow",
       detail:
@@ -276,10 +300,10 @@ describe("fallowReadiness", () => {
     });
   });
 
-  test("a fail report with no checks is a FAIL naming the status", () => {
+  test("a fail report with no checks is a FAIL naming the status", async () => {
     const folder = reported({ status: "fail", checks: [] }, 2);
 
-    expect(fallowReadiness(folder)).toStrictEqual({
+    expect(await fallowReadiness(folder)).toStrictEqual({
       status: "FAIL",
       check: "fallow",
       detail:
@@ -287,10 +311,10 @@ describe("fallowReadiness", () => {
     });
   });
 
-  test("a status other than pass or fail is only a WARN", () => {
+  test("a status other than pass or fail is only a WARN", async () => {
     const folder = reported({ status: "skipped", checks: [] });
 
-    expect(fallowReadiness(folder).status).toBe("WARN");
+    expect((await fallowReadiness(folder))?.status).toBe("WARN");
   });
 
   test.each([
@@ -299,12 +323,10 @@ describe("fallowReadiness", () => {
     ["a report with a malformed check", '{"status":"pass","checks":[{}]}', 0],
   ])(
     "%s is not a readiness report and names the exit code",
-    (_kind, body, exitCode) => {
-      expect(fallowReadiness(root(stub(body, exitCode)))).toStrictEqual({
-        status: "FAIL",
-        check: "fallow",
-        detail: `fallow doctor exited ${exitCode} without a readiness report. Repair: ${install}, then run node_modules/.bin/fallow doctor to read its error.`,
-      });
+    async (_kind, body, exitCode) => {
+      expect(await fallowReadiness(root(stub(body, exitCode)))).toStrictEqual(
+        unreadable(exitCode),
+      );
     },
   );
 });

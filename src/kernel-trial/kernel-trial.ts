@@ -24,7 +24,7 @@ import {
 } from "./install-arguments.ts";
 import { classifyTrialError, type TrialRefusalCause } from "./refusal.ts";
 
-export { exactPinnedInstallArgs, kernelTrialInstallArgs };
+export { exactPinnedInstallArgs };
 
 const passed: unique symbol = Symbol("a passed kernel trial");
 
@@ -83,7 +83,6 @@ function recordOf(
 const installMilliseconds = 120_000;
 const checkMilliseconds = 240_000;
 const stopGraceMilliseconds = 200;
-export const trialMilliseconds = 4 * installMilliseconds + checkMilliseconds;
 
 const repair =
   "Correct the kernel commit, or the template files the trial copies, until that step passes, then run the kernel trial again. The pin does not move until it passes.";
@@ -91,9 +90,7 @@ const repair =
 const stopRepair =
   "Nothing was written, and nothing is wrong with the kernel commit. Run the kernel trial, or the pin move, again when it can run to its end.";
 
-export const trialRefusalCodes = ["trial_failed", "trial_stopped"] as const;
-
-export type TrialRefusalCode = (typeof trialRefusalCodes)[number];
+export type TrialRefusalCode = "trial_failed" | "trial_stopped";
 
 export class TrialRefusal extends Error {
   readonly code: TrialRefusalCode;

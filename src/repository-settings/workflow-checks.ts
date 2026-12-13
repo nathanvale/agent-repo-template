@@ -232,7 +232,7 @@ function expandJobContexts(jobId: string, job: unknown): readonly string[] {
   return expandMatrixContexts(jobId, baseName, matrixRecord);
 }
 
-export function workflowChecks(workflowText: string): readonly string[] {
+function workflowChecks(workflowText: string): readonly string[] {
   const parsed: unknown = Bun.YAML.parse(workflowText);
   const jobs = ownField(parsed, "jobs");
   if (!isPlainRecord(jobs))

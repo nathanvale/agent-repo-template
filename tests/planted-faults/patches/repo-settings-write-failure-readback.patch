@@ -1,6 +1,6 @@
---- a/src/repository-settings/settings-apply.ts
-+++ b/src/repository-settings/settings-apply.ts
-@@ -257,6 +257,7 @@
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -63,6 +63,7 @@
        plan,
        applyCommand,
      );

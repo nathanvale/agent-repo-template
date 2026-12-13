@@ -17,18 +17,6 @@ export const fallbackLockfileDirs: readonly string[] = [
   checkoutRoot,
 ];
 
-export const repositoryPinRefusalCodes = [
-  "repository_git_failed",
-  "repository_dirty",
-  "repository_index_flags",
-  "repository_invalid",
-  "repository_pin_missing",
-  "repository_check_failed",
-  "repository_branch_exists",
-  "repository_pin_unchanged",
-  "trial_stopped",
-] as const;
-
 export class RepositoryPinRefusal extends Error {
   constructor(
     readonly code: string,
@@ -148,7 +136,7 @@ export function attemptPaths(
   return [...paths].sort();
 }
 
-export function parseGitChanges(stdout: string): {
+function parseGitChanges(stdout: string): {
   readonly all: readonly string[];
   readonly stagedOnly: ReadonlySet<string>;
 } {

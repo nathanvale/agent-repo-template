@@ -30,11 +30,6 @@ import {
 } from "../tree.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 
-export {
-  templateUpgradeFileLabel as classifyTemplateUpgradeFileOwner,
-  type TemplateUpgradeFileLabel as TemplateUpgradeFileOwner,
-} from "../../shared/template-owned.ts";
-
 const LOCK_FILE = "bun.lock";
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 

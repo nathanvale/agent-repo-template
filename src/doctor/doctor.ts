@@ -117,20 +117,20 @@ function toolchain(root: string): CheckResult {
   };
 }
 
-export type FallowCheck = {
+type FallowCheck = {
   id: string;
   status: string;
   message: string;
   repair: string | undefined;
 };
 
-export type FallowReport = { status: string; checks: FallowCheck[] };
+type FallowReport = { status: string; checks: FallowCheck[] };
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-export function fallowCheck(value: unknown): FallowCheck | undefined {
+function fallowCheck(value: unknown): FallowCheck | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const id = text(Reflect.get(value, "id"));
   const status = text(Reflect.get(value, "status"));
@@ -145,7 +145,7 @@ export function fallowCheck(value: unknown): FallowCheck | undefined {
   return { id, status, message, repair };
 }
 
-export function fallowReport(output: string): FallowReport | undefined {
+function fallowReport(output: string): FallowReport | undefined {
   let parsed: unknown;
   try {
     parsed = JSON.parse(output);
@@ -161,7 +161,7 @@ export function fallowReport(output: string): FallowReport | undefined {
   return { status, checks: checks.filter((check) => check !== undefined) };
 }
 
-export function fallowReadiness(root: string): CheckResult {
+function fallowReadiness(root: string): CheckResult {
   const fallow = join(root, "node_modules/.bin/fallow");
   if (!existsSync(fallow))
     return {
@@ -375,7 +375,7 @@ function pushTransport(root: string): CheckResult {
   };
 }
 
-export async function dependencyAdvisoryCheck(
+async function dependencyAdvisoryCheck(
   root: string,
   bun: BunRun,
 ): Promise<readonly CheckResult[]> {
@@ -395,7 +395,7 @@ export async function dependencyAdvisoryCheck(
   }));
 }
 
-export const lintTimingRoute =
+const lintTimingRoute =
   "Lint is slow? Run TIMING=1 bunx eslint . (or --stats -f json) and time rules one at a time: the first type-aware rule always looks slowest.";
 
 async function miseChecks(

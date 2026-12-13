@@ -9,23 +9,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { delimiter, join } from "node:path";
-import {
-  TrialRefusal,
-  trialRefusalCodes,
-} from "../../../src/kernel-trial/kernel-trial.ts";
+import { TrialRefusal } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import { pinCauses } from "../../../src/shared/causes.ts";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import { readKernelPin } from "../../../src/pin/pin.ts";
-import {
-  KernelRefusal,
-  kernelRefusalCodes,
-} from "../../../src/kernel/kernel.ts";
-import { PinRefusal, pinRefusalCodes } from "../../../src/pin/move.ts";
-import {
-  RepositoryPinRefusal,
-  repositoryPinRefusalCodes,
-} from "../../../src/pin/move-branch.ts";
+import { KernelRefusal } from "../../../src/kernel/kernel.ts";
+import { PinRefusal } from "../../../src/pin/move.ts";
+import { RepositoryPinRefusal } from "../../../src/pin/move-branch.ts";
 import {
   classifyMoveRefusal,
   classifyRefusal,
@@ -33,18 +24,9 @@ import {
 } from "../../../src/pin/refusals.ts";
 import { verifyRefusalCauses } from "../../../src/shared/pin-command-words.ts";
 import {
-  moveRefusalRows,
-  moveStateRows,
   pinMoveIdentity,
   pinPlanIdentity,
-  pinVerifyIdentity,
-  planRefusalRows,
-  verifyRefusalRows,
 } from "../../../src/shared/pin-refusal-rows.ts";
-import {
-  repositoryChangesetPlanErrorCodes,
-  repositoryChangesetWriteErrorCodes,
-} from "../../../src/template-upgrade/changesets/changeset-write.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -68,47 +50,46 @@ import {
   spawnBounded,
   watchLedger,
 } from "../../support/process.ts";
+import {
+  codesInSource,
+  everyCode,
+  moveStationCodes,
+  planRepositoryCodes,
+  planStationCodes,
+  preWriteRepositoryCodes,
+  repositoryChangesetPlanErrorCodes,
+  repositoryChangesetWriteErrorCodes,
+  repositoryPinRefusalCodes,
+  verifyStationCodes,
+} from "../../support/pin-refusal-codes.ts";
 import { templateCopy } from "../../support/template-copy.ts";
 
 const pin = readKernelPin(ROOT);
 const folder = ownedFolders();
 const fixture = pinMoveRepositoryFixture();
 
-const planRepositoryCodes = [
-  "repository_git_failed",
-  "repository_invalid",
-  "repository_pin_missing",
-] as const;
+const pinRefusalCodes = everyCode<PinRefusal["code"]>({
+  pin_places_disagree: true,
+  kernel_commit_unreachable: true,
+  kernel_commit_before_carry_out: true,
+  kernel_history_unreadable: true,
+  kernel_branch_unreadable: true,
+});
 
-const afterWriteOnlyRepositoryCodes = new Set<string>([
-  "repository_check_failed",
-]);
+const kernelRefusalCodes = everyCode<KernelRefusal["code"]>({
+  kernel_repository_missing: true,
+  kernel_commit_abbreviated: true,
+  kernel_commit_missing: true,
+  kernel_object_format_unsupported: true,
+  kernel_declaration_missing: true,
+  kernel_declaration_invalid: true,
+  kernel_entry_unsupported: true,
+});
 
-const preWriteRepositoryCodes = repositoryPinRefusalCodes.filter(
-  (code) => !afterWriteOnlyRepositoryCodes.has(code),
-);
-
-const verifyStationCodes = new Set<string>(
-  verifyRefusalRows(pinVerifyIdentity).map((row) => row.causeCode),
-);
-const planStationCodes = new Set<string>(
-  planRefusalRows(pinPlanIdentity).map((row) => row.causeCode),
-);
-const moveStationCodes = new Set<string>([
-  ...moveRefusalRows(pinMoveIdentity).map((row) => row.causeCode),
-  ...moveStateRows().map((row) => row.causeCode),
-]);
-
-function cliErrorCodesInSource(relativePath: string): string[] {
-  const source = readFileSync(join(ROOT, relativePath), "utf8");
-  return [
-    ...new Set(
-      [...source.matchAll(/new CliError\(\s*"([^"]+)"/g)].map(
-        (match) => match[1] ?? "",
-      ),
-    ),
-  ].filter((code) => code !== "");
-}
+const trialRefusalCodes = everyCode<TrialRefusal["code"]>({
+  trial_failed: true,
+  trial_stopped: true,
+});
 
 type PinEnvelope = {
   readonly message: string;
@@ -158,7 +139,7 @@ function remotePathEnv(remoteRepository: string): {
 }
 
 describe("pin refusal classification across phases", () => {
-  test("every CliError literal in the shared changeset helpers is covered by the exported helper error code lists", () => {
+  test("every CliError literal in the shared changeset helpers is covered by the helper error code lists", () => {
     const listed = new Set<string>([
       ...repositoryChangesetWriteErrorCodes,
       "changeset_predates_switchover",
@@ -167,10 +148,26 @@ describe("pin refusal classification across phases", () => {
       "src/template-upgrade/changesets/changeset-write.ts",
       "src/template-upgrade/changesets/changesets.ts",
     ]) {
-      for (const code of cliErrorCodesInSource(file)) {
+      for (const code of codesInSource(file, "CliError")) {
         expect(listed.has(code), `${file}: ${code}`).toBe(true);
       }
     }
+  });
+
+  test("every RepositoryPinRefusal literal in the pin source is covered by the repository refusal code list", () => {
+    const listed = new Set<string>(repositoryPinRefusalCodes);
+    const found = [
+      "src/pin/move-branch.ts",
+      "src/pin/move-repository.ts",
+    ].flatMap((file) =>
+      codesInSource(file, "RepositoryPinRefusal").map((code) => ({
+        file,
+        code,
+      })),
+    );
+    expect(found.length).toBeGreaterThan(0);
+    for (const { file, code } of found)
+      expect(listed.has(code), `${file}: ${code}`).toBe(true);
   });
 
   test("every PinRefusal and KernelRefusal code in pin verify yields a declared refused unchanged DOMAIN_PIN_* cause", () => {

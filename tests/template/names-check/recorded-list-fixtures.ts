@@ -33,6 +33,7 @@ const landedGap = {
   export: "main",
   reason: "r",
 };
+const landedTestOnly = { path: "src/a.ts", export: "parseBlockMarker" };
 const landedHit = { path: "docs/host.md", word: "host", reason: "r" };
 const landedTerm = { term: "Fixture term", reason: "r", ticket: "MAG-1" };
 const landedWord = { word: "apply", reason: "r" };
@@ -160,6 +161,24 @@ export const plants = new Map<string, Plant>([
           approved: { target_keys: { [targetKey]: "MAG-1" } },
         },
       ),
+    },
+  ],
+  [
+    "recorded-hits/fallow-test-only-exports.json",
+    {
+      landed: { about: "a", hits: [landedTestOnly] },
+      grown: [
+        {
+          hits: [landedTestOnly, { ...landedTestOnly, export: "otherHook" }],
+        },
+      ],
+      shrunk: { hits: [] },
+      approved: {
+        hits: [
+          landedTestOnly,
+          { ...landedTestOnly, export: "otherHook", approved: "MAG-1" },
+        ],
+      },
     },
   ],
   [

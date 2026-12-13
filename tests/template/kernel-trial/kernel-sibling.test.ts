@@ -10,14 +10,16 @@ import { dirname, join } from "node:path";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import {
   findSiblingKernel,
-  kernelCachePath,
   kernelPinFile,
   readKernelPin,
 } from "../../../src/pin/pin.ts";
 import { invokeIn, ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
-import { kernelCacheEnv } from "../../support/kernel-cache-fixture.ts";
+import {
+  kernelCacheEnv,
+  kernelCacheIn,
+} from "../../support/kernel-cache-fixture.ts";
 import { siblingKernel } from "../../support/kernel-sibling.ts";
 import { cloneTemplateAtHead } from "../../support/template-upgrade-fixture.ts";
 
@@ -89,11 +91,12 @@ describe("Bootstrap and a Template upgrade find the kernel repository", () => {
   test("nowhere, the kernel cache included, when the remote is unreachable, and refuses naming both manual routes and the cache it tried", () => {
     const parent = folder("kernel-sibling-");
     const root = templateIn(parent);
+    const cacheHome = folder("kernel-sibling-cache-");
     const env = kernelCacheEnv(
       join(folder("kernel-sibling-remote-"), "absent.git"),
-      folder("kernel-sibling-cache-"),
+      cacheHome,
     );
-    const cache = kernelCachePath(env);
+    const cache = kernelCacheIn(cacheHome);
     const refusal = refusalOf(() => findSiblingKernel(root, env));
     expect(refusal).toMatchObject({
       code: "kernel_repository_missing",

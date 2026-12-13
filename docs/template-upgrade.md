@@ -26,7 +26,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 ### Options
 
-- `--repository PATH`: Path to the generated repository root.
+- `--repository PATH`: Path to the generated repository root. The upgrade reads its committed `HEAD`. When that `HEAD` is behind its upstream branch (checked locally via `git rev-list --count HEAD..@{upstream}`, without fetching), `plan` and `apply` print one warning line (`repositoryHeadNotice` in `--json`) naming the count and repair (`git pull` in the repository). A branch with no upstream gets no warning.
 - `--to REF`: Target template commit, branch, or tag (default: `HEAD` of this template checkout). The target must descend from the repository's recorded `templateRevision`; downgrades are refused. Both `plan` and `apply` print `Target commit: <sha>`. When targeting `HEAD` while it is behind `origin/main` (checked locally via `git rev-list --count HEAD..origin/main`, without fetching), both print one warning line (`templateHeadNotice` in `--json`) naming the count and repair (`git pull` in the template, or `--to origin/main`).
 - `--no-check`: Available with `apply`. Skips `bun install` and `bun run check` in the upgrade worktree before committing.
 - `--json`: Prints a single JSON result envelope (`stdout` on completion or conflict/check status, `stderr` on refusal).

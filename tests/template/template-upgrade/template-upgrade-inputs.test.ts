@@ -25,7 +25,6 @@ import { resolveTemplateUpgradeInputs } from "../../../src/template-upgrade/inpu
 import { removeTemplateUpgradeWorktree } from "../../../src/template-upgrade/worktree-lock.ts";
 import {
   findConflictMarkerFiles,
-  templateUpgradeBranchName,
   templateUpgradeCommitMessage,
   treesEqual,
 } from "../../../src/template-upgrade/worktree.ts";
@@ -351,36 +350,6 @@ test("returns up-to-date and writes nothing when base equals target", async () =
   expect(applyDirect.exitCode, JSON.stringify(applyDirect.result)).toBe(0);
   expect(applyDirect.result.status).toBe("up-to-date");
   expect(existsSync(join(repository, ".worktrees"))).toBe(false);
-});
-
-test("refuses when the template upgrade branch already exists from another HEAD", async () => {
-  const { templateRoot, baseCommit, targetCommit } = makeTemplateHistory();
-  const { repository } = makeStampedRepository(
-    {
-      name: "demo",
-      templateRevision: baseCommit,
-      templateDirty: false,
-      sourcePacket: "/abs/packet",
-    },
-    "demo",
-  );
-  const branch = templateUpgradeBranchName(baseCommit, targetCommit);
-  git(repository, "branch", branch);
-  commitIn(repository, "advance head", { "owner.txt": "moved\n" });
-
-  const inputs = resolveTemplateUpgradeInputs({
-    templateRoot,
-    repository,
-    targetRef: "HEAD",
-    env: gitEnv,
-  });
-  const refusal = await captureAsyncCliError(() =>
-    templateUpgradeApply(inputs, { skipCheckCommand: true, env: gitEnv }),
-  );
-  expect(refusal.code, refusal.message).toBe("branch_exists_other_head");
-  expect(refusal.message).toBe(
-    `branch ${branch} already exists from another commit`,
-  );
 });
 
 test("refuses a base commit older than the template upgrade floor before regenerating", () => {

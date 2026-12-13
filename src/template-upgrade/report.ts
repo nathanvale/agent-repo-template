@@ -65,6 +65,7 @@ export interface TemplateUpgradePlanResult {
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
+  readonly repositoryHeadNotice?: string;
 }
 
 export interface TemplateUpgradeApplyResult {
@@ -93,6 +94,7 @@ export interface TemplateUpgradeApplyResult {
   readonly steps: readonly TemplateUpgradeApplyStep[];
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
+  readonly repositoryHeadNotice?: string;
   readonly leftoverWorktreeNotice?: string;
   readonly commitMessageFile?: string;
   readonly commitCommand?: string;
@@ -223,7 +225,7 @@ export function createTemplateUpgradePlanResult(
   options: TemplateUpgradePlanReportOptions,
 ): TemplateUpgradePlanResult {
   const pinMoveNotice = pinMoveNoticeFor(options.inputs);
-  const { templateHeadNotice } = options.inputs;
+  const { templateHeadNotice, repositoryHeadNotice } = options.inputs;
   const hostedCheckMissingSteps = findHostedCheckMissingSteps({
     rows: options.rows,
     packageJsonText: options.packageJsonText,
@@ -263,6 +265,7 @@ export function createTemplateUpgradePlanResult(
       : { upgradeChangeset: options.upgradeChangeset }),
     ...(pinMoveNotice === undefined ? {} : { pinMoveNotice }),
     ...(templateHeadNotice === undefined ? {} : { templateHeadNotice }),
+    ...(repositoryHeadNotice === undefined ? {} : { repositoryHeadNotice }),
   });
 }
 
@@ -276,6 +279,7 @@ function definedApplyFields(
     ["dependencyChangesNotice", options.dependencyChangesNotice],
     ["pinMoveNotice", pinMoveNotice],
     ["templateHeadNotice", options.inputs.templateHeadNotice],
+    ["repositoryHeadNotice", options.inputs.repositoryHeadNotice],
     ["leftoverWorktreeNotice", options.leftoverWorktreeNotice],
     [
       "addedFallowIgnorePatterns",

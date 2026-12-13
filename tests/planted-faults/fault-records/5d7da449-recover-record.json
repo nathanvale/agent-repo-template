@@ -1,0 +1,7 @@
+{
+  "id": "5d7da449-recover-record",
+  "patch": "tests/planted-faults/patches/5d7da449-recover-record.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-recover.test.ts",
+  "title": "^counts a scrap branch as used when a tag, remote-tracking ref or top-level ref shares its short name$",
+  "source": "5d7da449 fix(template-upgrade): recover counts a scrap branch as used when a tag shares its name"
+}

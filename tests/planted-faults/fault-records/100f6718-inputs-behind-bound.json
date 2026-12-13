@@ -1,0 +1,7 @@
+{
+  "id": "100f6718-inputs-behind-bound",
+  "patch": "tests/planted-faults/patches/100f6718-inputs-behind-bound.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-repository-head-notice.test.ts",
+  "title": "^plan and apply warn when the repository HEAD is behind its upstream, and only then$",
+  "source": "100f6718 feat(template-upgrade): warn when the repository HEAD is behind its upstream"
+}

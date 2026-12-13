@@ -1,10 +1,23 @@
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 
-type Bundle = { readonly output: string; readonly entry: string };
+type Bundle = {
+  readonly output: string;
+  readonly entry: string;
+  readonly kind: "module" | "executable";
+};
+type Output = { readonly bytes: Buffer; readonly executable: boolean };
 
 const KERNEL = "agent-cli-kernel";
+const SHEBANG = "#!/usr/bin/env bun";
+const BUNDLE_KEYS = new Set(["entry", "executable"]);
 const USAGE = "Usage: bun scripts/build-bundles.ts [--check]\n";
 const REBUILD =
   "run bun install --frozen-lockfile, then bun run build:bundles.";
@@ -47,22 +60,32 @@ function plainPath(path: string, extension: string): boolean {
   );
 }
 
+const SHAPE = `package.json "bundles" is not an object from output .mjs paths to entry .ts paths, or to { "entry": <entry .ts path>, "executable": true or false }, each path relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, or { "<folder>/dist/<name>.mjs": { "entry": "<folder>/src/<name>.ts", "executable": true } } for a bundle that runs by its own path, then run this script again.`;
+
+function readBundle(output: string, listed: unknown): Bundle {
+  const entry = typeof listed === "string" ? listed : field(listed, "entry");
+  const executable =
+    typeof listed === "string" ? false : (field(listed, "executable") ?? false);
+  const keys =
+    typeof listed === "object" && listed !== null ? Object.keys(listed) : [];
+  if (
+    typeof entry !== "string" ||
+    typeof executable !== "boolean" ||
+    keys.some((key) => !BUNDLE_KEYS.has(key)) ||
+    !plainPath(output, ".mjs") ||
+    !plainPath(entry, ".ts")
+  )
+    throw new Error(SHAPE);
+  return { output, entry, kind: executable ? "executable" : "module" };
+}
+
 function readBundles(manifest: unknown): Bundle[] {
   const listed = field(manifest, "bundles");
   if (listed === undefined) return [];
-  const shape = `package.json "bundles" is not an object from output .mjs paths to entry .ts paths, each relative to the repository root. Repair: write it as { "<folder>/dist/<name>.mjs": "<folder>/src/<name>.ts" }, then run this script again.`;
   if (typeof listed !== "object" || listed === null || Array.isArray(listed))
-    throw new Error(shape);
+    throw new Error(SHAPE);
   return Object.entries(listed)
-    .map(([output, entry]: [string, unknown]) => {
-      if (
-        typeof entry !== "string" ||
-        !plainPath(output, ".mjs") ||
-        !plainPath(entry, ".ts")
-      )
-        throw new Error(shape);
-      return { output, entry };
-    })
+    .map(([output, value]: [string, unknown]) => readBundle(output, value))
     .toSorted((a, b) => (a.output < b.output ? -1 : 1));
 }
 
@@ -132,8 +155,8 @@ function requireEntries(root: string, bundles: readonly Bundle[]): void {
 
 async function render(
   root: string,
-  { entry }: Bundle,
-  banner: string,
+  { entry, kind }: Bundle,
+  stamp: string,
 ): Promise<Buffer> {
   const built = await Bun.build({
     entrypoints: [join(root, entry)],
@@ -141,7 +164,7 @@ async function render(
     format: "esm",
     minify: true,
     sourcemap: "none",
-    banner,
+    banner: kind === "executable" ? `${SHEBANG}\n${stamp}` : stamp,
     throw: false,
   });
   const [output] = built.outputs;
@@ -152,7 +175,7 @@ async function render(
   return Buffer.from(await output.arrayBuffer());
 }
 
-function readOutput(root: string, output: string): Buffer | undefined {
+function readOutput(root: string, output: string): Output | undefined {
   const path = join(root, output);
   const found = lstatSync(path, { throwIfNoEntry: false });
   if (found === undefined) return undefined;
@@ -160,26 +183,39 @@ function readOutput(root: string, output: string): Buffer | undefined {
     throw new Error(
       `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
     );
-  return readFileSync(path);
+  return { bytes: readFileSync(path), executable: (found.mode & 0o100) !== 0 };
+}
+
+function staleness(
+  bundle: Bundle,
+  rendered: Buffer,
+  current: Output | undefined,
+): string | undefined {
+  if (current === undefined) return `${bundle.output} (missing)`;
+  if (!current.bytes.equals(rendered)) return bundle.output;
+  if (bundle.kind === "executable" && !current.executable)
+    return `${bundle.output} (not executable)`;
+  return undefined;
 }
 
 async function buildBundles(root: string, check: boolean): Promise<string> {
   const manifest = readJson(root, "package.json");
   const bundles = readBundles(manifest);
   if (bundles.length === 0) return "No bundles are listed in package.json.";
-  const banner = `// bundle: ${KERNEL}@${kernelCommit(root, manifest)}`;
+  const stamp = `// bundle: ${KERNEL}@${kernelCommit(root, manifest)}`;
   requireEntries(root, bundles);
   const changed: string[] = [];
   for (const bundle of bundles) {
-    const rendered = await render(root, bundle, banner);
+    const rendered = await render(root, bundle, stamp);
     const current = readOutput(root, bundle.output);
-    if (current?.equals(rendered) === true) continue;
-    changed.push(
-      current === undefined ? `${bundle.output} (missing)` : bundle.output,
-    );
+    const stale = staleness(bundle, rendered, current);
+    if (stale === undefined) continue;
+    changed.push(stale);
     if (check) continue;
-    mkdirSync(dirname(join(root, bundle.output)), { recursive: true });
-    writeFileSync(join(root, bundle.output), rendered);
+    const path = join(root, bundle.output);
+    mkdirSync(dirname(path), { recursive: true });
+    if (current?.bytes.equals(rendered) !== true) writeFileSync(path, rendered);
+    if (bundle.kind === "executable") chmodSync(path, 0o755);
   }
   if (check && changed.length > 0)
     throw new Refusal(

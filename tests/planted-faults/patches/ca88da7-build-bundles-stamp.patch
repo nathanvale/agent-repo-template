@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index decefb9..82a8266 100644
+index 726cb45d..5bf82338 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -121,7 +121,6 @@ async function render(
+@@ -164,7 +164,6 @@ async function render(
      format: "esm",
      minify: true,
      sourcemap: "none",
--    banner,
+-    banner: kind === "executable" ? `${SHEBANG}\n${stamp}` : stamp,
      throw: false,
    });
    const [output] = built.outputs;

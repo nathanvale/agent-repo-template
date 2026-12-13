@@ -1,7 +1,6 @@
 import { constants } from "node:os";
 
 const check = "quality:fallow";
-const passLine = `${check}: no new Fallow issues. Run bun run ${check} for the full report.\n`;
 const maxReportBytes = 64 * 1024 * 1024;
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -64,9 +63,7 @@ async function runFallow(root: string, env: Env): Promise<FallowRun> {
 
 if (import.meta.main) {
   const run = await runFallow(process.cwd(), process.env);
-  if (run.code === 0) {
-    await Bun.write(Bun.stdout, passLine);
-  } else {
+  if (run.code !== 0) {
     await Bun.write(Bun.stdout, run.report);
     if (run.truncated)
       await Bun.write(

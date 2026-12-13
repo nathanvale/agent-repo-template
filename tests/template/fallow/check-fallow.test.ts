@@ -7,9 +7,6 @@ import { processWatchdog, spawnBounded } from "../../support/process.ts";
 const repository = join(import.meta.dir, "../../..");
 const script = join(repository, "generated-repository/scripts/check-fallow.ts");
 const folder = ownedFolders();
-const passLine =
-  "quality:fallow: no new Fallow issues. Run bun run quality:fallow for the full report.\n";
-
 type DrawnCase = {
   readonly name: string;
   readonly report: string;
@@ -70,11 +67,11 @@ const drawn = seededCases({
 
 describe("the check command's Fallow step", () => {
   test.each(drawn)(
-    "a pass prints one line in place of the report, and keeps Fallow's standard error: $name",
+    "a pass prints nothing on standard output, and keeps Fallow's standard error: $name",
     async ({ report }) => {
       const run = await runCheck(folderWhoseFallowPrints(report, 0));
       expect(run).toEqual({
-        stdout: passLine,
+        stdout: "",
         stderr: "stand-in diagnostic\n",
         exit: 0,
       });

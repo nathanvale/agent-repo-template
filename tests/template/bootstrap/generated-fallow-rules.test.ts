@@ -62,9 +62,7 @@ test(
       passed,
       "fresh Bootstrap passes bun run check with default Fallow rules",
     );
-    expect(passed.stdout).toContain(
-      "quality:fallow: no new Fallow issues. Run bun run quality:fallow for the full report.\n",
-    );
+    expect(passed.stdout).not.toContain("quality:fallow: ");
     expect(passed.stdout).not.toContain('"kind":"combined"');
 
     const commandsPath = join(destination, "src/commands.ts");

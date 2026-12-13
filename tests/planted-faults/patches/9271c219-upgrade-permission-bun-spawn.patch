@@ -1,13 +1,13 @@
-diff --git a/src/template-upgrade/worktree.ts b/src/template-upgrade/worktree.ts
-index 4e6f3dae..d7fe7ef4 100644
---- a/src/template-upgrade/worktree.ts
-+++ b/src/template-upgrade/worktree.ts
-@@ -541,7 +541,7 @@ export function runWorktreeStep(options: {
- }): TemplateUpgradeBunResult {
-   const { worktree, command, label, timeoutMilliseconds, timeoutMessage, env } =
-     options;
--  const child = spawnOrRefuse(label, command[0], () =>
-+  const child = ((_label: string, _program: string, spawn: () => ReturnType<typeof Bun.spawnSync>) => spawn())(label, command[0], () =>
-     Bun.spawnSync([...command], {
-       cwd: worktree,
-       env: {
+diff --git a/src/template-upgrade/template-upgrade.ts b/src/template-upgrade/template-upgrade.ts
+index 3991bc9d..ddb3520f 100644
+--- a/src/template-upgrade/template-upgrade.ts
++++ b/src/template-upgrade/template-upgrade.ts
+@@ -200,7 +200,7 @@ export async function main(
+     );
+     return execution.exitCode;
+   } catch (error) {
+-    return writeCliError(spawnRefusalOf(error) ?? error, json);
++    return writeCliError(error, json);
+   }
+ }
+ 

@@ -7,10 +7,12 @@ bun run pin:plan <full kernel commit> --repository PATH
 bun run pin:move <full kernel commit> --repository PATH
 ```
 
-`pin:plan` prints the Pin move report and the changeset it would write, and changes nothing. `bun src/cli.ts pin move --help` lists every refusal with its repair.
+`pin:plan` prints the Pin move report and the changeset it would write, and changes nothing. `bun src/cli.ts pin move --help` lists each cause code with its meaning; `bun src/cli.ts pin move --help --json` adds each cause's repair (`repairAction`).
 
 ## What a Pin move needs
 
+- The root folder of a git working tree whose `HEAD` has a commit.
+- A branch checked out: `pin:move` refuses a detached `HEAD` (`pin:plan` does not).
 - A clean `git status` in the repository, and no index flag on a path it writes.
 - The kernel repository cloned beside the template's main checkout, or `--kernel PATH`. A Pin move does not use the kernel cache.
 - A full 40-character kernel commit that the repository does not already pin.
@@ -24,4 +26,4 @@ When a step fails, it commits the attempt on that branch, renames it to `pin-mov
 
 ## Order with a Template upgrade
 
-Run the Template upgrade first: it regenerates both trees at your current Pin, and its notice names the template's Pin when the two differ. Then move the Pin to that commit. When the upgrade refuses because regenerating at your Pin fails, move the Pin first and run the upgrade again.
+Run the Template upgrade first: it regenerates both trees at your current Pin, and its notice names the template's Pin when the two differ. Then move the Pin to that commit. When the upgrade refuses because regenerating at your Pin fails (`regeneration_failed`), make sure `KERNEL_REPOSITORY` holds your Pin; if the target template commit needs a newer kernel commit, move the Pin first. Then run the upgrade again.

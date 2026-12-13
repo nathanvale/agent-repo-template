@@ -66,6 +66,37 @@ describe.each(layouts)("a generated $name repository", (layout) => {
   );
 
   test(
+    "has a README whose steps run git init before the install, in the order AGENTS.md gives, and say the .claude/skills links are committed",
+    async () => {
+      const destination = await bootstrapped(layout);
+      const lineOrder = async (file: string) => {
+        const lines = (await readFile(join(destination, file), "utf8")).split(
+          "\n",
+        );
+        const init = lines.indexOf("git init -b main");
+        const install = lines.indexOf("bun install --frozen-lockfile");
+        return {
+          present: init >= 0 && install >= 0,
+          initFirst: init < install,
+        };
+      };
+      const readme = await readFile(join(destination, "README.md"), "utf8");
+      expect({
+        readme: await lineOrder("README.md"),
+        agents: await lineOrder("AGENTS.md"),
+        namesLinks: readme.includes("`.claude/skills/` links"),
+        pointsToFirstCommit: readme.includes('"First commit" in `AGENTS.md`'),
+      }).toEqual({
+        readme: { present: true, initFirst: true },
+        agents: { present: true, initFirst: true },
+        namesLinks: true,
+        pointsToFirstCommit: true,
+      });
+    },
+    processWatchdog(1),
+  );
+
+  test(
     "says what .template.json is for and names Template upgrade commands that the upgrade's own help lists",
     async () => {
       const destination = await bootstrapped(layout);

@@ -28,6 +28,7 @@ import {
   type TemplateUpgradeGateResult,
 } from "./gates.ts";
 import { type ProcessEnvMap, runGitCommand } from "../git.ts";
+import { checkTimedOutField, FALLOW_AUDIT_STEP } from "./check-limit-steps.ts";
 import {
   type CheckLimitInputs,
   checkTimeoutMessage,
@@ -65,7 +66,6 @@ import {
   type TemplateUpgradeBunResult,
 } from "../worktree.ts";
 
-const FALLOW_AUDIT_STEP = "fallow audit";
 const FALLOW_BIN = "node_modules/.bin/fallow";
 const INSTALL_TIMEOUT_MS = 120_000;
 
@@ -353,7 +353,7 @@ async function createTemplateUpgradeCheckFailureRun(options: {
     exitCode: 1,
     status: "check-failed",
     ...shared,
-    ...(stepResult.timedOut ? { checkTimedOut: true } : {}),
+    ...checkTimedOutField(shared.failedStep, stepResult.timedOut),
     checkCommandOutput:
       refusal === undefined
         ? stepResult.output

@@ -250,7 +250,7 @@ export function checkTimeoutMessage(
     inputs.repository,
     target7,
   );
-  return `${checkLimitRefusal(label, inputs.checkLimitSeconds)}; raising it in the upgrade worktree does nothing. Repair: run ${recover} to clear this attempt, raise ${CHECK_LIMIT_SETTING_KEY} in ${join(inputs.repository, PACKAGE_FILE)} and commit it, then run ${apply} again.`;
+  return `${checkLimitRefusal(label, inputs.checkLimitSeconds)}; raising it in the upgrade worktree does nothing. Repair: run ${recover} to clear this attempt, raise ${CHECK_LIMIT_SETTING_KEY} in ${formatCommandPath(join(inputs.repository, PACKAGE_FILE))} and commit it, then run ${apply} again.`;
 }
 
 export function readTemplateUpgradeCheckLimitSeconds(

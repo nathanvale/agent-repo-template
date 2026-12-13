@@ -58,6 +58,15 @@ function isNotRepository(exitCode: number, stderr: string): boolean {
   return exitCode === 128 && stderr.includes("fatal: not a git repository");
 }
 
+// Platform: git 2.56 reports a .git file whose gitdir is gone as "gitfile does not point to a valid repository"; older git says "not a git repository".
+function gitFileRefused(exitCode: number, stderr: string): boolean {
+  return (
+    isNotRepository(exitCode, stderr) ||
+    (exitCode === 128 &&
+      stderr.includes("fatal: gitfile does not point to a valid repository"))
+  );
+}
+
 function gitFileTarget(root: string): string | undefined {
   const gitFile = join(root, ".git");
   try {
@@ -75,7 +84,7 @@ function pushGitFailure(
   stderrBytes: Uint8Array,
 ): PushCheck {
   const stderr = new TextDecoder("utf-8").decode(stderrBytes).trim();
-  const gitdir = isNotRepository(exitCode, stderr)
+  const gitdir = gitFileRefused(exitCode, stderr)
     ? gitFileTarget(root)
     : undefined;
   if (gitdir !== undefined)

@@ -232,6 +232,29 @@ describe("doctor push transport check", () => {
   );
 
   test(
+    "fails the same way when git 2.56 says the gitfile does not point to a valid repository",
+    async () => {
+      const root = readyProject(folder);
+      const gitdir = join(dirname(root), "pruned-worktree-entry");
+      write(root, ".git", `gitdir: ${gitdir}\n`);
+      const tools = folder("doctor-push-gitfile-message-git-");
+      writeExecutable(
+        tools,
+        "git",
+        'echo "fatal: gitfile does not point to a valid repository: $PWD/.git" >&2\nexit 128',
+      );
+
+      const report = await withToolsFirst(tools, () => runDoctor(root));
+      const result = pushResult(report.results);
+
+      expect(report.ready).toBe(false);
+      expect(result.status).toBe("FAIL");
+      expect(result.detail).toContain(`.git points at gitdir ${gitdir},`);
+    },
+    processWatchdog(1),
+  );
+
+  test(
     "resolves a relative gitdir in the .git file against the repository root",
     async () => {
       const root = readyProject(folder);

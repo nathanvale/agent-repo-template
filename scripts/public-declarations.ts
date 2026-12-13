@@ -430,7 +430,7 @@ export function exportedAtBase(root: string, base: string) {
     const texts = new Map([[path, utf8Strict.decode(shown.stdout)]]);
     const surface = { exports: [path], consumedExports: [], importers: [] };
     return publicDeclarations(root, texts, surface).some(
-      (found) => found.name === name,
+      (found) => found.declaration === name,
     );
   };
 }

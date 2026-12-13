@@ -118,7 +118,7 @@ export const KERNEL_RECIPE: Recipe = {
     {
       from: ".",
       into: ".",
-      only: ["repository-settings.json", "mise.toml", "mise.lock"],
+      only: ["repository-settings.json", "mise.toml", "mise.lock", "CLAUDE.md"],
     },
     { from: "generated-repository/application", into: "." },
     { from: "generated-repository/changeset", into: CHANGESET_FOLDER },

@@ -1,0 +1,11 @@
+diff --git a/generated-repository/overlay/public-surface.json b/generated-repository/overlay/public-surface.json
+--- a/generated-repository/overlay/public-surface.json
++++ b/generated-repository/overlay/public-surface.json
+@@ -46,7 +46,6 @@
+     "packages/test-support/src/test-run-report.ts#BunSummary",
+     "packages/test-support/src/test-run-report.ts#FileCount",
+     "packages/test-support/src/test-run-report.ts#GivenRun",
+-    "packages/test-support/src/test-run-report.ts#OutputFailure",
+     "packages/test-support/src/test-run-report.ts#ReadTestRunReport",
+     "packages/test-support/src/test-run-report.ts#ReportedFile",
+     "packages/test-support/src/test-run-report.ts#ShortFileCount",

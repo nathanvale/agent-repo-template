@@ -116,12 +116,8 @@ function collectUsedBranchIndices(
     result.stdout,
     "git for-each-ref output",
   ).split("\n")) {
-    const refName = line.trim();
-    if (!refName.startsWith(BRANCH_REF_PREFIX)) {
-      continue;
-    }
     const parsed = parseRecoverBranchName(
-      refName.slice(BRANCH_REF_PREFIX.length),
+      line.trim().slice(BRANCH_REF_PREFIX.length),
       target7,
     );
     if (parsed !== undefined) {

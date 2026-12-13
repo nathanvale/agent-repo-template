@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/README.md b/generated-repository/settings/README.md
+--- a/generated-repository/settings/README.md
++++ b/generated-repository/settings/README.md
+@@ -5,8 +5,8 @@ A Bun command-line tool on the CLI kernel.
+ Source packet: `__SOURCE_PACKET__`
+ 
+ ```sh
+-git init -b main
+ bun install --frozen-lockfile
++git init -b main
+ bun run start -- --help
+ bun run start -- status
+ bun run check

@@ -364,8 +364,8 @@ test(
     const baseBootstrap = targetBootstrap.includes("Template source:")
       ? targetBootstrap
       : targetBootstrap.replace(
-          "Source packet: ${options.sourcePacket}\\n\\n${checkRoutesBlock()}",
-          "Source packet: ${options.sourcePacket}\\nTemplate source: ${metadata.templateRevision}\\n\\n${checkRoutesBlock()}",
+          "Source packet: ${options.sourcePacket}\\n",
+          "Source packet: ${options.sourcePacket}\\nTemplate source: ${metadata.templateRevision}\\n",
         );
     expect(baseBootstrap).toContain("Template source:");
     writeFileSync(bootstrapPath, baseBootstrap);

@@ -1,0 +1,12 @@
+diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
+--- a/src/shared/recipe.ts
++++ b/src/shared/recipe.ts
+@@ -118,7 +118,7 @@ export const KERNEL_RECIPE: Recipe = {
+     {
+       from: ".",
+       into: ".",
+-      only: ["repository-settings.json", "mise.toml", "mise.lock", "CLAUDE.md"],
++      only: ["repository-settings.json", "mise.toml", "mise.lock"],
+     },
+     { from: "generated-repository/application", into: "." },
+     { from: "generated-repository/changeset", into: CHANGESET_FOLDER },

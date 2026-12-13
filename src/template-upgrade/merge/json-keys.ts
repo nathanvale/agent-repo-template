@@ -21,9 +21,15 @@ function repeatsMember(text: string): boolean {
   return false;
 }
 
+export function oursAndNextText(
+  markedText: string,
+): readonly [ours: string, next: string] {
+  return [
+    markedText.replace(CONFLICT_HUNK, "$1"),
+    markedText.replace(CONFLICT_HUNK, "$2"),
+  ];
+}
+
 export function mergeDuplicatesMember(mergedText: string): boolean {
-  return (
-    repeatsMember(mergedText.replace(CONFLICT_HUNK, "$1")) ||
-    repeatsMember(mergedText.replace(CONFLICT_HUNK, "$2"))
-  );
+  return oursAndNextText(mergedText).some(repeatsMember);
 }

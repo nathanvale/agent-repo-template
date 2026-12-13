@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gitMergeFile } from "../git.ts";
-import { mergeDuplicatesMember } from "./json-keys.ts";
+import { oursAndNextText, mergeDuplicatesMember } from "./json-keys.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 import { isTurboConfigPath, mergeTurboExtendsArray } from "./turbo-extends.ts";
 
@@ -313,6 +313,51 @@ export function mergeJsonDocuments(
     conflictPaths: Object.freeze(["$"]),
     conflicts: Object.freeze(conflicts),
   });
+}
+
+function parseJsoncValue(text: string): JsonValue | undefined {
+  try {
+    return Bun.JSONC.parse(text) as JsonValue;
+  } catch {
+    return undefined;
+  }
+}
+
+function collectDifferingPaths(
+  ours: JsonValue | undefined,
+  next: JsonValue | undefined,
+  path: string,
+  paths: Set<string>,
+): void {
+  if (!isJsonObject(ours) || !isJsonObject(next)) {
+    if (!equalJson(ours, next)) paths.add(path);
+    return;
+  }
+  const oursEntries = new Map<string, JsonValue>(Object.entries(ours));
+  const nextEntries = new Map<string, JsonValue>(Object.entries(next));
+  for (const name of new Set([...oursEntries.keys(), ...nextEntries.keys()])) {
+    collectDifferingPaths(
+      oursEntries.get(name),
+      nextEntries.get(name),
+      memberPath(path, name),
+      paths,
+    );
+  }
+}
+
+export function markedKeyConflicts(
+  markedText: string,
+  conflicts: readonly JsonKeyConflict[],
+): readonly JsonKeyConflict[] {
+  const [oursText, nextText] = oursAndNextText(markedText);
+  const ours = parseJsoncValue(oursText);
+  const next = parseJsoncValue(nextText);
+  if (ours === undefined || next === undefined) return conflicts;
+  const differing = new Set<string>();
+  collectDifferingPaths(ours, next, "$", differing);
+  return Object.freeze(
+    conflicts.filter((conflict) => differing.has(conflict.path)),
+  );
 }
 
 function parseJsonValue(

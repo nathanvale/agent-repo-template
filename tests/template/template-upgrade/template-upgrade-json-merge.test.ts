@@ -5,6 +5,7 @@ import {
   mergeJsonDocuments,
   readPackageChanges,
   tryMergeJsonText,
+  markedKeyConflicts,
 } from "../../../src/template-upgrade/merge/json-merge.ts";
 
 function samplePackageDocuments() {
@@ -339,4 +340,27 @@ test("every generated list of member names prints its own conflict path", () => 
   }
   expect(lists.size).toBeGreaterThan(300);
   expect(pathOwners.size).toBe(lists.size);
+});
+
+test("only the key conflicts whose markers remain stay listed, and every one stays when a side does not parse", () => {
+  const base = { "a.b": 1, a: { b: 1 }, c: 1 };
+  const ours = { "a.b": 2, a: { b: 2 }, c: 2 };
+  const next = { "a.b": 3, a: { b: 3 }, c: 3 };
+  const { markedText, conflicts } = mergeJsonDocuments(
+    ours,
+    base,
+    next,
+    "package.json",
+  );
+  const paths = (text: string) =>
+    markedKeyConflicts(text, conflicts).map((conflict) => conflict.path);
+  const hunk = /^<{7} ours\n([\s\S]*?)^={7}\n[\s\S]*?^>{7} new\n/m;
+  const firstSettled = markedText.replace(hunk, "$1");
+
+  expect(paths(markedText)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
+  expect(paths(firstSettled)).toEqual(["$.a.b", "$.c"]);
+  expect(paths(firstSettled.replace(hunk, "$1").replace(hunk, "$1"))).toEqual(
+    [],
+  );
+  expect(paths(`${markedText}}`)).toEqual(['$["a.b"]', "$.a.b", "$.c"]);
 });

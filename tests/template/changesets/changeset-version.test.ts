@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
@@ -205,6 +205,20 @@ function releaseSectionOf(relativePath: string): string {
   return content.slice(start);
 }
 
+function backfillStepOf(relativePath: string): string {
+  const section = releaseSectionOf(relativePath);
+  const match = /^One-time backfill.+$/m.exec(section);
+  expect(match?.[0]).toBeDefined();
+  return match?.[0] ?? "";
+}
+
+function agentGatesCommandSpansOf(relativePath: string): string[] {
+  const content = readFileSync(join(ROOT, relativePath), "utf8");
+  return [...content.matchAll(/`([^`\n]+)`/g)]
+    .map((match) => match[1] ?? "")
+    .filter((span) => /agent-gates\S* [a-z]/.test(span));
+}
+
 function releaseStepOneOf(relativePath: string): string {
   const section = releaseSectionOf(relativePath);
   const match = /^1\. (.+)$/m.exec(section);
@@ -246,9 +260,90 @@ describe("release step documentation", () => {
     for (const docPath of releaseDocs) {
       const section = releaseSectionOf(docPath);
       expect(section).toContain(
-        "agent-gates changelog backfill --pull-requests",
+        "agent-gates/src/cli.ts changelog backfill --pull-requests",
       );
       expect(section).not.toContain("agent-gates changelog earlier");
     }
   });
+
+  test("Release backfill applies only to a repository that adopted Changesets after its first pull requests and has no Earlier changes heading yet", () => {
+    for (const docPath of releaseDocs) {
+      const step = backfillStepOf(docPath);
+      expect(step).toContain(
+        "only for a repository that adopted Changesets after its first pull requests",
+      );
+      expect(step).toContain(
+        "whose `CHANGELOG.md` has no `## Earlier changes` heading",
+      );
+      expect(step).toContain("`github:nathanvale/agent-gates`");
+    }
+  });
+
+  test("every agent-gates command the release docs name runs through bun from node_modules, since the package bin has no shebang", () => {
+    for (const docPath of releaseDocs) {
+      const spans = agentGatesCommandSpansOf(docPath);
+      expect(spans.length).toBeGreaterThan(0);
+      const unrunnable = spans.filter(
+        (span) => !span.startsWith("bun node_modules/agent-gates/src/cli.ts "),
+      );
+      expect(unrunnable.map((span) => `${docPath}: ${span}`)).toEqual([]);
+    }
+  });
+
+  test(
+    "the documented backfill command runs and writes one Earlier changes heading",
+    async () => {
+      for (const docPath of releaseDocs) {
+        const repo = folder("changeset-backfill-");
+        symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
+        writeFileSync(
+          join(repo, "pull-requests.json"),
+          JSON.stringify([
+            {
+              number: 1,
+              title: "feat: initial bootstrap",
+              mergedAt: "2026-01-01T00:00:00Z",
+              url: "https://example.test/pull/1",
+            },
+            {
+              number: 2,
+              title: "chore: adopt Changesets",
+              mergedAt: "2026-01-02T00:00:00Z",
+              url: "https://example.test/pull/2",
+            },
+          ]),
+        );
+        const [span] = agentGatesCommandSpansOf(docPath).filter((command) =>
+          command.includes(" changelog backfill "),
+        );
+        const argv = (span ?? "")
+          .replace("<file>", "pull-requests.json")
+          .replace("<n>", "2")
+          .replace("__PACKAGE_NAME__", "demo-app")
+          .split(" ");
+        expect(argv[0]).toBe("bun");
+
+        const run = await spawnBounded([process.execPath, ...argv.slice(1)], {
+          cwd: repo,
+          env: { ...inherited(), NO_COLOR: "1", FORCE_COLOR: "0" },
+          processGroup: true,
+        });
+
+        expect({ docPath, exit: run.exit, stderr: run.stderr }).toEqual({
+          docPath,
+          exit: 0,
+          stderr: "",
+        });
+        const record = JSON.parse(run.stdout) as {
+          result?: { data?: { changelog?: string } };
+        };
+        const changelog = record.result?.data?.changelog ?? "";
+        expect(changelog.split("## Earlier changes").length).toBe(2);
+        expect(changelog).toContain(
+          "- feat: initial bootstrap ([#1](https://example.test/pull/1))",
+        );
+      }
+    },
+    processWatchdog(2),
+  );
 });

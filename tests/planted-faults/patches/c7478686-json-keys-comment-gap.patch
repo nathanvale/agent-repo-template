@@ -1,0 +1,11 @@
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
+index b9b4823..08e4af5 100644
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
+@@ -1,5 +1,5 @@
+ const JSON_TOKEN =
+-  /("(?:[^"\\]|\\.)*")((?:\s|\/\/[^\r\n]*(?=[\r\n])|\/\*(?:[^*]|\*(?!\/))*\*\/)*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
++  /("(?:[^"\\]|\\.)*")(\s*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
+ const CONFLICT_HUNK =
+   /^<{7} ours\r?\n([\s\S]*?)(?:^\|{7} old\r?\n[\s\S]*?)?^={7}\r?\n([\s\S]*?)^>{7} new(?:\r?\n|$)/gm;
+ 

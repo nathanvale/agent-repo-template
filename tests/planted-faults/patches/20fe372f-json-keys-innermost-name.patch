@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/merge/json-keys.ts b/src/template-upgrade/merge/json-keys.ts
+index b9b4823..9b1b6ca 100644
+--- a/src/template-upgrade/merge/json-keys.ts
++++ b/src/template-upgrade/merge/json-keys.ts
+@@ -76,7 +76,7 @@ function blockNames(
+   if (parents.some((owner) => owner === undefined)) return undefined;
+   const named = parents.filter((owner) => owner !== undefined);
+   for (const side of sides) {
+-    const first = side.matchAll(JSON_TOKEN).next();
++    const first = { done: false, value: [...side.matchAll(JSON_TOKEN)].findLast((token) => token[2] !== undefined) ?? [""] };
+     if (first.done === true) continue;
+     const [, quotedName, colon] = first.value;
+     return quotedName !== undefined && colon !== undefined

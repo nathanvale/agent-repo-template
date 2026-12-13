@@ -1,0 +1,7 @@
+{
+  "id": "f30d9e9d-build-bundles-mode-only-write",
+  "patch": "tests/planted-faults/patches/f30d9e9d-build-bundles-mode-only-write.patch",
+  "testFile": "tests/template/toolchain/build-bundles-executable.test.ts",
+  "title": "^executable bundles build:bundles restores a lost mode alone, leaving the bytes and modified time as they were$",
+  "source": "f30d9e9d fix(build-bundles): the shebang skips .env and replaces the entry's own, a null executable is refused, and staleness is a tagged state"
+}

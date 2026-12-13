@@ -1,0 +1,15 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 44b09919..b4e29c44 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -69,9 +69,7 @@ function readBundle(output: string, listed: unknown): Bundle {
+   if (typeof listed === "string") return readFields(output, listed, false, []);
+   const keys =
+     typeof listed === "object" && listed !== null ? Object.keys(listed) : [];
+-  const executable = keys.includes("executable")
+-    ? field(listed, "executable")
+-    : false;
++  const executable = field(listed, "executable") ?? false;
+   return readFields(output, field(listed, "entry"), executable, keys);
+ }
+ 

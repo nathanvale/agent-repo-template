@@ -1,13 +1,13 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 726cb45d..a77959df 100644
+index 44b09919..12073dbf 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -193,8 +193,6 @@ function staleness(
- ): string | undefined {
-   if (current === undefined) return `${bundle.output} (missing)`;
-   if (!current.bytes.equals(rendered)) return bundle.output;
--  if (bundle.kind === "executable" && !current.executable)
--    return `${bundle.output} (not executable)`;
-   return undefined;
+@@ -214,8 +214,6 @@ function staleness(found: {
+ }): Staleness {
+   if (found.current === undefined) return "missing";
+   if (!found.current.bytes.equals(found.rendered)) return "changed";
+-  if (found.kind === "executable" && !found.current.ownerExecutes)
+-    return "mode-lost";
+   return "fresh";
  }
  

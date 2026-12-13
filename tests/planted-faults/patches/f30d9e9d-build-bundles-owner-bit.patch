@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 44b09919..81a83614 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -18,7 +18,7 @@ type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
+ 
+ const KERNEL = "agent-cli-kernel";
+ const SHEBANG = "#!/usr/bin/env -S bun --no-env-file";
+-const OWNER_EXECUTE = 0o100;
++const OWNER_EXECUTE = 0o111;
+ const EXECUTABLE_MODE = 0o755;
+ const BUNDLE_KEYS = new Set(["entry", "executable"]);
+ const USAGE = "Usage: bun scripts/build-bundles.ts [--check]\n";

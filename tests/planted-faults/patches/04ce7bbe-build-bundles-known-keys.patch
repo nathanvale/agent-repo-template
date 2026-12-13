@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 726cb45d..800c667e 100644
+index 44b09919..a7a29d5d 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -71,7 +71,6 @@ function readBundle(output: string, listed: unknown): Bundle {
+@@ -84,7 +84,6 @@ function readFields(
    if (
      typeof entry !== "string" ||
      typeof executable !== "boolean" ||

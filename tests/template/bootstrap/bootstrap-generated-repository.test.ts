@@ -199,10 +199,7 @@ function gateStatuses(report: CombinedFallowReport) {
   };
 }
 
-async function runQualityFallow(
-  destination: string,
-  label: string,
-): Promise<CombinedFallowReport> {
+async function runQualityFallow(destination: string, label: string) {
   const result = await runIn(
     destination,
     ["run", "--silent", "quality:fallow"],
@@ -212,21 +209,12 @@ async function runQualityFallow(
   return parseCombinedFallow(result.stdout, result.stderr);
 }
 
-async function expectRecordedCheckPasses(
-  destination: string,
-  label: string,
-): Promise<void> {
+async function expectRecordedCheckPasses(destination: string, label: string) {
   const run = await runCheck(destination);
   requireSuccess(run, `check command with recorded ${label}`);
   expect(run.stdout).not.toContain('"kind":"combined"');
-  expect(
-    gateStatuses(
-      await runQualityFallow(
-        destination,
-        `quality:fallow with recorded ${label}`,
-      ),
-    ),
-  ).toEqual({
+  const report = await runQualityFallow(destination, `recorded ${label}`);
+  expect(gateStatuses(report)).toEqual({
     deadCode: "pass",
     duplication: "pass",
     health: "pass",

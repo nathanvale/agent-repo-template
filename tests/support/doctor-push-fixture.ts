@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, mkdirSync, symlinkSync } from "node:fs";
+import { chmodSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
   type CheckResult,
@@ -7,18 +7,14 @@ import {
 } from "../../src/doctor/doctor.ts";
 import { write } from "./fixture-files.ts";
 import { bunPin } from "./bun-pin.ts";
+import { copyPinFiles } from "./doctor-fixture.ts";
 import { gitEnv } from "./git-fixture.ts";
 
 const repository = join(import.meta.dir, "../..");
 
 export function readyProject(folder: (prefix: string) => string): string {
   const root = folder("doctor-push-");
-  copyFileSync(
-    join(repository, "kernel-pin.json"),
-    join(root, "kernel-pin.json"),
-  );
-  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
-  copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
+  copyPinFiles(root);
   write(root, "package.json", JSON.stringify(bunPin(Bun.version)));
   write(
     root,

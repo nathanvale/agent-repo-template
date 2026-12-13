@@ -1,0 +1,12 @@
+diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
+index fde25d8c..aa459274 100644
+--- a/src/pin/move-repository.ts
++++ b/src/pin/move-repository.ts
+@@ -554,7 +554,6 @@ export async function moveRepositoryPin(
+   const repository = resolveGeneratedRepository(givenRepository);
+   const kernelRepository = verifyTarget(kernel, pin);
+   readKernel(kernel);
+-  refuseInvalidCommittedCheckLimit(repository);
+   return runWrite(repository, () => {
+     const startingRef = requireStartingBranch(repository, true);
+     requireCleanWorkTree(repository);

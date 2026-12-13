@@ -1,0 +1,13 @@
+diff --git a/src/pin/move-repository.ts b/src/pin/move-repository.ts
+index fde25d8c..746fb2c5 100644
+--- a/src/pin/move-repository.ts
++++ b/src/pin/move-repository.ts
+@@ -353,7 +353,7 @@ async function runRepositoryCheckSteps(
+       repository,
+       branch,
+       active,
+-      [[REGENERATE_SCRIPT, ["run", REGENERATE_SCRIPT], checkMilliseconds]],
++      [[REGENERATE_SCRIPT, ["run", REGENERATE_SCRIPT], 240_000]],
+       checkLimit,
+     );
+   const regenerated = regenerate ? changedPaths(repository) : [];

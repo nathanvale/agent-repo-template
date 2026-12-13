@@ -1,6 +1,6 @@
 {
   "id": "claude-file-copy-upgrade",
-  "patch": "tests/planted-faults/patches/claude-file-copy.patch",
+  "patch": "tests/planted-faults/patches/claude-file-copy-upgrade.patch",
   "testFile": "tests/template/template-upgrade/template-upgrade-claude-file.test.ts",
   "title": "a repository generated before CLAUDE.md takes it on upgrade apply$",
   "source": "a Template upgrade carries the CLAUDE.md pointer to an existing repository (#228, PR 456 review)"

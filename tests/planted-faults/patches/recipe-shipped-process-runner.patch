@@ -1,0 +1,12 @@
+diff --git a/src/shared/recipe.ts b/src/shared/recipe.ts
+index b3906d3a..47e454b4 100644
+--- a/src/shared/recipe.ts
++++ b/src/shared/recipe.ts
+@@ -94,7 +94,6 @@ export const REPOSITORY_CHECK_FILES: readonly string[] = [
+   "kernel-pin.ts",
+   "repository.ts",
+   "git-environment.ts",
+-  "process-runner.ts",
+ ];
+ 
+ export const REPOSITORY_SETTINGS_FILES: readonly string[] = [

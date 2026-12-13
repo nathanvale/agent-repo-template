@@ -1,0 +1,7 @@
+{
+  "id": "public-surface-copies-unread-export",
+  "patch": "tests/planted-faults/patches/public-surface-copies-unread-export.patch",
+  "testFile": "tests/template/bootstrap/recipe-copy.test.ts",
+  "title": "refuses a public surface export that no Recipe copy reads",
+  "source": "7ae35053 test(bootstrap): derive the shipped-file lists from public-surface.json and the Path map, not literals (#446)"
+}

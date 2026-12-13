@@ -1,0 +1,7 @@
+{
+  "id": "touched-faults-no-shared-history",
+  "patch": "tests/planted-faults/patches/touched-faults-no-shared-history.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-changes-in-process.test.ts",
+  "title": "refuses a base that shares no history with HEAD",
+  "source": "2d2356c0 fix(fault-replay): refuse a base that shares no history with HEAD instead of selecting from unrelated trees (#446)"
+}

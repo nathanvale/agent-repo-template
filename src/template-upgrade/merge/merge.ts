@@ -16,6 +16,7 @@ import {
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
 import { mergeMarkedBlocks } from "../marked-blocks.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
+import { mergeBunfigUpgradeFile } from "./bunfig-merge.ts";
 import { type JsonKeyConflict, mergeJsonUpgradeFile } from "./json-merge.ts";
 import {
   moveOldRecordedHits,
@@ -282,6 +283,10 @@ async function mergeRegularFiles(options: {
       options.env,
     );
     if (agentsResult !== undefined) return agentsResult;
+  }
+  if (options.relativePath === "bunfig.toml") {
+    const bunfigResult = await mergeBunfigUpgradeFile(options);
+    if (bunfigResult !== undefined) return bunfigResult;
   }
   const fileResult = gitMergeFile(oursPath, oldPath, newPath, options.env);
   return { outcome: fileResult === "clean" ? "merge" : "conflict" };

@@ -85,6 +85,7 @@ function definesRecordedHitsScript(worktree: string): boolean {
 export interface RecordedHitsRequest {
   readonly worktree: string;
   readonly templateRoot: string;
+  readonly baseCommit?: string | undefined;
   readonly targetCommit: string;
   readonly repository: string;
   readonly repositoryHead: string;
@@ -97,6 +98,7 @@ export function recordedHitsRequestFor(
   worktree: string,
   inputs: {
     readonly templateRoot: string;
+    readonly baseCommit?: string | undefined;
     readonly targetCommit: string;
     readonly repository: string;
     readonly repositoryHead: string;
@@ -110,6 +112,7 @@ export function recordedHitsRequestFor(
   return {
     worktree,
     templateRoot: inputs.templateRoot,
+    baseCommit: inputs.baseCommit,
     targetCommit: inputs.targetCommit,
     repository: inputs.repository,
     repositoryHead: inputs.repositoryHead,
@@ -502,6 +505,7 @@ export function runRecordedHitsStep(
       templateRoot: request.templateRoot,
       repository: request.repository,
       repositoryHead: request.repositoryHead,
+      baseCommit: request.baseCommit,
       targetCommit: request.targetCommit,
       env: request.env,
       fileSizeMarkPath: gitWorktreePath(request, FILE_SIZE_RECORDING_DONE_MARK),

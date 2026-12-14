@@ -38,6 +38,7 @@ import {
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
 import { spawnRefusalOf } from "../shared/permission-refusal.ts";
+import { assertMainCheckoutWorktree } from "./main-checkout.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
@@ -209,6 +210,7 @@ export async function main(
       );
       return 0;
     }
+    assertMainCheckoutWorktree({ repository: inputs.repository, env });
     const { templateUpgradeApply } = await import("./apply.ts");
     const execution = await templateUpgradeApply(inputs, {
       skipCheckCommand: options.skipCheckCommand,

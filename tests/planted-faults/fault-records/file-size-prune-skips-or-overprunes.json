@@ -1,0 +1,7 @@
+{
+  "id": "file-size-prune-skips-or-overprunes",
+  "patch": "tests/planted-faults/patches/file-size-prune-skips-or-overprunes.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-file-size-weed.test.ts",
+  "title": "template upgrade prunes a stale shipped temporary file-size entry when the file drops under the limit, while keeping repo-owned, standing, and still-oversized entries$",
+  "source": "issue #467 (#379): template upgrade prunes stale shipped file-size entries when they drop under 5,000 tokens"
+}

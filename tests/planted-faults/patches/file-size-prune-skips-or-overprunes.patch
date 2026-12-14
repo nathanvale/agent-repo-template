@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/recorded-hits/file-size.ts b/src/template-upgrade/recorded-hits/file-size.ts
+--- a/src/template-upgrade/recorded-hits/file-size.ts
++++ b/src/template-upgrade/recorded-hits/file-size.ts
+@@ -166,7 +166,8 @@ function isTemporaryHit(entry: unknown): boolean {
+   return asRecord(entry)?.lifetime === "temporary";
+ }
+ 
+ function withinLimitInWorktree(worktree: string, path: string): boolean {
++  return false;
+   const bytes = readWorktreeFileBytes(join(worktree, path));
+   if (bytes === undefined) return true;
+   const count = fileTokenCount(bytes);

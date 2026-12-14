@@ -17,7 +17,7 @@ const languageServerRoute =
   "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.";
 
 const templateOnlyRoutes: readonly string[] = [
-  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.",
+  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup --no-tasks`.",
 ];
 
 function readManifestJson(manifestPath: string): unknown {

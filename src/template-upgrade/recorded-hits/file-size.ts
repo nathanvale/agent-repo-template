@@ -2,7 +2,9 @@ import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   fileSizeHitsAtCommit,
+  fileSizeLimit,
   fileSizeRecordedHitsFile,
+  fileTokenCount,
 } from "../../../scripts/check-file-size.ts";
 import { CliError, decodeUtf8Strict } from "../../shared/cli-error.ts";
 import { PIN_SETTINGS } from "../../shared/recipe.ts";
@@ -22,6 +24,7 @@ export interface BaseFileSizeRecordRequest {
   readonly templateRoot: string;
   readonly repository: string;
   readonly repositoryHead: string;
+  readonly baseCommit?: string | undefined;
   readonly targetCommit: string;
   readonly env: ProcessEnvMap;
   readonly markPath: string;
@@ -140,6 +143,83 @@ function readTemplateFileSizeHits(
   );
 }
 
+function readBaseTemplateFileSizeHits(
+  request: BaseFileSizeRecordRequest,
+): Readonly<Record<string, unknown>> {
+  if (request.baseCommit === undefined) return {};
+  try {
+    return readTemplateRecordedHitsObject(
+      {
+        templateRoot: request.templateRoot,
+        targetCommit: request.baseCommit,
+        env: request.env,
+      },
+      TEMPLATE_FILE_SIZE_HITS_PATH,
+      "template_file_size_hits_invalid",
+    );
+  } catch {
+    return {};
+  }
+}
+
+function isTemporaryHit(entry: unknown): boolean {
+  return asRecord(entry)?.lifetime === "temporary";
+}
+
+function withinLimitInWorktree(worktree: string, path: string): boolean {
+  const bytes = readWorktreeFileBytes(join(worktree, path));
+  if (bytes === undefined) return true;
+  const count = fileTokenCount(bytes);
+  return count !== undefined && count <= fileSizeLimit;
+}
+
+function weedStaleShippedHits(
+  entries: Map<string, unknown>,
+  baseTemplateHits: Readonly<Record<string, unknown>>,
+  templateHits: Readonly<Record<string, unknown>>,
+  worktree: string,
+): Set<string> {
+  const weeded = new Set<string>();
+  for (const [path, hit] of [...entries.entries()]) {
+    if (!Object.hasOwn(baseTemplateHits, path)) continue;
+    if (Object.hasOwn(templateHits, path)) continue;
+    if (!isTemporaryHit(hit)) continue;
+    if (!withinLimitInWorktree(worktree, path)) continue;
+    entries.delete(path);
+    weeded.add(path);
+  }
+  return weeded;
+}
+
+function collectFileSizeCandidates(
+  request: BaseFileSizeRecordRequest,
+  templateHits: Readonly<Record<string, unknown>>,
+  weeded: ReadonlySet<string>,
+): [string, unknown][] {
+  const baseOversized = fileSizeHitsAtCommit(
+    request.repository,
+    request.repositoryHead,
+    request.env,
+  );
+  const targetShort = request.targetCommit.slice(0, 7);
+  return [
+    ...[...baseOversized.entries()]
+      .filter(
+        ([path]) =>
+          !weeded.has(path) && !withinLimitInWorktree(request.worktree, path),
+      )
+      .map(([path, tokens]): [string, unknown] => [
+        path,
+        {
+          lifetime: "temporary",
+          reason: `over the limit before the template upgrade to ${targetShort}`,
+          tokens,
+        },
+      ]),
+    ...Object.entries(templateHits),
+  ].sort((a, b) => comparePaths(a[0], b[0]));
+}
+
 export function recordBaseFileSizeHits(
   request: BaseFileSizeRecordRequest,
 ): void {
@@ -148,37 +228,30 @@ export function recordBaseFileSizeHits(
   const existingBytes = readWorktreeFileBytes(listPath);
   if (existingBytes === undefined) return;
   const templateHits = readTemplateFileSizeHits(request);
+  const baseTemplateHits = readBaseTemplateFileSizeHits(request);
   const existing = decodeJsonObjectBytes(existingBytes);
   if (existing === undefined) return;
 
-  const baseOversized = fileSizeHitsAtCommit(
-    request.repository,
-    request.repositoryHead,
-    request.env,
-  );
   const entries = new Map<string, unknown>(Object.entries(existing));
-  const targetShort = request.targetCommit.slice(0, 7);
-  let added = false;
-  const candidates: [string, unknown][] = [
-    ...[...baseOversized.entries()].map(([path, tokens]): [string, unknown] => [
-      path,
-      {
-        lifetime: "temporary",
-        reason: `over the limit before the template upgrade to ${targetShort}`,
-        tokens,
-      },
-    ]),
-    ...Object.entries(templateHits),
-  ].sort((a, b) => comparePaths(a[0], b[0]));
-
-  for (const [path, hit] of candidates) {
+  const weeded = weedStaleShippedHits(
+    entries,
+    baseTemplateHits,
+    templateHits,
+    request.worktree,
+  );
+  let changed = weeded.size > 0;
+  for (const [path, hit] of collectFileSizeCandidates(
+    request,
+    templateHits,
+    weeded,
+  )) {
     if (entries.has(path)) continue;
     if (readWorktreeFileBytes(join(request.worktree, path)) === undefined)
       continue;
     entries.set(path, hit);
-    added = true;
+    changed = true;
   }
-  if (!added) return;
+  if (!changed) return;
 
   const sorted = [...entries.entries()].sort((a, b) =>
     comparePaths(a[0], b[0]),

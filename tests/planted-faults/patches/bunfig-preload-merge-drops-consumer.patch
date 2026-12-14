@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/merge/bunfig-merge.ts b/src/template-upgrade/merge/bunfig-merge.ts
+--- a/src/template-upgrade/merge/bunfig-merge.ts
++++ b/src/template-upgrade/merge/bunfig-merge.ts
+@@ -307,7 +307,7 @@ function mergeBunfigPreload(
+   const consumerPreloads = dedupeStrings(
+     ours.entries.filter((entry) => !oldSet.has(entry) && !nextSet.has(entry)),
+   );
+-  const merged = [...templatePreloads, ...consumerPreloads];
++  const merged = [...templatePreloads];
+   if (arraysEqual(ours.entries, merged) && options.oursText === options.newText)
+     return { kind: "unchanged" };
+   const rewritten = replaceTestPreloadText(options.oursText, merged);

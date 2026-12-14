@@ -21,7 +21,7 @@
 - Fill in `Closes #N` so reviewers and CodeRabbit read the linked ticket and its acceptance criteria.
 - Drive the open pull request with the Babysit playbook in pstack's
   `poteto-mode` skill.
-- Bring the branch up to date by merging `main` into it. Never rebase or
+- Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase or
   force-push.
 - Push over HTTPS, not SSH: the pre-push fault replay can outlive an idle SSH
   connection, while HTTPS connects after the hook finishes. Run
@@ -79,7 +79,12 @@
   commits, has rechecked every commit after the checked head; and it changes no README design,
   layout, structure or length, no version, tag, release or publication, and
   needs no admin bypass. Any other pull request waits for the operator.
-  GitHub protects `main` from direct pushes.
+  GitHub protects `main` from direct pushes. After merging, sync local `main`:
+  if any worktree (including the main checkout) has `main` checked out,
+  preserve uncommitted changes and clean that checkout before running
+  `git pull --ff-only origin main`; run `git fetch origin main:main` only when
+  no worktree has `main` checked out so subsequent branches and local checks
+  read the merged commit.
 - The pull request title is the squash commit subject (and its body is the squash commit body), so the title must follow the commit rules: start with a conventional commit type (such as `feat:`, `fix:`, `chore:` or `docs:`) and carry no em or en dashes outside backticks in the title or body. Merging `main` into a branch stays allowed.
 
 ## Greptile

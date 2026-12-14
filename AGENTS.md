@@ -3,6 +3,7 @@
 ## Before work
 
 - Run the doctor with `bun run doctor` and apply any repair it names.
+- Keep `main` current with `origin/main`: after merging a pull request or before starting a branch, sync local `main` (preserve any uncommitted changes in whichever checkout holds `main` before running `git pull --ff-only origin main`, or run `git fetch origin main:main` only when no worktree has `main` checked out) and branch new worktrees from `origin/main`.
 - For the installed kernel, the Pin or `pin:move`, use
   [kernel-work](.agents/skills/kernel-work/SKILL.md). Kernel source lives in
   the `agent-cli-kernel` repository.

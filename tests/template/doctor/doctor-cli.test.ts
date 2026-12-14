@@ -30,6 +30,24 @@ type DoctorCheckResult = {
   readonly detail: string;
 };
 
+type DoctorEnvelope = {
+  readonly result: {
+    readonly commandIdentity: string;
+    readonly causeCode: string;
+    readonly outcome: string;
+    readonly effectClass?: string;
+    readonly exitCode: number;
+    readonly data: {
+      readonly ready: boolean;
+      readonly results: readonly DoctorCheckResult[];
+    };
+  };
+  readonly diagnostics?: {
+    readonly status: string;
+    readonly file: string | null;
+  };
+};
+
 function write(root: string, path: string, content: string): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), content);
@@ -189,23 +207,7 @@ describe("cli front door and doctor route", () => {
 
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
-      const envelope = JSON.parse(result.stdout) as {
-        readonly result: {
-          readonly commandIdentity: string;
-          readonly causeCode: string;
-          readonly outcome: string;
-          readonly effectClass: string;
-          readonly exitCode: number;
-          readonly data: {
-            readonly ready: boolean;
-            readonly results: readonly DoctorCheckResult[];
-          };
-        };
-        readonly diagnostics?: {
-          readonly status: string;
-          readonly file: string | null;
-        };
-      };
+      const envelope = JSON.parse(result.stdout) as DoctorEnvelope;
       expect(envelope.result.commandIdentity).toBe(
         "bun-typescript-template.doctor",
       );
@@ -289,18 +291,7 @@ describe("cli front door and doctor route", () => {
 
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stderr).toBe("");
-      const envelope = JSON.parse(result.stdout) as {
-        readonly result: {
-          readonly commandIdentity: string;
-          readonly causeCode: string;
-          readonly outcome: string;
-          readonly exitCode: number;
-          readonly data: {
-            readonly ready: boolean;
-            readonly results: readonly DoctorCheckResult[];
-          };
-        };
-      };
+      const envelope = JSON.parse(result.stdout) as DoctorEnvelope;
       expect(envelope.result.commandIdentity).toBe(
         "bun-typescript-template.doctor",
       );

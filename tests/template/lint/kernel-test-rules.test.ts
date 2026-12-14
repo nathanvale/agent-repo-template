@@ -72,11 +72,11 @@ test("tests-use-bounded-runner enforces configured owners in kernel-test-rules",
   expect(admitted).toEqual([]);
 });
 
-test("comment-directives loaders load valid schemas and fail closed on corrupt files", () => {
+test("comment-markers loaders load valid schemas and fail closed on corrupt files", () => {
   expect(loadBiomeCategories().has("format")).toBe(true);
   expect(loadFallowTargets().has("unused-export")).toBe(true);
 
-  const dir = folder("comment-directives-");
+  const dir = folder("comment-markers-");
   const badJson = join(dir, "bad.json");
   writeFileSync(badJson, "{ broken\n");
   expect(() => loadBiomeCategories(badJson)).toThrow("malformed JSON");

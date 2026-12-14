@@ -32,7 +32,7 @@ test(
     );
 
     requireSuccess(
-      await runIn(destination, ["install", "--frozen-lockfile"], {}),
+      await runIn(destination, ["install", "--frozen-lockfile"], {}, 60_000),
       "bun install in bootstrapped repository",
     );
 
@@ -45,7 +45,7 @@ test(
     expect(fallowCheck.stdout).not.toContain("matched 0 files");
     expect(fallowCheck.stderr).not.toContain("matched 0 files");
 
-    const rawFallow = await runCommand(destination, [
+    const quietFallow = await runCommand(destination, [
       "node_modules/.bin/fallow",
       "--format",
       "json",
@@ -60,9 +60,26 @@ test(
       "--health-baseline",
       "recorded-hits/fallow-health.json",
     ]);
-    expect(rawFallow.exitCode, runOutput(rawFallow)).toBe(0);
-    expect(rawFallow.stdout).not.toContain("matched 0 files");
-    expect(rawFallow.stderr).not.toContain("matched 0 files");
+    expect(quietFallow.exitCode, runOutput(quietFallow)).toBe(0);
+    expect(quietFallow.stdout).not.toContain("matched 0 files");
+    expect(quietFallow.stderr).not.toContain("matched 0 files");
+
+    const noisyFallow = await runCommand(destination, [
+      "node_modules/.bin/fallow",
+      "--format",
+      "json",
+      "--fail-on-issues",
+      "--baseline-mode",
+      "identity",
+      "--baseline",
+      "recorded-hits/fallow-dead-code.json",
+      "--dupes-baseline",
+      "recorded-hits/fallow-duplicates.json",
+      "--health-baseline",
+      "recorded-hits/fallow-health.json",
+    ]);
+    expect(noisyFallow.exitCode, runOutput(noisyFallow)).toBe(0);
+    expect(noisyFallow.stderr).toContain("matched 0 files");
   },
   processWatchdog(12),
 );

@@ -1,12 +1,8 @@
 diff --git a/config/process-runner-only.mjs b/config/process-runner-only.mjs
 --- a/config/process-runner-only.mjs
 +++ b/config/process-runner-only.mjs
-@@ -4,11 +4,10 @@ import {
-   importedName,
-   origin,
-   scopeEntry,
--} from "./value-origin.mjs";
-+} from "./value-origin.mjs";
+@@ -6,7 +6,6 @@ import {
+ } from "./value-origin.mjs";
  
  const forbiddenLabels = new Map([
    ["bun:spawn", "Bun.spawn"],

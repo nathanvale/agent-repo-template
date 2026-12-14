@@ -62,6 +62,7 @@ test(
         cwd: dir,
         env: { PATH: process.env.PATH, TMPDIR: process.env.TMPDIR },
         boundMilliseconds: 20_000,
+        outputLimitBytes: 128 * 1024,
       },
     );
     const combined = `${run.stdout}\n${run.stderr}`;
@@ -71,7 +72,8 @@ test(
     expect(combined).toContain("throws in test body");
     expect(combined).toContain("throws in afterEach hook");
     expect(combined).toContain("fails via done callback");
+    expect(combined).toContain("planted done failure");
     expect(combined).not.toContain("quiet-sibling-marker");
   },
-  processWatchdog(2),
+  processWatchdog(1),
 );

@@ -1,7 +1,7 @@
 diff --git a/src/bootstrap/agents-file.ts b/src/bootstrap/agents-file.ts
 --- a/src/bootstrap/agents-file.ts
 +++ b/src/bootstrap/agents-file.ts
-@@ -91,11 +91,10 @@ function frontDoorPrefix(layout: Layout): string {
+@@ -77,11 +77,9 @@ function frontDoorPrefix(layout: Layout): string {
  }
  
  function workspaceGuidance(layout: Layout): string {

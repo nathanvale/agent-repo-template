@@ -23,6 +23,17 @@ export function pick(mode: Mode): number {
 }
 `;
 
+const nonExhaustiveSwitchWithDefault = `type Mode = "a" | "b";
+export function pick(mode: Mode): number {
+  switch (mode) {
+    case "a":
+      return 1;
+    default:
+      return 0;
+  }
+}
+`;
+
 const exhaustiveSwitch = `type Mode = "a" | "b";
 export function pick(mode: Mode): number {
   switch (mode) {
@@ -93,14 +104,32 @@ async function typecheckSnippet(
   return { exit: run.exit, output: `${run.stderr}${run.stdout}` };
 }
 
+async function bootstrapGuardrailRepo(name: string): Promise<string> {
+  const destination = join(temporaryRoot(), name);
+  const bootstrapped = await invokeIn(ROOT, process.env, [
+    "--destination",
+    destination,
+    "--source-packet",
+    `https://example.test/packets/${name}.md`,
+    "--json",
+  ]);
+  expect(
+    { exitCode: bootstrapped.exitCode, stderr: bootstrapped.stderr },
+    bootstrapped.stderr,
+  ).toEqual({ exitCode: 0, stderr: "" });
+  return destination;
+}
+
 test("switch-exhaustiveness-check refuses a non-exhaustive union switch and admits an exhaustive switch in the template", async () => {
-  const refused = (await messages("src/doctor/doctor.ts", nonExhaustiveSwitch))
-    .filter(
-      ({ ruleId }) =>
-        ruleId === "@typescript-eslint/switch-exhaustiveness-check",
-    )
-    .map(({ ruleId }) => ruleId);
-  expect(refused).toEqual(["@typescript-eslint/switch-exhaustiveness-check"]);
+  for (const snippet of [nonExhaustiveSwitch, nonExhaustiveSwitchWithDefault]) {
+    const refused = (await messages("src/doctor/doctor.ts", snippet))
+      .filter(
+        ({ ruleId }) =>
+          ruleId === "@typescript-eslint/switch-exhaustiveness-check",
+      )
+      .map(({ ruleId }) => ruleId);
+    expect(refused).toEqual(["@typescript-eslint/switch-exhaustiveness-check"]);
+  }
 
   const admitted = (await messages("src/doctor/doctor.ts", exhaustiveSwitch))
     .filter(
@@ -125,25 +154,13 @@ test(
       }
     }
   },
-  processWatchdog(4),
+  processWatchdog(5),
 );
 
 test(
-  "a generated repository enforces switch-exhaustiveness-check in scripts and erasableSyntaxOnly in tsconfig.base.json",
+  "a generated repository enforces erasableSyntaxOnly in tsconfig.base.json",
   async () => {
-    const destination = join(temporaryRoot(), "guardrails-repo");
-    const bootstrapped = await invokeIn(ROOT, process.env, [
-      "--destination",
-      destination,
-      "--source-packet",
-      "https://example.test/packets/guardrails.md",
-      "--json",
-    ]);
-    expect(
-      { exitCode: bootstrapped.exitCode, stderr: bootstrapped.stderr },
-      bootstrapped.stderr,
-    ).toEqual({ exitCode: 0, stderr: "" });
-
+    const destination = await bootstrapGuardrailRepo("guardrails-erasable");
     const generatedBaseConfig = join(destination, "tsconfig.base.json");
     for (const item of erasableCases) {
       const checked = await typecheckSnippet(generatedBaseConfig, item.code);
@@ -154,7 +171,14 @@ test(
         expect(checked.output, item.name).toContain("TS1294");
       }
     }
+  },
+  processWatchdog(6),
+);
 
+test(
+  "a generated repository enforces switch-exhaustiveness-check with considerDefaultExhaustiveForUnions off",
+  async () => {
+    const destination = await bootstrapGuardrailRepo("guardrails-switch");
     const installed = await runIn(
       destination,
       ["install", "--frozen-lockfile"],
@@ -166,20 +190,25 @@ test(
     );
 
     const probeScript = join(destination, "scripts", "switch-probe.ts");
-    writeFileSync(probeScript, nonExhaustiveSwitch);
     try {
-      const refused = await runIn(
-        destination,
-        ["x", "eslint", "--max-warnings", "0", "scripts/switch-probe.ts"],
-        {},
-        30_000,
-      );
-      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
-        0,
-      );
-      expect(`${refused.stderr}${refused.stdout}`).toContain(
-        "@typescript-eslint/switch-exhaustiveness-check",
-      );
+      for (const snippet of [
+        nonExhaustiveSwitch,
+        nonExhaustiveSwitchWithDefault,
+      ]) {
+        writeFileSync(probeScript, snippet);
+        const refused = await runIn(
+          destination,
+          ["x", "eslint", "--max-warnings", "0", "scripts/switch-probe.ts"],
+          {},
+          30_000,
+        );
+        expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(
+          0,
+        );
+        expect(`${refused.stderr}${refused.stdout}`).toContain(
+          "@typescript-eslint/switch-exhaustiveness-check",
+        );
+      }
 
       writeFileSync(probeScript, exhaustiveSwitch);
       const admitted = await runIn(
@@ -193,5 +222,5 @@ test(
       rmSync(probeScript, { force: true });
     }
   },
-  processWatchdog(8),
+  processWatchdog(10),
 );

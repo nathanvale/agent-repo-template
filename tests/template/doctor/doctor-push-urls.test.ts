@@ -243,7 +243,24 @@ describe("doctor push transport check", () => {
       git(root, "config", "--unset-all", "url.git@github.com:.pushInsteadOf");
       const cleared = pushResult((await runDoctor(root)).results);
       expect(cleared.status, cleared.detail).toBe("ok");
+
+      git(
+        root,
+        "remote",
+        "set-url",
+        "origin",
+        "git@github.com:nathanvale/repo.git",
+      );
+      git(
+        root,
+        "config",
+        "url.git@github.com:.pushInsteadOf",
+        "https://github.com/",
+      );
+      const directSsh = pushResult((await runDoctor(root)).results);
+      expect(directSsh.status, directSsh.detail).toBe("WARN");
+      expect(directSsh.detail).toContain("git remote set-url --push origin");
     },
-    processWatchdog(4),
+    processWatchdog(5),
   );
 });

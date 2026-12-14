@@ -59,7 +59,13 @@ test(
     const oldUnmarkedUpgrade = [
       "## Template upgrades",
       "",
-      "Old unmarked upgrade guidance.",
+      "Old unmarked upgrade paragraph one.",
+      "",
+      "```sh",
+      "bun run upgrade plan --repository PATH",
+      "```",
+      "",
+      "Old unmarked upgrade closing line.",
     ].join("\n");
     const existingCheckBlock = [
       startBlockMarker("agent-repo-template-check-routes"),
@@ -94,6 +100,8 @@ test(
       upgradeBlock,
     );
     expect(upgradedAgents).toContain("Own repo note.");
+    expect(upgradedAgents).not.toContain("Old unmarked upgrade paragraph one.");
+    expect(upgradedAgents).not.toContain("Old unmarked upgrade closing line.");
     expect(upgradedAgents.match(/^## Template upgrades$/gm)?.length ?? 0).toBe(
       1,
     );

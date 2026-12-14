@@ -20,14 +20,14 @@ type CheckFailureSummary =
     };
 
 const FAILING_TEST_PATTERNS: readonly RegExp[] = [
-  /^\s*\(fail\)\s+.+$/,
-  /^\s*✗\s+.+$/,
-  /^\s*FAIL\s+.+$/,
+  /^\s*(?:\S+:\s+)?\(fail\)\s+.+$/,
+  /^\s*(?:\S+:\s+)?✗\s+.+$/,
+  /^\s*(?:\S+:\s+)?FAIL\s+.+$/,
 ];
 
 const TEST_SUMMARY_PATTERNS: readonly RegExp[] = [
-  /^\s*[1-9]\d*\s+fail\b.*$/,
-  /^\s*Ran\s+\d+\s+tests?\b.*$/,
+  /^\s*(?:\S+:\s+)?[1-9]\d*\s+fail\b.*$/,
+  /^\s*(?:\S+:\s+)?Ran\s+\d+\s+tests?\b.*$/,
 ];
 
 function isFailingTestLine(line: string): boolean {

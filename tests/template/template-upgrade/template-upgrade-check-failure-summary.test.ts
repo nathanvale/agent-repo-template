@@ -3,13 +3,13 @@ import { formatCheckFailureSummary } from "../../../src/shared/check-failure-sum
 
 test("check failure summary puts failing test names first, preserves multibyte UTF-8 on truncation, and falls back to raw tail for non-test errors", () => {
   const testOutput = [
-    "$ bun run test",
-    "pass test A",
-    "pass test B",
-    "(fail) template upgrade handles preload [42.10ms]",
-    "error: expect(received).toBe(expected)",
-    " 1 fail",
-    "Ran 25 tests across 4 files.",
+    "$ turbo run build test --output-logs=errors-only",
+    "test: pass test A",
+    "test: pass test B",
+    "test: (fail) template upgrade handles preload [42.10ms]",
+    "test: error: expect(received).toBe(expected)",
+    "test:  1 fail",
+    "test: Ran 25 tests across 4 files.",
   ].join("\n");
 
   const formattedTests = formatCheckFailureSummary({
@@ -17,8 +17,10 @@ test("check failure summary puts failing test names first, preserves multibyte U
     maxTailBytes: 120,
   });
   expect(formattedTests.startsWith("Failing tests:\n")).toBe(true);
-  expect(formattedTests).toContain("(fail) template upgrade handles preload");
-  expect(formattedTests).toContain("1 fail");
+  expect(formattedTests).toContain(
+    "test: (fail) template upgrade handles preload",
+  );
+  expect(formattedTests).toContain("test:  1 fail");
   expect(formattedTests).toContain("... (truncated)");
 
   const multibyteOutput = `${"🚀".repeat(40)} tail-end`;

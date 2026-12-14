@@ -87,19 +87,47 @@ function readPushInsteadOfRules(options: {
   }
 }
 
+function readConfigUrls(
+  options: {
+    readonly root: string;
+    readonly gitRead: (root: string, args: readonly string[]) => GitRead;
+  },
+  key: string,
+): readonly string[] {
+  const read = options.gitRead(options.root, ["config", "--get-all", key]);
+  if (!read.launched || read.result.timedOut || read.result.exitCode !== 0)
+    return [];
+  const decoded = decodePushUrls(read.result.stdout);
+  return decoded.ok ? decoded.urls : [];
+}
+
+function readConfiguredOriginUrls(options: {
+  readonly root: string;
+  readonly gitRead: (root: string, args: readonly string[]) => GitRead;
+}): readonly string[] {
+  const pushUrls = readConfigUrls(options, "remote.origin.pushurl");
+  return pushUrls.length > 0
+    ? pushUrls
+    : readConfigUrls(options, "remote.origin.url");
+}
+
 function pushInsteadOfWarning(options: {
   readonly root: string;
   readonly urls: readonly string[];
   readonly gitRead: (root: string, args: readonly string[]) => GitRead;
 }): PushCheck | undefined {
+  if (!options.urls.some((url) => sshTarget(url) !== undefined))
+    return undefined;
   const read = readPushInsteadOfRules(options);
   switch (read.kind) {
     case "unavailable":
       return undefined;
     case "rules": {
+      if (read.rules.length === 0) return undefined;
+      const rawUrls = readConfiguredOriginUrls(options);
       const matched = read.rules.find((rule) =>
-        options.urls.some(
-          (url) => url.startsWith(rule.base) || url.startsWith(rule.insteadOf),
+        rawUrls.some(
+          (raw) => !isSshBase(raw) && raw.startsWith(rule.insteadOf),
         ),
       );
       if (matched === undefined) return undefined;

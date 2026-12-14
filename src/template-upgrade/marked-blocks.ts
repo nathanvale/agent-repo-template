@@ -27,7 +27,7 @@ const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 
 const UNMARKED_TEMPLATE_UPGRADES_SECTION =
-  /^## Template upgrades\r?\n[\s\S]*?(?=\r?\n\r?\n(?:## |<!-- BEGIN:)|$)/m;
+  /^## Template upgrades\r?\n[\s\S]*?(?=\r?\n\r?\n(?:## |<!-- BEGIN:)|(?![\s\S]))/m;
 
 export type MarkedBlocksMerge = {
   readonly outcome:

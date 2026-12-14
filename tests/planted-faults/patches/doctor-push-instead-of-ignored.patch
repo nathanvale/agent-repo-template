@@ -1,7 +1,7 @@
 diff --git a/src/doctor/push.ts b/src/doctor/push.ts
 --- a/src/doctor/push.ts
 +++ b/src/doctor/push.ts
-@@ -325,7 +325,6 @@ export function pushCheck(
+@@ -355,7 +355,6 @@ export function pushCheck(
        detail: "no origin push URL to check.",
      };
 -  const rewriteWarning = pushInsteadOfWarning({ root, urls, gitRead });

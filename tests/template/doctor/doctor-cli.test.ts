@@ -98,6 +98,7 @@ function writeStubToolchain(
 function copyCliCheckout(
   options: {
     readonly bunVersion?: string;
+    readonly pinMiseToml?: boolean;
     readonly linkNodeModules?: boolean;
     readonly kernelTag?: string;
     readonly omitKernel?: boolean;
@@ -111,7 +112,7 @@ function copyCliCheckout(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
-  if (options.bunVersion !== undefined)
+  if (options.bunVersion !== undefined && options.pinMiseToml === true)
     write(
       root,
       "mise.toml",
@@ -264,7 +265,7 @@ describe("cli front door and doctor route", () => {
       expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
       expect(result.stderr).toContain("[DOMAIN_DOCTOR_CHECK_FAILED]");
       expect(result.stderr).toContain(
-        `FAIL bun: D4: found Bun ${Bun.version}, below Support floor >=99.0.0 <100.0.0, pinned 99.0.0.`,
+        "FAIL bun: D6: package.json devEngines.packageManager.version (>=99.0.0 <100.0.0) is above the mise.toml bun pin (",
       );
       expect(result.stderr).toContain("Done when bun run doctor passes.");
     },
@@ -276,6 +277,7 @@ describe("cli front door and doctor route", () => {
     async () => {
       const root = copyCliCheckout({
         bunVersion: "99.0.0",
+        pinMiseToml: true,
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");

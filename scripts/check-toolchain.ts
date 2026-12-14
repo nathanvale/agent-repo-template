@@ -14,7 +14,6 @@ import {
 import {
   type BunSupportFloor,
   type BunVersion,
-  EXACT_VERSION,
   isBunSupportFloor,
   isBunVersion,
   judgeBunSupportFloor,
@@ -29,32 +28,24 @@ import {
   toolchainFinding,
 } from "./toolchain-diagnostics.ts";
 import {
-  ALLOWED_BUN_VERSION_FIXTURES,
   type BunVersionDriftOptions,
   checkBunfigs,
   checkBunVersionDrift,
   checkWorkflowFiles,
-  findBunVersionLines,
   isRecord,
   judgeMiseVersion,
   loadWorkflowFiles,
-  MAX_DRIFT_FILE_BYTES,
   type WorkflowFile,
 } from "./toolchain-workflows.ts";
 
 export {
-  ALLOWED_BUN_VERSION_FIXTURES,
   type BunSupportFloor,
   type BunVersion,
   type BunVersionDriftOptions,
-  checkBunVersionDrift,
   checkWorkflowFiles,
-  EXACT_VERSION,
-  findBunVersionLines,
   isBunSupportFloor,
   isBunVersion,
   judgeBunSupportFloor,
-  MAX_DRIFT_FILE_BYTES,
   type ReadBunSupportFloorResult,
   readBunSupportFloor,
   supportFloorVersion,

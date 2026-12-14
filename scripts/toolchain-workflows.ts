@@ -316,9 +316,9 @@ export async function checkBunfigs(
   return checkBunfigFiles(await loadBunfigFiles(root));
 }
 
-export const MAX_DRIFT_FILE_BYTES = 1_048_576;
+const MAX_DRIFT_FILE_BYTES = 1_048_576;
 
-export const ALLOWED_BUN_VERSION_FIXTURES: readonly string[] = [
+const ALLOWED_BUN_VERSION_FIXTURES: readonly string[] = [
   "tests/fixtures/mise-contract/recording.json",
 ] as const;
 
@@ -349,14 +349,12 @@ const BUN_VERSION_PATTERNS: readonly RegExp[] = [
   /^\s*bun\s*=\s*["'](\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)["']/gm,
 ];
 
-export type BunVersionMatch = {
+type BunVersionMatch = {
   readonly line: number;
   readonly version: string;
 };
 
-export function findBunVersionLines(
-  content: string,
-): readonly BunVersionMatch[] {
+function findBunVersionLines(content: string): readonly BunVersionMatch[] {
   const matches: BunVersionMatch[] = [];
   for (const [index, text] of content.split(/\r?\n/).entries()) {
     const seen = new Set<string>();

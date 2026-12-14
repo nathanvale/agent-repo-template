@@ -91,9 +91,11 @@ function frontDoorPrefix(layout: Layout): string {
 }
 
 function workspaceGuidance(layout: Layout): string {
-  return layout.kind === "workspace"
-    ? "The kernel stays in the root package.json dependencies, pinned once in the root catalog, as repository tooling: the root node_modules is where the Pointer skills read it. Moving the kernel misses every JavaScript and root task's cache by design, so never move it into a package.\n"
-    : "";
+  const layoutRule =
+    layout.kind === "workspace"
+      ? "Single-package repositories keep source under src/ only; this Workspace repository keeps deliverables under packages/. The kernel stays in the root package.json dependencies, pinned once in the root catalog, as repository tooling: the root node_modules is where the Pointer skills read it. Moving the kernel misses every JavaScript and root task's cache by design, so never move it into a package.\n"
+      : "Single-package repositories keep source under src/ only; use a Workspace repository under packages/ when a repository ships multiple deliverables.\n";
+  return layoutRule;
 }
 
 export async function agentsFileParts(

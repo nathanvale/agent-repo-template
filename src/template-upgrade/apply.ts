@@ -1,5 +1,6 @@
 import { rmdir } from "node:fs/promises";
 import { join } from "node:path";
+import type { MiseAdapter } from "../../scripts/mise-adapter.ts";
 import {
   stageTemplateUpgradeChangesetBeforeCheck,
   writeUpgradeChangeset,
@@ -14,7 +15,6 @@ import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./gates/gate-check.ts";
-import { skipJsonFormatSteps } from "./merge/json-format.ts";
 import {
   formatCommandPath,
   lstatIfPresent,
@@ -31,14 +31,14 @@ import {
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
 import {
+  skippedConflictSteps,
+  skippedNoCheckSteps,
+} from "./merge/mise-lock.ts";
+import {
   type PackageFilesBefore,
   readPackageFilesBefore,
   readRepositoryPackageChanges,
 } from "./merge/package-changes.ts";
-import {
-  noCheckTemplateUpgradeSteps,
-  recordedHitsRequestFor,
-} from "./recorded-hits/recorded-hits.ts";
 import {
   createTemplateUpgradeApplyRun,
   skipTemplateUpgradeSteps,
@@ -78,6 +78,7 @@ interface ApplySession {
   readonly targetWorktree: string;
   readonly skipCheckCommand: boolean;
   readonly env: ProcessEnvMap;
+  readonly mise?: MiseAdapter | undefined;
 }
 
 interface ApplyMergeData {
@@ -402,7 +403,7 @@ async function finalizeTemplateUpgradeWorktree(
         worktree: targetWorktree,
         env: session.env,
         changesets,
-        steps: skipTemplateUpgradeSteps("conflicts"),
+        steps: skippedConflictSteps(rows),
         ...mergeData,
         conflicts,
       });
@@ -410,15 +411,8 @@ async function finalizeTemplateUpgradeWorktree(
   }
   let steps: readonly TemplateUpgradeApplyStep[];
   if (skipCheckCommand) {
-    steps = noCheckTemplateUpgradeSteps(
-      recordedHitsRequestFor(
-        session.targetWorktree,
-        session.inputs,
-        session.env,
-        mergeData,
-      ),
-      skipJsonFormatSteps(mergeData.keyMergedPaths, "--no-check"),
-    );
+    const { targetWorktree: worktree, inputs, env } = session;
+    steps = skippedNoCheckSteps({ worktree, inputs, env, ...mergeData });
   } else {
     const checked = await runTemplateUpgradeCheckSteps({
       inputs,
@@ -426,6 +420,7 @@ async function finalizeTemplateUpgradeWorktree(
       worktree: targetWorktree,
       changesets,
       env: session.env,
+      mise: session.mise,
       ...mergeData,
       addChangeset: () => stageTemplateUpgradeChangesetBeforeCheck(session),
     });
@@ -520,6 +515,7 @@ export async function templateUpgradeApply(
   options: {
     readonly skipCheckCommand: boolean;
     readonly env?: ProcessEnvMap;
+    readonly mise?: MiseAdapter | undefined;
   },
 ): Promise<TemplateUpgradeApplyRun> {
   const env = options.env ?? process.env;
@@ -558,6 +554,7 @@ export async function templateUpgradeApply(
     ...paths,
     skipCheckCommand: options.skipCheckCommand,
     env,
+    mise: options.mise,
   };
   await assertWorktreePathsNotSymlinks({
     ...paths,

@@ -6,7 +6,7 @@ import {
   requireSuccess,
   ROOT,
 } from "../../support/bootstrap-cli-fixture.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { generatedHostedCheckProblems } from "../../support/generated-hosted-check.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -163,7 +163,7 @@ function tree(files: Record<string, string>): string {
 }
 
 const fixtureTemplate = tree({
-  "package.json": `${JSON.stringify(bunPin("1.4.5"))}\n`,
+  "package.json": `${JSON.stringify(bunSupportFloor("1.4.5"))}\n`,
   ".github/workflows/ci.yml": TEMPLATE_WORKFLOW,
 });
 
@@ -381,7 +381,7 @@ test.each<[string, string, string]>([
 
 test("when the template moves an action pin and the generated workflow does not, the check fails", async () => {
   const movedTemplate = tree({
-    "package.json": `${JSON.stringify(bunPin("1.4.5"))}\n`,
+    "package.json": `${JSON.stringify(bunSupportFloor("1.4.5"))}\n`,
     ".github/workflows/ci.yml": TEMPLATE_WORKFLOW.replace(
       "actions/checkout@v4",
       "actions/checkout@v5",

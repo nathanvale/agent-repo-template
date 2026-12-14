@@ -1,4 +1,4 @@
-import { EXACT_VERSION } from "../../scripts/check-toolchain.ts";
+import { EXACT_VERSION } from "../toolchain/toolchain.ts";
 
 export type ReleaseAgeWait = {
   readonly kind: "release-age-wait";
@@ -231,6 +231,33 @@ export function collectLockedVersions(
       found.push({ name: resolved[0], version: resolved[1], source });
   }
   return { ok: true, versions: found };
+}
+
+export function collectMiseBunVersion(
+  text: string,
+  source: string,
+): CollectResult {
+  let parsed: unknown;
+  try {
+    parsed = Bun.TOML.parse(text);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      detail: `${source} is not valid TOML: ${message.split(/\r?\n/)[0] ?? message}`,
+    };
+  }
+  const tools = ownValue(parsed, "tools");
+  const bun = ownValue(tools, "bun");
+  if (typeof bun !== "string" || !EXACT_VERSION.test(bun))
+    return {
+      ok: false,
+      detail: `${source} [tools].bun must be an exact x.y.z version, got ${JSON.stringify(bun)}`,
+    };
+  return {
+    ok: true,
+    versions: [{ name: "bun", version: bun, source }],
+  };
 }
 
 export function diffNewVersions(

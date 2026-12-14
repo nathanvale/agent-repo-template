@@ -12,7 +12,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { MiseAdapter } from "../../../scripts/mise-adapter.ts";
 import type { TemplateChangesetEntry } from "../../shared/changesets.ts";
+import {
+  formatFailedSteps,
+  installFailedSteps,
+  MISE_LOCK_STEP,
+  runMiseLockStep,
+} from "../merge/mise-lock.ts";
 import { RECORDED_HITS_FILES } from "../../shared/recipe.ts";
 import {
   isStaleRecordedHitWeedFailure,
@@ -38,7 +45,6 @@ import {
   bunInstallArgs,
   JSON_FORMAT_STEP,
   runJsonFormatStep,
-  skipJsonFormatSteps,
 } from "../merge/json-format.ts";
 import type { PackageDependencyChange } from "../merge/json-merge.ts";
 import type {
@@ -538,6 +544,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   readonly newLockfileText?: string | undefined;
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
+  readonly mise?: MiseAdapter | undefined;
   readonly addChangeset: () => Promise<void>;
 }): Promise<
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
@@ -558,6 +565,9 @@ export async function runTemplateUpgradeCheckSteps(options: {
       timeoutMilliseconds: checkTimeoutMilliseconds,
     }),
   });
+  const miseLock = await runMiseLockStep(options);
+  if (!miseLock.ok)
+    return failWith(MISE_LOCK_STEP, miseLock.steps, miseLock.stepResult);
   const install = runBunStep({
     worktree: options.worktree,
     args: bunInstallArgs(
@@ -572,16 +582,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   if (!install.ok) {
     return failWith(
       "bun install",
-      [
-        createTemplateUpgradeApplyStep("bun install", true, "failed"),
-        ...skipJsonFormatSteps(options.keyMergedPaths, "bun install failed"),
-        createTemplateUpgradeApplyStep(
-          "bun run check",
-          false,
-          "skipped",
-          "bun install failed",
-        ),
-      ],
+      installFailedSteps(miseLock.steps, options.keyMergedPaths),
       install,
     );
   }
@@ -593,20 +594,12 @@ export async function runTemplateUpgradeCheckSteps(options: {
   if (!formatted.ok) {
     return failWith(
       JSON_FORMAT_STEP,
-      [
-        createTemplateUpgradeApplyStep("bun install", true, "passed"),
-        createTemplateUpgradeApplyStep(JSON_FORMAT_STEP, true, "failed"),
-        createTemplateUpgradeApplyStep(
-          "bun run check",
-          false,
-          "skipped",
-          `${JSON_FORMAT_STEP} failed`,
-        ),
-      ],
+      formatFailedSteps(miseLock.steps, JSON_FORMAT_STEP),
       formatted.result,
     );
   }
   const installed = [
+    ...miseLock.steps,
     createTemplateUpgradeApplyStep("bun install", true, "passed"),
     ...formatted.steps,
   ];

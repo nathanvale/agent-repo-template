@@ -1,5 +1,28 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import {
+  type BunSupportFloor,
+  type BunVersion,
+  EXACT_VERSION,
+  isBunSupportFloor,
+  isBunVersion,
+  type ReadBunSupportFloorResult,
+  readBunSupportFloor,
+  readPackageJsonSupportFloor,
+  supportFloorVersion,
+} from "./support-floor.ts";
+
+export {
+  type BunSupportFloor,
+  type BunVersion,
+  EXACT_VERSION,
+  isBunSupportFloor,
+  isBunVersion,
+  type ReadBunSupportFloorResult,
+  readBunSupportFloor,
+  readPackageJsonSupportFloor,
+  supportFloorVersion,
+};
 
 function packageDocument(value: unknown): object {
   if (value === null || typeof value !== "object")
@@ -77,32 +100,53 @@ export function resolveToolchain(repositoryRoot: string) {
   return receipt;
 }
 
-function field(value: unknown, key: string): unknown {
-  return typeof value === "object" &&
-    value !== null &&
-    Object.hasOwn(value, key)
-    ? Reflect.get(value, key)
-    : undefined;
-}
-
-export function readBunPin(packageJson: unknown): string | undefined {
-  const declared = field(field(packageJson, "devEngines"), "packageManager");
-  const managers: readonly unknown[] = Array.isArray(declared)
-    ? declared
-    : [declared];
-  const bun = managers.find((manager) => field(manager, "name") === "bun");
-  const version = field(bun, "version");
+function checkBunSupportFloor(
+  packageJson: unknown,
+  activeVersion: string,
+):
+  | { readonly ok: true; readonly supportFloor: BunSupportFloor }
+  | {
+      readonly ok: false;
+      readonly reason: "missing" | "not-range" | "malformed" | "below-floor";
+      readonly supportFloor?: BunSupportFloor | undefined;
+      readonly detail: string;
+    } {
+  const floorResult = readBunSupportFloor(packageJson);
+  if (!floorResult.ok) return floorResult;
   if (
-    typeof version !== "string" ||
-    version === "" ||
-    field(bun, "onFail") !== "error"
+    !isBunVersion(activeVersion) ||
+    Bun.semver.order(activeVersion, floorResult.minBun) < 0
   )
-    return undefined;
-  return /^[^+]+/.exec(version)?.[0];
+    return {
+      ok: false,
+      reason: "below-floor",
+      supportFloor: floorResult.supportFloor,
+      detail: `found Bun ${activeVersion}, below Support floor ${floorResult.supportFloor}.`,
+    };
+  return { ok: true, supportFloor: floorResult.supportFloor };
 }
 
 if (import.meta.main) {
-  const pin = readBunPin(await Bun.file(Bun.argv[2] ?? "package.json").json());
-  if (pin === undefined) process.exitCode = 1;
-  else process.stdout.write(`${pin}\n`);
+  if (Bun.argv[2] === "--check") {
+    const manifestPath = Bun.argv[3] ?? "package.json";
+    const activeVersion = Bun.argv[4] ?? Bun.version;
+    const checked = checkBunSupportFloor(
+      await Bun.file(manifestPath).json(),
+      activeVersion,
+    );
+    if (checked.ok) {
+      process.stdout.write(`${checked.supportFloor}\n`);
+    } else if (checked.reason === "below-floor") {
+      process.stdout.write(`${checked.supportFloor ?? ""}\n`);
+      process.exitCode = 2;
+    } else {
+      process.exitCode = 1;
+    }
+  } else {
+    const floorResult = readBunSupportFloor(
+      await Bun.file(Bun.argv[2] ?? "package.json").json(),
+    );
+    if (!floorResult.ok) process.exitCode = 1;
+    else process.stdout.write(`${floorResult.supportFloor}\n`);
+  }
 }

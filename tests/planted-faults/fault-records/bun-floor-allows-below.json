@@ -1,0 +1,7 @@
+{
+  "id": "bun-floor-allows-below",
+  "patch": "tests/planted-faults/patches/bun-floor-allows-below.patch",
+  "testFile": "tests/template/toolchain/support-floor.test.ts",
+  "title": "below floor fails D4 naming mise install --locked",
+  "source": "issue #334: judgeBunSupportFloor must fail D4 when active Bun is below the Support floor"
+}

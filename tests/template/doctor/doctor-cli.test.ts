@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { readKernelPin } from "../../../src/pin/pin.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { inherited } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
@@ -49,12 +49,20 @@ function copyCliCheckout(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
-  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  if (options.bunVersion !== undefined) {
+    write(
+      root,
+      "mise.toml",
+      `min_version = "2026.11.13"\n\n[tools]\nbun = "${options.bunVersion}"\n`,
+    );
+  } else {
+    copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  }
   copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   const manifest = {
     name: "bun-typescript-template",
     private: true,
-    ...bunPin(options.bunVersion ?? Bun.version),
+    ...bunSupportFloor(options.bunVersion ?? Bun.version),
     dependencies: {
       "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,
     },
@@ -241,7 +249,7 @@ describe("cli front door and doctor route", () => {
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(
-        `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
+        `ok bun: Bun ${Bun.version} matches the toolchain pin (${Bun.version}, Support floor >=${Bun.version} <${String(Number(Bun.version.split(".")[0]) + 1)}.0.0).`,
       );
       expect(result.stdout).toContain(
         "ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.",
@@ -256,7 +264,7 @@ describe("cli front door and doctor route", () => {
     "doctor without --json writes nothing to stdout on failure and reports failed checks on stderr",
     async () => {
       const root = copyCliCheckout({
-        bunVersion: "0.0.1",
+        bunVersion: "99.0.0",
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");
@@ -266,7 +274,7 @@ describe("cli front door and doctor route", () => {
       expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
       expect(result.stderr).toContain("[DOMAIN_DOCTOR_CHECK_FAILED]");
       expect(result.stderr).toContain(
-        `FAIL bun: found Bun ${Bun.version}, pinned 0.0.1.`,
+        `FAIL bun: D4: found Bun ${Bun.version}, below Support floor >=99.0.0 <100.0.0, pinned 99.0.0.`,
       );
       expect(result.stderr).toContain("Done when bun run doctor passes.");
     },
@@ -277,7 +285,7 @@ describe("cli front door and doctor route", () => {
     "doctor refuses a checkout that fails a check with DOMAIN_DOCTOR_CHECK_FAILED, results in the envelope, and a diagnostics event",
     async () => {
       const root = copyCliCheckout({
-        bunVersion: "0.0.1",
+        bunVersion: "99.0.0",
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");
@@ -308,7 +316,7 @@ describe("cli front door and doctor route", () => {
         (result) => result.check === "bun",
       );
       expect(bunFinding?.status).toBe("FAIL");
-      expect(bunFinding?.detail).toContain("mise exec bun@0.0.1");
+      expect(bunFinding?.detail).toContain("mise exec bun@99.0.0");
       expect(diagnosticsRecords(stateHome)).toHaveLength(1);
     },
     processWatchdog(1),

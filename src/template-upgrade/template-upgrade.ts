@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { MiseAdapter } from "../../scripts/mise-adapter.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import { writeCliError } from "../shared/cli-error.ts";
 import { CHANGESET_FOLDER } from "../shared/recipe.ts";
@@ -48,6 +49,7 @@ export interface TemplateUpgradeRuntime {
   readonly templateRoot?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly installLimitMilliseconds?: number;
+  readonly mise?: MiseAdapter | undefined;
 }
 
 export function readRepositoryChangesets(
@@ -166,9 +168,10 @@ export function formatCommandPath(value: string): string {
 export async function templateUpgradePlan(
   inputs: TemplateUpgradeInputs,
   env: ProcessEnvMap = process.env,
+  mise?: MiseAdapter,
 ): Promise<TemplateUpgradePlanResult> {
   const { planTemplateUpgrade } = await import("./plan.ts");
-  return await planTemplateUpgrade(inputs, env);
+  return await planTemplateUpgrade(inputs, env, mise);
 }
 
 export async function main(
@@ -204,7 +207,7 @@ export async function main(
       installLimitMilliseconds: runtime.installLimitMilliseconds,
     });
     if (options.action === "plan") {
-      const result = await templateUpgradePlan(inputs, env);
+      const result = await templateUpgradePlan(inputs, env, runtime.mise);
       process.stdout.write(
         options.json
           ? `${JSON.stringify(result)}\n`
@@ -217,6 +220,7 @@ export async function main(
     const execution = await templateUpgradeApply(inputs, {
       skipCheckCommand: options.skipCheckCommand,
       env,
+      mise: runtime.mise,
     });
     const { findUpgradeFailedBranchReport } = await import("./plan.ts");
     const failedBranches =

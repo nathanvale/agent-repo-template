@@ -1,3 +1,4 @@
+import { LOCK_COMMAND } from "../../scripts/mise-adapter.ts";
 import {
   formatChangesetLines,
   type TemplateChangesetEntry,
@@ -385,9 +386,11 @@ function formatCheckCommandFailureApply(
     );
   }
   const repairLine =
-    result.failedStep === "bun install"
-      ? "Repair the failure in that worktree, then rerun the same upgrade apply command."
-      : `Repair the failure in that worktree, then rerun the same upgrade apply command. If the failure predates the upgrade, confirm against base main (git -C ${formatCommandPath(repository)} checkout main && bun run check) or rerun with --no-check.`;
+    result.failedStep === LOCK_COMMAND
+      ? `Repair: run ${LOCK_COMMAND} in that worktree to inspect the error, then rerun the same upgrade apply command.`
+      : result.failedStep === "bun install"
+        ? "Repair the failure in that worktree, then rerun the same upgrade apply command."
+        : `Repair the failure in that worktree, then rerun the same upgrade apply command. If the failure predates the upgrade, confirm against base main (git -C ${formatCommandPath(repository)} checkout main && bun run check) or rerun with --no-check.`;
   lines.push(
     ...notices,
     ...(result.checkTimedOut === true

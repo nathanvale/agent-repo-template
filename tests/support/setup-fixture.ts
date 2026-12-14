@@ -1,7 +1,7 @@
 import { cpSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
-import { bunPin } from "./bun-pin.ts";
+import { bunSupportFloor } from "./bun-pin.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { git } from "./git-fixture.ts";
 import { spawnBounded } from "./process.ts";
@@ -29,7 +29,7 @@ export function setupFixture(testScript: string): SetupFixture {
     JSON.stringify({
       name: "bun-typescript-template",
       private: true,
-      ...bunPin(Bun.version),
+      ...bunSupportFloor(Bun.version),
       scripts: { build: "echo build", test: testScript },
       dependencies: {
         "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,

@@ -2,6 +2,6 @@
   "id": "session-pin-missing",
   "patch": "tests/planted-faults/patches/session-pin-missing.patch",
   "testFile": "tests/template/toolchain/session-pin.test.ts",
-  "title": "a Bun entry with no version as having no Bun pin",
+  "title": "a Bun entry with no version as having no Bun Support floor",
   "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
 }

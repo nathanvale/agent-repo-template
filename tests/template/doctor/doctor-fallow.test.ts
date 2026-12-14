@@ -9,7 +9,7 @@ import {
   doctor,
   formatDoctorReport,
 } from "../../../src/doctor/doctor.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { doctorFixture, fallowDoctor } from "../../support/doctor-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -337,7 +337,7 @@ describe("doctor report and causes", () => {
     folders.push(folder);
     writeFileSync(
       join(folder, "package.json"),
-      JSON.stringify(bunPin(Bun.version)),
+      JSON.stringify(bunSupportFloor(Bun.version)),
     );
     const report = await doctor(folder);
     expect(report.ready).toBe(false);

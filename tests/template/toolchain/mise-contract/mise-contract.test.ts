@@ -208,6 +208,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
         env,
         mise: fakeMise,
         includeWorkflows: false,
+        includeSupportFloor: false,
       });
       expect<readonly string[]>(
         fakeFindings.map((finding) => finding.id),
@@ -233,6 +234,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
             env,
             mise: realMise,
             includeWorkflows: false,
+            includeSupportFloor: false,
           });
           expect(fakeFindings).toEqual(realFindings);
         },
@@ -273,6 +275,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
           },
         }),
         includeWorkflows: false,
+        includeSupportFloor: false,
       });
       expect(
         fakeFindings.map((finding) => ({
@@ -304,6 +307,7 @@ describe("mise contract (real mise vs recorded fake)", () => {
               env,
               mise: realMise,
               includeWorkflows: false,
+              includeSupportFloor: false,
             }),
           ).toEqual(fakeFindings);
         },

@@ -2,6 +2,6 @@
   "id": "session-pin-first-version",
   "patch": "tests/planted-faults/patches/session-pin-first-version.patch",
   "testFile": "tests/template/toolchain/session-pin.test.ts",
-  "title": "compares the running Bun with the Bun entry",
+  "title": "compares the running Bun with the Bun Support floor",
   "source": "be8aa9e8 fix(toolchain): read the Bun pin in one place"
 }

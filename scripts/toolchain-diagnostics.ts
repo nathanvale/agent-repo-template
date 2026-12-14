@@ -1,12 +1,51 @@
-import { LOCK_COMMAND } from "./mise-adapter.ts";
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  type BunSupportFloor,
+  type BunVersion,
+  EXACT_VERSION,
+  isBunSupportFloor,
+  isBunVersion,
+  type ReadBunSupportFloorResult,
+  readBunSupportFloor,
+  readPackageJsonSupportFloor,
+  supportFloorVersion,
+} from "../src/toolchain/toolchain.ts";
+import {
+  checkedLockPlatforms,
+  compareVersions,
+  LOCK_COMMAND,
+  type LockCheckEntry,
+  lockPlatformsWithUrl,
+  type MiseLockCheckResult,
+  type MiseVersion,
+  type MiseVersionResult,
+} from "./mise-adapter.ts";
+
+export {
+  type BunSupportFloor,
+  type BunVersion,
+  EXACT_VERSION,
+  isBunSupportFloor,
+  isBunVersion,
+  type ReadBunSupportFloorResult,
+  readBunSupportFloor,
+  readPackageJsonSupportFloor,
+  supportFloorVersion,
+};
 
 export type ToolchainDiagnosticId =
   | "D1"
   | "D2"
+  | "D3"
+  | "D4"
+  | "D5"
+  | "D6"
   | "D7"
   | "D8"
   | "D9"
   | "D10"
+  | "D11"
   | "D12"
   | "D15"
   | "D21"
@@ -41,6 +80,38 @@ export const TOOLCHAIN_DIAGNOSTICS = {
     summary: "mise is older than min_version",
     repair: "run mise self-update or upgrade mise with your package manager.",
   },
+  D3: {
+    id: "D3",
+    severity: "WARN",
+    check: "bun",
+    summary: "active Bun is outside mise",
+    repair:
+      "run commands as mise exec -- <command>, or put mise shims ahead of other Bun installs on PATH.",
+  },
+  D4: {
+    id: "D4",
+    severity: "FAIL",
+    check: "bun",
+    summary: "active Bun is below the Support floor",
+    repair: "run mise install --locked.",
+  },
+  D5: {
+    id: "D5",
+    severity: "WARN",
+    check: "bun",
+    summary: "active Bun differs from the mise.toml Toolchain pin",
+    repair:
+      "run commands as mise exec -- <command> to use the pinned Bun, or keep testing above the pin.",
+  },
+  D6: {
+    id: "D6",
+    severity: "FAIL",
+    check: "bun",
+    summary:
+      "devEngines.packageManager.version Support floor is missing, not >=, or above the mise.toml pin",
+    repair:
+      'set devEngines.packageManager in package.json to { "name": "bun", "version": ">=<floor>", "onFail": "error" } at or below the mise.toml bun pin.',
+  },
   D7: {
     id: "D7",
     severity: "FAIL",
@@ -68,6 +139,15 @@ export const TOOLCHAIN_DIAGNOSTICS = {
     check: "mise-config",
     summary: "mise config holds a key or template that needs trust",
     repair: "move it to mise.local.toml or run mise trust.",
+  },
+  D11: {
+    id: "D11",
+    severity: "FAIL",
+    check: "toolchain-drift",
+    summary:
+      "a Bun version appears outside mise.toml, mise.lock, the Support floor, and the fixture list",
+    repair:
+      "remove the hardcoded Bun version or read it from mise.toml instead.",
   },
   D12: {
     id: "D12",
@@ -150,4 +230,252 @@ export function toolchainFinding(
     check: spec.check,
     detail: `${id}: ${cause} Repair: ${spec.repair}`,
   };
+}
+
+function canonicalBinaryPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
+function belowFloorFinding(
+  activeVersion: string,
+  supportFloor: BunSupportFloor,
+  pin: BunVersion | undefined,
+  minBun: BunVersion,
+): ToolchainFinding {
+  const target = pin ?? minBun;
+  const pinnedNote = pin !== undefined ? `, pinned ${pin}` : "";
+  return {
+    id: "D4",
+    severity: "FAIL",
+    check: "bun",
+    detail: `D4: found Bun ${activeVersion}, below Support floor ${supportFloor}${pinnedNote}. Repair: run mise install --locked. Then run each command as mise exec bun@${target} -- <command>. If mise reports bun@${target} missing, run mise install --locked first. In a hosted check, pin bun = "${target}" in mise.toml so mise install --locked installs it.`,
+  };
+}
+
+export type BunFloorJudgeInput = {
+  readonly floorResult: ReadBunSupportFloorResult;
+  readonly pin: BunVersion | undefined;
+  readonly activeVersion: string;
+  readonly activePath?: string | undefined;
+  readonly miseBunPath?: string | undefined;
+};
+
+export function judgeBunSupportFloor(
+  input: BunFloorJudgeInput,
+): readonly ToolchainFinding[] {
+  const { floorResult, pin, activeVersion, activePath, miseBunPath } = input;
+  if (!floorResult.ok) return [toolchainFinding("D6", floorResult.detail)];
+  if (pin !== undefined && compareVersions(floorResult.minBun, pin) > 0)
+    return [
+      toolchainFinding(
+        "D6",
+        `package.json devEngines.packageManager.version (${floorResult.supportFloor}) is above the mise.toml bun pin (${pin}).`,
+      ),
+    ];
+  if (
+    !isBunVersion(activeVersion) ||
+    compareVersions(activeVersion, floorResult.minBun) < 0
+  )
+    return [
+      belowFloorFinding(
+        activeVersion,
+        floorResult.supportFloor,
+        pin,
+        floorResult.minBun,
+      ),
+    ];
+
+  const findings: ToolchainFinding[] = [];
+  if (pin !== undefined) {
+    const order = compareVersions(activeVersion, pin);
+    if (order > 0)
+      findings.push(
+        toolchainFinding(
+          "D5",
+          `found Bun ${activeVersion}, above pinned Bun ${pin} (Support floor ${floorResult.supportFloor}).`,
+        ),
+      );
+    else if (order < 0)
+      findings.push(
+        toolchainFinding(
+          "D5",
+          `found Bun ${activeVersion}, below pinned Bun ${pin} but within Support floor ${floorResult.supportFloor}.`,
+        ),
+      );
+  }
+  if (
+    activePath !== undefined &&
+    activePath !== "" &&
+    miseBunPath !== undefined &&
+    miseBunPath !== "" &&
+    canonicalBinaryPath(activePath) !== canonicalBinaryPath(miseBunPath)
+  )
+    findings.push(
+      toolchainFinding(
+        "D3",
+        `active Bun at ${activePath} is outside mise (${miseBunPath}).`,
+      ),
+    );
+  return findings;
+}
+
+const BUN_LOCKED_URL_QUIRK =
+  /^No lockfile URL found for bun@[^ ]+ on platform [^ ]+ \(--locked mode\)$/;
+
+function judgeLockRow(
+  platform: string,
+  entry: LockCheckEntry | undefined,
+  pin: BunVersion,
+  hasPlatformUrl: boolean,
+): readonly ToolchainFinding[] {
+  const missing = `mise.lock is missing platform ${platform} for bun@${pin}.`;
+  if (entry === undefined) return [toolchainFinding("D9", missing)];
+  if (entry.version !== pin)
+    return [
+      toolchainFinding(
+        "D8",
+        `mise.lock locks bun@${entry.version} on ${platform}, and mise.toml pins ${pin}.`,
+      ),
+    ];
+  if (entry.provenance === null || entry.provenance === "none")
+    return [
+      toolchainFinding(
+        "D9",
+        hasPlatformUrl
+          ? `mise.lock lacks a checksum for bun@${pin} on ${platform}.`
+          : missing,
+      ),
+    ];
+  const realProblems = entry.problems.filter(
+    (problem) => !(hasPlatformUrl && BUN_LOCKED_URL_QUIRK.test(problem)),
+  );
+  return realProblems.length > 0
+    ? [
+        toolchainFinding(
+          "D9",
+          `mise.lock has a problem for bun@${pin} on ${platform}: ${realProblems[0]}.`,
+        ),
+      ]
+    : [];
+}
+
+function judgeLockEntries(
+  entries: readonly LockCheckEntry[],
+  pin: BunVersion,
+  platformsWithUrl: ReadonlySet<string>,
+): readonly ToolchainFinding[] {
+  const mismatch = entries.find(
+    (entry) =>
+      entry.platform === null ||
+      entry.problems.some((problem) =>
+        problem.includes("is not in the lockfile"),
+      ),
+  );
+  if (mismatch !== undefined)
+    return [
+      toolchainFinding(
+        "D8",
+        `mise.lock does not lock bun@${pin} (${mismatch.problems[0] ?? "version mismatch"}).`,
+      ),
+    ];
+  return checkedLockPlatforms(entries).flatMap((platform) =>
+    judgeLockRow(
+      platform,
+      entries.find((item) => item.tool === "bun" && item.platform === platform),
+      pin,
+      platformsWithUrl.has(platform),
+    ),
+  );
+}
+
+export function judgeMiseVersion(
+  version: MiseVersionResult,
+  minVersion: MiseVersion,
+): readonly ToolchainFinding[] | "ready" {
+  switch (version.kind) {
+    case "missing":
+      return [toolchainFinding("D1", "mise is not installed on PATH.")];
+    case "invalid-version":
+      return [
+        toolchainFinding(
+          "D24",
+          `mise --version output "${version.firstLine}" cannot be read as a version.`,
+        ),
+      ];
+    case "timed-out":
+      return [
+        toolchainFinding(
+          "D25",
+          `${version.command} timed out after ${String(version.limitMilliseconds)} ms.`,
+        ),
+      ];
+    case "exited":
+      return [
+        toolchainFinding(
+          "D24",
+          `mise --version exited ${String(version.exitCode)} (${version.stderrFirstLine}).`,
+        ),
+      ];
+    case "ok":
+      return compareVersions(version.version, minVersion) < 0
+        ? [
+            toolchainFinding(
+              "D2",
+              `found mise ${version.version}, required at least ${minVersion}; lock checks skipped.`,
+            ),
+          ]
+        : "ready";
+    default: {
+      const unhandled: never = version;
+      return unhandled;
+    }
+  }
+}
+
+export function judgeLockCheck(
+  lockCheck: MiseLockCheckResult,
+  pin: BunVersion,
+  untrustedSeverity: ToolchainSeverity | undefined,
+  lockfileContent: string | null | undefined,
+): readonly ToolchainFinding[] {
+  switch (lockCheck.kind) {
+    case "missing":
+      return [toolchainFinding("D1", "mise is not installed on PATH.")];
+    case "timed-out":
+      return [
+        toolchainFinding(
+          "D25",
+          `${lockCheck.command} timed out after ${String(lockCheck.limitMilliseconds)} ms.`,
+        ),
+      ];
+    case "untrusted":
+      return [
+        toolchainFinding(
+          "D10",
+          `mise reported an untrusted config (${lockCheck.stderrFirstLine}).`,
+          untrustedSeverity,
+        ),
+      ];
+    case "exited":
+      return [
+        toolchainFinding(
+          "D9",
+          `mise lock --check exited ${String(lockCheck.exitCode)} (${lockCheck.stderrFirstLine}).`,
+        ),
+      ];
+    case "ok":
+      return judgeLockEntries(
+        lockCheck.entries,
+        pin,
+        lockPlatformsWithUrl(lockfileContent, pin),
+      );
+    default: {
+      const unhandled: never = lockCheck;
+      return unhandled;
+    }
+  }
 }

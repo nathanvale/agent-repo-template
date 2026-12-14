@@ -1,8 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
-import { checkToolchain } from "../../scripts/check-toolchain.ts";
-import type { MiseAdapter } from "../../scripts/mise-adapter.ts";
+import {
+  checkToolchain,
+  judgeBunSupportFloor,
+  readToolchain,
+} from "../../scripts/check-toolchain.ts";
+import {
+  createMiseAdapter,
+  type MiseAdapter,
+} from "../../scripts/mise-adapter.ts";
+import { readPackageJsonSupportFloor } from "../../scripts/toolchain-diagnostics.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,
@@ -17,7 +25,7 @@ import {
 } from "../repository-settings/repository-settings.ts";
 import { type KernelPin, kernelPinFile, readKernelPin } from "../pin/pin.ts";
 import { runGitCommand } from "../template-upgrade/git.ts";
-import { readBunPin, resolveToolchain } from "../toolchain/toolchain.ts";
+import { resolveToolchain } from "../toolchain/toolchain.ts";
 
 export type CheckResult = {
   readonly status: "ok" | "FAIL" | "WARN";
@@ -33,34 +41,64 @@ export type DoctorReport = {
 const install = "bun install --frozen-lockfile";
 const installedKernelFolder = "node_modules/agent-cli-kernel";
 
-async function pinnedBun(root: string): Promise<string | undefined> {
-  try {
-    return readBunPin(await Bun.file(join(root, "package.json")).json());
-  } catch {
-    return undefined;
-  }
+function readOptionalText(path: string): string | null {
+  return existsSync(path) ? readFileSync(path, "utf8") : null;
 }
 
-async function bunVersion(root: string): Promise<CheckResult> {
-  const pinned = await pinnedBun(root);
-  if (pinned === undefined)
-    return {
-      status: "FAIL",
-      check: "bun",
-      detail:
-        'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
-    };
-  if (pinned === Bun.version)
-    return {
-      status: "ok",
-      check: "bun",
-      detail: `Bun ${Bun.version} matches the toolchain pin.`,
-    };
-  return {
-    status: "FAIL",
-    check: "bun",
-    detail: `found Bun ${Bun.version}, pinned ${pinned}. Repair: run each command as mise exec bun@${pinned} -- <command>. If mise reports bun@${pinned} missing, run mise install --locked first. In a hosted check, pin bun = "${pinned}" in mise.toml so mise install --locked installs it.`,
-  };
+function resolveMiseBunPath(
+  root: string,
+  environment: Readonly<Record<string, string | undefined>>,
+  mise: MiseAdapter,
+): string | undefined {
+  if (mise.version({ cwd: root, env: environment }).kind !== "ok")
+    return undefined;
+  const which = mise.whichBun({ cwd: root, env: environment });
+  return which.kind === "ok" ? which.path : undefined;
+}
+
+function bunVersion(
+  root: string,
+  environment: Readonly<Record<string, string | undefined>>,
+  options: {
+    readonly mise?: MiseAdapter | undefined;
+    readonly activeBunVersion: string;
+    readonly activeBunPath: string;
+  },
+): readonly CheckResult[] {
+  const floorResult = readPackageJsonSupportFloor(
+    readOptionalText(join(root, "package.json")),
+  );
+  const config = readToolchain({
+    miseToml: readOptionalText(join(root, "mise.toml")),
+    localMiseToml: readOptionalText(join(root, ".config/mise.toml")),
+  });
+  const pin = config.ok ? config.pin : undefined;
+  const miseBunPath = config.ok
+    ? resolveMiseBunPath(root, environment, options.mise ?? createMiseAdapter())
+    : undefined;
+  const findings = judgeBunSupportFloor({
+    floorResult,
+    pin,
+    activeVersion: options.activeBunVersion,
+    activePath: options.activeBunPath,
+    miseBunPath,
+  });
+  if (findings.length === 0 && floorResult.ok)
+    return [
+      {
+        status: "ok",
+        check: "bun",
+        detail:
+          pin !== undefined
+            ? `Bun ${options.activeBunVersion} matches the toolchain pin (${pin}, Support floor ${floorResult.supportFloor}).`
+            : `Bun ${options.activeBunVersion} meets Support floor ${floorResult.supportFloor}.`,
+      },
+    ];
+  return findings.map(({ severity, check, detail }) => ({
+    status: severity,
+    check,
+    detail,
+  }));
 }
 
 function installedKernelProblem(root: string): string | undefined {
@@ -269,6 +307,8 @@ async function miseChecks(
     env: environment,
     mise,
     includeWorkflows: false,
+    includeSupportFloor: false,
+    includeVersionDrift: false,
     untrustedSeverity: "WARN",
   });
   if (findings.length === 0)
@@ -293,11 +333,17 @@ export async function doctor(
   options: SettingsDriftOptions & {
     readonly slowLint?: boolean | undefined;
     readonly mise?: MiseAdapter | undefined;
+    readonly activeBunVersion?: string | undefined;
+    readonly activeBunPath?: string | undefined;
   } = {},
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
   const results = [
-    await bunVersion(root),
+    ...bunVersion(root, agent.environment, {
+      mise: options.mise,
+      activeBunVersion: options.activeBunVersion ?? Bun.version,
+      activeBunPath: options.activeBunPath ?? process.execPath,
+    }),
     ...(await miseChecks(root, agent.environment, options.mise)),
     installed,
     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),

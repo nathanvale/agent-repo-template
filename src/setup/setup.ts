@@ -43,6 +43,8 @@ export type Environment = Readonly<Record<string, string | undefined>>;
 export type SetupCommandOptions = {
   readonly mise?: MiseAdapter | undefined;
   readonly installTimeoutMilliseconds?: number | undefined;
+  readonly activeBunVersion?: string | undefined;
+  readonly activeBunPath?: string | undefined;
 };
 
 export type SetupInstallOutcome =
@@ -329,7 +331,11 @@ export async function executeSetup(request: {
     root,
     undefined,
     { home: input["--home"], environment },
-    { mise },
+    {
+      mise,
+      activeBunVersion: options.activeBunVersion,
+      activeBunPath: options.activeBunPath,
+    },
   );
   const failed = report.results.find((result) => result.status === "FAIL");
   if (failed !== undefined)

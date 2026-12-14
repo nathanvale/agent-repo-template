@@ -49,6 +49,7 @@ export const doctorSources: readonly string[] = [
   "src/pin/pin.ts",
   "src/kernel/kernel.ts",
   "src/shared/git-environment.ts",
+  "src/toolchain/support-floor.ts",
   "src/toolchain/toolchain.ts",
   kernelPinFile,
   "mise.toml",

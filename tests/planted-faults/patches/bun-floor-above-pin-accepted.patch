@@ -1,0 +1,12 @@
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -269,7 +269,7 @@ export function judgeBunSupportFloor(
+ ): readonly ToolchainFinding[] {
+   const { floorResult, pin, activeVersion, activePath, miseBunPath } = input;
+   if (!floorResult.ok) return [toolchainFinding("D6", floorResult.detail)];
+-  if (pin !== undefined && compareVersions(floorResult.minBun, pin) > 0)
++  if (false && pin !== undefined && compareVersions(floorResult.minBun, pin) > 0)
+     return [
+       toolchainFinding(
+         "D6",

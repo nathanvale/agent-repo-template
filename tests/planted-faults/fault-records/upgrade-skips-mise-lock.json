@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-skips-mise-lock",
+  "patch": "tests/planted-faults/patches/upgrade-skips-mise-lock.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-mise-lock.test.ts",
+  "title": "positive control: merges mise\\.toml cleanly, regenerates mise\\.lock passing check",
+  "source": "issue #338: Template upgrade must regenerate mise.lock via mise lock bun"
+}

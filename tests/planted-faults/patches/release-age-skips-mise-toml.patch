@@ -1,0 +1,11 @@
+diff --git a/src/release-age-wait/release-age-wait.ts b/src/release-age-wait/release-age-wait.ts
+--- a/src/release-age-wait/release-age-wait.ts
++++ b/src/release-age-wait/release-age-wait.ts
+@@ -21,7 +21,6 @@ const monitoredFiles = [
+   { path: "bun.lock", kind: "lockfile" },
+   { path: KERNEL_LOCKFILE, kind: "lockfile" },
+   { path: WORKSPACE_KERNEL_LOCKFILE, kind: "lockfile" },
+-  { path: "mise.toml", kind: "mise" },
+ ] as const;
+ 
+ type MonitoredFile = (typeof monitoredFiles)[number];

@@ -5,7 +5,8 @@ export type MiseVersion = string & { readonly __brand: "MiseVersion" };
 const LOCK_PLATFORMS = ["linux-x64", "linux-arm64", "macos-arm64"] as const;
 
 const LOCK_PLATFORMS_ARG = LOCK_PLATFORMS.join(",");
-export const LOCK_COMMAND = `mise lock bun --platform ${LOCK_PLATFORMS_ARG}`;
+export const LOCK_COMMAND =
+  "mise lock bun --platform linux-x64,linux-arm64,macos-arm64" as const;
 const LOCK_CHECK_ARGS = [
   "lock",
   "--check",
@@ -91,6 +92,8 @@ export type MiseInstallResult =
       readonly stderrFirstLine: string;
     };
 
+export type MiseLockResult = MiseInstallResult;
+
 export type BunVersionProbeResult =
   | { readonly kind: "ok"; readonly version: string }
   | { readonly kind: "missing" }
@@ -118,6 +121,7 @@ export type MiseAdapter = {
   readonly installLocked: (
     options: MiseProbeOptions,
   ) => Promise<MiseInstallResult>;
+  readonly lockBun: (options: MiseProbeOptions) => Promise<MiseLockResult>;
   readonly bunVersionAt: (
     bunPath: string,
     options: MiseProbeOptions,
@@ -378,6 +382,47 @@ function classifyLockProbe(probe: DoneProbe): MiseLockCheckResult {
   return exitedProbe(probe);
 }
 
+async function runMiseCommand(
+  args: readonly string[],
+  label: string,
+  options: MiseProbeOptions,
+): Promise<MiseInstallResult> {
+  const limitMilliseconds =
+    options.timeoutMilliseconds ?? DEFAULT_INSTALL_TIMEOUT_MS;
+  let child: ReturnType<typeof startChild>;
+  try {
+    child = startChild(args, {
+      cwd: options.cwd,
+      env: options.env,
+      limitMilliseconds,
+    });
+  } catch (error) {
+    if (isMissingBinaryError(error)) return { kind: "missing" };
+    throw error;
+  }
+  const finished = await child.finished;
+  switch (finished.kind) {
+    case "exited":
+      if (finished.timedOut)
+        return { kind: "timed-out", command: label, limitMilliseconds };
+      if (finished.signalCode !== null || finished.exitCode !== 0)
+        return {
+          kind: "exited",
+          exitCode: finished.exitCode,
+          stderrFirstLine: firstNonEmptyLine(finished.stderr),
+        };
+      return { kind: "ok" };
+    case "stream-error":
+      throw new Error(`${label} ${streamErrorMessage(finished)}`, {
+        cause: finished.error,
+      });
+    default: {
+      const unhandled: never = finished;
+      throw new Error(`Unhandled process outcome: ${String(unhandled)}`);
+    }
+  }
+}
+
 export function createMiseAdapter(): MiseAdapter {
   return {
     version(options): MiseVersionResult {
@@ -411,46 +456,19 @@ export function createMiseAdapter(): MiseAdapter {
         };
       return { kind: "ok", path: firstNonEmptyLine(probe.stdout) };
     },
-    async installLocked(options): Promise<MiseInstallResult> {
-      const limitMilliseconds =
-        options.timeoutMilliseconds ?? DEFAULT_INSTALL_TIMEOUT_MS;
-      let child: ReturnType<typeof startChild>;
-      try {
-        child = startChild(["mise", "install", "--locked"], {
-          cwd: options.cwd,
-          env: options.env,
-          limitMilliseconds,
-        });
-      } catch (error) {
-        if (isMissingBinaryError(error)) return { kind: "missing" };
-        throw error;
-      }
-      const finished = await child.finished;
-      switch (finished.kind) {
-        case "exited":
-          if (finished.timedOut)
-            return {
-              kind: "timed-out",
-              command: "mise install --locked",
-              limitMilliseconds,
-            };
-          if (finished.signalCode !== null || finished.exitCode !== 0)
-            return {
-              kind: "exited",
-              exitCode: finished.exitCode,
-              stderrFirstLine: firstNonEmptyLine(finished.stderr),
-            };
-          return { kind: "ok" };
-        case "stream-error":
-          throw new Error(
-            `mise install --locked ${streamErrorMessage(finished)}`,
-            { cause: finished.error },
-          );
-        default: {
-          const unhandled: never = finished;
-          throw new Error(`Unhandled process outcome: ${String(unhandled)}`);
-        }
-      }
+    installLocked(options): Promise<MiseInstallResult> {
+      return runMiseCommand(
+        ["mise", "install", "--locked"],
+        "mise install --locked",
+        options,
+      );
+    },
+    lockBun(options): Promise<MiseLockResult> {
+      return runMiseCommand(
+        ["mise", "lock", "bun", "--platform", LOCK_PLATFORMS_ARG],
+        LOCK_COMMAND,
+        options,
+      );
     },
     bunVersionAt(bunPath, options): BunVersionProbeResult {
       const probe = runProbe([bunPath, "--version"], options);

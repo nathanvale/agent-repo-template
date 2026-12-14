@@ -11,6 +11,7 @@ import {
   type MiseAdapter,
   type MiseInstallResult,
   type MiseLockCheckResult,
+  type MiseLockResult,
   type MisePathResult,
   type MiseVersion,
   type MiseVersionResult,
@@ -196,6 +197,7 @@ export type FakeMiseOverrides = {
   readonly installLocked?:
     | MiseInstallResult
     | (() => Promise<MiseInstallResult>);
+  readonly lockBun?: MiseLockResult | (() => Promise<MiseLockResult>);
   readonly bunVersionAt?: BunVersionProbeResult;
 };
 
@@ -211,11 +213,17 @@ export function fakeMiseAdapter(
     version: () => overrides.version ?? defaultVersion,
     checkLock: () =>
       overrides.checkLock ?? { kind: "ok", entries: recording.locks.good },
-    whichBun: () => overrides.whichBun ?? { kind: "ok", path: "/fake/bun" },
+    whichBun: () =>
+      overrides.whichBun ?? { kind: "ok", path: process.execPath },
     installLocked: async () => {
       if (typeof overrides.installLocked === "function")
         return await overrides.installLocked();
       return overrides.installLocked ?? { kind: "ok" };
+    },
+    lockBun: async () => {
+      if (typeof overrides.lockBun === "function")
+        return await overrides.lockBun();
+      return overrides.lockBun ?? { kind: "ok" };
     },
     bunVersionAt: () =>
       overrides.bunVersionAt ?? { kind: "ok", version: readRealToolchainPin() },

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readBunPin } from "../../src/toolchain/toolchain.ts";
+import { readBunSupportFloor } from "../../src/toolchain/toolchain.ts";
 
 type Ranges = Record<string, string>;
 export type PackageJson = {
@@ -324,6 +324,25 @@ function lockProblems(
   ];
 }
 
+function supportFloorProblems(
+  folder: string,
+  top: PackageJson,
+  templatePackageJson: PackageJson,
+): string[] {
+  const templateFloor = readBunSupportFloor(templatePackageJson);
+  const bun = templateFloor.ok ? templateFloor.supportFloor : undefined;
+  const ownFloor = readBunSupportFloor(top);
+  const own = ownFloor.ok ? ownFloor.supportFloor : undefined;
+  if (own === bun) return [];
+  const describeOwn =
+    own === undefined
+      ? "no Bun Support floor in devEngines.packageManager (name bun, version >=<floor> and onFail error)"
+      : `devEngines.packageManager version ${own}`;
+  return [
+    `${folder}/package.json has ${describeOwn}, and the template's package.json has ${bun}. Repair: set it to ${bun}.`,
+  ];
+}
+
 async function folderProblems(
   tree: string,
   folder: string,
@@ -339,14 +358,8 @@ async function folderProblems(
   const lock = existsSync(lockPath)
     ? { ...NO_LOCK, ...(await json(lockPath)) }
     : undefined;
-  const bun = readBunPin(template.packageJson);
-  const own = readBunPin(top);
   return [
-    ...(own === bun
-      ? []
-      : [
-          `${folder}/package.json has ${own === undefined ? "no Bun pin in devEngines.packageManager (name bun, a version and onFail error)" : `devEngines.packageManager version ${own}`}, and the template's package.json has ${bun}. Repair: set it to ${bun}.`,
-        ]),
+    ...supportFloorProblems(folder, top, template.packageJson),
     ...(patterns
       ? []
       : [

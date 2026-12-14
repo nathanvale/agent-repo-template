@@ -16,7 +16,7 @@ import {
   doctorKernelFiles,
   testRunFiles,
 } from "../../support/fixture-files.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const folders: string[] = [];
@@ -118,7 +118,7 @@ function rootWith(
 }
 
 function packageManifest(pin: string): string {
-  return JSON.stringify(bunPin(pin));
+  return JSON.stringify(bunSupportFloor(pin));
 }
 
 function outputOf(outcome: TestAreaOutcome): string {
@@ -357,7 +357,7 @@ describe("runTestArea", () => {
 
     expect(outcome.kind, outputOf(outcome)).toBe("not-ready");
     expect(outputOf(outcome)).toContain(
-      "FAIL bun: package.json has no toolchain pin.",
+      "FAIL bun: D6: package.json is missing, so devEngines.packageManager.version has no Bun Support floor.",
     );
     expect(outputOf(outcome)).toContain("Done when bun run doctor passes.");
     expect(ran(root)).toEqual([]);

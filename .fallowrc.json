@@ -230,7 +230,7 @@
       },
       {
         "from": "release-age-wait",
-        "allow": ["scripts", "shared"]
+        "allow": ["scripts", "shared", "toolchain"]
       },
       {
         "from": "repository-settings",
@@ -278,7 +278,13 @@
       },
       {
         "from": "scripts",
-        "allow": ["pin", "process-runner", "shared", "test-run-report"]
+        "allow": [
+          "pin",
+          "process-runner",
+          "shared",
+          "test-run-report",
+          "toolchain"
+        ]
       },
       {
         "from": "test-run-report",

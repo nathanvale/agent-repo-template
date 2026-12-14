@@ -4,6 +4,7 @@ import {
   checkToolchain,
   checkWorkflowFiles,
   isBunVersion,
+  readBunSupportFloor,
   readToolchain,
   TOOLCHAIN_DIAGNOSTICS,
   type ToolchainDiagnosticId,
@@ -12,6 +13,8 @@ import {
   verifyToolchain,
   type WorkflowFile,
 } from "../../../scripts/check-toolchain.ts";
+import { toolchainFinding } from "../../../scripts/toolchain-diagnostics.ts";
+import { bunPin, bunSupportFloor } from "../../support/bun-pin.ts";
 import {
   fakeMiseAdapter,
   loadMiseContractRecording,
@@ -78,6 +81,36 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
           miseVersion: { kind: "ok", version: miseVersionLiteral("2026.9.0") },
         }),
       ),
+    D3: () =>
+      verifyToolchain(
+        baseFacts({
+          supportFloor: readBunSupportFloor(bunSupportFloor("1.4.5")),
+          activeBunVersion: "1.4.5",
+          activeBunPath: "/fake/other-bun",
+          miseBunPath: "/fake/mise-bun",
+        }),
+      ),
+    D4: () =>
+      verifyToolchain(
+        baseFacts({
+          supportFloor: readBunSupportFloor(bunSupportFloor("1.4.5")),
+          activeBunVersion: "1.4.4",
+        }),
+      ),
+    D5: () =>
+      verifyToolchain(
+        baseFacts({
+          supportFloor: readBunSupportFloor(bunSupportFloor("1.4.5")),
+          activeBunVersion: "1.5.0",
+        }),
+      ),
+    D6: () =>
+      verifyToolchain(
+        baseFacts({
+          supportFloor: readBunSupportFloor(bunPin("1.4.5")),
+          activeBunVersion: "1.4.5",
+        }),
+      ),
     D7: () => verifyToolchain(baseFacts({ lockfileExists: false })),
     D8: () =>
       verifyToolchain(
@@ -99,6 +132,12 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
           }),
         }),
       ),
+    D11: () => [
+      toolchainFinding(
+        "D11",
+        "docs/guide.md:2 names Bun 1.4.4 outside mise.toml, mise.lock, the Support floor, and the fixture allowlist.",
+      ),
+    ],
     D12: () =>
       verifyToolchain(
         baseFacts({
@@ -174,10 +213,15 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
   const expectedCauses: Readonly<Record<ToolchainDiagnosticId, string>> = {
     D1: "mise is not installed on PATH",
     D2: "found mise 2026.9.0, required at least 2026.11.13",
+    D3: "outside mise",
+    D4: "below Support floor >=1.4.5",
+    D5: "above pinned Bun 1.4.5",
+    D6: 'package.json devEngines.packageManager.version is "1.4.5"',
     D7: "mise.lock is missing",
     D8: "mise.lock does not lock bun@",
     D9: "mise.lock lacks a checksum for bun@1.4.5 on macos-arm64",
     D10: "mise.toml declares [env], which requires mise trust",
+    D11: "docs/guide.md:2 names Bun 1.4.4",
     D12: "uses oven-sh/setup-bun@v2",
     D15: "has no id for its D15 failure step",
     D21: 'mise.toml declares unexpected tool "jq"',
@@ -193,6 +237,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
     expect(ids.toSorted()).toEqual([
       "D1",
       "D10",
+      "D11",
       "D12",
       "D15",
       "D2",
@@ -202,6 +247,10 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
       "D24",
       "D25",
       "D26",
+      "D3",
+      "D4",
+      "D5",
+      "D6",
       "D7",
       "D8",
       "D9",
@@ -404,6 +453,7 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
       root: dir,
       mise: fakeMiseAdapter(),
       includeWorkflows: false,
+      includeSupportFloor: false,
     });
     expect(findings.map((finding) => finding.id)).toEqual(["D9"]);
     expect(findings[0]?.detail).toContain("macos-arm64");

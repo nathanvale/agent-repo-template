@@ -20,7 +20,10 @@ These sources define the command contract the CLI kernel implements.
 
 - The `pin-move`, `kernel-trial`, `bootstrap` and `toolchain` test areas, and
   `bun run bootstrap`, read the kernel repository beside the template, where
-  the hosted check places it at the pinned commit.
+  the hosted check places it at the pinned commit. Keep that sibling clone's
+  `main` branch synced with `origin/main` (`git fetch origin main:main`, or
+  `git pull --ff-only origin main` on clean `main`) before running local Pin
+  checks or moves so reachable-commit checks do not read a stale `main`.
 - From a worktree of the template, fault replay's included, the tests find
   it beside the main checkout.
 - From anywhere else, clone the kernel repository and name its path in

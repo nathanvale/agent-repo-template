@@ -1,3 +1,4 @@
+import type { LOCK_COMMAND } from "../../scripts/mise-adapter.ts";
 import type { TemplateUpgradeChangesetPlan } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import type { FailedBranchReport } from "../shared/failed-branch-report.ts";
@@ -32,6 +33,7 @@ export type TemplateUpgradeStepCommand =
   | "bun run check"
   | "biome format --write"
   | "fallow audit"
+  | typeof LOCK_COMMAND
   | `bun run ${string}`;
 
 export interface TemplateUpgradeApplyStep {

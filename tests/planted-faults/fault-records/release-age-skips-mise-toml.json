@@ -1,0 +1,7 @@
+{
+  "id": "release-age-skips-mise-toml",
+  "patch": "tests/planted-faults/patches/release-age-skips-mise-toml.patch",
+  "testFile": "tests/template/release-age-wait/mise-toml.test.ts",
+  "title": "clock-injected mise\\.toml Bun bump fails at 2d 23h",
+  "source": "issue #335: release-age-wait must monitor mise.toml"
+}

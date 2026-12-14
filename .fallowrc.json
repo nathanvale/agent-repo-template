@@ -266,7 +266,7 @@
       },
       {
         "from": "toolchain",
-        "allow": []
+        "allow": ["scripts"]
       },
       {
         "from": "turbo",

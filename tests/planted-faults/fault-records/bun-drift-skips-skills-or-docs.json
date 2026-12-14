@@ -1,0 +1,7 @@
+{
+  "id": "bun-drift-skips-skills-or-docs",
+  "patch": "tests/planted-faults/patches/bun-drift-skips-skills-or-docs.patch",
+  "testFile": "tests/template/toolchain/toolchain-drift.test.ts",
+  "title": "planted stray Bun version in a skill fails D11 naming file and line",
+  "source": "issue #335: checkBunVersionDrift must scan skills and docs"
+}

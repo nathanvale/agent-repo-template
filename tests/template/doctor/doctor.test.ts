@@ -1,13 +1,22 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunPin, bunSupportFloor } from "../../support/bun-pin.ts";
 import {
   doctorFixture,
   fallowDoctor,
   runDoctorScript as run,
 } from "../../support/doctor-fixture.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 
 const { project, withToolchain, cleanup } = doctorFixture();
+const repoPin = readRealToolchainPin();
+const repoFloorRange = `>=${repoPin} <${String(Number(repoPin.split(".")[0]) + 1)}.0.0`;
+
+function expectedPinStatus(floorText: string): string {
+  return Bun.version === repoPin
+    ? `ok bun: Bun ${repoPin} matches the toolchain pin (${repoPin}, Support floor ${floorText}).`
+    : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`;
+}
 
 afterAll(cleanup);
 
@@ -15,11 +24,17 @@ const doctor = "src/cli.ts";
 const doctorArgs = ["doctor"];
 
 describe("doctor", () => {
-  function bunRepair(pin: string) {
-    const result = run(project(bunPin(pin)), doctor, doctorArgs);
+  function bunRepair(floor: string) {
+    const result = run(
+      project(bunSupportFloor(floor), {
+        "mise.toml": `min_version = "2026.11.13"\n\n[tools]\nbun = "${floor}"\n`,
+      }),
+      doctor,
+      doctorArgs,
+    );
     const segment = result.stderr
       .split("FAIL bun: ")[1]
-      ?.split(/ (?:ok|FAIL|WARN) [a-z]+:/)[0];
+      ?.split(/ (?:ok|FAIL|WARN) [a-z-]+:/)[0];
     const line = segment === undefined ? undefined : `FAIL bun: ${segment}`;
     return {
       exitCode: result.exitCode,
@@ -30,56 +45,56 @@ describe("doctor", () => {
     };
   }
 
-  test.each([
-    ["older than", "99.0.0"],
-    ["newer than", "0.0.1"],
-  ])(
-    "a running Bun %s the pin fails, naming both versions and the repair",
-    (_order, pin) => {
-      const { exitCode, stdout, output, line } = bunRepair(pin);
+  test("a running Bun older than the Support floor fails, naming both versions and the repair", () => {
+    const { exitCode, stdout, output, line } = bunRepair("99.0.0");
 
-      expect(exitCode, output).toBe(3);
-      expect(stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
-      expect(line).toBe(
-        `FAIL bun: found Bun ${Bun.version}, pinned ${pin}. Repair: run each command as mise exec bun@${pin} -- <command>. If mise reports bun@${pin} missing, run mise install --locked first. In a hosted check, pin bun = "${pin}" in mise.toml so mise install --locked installs it.`,
-      );
-    },
-  );
+    expect(exitCode, output).toBe(3);
+    expect(stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
+    expect(line).toBe(
+      `FAIL bun: D4: found Bun ${Bun.version}, below Support floor >=99.0.0 <100.0.0, pinned 99.0.0. Repair: run mise install --locked. Then run each command as mise exec bun@99.0.0 -- <command>. If mise reports bun@99.0.0 missing, run mise install --locked first. In a hosted check, pin bun = "99.0.0" in mise.toml so mise install --locked installs it.`,
+    );
+  });
+
+  test("a running Bun newer than the Support floor passes when matching or above the mise.toml pin", () => {
+    const result = run(project(bunSupportFloor("0.0.1")), doctor, doctorArgs);
+
+    expect(result.stderr).toContain(expectedPinStatus(">=0.0.1 <1.0.0"));
+  });
 
   test.each([
     [
-      "the pinned Bun is installed and another is first on PATH",
-      "run each command as mise exec bun@0.0.1 -- <command>.",
+      "the required Bun is installed and another is first on PATH",
+      "run each command as mise exec bun@99.0.0 -- <command>.",
     ],
     [
-      "the pinned Bun is not installed",
-      "If mise reports bun@0.0.1 missing, run mise install --locked first.",
+      "the required Bun is not installed",
+      "If mise reports bun@99.0.0 missing, run mise install --locked first.",
     ],
     [
       "the job runs in a hosted check",
-      'In a hosted check, pin bun = "0.0.1" in mise.toml so mise install --locked installs it.',
+      'In a hosted check, pin bun = "99.0.0" in mise.toml so mise install --locked installs it.',
     ],
   ])("the Bun repair covers the case where %s", (_case, route) => {
-    const { repair } = bunRepair("0.0.1");
+    const { repair } = bunRepair("99.0.0");
     expect(repair).toContain(route);
     expect(repair).not.toContain("setup-bun");
     expect(repair).not.toContain("bun-version");
   });
 
   test("every bun command in the Bun repair runs through the pinned Bun", () => {
-    const { repair } = bunRepair("0.0.1");
+    const { repair } = bunRepair("99.0.0");
 
     expect(repair).not.toContain("new shell");
     expect(repair?.match(/(?<!-- )\bbun (install|run|test|x)\b/g)).toBeNull();
   });
 
-  test("a Bun pin listed after another package manager is the one compared", () => {
+  test("a Bun Support floor listed after another package manager is the one compared", () => {
     const result = run(
       project({
         devEngines: {
           packageManager: [
             { name: "npm", version: "10.0.0", onFail: "error" },
-            { name: "bun", version: Bun.version, onFail: "error" },
+            { name: "bun", version: `>=${repoPin}`, onFail: "error" },
           ],
         },
       }),
@@ -87,20 +102,20 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.stderr).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
-    );
+    expect(result.stderr).toContain(expectedPinStatus(`>=${repoPin}`));
   });
 
-  test("a corepack pin with a hash suffix compares only its version", () => {
+  test("a corepack Support floor with a hash suffix compares only its version", () => {
     const result = run(
-      project(bunPin(`${Bun.version}+sha512.abc`)),
+      project(bunSupportFloor(`${repoPin}+sha512.abc`)),
       doctor,
       doctorArgs,
     );
 
     expect(result.stderr).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
+      expectedPinStatus(
+        `>=${repoPin}+sha512.abc <${String(Number(repoPin.split(".")[0]) + 1)}.0.0`,
+      ),
     );
   });
 
@@ -126,33 +141,46 @@ describe("doctor", () => {
         },
       },
     ],
+    ["exact-without-range", bunPin(repoPin)],
     [
       "lenient",
       {
         devEngines: {
-          packageManager: { name: "bun", version: Bun.version, onFail: "warn" },
+          packageManager: {
+            name: "bun",
+            version: `>=${repoPin}`,
+            onFail: "warn",
+          },
         },
       },
     ],
     [
       "unenforced",
       {
-        devEngines: { packageManager: { name: "bun", version: Bun.version } },
+        devEngines: {
+          packageManager: { name: "bun", version: `>=${repoPin}` },
+        },
       },
     ],
-  ])("a %s pin fails with a repair", (_kind, manifest) => {
+  ])("a %s Support floor fails with a repair", (kind, manifest) => {
     const result = run(project(manifest), doctor, doctorArgs);
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
-    expect(result.stderr).toContain(
-      'FAIL bun: package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
-    );
+    expect(result.stderr).toContain("FAIL bun: D6:");
+    expect(result.stderr).toContain("devEngines.packageManager.version");
+    if (
+      kind === "missing" ||
+      kind === "malformed" ||
+      kind === "versionless" ||
+      kind === "null-version"
+    )
+      expect(result.stderr).toContain("has no Bun Support floor");
   });
 
-  test("the pinned Bun without node_modules fails with the install repair", () => {
+  test("the supported Bun without node_modules fails with the install repair", () => {
     const result = run(
-      project(bunPin(Bun.version), {}, false),
+      project(bunSupportFloor(repoPin), {}, false),
       doctor,
       doctorArgs,
     );
@@ -165,7 +193,7 @@ describe("doctor", () => {
 
   test("an empty node_modules fails on one toolchain line ending in the repair", () => {
     const result = run(
-      project(bunPin(Bun.version), { "node_modules/.keep": "" }),
+      project(bunSupportFloor(repoPin), { "node_modules/.keep": "" }),
       doctor,
       doctorArgs,
     );
@@ -195,9 +223,7 @@ describe("doctor", () => {
     const result = run(root, doctor, doctorArgs, join(root, "scripts"));
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
-    expect(result.stdout).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
-    );
+    expect(result.stdout).toContain(expectedPinStatus(repoFloorRange));
     expect(result.stdout).toContain(
       "ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.",
     );
@@ -278,7 +304,7 @@ describe("doctor", () => {
   });
 
   test("a run with a FAIL line ends on the line that says when the repair is done", () => {
-    const result = run(project(bunPin(Bun.version)), doctor, doctorArgs);
+    const result = run(project(bunSupportFloor(repoPin)), doctor, doctorArgs);
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);

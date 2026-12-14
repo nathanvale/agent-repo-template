@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { bunPin } from "./bun-pin.ts";
+import { bunSupportFloor } from "./bun-pin.ts";
 import { doctorSources, ownedFolders } from "./fixture-files.ts";
 import {
   commitIn,
@@ -9,6 +9,9 @@ import {
   inherited,
   initRepository,
 } from "./git-fixture.ts";
+import { readRealToolchainPin } from "./mise-fixture.ts";
+
+const repoPin: string = readRealToolchainPin();
 import { type SignalAt, spawnBounded } from "./process.ts";
 
 export const repository = join(import.meta.dir, "../..");
@@ -31,7 +34,7 @@ export function commitsScript(entry: string): string {
 
 export function manifest(pin: string, scripts: Record<string, string>): string {
   return JSON.stringify({
-    ...bunPin(pin),
+    ...bunSupportFloor(pin),
     scripts: {
       "check:commits": commitsScript(join(repository, "src", "cli.ts")),
       doctor: production.doctor,
@@ -85,7 +88,7 @@ export function verdicts(lines: readonly string[]): string[] {
 export function checkCommitsFixture() {
   const folder = ownedFolders();
 
-  function repositoryAt({ pin = Bun.version, scripts = markers } = {}) {
+  function repositoryAt({ pin = repoPin, scripts = markers } = {}) {
     const root = join(folder("check-commits-repo-"), "repo");
     for (const path of sources) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -100,6 +103,11 @@ export function checkCommitsFixture() {
     ) => commitIn(root, subject, changes, body);
     const base = commit("base", {
       ".gitignore": "node_modules\n",
+      ...(pin === repoPin
+        ? {}
+        : {
+            "mise.toml": `min_version = "2026.11.13"\n\n[tools]\nbun = "${pin}"\n`,
+          }),
       "package.json": manifest(pin, scripts),
     });
     return { root, base, commit };

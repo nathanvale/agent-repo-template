@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { MiseAdapter } from "../../scripts/mise-adapter.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
 import {
   type FailedBranchReport,
@@ -15,6 +16,10 @@ import {
   isTemplateUpgradeConflict,
   mergeTemplateUpgradeTrees,
 } from "./merge/merge.ts";
+import {
+  assertMiseAvailableForPlan,
+  miseBunConflictRefusals,
+} from "./merge/mise-lock.ts";
 import {
   readPackageFilesBefore,
   readRepositoryPackageChanges,
@@ -62,8 +67,9 @@ async function executePlanInWorktree(options: {
   readonly newFolder: string;
   readonly planWorktree: string;
   readonly env: ProcessEnvMap;
+  readonly mise?: MiseAdapter | undefined;
 }): Promise<TemplateUpgradePlanResult> {
-  const { inputs, changesets, oldFolder, newFolder, planWorktree, env } =
+  const { inputs, changesets, oldFolder, newFolder, planWorktree, env, mise } =
     options;
   const before = await readPackageFilesBefore(planWorktree, inputs.layout);
   const mergedJsonTexts = new Map<string, string>();
@@ -114,6 +120,22 @@ async function executePlanInWorktree(options: {
     targetCommit: inputs.targetCommit,
     env,
   });
+  assertMiseAvailableForPlan({
+    rows,
+    worktree: planWorktree,
+    env,
+    mise,
+  });
+  const predictedRefusals = [
+    ...planGlossaryContractRefusals(planWorktree),
+    ...miseBunConflictRefusals({
+      repository: inputs.repository,
+      repositoryHead: inputs.repositoryHead,
+      newFolder,
+      rows,
+      env,
+    }),
+  ];
   return createTemplateUpgradePlanResult({
     inputs,
     status: conflicts.length > 0 ? "conflicts" : "planned",
@@ -127,7 +149,7 @@ async function executePlanInWorktree(options: {
     templateCopyChanges,
     changesets,
     addedFallowIgnorePatterns: addedIgnorePatterns,
-    predictedRefusals: planGlossaryContractRefusals(planWorktree),
+    predictedRefusals,
     packageJsonText: afterPackage ?? before.rootText,
     movedPathReaders,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
@@ -138,6 +160,7 @@ async function executePlanInWorktree(options: {
 export async function planTemplateUpgrade(
   inputs: TemplateUpgradeInputs,
   env: ProcessEnvMap = process.env,
+  mise?: MiseAdapter,
 ): Promise<TemplateUpgradePlanResult> {
   if (inputs.baseCommit === inputs.targetCommit) {
     return createTemplateUpgradePlanResult({
@@ -179,6 +202,7 @@ export async function planTemplateUpgrade(
         newFolder: trees.newFolder,
         planWorktree,
         env,
+        mise,
       });
     } finally {
       await removeTemplateUpgradeWorktree(inputs.repository, planWorktree, env);

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ProgramRun } from "../shared/programs.ts";
 import {
   collectLockedVersions,
+  collectMiseBunVersion,
   collectPinnedVersions,
   diffNewVersions,
   judgeReleaseAgeWait,
@@ -23,6 +24,7 @@ const monitoredFiles = [
   { path: "bun.lock", kind: "lockfile" },
   { path: KERNEL_LOCKFILE, kind: "lockfile" },
   { path: WORKSPACE_KERNEL_LOCKFILE, kind: "lockfile" },
+  { path: "mise.toml", kind: "mise" },
 ] as const;
 
 type MonitoredFile = (typeof monitoredFiles)[number];
@@ -84,7 +86,7 @@ export const configRepair =
 const nowEnvRepair =
   "set RELEASE_AGE_WAIT_NOW to an ISO-8601 timestamp or epoch milliseconds, or unset it, then run release-age-wait gate again.";
 export const packageRepair =
-  "fix the invalid JSON or JSONC syntax in the named dependency file, then run release-age-wait gate again.";
+  "fix the invalid JSON, JSONC, or TOML syntax in the named dependency or toolchain file, then run release-age-wait gate again.";
 export const registryRepair =
   "check network access to https://registry.npmjs.org (or fix the recorded publish-times file), then run release-age-wait gate again.";
 export const missingTimeRepair =
@@ -103,13 +105,22 @@ function compareText(left: string, right: string): number {
 }
 
 function parseMonitoredFile(
-  kind: "manifest" | "lockfile",
+  kind: "manifest" | "lockfile" | "mise",
   text: string,
   source: string,
 ) {
-  return kind === "manifest"
-    ? collectPinnedVersions(text, source)
-    : collectLockedVersions(text, source);
+  switch (kind) {
+    case "manifest":
+      return collectPinnedVersions(text, source);
+    case "lockfile":
+      return collectLockedVersions(text, source);
+    case "mise":
+      return collectMiseBunVersion(text, source);
+    default: {
+      const unhandled: never = kind;
+      return unhandled;
+    }
+  }
 }
 
 async function readMonitoredAtBase(

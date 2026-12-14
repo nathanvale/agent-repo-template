@@ -83,6 +83,7 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
     const currentFindings = await checkToolchain({
       root: dir,
       includeWorkflows: false,
+      includeSupportFloor: false,
       mise: fakeMiseAdapter({
         version: { kind: "ok", version: miseVersionLiteral("2026.11.13") },
         checkLock: { kind: "ok", entries: recording.locks.mismatched },
@@ -93,6 +94,7 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
     const oldFindings = await checkToolchain({
       root: dir,
       includeWorkflows: false,
+      includeSupportFloor: false,
       mise: fakeMiseAdapter({
         version: { kind: "ok", version: miseVersionLiteral("2026.9.0") },
         checkLock: { kind: "ok", entries: recording.locks.mismatched },
@@ -162,6 +164,7 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
       env,
       mise: adapter,
       includeWorkflows: false,
+      includeSupportFloor: false,
     });
     expect(findings).toHaveLength(1);
     expect(findings[0]?.id).toBe("D9");

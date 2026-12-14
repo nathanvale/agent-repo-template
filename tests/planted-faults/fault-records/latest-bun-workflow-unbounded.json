@@ -1,0 +1,7 @@
+{
+  "id": "latest-bun-workflow-unbounded",
+  "patch": "tests/planted-faults/patches/latest-bun-workflow-unbounded.patch",
+  "testFile": "tests/template/toolchain/latest-bun-workflow.test.ts",
+  "title": "forbids MISE_BUN_VERSION and tracked-file writes across all steps",
+  "source": "issue #337: Latest Bun check workflow must not set job-wide MISE_BUN_VERSION"
+}

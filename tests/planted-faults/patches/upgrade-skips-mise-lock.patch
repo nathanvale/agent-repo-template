@@ -1,0 +1,11 @@
+diff --git a/src/template-upgrade/merge/mise-lock.ts b/src/template-upgrade/merge/mise-lock.ts
+--- a/src/template-upgrade/merge/mise-lock.ts
++++ b/src/template-upgrade/merge/mise-lock.ts
+@@ -201,6 +201,7 @@ export async function runMiseLockStep(options: {
+       };
+     }
+ > {
++  return { ok: true, steps: [] };
+   if (!miseLockNeeded(options.rows)) return { ok: true, steps: [] };
+   if (miseTomlConflicted(options.rows))
+     return {

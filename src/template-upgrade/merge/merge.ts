@@ -7,7 +7,6 @@ import {
   OLD_TEMPLATE_JSON_FILE,
   TEMPLATE_JSON_FILE,
 } from "../../shared/recipe.ts";
-import { isPackageJsonPath } from "../../shared/layout-paths.ts";
 import {
   isTemplateStampPath,
   templateUpgradeFileLabel as classifyTemplateUpgradeFileOwner,
@@ -17,6 +16,7 @@ import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
 import { mergeMarkedBlocks } from "../marked-blocks.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
 import { mergeBunfigUpgradeFile } from "./bunfig-merge.ts";
+import { generatedLockRows, isRegeneratedLockFile } from "./lock-rows.ts";
 import { type JsonKeyConflict, mergeJsonUpgradeFile } from "./json-merge.ts";
 import {
   moveOldRecordedHits,
@@ -31,7 +31,6 @@ import {
 } from "../tree.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 
-const LOCK_FILE = "bun.lock";
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export type TemplateUpgradeOutcome =
@@ -492,7 +491,7 @@ export async function mergeTemplateUpgradeTrees(
   const movedRecordedHits = await moveOldRecordedHits(newPaths, targetFolder);
   const rowByPath = new Map<string, TemplateUpgradeRow>();
   for (const relativePath of allPaths) {
-    if (relativePath === LOCK_FILE) {
+    if (isRegeneratedLockFile(relativePath)) {
       continue;
     }
     const ownerLabel = classifyTemplateUpgradeFileOwner(relativePath, layout);
@@ -522,21 +521,13 @@ export async function mergeTemplateUpgradeTrees(
       }),
     );
   }
-  if (allPaths.includes(LOCK_FILE)) {
-    const packageChanged = [...rowByPath.values()].some(
-      (row) =>
-        isPackageJsonPath(row.path, layout) &&
-        row.outcome !== "untouched" &&
-        row.outcome !== "already-applied",
-    );
-    rowByPath.set(
-      LOCK_FILE,
-      Object.freeze({
-        path: LOCK_FILE,
-        ownerLabel: "generated",
-        outcome: packageChanged ? "regenerate" : "untouched",
-      }),
-    );
+  for (const lockRow of await generatedLockRows({
+    allPaths,
+    targetFolder,
+    layout,
+    rowByPath,
+  })) {
+    rowByPath.set(lockRow.path, lockRow);
   }
   return Object.freeze(
     allPaths.flatMap((relativePath) => {

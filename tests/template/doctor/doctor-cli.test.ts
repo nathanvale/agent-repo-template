@@ -13,13 +13,15 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { readKernelPin } from "../../../src/pin/pin.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { inherited } from "../../support/git-fixture.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const pin = readKernelPin(repository);
+const repoPin = readRealToolchainPin();
 const folder = ownedFolders();
 
 type DoctorCheckResult = {
@@ -28,14 +30,95 @@ type DoctorCheckResult = {
   readonly detail: string;
 };
 
+type DoctorEnvelope = {
+  readonly result: {
+    readonly commandIdentity: string;
+    readonly causeCode: string;
+    readonly outcome: string;
+    readonly effectClass?: string;
+    readonly exitCode: number;
+    readonly data: {
+      readonly ready: boolean;
+      readonly results: readonly DoctorCheckResult[];
+    };
+  };
+  readonly diagnostics?: {
+    readonly status: string;
+    readonly file: string | null;
+  };
+};
+
 function write(root: string, path: string, content: string): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), content);
 }
 
+function writeStubToolchain(
+  root: string,
+  options: { readonly kernelTag?: string; readonly omitKernel?: boolean },
+): void {
+  mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
+  const files: readonly [string, string][] = [
+    [
+      "node_modules/typescript-eslint/package.json",
+      '{"name":"typescript-eslint","main":"index.js"}',
+    ],
+    ["node_modules/typescript-eslint/index.js", "module.exports = {};"],
+    [
+      "node_modules/typescript/package.json",
+      '{"name":"typescript","version":"6.0.2","main":"index.js"}',
+    ],
+    [
+      "node_modules/typescript/index.js",
+      'module.exports = { version: "6.0.2" };',
+    ],
+    ["node_modules/@typescript/native/package.json", '{"version":"7.1.1-rc"}'],
+    [
+      "node_modules/fallow-type-aware/package.json",
+      '{"name":"fallow-type-aware","version":"3.43.2"}',
+    ],
+    [
+      "node_modules/fallow-type-aware/node_modules/typescript/package.json",
+      '{"version":"7.0.2"}',
+    ],
+  ];
+  for (const [path, content] of files) write(root, path, content);
+  write(root, "node_modules/.bin/tsc", "#!/bin/sh\necho 'Version 7.1.1-rc'\n");
+  chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
+  write(
+    root,
+    "node_modules/.bin/fallow",
+    '#!/bin/sh\necho \'{"status":"pass","checks":[]}\'\n',
+  );
+  chmodSync(join(root, "node_modules/.bin/fallow"), 0o755);
+  if (options.omitKernel !== true && options.kernelTag !== undefined) {
+    const kernelDir = join(root, "node_modules/agent-cli-kernel");
+    mkdirSync(kernelDir, { recursive: true });
+    for (const entry of readdirSync(
+      join(repository, "node_modules/agent-cli-kernel"),
+    )) {
+      if (entry === ".bun-tag") continue;
+      symlinkSync(
+        join(repository, "node_modules/agent-cli-kernel", entry),
+        join(kernelDir, entry),
+      );
+    }
+    write(root, "node_modules/agent-cli-kernel/.bun-tag", options.kernelTag);
+    symlinkSync(
+      join(repository, "node_modules/@logtape"),
+      join(root, "node_modules/@logtape"),
+    );
+    symlinkSync(
+      join(repository, "node_modules/@changesets"),
+      join(root, "node_modules/@changesets"),
+    );
+  }
+}
+
 function copyCliCheckout(
   options: {
     readonly bunVersion?: string;
+    readonly pinMiseToml?: boolean;
     readonly linkNodeModules?: boolean;
     readonly kernelTag?: string;
     readonly omitKernel?: boolean;
@@ -49,91 +132,27 @@ function copyCliCheckout(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
-  copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
+  if (options.bunVersion !== undefined && options.pinMiseToml === true)
+    write(
+      root,
+      "mise.toml",
+      `min_version = "2026.11.13"\n\n[tools]\nbun = "${options.bunVersion}"\n`,
+    );
+  else copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
   copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   const manifest = {
     name: "bun-typescript-template",
     private: true,
-    ...bunPin(options.bunVersion ?? Bun.version),
+    ...bunSupportFloor(options.bunVersion ?? repoPin),
     dependencies: {
       "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,
     },
   };
   write(root, "package.json", JSON.stringify(manifest, null, 2));
-  if (options.linkNodeModules === true) {
+  if (options.linkNodeModules === true)
     symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
-  } else if (options.kernelTag !== undefined || options.omitKernel === true) {
-    mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
-    write(
-      root,
-      "node_modules/typescript-eslint/package.json",
-      '{"name":"typescript-eslint","main":"index.js"}',
-    );
-    write(
-      root,
-      "node_modules/typescript-eslint/index.js",
-      "module.exports = {};",
-    );
-    write(
-      root,
-      "node_modules/typescript/package.json",
-      '{"name":"typescript","version":"6.0.2","main":"index.js"}',
-    );
-    write(
-      root,
-      "node_modules/typescript/index.js",
-      'module.exports = { version: "6.0.2" };',
-    );
-    write(
-      root,
-      "node_modules/@typescript/native/package.json",
-      '{"version":"7.1.1-rc"}',
-    );
-    write(
-      root,
-      "node_modules/fallow-type-aware/package.json",
-      '{"name":"fallow-type-aware","version":"3.43.2"}',
-    );
-    write(
-      root,
-      "node_modules/fallow-type-aware/node_modules/typescript/package.json",
-      '{"version":"7.0.2"}',
-    );
-    write(
-      root,
-      "node_modules/.bin/tsc",
-      "#!/bin/sh\necho 'Version 7.1.1-rc'\n",
-    );
-    chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
-    write(
-      root,
-      "node_modules/.bin/fallow",
-      '#!/bin/sh\necho \'{"status":"pass","checks":[]}\'\n',
-    );
-    chmodSync(join(root, "node_modules/.bin/fallow"), 0o755);
-    if (options.omitKernel !== true && options.kernelTag !== undefined) {
-      const kernelDir = join(root, "node_modules/agent-cli-kernel");
-      mkdirSync(kernelDir, { recursive: true });
-      for (const entry of readdirSync(
-        join(repository, "node_modules/agent-cli-kernel"),
-      )) {
-        if (entry === ".bun-tag") continue;
-        symlinkSync(
-          join(repository, "node_modules/agent-cli-kernel", entry),
-          join(kernelDir, entry),
-        );
-      }
-      write(root, "node_modules/agent-cli-kernel/.bun-tag", options.kernelTag);
-      symlinkSync(
-        join(repository, "node_modules/@logtape"),
-        join(root, "node_modules/@logtape"),
-      );
-      symlinkSync(
-        join(repository, "node_modules/@changesets"),
-        join(root, "node_modules/@changesets"),
-      );
-    }
-  }
+  else if (options.kernelTag !== undefined || options.omitKernel === true)
+    writeStubToolchain(root, options);
   return root;
 }
 
@@ -188,23 +207,7 @@ describe("cli front door and doctor route", () => {
 
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
-      const envelope = JSON.parse(result.stdout) as {
-        readonly result: {
-          readonly commandIdentity: string;
-          readonly causeCode: string;
-          readonly outcome: string;
-          readonly effectClass: string;
-          readonly exitCode: number;
-          readonly data: {
-            readonly ready: boolean;
-            readonly results: readonly DoctorCheckResult[];
-          };
-        };
-        readonly diagnostics?: {
-          readonly status: string;
-          readonly file: string | null;
-        };
-      };
+      const envelope = JSON.parse(result.stdout) as DoctorEnvelope;
       expect(envelope.result.commandIdentity).toBe(
         "bun-typescript-template.doctor",
       );
@@ -241,7 +244,9 @@ describe("cli front door and doctor route", () => {
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(
-        `ok bun: Bun ${Bun.version} matches the toolchain pin.`,
+        Bun.version === repoPin
+          ? `ok bun: Bun ${repoPin} matches the toolchain pin (${repoPin}, Support floor >=${repoPin} <${String(Number(repoPin.split(".")[0]) + 1)}.0.0).`
+          : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`,
       );
       expect(result.stdout).toContain(
         "ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.",
@@ -256,7 +261,7 @@ describe("cli front door and doctor route", () => {
     "doctor without --json writes nothing to stdout on failure and reports failed checks on stderr",
     async () => {
       const root = copyCliCheckout({
-        bunVersion: "0.0.1",
+        bunVersion: "99.0.0",
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");
@@ -266,7 +271,7 @@ describe("cli front door and doctor route", () => {
       expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
       expect(result.stderr).toContain("[DOMAIN_DOCTOR_CHECK_FAILED]");
       expect(result.stderr).toContain(
-        `FAIL bun: found Bun ${Bun.version}, pinned 0.0.1.`,
+        "FAIL bun: D6: package.json devEngines.packageManager.version (>=99.0.0 <100.0.0) is above the mise.toml bun pin (",
       );
       expect(result.stderr).toContain("Done when bun run doctor passes.");
     },
@@ -277,7 +282,8 @@ describe("cli front door and doctor route", () => {
     "doctor refuses a checkout that fails a check with DOMAIN_DOCTOR_CHECK_FAILED, results in the envelope, and a diagnostics event",
     async () => {
       const root = copyCliCheckout({
-        bunVersion: "0.0.1",
+        bunVersion: "99.0.0",
+        pinMiseToml: true,
         linkNodeModules: true,
       });
       const stateHome = folder("doctor-state-");
@@ -285,18 +291,7 @@ describe("cli front door and doctor route", () => {
 
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
       expect(result.stderr).toBe("");
-      const envelope = JSON.parse(result.stdout) as {
-        readonly result: {
-          readonly commandIdentity: string;
-          readonly causeCode: string;
-          readonly outcome: string;
-          readonly exitCode: number;
-          readonly data: {
-            readonly ready: boolean;
-            readonly results: readonly DoctorCheckResult[];
-          };
-        };
-      };
+      const envelope = JSON.parse(result.stdout) as DoctorEnvelope;
       expect(envelope.result.commandIdentity).toBe(
         "bun-typescript-template.doctor",
       );
@@ -308,7 +303,7 @@ describe("cli front door and doctor route", () => {
         (result) => result.check === "bun",
       );
       expect(bunFinding?.status).toBe("FAIL");
-      expect(bunFinding?.detail).toContain("mise exec bun@0.0.1");
+      expect(bunFinding?.detail).toContain("mise exec bun@99.0.0");
       expect(diagnosticsRecords(stateHome)).toHaveLength(1);
     },
     processWatchdog(1),

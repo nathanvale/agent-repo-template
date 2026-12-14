@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { generatedPin, readKernelPin } from "../../../src/pin/pin.ts";
 import { invoke, requireSuccess } from "../../support/bootstrap-cli-fixture.ts";
 import {
@@ -26,7 +26,7 @@ afterAll(() => {
 });
 
 const TEMPLATE: Partial<PackageJson> = {
-  ...bunPin("1.4.5"),
+  ...bunSupportFloor("1.4.5"),
   devDependencies: {
     "@types/bun": "1.4.5",
     eslint: "10.15.0",
@@ -38,7 +38,7 @@ const TEMPLATE: Partial<PackageJson> = {
 const WORKSPACES =
   "recipe/package.json workspaces is not a plain list of member folders (an object, or an exclusion starting with !), the only form this test reads. Repair: list member folders in workspaces, or teach tests/support/generated-toolchain.ts to read it.";
 const LATEST: Partial<PackageJson> = {
-  ...bunPin("1.4.5"),
+  ...bunSupportFloor("1.4.5"),
   devDependencies: { "@types/bun": "1.4.5", typescript: "7.1.0-beta" },
 };
 
@@ -182,26 +182,26 @@ test.each<[string, Partial<PackageJson>, string]>([
   ],
   [
     "another Bun",
-    { ...LATEST, ...bunPin("1.4.3") },
-    "recipe/package.json has devEngines.packageManager version 1.4.3, and the template's package.json has 1.4.5. Repair: set it to 1.4.5.",
+    { ...LATEST, ...bunSupportFloor("1.4.3") },
+    "recipe/package.json has devEngines.packageManager version >=1.4.3 <2.0.0, and the template's package.json has >=1.4.5 <2.0.0. Repair: set it to >=1.4.5 <2.0.0.",
   ],
   [
     "another package manager at the same version",
     {
       ...LATEST,
       devEngines: {
-        packageManager: { name: "npm", version: "1.4.5", onFail: "error" },
+        packageManager: { name: "npm", version: ">=1.4.5", onFail: "error" },
       },
     },
-    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.5. Repair: set it to 1.4.5.",
+    "recipe/package.json has no Bun Support floor in devEngines.packageManager (name bun, version >=<floor> and onFail error), and the template's package.json has >=1.4.5 <2.0.0. Repair: set it to >=1.4.5 <2.0.0.",
   ],
   [
-    "a Bun pin that does not fail on a mismatch",
+    "a Bun Support floor that does not fail on a mismatch",
     {
       ...LATEST,
-      devEngines: { packageManager: { name: "bun", version: "1.4.5" } },
+      devEngines: { packageManager: { name: "bun", version: ">=1.4.5" } },
     },
-    "recipe/package.json has no Bun pin in devEngines.packageManager (name bun, a version and onFail error), and the template's package.json has 1.4.5. Repair: set it to 1.4.5.",
+    "recipe/package.json has no Bun Support floor in devEngines.packageManager (name bun, version >=<floor> and onFail error), and the template's package.json has >=1.4.5 <2.0.0. Repair: set it to >=1.4.5 <2.0.0.",
   ],
   [
     "a named catalog",

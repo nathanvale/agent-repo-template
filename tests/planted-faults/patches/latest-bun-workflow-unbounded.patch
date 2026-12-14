@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/latest-bun-check.yml b/.github/workflows/latest-bun-check.yml
+--- a/.github/workflows/latest-bun-check.yml
++++ b/.github/workflows/latest-bun-check.yml
+@@ -10,6 +10,7 @@ permissions:
+ 
+ env:
+   TURBO_TELEMETRY_DISABLED: "1"
++  MISE_BUN_VERSION: "latest"
+ 
+ concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}

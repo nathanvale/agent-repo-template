@@ -191,6 +191,11 @@ test(
     expect(payload.gate).toBe("fallow");
     expect(payload.gateFiles).toContain(".fallowrc.json");
     expect(payload.steps).toEqual([
+      {
+        command: "mise lock bun --platform linux-x64,linux-arm64,macos-arm64",
+        ran: true,
+        outcome: "passed",
+      },
       { command: "bun install", ran: true, outcome: "passed" },
       { command: "biome format --write", ran: true, outcome: "passed" },
       {
@@ -311,6 +316,11 @@ test(
       status: "applied",
       branch,
       steps: [
+        {
+          command: "mise lock bun --platform linux-x64,linux-arm64,macos-arm64",
+          ran: true,
+          outcome: "passed",
+        },
         { command: "bun install", ran: true, outcome: "passed" },
         { command: "biome format --write", ran: true, outcome: "passed" },
         {

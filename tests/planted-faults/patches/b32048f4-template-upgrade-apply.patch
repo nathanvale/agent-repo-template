@@ -1,8 +1,7 @@
 diff --git a/src/template-upgrade/plan.ts b/src/template-upgrade/plan.ts
-index d183ea56..cd6e20a1 100644
 --- a/src/template-upgrade/plan.ts
 +++ b/src/template-upgrade/plan.ts
-@@ -15,7 +15,6 @@ import {
+@@ -24,7 +24,6 @@ import {
    readPackageFilesBefore,
    readRepositoryPackageChanges,
  } from "./merge/package-changes.ts";
@@ -10,7 +9,7 @@ index d183ea56..cd6e20a1 100644
  import { planGlossaryContractRefusals } from "./recorded-hits/names.ts";
  import {
    createTemplateUpgradePlanResult,
-@@ -74,11 +73,6 @@ async function executePlanInWorktree(options: {
+@@ -108,11 +107,6 @@ async function executePlanInWorktree(options: {
    const sharedMerges = rows
      .filter((row) => row.ownerLabel === "shared" && row.outcome === "merge")
      .map((row) => row.path);
@@ -22,11 +21,11 @@ index d183ea56..cd6e20a1 100644
    const upgradeChangeset = await planTemplateUpgradeChangeset({
      repository: inputs.repository,
      worktree: planWorktree,
-@@ -101,7 +95,6 @@ async function executePlanInWorktree(options: {
+@@ -151,7 +145,6 @@ async function executePlanInWorktree(options: {
      addedFallowIgnorePatterns: addedIgnorePatterns,
-     predictedRefusals: planGlossaryContractRefusals(planWorktree),
+     predictedRefusals,
      packageJsonText: afterPackage ?? before.rootText,
 -    movedPathReaders,
      ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
+     failedBranches: findUpgradeFailedBranchReport(inputs, env),
    });
- }

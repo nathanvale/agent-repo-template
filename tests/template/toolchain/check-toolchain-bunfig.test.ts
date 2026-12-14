@@ -108,6 +108,7 @@ describe("check:toolchain on a bunfig.toml's env setting", () => {
     const findings = await checkToolchain({
       root,
       includeWorkflows: false,
+      includeSupportFloor: false,
       mise: fakeMiseAdapter({
         version: { kind: "ok", version: miseVersionLiteral("2026.11.13") },
         checkLock: {

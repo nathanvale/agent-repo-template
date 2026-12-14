@@ -1,0 +1,7 @@
+{
+  "id": "bun-floor-above-pin-accepted",
+  "patch": "tests/planted-faults/patches/bun-floor-above-pin-accepted.patch",
+  "testFile": "tests/template/toolchain/support-floor.test.ts",
+  "title": "D6 fails for floor above pin naming devEngines\\.packageManager\\.version",
+  "source": "issue #334: judgeBunSupportFloor must fail D6 when Support floor is above the mise.toml pin"
+}

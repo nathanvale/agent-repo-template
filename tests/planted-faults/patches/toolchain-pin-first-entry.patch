@@ -1,13 +1,12 @@
-diff --git a/src/toolchain/toolchain.ts b/src/toolchain/toolchain.ts
-index 0e19cc35..0154b31d 100644
---- a/src/toolchain/toolchain.ts
-+++ b/src/toolchain/toolchain.ts
-@@ -11,7 +11,7 @@ export function readBunPin(packageJson: unknown): string | undefined {
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -444,7 +444,7 @@ export function readBunSupportFloor(
    const managers: readonly unknown[] = Array.isArray(declared)
      ? declared
      : [declared];
--  const bun = managers.find((manager) => field(manager, "name") === "bun");
+-  const bun = managers.find((manager) => ownField(manager, "name") === "bun");
 +  const bun = managers[0];
-   const version = field(bun, "version");
-   if (
-     typeof version !== "string" ||
+   const version = ownField(bun, "version");
+   const onFail = ownField(bun, "onFail");
+   if (typeof version !== "string" || version === "" || onFail !== "error")

@@ -16,9 +16,11 @@ import {
   doctorKernelFiles,
   testRunFiles,
 } from "../../support/fixture-files.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
+const repoPin = readRealToolchainPin();
 const folders: string[] = [];
 
 afterAll(() => {
@@ -96,7 +98,7 @@ const files: Record<string, string> = {
 
 function rootWith(
   extra: Record<string, string> = {},
-  pin: string | null = Bun.version,
+  pin: string | null = repoPin,
 ): string {
   const root = testFolder("test-area-");
   folders.push(root);
@@ -118,7 +120,7 @@ function rootWith(
 }
 
 function packageManifest(pin: string): string {
-  return JSON.stringify(bunPin(pin));
+  return JSON.stringify(bunSupportFloor(pin));
 }
 
 function outputOf(outcome: TestAreaOutcome): string {
@@ -176,7 +178,11 @@ describe("runTestArea", () => {
 
     expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["probe-chosen"]);
-    expect(outputOf(outcome)).toContain(`ok bun: Bun ${Bun.version} matches`);
+    expect(outputOf(outcome)).toContain(
+      Bun.version === repoPin
+        ? `ok bun: Bun ${repoPin} matches`
+        : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`,
+    );
     expect(outputOf(outcome)).toContain("ok toolchain: ");
     expect(outputOf(outcome)).toContain("ok fallow: fallow doctor passes.");
   });
@@ -363,7 +369,7 @@ describe("runTestArea", () => {
 
     expect(outcome.kind, outputOf(outcome)).toBe("not-ready");
     expect(outputOf(outcome)).toContain(
-      "FAIL bun: package.json has no toolchain pin.",
+      "FAIL bun: D6: package.json is missing, so devEngines.packageManager.version has no Bun Support floor.",
     );
     expect(outputOf(outcome)).toContain("Done when bun run doctor passes.");
     expect(ran(root)).toEqual([]);

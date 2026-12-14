@@ -1,9 +1,9 @@
-diff --git a/scripts/check-toolchain.ts b/scripts/check-toolchain.ts
---- a/scripts/check-toolchain.ts
-+++ b/scripts/check-toolchain.ts
-@@ -475,14 +475,6 @@ function judgeLockEntries(
-   entries: readonly LockCheckEntry[],
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -389,20 +389,6 @@ export function judgeLockEntries(
    pin: BunVersion,
+   platformsWithUrl: ReadonlySet<string>,
  ): readonly ToolchainFinding[] {
 -  const mismatch = entries.find(
 -    (entry) =>
@@ -19,5 +19,6 @@ diff --git a/scripts/check-toolchain.ts b/scripts/check-toolchain.ts
 -        `mise.lock does not lock bun@${pin} (${mismatch.problems[0] ?? "version mismatch"}).`,
 -      ),
 -    ];
-   const findings: ToolchainFinding[] = [];
-   for (const platform of LOCK_PLATFORMS) {
+   return checkedLockPlatforms(entries).flatMap((platform) =>
+     judgeLockRow(
+       platform,

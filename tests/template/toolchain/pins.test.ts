@@ -103,6 +103,7 @@ test("a workflow with a bun-version: line fails D12", async () => {
   const findings = await checkToolchain({
     root: repo,
     mise: fakeMiseAdapter(),
+    includeSupportFloor: false,
   });
   expect(findings.some((finding) => finding.id === "D12")).toBe(true);
 });
@@ -114,6 +115,7 @@ test("a .yaml workflow with jdx/mise-action@v5 and D15 passes", async () => {
   const findings = await checkToolchain({
     root: repo,
     mise: fakeMiseAdapter(),
+    includeSupportFloor: false,
   });
   expect(findings).toEqual([]);
 });

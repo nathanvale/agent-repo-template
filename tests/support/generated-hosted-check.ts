@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { KERNEL_RECIPE } from "../../src/shared/recipe.ts";
-import { readBunPin } from "../../src/toolchain/toolchain.ts";
+import { readBunSupportFloor } from "../../scripts/toolchain-diagnostics.ts";
 import {
   asRecord,
   own,
@@ -29,7 +29,8 @@ type TemplatePins = {
 function bunPinOf(root: string): string | undefined {
   const path = join(root, "package.json");
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return undefined;
-  return readBunPin(JSON.parse(readFileSync(path, "utf8")));
+  const floor = readBunSupportFloor(JSON.parse(readFileSync(path, "utf8")));
+  return floor.ok ? floor.supportFloor : undefined;
 }
 
 async function readTemplatePins(template: string): Promise<TemplatePins> {

@@ -23,11 +23,11 @@ skill=.agents/skills/verify-template
 run="${TMPDIR:-/tmp}/verify-template/$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-Every helper call needs the pinned Bun (`devEngines.packageManager` in `package.json`).
-When `bun --version` prints another version, wrap each call as
-`mise exec bun@1.4.5 -- "$skill/scripts/session.sh" ...`, or run it in a clean
+Every helper call needs a Bun at or above the Support floor (`devEngines.packageManager` in `package.json`, pinned in `mise.toml`).
+When `bun --version` prints an older version, wrap each call as
+`mise exec -- "$skill/scripts/session.sh" ...`, or run it in a clean
 login shell: `env -i HOME="$HOME" USER="$USER" TERM=xterm-256color zsh -lic '...'`.
-The helper refuses the wrong Bun and names both repairs.
+The helper refuses a Bun below the Support floor and names both repairs.
 
 ### Launch
 
@@ -95,7 +95,7 @@ Run it after every failed iteration too.
 
 ## Linux
 
-Run the same session inside `oven/bun:1.4.5` as a non-root user. On the Mac
+Run the same session inside `oven/bun:<pin>` (using the version in `mise.toml`) as a non-root user. On the Mac
 mini, OrbStack runs it. Launch clones a commit, so send a git bundle of the
 branch, a driver script holding your helper calls, and this setup script,
 `inner.sh`, which prints the kept evidence as a tar on stdout:
@@ -114,7 +114,7 @@ tar -C "$(ls -d /tmp/verify-template/* | head -n 1)" -cf - evidence run.env
 ```sh
 git bundle create "$out/in/head.bundle" <branch>
 tar -C "$out/in" -cf - head.bundle driver.sh inner.sh |
-  ssh -o BatchMode=yes mac-mini "zsh -lc 'docker run -i --rm oven/bun:1.4.5 bash -c \"mkdir /in && tar -x -C /in -f - && bash /in/inner.sh\"'" 2>"$out/linux.log" |
+  ssh -o BatchMode=yes mac-mini "zsh -lc 'docker run -i --rm oven/bun:<pin> bash -c \"mkdir /in && tar -x -C /in -f - && bash /in/inner.sh\"'" 2>"$out/linux.log" |
   tar -x -C "$out"
 ```
 

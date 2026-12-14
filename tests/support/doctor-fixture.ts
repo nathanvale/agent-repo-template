@@ -8,8 +8,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { bunPin } from "./bun-pin.ts";
+import { bunSupportFloor } from "./bun-pin.ts";
 import { testRunFiles } from "./fixture-files.ts";
+import { readRealToolchainPin } from "./mise-fixture.ts";
 import { testFolder } from "./test-folder.ts";
 
 const repository = join(import.meta.dir, "../..");
@@ -117,7 +118,7 @@ export function doctorFixture() {
     fallow: string | null = fallowDoctor(ready),
   ) {
     const installed = installedToolchain(lintVersion);
-    const root = project(bunPin(Bun.version), {
+    const root = project(bunSupportFloor(readRealToolchainPin()), {
       ...(fallow === null
         ? installed
         : { ...installed, "node_modules/.bin/fallow": fallow }),

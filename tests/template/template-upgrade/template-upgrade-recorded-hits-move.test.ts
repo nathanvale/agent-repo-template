@@ -247,6 +247,11 @@ test(
     expect(JSON.parse(moved.stdout)).toMatchObject({
       status: "applied",
       steps: [
+        {
+          command: "mise lock bun --platform linux-x64,linux-arm64,macos-arm64",
+          ran: true,
+          outcome: "passed",
+        },
         { command: "bun install", ran: true, outcome: "passed" },
         { command: "biome format --write", ran: true, outcome: "passed" },
         {
@@ -319,6 +324,11 @@ test(
     expect(JSON.parse(run.stdout)).toMatchObject({
       status: "applied",
       steps: [
+        {
+          command: "mise lock bun --platform linux-x64,linux-arm64,macos-arm64",
+          ran: true,
+          outcome: "passed",
+        },
         { command: "bun install", ran: true, outcome: "passed" },
         { command: "biome format --write", ran: true, outcome: "passed" },
         {
@@ -404,6 +414,11 @@ exit 0
       worktree,
       checkCommandOutput: "planted audit finding in src/moved.ts",
       steps: [
+        {
+          command: "mise lock bun --platform linux-x64,linux-arm64,macos-arm64",
+          ran: true,
+          outcome: "passed",
+        },
         { command: "bun install", ran: true, outcome: "passed" },
         {
           command: "bun run quality:fallow:record-hits",

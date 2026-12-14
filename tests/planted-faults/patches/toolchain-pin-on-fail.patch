@@ -1,14 +1,12 @@
-diff --git a/src/toolchain/toolchain.ts b/src/toolchain/toolchain.ts
-index 0e19cc35..cda554fb 100644
---- a/src/toolchain/toolchain.ts
-+++ b/src/toolchain/toolchain.ts
-@@ -15,8 +15,7 @@ export function readBunPin(packageJson: unknown): string | undefined {
-   const version = field(bun, "version");
-   if (
-     typeof version !== "string" ||
--    version === "" ||
--    field(bun, "onFail") !== "error"
-+    version === ""
-   )
-     return undefined;
-   return /^[^+]+/.exec(version)?.[0];
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -447,7 +447,7 @@ export function readBunSupportFloor(
+   const bun = managers.find((manager) => ownField(manager, "name") === "bun");
+   const version = ownField(bun, "version");
+   const onFail = ownField(bun, "onFail");
+-  if (typeof version !== "string" || version === "" || onFail !== "error")
++  if (typeof version !== "string" || version === "")
+     return {
+       ok: false,
+       reason: "missing",

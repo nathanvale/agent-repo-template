@@ -2,8 +2,8 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readChangesets } from "@changesets/read";
-import { readBunPin } from "../../../src/toolchain/toolchain.ts";
-import { bunPin } from "../../support/bun-pin.ts";
+import { readBunSupportFloor } from "../../../scripts/toolchain-diagnostics.ts";
+import { bunSupportFloor } from "../../support/bun-pin.ts";
 import {
   formatChangesetLines,
   type TemplateChangesetEntry,
@@ -32,7 +32,7 @@ const directBunVersion =
   /\bbun(?:@|\s+v?|-version["']?\s*:\s*["']?)(\d+\.\d+\.\d+)/gi;
 const jsonObject = /\{[^{}]*\}/g;
 const bunPackageManagerName = /"name"\s*:\s*"bun"/i;
-const jsonVersionField = /"version"\s*:\s*"(\d+\.\d+\.\d+)"/;
+const jsonVersionField = /"version"\s*:\s*"(?:>=)?(\d+\.\d+\.\d+)"/;
 const folder = ownedFolders();
 const captureStream = streamWrites();
 const revisionHoldingOlderSettingsChangesets =
@@ -153,11 +153,14 @@ function bunVersionsInActionLine(line: string): string[] {
 }
 
 async function changesetActionBunPinProblems(root: string): Promise<string[]> {
-  const pin = readBunPin(await Bun.file(join(root, "package.json")).json());
-  if (pin === undefined)
+  const floor = readBunSupportFloor(
+    await Bun.file(join(root, "package.json")).json(),
+  );
+  if (!floor.ok)
     return [
-      'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
+      'package.json has no Bun Support floor. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": ">=<version>", "onFail": "error" } } to package.json.',
     ];
+  const pin = floor.minBun;
   const changesets = await readChangesets(root);
   const problems: string[] = [];
   for (const changeset of changesets) {
@@ -218,14 +221,14 @@ test("property: across generated semver pairs and Bun version phrasings, matchin
   for (const [pinned, drifted] of pairs) {
     for (const formatAction of bunVersionPhrasings) {
       const matching = plantedPinRoot(
-        bunPin(pinned),
+        bunSupportFloor(pinned),
         ".changeset/x.md",
         `${minor}Summary.\n\nAction: ${formatAction(pinned)}\n`,
       );
       expect(await changesetActionBunPinProblems(matching)).toEqual([]);
 
       const mismatched = plantedPinRoot(
-        bunPin(pinned),
+        bunSupportFloor(pinned),
         ".changeset/x.md",
         `${minor}Summary.\n\nAction: ${formatAction(drifted)}\n`,
       );
@@ -238,7 +241,7 @@ test("property: across generated semver pairs and Bun version phrasings, matchin
 
 test("ignores non-Bun versions in Action lines and historical Bun versions in summary lines", async () => {
   const root = plantedPinRoot(
-    bunPin("1.4.5"),
+    bunSupportFloor("1.4.5"),
     ".changeset/x.md",
     `${minor}Bun 1.4.4 was pinned in an earlier change.\n\nAction: Upgrade turbo 2.11.13 and node 22.0.0, run \`bun install\`, and keep \`{ "name": "npm", "version": "10.0.0", "onFail": "error" }\`.\n`,
   );
@@ -252,7 +255,7 @@ test("fails closed when package.json has no toolchain pin", async () => {
     `${minor}Summary.\n\nAction: Install Bun 1.4.5.\n`,
   );
   expect(await changesetActionBunPinProblems(root)).toEqual([
-    'package.json has no toolchain pin. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": "<version>", "onFail": "error" } } to package.json.',
+    'package.json has no Bun Support floor. Repair: add "devEngines": { "packageManager": { "name": "bun", "version": ">=<version>", "onFail": "error" } } to package.json.',
   ]);
 });
 

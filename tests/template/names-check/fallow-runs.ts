@@ -47,6 +47,12 @@ export const fallowRuns = new Map<string, readonly string[]>([
     ],
   ],
   [".github/workflows/macos-nightly.yml", ["bun run check"]],
+  [
+    ".github/workflows/latest-bun-check.yml",
+    [
+      'latest_bun=$(mise exec bun@latest -- bun --no-env-file --version)\necho "Latest Bun: ${latest_bun}"\nif ! mise exec bun@latest -- bun --no-env-file run check; then\n  echo "D17: Latest Bun check failed under Bun ${latest_bun} at step latest-check. Repair: run mise exec bun@${latest_bun} -- bun run check locally and fix the incompatibility before moving the Bun pin." >&2\n  exit 1\nfi\n',
+    ],
+  ],
   ["generated-repository/hosted-check/ci.yml", generatedHostedCheckRuns],
   [
     "generated-repository/overlay/.github/workflows/hosted-check.yml",

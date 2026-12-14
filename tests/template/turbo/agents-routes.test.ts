@@ -133,7 +133,7 @@ test.each([
 
 test("only the template's check routes name the fresh worktree route, because a generated repository has no setup", () => {
   const route =
-    "- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.";
+    "- Fresh worktree: `bun install --frozen-lockfile && bun run setup --no-tasks`.";
   expect(checkRoutesBlock("template")).toContain(route);
   expect(checkRoutesBlock()).not.toContain("bun run setup");
   expect(checkRoutesBlock()).not.toContain(route);

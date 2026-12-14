@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-routes-block-not-carried",
+  "patch": "tests/planted-faults/patches/upgrade-routes-block-not-carried.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-upgrade-routes.test.ts",
+  "title": "Bootstrap wraps Template upgrades in the upgrade-routes Marked block while leaving First commit outside, and Template upgrade carries the block onto existing repositories$",
+  "source": "issue #467: Template upgrade carries the agent-repo-template-upgrade-routes Marked block"
+}

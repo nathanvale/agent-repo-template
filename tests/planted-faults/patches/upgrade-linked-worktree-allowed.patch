@@ -1,0 +1,11 @@
+diff --git a/src/template-upgrade/main-checkout.ts b/src/template-upgrade/main-checkout.ts
+--- a/src/template-upgrade/main-checkout.ts
++++ b/src/template-upgrade/main-checkout.ts
+@@ -76,6 +76,7 @@ function inspectCheckoutKind(request: MainCheckoutRequest): CheckoutKind {
+ }
+ 
+ export function assertMainCheckoutWorktree(request: MainCheckoutRequest): void {
++  return;
+   const check = inspectCheckoutKind(request);
+   switch (check.kind) {
+     case "main-checkout":

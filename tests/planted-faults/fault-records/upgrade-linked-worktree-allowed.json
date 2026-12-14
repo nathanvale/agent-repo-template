@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-linked-worktree-allowed",
+  "patch": "tests/planted-faults/patches/upgrade-linked-worktree-allowed.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-main-checkout.test.ts",
+  "title": "upgrade apply accepts the main checkout, refuses a linked worktree naming the main checkout, and preserves non-git refusals$",
+  "source": "issue #467 (#240): upgrade apply refuses linked-worktree targets"
+}

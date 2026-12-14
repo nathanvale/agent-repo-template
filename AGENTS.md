@@ -66,7 +66,7 @@
 - Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.
 - Why a package is installed: `bun why <package>`.
 - Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).
-- Fresh worktree: `bun install --frozen-lockfile && bun run setup`.
+- Fresh worktree: `bun install --frozen-lockfile && bun run setup --no-tasks`.
 
 <!-- END:agent-repo-template-check-routes -->
 

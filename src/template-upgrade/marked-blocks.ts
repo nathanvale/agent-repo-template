@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
+  upgradeRoutesBlockName,
 } from "../../scripts/check-standards-block.ts";
 import {
   endMarker,
@@ -19,8 +20,14 @@ const TEMPLATE_SOURCE_HEX_LINE = /^Template source: ([0-9a-f]{40})\r?\n/m;
 
 const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
   [STANDARDS_FILE, [STANDARDS_BLOCK]],
-  [AGENTS_FILE, [checkRoutesBlockName, namingRoutesBlockName]],
+  [
+    AGENTS_FILE,
+    [checkRoutesBlockName, namingRoutesBlockName, upgradeRoutesBlockName],
+  ],
 ]);
+
+const UNMARKED_TEMPLATE_UPGRADES_SECTION =
+  /^## Template upgrades\r?\n[\s\S]*?(?=\r?\n\r?\n(?:## |<!-- BEGIN:)|(?![\s\S]))/m;
 
 export type MarkedBlocksMerge = {
   readonly outcome:
@@ -102,6 +109,21 @@ function blocksOf(next: string, names: readonly string[]): NamedBlock[] {
   });
 }
 
+function insertMissingBlock(
+  text: string,
+  name: string,
+  block: string,
+  old: string | undefined,
+): string {
+  if (name === upgradeRoutesBlockName && old !== undefined) {
+    const unmarked = UNMARKED_TEMPLATE_UPGRADES_SECTION.exec(old)?.[0];
+    if (unmarked !== undefined && text.includes(unmarked)) {
+      return text.replace(unmarked, () => block);
+    }
+  }
+  return appended(text, block);
+}
+
 function rewritten(
   start: string,
   blocks: readonly NamedBlock[],
@@ -112,7 +134,7 @@ function rewritten(
   for (const { name, block } of blocks) {
     const current = blockIn(text, name);
     if (current === undefined) {
-      text = appended(text, block);
+      text = insertMissingBlock(text, name, block, old);
       notices.push(`added the missing ${name} block`);
     } else if (current !== block) {
       if (current !== blockIn(old, name))

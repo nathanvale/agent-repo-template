@@ -1,0 +1,7 @@
+{
+  "id": "doctor-push-instead-of-ignored",
+  "patch": "tests/planted-faults/patches/doctor-push-instead-of-ignored.patch",
+  "testFile": "tests/template/doctor/doctor-push-urls.test.ts",
+  "title": "warns with a pushInsteadOf-aware repair when url\\.<ssh>\\.pushInsteadOf rewrites an HTTPS origin to SSH, and ignores unrelated pushInsteadOf rules$",
+  "source": "issue #467: doctor push check recognises url.<ssh>.pushInsteadOf rewrites"
+}

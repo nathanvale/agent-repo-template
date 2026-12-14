@@ -38,6 +38,7 @@ import {
   type TemplateUpgradeInputs,
 } from "./inputs.ts";
 import { spawnRefusalOf } from "../shared/permission-refusal.ts";
+import { assertMainCheckoutWorktree } from "./main-checkout.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 
@@ -205,19 +206,31 @@ export async function main(
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);
       process.stdout.write(
-        options.json ? `${JSON.stringify(result)}\n` : formatPlan(result),
+        options.json
+          ? `${JSON.stringify(result)}\n`
+          : formatPlan(result, inputs.repository),
       );
       return 0;
     }
+    assertMainCheckoutWorktree({ repository: inputs.repository, env });
     const { templateUpgradeApply } = await import("./apply.ts");
     const execution = await templateUpgradeApply(inputs, {
       skipCheckCommand: options.skipCheckCommand,
       env,
     });
+    const { findUpgradeFailedBranchReport } = await import("./plan.ts");
+    const failedBranches =
+      execution.exitCode === 0
+        ? findUpgradeFailedBranchReport(inputs, env)
+        : undefined;
+    const applyResult =
+      failedBranches !== undefined && failedBranches.total > 0
+        ? Object.freeze({ ...execution.result, failedBranches })
+        : execution.result;
     process.stdout.write(
       options.json
-        ? `${JSON.stringify(execution.result)}\n`
-        : formatApply(execution.result, inputs.repository),
+        ? `${JSON.stringify(applyResult)}\n`
+        : formatApply(applyResult, inputs.repository),
     );
     return execution.exitCode;
   } catch (error) {

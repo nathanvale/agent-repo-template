@@ -1,0 +1,7 @@
+{
+  "id": "setup-no-tasks-still-runs-tasks",
+  "patch": "tests/planted-faults/patches/setup-no-tasks-still-runs-tasks.patch",
+  "testFile": "tests/template/setup/setup-no-tasks.test.ts",
+  "title": "setup --no-tasks skips turbo build and test even when the test task would fail, and reports tasks skipped$",
+  "source": "issue #467: setup --no-tasks skips turbo run build test"
+}

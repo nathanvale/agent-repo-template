@@ -33,6 +33,68 @@ function write(root: string, path: string, content: string): void {
   writeFileSync(join(root, path), content);
 }
 
+function writeStubToolchain(
+  root: string,
+  options: { readonly kernelTag?: string; readonly omitKernel?: boolean },
+): void {
+  mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
+  const files: readonly [string, string][] = [
+    [
+      "node_modules/typescript-eslint/package.json",
+      '{"name":"typescript-eslint","main":"index.js"}',
+    ],
+    ["node_modules/typescript-eslint/index.js", "module.exports = {};"],
+    [
+      "node_modules/typescript/package.json",
+      '{"name":"typescript","version":"6.0.2","main":"index.js"}',
+    ],
+    [
+      "node_modules/typescript/index.js",
+      'module.exports = { version: "6.0.2" };',
+    ],
+    ["node_modules/@typescript/native/package.json", '{"version":"7.1.1-rc"}'],
+    [
+      "node_modules/fallow-type-aware/package.json",
+      '{"name":"fallow-type-aware","version":"3.43.2"}',
+    ],
+    [
+      "node_modules/fallow-type-aware/node_modules/typescript/package.json",
+      '{"version":"7.0.2"}',
+    ],
+  ];
+  for (const [path, content] of files) write(root, path, content);
+  write(root, "node_modules/.bin/tsc", "#!/bin/sh\necho 'Version 7.1.1-rc'\n");
+  chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
+  write(
+    root,
+    "node_modules/.bin/fallow",
+    '#!/bin/sh\necho \'{"status":"pass","checks":[]}\'\n',
+  );
+  chmodSync(join(root, "node_modules/.bin/fallow"), 0o755);
+  if (options.omitKernel !== true && options.kernelTag !== undefined) {
+    const kernelDir = join(root, "node_modules/agent-cli-kernel");
+    mkdirSync(kernelDir, { recursive: true });
+    for (const entry of readdirSync(
+      join(repository, "node_modules/agent-cli-kernel"),
+    )) {
+      if (entry === ".bun-tag") continue;
+      symlinkSync(
+        join(repository, "node_modules/agent-cli-kernel", entry),
+        join(kernelDir, entry),
+      );
+    }
+    write(root, "node_modules/agent-cli-kernel/.bun-tag", options.kernelTag);
+    symlinkSync(
+      join(repository, "node_modules/@logtape"),
+      join(root, "node_modules/@logtape"),
+    );
+    symlinkSync(
+      join(repository, "node_modules/@changesets"),
+      join(root, "node_modules/@changesets"),
+    );
+  }
+}
+
 function copyCliCheckout(
   options: {
     readonly bunVersion?: string;
@@ -49,15 +111,13 @@ function copyCliCheckout(
     join(repository, "kernel-pin.json"),
     join(root, "kernel-pin.json"),
   );
-  if (options.bunVersion !== undefined) {
+  if (options.bunVersion !== undefined)
     write(
       root,
       "mise.toml",
       `min_version = "2026.11.13"\n\n[tools]\nbun = "${options.bunVersion}"\n`,
     );
-  } else {
-    copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
-  }
+  else copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
   copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   const manifest = {
     name: "bun-typescript-template",
@@ -68,80 +128,10 @@ function copyCliCheckout(
     },
   };
   write(root, "package.json", JSON.stringify(manifest, null, 2));
-  if (options.linkNodeModules === true) {
+  if (options.linkNodeModules === true)
     symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
-  } else if (options.kernelTag !== undefined || options.omitKernel === true) {
-    mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
-    write(
-      root,
-      "node_modules/typescript-eslint/package.json",
-      '{"name":"typescript-eslint","main":"index.js"}',
-    );
-    write(
-      root,
-      "node_modules/typescript-eslint/index.js",
-      "module.exports = {};",
-    );
-    write(
-      root,
-      "node_modules/typescript/package.json",
-      '{"name":"typescript","version":"6.0.2","main":"index.js"}',
-    );
-    write(
-      root,
-      "node_modules/typescript/index.js",
-      'module.exports = { version: "6.0.2" };',
-    );
-    write(
-      root,
-      "node_modules/@typescript/native/package.json",
-      '{"version":"7.1.1-rc"}',
-    );
-    write(
-      root,
-      "node_modules/fallow-type-aware/package.json",
-      '{"name":"fallow-type-aware","version":"3.43.2"}',
-    );
-    write(
-      root,
-      "node_modules/fallow-type-aware/node_modules/typescript/package.json",
-      '{"version":"7.0.2"}',
-    );
-    write(
-      root,
-      "node_modules/.bin/tsc",
-      "#!/bin/sh\necho 'Version 7.1.1-rc'\n",
-    );
-    chmodSync(join(root, "node_modules/.bin/tsc"), 0o755);
-    write(
-      root,
-      "node_modules/.bin/fallow",
-      '#!/bin/sh\necho \'{"status":"pass","checks":[]}\'\n',
-    );
-    chmodSync(join(root, "node_modules/.bin/fallow"), 0o755);
-    if (options.omitKernel !== true && options.kernelTag !== undefined) {
-      const kernelDir = join(root, "node_modules/agent-cli-kernel");
-      mkdirSync(kernelDir, { recursive: true });
-      for (const entry of readdirSync(
-        join(repository, "node_modules/agent-cli-kernel"),
-      )) {
-        if (entry === ".bun-tag") continue;
-        symlinkSync(
-          join(repository, "node_modules/agent-cli-kernel", entry),
-          join(kernelDir, entry),
-        );
-      }
-      write(root, "node_modules/agent-cli-kernel/.bun-tag", options.kernelTag);
-      symlinkSync(
-        join(repository, "node_modules/@logtape"),
-        join(root, "node_modules/@logtape"),
-      );
-      symlinkSync(
-        join(repository, "node_modules/@changesets"),
-        join(root, "node_modules/@changesets"),
-      );
-    }
-  }
+  else if (options.kernelTag !== undefined || options.omitKernel === true)
+    writeStubToolchain(root, options);
   return root;
 }
 

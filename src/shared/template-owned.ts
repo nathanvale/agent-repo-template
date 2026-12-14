@@ -79,10 +79,12 @@ export async function templatePathFields(
   paths: readonly string[],
   layout: Layout,
 ): Promise<string> {
+  const owned = await templateOwnedEntries(root, paths, layout);
+  const nonOwned = paths.filter((path) => !Object.hasOwn(owned, path));
   return JSON.stringify(
     {
-      templatePaths: paths,
-      templateOwnedPaths: await templateOwnedEntries(root, paths, layout),
+      templatePaths: nonOwned,
+      templateOwnedPaths: owned,
     },
     null,
     2,

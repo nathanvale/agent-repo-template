@@ -1,0 +1,14 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -168,10 +168,6 @@ export default defineConfig(
+     rules: {
+       "@typescript-eslint/no-explicit-any": "error",
+       "@typescript-eslint/no-non-null-assertion": "error",
+-      "@typescript-eslint/switch-exhaustiveness-check": [
+-        "error",
+-        { considerDefaultExhaustiveForUnions: false },
+-      ],
+       "no-console": "error",
+     },
+   },

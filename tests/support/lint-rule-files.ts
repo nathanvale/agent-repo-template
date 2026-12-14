@@ -3,8 +3,10 @@ export const EXPECTED_RULE_FILES = [
   "config/anti-slop-bindings.mjs",
   "config/anti-slop-rules.mjs",
   "config/anti-slop-type-rules.mjs",
+  "config/comment-markers.mjs",
   "config/expect-rules.mjs",
   "config/git-environment-rules.mjs",
+  "config/kernel-test-rules.mjs",
   "config/payload-rules.mjs",
   "config/platform-rules.mjs",
   "config/process-runner-only.mjs",
@@ -12,4 +14,5 @@ export const EXPECTED_RULE_FILES = [
   "config/template-rules.mjs",
   "config/test-api-rules.mjs",
   "config/test-rules.mjs",
+  "config/value-origin.mjs",
 ] as const;

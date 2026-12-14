@@ -168,7 +168,9 @@ describe("the kernel row", () => {
       ["src/cli.ts", "src/commands.ts", "eslint.config.mjs"].map((file) => [
         file,
         importsOf(readFileSync(join(destination, file), "utf8")).filter(
-          (from) => from.includes("kernel"),
+          (from) =>
+            from.includes("kernel") &&
+            from !== "./config/kernel-test-rules.mjs",
         ),
       ]),
     );

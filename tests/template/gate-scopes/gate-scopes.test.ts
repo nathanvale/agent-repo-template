@@ -85,9 +85,9 @@ test.each<[string, string, string, string, string]>([
   [
     "File size gate",
     "recorded-hits/file-size.json",
-    '"config/template-rules.mjs"',
-    '"config/retired-rules.mjs"',
-    "config/retired-rules.mjs",
+    '"recorded-hits/fallow-health.json"',
+    '"recorded-hits/retired-health.json"',
+    "recorded-hits/retired-health.json",
   ],
   [
     "ESLint",

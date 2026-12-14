@@ -1,13 +1,12 @@
 diff --git a/config/process-runner-only.mjs b/config/process-runner-only.mjs
 --- a/config/process-runner-only.mjs
 +++ b/config/process-runner-only.mjs
-@@ -7,9 +7,8 @@ import {
-   scopeEntry,
- } from "./template-rules.mjs";
+@@ -6,7 +6,6 @@ import {
+ } from "./value-origin.mjs";
  
  const forbiddenLabels = new Map([
    ["bun:spawn", "Bun.spawn"],
 -  ["bun:spawnSync", "Bun.spawnSync"],
    ["bun:$", "Bun Shell ($)"],
    ["process:exit", "process.exit"],
- ]);
+   ["process:reallyExit", "process.reallyExit"],

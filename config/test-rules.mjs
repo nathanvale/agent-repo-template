@@ -1,5 +1,5 @@
 import { withRuleDocs } from "./rule-docs.mjs";
-import { origin } from "./template-rules.mjs";
+import { origin } from "./value-origin.mjs";
 
 const testOrigins = new Set(
   ["bun:test", "global"].flatMap((module) =>

@@ -4,7 +4,7 @@ import {
   importedName,
   origin,
   scopeEntry,
-} from "./template-rules.mjs";
+} from "./value-origin.mjs";
 
 const forbiddenLabels = new Map([
   ["bun:spawn", "Bun.spawn"],

@@ -1,7 +1,7 @@
 diff --git a/config/template-rules.mjs b/config/template-rules.mjs
 --- a/config/template-rules.mjs
 +++ b/config/template-rules.mjs
-@@ -584,7 +584,6 @@ export default {
+@@ -83,7 +83,6 @@ export default {
          const hasSubjectFolder = readdirSync(folder, {
            withFileTypes: true,
          }).some((entry) => entry.isDirectory() && !entry.name.startsWith("."));

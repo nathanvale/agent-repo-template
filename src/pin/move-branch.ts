@@ -18,14 +18,24 @@ export const fallbackLockfileDirs: readonly string[] = [
 ];
 
 export class RepositoryPinRefusal extends Error {
+  readonly code: string;
+  readonly reason: string;
+  readonly repair: string;
+  readonly restored: boolean;
+  readonly gitRestoredOnStop: boolean;
   constructor(
-    readonly code: string,
-    readonly reason: string,
-    readonly repair: string,
-    readonly restored = false,
-    readonly gitRestoredOnStop = false,
+    code: string,
+    reason: string,
+    repair: string,
+    restored = false,
+    gitRestoredOnStop = false,
   ) {
     super(`${reason} Repair: ${repair}`);
+    this.code = code;
+    this.reason = reason;
+    this.repair = repair;
+    this.restored = restored;
+    this.gitRestoredOnStop = gitRestoredOnStop;
   }
 }
 

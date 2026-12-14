@@ -1,6 +1,6 @@
 import { relative, resolve } from "node:path";
 import { withRuleDocs } from "./rule-docs.mjs";
-import { importedName, scopeEntry } from "./template-rules.mjs";
+import { importedName, scopeEntry } from "./value-origin.mjs";
 
 const boundedWaitOwners = new Set([
   "tests/support/bounded-wait.ts",

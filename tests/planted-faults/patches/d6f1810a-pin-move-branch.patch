@@ -1,16 +1,28 @@
 diff --git a/src/pin/move-branch.ts b/src/pin/move-branch.ts
-index 2361051f..72e0afb5 100644
 --- a/src/pin/move-branch.ts
 +++ b/src/pin/move-branch.ts
-@@ -28,7 +28,6 @@ export class RepositoryPinRefusal extends Error {
-     readonly reason: string,
-     readonly repair: string,
-     readonly restored = false,
--    readonly gitRestoredOnStop = false,
+@@ -22,20 +22,17 @@ export class RepositoryPinRefusal extends Error {
+   readonly reason: string;
+   readonly repair: string;
+   readonly restored: boolean;
+-  readonly gitRestoredOnStop: boolean;
+   constructor(
+     code: string,
+     reason: string,
+     repair: string,
+     restored = false,
+-    gitRestoredOnStop = false,
    ) {
      super(`${reason} Repair: ${repair}`);
+     this.code = code;
+     this.reason = reason;
+     this.repair = repair;
+     this.restored = restored;
+-    this.gitRestoredOnStop = gitRestoredOnStop;
    }
-@@ -357,22 +356,15 @@ async function keptAttemptRefusal(
+ }
+ 
+@@ -379,22 +376,15 @@ async function keptAttemptRefusal(
        `${shownReason} The failed attempt is committed on branch ${kept}, but git checkout ${startingRef} failed: git says "${back.said}". Branch ${kept} is still checked out; ${startingRef} was not changed.`,
        `Run git checkout ${startingRef} in ${repository}, then run bun run pin:move again.${unrenamed}${reinstall}`,
      );

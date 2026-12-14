@@ -59,8 +59,10 @@ const LINT_RULE_FILES: readonly string[] = [
   "anti-slop-bindings.mjs",
   "anti-slop-rules.mjs",
   "anti-slop-type-rules.mjs",
+  "comment-markers.mjs",
   "expect-rules.mjs",
   "git-environment-rules.mjs",
+  "kernel-test-rules.mjs",
   "payload-rules.mjs",
   "platform-rules.mjs",
   "process-runner-only.mjs",
@@ -68,6 +70,7 @@ const LINT_RULE_FILES: readonly string[] = [
   "template-rules.mjs",
   "test-api-rules.mjs",
   "test-rules.mjs",
+  "value-origin.mjs",
 ];
 
 const REPOSITORY_CHECK_FILES: readonly string[] = [

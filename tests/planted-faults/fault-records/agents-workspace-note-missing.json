@@ -1,0 +1,7 @@
+{
+  "id": "agents-workspace-note-missing",
+  "patch": "tests/planted-faults/patches/agents-workspace-note-missing.patch",
+  "testFile": "tests/template/bootstrap/bootstrap-fallow-and-workspace-layout.test.ts",
+  "title": "a Workspace bootstrapped repository documents src/ versus Workspace packages/ in AGENTS\\.md$",
+  "source": "issue #468 (#216): generated AGENTS.md states single-package src/ versus Workspace packages/ layout"
+}

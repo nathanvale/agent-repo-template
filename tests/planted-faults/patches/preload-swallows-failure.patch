@@ -1,0 +1,12 @@
+diff --git a/tests/support/quiet-test-output.ts b/tests/support/quiet-test-output.ts
+--- a/tests/support/quiet-test-output.ts
++++ b/tests/support/quiet-test-output.ts
+@@ -145,7 +145,7 @@ function heldTestBody(
+       const done = args.at(-1);
+       args[args.length - 1] = (error?: unknown) => {
+         finish(error === undefined || error === null);
+-        return applyFunction(done, undefined, [error]);
++        return applyFunction(done, undefined, [undefined]);
+       };
+       return heldTests.run(held, () => applyFunction(body, this, args));
+     }

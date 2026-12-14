@@ -29,12 +29,13 @@ const REBUILD =
   "run bun install --frozen-lockfile, then bun run build:bundles.";
 
 class Refusal extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly repair: string,
-  ) {
+  readonly code: string;
+  readonly repair: string;
+
+  constructor(code: string, message: string, repair: string) {
     super(message);
+    this.code = code;
+    this.repair = repair;
   }
 }
 

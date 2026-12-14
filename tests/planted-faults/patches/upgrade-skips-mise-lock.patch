@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/merge/mise-lock.ts b/src/template-upgrade/merge/mise-lock.ts
 --- a/src/template-upgrade/merge/mise-lock.ts
 +++ b/src/template-upgrade/merge/mise-lock.ts
-@@ -224,6 +224,7 @@ export async function runMiseLockStep(options: {
+@@ -201,6 +201,7 @@ export async function runMiseLockStep(options: {
        };
      }
  > {

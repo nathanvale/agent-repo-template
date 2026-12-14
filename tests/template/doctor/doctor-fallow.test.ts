@@ -11,9 +11,11 @@ import {
 } from "../../../src/doctor/doctor.ts";
 import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { doctorFixture, fallowDoctor } from "../../support/doctor-fixture.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const { withToolchain, cleanup } = doctorFixture();
+const repoPin = readRealToolchainPin();
 const folders: string[] = [];
 
 afterAll(() => {
@@ -337,7 +339,7 @@ describe("doctor report and causes", () => {
     folders.push(folder);
     writeFileSync(
       join(folder, "package.json"),
-      JSON.stringify(bunSupportFloor(Bun.version)),
+      JSON.stringify(bunSupportFloor(repoPin)),
     );
     const report = await doctor(folder);
     expect(report.ready).toBe(false);

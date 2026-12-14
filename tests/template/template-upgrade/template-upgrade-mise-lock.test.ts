@@ -385,4 +385,113 @@ describe("Template upgrade mise.lock regeneration (#338)", () => {
     },
     processWatchdog(4),
   );
+
+  test(
+    "apply --no-check still regenerates mise.lock when mise.toml bumps Bun and refuses if mise lock fails",
+    async () => {
+      const fixture = await createUpgradePair();
+      const env = templateUpgradeEnv();
+      const failRun = await invokeTemplateUpgradeMain(
+        capture(process.stdout),
+        capture(process.stderr),
+        [
+          "apply",
+          "--repository",
+          fixture.repo,
+          "--to",
+          fixture.targetCommit,
+          "--no-check",
+        ],
+        {
+          templateRoot: fixture.templateClone,
+          env,
+          mise: fakeMiseAdapter({
+            lockBun: {
+              kind: "exited",
+              exitCode: 1,
+              stderrFirstLine: "registry down",
+            },
+          }),
+        },
+      );
+      expect(failRun.exitCode, `${failRun.stderr}\n${failRun.stdout}`).not.toBe(
+        0,
+      );
+      expect(failRun.stdout).toContain("D19");
+      expect(failRun.stdout).toContain("Repair:");
+
+      const passFixture = await createUpgradePair();
+      let lockCalls = 0;
+      const passRun = await invokeTemplateUpgradeMain(
+        capture(process.stdout),
+        capture(process.stderr),
+        [
+          "apply",
+          "--repository",
+          passFixture.repo,
+          "--to",
+          passFixture.targetCommit,
+          "--no-check",
+          "--json",
+        ],
+        {
+          templateRoot: passFixture.templateClone,
+          env,
+          mise: fakeMiseAdapter({
+            lockBun: () => {
+              lockCalls += 1;
+              const worktree = join(
+                passFixture.repo,
+                ".worktrees",
+                `template-upgrade-${passFixture.targetCommit.slice(0, 7)}`,
+              );
+              if (existsSync(worktree)) {
+                writeFileSync(
+                  join(worktree, "mise.lock"),
+                  passFixture.nextLock,
+                );
+              }
+              return Promise.resolve({ kind: "ok" });
+            },
+          }),
+        },
+      );
+      expect(passRun.exitCode, `${passRun.stderr}\n${passRun.stdout}`).toBe(0);
+      expect(lockCalls).toBe(1);
+      const parsed = JSON.parse(passRun.stdout) as {
+        readonly status: string;
+        readonly branch: string;
+        readonly steps: readonly {
+          readonly command: string;
+          readonly ran: boolean;
+          readonly outcome: string;
+        }[];
+      };
+      expect(parsed.status).toBe("applied");
+      expect(parsed.steps).toContainEqual({
+        command: LOCK_COMMAND,
+        ran: true,
+        outcome: "passed",
+      });
+      const checkDir = testFolder("upgrade-no-check-mise-lock-");
+      folders.push(checkDir);
+      writeFileSync(
+        join(checkDir, "mise.toml"),
+        git(passFixture.repo, "show", `${parsed.branch}:mise.toml`),
+      );
+      writeFileSync(
+        join(checkDir, "mise.lock"),
+        git(passFixture.repo, "show", `${parsed.branch}:mise.lock`),
+      );
+      expect(
+        await checkToolchain({
+          root: checkDir,
+          mise: fakeMiseAdapter(),
+          includeWorkflows: false,
+          includeSupportFloor: false,
+        }),
+      ).toEqual([]);
+    },
+    processWatchdog(4),
+  );
 });

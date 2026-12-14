@@ -30,10 +30,7 @@ import {
   type TemplateUpgradeCopyChange,
   type TemplateUpgradeRow,
 } from "./merge/merge.ts";
-import {
-  skippedConflictSteps,
-  skippedNoCheckSteps,
-} from "./merge/mise-lock.ts";
+import { skippedConflictSteps } from "./merge/mise-lock.ts";
 import {
   type PackageFilesBefore,
   readPackageFilesBefore,
@@ -409,27 +406,19 @@ async function finalizeTemplateUpgradeWorktree(
       });
     }
   }
-  let steps: readonly TemplateUpgradeApplyStep[];
-  if (skipCheckCommand) {
-    const { targetWorktree: worktree, inputs, env } = session;
-    steps = skippedNoCheckSteps({ worktree, inputs, env, ...mergeData });
-  } else {
-    const checked = await runTemplateUpgradeCheckSteps({
-      inputs,
-      branch,
-      worktree: targetWorktree,
-      changesets,
-      env: session.env,
-      mise: session.mise,
-      ...mergeData,
-      addChangeset: () => stageTemplateUpgradeChangesetBeforeCheck(session),
-    });
-    if (!checked.ok) {
-      return checked.run;
-    }
-    steps = checked.steps;
-  }
-  return await publishTemplateUpgradeBranch(session, mergeData, steps);
+  const checked = await runTemplateUpgradeCheckSteps({
+    inputs,
+    branch,
+    worktree: targetWorktree,
+    changesets,
+    env: session.env,
+    mise: session.mise,
+    skipCheckCommand,
+    ...mergeData,
+    addChangeset: () => stageTemplateUpgradeChangesetBeforeCheck(session),
+  });
+  if (!checked.ok) return checked.run;
+  return await publishTemplateUpgradeBranch(session, mergeData, checked.steps);
 }
 
 async function applyTemplateUpgradeInTrees(

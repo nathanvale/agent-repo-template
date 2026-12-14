@@ -6,8 +6,17 @@ import {
   fallowDoctor,
   runDoctorScript as run,
 } from "../../support/doctor-fixture.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 
 const { project, withToolchain, cleanup } = doctorFixture();
+const repoPin = readRealToolchainPin();
+const repoFloorRange = `>=${repoPin} <${String(Number(repoPin.split(".")[0]) + 1)}.0.0`;
+
+function expectedPinStatus(floorText: string): string {
+  return Bun.version === repoPin
+    ? `ok bun: Bun ${repoPin} matches the toolchain pin (${repoPin}, Support floor ${floorText}).`
+    : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`;
+}
 
 afterAll(cleanup);
 
@@ -46,12 +55,10 @@ describe("doctor", () => {
     );
   });
 
-  test("a running Bun newer than the Support floor passes when matching the mise.toml pin", () => {
+  test("a running Bun newer than the Support floor passes when matching or above the mise.toml pin", () => {
     const result = run(project(bunSupportFloor("0.0.1")), doctor, doctorArgs);
 
-    expect(result.stderr).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin (${Bun.version}, Support floor >=0.0.1 <1.0.0).`,
-    );
+    expect(result.stderr).toContain(expectedPinStatus(">=0.0.1 <1.0.0"));
   });
 
   test.each([
@@ -87,7 +94,7 @@ describe("doctor", () => {
         devEngines: {
           packageManager: [
             { name: "npm", version: "10.0.0", onFail: "error" },
-            { name: "bun", version: `>=${Bun.version}`, onFail: "error" },
+            { name: "bun", version: `>=${repoPin}`, onFail: "error" },
           ],
         },
       }),
@@ -95,20 +102,20 @@ describe("doctor", () => {
       doctorArgs,
     );
 
-    expect(result.stderr).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin (${Bun.version}, Support floor >=${Bun.version}).`,
-    );
+    expect(result.stderr).toContain(expectedPinStatus(`>=${repoPin}`));
   });
 
   test("a corepack Support floor with a hash suffix compares only its version", () => {
     const result = run(
-      project(bunSupportFloor(`${Bun.version}+sha512.abc`)),
+      project(bunSupportFloor(`${repoPin}+sha512.abc`)),
       doctor,
       doctorArgs,
     );
 
     expect(result.stderr).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin (${Bun.version}, Support floor >=${Bun.version}+sha512.abc <${String(Number(Bun.version.split(".")[0]) + 1)}.0.0).`,
+      expectedPinStatus(
+        `>=${repoPin}+sha512.abc <${String(Number(repoPin.split(".")[0]) + 1)}.0.0`,
+      ),
     );
   });
 
@@ -134,14 +141,14 @@ describe("doctor", () => {
         },
       },
     ],
-    ["exact-without-range", bunPin(Bun.version)],
+    ["exact-without-range", bunPin(repoPin)],
     [
       "lenient",
       {
         devEngines: {
           packageManager: {
             name: "bun",
-            version: `>=${Bun.version}`,
+            version: `>=${repoPin}`,
             onFail: "warn",
           },
         },
@@ -151,7 +158,7 @@ describe("doctor", () => {
       "unenforced",
       {
         devEngines: {
-          packageManager: { name: "bun", version: `>=${Bun.version}` },
+          packageManager: { name: "bun", version: `>=${repoPin}` },
         },
       },
     ],
@@ -173,7 +180,7 @@ describe("doctor", () => {
 
   test("the supported Bun without node_modules fails with the install repair", () => {
     const result = run(
-      project(bunSupportFloor(Bun.version), {}, false),
+      project(bunSupportFloor(repoPin), {}, false),
       doctor,
       doctorArgs,
     );
@@ -186,7 +193,7 @@ describe("doctor", () => {
 
   test("an empty node_modules fails on one toolchain line ending in the repair", () => {
     const result = run(
-      project(bunSupportFloor(Bun.version), { "node_modules/.keep": "" }),
+      project(bunSupportFloor(repoPin), { "node_modules/.keep": "" }),
       doctor,
       doctorArgs,
     );
@@ -216,9 +223,7 @@ describe("doctor", () => {
     const result = run(root, doctor, doctorArgs, join(root, "scripts"));
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
-    expect(result.stdout).toContain(
-      `ok bun: Bun ${Bun.version} matches the toolchain pin (${Bun.version}, Support floor >=${Bun.version} <${String(Number(Bun.version.split(".")[0]) + 1)}.0.0).`,
-    );
+    expect(result.stdout).toContain(expectedPinStatus(repoFloorRange));
     expect(result.stdout).toContain(
       "ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.",
     );
@@ -299,11 +304,7 @@ describe("doctor", () => {
   });
 
   test("a run with a FAIL line ends on the line that says when the repair is done", () => {
-    const result = run(
-      project(bunSupportFloor(Bun.version)),
-      doctor,
-      doctorArgs,
-    );
+    const result = run(project(bunSupportFloor(repoPin)), doctor, doctorArgs);
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);

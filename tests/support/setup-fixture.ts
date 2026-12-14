@@ -4,6 +4,7 @@ import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { bunSupportFloor } from "./bun-pin.ts";
 import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
 import { git } from "./git-fixture.ts";
+import { readRealToolchainPin } from "./mise-fixture.ts";
 import { spawnBounded } from "./process.ts";
 import { testFolder } from "./test-folder.ts";
 import { readKernelPin } from "../../src/pin/pin.ts";
@@ -29,7 +30,7 @@ export function setupFixture(testScript: string): SetupFixture {
     JSON.stringify({
       name: "bun-typescript-template",
       private: true,
-      ...bunSupportFloor(Bun.version),
+      ...bunSupportFloor(readRealToolchainPin()),
       scripts: { build: "echo build", test: testScript },
       dependencies: {
         "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,

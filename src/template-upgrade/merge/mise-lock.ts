@@ -130,29 +130,6 @@ export function skippedConflictSteps(
   );
 }
 
-export function skippedNoCheckSteps(options: {
-  readonly worktree: string;
-  readonly inputs: TemplateUpgradeInputs;
-  readonly env: ProcessEnvMap;
-  readonly rows: readonly TemplateUpgradeRow[];
-  readonly dependencyChanges: readonly PackageDependencyChange[];
-  readonly keyMergedPaths: readonly string[];
-}): readonly TemplateUpgradeApplyStep[] {
-  return withSkippedMiseLockSteps(
-    options.rows,
-    "--no-check",
-    noCheckTemplateUpgradeSteps(
-      recordedHitsRequestFor(
-        options.worktree,
-        options.inputs,
-        options.env,
-        options,
-      ),
-      skipJsonFormatSteps(options.keyMergedPaths, "--no-check"),
-    ),
-  );
-}
-
 function formatMiseLockFailure(
   result: Exclude<MiseLockResult, { kind: "ok" }>,
 ): string {
@@ -274,4 +251,27 @@ export async function runMiseLockStep(options: {
       signalCode: null,
     },
   };
+}
+
+export function skippedStepsAfterMiseLock(
+  options: {
+    readonly worktree: string;
+    readonly inputs: TemplateUpgradeInputs;
+    readonly env: ProcessEnvMap;
+    readonly rows: readonly TemplateUpgradeRow[];
+    readonly dependencyChanges: readonly PackageDependencyChange[];
+    readonly keyMergedPaths: readonly string[];
+  },
+  miseSteps: readonly TemplateUpgradeApplyStep[],
+): readonly TemplateUpgradeApplyStep[] {
+  return Object.freeze([
+    ...miseSteps,
+    ...noCheckTemplateUpgradeSteps(
+      recordedHitsRequestFor(options.worktree, options.inputs, options.env, {
+        rows: options.rows,
+        dependencyChanges: options.dependencyChanges,
+      }),
+      skipJsonFormatSteps(options.keyMergedPaths, "--no-check"),
+    ),
+  ]);
 }

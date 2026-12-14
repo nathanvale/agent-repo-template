@@ -17,8 +17,10 @@ import {
   testRunFiles,
 } from "../../support/fixture-files.ts";
 import { bunSupportFloor } from "../../support/bun-pin.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
+const repoPin = readRealToolchainPin();
 const folders: string[] = [];
 
 afterAll(() => {
@@ -96,7 +98,7 @@ const files: Record<string, string> = {
 
 function rootWith(
   extra: Record<string, string> = {},
-  pin: string | null = Bun.version,
+  pin: string | null = repoPin,
 ): string {
   const root = testFolder("test-area-");
   folders.push(root);
@@ -176,7 +178,11 @@ describe("runTestArea", () => {
 
     expect(outcome.kind, outputOf(outcome)).toBe("passed");
     expect(ran(root)).toEqual(["probe-chosen"]);
-    expect(outputOf(outcome)).toContain(`ok bun: Bun ${Bun.version} matches`);
+    expect(outputOf(outcome)).toContain(
+      Bun.version === repoPin
+        ? `ok bun: Bun ${repoPin} matches`
+        : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`,
+    );
     expect(outputOf(outcome)).toContain("ok toolchain: ");
     expect(outputOf(outcome)).toContain("ok fallow: fallow doctor passes.");
   });

@@ -9,6 +9,9 @@ import {
   inherited,
   initRepository,
 } from "./git-fixture.ts";
+import { readRealToolchainPin } from "./mise-fixture.ts";
+
+const repoPin: string = readRealToolchainPin();
 import { type SignalAt, spawnBounded } from "./process.ts";
 
 export const repository = join(import.meta.dir, "../..");
@@ -85,7 +88,7 @@ export function verdicts(lines: readonly string[]): string[] {
 export function checkCommitsFixture() {
   const folder = ownedFolders();
 
-  function repositoryAt({ pin = Bun.version, scripts = markers } = {}) {
+  function repositoryAt({ pin = repoPin, scripts = markers } = {}) {
     const root = join(folder("check-commits-repo-"), "repo");
     for (const path of sources) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -100,7 +103,7 @@ export function checkCommitsFixture() {
     ) => commitIn(root, subject, changes, body);
     const base = commit("base", {
       ".gitignore": "node_modules\n",
-      ...(pin === Bun.version
+      ...(pin === repoPin
         ? {}
         : {
             "mise.toml": `min_version = "2026.11.13"\n\n[tools]\nbun = "${pin}"\n`,

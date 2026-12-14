@@ -16,10 +16,12 @@ import { readKernelPin } from "../../../src/pin/pin.ts";
 import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import { inherited } from "../../support/git-fixture.ts";
+import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const pin = readKernelPin(repository);
+const repoPin = readRealToolchainPin();
 const folder = ownedFolders();
 
 type DoctorCheckResult = {
@@ -123,7 +125,7 @@ function copyCliCheckout(
   const manifest = {
     name: "bun-typescript-template",
     private: true,
-    ...bunSupportFloor(options.bunVersion ?? Bun.version),
+    ...bunSupportFloor(options.bunVersion ?? repoPin),
     dependencies: {
       "agent-cli-kernel": `github:nathanvale/agent-cli-kernel#${pin.commit}`,
     },
@@ -240,7 +242,9 @@ describe("cli front door and doctor route", () => {
       expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(0);
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(
-        `ok bun: Bun ${Bun.version} matches the toolchain pin (${Bun.version}, Support floor >=${Bun.version} <${String(Number(Bun.version.split(".")[0]) + 1)}.0.0).`,
+        Bun.version === repoPin
+          ? `ok bun: Bun ${repoPin} matches the toolchain pin (${repoPin}, Support floor >=${repoPin} <${String(Number(repoPin.split(".")[0]) + 1)}.0.0).`
+          : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`,
       );
       expect(result.stdout).toContain(
         "ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.",

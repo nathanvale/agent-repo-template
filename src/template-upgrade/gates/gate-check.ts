@@ -19,6 +19,7 @@ import {
   installFailedSteps,
   MISE_LOCK_STEP,
   runMiseLockStep,
+  skippedStepsAfterMiseLock,
 } from "../merge/mise-lock.ts";
 import { RECORDED_HITS_FILES } from "../../shared/recipe.ts";
 import {
@@ -545,6 +546,7 @@ export async function runTemplateUpgradeCheckSteps(options: {
   readonly keyMergedPaths: readonly string[];
   readonly env: ProcessEnvMap;
   readonly mise?: MiseAdapter | undefined;
+  readonly skipCheckCommand?: boolean | undefined;
   readonly addChangeset: () => Promise<void>;
 }): Promise<
   | { readonly ok: true; readonly steps: readonly TemplateUpgradeApplyStep[] }
@@ -568,6 +570,11 @@ export async function runTemplateUpgradeCheckSteps(options: {
   const miseLock = await runMiseLockStep(options);
   if (!miseLock.ok)
     return failWith(MISE_LOCK_STEP, miseLock.steps, miseLock.stepResult);
+  if (options.skipCheckCommand === true)
+    return {
+      ok: true,
+      steps: skippedStepsAfterMiseLock(options, miseLock.steps),
+    };
   const install = runBunStep({
     worktree: options.worktree,
     args: bunInstallArgs(

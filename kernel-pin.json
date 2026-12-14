@@ -1,7 +1,7 @@
 {
   "repository": "agent-cli-kernel",
   "remote": "https://github.com/nathanvale/agent-cli-kernel.git",
-  "commit": "0707cec264e519795be3397ae682ce157c52c1a3",
+  "commit": "354bd5a5f17012d2c4b634548092c5e8b8a9887c",
   "branch": "main",
   "carryOutIdentity": "4be9a3772839195ef0ceb152fbeea4901001a2ff"
 }

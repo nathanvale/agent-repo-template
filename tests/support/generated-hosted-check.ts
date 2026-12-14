@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { KERNEL_RECIPE } from "../../src/shared/recipe.ts";
-import { readBunSupportFloor } from "../../src/toolchain/toolchain.ts";
+import { readBunSupportFloor } from "../../scripts/toolchain-diagnostics.ts";
 import {
   asRecord,
   own,

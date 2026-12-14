@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readBunSupportFloor } from "../../src/toolchain/toolchain.ts";
+import { readBunSupportFloor } from "../../scripts/toolchain-diagnostics.ts";
 
 type Ranges = Record<string, string>;
 export type PackageJson = {

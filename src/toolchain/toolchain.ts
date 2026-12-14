@@ -2,27 +2,9 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import {
   type BunSupportFloor,
-  type BunVersion,
-  EXACT_VERSION,
-  isBunSupportFloor,
   isBunVersion,
-  type ReadBunSupportFloorResult,
   readBunSupportFloor,
-  readPackageJsonSupportFloor,
-  supportFloorVersion,
-} from "./support-floor.ts";
-
-export {
-  type BunSupportFloor,
-  type BunVersion,
-  EXACT_VERSION,
-  isBunSupportFloor,
-  isBunVersion,
-  type ReadBunSupportFloorResult,
-  readBunSupportFloor,
-  readPackageJsonSupportFloor,
-  supportFloorVersion,
-};
+} from "../../scripts/toolchain-diagnostics.ts";
 
 function packageDocument(value: unknown): object {
   if (value === null || typeof value !== "object")

@@ -1,7 +1,7 @@
 diff --git a/src/toolchain/toolchain.ts b/src/toolchain/toolchain.ts
 --- a/src/toolchain/toolchain.ts
 +++ b/src/toolchain/toolchain.ts
-@@ -146,7 +146,7 @@ if (import.meta.main) {
+@@ -135,7 +135,7 @@ if (import.meta.main) {
      const floorResult = readBunSupportFloor(
        await Bun.file(Bun.argv[2] ?? "package.json").json(),
      );

@@ -4,11 +4,12 @@ import {
   compareVersions,
   createMiseAdapter,
   isMiseVersion,
+  lockPlatformsWithUrl,
   type MiseAdapter,
   type MiseLockCheckResult,
+  type MiseProbeOptions,
   type MiseVersion,
   type MiseVersionResult,
-  type ProcessEnvironment,
 } from "./mise-adapter.ts";
 import {
   type BunSupportFloor,
@@ -17,11 +18,9 @@ import {
   isBunSupportFloor,
   isBunVersion,
   judgeBunSupportFloor,
-  judgeLockCheck,
-  judgeMiseVersion,
+  judgeLockEntries,
   type ReadBunSupportFloorResult,
   readBunSupportFloor,
-  readPackageJsonSupportFloor,
   supportFloorVersion,
   TOOLCHAIN_DIAGNOSTICS,
   type ToolchainDiagnosticId,
@@ -37,6 +36,7 @@ import {
   checkWorkflowFiles,
   findBunVersionLines,
   isRecord,
+  judgeMiseVersion,
   loadWorkflowFiles,
   MAX_DRIFT_FILE_BYTES,
   type WorkflowFile,
@@ -259,6 +259,50 @@ export function readToolchain(files: ToolchainFiles): ReadToolchainResult {
   return { ok: true, pin: layout.rawBun, minVersion: layout.minVersion };
 }
 
+function judgeLockCheck(
+  lockCheck: MiseLockCheckResult,
+  pin: BunVersion,
+  untrustedSeverity: ToolchainSeverity | undefined,
+  lockfileContent: string | null | undefined,
+): readonly ToolchainFinding[] {
+  switch (lockCheck.kind) {
+    case "missing":
+      return [toolchainFinding("D1", "mise is not installed on PATH.")];
+    case "timed-out":
+      return [
+        toolchainFinding(
+          "D25",
+          `${lockCheck.command} timed out after ${String(lockCheck.limitMilliseconds)} ms.`,
+        ),
+      ];
+    case "untrusted":
+      return [
+        toolchainFinding(
+          "D10",
+          `mise reported an untrusted config (${lockCheck.stderrFirstLine}).`,
+          untrustedSeverity,
+        ),
+      ];
+    case "exited":
+      return [
+        toolchainFinding(
+          "D9",
+          `mise lock --check exited ${String(lockCheck.exitCode)} (${lockCheck.stderrFirstLine}).`,
+        ),
+      ];
+    case "ok":
+      return judgeLockEntries(
+        lockCheck.entries,
+        pin,
+        lockPlatformsWithUrl(lockfileContent, pin),
+      );
+    default: {
+      const unhandled: never = lockCheck;
+      return unhandled;
+    }
+  }
+}
+
 function judgeMiseAndLock(
   facts: ToolchainInput,
   pin: BunVersion,
@@ -309,7 +353,7 @@ function readOptionalFile(path: string): string | null {
 
 export type CheckToolchainOptions = {
   readonly root: string;
-  readonly env?: ProcessEnvironment | undefined;
+  readonly env?: MiseProbeOptions["env"] | undefined;
   readonly mise?: MiseAdapter | undefined;
   readonly includeWorkflows?: boolean | undefined;
   readonly includeSupportFloor?: boolean | undefined;
@@ -343,11 +387,7 @@ function probeLockCheck(
   miseVersion: MiseVersionResult,
   minVersion: string,
   mise: MiseAdapter,
-  probeOptions: {
-    readonly cwd: string;
-    readonly env: ProcessEnvironment;
-    readonly timeoutMilliseconds?: number | undefined;
-  },
+  probeOptions: MiseProbeOptions,
 ): MiseLockCheckResult | null {
   const canCheckLock =
     lockfileExists &&
@@ -360,17 +400,8 @@ function probeSupportFloor(
   options: CheckToolchainOptions,
   miseVersion: MiseVersionResult,
   mise: MiseAdapter,
-  probeOptions: {
-    readonly cwd: string;
-    readonly env: ProcessEnvironment;
-    readonly timeoutMilliseconds?: number | undefined;
-  },
-): {
-  readonly supportFloor?: ReadBunSupportFloorResult | undefined;
-  readonly activeBunVersion?: string | undefined;
-  readonly activeBunPath?: string | undefined;
-  readonly miseBunPath?: string | undefined;
-} {
+  probeOptions: MiseProbeOptions,
+) {
   if (options.includeSupportFloor === false) return {};
   const miseBun =
     miseVersion.kind === "ok" ? mise.whichBun(probeOptions) : null;
@@ -430,6 +461,28 @@ async function checkMise(
     ...probeSupportFloor(options, miseVersion, mise, probeOptions),
     untrustedSeverity: options.untrustedSeverity,
   });
+}
+
+export function readPackageJsonSupportFloor(
+  text: string | null,
+): ReadBunSupportFloorResult {
+  if (text === null)
+    return {
+      ok: false,
+      reason: "missing",
+      detail:
+        "package.json is missing, so devEngines.packageManager.version has no Bun Support floor.",
+    };
+  try {
+    return readBunSupportFloor(JSON.parse(text));
+  } catch {
+    return {
+      ok: false,
+      reason: "malformed",
+      detail:
+        "package.json is not valid JSON, so devEngines.packageManager.version cannot be read.",
+    };
+  }
 }
 
 async function main(root: string): Promise<number> {

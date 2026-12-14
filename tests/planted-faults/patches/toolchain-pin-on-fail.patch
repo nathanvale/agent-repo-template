@@ -1,7 +1,7 @@
-diff --git a/src/toolchain/support-floor.ts b/src/toolchain/support-floor.ts
---- a/src/toolchain/support-floor.ts
-+++ b/src/toolchain/support-floor.ts
-@@ -80,7 +80,7 @@ export function readBunSupportFloor(
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -447,7 +447,7 @@ export function readBunSupportFloor(
    const bun = managers.find((manager) => ownField(manager, "name") === "bun");
    const version = ownField(bun, "version");
    const onFail = ownField(bun, "onFail");

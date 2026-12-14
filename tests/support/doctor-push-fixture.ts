@@ -6,7 +6,7 @@ import {
   doctor,
 } from "../../src/doctor/doctor.ts";
 import { write } from "./fixture-files.ts";
-import { bunPin } from "./bun-pin.ts";
+import { bunSupportFloor } from "./bun-pin.ts";
 import { copyPinFiles } from "./doctor-fixture.ts";
 import { gitEnv } from "./git-fixture.ts";
 
@@ -15,7 +15,7 @@ const repository = join(import.meta.dir, "../..");
 export function readyProject(folder: (prefix: string) => string): string {
   const root = folder("doctor-push-");
   copyPinFiles(root);
-  write(root, "package.json", JSON.stringify(bunPin(Bun.version)));
+  write(root, "package.json", JSON.stringify(bunSupportFloor(Bun.version)));
   write(
     root,
     "node_modules/typescript-eslint/package.json",

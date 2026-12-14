@@ -1,7 +1,7 @@
 diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
 --- a/scripts/toolchain-diagnostics.ts
 +++ b/scripts/toolchain-diagnostics.ts
-@@ -368,20 +368,6 @@ function judgeLockEntries(
+@@ -389,20 +389,6 @@ export function judgeLockEntries(
    pin: BunVersion,
    platformsWithUrl: ReadonlySet<string>,
  ): readonly ToolchainFinding[] {

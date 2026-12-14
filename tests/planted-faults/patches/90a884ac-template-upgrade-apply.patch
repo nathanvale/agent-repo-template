@@ -1,12 +1,11 @@
 diff --git a/src/template-upgrade/plan.ts b/src/template-upgrade/plan.ts
-index d183ea56..a9eb9677 100644
 --- a/src/template-upgrade/plan.ts
 +++ b/src/template-upgrade/plan.ts
-@@ -100,7 +100,6 @@ async function executePlanInWorktree(options: {
+@@ -150,7 +150,6 @@ async function executePlanInWorktree(options: {
      changesets,
      addedFallowIgnorePatterns: addedIgnorePatterns,
-     predictedRefusals: planGlossaryContractRefusals(planWorktree),
+     predictedRefusals,
 -    packageJsonText: afterPackage ?? before.rootText,
      movedPathReaders,
      ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
-   });
+     failedBranches: findUpgradeFailedBranchReport(inputs, env),

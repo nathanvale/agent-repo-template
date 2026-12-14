@@ -28,7 +28,7 @@ const lockfileListingADroppedDependency = JSON.stringify({
 function wrongBunRefusals(lines: readonly string[]): string[] {
   return lines.filter((line) =>
     line.startsWith(
-      `FAIL bun: found Bun ${Bun.version}, pinned 0.0.1. Repair: `,
+      `FAIL bun: D4: found Bun ${Bun.version}, below Support floor >=99.0.0 <100.0.0, pinned 99.0.0. Repair: `,
     ),
   );
 }
@@ -343,7 +343,11 @@ describe("check:commits", () => {
       const run = await checkCommits(root, [base.sha], {
         CHECK_COMMITS_SINCE: base.sha,
       });
-      writeFileSync(join(root, "package.json"), manifest("0.0.1", markers));
+      writeFileSync(
+        join(root, "mise.toml"),
+        'min_version = "2026.11.13"\n\n[tools]\nbun = "99.0.0"\n',
+      );
+      writeFileSync(join(root, "package.json"), manifest("99.0.0", markers));
 
       const pasted = await paste(root, rerunOf(run.lines));
 
@@ -396,7 +400,7 @@ describe("check:commits", () => {
   test(
     "a running Bun other than the pin refuses before checking any commit",
     async () => {
-      const { root, base, commit } = repositoryAt({ pin: "0.0.1" });
+      const { root, base, commit } = repositoryAt({ pin: "99.0.0" });
       commit("never checked", { "a.txt": "a" });
 
       const run = await checkCommits(root, [base.sha], {

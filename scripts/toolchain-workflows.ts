@@ -7,11 +7,59 @@ import {
   readSync,
 } from "node:fs";
 import { join } from "node:path";
-import type { MiseVersion } from "./mise-adapter.ts";
+import {
+  compareVersions,
+  type MiseVersion,
+  type MiseVersionResult,
+} from "./mise-adapter.ts";
 import {
   toolchainFinding,
   type ToolchainFinding,
 } from "./toolchain-diagnostics.ts";
+
+export function judgeMiseVersion(
+  version: MiseVersionResult,
+  minVersion: MiseVersion,
+): readonly ToolchainFinding[] | "ready" {
+  switch (version.kind) {
+    case "missing":
+      return [toolchainFinding("D1", "mise is not installed on PATH.")];
+    case "invalid-version":
+      return [
+        toolchainFinding(
+          "D24",
+          `mise --version output "${version.firstLine}" cannot be read as a version.`,
+        ),
+      ];
+    case "timed-out":
+      return [
+        toolchainFinding(
+          "D25",
+          `${version.command} timed out after ${String(version.limitMilliseconds)} ms.`,
+        ),
+      ];
+    case "exited":
+      return [
+        toolchainFinding(
+          "D24",
+          `mise --version exited ${String(version.exitCode)} (${version.stderrFirstLine}).`,
+        ),
+      ];
+    case "ok":
+      return compareVersions(version.version, minVersion) < 0
+        ? [
+            toolchainFinding(
+              "D2",
+              `found mise ${version.version}, required at least ${minVersion}; lock checks skipped.`,
+            ),
+          ]
+        : "ready";
+    default: {
+      const unhandled: never = version;
+      return unhandled;
+    }
+  }
+}
 
 export type WorkflowFile = {
   readonly file: string;

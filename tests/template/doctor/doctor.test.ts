@@ -155,13 +155,15 @@ describe("doctor", () => {
         },
       },
     ],
-  ])("a %s Support floor fails with a repair", (_kind, manifest) => {
+  ])("a %s Support floor fails with a repair", (kind, manifest) => {
     const result = run(project(manifest), doctor, doctorArgs);
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain("FAIL bun: D6:");
     expect(result.stderr).toContain("devEngines.packageManager.version");
+    if (kind === "missing" || kind === "malformed")
+      expect(result.stderr).toContain("has no Bun Support floor");
   });
 
   test("the supported Bun without node_modules fails with the install repair", () => {

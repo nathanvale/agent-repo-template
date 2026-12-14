@@ -36,7 +36,7 @@ describe("checkRange", () => {
   test(
     "a Bun other than the pin is refused after the doctor names it, with exit code 1 and no commit checked",
     async () => {
-      const { base, commit, run } = repositoryAt({ pin: "0.0.1" });
+      const { base, commit, run } = repositoryAt({ pin: "99.0.0" });
       commit("a commit that is never checked", { "a.txt": "a" });
 
       const shown = await captured(() => rangeExitCode([base.sha], run));
@@ -45,7 +45,7 @@ describe("checkRange", () => {
       expect(
         shown.lines.filter((line) =>
           line.startsWith(
-            `FAIL bun: found Bun ${Bun.version}, pinned 0.0.1. Repair: `,
+            `FAIL bun: D4: found Bun ${Bun.version}, below Support floor >=99.0.0 <100.0.0, pinned 99.0.0. Repair: `,
           ),
         ),
       ).toHaveLength(1);

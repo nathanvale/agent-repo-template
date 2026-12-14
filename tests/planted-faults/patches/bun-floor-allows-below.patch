@@ -1,7 +1,7 @@
 diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
 --- a/scripts/toolchain-diagnostics.ts
 +++ b/scripts/toolchain-diagnostics.ts
-@@ -278,7 +278,7 @@ export function judgeBunSupportFloor(
+@@ -299,7 +299,7 @@ export function judgeBunSupportFloor(
      ];
    if (
      !isBunVersion(activeVersion) ||

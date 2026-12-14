@@ -16,7 +16,11 @@ function checkoutPinning(devEngines: unknown): string {
   folders.push(checkout);
   for (const relative of [
     "src/toolchain/toolchain.ts",
-    "src/toolchain/support-floor.ts",
+    "scripts/toolchain-diagnostics.ts",
+    "scripts/toolchain-workflows.ts",
+    "scripts/mise-adapter.ts",
+    "scripts/process-runner.ts",
+    "scripts/git-environment.ts",
   ]) {
     const target = join(checkout, relative);
     mkdirSync(dirname(target), { recursive: true });

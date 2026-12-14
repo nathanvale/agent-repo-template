@@ -1,4 +1,4 @@
-import { EXACT_VERSION } from "../toolchain/toolchain.ts";
+import { EXACT_VERSION } from "../../scripts/toolchain-diagnostics.ts";
 
 export type ReleaseAgeWait = {
   readonly kind: "release-age-wait";

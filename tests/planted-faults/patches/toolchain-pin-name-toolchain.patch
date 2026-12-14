@@ -1,7 +1,7 @@
-diff --git a/src/toolchain/support-floor.ts b/src/toolchain/support-floor.ts
---- a/src/toolchain/support-floor.ts
-+++ b/src/toolchain/support-floor.ts
-@@ -77,7 +77,7 @@ export function readBunSupportFloor(
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -444,7 +444,7 @@ export function readBunSupportFloor(
    const managers: readonly unknown[] = Array.isArray(declared)
      ? declared
      : [declared];

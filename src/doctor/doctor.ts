@@ -4,13 +4,13 @@ import { join } from "node:path";
 import {
   checkToolchain,
   judgeBunSupportFloor,
+  readPackageJsonSupportFloor,
   readToolchain,
 } from "../../scripts/check-toolchain.ts";
 import {
   createMiseAdapter,
   type MiseAdapter,
 } from "../../scripts/mise-adapter.ts";
-import { readPackageJsonSupportFloor } from "../../scripts/toolchain-diagnostics.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,

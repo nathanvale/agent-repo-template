@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { bunPin } from "./bun-pin.ts";
+import { bunSupportFloor } from "./bun-pin.ts";
 import { doctorSources, ownedFolders } from "./fixture-files.ts";
 import {
   commitIn,
@@ -31,7 +31,7 @@ export function commitsScript(entry: string): string {
 
 export function manifest(pin: string, scripts: Record<string, string>): string {
   return JSON.stringify({
-    ...bunPin(pin),
+    ...bunSupportFloor(pin),
     scripts: {
       "check:commits": commitsScript(join(repository, "src", "cli.ts")),
       doctor: production.doctor,
@@ -100,6 +100,11 @@ export function checkCommitsFixture() {
     ) => commitIn(root, subject, changes, body);
     const base = commit("base", {
       ".gitignore": "node_modules\n",
+      ...(pin === Bun.version
+        ? {}
+        : {
+            "mise.toml": `min_version = "2026.11.13"\n\n[tools]\nbun = "${pin}"\n`,
+          }),
       "package.json": manifest(pin, scripts),
     });
     return { root, base, commit };

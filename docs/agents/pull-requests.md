@@ -79,10 +79,12 @@
   commits, has rechecked every commit after the checked head; and it changes no README design,
   layout, structure or length, no version, tag, release or publication, and
   needs no admin bypass. Any other pull request waits for the operator.
-  GitHub protects `main` from direct pushes. After merging, fast-forward local
-  `main` in the main checkout (`git pull --ff-only origin main` when `main` is
-  checked out cleanly, else `git fetch origin main:main`) so subsequent worktrees
-  and local checks read the merged commit.
+  GitHub protects `main` from direct pushes. After merging, sync local `main`:
+  if any worktree (including the main checkout) has `main` checked out,
+  preserve uncommitted changes and clean that checkout before running
+  `git pull --ff-only origin main`; run `git fetch origin main:main` only when
+  no worktree has `main` checked out so subsequent branches and local checks
+  read the merged commit.
 - The pull request title is the squash commit subject (and its body is the squash commit body), so the title must follow the commit rules: start with a conventional commit type (such as `feat:`, `fix:`, `chore:` or `docs:`) and carry no em or en dashes outside backticks in the title or body. Merging `main` into a branch stays allowed.
 
 ## Greptile

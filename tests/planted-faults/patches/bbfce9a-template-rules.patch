@@ -1,10 +1,9 @@
-diff --git a/config/template-rules.mjs b/config/template-rules.mjs
-index 3a35494..4da34a1 100644
---- a/config/template-rules.mjs
-+++ b/config/template-rules.mjs
-@@ -373,7 +373,7 @@ function labelRefusal(source, block, placed) {
-     (commentMarker.test(first) &&
-       (!platform || platformForms.some((form) => form.test(text)))) ||
+diff --git a/config/kernel-test-rules.mjs b/config/kernel-test-rules.mjs
+--- a/config/kernel-test-rules.mjs
++++ b/config/kernel-test-rules.mjs
+@@ -198,7 +198,7 @@ function labelRefusal(source, block, placed) {
+     return undefined;
+   if (
      decisionCitation.test(text) ||
 -    (safetyJustification.test(first) && opensAbove(source, block, placed))
 +    safetyJustification.test(first)

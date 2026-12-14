@@ -1,5 +1,5 @@
 import { withRuleDocs } from "./rule-docs.mjs";
-import { scopeEntry } from "./template-rules.mjs";
+import { scopeEntry } from "./value-origin.mjs";
 
 const defaultHelpers = [
   "gitEnvironment",

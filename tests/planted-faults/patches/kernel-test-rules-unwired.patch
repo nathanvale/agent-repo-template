@@ -1,0 +1,11 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -121,7 +121,6 @@ const scriptsAreGlue = {
+ 
+ const localRules = {
+   rules: {
+-    ...kernelTestRules.rules,
+     ...templateRules.rules,
+     ...testApiRules.rules,
+     ...testRules.rules,

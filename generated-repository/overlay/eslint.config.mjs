@@ -4,6 +4,7 @@ import { kernelLint } from "agent-cli-kernel/lint";
 import kernelRules from "agent-cli-kernel/lint-rules";
 import tseslint from "typescript-eslint";
 import antiSlop from "./config/anti-slop-rules.mjs";
+import kernelTestRules from "./config/kernel-test-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
 import gitEnvironmentRules from "./config/git-environment-rules.mjs";
@@ -27,6 +28,7 @@ const bunBuiltInReaderMessage =
 
 const repository = {
   rules: {
+    ...kernelTestRules.rules,
     ...templateRules.rules,
     ...testApiRules.rules,
     ...testRules.rules,
@@ -172,6 +174,7 @@ export default tseslint.config(
       "repository/tests-no-only": "error",
       "repository/tests-use-bounded-wait": "error",
       "repository/tests-skip-reason": "error",
+      "repository/tests-stub-tools": "error",
     },
   },
   {

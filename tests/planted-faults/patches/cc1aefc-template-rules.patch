@@ -1,13 +1,12 @@
-diff --git a/config/template-rules.mjs b/config/template-rules.mjs
-index 3a35494..08980b4 100644
---- a/config/template-rules.mjs
-+++ b/config/template-rules.mjs
-@@ -39,7 +39,7 @@ const directives = [
-   [/^biome-ignore(?:-all)?\s+format:/, /:.*\p{L}/u],
- ];
- const candidate =
+diff --git a/config/comment-markers.mjs b/config/comment-markers.mjs
+--- a/config/comment-markers.mjs
++++ b/config/comment-markers.mjs
+@@ -16,7 +16,7 @@ const tsLineOnlyDirective = /^@ts-check$/;
+ const tsCommentDirective = /^@ts-(?:expect-error|ignore|nocheck)/;
+ const tsCommentReason = /^@ts-[\w-]+(?![\w-]).*\p{L}/u;
+ const directiveCandidate =
 -  /^[\s/*]*(?:(@ts-|(?:biome|fallow)-ignore)|(?:eslint(?:-enable|-disable(?:(?:-next)?-line)?)?|exported|globals?)(?:\s|$))/m;
 +  /^[\s/*]*(?:(@ts-|(?:biome|fallow)-ignore)|(?:eslint(?:-enable|-disable(?:(?:-next)?-line)?)?|exported|globals?)(?:\s|$))/;
- const refusals = {
-   comment: {
-     problem: "A comment reads as permission, and the next agent builds on it.",
+ const biomeCategory = "[a-z]+(?:/[A-Za-z][A-Za-z0-9]*){0,2}(?:\\([^()]+\\))?";
+ const biomeCategoryToken = new RegExp(biomeCategory, "g");
+ const biomeDirective = new RegExp(

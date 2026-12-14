@@ -46,9 +46,17 @@ export function recordedListSelection(
   return selected;
 }
 
+function ownedPathKeys(rawOwned: unknown): readonly string[] {
+  return typeof rawOwned === "object" &&
+    rawOwned !== null &&
+    !Array.isArray(rawOwned)
+    ? Object.keys(rawOwned)
+    : [];
+}
+
 export function readPublicSurface(text: string): PublicSurface {
   const value: unknown = JSON.parse(text);
-  const fields = new Map(
+  const fields = new Map<string, unknown>(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
   );
   function patterns(key: string): string[] {
@@ -64,6 +72,14 @@ export function readPublicSurface(text: string): PublicSurface {
       );
     return list as string[];
   }
+  const ownedPaths = ownedPathKeys(fields.get("templateOwnedPaths"));
+  const listedTemplatePaths = fields.has("templatePaths")
+    ? patterns("templatePaths")
+    : [];
+  const combinedTemplatePaths =
+    fields.has("templatePaths") || ownedPaths.length > 0
+      ? [...new Set([...listedTemplatePaths, ...ownedPaths])].toSorted()
+      : undefined;
   return {
     exports: patterns("exports"),
     consumedExports: patterns("consumedExports"),
@@ -74,8 +90,8 @@ export function readPublicSurface(text: string): PublicSurface {
     ...(fields.has("recordedLists")
       ? { recordedLists: patterns("recordedLists") }
       : {}),
-    ...(fields.has("templatePaths")
-      ? { templatePaths: patterns("templatePaths") }
+    ...(combinedTemplatePaths !== undefined
+      ? { templatePaths: combinedTemplatePaths }
       : {}),
   };
 }

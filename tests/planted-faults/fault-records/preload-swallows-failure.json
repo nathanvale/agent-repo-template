@@ -1,0 +1,7 @@
+{
+  "id": "preload-swallows-failure",
+  "patch": "tests/planted-faults/patches/preload-swallows-failure.patch",
+  "testFile": "tests/template/test-run/test-output-preload.test.ts",
+  "title": "quiet-test-output preload keeps throwing body, throwing afterEach, and done\\(error\\) red while silencing a passing sibling$",
+  "source": "issue #468 (#412 Part 1): quiet-test-output preload never swallows failing test outcomes"
+}

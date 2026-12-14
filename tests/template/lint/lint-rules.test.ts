@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
+import kernelTestRuleSet from "../../../config/kernel-test-rules.mjs";
 import payloadRuleSet from "../../../config/payload-rules.mjs";
 import platformRuleSet from "../../../config/platform-rules.mjs";
 import templateRuleSet from "../../../config/template-rules.mjs";
@@ -17,10 +18,13 @@ import {
 } from "../../support/template-lint.ts";
 
 const templateRules = [
+  kernelTestRuleSet,
   templateRuleSet,
   platformRuleSet,
   payloadRuleSet,
-].flatMap((module) => Object.keys(module.rules));
+]
+  .flatMap((module) => Object.keys(module.rules))
+  .filter((name) => name !== "tests-use-bounded-runner");
 const tracked = execFileSync(
   "git",
   ["ls-files", "--cached", "--others", "--exclude-standard"],
@@ -357,6 +361,21 @@ const cases = [
     ],
     line: 4,
     fix: "Repair: wait on the event the test is about",
+  },
+  {
+    rule: "tests-stub-tools",
+    witness: "issue 206",
+    filePath: "tests/template/doctor/doctor.test.ts",
+    failing: [
+      'import { symlinkSync } from "node:fs";',
+      'symlinkSync("/usr/bin/env", "/tmp/fake-git");',
+    ],
+    passing: [
+      'import { writeFileSync } from "node:fs";',
+      'writeFileSync("fake-git", "#!/bin/sh\\nexit 0\\n", { mode: 0o755 });',
+    ],
+    line: 2,
+    fix: "Repair: write an executable #!/bin/sh stub script with writeFileSync(..., { mode: 0o755 }) instead.",
   },
   {
     rule: "no-host-path-literal",

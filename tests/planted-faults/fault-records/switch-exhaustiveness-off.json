@@ -1,0 +1,7 @@
+{
+  "id": "switch-exhaustiveness-off",
+  "patch": "tests/planted-faults/patches/switch-exhaustiveness-off.patch",
+  "testFile": "tests/template/lint/lint-and-typecheck-rules.test.ts",
+  "title": "switch-exhaustiveness-check refuses a non-exhaustive union switch and admits an exhaustive switch in the template$",
+  "source": "issue #468 (#361): @typescript-eslint/switch-exhaustiveness-check refuses non-exhaustive union switches"
+}

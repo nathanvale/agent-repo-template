@@ -58,6 +58,7 @@ const TEST = [
   "repository/tests-no-only",
   "repository/tests-no-sleep",
   "repository/tests-skip-reason",
+  "repository/tests-stub-tools",
   "repository/tests-use-bounded-wait",
   "repository/tests-use-test-folder",
 ];

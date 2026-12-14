@@ -1,0 +1,7 @@
+{
+  "id": "erasable-syntax-off",
+  "patch": "tests/planted-faults/patches/erasable-syntax-off.patch",
+  "testFile": "tests/template/lint/lint-and-typecheck-rules.test.ts",
+  "title": "erasableSyntaxOnly refuses enum, namespace, and constructor parameter properties and admits as const unions in the template$",
+  "source": "issue #468 (#361): erasableSyntaxOnly refuses enum, namespace, and constructor parameter properties"
+}

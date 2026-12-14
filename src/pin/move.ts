@@ -51,14 +51,12 @@ const repairs: { readonly [Code in PinRefusalCode]: string } = {
 };
 
 export class PinRefusal extends Error {
+  readonly code: PinRefusalCode;
   readonly repair: string;
-  constructor(
-    readonly code: PinRefusalCode,
-    cause: string,
-    branch = "",
-  ) {
+  constructor(code: PinRefusalCode, cause: string, branch = "") {
     const repair = repairs[code].replace("<branch>", branch);
     super(`${cause} Repair: ${repair}`);
+    this.code = code;
     this.repair = repair;
   }
 }

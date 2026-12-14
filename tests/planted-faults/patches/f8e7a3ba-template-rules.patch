@@ -1,8 +1,7 @@
-diff --git a/config/template-rules.mjs b/config/template-rules.mjs
-index 52b5ceea..3a354941 100644
---- a/config/template-rules.mjs
-+++ b/config/template-rules.mjs
-@@ -66,7 +66,7 @@ const refusals = {
+diff --git a/config/kernel-test-rules.mjs b/config/kernel-test-rules.mjs
+--- a/config/kernel-test-rules.mjs
++++ b/config/kernel-test-rules.mjs
+@@ -42,7 +42,7 @@ const refusals = {
    decision: {
      problem: "This comment names an accepted decision but cites none.",
      repair:

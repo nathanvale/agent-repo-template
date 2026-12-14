@@ -36,6 +36,8 @@ const expectedCustomRules = [
   "tests-no-only",
   "tests-no-sleep",
   "tests-skip-reason",
+  "tests-stub-tools",
+  "tests-use-bounded-runner",
   "tests-use-bounded-wait",
   "tests-use-test-folder",
 ];

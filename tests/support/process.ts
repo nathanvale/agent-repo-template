@@ -259,6 +259,7 @@ export async function spawnBounded(
     readonly cwd?: string;
     readonly env?: Readonly<Record<string, string | undefined>>;
     readonly boundMilliseconds?: number | undefined;
+    readonly outputLimitBytes?: number | undefined;
     readonly signalAt?: SignalAt | undefined;
     readonly processGroup?: boolean;
   } = {},
@@ -269,6 +270,9 @@ export async function spawnBounded(
     env: options.env ?? withoutRepositoryLocation(process.env),
     ownGroup: options.processGroup === true,
     graceMilliseconds: 0,
+    ...(options.outputLimitBytes === undefined
+      ? {}
+      : { outputLimitBytes: options.outputLimitBytes }),
   });
   const watch =
     options.signalAt === undefined

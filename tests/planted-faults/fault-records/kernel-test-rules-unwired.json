@@ -1,0 +1,7 @@
+{
+  "id": "kernel-test-rules-unwired",
+  "patch": "tests/planted-faults/patches/kernel-test-rules-unwired.patch",
+  "testFile": "tests/template/lint/kernel-test-rules.test.ts",
+  "title": "tests-stub-tools traces \\.join\\(\\) targets and import x = require\\(\\.\\.\\.\\) does not crash shared rules$",
+  "source": "issue #468 (#206): kernel-test-rules.mjs must stay wired into eslint.config.mjs"
+}

@@ -3,6 +3,7 @@ import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import antiSlop from "./config/anti-slop-rules.mjs";
 import gitEnvironmentRules from "./config/git-environment-rules.mjs";
+import kernelTestRules from "./config/kernel-test-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
 import platformRules from "./config/platform-rules.mjs";
 import processRunnerOnlyRules from "./config/process-runner-only.mjs";
@@ -120,6 +121,7 @@ const scriptsAreGlue = {
 
 const localRules = {
   rules: {
+    ...kernelTestRules.rules,
     ...templateRules.rules,
     ...testApiRules.rules,
     ...testRules.rules,
@@ -168,6 +170,10 @@ export default defineConfig(
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: false },
+      ],
       "no-console": "error",
     },
   },
@@ -297,6 +303,7 @@ export default defineConfig(
       "repository/tests-no-only": "error",
       "repository/tests-use-bounded-wait": "error",
       "repository/tests-skip-reason": "error",
+      "repository/tests-stub-tools": "error",
     },
   },
   {

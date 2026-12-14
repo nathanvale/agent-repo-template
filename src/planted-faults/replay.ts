@@ -25,17 +25,18 @@ const active: { stop?: () => void; stoppedBy?: (typeof signals)[number] } = {};
 const isolated = { [faultResultStoreVariable]: "off" } as const;
 
 class StepTimedOut extends Error {
-  constructor(readonly step: string) {
+  readonly step: string;
+  constructor(step: string) {
     super(`${step} did not finish within its limit.`);
+    this.step = step;
   }
 }
 
 export class StoppedBySignal extends Error {
-  constructor(
-    readonly signal: (typeof signals)[number],
-    id: string,
-  ) {
+  readonly signal: (typeof signals)[number];
+  constructor(signal: (typeof signals)[number], id: string) {
     super(`Stopped by ${signal} while replaying ${id}, so it has no verdict.`);
+    this.signal = signal;
   }
 }
 

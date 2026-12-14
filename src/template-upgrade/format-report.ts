@@ -384,12 +384,16 @@ function formatCheckCommandFailureApply(
       formatCheckFailureSummary({ output: result.checkCommandOutput }),
     );
   }
+  const repairLine =
+    result.failedStep === "bun install"
+      ? "Repair the failure in that worktree, then rerun the same upgrade apply command."
+      : `Repair the failure in that worktree, then rerun the same upgrade apply command. If the failure predates the upgrade, confirm against base main (git -C ${formatCommandPath(repository)} checkout main && bun run check) or rerun with --no-check.`;
   lines.push(
     ...notices,
     ...(result.checkTimedOut === true
       ? []
       : [
-          `Repair the failure in that worktree, then rerun the same upgrade apply command. If the failure predates the upgrade, confirm against base main (git -C ${formatCommandPath(repository)} checkout main && bun run check) or rerun with --no-check.`,
+          repairLine,
           ...formatWorktreeDiscardLines(
             result.worktree,
             repository,

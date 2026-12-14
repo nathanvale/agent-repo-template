@@ -229,18 +229,24 @@ the tool that owns it.
 _Avoid_: anchor (a planted fault's Anchor); fence, sentinel, delimiter, tag (for a block marker)
 
 **Check routes**:
-The template's Marked block in a repository's `AGENTS.md` that names, for each
-question an agent asks about checking its work, the one command that answers it.
-Each repository's block names only commands that repository has. It is a kind of
-Marked block. See also Naming routes.
+The Marked block in `AGENTS.md` naming the command for each check question. Each
+repository lists only commands it has. See also Naming routes, Upgrade routes.
 _Avoid_: command list, cheat sheet (for check routes)
 
 **Naming routes**:
-The template's Marked block in a repository's `AGENTS.md` that sends an agent to
-the right skill or check for each naming job: finding terms, structuring the
-glossary, and naming files and symbols. It is a kind of Marked block. See also
-Check routes.
+The Marked block in `AGENTS.md` pointing to the skill or check for finding
+terms, structuring the glossary, and naming files and symbols. See also Check
+routes, Upgrade routes.
 _Avoid_: naming guide (for naming routes)
+
+**Upgrade routes**:
+The Marked block in `AGENTS.md` holding the Template upgrade and Pin move
+commands. See also Check routes, Naming routes.
+_Avoid_: upgrade guide (for upgrade routes)
+
+**ADR**:
+An architecture decision record under `docs/adr/` capturing a hard-to-reverse
+design decision and its trade-offs.
 
 ### Agent features
 

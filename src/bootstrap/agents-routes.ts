@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
+  upgradeRoutesBlockName,
 } from "../../scripts/check-standards-block.ts";
 import { endMarker, startBlockMarker } from "../../scripts/marked-block.ts";
 import { CliError } from "../shared/cli-error.ts";
@@ -104,6 +105,25 @@ export function namingRoutesBlock(): string {
     "",
     "- While designing, run `domain-modeling`: it finds the terms and records them in `GLOSSARY.md`.",
     "- To structure or audit the glossary (one preferred term per concept, synonyms on _Avoid_), run `taxonomy-design`.",
+    "",
+  ]);
+}
+
+export function upgradeRoutesBlock(): string {
+  return blockOf(upgradeRoutesBlockName, [
+    "",
+    "## Template upgrades",
+    "",
+    "`.template.json` is this repository's stamp: the template commit it was made from (`templateRevision`) and the records of the template's Marked blocks. A Template upgrade reads it from the committed HEAD and rewrites it, so never edit it by hand.",
+    "",
+    "Take a Template upgrade from a checkout of the template (nathanvale/agent-repo-template), not from here, with PATH set to this repository's folder. Preview first, then apply onto a branch:",
+    "",
+    "```sh",
+    "bun run upgrade plan --repository PATH",
+    "bun run upgrade apply --repository PATH",
+    "```",
+    "",
+    "The template's `docs/template-upgrade.md` is the guide. A Template upgrade does not move the kernel Pin; `bun run pin:move <kernel commit> --repository PATH`, also from the template checkout, does.",
     "",
   ]);
 }

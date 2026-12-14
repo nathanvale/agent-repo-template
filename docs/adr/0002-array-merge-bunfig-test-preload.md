@@ -1,0 +1,3 @@
+# Array-merge bunfig.toml test preload entries during Template upgrades
+
+Consumer repositories that add their own `[test] preload` script in `bunfig.toml` previously hit a three-way text merge conflict whenever a Template upgrade touched that line. Template upgrade now parses `bunfig.toml` once with `Bun.TOML.parse` at the trust boundary, merges only the `[test] preload` string array (starter-kit entries first in template order, consumer entries appended second, deduplicated), and leaves `env = false`, comments, and all other sections byte-identical, failing closed on malformed TOML or non-string entries instead of guessing.

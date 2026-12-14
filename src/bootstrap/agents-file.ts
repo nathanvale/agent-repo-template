@@ -27,20 +27,6 @@ git commit -m "chore: generate the repository from the template"
 The staging line names every path Bootstrap wrote, \`bun.lock\` and the \`.claude/skills/\` links included. Commit the links: Claude Code finds the skills through them.
 `;
 
-const TEMPLATE_UPGRADE_GUIDANCE = `## Template upgrades
-
-\`.template.json\` is this repository's stamp: the template commit it was made from (\`templateRevision\`) and the records of the template's Marked blocks. A Template upgrade reads it from the committed HEAD and rewrites it, so never edit it by hand.
-
-Take a Template upgrade from a checkout of the template (nathanvale/agent-repo-template), not from here, with PATH set to this repository's folder. Preview first, then apply onto a branch:
-
-\`\`\`sh
-bun run upgrade plan --repository PATH
-bun run upgrade apply --repository PATH
-\`\`\`
-
-The template's \`docs/template-upgrade.md\` is the guide. A Template upgrade does not move the kernel Pin; \`bun run pin:move <kernel commit> --repository PATH\`, also from the template checkout, does.
-`;
-
 function unquoteYamlValue(value: string): string {
   const trimmed = value.trim();
   if (
@@ -105,7 +91,6 @@ export async function agentsFileParts(
   readonly workspace: string;
   readonly comments: string;
   readonly firstCommit: string;
-  readonly templateUpgrade: string;
 }> {
   return {
     skills: await skillGuidance(staging),
@@ -113,6 +98,5 @@ export async function agentsFileParts(
     workspace: workspaceGuidance(layout),
     comments: COMMENT_GUIDANCE,
     firstCommit: FIRST_COMMIT_GUIDANCE,
-    templateUpgrade: TEMPLATE_UPGRADE_GUIDANCE,
   };
 }

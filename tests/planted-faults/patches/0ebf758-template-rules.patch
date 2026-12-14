@@ -1,7 +1,7 @@
 diff --git a/config/comment-markers.mjs b/config/comment-markers.mjs
 --- a/config/comment-markers.mjs
 +++ b/config/comment-markers.mjs
-@@ -439,6 +439,6 @@ export function directiveBlockKind(block, source, options) {
+@@ -439,6 +439,6 @@ export function markerBlockKind(block, source, options) {
      classifyDirectiveComment(comment, source, options),
    );
    if (kinds.every((kind) => kind === "text")) return "text";

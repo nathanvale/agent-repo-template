@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Linter } from "eslint";
 import tseslint from "typescript-eslint";
 import {
-  loadBiomeCategories,
+  loadBiomeGroups,
   loadFallowTargets,
 } from "../../../config/comment-markers.mjs";
 import kernelTestRules from "../../../config/kernel-test-rules.mjs";
@@ -73,12 +73,12 @@ test("tests-use-bounded-runner enforces configured owners in kernel-test-rules",
 });
 
 test("comment-markers loaders load valid schemas and fail closed on corrupt files", () => {
-  expect(loadBiomeCategories().has("format")).toBe(true);
+  expect(loadBiomeGroups().has("format")).toBe(true);
   expect(loadFallowTargets().has("unused-export")).toBe(true);
 
   const dir = folder("comment-markers-");
   const badJson = join(dir, "bad.json");
   writeFileSync(badJson, "{ broken\n");
-  expect(() => loadBiomeCategories(badJson)).toThrow("malformed JSON");
+  expect(() => loadBiomeGroups(badJson)).toThrow("malformed JSON");
   expect(() => loadFallowTargets(badJson)).toThrow("malformed JSON");
 });

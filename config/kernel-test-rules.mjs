@@ -1,8 +1,8 @@
 import { posix } from "node:path";
-import { directiveBlockKind } from "./comment-markers.mjs";
+import { markerBlockKind } from "./comment-markers.mjs";
 import { platformForms } from "./platform-rules.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
-import { bare, origin, propertyName, staticString } from "./value-origin.mjs";
+import { bare, origin, propertyName, knownString } from "./value-origin.mjs";
 
 const plainMarkers = ["Platform", "Interface"];
 const safetyMarker = "SAFETY";
@@ -210,7 +210,7 @@ function normalizeFilePath(filePath) {
 }
 
 function refusalOf(source, block, placed, options) {
-  const kind = directiveBlockKind(block, source, options);
+  const kind = markerBlockKind(block, source, options);
   if (kind === "admitted") return undefined;
   if (kind === "eslint") return refusals.eslint;
   if (kind === "reason") {
@@ -456,7 +456,7 @@ export default {
               !linkOrCopyCalls.has(traced.name)
             )
               return;
-            const target = staticString(context, args[0]);
+            const target = knownString(context, args[0]);
             if (
               target === undefined ||
               !systemBinaryPath.test(posix.normalize(target))

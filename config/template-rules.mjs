@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { expectRules } from "./expect-rules.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
-import { staticString } from "./value-origin.mjs";
+import { knownString } from "./value-origin.mjs";
 
 const localeNames = new Set(["localeCompare", "Collator"]);
 const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
@@ -10,7 +10,7 @@ const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
 function outermost(context, node) {
   return (
     !folding.has(node.parent?.type) ||
-    staticString(context, node.parent) === undefined
+    knownString(context, node.parent) === undefined
   );
 }
 
@@ -33,7 +33,7 @@ export default {
         };
         const constant = (node) => {
           if (outermost(context, node))
-            report(node, staticString(context, node));
+            report(node, knownString(context, node));
         };
         return {
           "MemberExpression[computed=false]"(node) {

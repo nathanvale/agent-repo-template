@@ -1,8 +1,8 @@
 import type { SourceCode } from "eslint";
 
-export function loadBiomeCategories(schemaPath?: string): ReadonlySet<string>;
+export function loadBiomeGroups(schemaPath?: string): ReadonlySet<string>;
 export function loadFallowTargets(registryPath?: string): ReadonlySet<string>;
-export function directiveBlockKind(
+export function markerBlockKind(
   block: readonly unknown[],
   source?: SourceCode,
   options?: {

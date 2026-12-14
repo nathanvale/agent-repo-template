@@ -22,7 +22,7 @@ const literalKey = (node) =>
 export const propertyName = (node, context, depth = 0) =>
   node.computed
     ? context
-      ? staticString(context, node.property, depth)
+      ? knownString(context, node.property, depth)
       : literalKey(node.property)
     : node.property.name;
 export const scopeEntry = (context, node) => {
@@ -43,7 +43,7 @@ const globalModules = new Map([
   ["process", { module: "process" }],
 ]);
 const moduleObject = (context, source) => {
-  const value = staticString(context, source);
+  const value = knownString(context, source);
   return value === undefined
     ? undefined
     : { module: value.replace(/^node:/, "") };
@@ -62,7 +62,7 @@ const memberOf = (base, name) => {
 };
 const patternPropertyKey = (property, context) =>
   property.computed
-    ? staticString(context, property.key)
+    ? knownString(context, property.key)
     : property.key.type === "Literal"
       ? typeof property.key.value === "string"
         ? property.key.value
@@ -158,7 +158,7 @@ const staticTemplate = (context, node, depth) => {
   if (typeof head !== "string") return undefined;
   let out = head;
   for (let index = 0; index < node.expressions.length; index++) {
-    const part = staticString(context, node.expressions[index], depth + 1);
+    const part = knownString(context, node.expressions[index], depth + 1);
     const tail = node.quasis[index + 1]?.value.cooked;
     if (part === undefined || typeof tail !== "string") return undefined;
     out += part + tail;
@@ -167,7 +167,7 @@ const staticTemplate = (context, node, depth) => {
 };
 const comma = { type: "Literal", value: "," };
 const foldAll = (context, nodes, depth) => {
-  const parts = nodes.map((node) => staticString(context, node, depth));
+  const parts = nodes.map((node) => knownString(context, node, depth));
   return parts.includes(undefined) ? undefined : parts;
 };
 const staticFolders = {
@@ -176,8 +176,8 @@ const staticFolders = {
   TemplateLiteral: staticTemplate,
   BinaryExpression: (context, node, depth) => {
     if (node.operator !== "+") return undefined;
-    const left = staticString(context, node.left, depth + 1);
-    const right = staticString(context, node.right, depth + 1);
+    const left = knownString(context, node.left, depth + 1);
+    const right = knownString(context, node.right, depth + 1);
     return left !== undefined && right !== undefined ? left + right : undefined;
   },
   CallExpression: (context, { callee, arguments: args }, depth) => {
@@ -199,11 +199,11 @@ const staticFolders = {
     return def?.type === "Variable" &&
       def.parent?.kind === "const" &&
       def.node.id === def.name
-      ? staticString(context, def.node.init, depth + 1)
+      ? knownString(context, def.node.init, depth + 1)
       : undefined;
   },
 };
-export const staticString = (context, node, depth = 0) => {
+export const knownString = (context, node, depth = 0) => {
   const inner = bare(node);
   return inner && depth < 8
     ? staticFolders[inner.type]?.(context, inner, depth)

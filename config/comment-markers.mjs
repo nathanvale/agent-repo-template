@@ -272,7 +272,7 @@ function addSectionCategories(
     throw dependencyError(biomeSchemaSpecifier, `empty ${name}`);
 }
 
-export function loadBiomeCategories(schemaPath) {
+export function loadBiomeGroups(schemaPath) {
   const schema = readJsonDependency(biomeSchemaSpecifier, schemaPath);
   if (!isRecord(schema) || !isRecord(schema.$defs)) {
     throw dependencyError(biomeSchemaSpecifier, "missing $defs");
@@ -336,7 +336,7 @@ let cachedBiomeCategories;
 let cachedFallowTargets;
 
 function getBiomeCategories() {
-  cachedBiomeCategories ??= loadBiomeCategories();
+  cachedBiomeCategories ??= loadBiomeGroups();
   return cachedBiomeCategories;
 }
 
@@ -434,7 +434,7 @@ function classifyDirectiveComment(comment, source, options = {}) {
     : "reason";
 }
 
-export function directiveBlockKind(block, source, options) {
+export function markerBlockKind(block, source, options) {
   const kinds = block.map((comment) =>
     classifyDirectiveComment(comment, source, options),
   );

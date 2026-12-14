@@ -111,6 +111,7 @@ describe("the kernel row", () => {
       "sourcePacket",
       "templateDirty",
       "templateRevision",
+      "upgradeRoutesBlockSha256",
     ]);
     expect(readFileSync(join(destination, "AGENTS.md"), "utf8")).not.toContain(
       "Template source:",

@@ -1,0 +1,12 @@
+diff --git a/src/shared/check-failure-summary.ts b/src/shared/check-failure-summary.ts
+--- a/src/shared/check-failure-summary.ts
++++ b/src/shared/check-failure-summary.ts
+@@ -105,7 +105,7 @@ function readCheckFailureSummary(
+       truncated,
+     };
+   }
+-  return { kind: "raw-tail", tail, truncated };
++  return { kind: "raw-tail", tail: "", truncated };
+ }
+ 
+ export function formatCheckFailureSummary(

@@ -1,0 +1,7 @@
+{
+  "id": "superseded-failed-branch-hides-commits",
+  "patch": "tests/planted-faults/patches/superseded-failed-branch-hides-commits.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-failed-branch-report.test.ts",
+  "title": "failed-attempt branch report lists older failed branches with 0 or 1\\+ unique commits, skips same or later targets, reports unknown on unreadable rev-list, and deletes no branch$",
+  "source": "issue #467 (#218): older failed-attempt branch reporting never reports unreadable diffs as 0"
+}

@@ -90,18 +90,11 @@ function decodeTextIfUtf8(bytes: Uint8Array): string | undefined {
   }
 }
 
-function decodeUtf8TextWithoutNul(bytes: Uint8Array): string | undefined {
-  if (bytes.includes(0)) {
-    return undefined;
-  }
-  return decodeTextIfUtf8(bytes);
-}
+const decodeUtf8TextWithoutNul = (bytes: Uint8Array): string | undefined =>
+  bytes.includes(0) ? undefined : decodeTextIfUtf8(bytes);
 
 function ensureTrailingNewline(content: string): string {
-  if (content === "" || content.endsWith("\n")) {
-    return content;
-  }
-  return `${content}\n`;
+  return content === "" || content.endsWith("\n") ? content : `${content}\n`;
 }
 
 async function writeDeleteConflictEntry(options: {

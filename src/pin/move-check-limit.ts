@@ -1,4 +1,5 @@
 import { TrialRefusal, trialStep } from "../kernel-trial/kernel-trial.ts";
+import { formatCheckFailureSummary } from "../shared/check-failure-summary.ts";
 import type { TrialActive } from "../shared/stop-signals.ts";
 import { CliError } from "../shared/cli-error.ts";
 import {
@@ -65,11 +66,13 @@ function checkStepRefusal(
       `${templateUpgradeCheckLimitRefusal(`bun ${args.join(" ")}`, checkLimit.seconds)}. It ran on branch ${branch} in ${repository}.`,
       `Raise templateUpgrade.checkTimeoutSeconds in package.json on ${checkLimit.startingRef} and commit it, then run bun run pin:move again.`,
     );
-  const detail = error.message.split(" Repair: ")[0] ?? error.message;
+  const rawDetail = error.message.split(" Repair: ")[0] ?? error.message;
+  const detail = formatCheckFailureSummary({ output: rawDetail });
+  const baseBranch = checkLimit?.startingRef ?? "main";
   return new RepositoryPinRefusal(
     "repository_check_failed",
     `${name} failed on branch ${branch} in ${repository}: ${detail}`,
-    `Fix the failure ${name} reports, then run bun run pin:move again.`,
+    `Fix the failure ${name} reports, then run bun run pin:move again. If the failure predates the Pin move, confirm against ${baseBranch} (git -C ${repository} checkout ${baseBranch} && bun run check).`,
   );
 }
 

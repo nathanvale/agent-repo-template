@@ -206,7 +206,9 @@ export async function main(
     if (options.action === "plan") {
       const result = await templateUpgradePlan(inputs, env);
       process.stdout.write(
-        options.json ? `${JSON.stringify(result)}\n` : formatPlan(result),
+        options.json
+          ? `${JSON.stringify(result)}\n`
+          : formatPlan(result, inputs.repository),
       );
       return 0;
     }
@@ -216,10 +218,19 @@ export async function main(
       skipCheckCommand: options.skipCheckCommand,
       env,
     });
+    const { findUpgradeFailedBranchReport } = await import("./plan.ts");
+    const failedBranches =
+      execution.exitCode === 0
+        ? findUpgradeFailedBranchReport(inputs, env)
+        : undefined;
+    const applyResult =
+      failedBranches !== undefined && failedBranches.total > 0
+        ? Object.freeze({ ...execution.result, failedBranches })
+        : execution.result;
     process.stdout.write(
       options.json
-        ? `${JSON.stringify(execution.result)}\n`
-        : formatApply(execution.result, inputs.repository),
+        ? `${JSON.stringify(applyResult)}\n`
+        : formatApply(applyResult, inputs.repository),
     );
     return execution.exitCode;
   } catch (error) {

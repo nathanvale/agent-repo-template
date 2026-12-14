@@ -499,24 +499,19 @@ export function runRecordedHitsStep(
       readonly steps: readonly TemplateUpgradeApplyStep[];
       readonly output: string;
     } {
+  const format = (files: readonly string[]) =>
+    formatRewrittenFiles(
+      request.worktree,
+      files,
+      timeoutMilliseconds,
+      request.env,
+    );
   const recordBaseHits = () =>
     recordBaseUpgradeHits({
-      worktree: request.worktree,
-      templateRoot: request.templateRoot,
-      repository: request.repository,
-      repositoryHead: request.repositoryHead,
-      baseCommit: request.baseCommit,
-      targetCommit: request.targetCommit,
-      env: request.env,
+      ...request,
       fileSizeMarkPath: gitWorktreePath(request, FILE_SIZE_RECORDING_DONE_MARK),
       namesMarkPath: gitWorktreePath(request, NAMES_RECORDING_DONE_MARK),
-      format: (files) =>
-        formatRewrittenFiles(
-          request.worktree,
-          files,
-          timeoutMilliseconds,
-          request.env,
-        ),
+      format,
     });
   const pendingDir = gitWorktreePath(request, RECORDING_PENDING_DIR);
   if (recordingDone(request)) {

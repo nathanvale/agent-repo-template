@@ -1,0 +1,7 @@
+{
+  "id": "check-failed-swallows-non-test-error",
+  "patch": "tests/planted-faults/patches/check-failed-swallows-non-test-error.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-check-failure-summary.test.ts",
+  "title": "check failure summary puts failing test names first, preserves multibyte UTF-8 on truncation, and falls back to raw tail for non-test errors$",
+  "source": "issue #467 (#217): check-failed summary falls back to raw tail for non-test errors without swallowing output"
+}

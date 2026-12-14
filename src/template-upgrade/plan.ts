@@ -1,10 +1,14 @@
 import { join } from "node:path";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
+import {
+  type FailedBranchReport,
+  findFailedBranchReport,
+} from "../shared/failed-branch-report.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
 import { planTemplateUpgradeChangeset } from "./changesets/changeset-write.ts";
 import { readTemplateUpgradeChangesets } from "./changesets/changesets.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
-import type { ProcessEnvMap } from "./git.ts";
+import { type ProcessEnvMap, runGitCommand } from "./git.ts";
 import type { TemplateUpgradeInputs } from "./inputs.ts";
 import {
   diffTemplateUpgradeCopyChanges,
@@ -26,6 +30,30 @@ import {
   removeTemplateUpgradeWorktree,
 } from "./worktree-lock.ts";
 import { assertNotSymlinkPath, readTextIfFile } from "./worktree.ts";
+
+const UTF8_DECODER = new TextDecoder("utf-8");
+
+export function findUpgradeFailedBranchReport(
+  inputs: TemplateUpgradeInputs,
+  env: ProcessEnvMap,
+): FailedBranchReport {
+  return findFailedBranchReport({
+    repository: inputs.repository,
+    sourceRepository: inputs.templateRoot,
+    targetCommit: inputs.targetCommit,
+    branchPrefix: "template-upgrade/",
+    runGit: (cwd, args) => {
+      const result = runGitCommand(cwd, args, { env });
+      return {
+        ok: !result.timedOut && result.exitCode === 0,
+        stdout: UTF8_DECODER.decode(result.stdout),
+        stderr: result.timedOut
+          ? "git command timed out"
+          : UTF8_DECODER.decode(result.stderr),
+      };
+    },
+  });
+}
 
 async function executePlanInWorktree(options: {
   readonly inputs: TemplateUpgradeInputs;
@@ -103,6 +131,7 @@ async function executePlanInWorktree(options: {
     packageJsonText: afterPackage ?? before.rootText,
     movedPathReaders,
     ...(upgradeChangeset === undefined ? {} : { upgradeChangeset }),
+    failedBranches: findUpgradeFailedBranchReport(inputs, env),
   });
 }
 
@@ -120,6 +149,7 @@ export async function planTemplateUpgrade(
       dependencyChanges: Object.freeze([]),
       templateCopyChanges: Object.freeze([]),
       changesets: Object.freeze([]),
+      failedBranches: findUpgradeFailedBranchReport(inputs, env),
     });
   }
   const changesets = readTemplateUpgradeChangesets(

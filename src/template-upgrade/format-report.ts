@@ -4,7 +4,12 @@ import {
 } from "../shared/changesets.ts";
 import type { TemplateUpgradeChangesetPlan } from "./changesets/changeset-write.ts";
 import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
-import { formatTemplateUpgradeCommand } from "./git.ts";
+import { formatCheckFailureSummary } from "../shared/check-failure-summary.ts";
+import {
+  type FailedBranchReport,
+  formatFailedBranchReport,
+} from "../shared/failed-branch-report.ts";
+import { formatCommandPath, formatTemplateUpgradeCommand } from "./git.ts";
 import type {
   JsonKeyConflict,
   JsonValue,
@@ -188,12 +193,27 @@ function formatUpgradeChangesetLine(
   ];
 }
 
-export function formatPlan(result: TemplateUpgradePlanResult): string {
+function formatFailedBranchLines(
+  repository: string | undefined,
+  report: FailedBranchReport | undefined,
+): readonly string[] {
+  if (repository === undefined || report === undefined) return [];
+  return formatFailedBranchReport({ repository, report });
+}
+
+export function formatPlan(
+  result: TemplateUpgradePlanResult,
+  repository?: string,
+): string {
   const base7 = result.baseCommit.slice(0, 7);
   const target7 = result.targetCommit.slice(0, 7);
   const targetLines = formatTargetCommitLines(result);
+  const failedBranchLines = formatFailedBranchLines(
+    repository,
+    result.failedBranches,
+  );
   if (result.status === "up-to-date") {
-    return `${[`Template upgrade plan: up-to-date at ${target7}`, ...targetLines, ...formatPinMoveNoticeLines(result.pinMoveNotice)].join("\n")}\n`;
+    return `${[`Template upgrade plan: up-to-date at ${target7}`, ...targetLines, ...formatPinMoveNoticeLines(result.pinMoveNotice), ...failedBranchLines].join("\n")}\n`;
   }
   const lines = [
     `Template upgrade plan: ${base7} -> ${target7}`,
@@ -229,6 +249,9 @@ export function formatPlan(result: TemplateUpgradePlanResult): string {
   lines.push(...formatPlanNoticeSections(result));
   if (result.pinMoveNotice !== undefined) {
     lines.push("", result.pinMoveNotice);
+  }
+  if (failedBranchLines.length > 0) {
+    lines.push("", ...failedBranchLines);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -357,14 +380,16 @@ function formatCheckCommandFailureApply(
     result.checkCommandOutput !== undefined &&
     result.checkCommandOutput !== ""
   ) {
-    lines.push(result.checkCommandOutput);
+    lines.push(
+      formatCheckFailureSummary({ output: result.checkCommandOutput }),
+    );
   }
   lines.push(
     ...notices,
     ...(result.checkTimedOut === true
       ? []
       : [
-          "Repair the failure in that worktree, then rerun the same upgrade apply command.",
+          `Repair the failure in that worktree, then rerun the same upgrade apply command. If the failure predates the upgrade, confirm against base main (git -C ${formatCommandPath(repository)} checkout main && bun run check) or rerun with --no-check.`,
           ...formatWorktreeDiscardLines(
             result.worktree,
             repository,
@@ -388,6 +413,10 @@ export function formatApply(
     result.addedFallowIgnorePatterns,
   );
   const pinNotice = formatPinMoveNoticeLines(result.pinMoveNotice);
+  const failedBranchLines = formatFailedBranchLines(
+    repository,
+    result.failedBranches,
+  );
   const headerDetails = [
     ...targetLines,
     ...stepLines,
@@ -395,7 +424,7 @@ export function formatApply(
     ...ignorePatternLines,
   ];
   if (result.status === "up-to-date") {
-    return `${[`Template upgrade: up-to-date at ${target7}`, ...targetLines, ...stepLines, ...pinNotice].join("\n")}\n`;
+    return `${[`Template upgrade: up-to-date at ${target7}`, ...targetLines, ...stepLines, ...pinNotice, ...failedBranchLines].join("\n")}\n`;
   }
   if (result.status === "already-done") {
     const extraLines = [
@@ -404,6 +433,7 @@ export function formatApply(
       ...(result.leftoverWorktreeNotice === undefined
         ? []
         : [result.leftoverWorktreeNotice]),
+      ...failedBranchLines,
     ];
     return `${[`Template upgrade: already-done on branch ${result.branch}`, ...extraLines].join("\n")}\n`;
   }
@@ -413,6 +443,7 @@ export function formatApply(
       result.templateCopyChanges,
       result.targetCommit,
     ),
+    ...failedBranchLines,
   ];
   if (result.status === "applied") {
     return `${[`Template upgrade: created branch ${result.branch} (${base7} -> ${target7})`, ...headerDetails, ...notices].join("\n")}\n`;

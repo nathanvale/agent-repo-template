@@ -6,14 +6,22 @@ export const RUNTIME_FAILURE_REPAIR =
   "correct what the message names, then rerun the same command";
 
 export class CliError extends Error {
+  readonly code: string;
+  readonly repair: string;
+  readonly exitCode: number;
+  readonly retrySafe: boolean;
   constructor(
-    readonly code: string,
+    code: string,
     message: string,
-    readonly repair: string,
-    readonly exitCode: number,
-    readonly retrySafe: boolean,
+    repair: string,
+    exitCode: number,
+    retrySafe: boolean,
   ) {
     super(message);
+    this.code = code;
+    this.repair = repair;
+    this.exitCode = exitCode;
+    this.retrySafe = retrySafe;
   }
 }
 

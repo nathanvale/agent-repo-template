@@ -76,12 +76,13 @@ const repairs: { readonly [Code in KernelRefusalCode]: string } = {
 };
 
 export class KernelRefusal extends Error {
+  readonly code: KernelRefusalCode;
+  readonly reason: string;
   readonly repair: string;
-  constructor(
-    readonly code: KernelRefusalCode,
-    readonly reason: string,
-  ) {
+  constructor(code: KernelRefusalCode, reason: string) {
     super(`${reason} Repair: ${repairs[code]}`);
+    this.code = code;
+    this.reason = reason;
     this.repair = repairs[code];
   }
 }
@@ -114,9 +115,8 @@ const linkKinds = new Map([
 
 // Platform: git reads objects only through rev-parse, ls-tree, cat-file,
 // merge-base and log here, none of which reads the working tree or the
-// network. The environment
-// holds nothing of the caller's but PATH: a replace ref cannot swap an object,
-// no prompt can open, no configuration file outside the repository applies,
+// network. The environment holds nothing of the caller's but PATH: a replace
+// ref cannot swap an object, no prompt can open, no configuration file outside
 // and git looks for the repository in the given folder alone. A partial clone
 // cannot fetch an object: an empty GIT_ALLOW_PROTOCOL allows no transport,
 // not a local path and not a remote helper found on PATH.

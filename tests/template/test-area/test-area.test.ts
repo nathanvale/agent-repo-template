@@ -128,8 +128,14 @@ function outputOf(outcome: TestAreaOutcome): string {
       return outcome.output;
     case "not-ready":
       return outcome.report;
-    default:
+    case "empty":
+    case "shared":
+    case "unknown":
       return JSON.stringify(outcome);
+    default: {
+      const exhaustive: never = outcome;
+      return exhaustive;
+    }
   }
 }
 

@@ -147,19 +147,15 @@ function readBaseTemplateFileSizeHits(
   request: BaseFileSizeRecordRequest,
 ): Readonly<Record<string, unknown>> {
   if (request.baseCommit === undefined) return {};
-  try {
-    return readTemplateRecordedHitsObject(
-      {
-        templateRoot: request.templateRoot,
-        targetCommit: request.baseCommit,
-        env: request.env,
-      },
-      TEMPLATE_FILE_SIZE_HITS_PATH,
-      "template_file_size_hits_invalid",
-    );
-  } catch {
-    return {};
-  }
+  return readTemplateRecordedHitsObject(
+    {
+      templateRoot: request.templateRoot,
+      targetCommit: request.baseCommit,
+      env: request.env,
+    },
+    TEMPLATE_FILE_SIZE_HITS_PATH,
+    "template_file_size_hits_invalid",
+  );
 }
 
 function isTemporaryHit(entry: unknown): boolean {

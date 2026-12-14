@@ -129,4 +129,31 @@ describe("bunfig.toml [test] preload merge", () => {
     expect(nonString.row?.reason).toContain("non-string or empty entry");
     expect(nonString.row?.reason).toContain("Repair:");
   });
+
+  test("preserves CRLF line endings and trailing inline comment on the preload line", async () => {
+    const crlfBase = baseBunfig.replaceAll("\n", "\r\n");
+    const crlfTarget = targetBunfig.replaceAll("\n", "\r\n");
+    const crlfOurs = crlfBase.replace(
+      'preload = ["./tests/support/test-run-folder.ts"]',
+      'preload = ["./tests/support/test-run-folder.ts", "./tests/support/wiki-preload.ts"] # keep preload note',
+    );
+    const { row, written } = await runBunfigMerge({
+      oursText: crlfOurs,
+      oldText: crlfBase,
+      newText: crlfTarget,
+    });
+    expect(row?.outcome).toBe("merge");
+    expect(written).toContain("\r\n");
+    expect(written.replaceAll("\r\n", "")).not.toContain("\n");
+    expect(written).toContain("# keep preload note");
+    expect(Bun.TOML.parse(written)).toMatchObject({
+      test: {
+        preload: [
+          "./tests/support/test-run-folder.ts",
+          "./tests/support/quiet-test-output.ts",
+          "./tests/support/wiki-preload.ts",
+        ],
+      },
+    });
+  });
 });

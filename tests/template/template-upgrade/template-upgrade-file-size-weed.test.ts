@@ -186,3 +186,79 @@ test(
   },
   processWatchdog(12),
 );
+
+test(
+  "template upgrade fails closed when the base template's shipped file-size hit list is corrupt JSON",
+  async () => {
+    const { templateClone } = cloneTemplateAtHead(folder);
+    const shippedListPath = join(
+      templateClone,
+      "generated-repository/settings",
+      fileSizeRecordedHitsFile,
+    );
+    const validTargetList = readFileSync(shippedListPath, "utf8");
+
+    const repository = await bootstrapGeneratedRepository(
+      folder,
+      templateClone,
+      git(templateClone, "rev-parse", "HEAD"),
+      "corrupt-base-file-size-repo",
+    );
+
+    writeFileSync(shippedListPath, "{ not valid json\n");
+    git(
+      templateClone,
+      "add",
+      "--",
+      `generated-repository/settings/${fileSizeRecordedHitsFile}`,
+    );
+    git(
+      templateClone,
+      "commit",
+      "--quiet",
+      "-m",
+      "fixture base: corrupt shipped file-size hit list",
+    );
+    const corruptBaseCommit = git(templateClone, "rev-parse", "HEAD");
+
+    const stampPath = join(repository, ".template.json");
+    const stamp = JSON.parse(readFileSync(stampPath, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    writeFileSync(
+      stampPath,
+      `${JSON.stringify({ ...stamp, templateRevision: corruptBaseCommit }, null, 2)}\n`,
+    );
+    git(repository, "add", "--", ".template.json");
+    git(repository, "commit", "--quiet", "-m", "point stamp at corrupt base");
+
+    writeFileSync(shippedListPath, validTargetList);
+    git(
+      templateClone,
+      "add",
+      "--",
+      `generated-repository/settings/${fileSizeRecordedHitsFile}`,
+    );
+    git(
+      templateClone,
+      "commit",
+      "--quiet",
+      "-m",
+      "fixture target: valid shipped file-size hit list",
+    );
+    const targetCommit = git(templateClone, "rev-parse", "HEAD");
+
+    const stdout = captureStream(process.stdout);
+    const stderr = captureStream(process.stderr);
+    const applied = await invokeTemplateUpgradeMain(
+      stdout,
+      stderr,
+      ["apply", "--repository", repository, "--to", targetCommit, "--json"],
+      { templateRoot: templateClone, env: templateUpgradeEnv() },
+    );
+    expect(applied.exitCode, `${applied.stderr}${applied.stdout}`).not.toBe(0);
+    expect(`${applied.stderr}${applied.stdout}`).toContain("is not valid JSON");
+  },
+  processWatchdog(12),
+);

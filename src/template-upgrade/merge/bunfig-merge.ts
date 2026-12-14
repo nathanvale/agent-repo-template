@@ -2,7 +2,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitMergeFile } from "../git.ts";
-import { asRecord } from "../recorded-hits/growth.ts";
+
+function asRecord(
+  value: unknown,
+): Readonly<Record<string, unknown>> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : undefined;
+}
 
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -166,24 +173,25 @@ function stepUnquotedCharacter(
   return "continue";
 }
 
-function scanArrayLine(state: ArrayScanState, line: string): boolean {
-  for (const ch of line) {
+function scanArrayLine(state: ArrayScanState, line: string): number {
+  for (let col = 0; col < line.length; col += 1) {
+    const ch = line[col] ?? "";
     if (state.quote !== null) {
       stepQuotedCharacter(state, ch);
       continue;
     }
     const step = stepUnquotedCharacter(state, ch);
     if (step === "stop") break;
-    if (step === "done") return true;
+    if (step === "done") return col;
   }
   state.escaped = false;
-  return false;
+  return -1;
 }
 
-function scanArrayEndLine(
+function scanArrayEnd(
   lines: readonly string[],
   startLine: number,
-): number | undefined {
+): { readonly row: number; readonly closeColumn: number } | undefined {
   const state: ArrayScanState = {
     depth: 0,
     started: false,
@@ -191,7 +199,8 @@ function scanArrayEndLine(
     escaped: false,
   };
   for (let row = startLine; row < lines.length; row += 1) {
-    if (scanArrayLine(state, lines[row] ?? "")) return row;
+    const closeColumn = scanArrayLine(state, lines[row] ?? "");
+    if (closeColumn >= 0) return { row, closeColumn };
   }
   return undefined;
 }
@@ -247,30 +256,66 @@ function findTestPreloadLocation(lines: readonly string[]): PreloadLocation {
 function joinWithTrailingNewline(
   lines: readonly string[],
   trailingNewline: boolean,
+  eol: string,
 ): string {
-  const joined = lines.join("\n");
-  return trailingNewline ? `${joined}\n` : joined;
+  const joined = lines.join(eol);
+  return trailingNewline ? `${joined}${eol}` : joined;
+}
+
+function trailingCommentSuffix(
+  line: string,
+  closeColumn: number,
+): string | undefined {
+  const trailing = line.slice(closeColumn + 1);
+  if (trailing.trim() === "" || trailing.trimStart().startsWith("#"))
+    return trailing;
+  return undefined;
+}
+
+function replaceExistingPreloadLines(
+  lines: readonly string[],
+  preloadRow: number,
+  indent: string,
+  entries: readonly string[],
+): readonly string[] | undefined {
+  const end = scanArrayEnd(lines, preloadRow);
+  if (end === undefined) return undefined;
+  const trailing = trailingCommentSuffix(lines[end.row] ?? "", end.closeColumn);
+  if (trailing === undefined) return undefined;
+  const replacementLines = formatPreloadAssignment(entries, indent).split("\n");
+  const lastIndex = replacementLines.length - 1;
+  if (lastIndex >= 0 && trailing !== "") {
+    replacementLines[lastIndex] =
+      `${replacementLines[lastIndex] ?? ""}${trailing}`;
+  }
+  return [
+    ...lines.slice(0, preloadRow),
+    ...replacementLines,
+    ...lines.slice(end.row + 1),
+  ];
 }
 
 function replaceTestPreloadText(
   text: string,
   entries: readonly string[],
 ): string | undefined {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const trailingNewline = text.endsWith("\n");
-  const lines = (trailingNewline ? text.slice(0, -1) : text).split(/\r?\n/);
+  const trimmed = trailingNewline
+    ? text.slice(0, text.endsWith("\r\n") ? -2 : -1)
+    : text;
+  const lines = trimmed.split(/\r?\n/);
   const location = findTestPreloadLocation(lines);
   if (location.preloadRow !== undefined) {
-    const endRow = scanArrayEndLine(lines, location.preloadRow);
-    if (endRow === undefined) return undefined;
-    const replacement = formatPreloadAssignment(entries, location.indent);
-    return joinWithTrailingNewline(
-      [
-        ...lines.slice(0, location.preloadRow),
-        ...replacement.split("\n"),
-        ...lines.slice(endRow + 1),
-      ],
-      trailingNewline,
+    const updated = replaceExistingPreloadLines(
+      lines,
+      location.preloadRow,
+      location.indent,
+      entries,
     );
+    return updated === undefined
+      ? undefined
+      : joinWithTrailingNewline(updated, trailingNewline, eol);
   }
   if (entries.length === 0) return text;
   const assignment = formatPreloadAssignment(entries, "");
@@ -282,11 +327,12 @@ function replaceTestPreloadText(
         ...lines.slice(location.testHeaderRow + 1),
       ],
       trailingNewline,
+      eol,
     );
   }
-  const base = text.replace(/\n*$/, "");
-  const suffix = `[test]\n${assignment}\n`;
-  return base === "" ? suffix : `${base}\n\n${suffix}`;
+  const base = text.replace(/(?:\r?\n)*$/, "");
+  const suffix = `[test]${eol}${assignment.replaceAll("\n", eol)}${eol}`;
+  return base === "" ? suffix : `${base}${eol}${eol}${suffix}`;
 }
 
 function mergeBunfigPreload(

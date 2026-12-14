@@ -473,8 +473,9 @@ export function readPackageJsonSupportFloor(
       detail:
         "package.json is missing, so devEngines.packageManager.version has no Bun Support floor.",
     };
+  let parsed: unknown;
   try {
-    return readBunSupportFloor(JSON.parse(text));
+    parsed = JSON.parse(text);
   } catch {
     return {
       ok: false,
@@ -483,6 +484,7 @@ export function readPackageJsonSupportFloor(
         "package.json is not valid JSON, so devEngines.packageManager.version cannot be read.",
     };
   }
+  return readBunSupportFloor(parsed);
 }
 
 async function main(root: string): Promise<number> {

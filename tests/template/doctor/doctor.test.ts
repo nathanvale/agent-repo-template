@@ -162,7 +162,12 @@ describe("doctor", () => {
     expect(result.stdout).toMatch(/^(?:Diagnostics: [^\n]+\.jsonl\n)?$/);
     expect(result.stderr).toContain("FAIL bun: D6:");
     expect(result.stderr).toContain("devEngines.packageManager.version");
-    if (kind === "missing" || kind === "malformed")
+    if (
+      kind === "missing" ||
+      kind === "malformed" ||
+      kind === "versionless" ||
+      kind === "null-version"
+    )
       expect(result.stderr).toContain("has no Bun Support floor");
   });
 

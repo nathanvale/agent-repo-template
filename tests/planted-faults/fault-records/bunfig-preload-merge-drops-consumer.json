@@ -1,0 +1,7 @@
+{
+  "id": "bunfig-preload-merge-drops-consumer",
+  "patch": "tests/planted-faults/patches/bunfig-preload-merge-drops-consumer.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-bunfig-merge.test.ts",
+  "title": "merges starter-kit preloads first and consumer preloads second while preserving env = false, comments and other keys$",
+  "source": "issue #467 (#243): bunfig.toml [test] preload merge keeps consumer preloads after starter-kit entries"
+}

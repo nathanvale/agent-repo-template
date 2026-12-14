@@ -16,6 +16,7 @@ import {
 import { gitDiffFiles, gitMergeFile, lstatIfPresent } from "../git.ts";
 import { mergeMarkedBlocks } from "../marked-blocks.ts";
 import { mergeReadmeSourcePacket } from "../source-packet.ts";
+import { mergeBunfigUpgradeFile } from "./bunfig-merge.ts";
 import { type JsonKeyConflict, mergeJsonUpgradeFile } from "./json-merge.ts";
 import {
   moveOldRecordedHits,
@@ -89,18 +90,11 @@ function decodeTextIfUtf8(bytes: Uint8Array): string | undefined {
   }
 }
 
-function decodeUtf8TextWithoutNul(bytes: Uint8Array): string | undefined {
-  if (bytes.includes(0)) {
-    return undefined;
-  }
-  return decodeTextIfUtf8(bytes);
-}
+const decodeUtf8TextWithoutNul = (bytes: Uint8Array): string | undefined =>
+  bytes.includes(0) ? undefined : decodeTextIfUtf8(bytes);
 
 function ensureTrailingNewline(content: string): string {
-  if (content === "" || content.endsWith("\n")) {
-    return content;
-  }
-  return `${content}\n`;
+  return content === "" || content.endsWith("\n") ? content : `${content}\n`;
 }
 
 async function writeDeleteConflictEntry(options: {
@@ -282,6 +276,10 @@ async function mergeRegularFiles(options: {
       options.env,
     );
     if (agentsResult !== undefined) return agentsResult;
+  }
+  if (options.relativePath === "bunfig.toml") {
+    const bunfigResult = await mergeBunfigUpgradeFile(options);
+    if (bunfigResult !== undefined) return bunfigResult;
   }
   const fileResult = gitMergeFile(oursPath, oldPath, newPath, options.env);
   return { outcome: fileResult === "clean" ? "merge" : "conflict" };

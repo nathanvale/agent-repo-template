@@ -32,6 +32,16 @@ import {
 const completedSuccess =
   "SUCCESS_COMPLETED" satisfies keyof typeof commonCauses;
 
+const noTasksOption = {
+  name: "--no-tasks",
+  aliases: [],
+  summary:
+    "Install the pinned Bun and run the doctor, skipping turbo run build test.",
+  required: false,
+  repeatable: false,
+  value: null,
+} as const;
+
 function handoff(reason: string) {
   return {
     handoff: { owner: "human", reason, inspect: [pendingStep] },
@@ -44,10 +54,11 @@ const setupStations = [
     commandIdentity: setupIdentity,
     causeCode: completedSuccess,
     trigger:
-      "The pinned Bun is installed (or already present, or mise is missing with a warning), the doctor passed, and turbo run build test exited 0.",
+      "The pinned Bun is installed (or already present, or mise is missing with a warning), the doctor passed, and either --no-tasks skipped turbo run build test or turbo run build test exited 0.",
     guidance: { next: { kind: "done" } },
     repairAction: null,
-    independentObservable: "Doctor and tasks passed.",
+    independentObservable:
+      "Doctor passed, and turbo run build test either ran and passed or was skipped by --no-tasks.",
   }),
   station(cliCauses, {
     ...readOnlyDefaults,
@@ -144,7 +155,7 @@ export function setupCommand(
       "Get a fresh clone or worktree ready: install the pinned Bun with mise install --locked, run the doctor, then turbo run build test through the shared cache.",
     input: {
       arguments: [],
-      options: [homeOption, rootOption],
+      options: [homeOption, rootOption, noTasksOption],
       constraints: [],
       deadlineSupported: false,
       additionalArguments: false,

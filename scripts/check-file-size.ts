@@ -406,6 +406,15 @@ function commitBlobEntries(
   return entries;
 }
 
+export function fileTokenCount(bytes: Uint8Array): number | undefined {
+  const encoding = get_encoding("o200k_base");
+  try {
+    return tokenCount(() => bytes, encoding);
+  } finally {
+    encoding.free();
+  }
+}
+
 export function fileTokensAtCommit(
   root: string,
   commit: string,

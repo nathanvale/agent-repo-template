@@ -238,6 +238,7 @@ export interface BaseUpgradeHitsRequest {
   readonly templateRoot: string;
   readonly repository: string;
   readonly repositoryHead: string;
+  readonly baseCommit?: string | undefined;
   readonly targetCommit: string;
   readonly env: ProcessEnvMap;
   readonly fileSizeMarkPath: string;

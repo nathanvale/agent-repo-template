@@ -1,0 +1,16 @@
+diff --git a/src/shared/failed-branch-report.ts b/src/shared/failed-branch-report.ts
+--- a/src/shared/failed-branch-report.ts
++++ b/src/shared/failed-branch-report.ts
+@@ -71,9 +71,6 @@ function countUniqueCommits(
+       return { kind: "counted", count };
+     }
+   }
+-  const detail = result.stderr.trim();
+-  return {
+-    kind: "unknown",
+-    reason: detail === "" ? "could not count unique commits" : detail,
+-  };
++  return { kind: "counted", count: 0 };
+ }
+ 
+ function isOlderTarget(

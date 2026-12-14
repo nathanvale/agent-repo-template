@@ -4,7 +4,13 @@ import {
   formatChangesetLines,
   type TemplateChangesetEntry,
 } from "../shared/changesets.ts";
+import {
+  type FailedBranchReport,
+  findFailedBranchReport,
+  formatFailedBranchReport,
+} from "../shared/failed-branch-report.ts";
 import { readRepositoryChangesets } from "../template-upgrade/template-upgrade.ts";
+import { repositoryGit } from "./move-branch.ts";
 
 export type PinMoveReport = {
   readonly from: string;
@@ -14,6 +20,8 @@ export type PinMoveReport = {
   readonly changed: readonly string[];
   readonly removed: readonly string[];
   readonly log: readonly string[];
+  readonly targetRepository?: string;
+  readonly failedBranches?: FailedBranchReport;
 };
 
 export type RepositoryPinMoveOutcome =
@@ -71,15 +79,33 @@ export function pinMoveReport(
   repository: string,
   from: string,
   to: string,
+  targetRepository?: string,
 ): PinMoveReport {
   const before = filesAt(repository, from);
   const after = filesAt(repository, to);
   const changesets = readRepositoryChangesets(repository, from, to);
+  const failedBranches =
+    targetRepository === undefined
+      ? undefined
+      : findFailedBranchReport({
+          repository: targetRepository,
+          sourceRepository: repository,
+          targetCommit: to,
+          branchPrefix: "pin-move/",
+          runGit: (cwd, args) => {
+            const run = repositoryGit(cwd, args);
+            return { ok: run.ok, stdout: run.stdout, stderr: run.said };
+          },
+        });
   const paths = [...new Set([...before.keys(), ...after.keys()])].sort();
   return {
     from,
     to,
     ...(changesets === undefined ? {} : { changesets }),
+    ...(targetRepository === undefined ? {} : { targetRepository }),
+    ...(failedBranches === undefined || failedBranches.total === 0
+      ? {}
+      : { failedBranches }),
     added: paths.filter((path) => !before.has(path)).map(shown),
     changed: paths
       .filter(
@@ -113,6 +139,20 @@ function changesetsSection(
   return `Kernel changesets (${entries.length}):\n${lines.map((line) => `  ${line}\n`).join("")}`;
 }
 
+function failedBranchesSection(report: PinMoveReport): string {
+  if (
+    report.targetRepository === undefined ||
+    report.failedBranches === undefined
+  ) {
+    return "";
+  }
+  const lines = formatFailedBranchReport({
+    repository: report.targetRepository,
+    report: report.failedBranches,
+  });
+  return lines.length === 0 ? "" : `${lines.join("\n")}\n`;
+}
+
 export function pinMoveReportText(
   report: PinMoveReport,
   written?: readonly string[],
@@ -130,5 +170,6 @@ export function pinMoveReportText(
     section("Kernel files changed", report.changed),
     section("Kernel files removed", report.removed),
     section("Kernel log", report.log),
+    failedBranchesSection(report),
   ].join("");
 }

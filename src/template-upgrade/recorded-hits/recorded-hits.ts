@@ -85,6 +85,7 @@ function definesRecordedHitsScript(worktree: string): boolean {
 export interface RecordedHitsRequest {
   readonly worktree: string;
   readonly templateRoot: string;
+  readonly baseCommit?: string | undefined;
   readonly targetCommit: string;
   readonly repository: string;
   readonly repositoryHead: string;
@@ -97,6 +98,7 @@ export function recordedHitsRequestFor(
   worktree: string,
   inputs: {
     readonly templateRoot: string;
+    readonly baseCommit?: string | undefined;
     readonly targetCommit: string;
     readonly repository: string;
     readonly repositoryHead: string;
@@ -110,6 +112,7 @@ export function recordedHitsRequestFor(
   return {
     worktree,
     templateRoot: inputs.templateRoot,
+    baseCommit: inputs.baseCommit,
     targetCommit: inputs.targetCommit,
     repository: inputs.repository,
     repositoryHead: inputs.repositoryHead,
@@ -496,23 +499,19 @@ export function runRecordedHitsStep(
       readonly steps: readonly TemplateUpgradeApplyStep[];
       readonly output: string;
     } {
+  const format = (files: readonly string[]) =>
+    formatRewrittenFiles(
+      request.worktree,
+      files,
+      timeoutMilliseconds,
+      request.env,
+    );
   const recordBaseHits = () =>
     recordBaseUpgradeHits({
-      worktree: request.worktree,
-      templateRoot: request.templateRoot,
-      repository: request.repository,
-      repositoryHead: request.repositoryHead,
-      targetCommit: request.targetCommit,
-      env: request.env,
+      ...request,
       fileSizeMarkPath: gitWorktreePath(request, FILE_SIZE_RECORDING_DONE_MARK),
       namesMarkPath: gitWorktreePath(request, NAMES_RECORDING_DONE_MARK),
-      format: (files) =>
-        formatRewrittenFiles(
-          request.worktree,
-          files,
-          timeoutMilliseconds,
-          request.env,
-        ),
+      format,
     });
   const pendingDir = gitWorktreePath(request, RECORDING_PENDING_DIR);
   if (recordingDone(request)) {

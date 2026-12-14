@@ -262,6 +262,7 @@ export type SetupOutcome =
       readonly data: {
         readonly root: string;
         readonly install: SetupInstallOutcome;
+        readonly tasks: "ran" | "skipped";
         readonly warnings: number;
       };
       readonly transaction: Extract<
@@ -279,6 +280,7 @@ export async function executeSetup(request: {
   readonly input: {
     readonly "--root"?: string | undefined;
     readonly "--home"?: string | undefined;
+    readonly "--no-tasks"?: boolean | undefined;
   };
   readonly options: SetupCommandOptions;
 }): Promise<SetupOutcome> {
@@ -338,20 +340,31 @@ export async function executeSetup(request: {
       transaction: proof,
     };
 
-  const ran = await runTurboTasks(programs, parsePath, root, ["build", "test"]);
-  if (ran.kind !== "passed")
-    return {
-      kind: "failed",
-      causeCode: "DOMAIN_SETUP_TASKS_STEP_FAILED",
-      message: formatTasksFailure(ran),
-      transaction: proof,
-    };
+  const skipTasks = input["--no-tasks"] === true;
+  if (!skipTasks) {
+    const ran = await runTurboTasks(programs, parsePath, root, [
+      "build",
+      "test",
+    ]);
+    if (ran.kind !== "passed")
+      return {
+        kind: "failed",
+        causeCode: "DOMAIN_SETUP_TASKS_STEP_FAILED",
+        message: formatTasksFailure(ran),
+        transaction: proof,
+      };
+  }
 
   const warnings = collectWarnings(report.results, installOutcome);
   return {
     kind: "completed",
     message: `Ready.${warnings.join("")}`,
-    data: { root, install: installOutcome, warnings: warnings.length },
+    data: {
+      root,
+      install: installOutcome,
+      tasks: skipTasks ? "skipped" : "ran",
+      warnings: warnings.length,
+    },
     transaction: proof,
   };
 }

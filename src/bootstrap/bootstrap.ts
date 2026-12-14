@@ -2,6 +2,7 @@ import {
   checkRoutesBlock,
   namingRoutesBlock,
   turborepoBlock,
+  upgradeRoutesBlock,
 } from "./agents-routes.ts";
 import { agentsFileParts } from "./agents-file.ts";
 import {
@@ -243,6 +244,7 @@ async function writeRepositoryContext(
     codingStandardsBlockSha256,
     checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),
     namingRoutesBlockSha256: markedBlockRecord(namingRoutesBlock()),
+    upgradeRoutesBlockSha256: markedBlockRecord(upgradeRoutesBlock()),
     ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),
   };
   await writeFile(
@@ -254,7 +256,7 @@ async function writeRepositoryContext(
     await agentsFileParts(staging, options.layout);
   await writeFile(
     join(staging, AGENTS_FILE),
-    `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspace}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command, before handing back or pushing: ${check} (it runs the branch gates; override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${guidance.firstCommit}\n${guidance.templateUpgrade}\n${checkRoutesBlock()}\n\n${namingRoutesBlock()}\n\n${turborepoBlock()}\n\n${comments}`,
+    `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspace}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command, before handing back or pushing: ${check} (it runs the branch gates; override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset: run bunx changeset add (or --empty).\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${guidance.firstCommit}\n${upgradeRoutesBlock()}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock()}\n\n${turborepoBlock()}\n\n${comments}`,
   );
 }
 

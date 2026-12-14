@@ -209,4 +209,58 @@ describe("doctor push transport check", () => {
     },
     processWatchdog(14),
   );
+
+  test(
+    "warns with a pushInsteadOf-aware repair when url.<ssh>.pushInsteadOf rewrites an HTTPS origin to SSH, and ignores unrelated pushInsteadOf rules",
+    async () => {
+      const root = readyProject(folder);
+      initRepository(root);
+      const https = "https://github.com/nathanvale/repo.git";
+      git(root, "remote", "add", "origin", https);
+      git(
+        root,
+        "config",
+        "url.git@other.example.org:.pushInsteadOf",
+        "https://other.example.org/",
+      );
+
+      const unrelated = pushResult((await runDoctor(root)).results);
+      expect(unrelated.status, unrelated.detail).toBe("ok");
+
+      git(
+        root,
+        "config",
+        "url.git@github.com:.pushInsteadOf",
+        "https://github.com/",
+      );
+
+      const rewritten = pushResult((await runDoctor(root)).results);
+      expect(rewritten.status, rewritten.detail).toBe("WARN");
+      expect(rewritten.detail).toContain("pushInsteadOf");
+      expect(rewritten.detail).toContain("git config --unset-all");
+      expect(rewritten.detail).not.toContain("git remote set-url");
+
+      git(root, "config", "--unset-all", "url.git@github.com:.pushInsteadOf");
+      const cleared = pushResult((await runDoctor(root)).results);
+      expect(cleared.status, cleared.detail).toBe("ok");
+
+      git(
+        root,
+        "remote",
+        "set-url",
+        "origin",
+        "git@github.com:nathanvale/repo.git",
+      );
+      git(
+        root,
+        "config",
+        "url.git@github.com:.pushInsteadOf",
+        "https://github.com/",
+      );
+      const directSsh = pushResult((await runDoctor(root)).results);
+      expect(directSsh.status, directSsh.detail).toBe("WARN");
+      expect(directSsh.detail).toContain("git remote set-url --push origin");
+    },
+    processWatchdog(5),
+  );
 });

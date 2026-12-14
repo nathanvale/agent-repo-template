@@ -1,5 +1,6 @@
 import type { TemplateUpgradeChangesetPlan } from "./changesets/changeset-write.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
+import type { FailedBranchReport } from "../shared/failed-branch-report.ts";
 import { HOSTED_CHECK_WORKFLOW_FILE } from "../repository-settings/workflow-checks.ts";
 import {
   findHostedCheckMissingSteps,
@@ -66,6 +67,7 @@ export interface TemplateUpgradePlanResult {
   readonly pinMoveNotice?: string;
   readonly templateHeadNotice?: string;
   readonly repositoryHeadNotice?: string;
+  readonly failedBranches?: FailedBranchReport;
 }
 
 export interface TemplateUpgradeApplyResult {
@@ -107,6 +109,7 @@ export interface TemplateUpgradeApplyResult {
   readonly gateProblems?: readonly TemplateUpgradeGateProblem[];
   readonly gateRepair?: string;
   readonly gateDiagnosticPath?: CompilerDiagnosticPath;
+  readonly failedBranches?: FailedBranchReport;
 }
 
 export interface TemplateUpgradeRecoverResult {
@@ -135,7 +138,22 @@ export interface TemplateUpgradeApplyRun {
   readonly exitCode: number;
 }
 
-export interface TemplateUpgradeApplyReportOptions {
+export interface TemplateUpgradeApplyReportOptions
+  extends Pick<
+    TemplateUpgradeApplyResult,
+    | "commitMessageFile"
+    | "commitCommand"
+    | "recordedHitsCommand"
+    | "failedStep"
+    | "checkCommandOutput"
+    | "checkTimedOut"
+    | "gate"
+    | "gateFiles"
+    | "gateProblems"
+    | "gateRepair"
+    | "gateDiagnosticPath"
+    | "failedBranches"
+  > {
   readonly exitCode: number;
   readonly inputs: TemplateUpgradeInputs;
   readonly branch: string;
@@ -151,17 +169,6 @@ export interface TemplateUpgradeApplyReportOptions {
   readonly dependencyChanges?: readonly PackageDependencyChange[];
   readonly dependencyChangesNotice?: string;
   readonly templateCopyChanges?: readonly TemplateUpgradeCopyChange[];
-  readonly commitMessageFile?: string;
-  readonly commitCommand?: string;
-  readonly recordedHitsCommand?: string;
-  readonly failedStep?: string;
-  readonly checkCommandOutput?: string;
-  readonly checkTimedOut?: true;
-  readonly gate?: TemplateUpgradeGateName;
-  readonly gateFiles?: readonly string[];
-  readonly gateProblems?: readonly TemplateUpgradeGateProblem[];
-  readonly gateRepair?: string;
-  readonly gateDiagnosticPath?: CompilerDiagnosticPath;
 }
 
 export interface TemplateUpgradePlanReportOptions {
@@ -178,6 +185,7 @@ export interface TemplateUpgradePlanReportOptions {
   readonly predictedRefusals?: readonly TemplateUpgradePlanRefusal[];
   readonly movedPathReaders?: readonly TemplateUpgradeMovedPathReader[];
   readonly packageJsonText?: string | undefined;
+  readonly failedBranches?: FailedBranchReport;
   readonly upgradeChangeset?: TemplateUpgradeChangesetPlan;
 }
 
@@ -266,6 +274,10 @@ export function createTemplateUpgradePlanResult(
     ...(pinMoveNotice === undefined ? {} : { pinMoveNotice }),
     ...(templateHeadNotice === undefined ? {} : { templateHeadNotice }),
     ...(repositoryHeadNotice === undefined ? {} : { repositoryHeadNotice }),
+    ...(options.failedBranches === undefined ||
+    options.failedBranches.total === 0
+      ? {}
+      : { failedBranches: options.failedBranches }),
   });
 }
 
@@ -299,6 +311,12 @@ function definedApplyFields(
     ["gateProblems", options.gateProblems],
     ["gateRepair", options.gateRepair],
     ["gateDiagnosticPath", options.gateDiagnosticPath],
+    [
+      "failedBranches",
+      options.failedBranches !== undefined && options.failedBranches.total > 0
+        ? options.failedBranches
+        : undefined,
+    ],
   ];
   return Object.fromEntries(pairs.filter((pair) => pair[1] !== undefined));
 }

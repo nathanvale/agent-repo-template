@@ -472,9 +472,9 @@ async function writePinMovePlan(
   oldCommit: string,
   kernelCommit: string,
   report: PinMoveReport,
-  reportText: string,
 ): Promise<RepositoryPinMoveOutcome> {
-  const plannedChangeset =
+  const reportText = pinMoveReportText(report);
+  const planned =
     oldCommit === kernelCommit
       ? undefined
       : await planRepositoryChangeset(
@@ -483,10 +483,9 @@ async function writePinMovePlan(
           ]),
         );
   const changesetLine =
-    plannedChangeset === undefined
+    planned === undefined
       ? ""
-      : `Changeset: ${plannedChangeset.path} (${plannedChangeset.level}, ${plannedChangeset.summary})\n`;
-  const planLine = `Plan only: no branch or file changed in ${repository}.`;
+      : `Changeset: ${planned.path} (${planned.level}, ${planned.summary})\n`;
   return {
     planOnly: true,
     repository,
@@ -494,22 +493,44 @@ async function writePinMovePlan(
     to: kernelCommit,
     report,
     reportText,
-    ...(plannedChangeset === undefined
+    ...(planned === undefined
       ? {}
       : {
           changeset: {
-            path: plannedChangeset.path,
-            level: plannedChangeset.level,
-            summary: plannedChangeset.summary,
+            path: planned.path,
+            level: planned.level,
+            summary: planned.summary,
           },
         }),
-    message: `${reportText}${changesetLine}${planLine}`.trimEnd(),
+    message:
+      `${reportText}${changesetLine}Plan only: no branch or file changed in ${repository}.`.trimEnd(),
   };
 }
 
 export type PreparedRepositoryMove = {
   readonly apply: () => Promise<RepositoryPinMoveOutcome>;
 };
+
+function readPinMoveTargetReport(
+  repository: string,
+  kernelRepository: string,
+  commit: string,
+  pin: KernelPin,
+) {
+  const current = readRepositoryPin(
+    repository,
+    { repository: kernelRepository, commit },
+    pin,
+  );
+  openCommit({ repository: kernelRepository, commit: current.oldCommit });
+  const report = pinMoveReport(
+    kernelRepository,
+    current.oldCommit,
+    commit,
+    repository,
+  );
+  return { current, report };
+}
 
 export async function moveRepositoryPin(
   kernel: KernelSeam,
@@ -525,28 +546,18 @@ export async function moveRepositoryPin(
     ) => Promise<RepositoryPinMoveOutcome>;
   } = {},
 ): Promise<RepositoryPinMoveOutcome> {
+  const loadReport = (repository: string, kernelRepository: string) =>
+    readPinMoveTargetReport(repository, kernelRepository, kernel.commit, pin);
   if (planOnly) {
     const { repository } = openGeneratedRepository(givenRepository, false);
     const kernelRepository = verifyTarget(kernel, pin);
     readKernel(kernel);
-    const current = readRepositoryPin(
-      repository,
-      { repository: kernelRepository, commit: kernel.commit },
-      pin,
-    );
-    openCommit({ repository: kernelRepository, commit: current.oldCommit });
-    const report = pinMoveReport(
-      kernelRepository,
-      current.oldCommit,
-      kernel.commit,
-    );
-    const reportText = pinMoveReportText(report);
+    const { current, report } = loadReport(repository, kernelRepository);
     return writePinMovePlan(
       repository,
       current.oldCommit,
       kernel.commit,
       report,
-      reportText,
     );
   }
   const runWrite =
@@ -558,18 +569,7 @@ export async function moveRepositoryPin(
   return runWrite(repository, () => {
     const startingRef = requireStartingBranch(repository, true);
     requireCleanWorkTree(repository);
-    const current = readRepositoryPin(
-      repository,
-      { repository: kernelRepository, commit: kernel.commit },
-      pin,
-    );
-    openCommit({ repository: kernelRepository, commit: current.oldCommit });
-    const report = pinMoveReport(
-      kernelRepository,
-      current.oldCommit,
-      kernel.commit,
-    );
-    const reportText = pinMoveReportText(report);
+    const { current, report } = loadReport(repository, kernelRepository);
     if (current.oldCommit === kernel.commit)
       throw new RepositoryPinRefusal(
         "repository_pin_unchanged",
@@ -600,7 +600,7 @@ export async function moveRepositoryPin(
           current,
           edits,
           report,
-          reportText,
+          pinMoveReportText(report),
           active,
           pin.repository,
           checkLimitSeconds,

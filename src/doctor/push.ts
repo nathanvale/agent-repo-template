@@ -12,7 +12,137 @@ export type PushCheck = {
 
 export const gitTimeoutMilliseconds = 4_000;
 const scpSshPattern = /^(?:[^/@:]+@)?([^/@:]+):(.+)$/;
+const scpSshBasePattern = /^(?:[^/@:]+@)?([^/@:]+):(.*)$/;
 const urlSchemePattern = /^([a-z][a-z0-9+.-]*):\/\//i;
+const pushInsteadOfKeyPattern = /^url\.(.+)\.pushinsteadof$/i;
+
+interface PushInsteadOfRule {
+  readonly key: string;
+  readonly base: string;
+  readonly insteadOf: string;
+}
+
+type PushInsteadOfRead =
+  | { readonly kind: "rules"; readonly rules: readonly PushInsteadOfRule[] }
+  | { readonly kind: "unavailable"; readonly reason: string };
+
+function isSshBase(value: string): boolean {
+  const schemeMatch = urlSchemePattern.exec(value);
+  if (schemeMatch !== null) {
+    const scheme = schemeMatch[1]?.toLowerCase();
+    return scheme === "ssh" || scheme === "git+ssh";
+  }
+  return scpSshBasePattern.test(value);
+}
+
+function parsePushInsteadOfEntry(entry: string): PushInsteadOfRule | undefined {
+  const separator = entry.indexOf("\n");
+  if (separator <= 0) return undefined;
+  const key = entry.slice(0, separator).trim();
+  const insteadOf = entry.slice(separator + 1).trim();
+  const base = pushInsteadOfKeyPattern.exec(key)?.[1];
+  if (base === undefined || base === "" || insteadOf === "") return undefined;
+  if (!isSshBase(base) || isSshBase(insteadOf)) return undefined;
+  return { key: `url.${base}.pushInsteadOf`, base, insteadOf };
+}
+
+function readPushInsteadOfRules(options: {
+  readonly root: string;
+  readonly gitRead: (root: string, args: readonly string[]) => GitRead;
+}): PushInsteadOfRead {
+  const read = options.gitRead(options.root, [
+    "config",
+    "--null",
+    "--get-regexp",
+    "^url\\..*\\.pushinsteadof$",
+  ]);
+  if (!read.launched) return { kind: "unavailable", reason: read.reason };
+  if (read.result.timedOut)
+    return { kind: "unavailable", reason: "git config timed out" };
+  if (read.result.exitCode === 1) return { kind: "rules", rules: [] };
+  if (read.result.exitCode !== 0) {
+    return {
+      kind: "unavailable",
+      reason: `git config exited ${String(read.result.exitCode)}`,
+    };
+  }
+  try {
+    const text = decodeUtf8Strict(
+      read.result.stdout,
+      "git pushInsteadOf config",
+    );
+    const rules = text
+      .split("\0")
+      .filter((entry) => entry !== "")
+      .flatMap((entry) => {
+        const parsed = parsePushInsteadOfEntry(entry);
+        return parsed === undefined ? [] : [parsed];
+      });
+    return { kind: "rules", rules };
+  } catch (error) {
+    return {
+      kind: "unavailable",
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function readConfigUrls(
+  options: {
+    readonly root: string;
+    readonly gitRead: (root: string, args: readonly string[]) => GitRead;
+  },
+  key: string,
+): readonly string[] {
+  const read = options.gitRead(options.root, ["config", "--get-all", key]);
+  if (!read.launched || read.result.timedOut || read.result.exitCode !== 0)
+    return [];
+  const decoded = decodePushUrls(read.result.stdout);
+  return decoded.ok ? decoded.urls : [];
+}
+
+function readConfiguredOriginUrls(options: {
+  readonly root: string;
+  readonly gitRead: (root: string, args: readonly string[]) => GitRead;
+}): readonly string[] {
+  const pushUrls = readConfigUrls(options, "remote.origin.pushurl");
+  return pushUrls.length > 0
+    ? pushUrls
+    : readConfigUrls(options, "remote.origin.url");
+}
+
+function pushInsteadOfWarning(options: {
+  readonly root: string;
+  readonly urls: readonly string[];
+  readonly gitRead: (root: string, args: readonly string[]) => GitRead;
+}): PushCheck | undefined {
+  if (!options.urls.some((url) => sshTarget(url) !== undefined))
+    return undefined;
+  const read = readPushInsteadOfRules(options);
+  switch (read.kind) {
+    case "unavailable":
+      return undefined;
+    case "rules": {
+      if (read.rules.length === 0) return undefined;
+      const rawUrls = readConfiguredOriginUrls(options);
+      const matched = read.rules.find((rule) =>
+        rawUrls.some(
+          (raw) => !isSshBase(raw) && raw.startsWith(rule.insteadOf),
+        ),
+      );
+      if (matched === undefined) return undefined;
+      return {
+        status: "WARN",
+        check: "push",
+        detail: `origin pushes over SSH because git config ${matched.key} rewrites ${matched.insteadOf} to ${matched.base}, which can drop while the pre-push fault replay runs. Repair: unset ${matched.key} with git config --unset-all ${formatCommandPath(matched.key)} (or remove it from ~/.gitconfig if set globally) so origin pushes over HTTPS.`,
+      };
+    }
+    default: {
+      const exhaustive: never = read;
+      return exhaustive;
+    }
+  }
+}
 
 function sshTarget(url: string): { host: string; path: string } | undefined {
   const schemeMatch = urlSchemePattern.exec(url);
@@ -226,6 +356,8 @@ export function pushCheck(
       check: "push",
       detail: "no origin push URL to check.",
     };
+  const rewriteWarning = pushInsteadOfWarning({ root, urls, gitRead });
+  if (rewriteWarning !== undefined) return rewriteWarning;
   const warning = sshPushWarning(urls, () => {
     const config = gitRead(root, [
       "config",

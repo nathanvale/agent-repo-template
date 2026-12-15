@@ -19,7 +19,10 @@ test(
       "src/cli.ts": "export const cli = 1;\n",
     });
     commitIn(repo, "edit src", { "src/cli.ts": "export const cli = 2;\n" });
-    writeFileTree(repo, { ".changeset/untracked.md": "---\n---\n\n" });
+    writeFileTree(repo, {
+      ".changeset/untracked.md":
+        '---\n"demo-app": patch\n---\n\nChanged the command.\n',
+    });
     expect(await runGeneratedGate(repo)).toEqual({
       exit: 1,
       stdout: "",

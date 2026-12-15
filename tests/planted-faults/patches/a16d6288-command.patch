@@ -1,0 +1,49 @@
+diff --git a/src/test-area/command.ts b/src/test-area/command.ts
+index af957584..c33f32ec 100644
+--- a/src/test-area/command.ts
++++ b/src/test-area/command.ts
+@@ -83,7 +83,7 @@ function outcomeFacts(outcome: TestAreaOutcome) {
+   if (outcome.kind === "unknown")
+     return {
+       causeCode: "DOMAIN_TEST_AREA_UNKNOWN" as const,
+-      message: `${outcome.area === "" ? "No area given." : `Unknown area "${outcome.area}".`} Valid areas: ${outcome.valid.join(", ")}. Repair: ${repairFor.DOMAIN_TEST_AREA_UNKNOWN}`,
++      message: `Unknown area "${outcome.area}". Valid areas: ${outcome.valid.join(", ")}. Repair: ${repairFor.DOMAIN_TEST_AREA_UNKNOWN}`,
+       data: { area: outcome.area, valid: [...outcome.valid] },
+     };
+   if (outcome.kind === "not-ready")
+@@ -131,9 +131,8 @@ export function testAreaCommand() {
+       arguments: [
+         {
+           name: "area",
+-          summary:
+-            "Test area name declared in repository.json; without one, the valid areas are listed.",
+-          required: false,
++          summary: "Test area name declared in repository.json.",
++          required: true,
+           value: {
+             kind: "string",
+             minLength: 1,
+@@ -226,8 +225,8 @@ export function testAreaCommand() {
+       station(cliCauses, {
+         ...areaFields(
+           "DOMAIN_TEST_AREA_UNKNOWN",
+-          "No area was given, or the named area is not declared in repository.json.",
+-          "The area argument is missing or does not match any area discovered from repository.json.",
++          "The named area is not declared in repository.json.",
++          "The area argument does not match any area discovered from repository.json.",
+         ),
+         causeCode: "DOMAIN_TEST_AREA_UNKNOWN",
+       }),
+@@ -260,11 +259,7 @@ export function testAreaCommand() {
+       const root = resolveCheckoutRoot(input["--root"]);
+       let outcome: TestAreaOutcome;
+       try {
+-        outcome = await runTestArea(
+-          root,
+-          input.area ?? "",
+-          bunTestOptions(input),
+-        );
++        outcome = await runTestArea(root, input.area, bunTestOptions(input));
+       } catch (error) {
+         if (!(error instanceof RepositoryUnreadableError)) throw error;
+         const message = error.message.includes("Repair:")

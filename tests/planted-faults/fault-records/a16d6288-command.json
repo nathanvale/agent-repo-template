@@ -1,0 +1,7 @@
+{
+  "id": "a16d6288-command",
+  "patch": "tests/planted-faults/patches/a16d6288-command.patch",
+  "testFile": "tests/template/doctor/doctor-test-area.test.ts",
+  "title": "^test:area no area exits 3 listing the areas found on disk with a Repair$",
+  "source": "a16d6288 feat(test-area): list the valid areas when no area is given"
+}

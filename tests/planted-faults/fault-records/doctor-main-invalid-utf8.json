@@ -1,0 +1,7 @@
+{
+  "id": "doctor-main-invalid-utf8",
+  "patch": "tests/planted-faults/patches/doctor-main-invalid-utf8.patch",
+  "testFile": "tests/template/doctor/doctor-main.test.ts",
+  "title": "^doctor main check warns with a rerun repair when git prints invalid UTF-8$",
+  "source": "acf548d4 feat(doctor): warn when local main is behind origin/main"
+}

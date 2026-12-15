@@ -1,0 +1,7 @@
+{
+  "id": "doctor-main-fetch-repair",
+  "patch": "tests/planted-faults/patches/doctor-main-fetch-repair.patch",
+  "testFile": "tests/template/doctor/doctor-main.test.ts",
+  "title": "^doctor main check names a fetch from the local repository when no checkout has main, and that repair moves main$",
+  "source": "acf548d4 feat(doctor): warn when local main is behind origin/main"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "doctor-main-git-timeout",
+  "patch": "tests/planted-faults/patches/doctor-main-git-timeout.patch",
+  "testFile": "tests/template/doctor/doctor-main.test.ts",
+  "title": "^doctor main check warns with a rerun repair when git hangs$",
+  "source": "acf548d4 feat(doctor): warn when local main is behind origin/main"
+}

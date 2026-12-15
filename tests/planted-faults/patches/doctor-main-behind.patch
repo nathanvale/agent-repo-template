@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..d33d3b12 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -120,7 +120,7 @@ export function mainBranchCheck(
+     );
+   const ahead = Number(counts[1]);
+   const behind = Number(counts[2]);
+-  if (behind === 0)
++  if (behind >= 0)
+     return ok("local main is not behind origin/main as last fetched.");
+   const lag = `local main is ${commits(behind)} behind origin/main as last fetched`;
+   if (ahead > 0)

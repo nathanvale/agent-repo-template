@@ -15,9 +15,9 @@
 
 ## Checks
 
-Run focused tests with `bun run test:area <area>`. Run it without an area
-to list the choices. Run the full suite and timing-sensitive cases on
-a hosted check or on the test host named in the brief.
+Run focused tests with `bun run test:area <area>`. Run the full suite and
+timing-sensitive cases on a hosted check or on the test host named in the
+brief.
 
 For a new or changed refusal or bound, give it a planted fault (see
 [rule T5](../../CODING_STANDARDS.md#t5)). The pull request message step in

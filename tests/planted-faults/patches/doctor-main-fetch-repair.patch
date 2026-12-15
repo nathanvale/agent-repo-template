@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..2504f656 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -97,7 +97,7 @@ function mainCheckout(root: string, gitRead: GitReader): string | undefined {
+ 
+ function fastForward(root: string, gitRead: GitReader): string {
+   const checkout = mainCheckout(root, gitRead);
+-  return checkout === undefined
++  return checkout !== undefined
+     ? `git -C ${formatCommandPath(root)} fetch . origin/main:main`
+     : `git -C ${formatCommandPath(checkout)} merge --ff-only origin/main`;
+ }

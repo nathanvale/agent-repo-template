@@ -1,0 +1,7 @@
+{
+  "id": "doctor-git-hang-once",
+  "patch": "tests/planted-faults/patches/doctor-git-hang-once.patch",
+  "testFile": "tests/template/doctor/doctor-push.test.ts",
+  "title": "^doctor push transport check warns within its bound when git does not answer$",
+  "source": "bba6f773 fix(doctor): wait for at most one git timeout across the push and main checks"
+}

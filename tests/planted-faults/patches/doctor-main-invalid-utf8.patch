@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..07874331 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -76,7 +76,7 @@ function readGit(root: string, command: string, gitRead: GitReader): Read {
+   } catch (error) {
+     return {
+       ok: false,
+-      result: warn(
++      result: ok(
+         `${firstLine(error instanceof Error ? error.message : String(error))}. Repair: run ${rerun} to see why.`,
+       ),
+     };

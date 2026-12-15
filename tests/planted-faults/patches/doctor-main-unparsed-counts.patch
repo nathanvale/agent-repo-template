@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..516b36d5 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -115,7 +115,7 @@ export function mainBranchCheck(
+   if (!counted.ok) return counted.result;
+   const counts = /^(\d+)\t(\d+)\n?$/.exec(counted.text);
+   if (counts === null)
+-    return warn(
++    return ok(
+       `git ${countCommand} printed ${JSON.stringify(counted.text)}, not two counts. Repair: run git -C ${formatCommandPath(root)} ${countCommand} to see why.`,
+     );
+   const ahead = Number(counts[1]);

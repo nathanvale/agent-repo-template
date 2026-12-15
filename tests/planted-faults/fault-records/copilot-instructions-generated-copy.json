@@ -1,0 +1,7 @@
+{
+  "id": "copilot-instructions-generated-copy",
+  "patch": "tests/planted-faults/patches/copilot-instructions-generated-copy.patch",
+  "testFile": "tests/template/bootstrap/recipe.test.ts",
+  "title": "^the recipe the starter kit Copilot instructions equal their generated copy$",
+  "source": "test(bootstrap): hold the Copilot instructions equal to their generated copy"
+}

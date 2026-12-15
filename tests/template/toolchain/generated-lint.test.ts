@@ -68,6 +68,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     [
       ...SOURCE,
       "repository/git-spawn-environment",
+      "repository/git-spawn-safety",
       "repository/no-loose-source-with-subjects",
       "repository/process-runner-only",
       "repository/subject-interface-imports",
@@ -78,6 +79,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     [
       ...SOURCE,
       "repository/git-spawn-environment",
+      "repository/git-spawn-safety",
       "repository/process-runner-only",
       "repository/scripts-are-glue",
       "repository/subject-interface-imports",

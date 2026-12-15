@@ -82,6 +82,10 @@ function runGeneratedLabels(
     join(repo, "scripts/check-commit-labels.ts"),
   );
   cpSync(
+    join(ROOT, "generated-repository/scripts/refusal-entry.ts"),
+    join(repo, "scripts/refusal-entry.ts"),
+  );
+  cpSync(
     join(ROOT, "src/commits/labels.ts"),
     join(repo, "scripts/commit-labels/labels.ts"),
   );

@@ -26,11 +26,20 @@ import {
   repositoryWorkspacePackages,
   workspacePackageProblems,
 } from "./public-surface.ts";
+import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
 
 class UsageError extends Error {}
+
+const namesRefusal: EntryRefusal = {
+  check: "check:names",
+  repair:
+    "correct what the message names, then run bun run check:names again from the repository root.",
+  exitCode: 2,
+  keepRepairCause: true,
+};
 
 export type Environment = {
   readonly root: string;
@@ -353,20 +362,23 @@ export async function runNamesCheck(
       code: problems.size > 0 ? 1 : 0,
     };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
     return {
-      stderr: `${error instanceof UsageError ? `${usage}. ` : ""}${reason}\n`,
+      stderr:
+        error instanceof UsageError
+          ? `${usage}. ${error.message}\n`
+          : `${refusalOf(error, namesRefusal)}\n`,
       code: 2,
     };
   }
 }
 
-if (import.meta.main) {
-  const { stderr, code } = await runNamesCheck(process.argv.slice(2), {
-    root: join(import.meta.dir, ".."),
-    cwd: process.cwd(),
-    stdin: () => Bun.stdin.text(),
+if (import.meta.main)
+  await runEntry(namesRefusal, async () => {
+    const { stderr, code } = await runNamesCheck(process.argv.slice(2), {
+      root: join(import.meta.dir, ".."),
+      cwd: process.cwd(),
+      stdin: () => Bun.stdin.text(),
+    });
+    process.stderr.write(stderr);
+    return code;
   });
-  process.stderr.write(stderr);
-  process.exitCode = code;
-}

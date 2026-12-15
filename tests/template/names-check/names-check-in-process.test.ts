@@ -124,9 +124,11 @@ test("in process: --staged outside a git repository exits 2 with git's reason", 
   const outcome = await check(outsideRepository(), ["--staged"]);
   expect(outcome.code, outcome.stderr).toBe(2);
   expect(outcome.stderr).toStartWith(
-    "git diff --cached --name-only --diff-filter=ACR failed: ",
+    "check:names: git diff --cached --name-only --diff-filter=ACR failed: ",
   );
-  expect(outcome.stderr).toEndWith("\n");
+  expect(outcome.stderr).toEndWith(
+    " Repair: correct what the message names, then run bun run check:names again from the repository root.\n",
+  );
 });
 
 test(

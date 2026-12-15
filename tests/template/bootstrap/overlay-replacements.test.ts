@@ -52,6 +52,20 @@ const replacements: ReadonlyMap<
     { recipe: "scripts/git-environment.ts", differences: [] },
   ],
   [
+    "packages/test-support/src/refusal-entry.ts",
+    {
+      recipe: "generated-repository/scripts/refusal-entry.ts",
+      differences: [],
+    },
+  ],
+  [
+    "packages/repository-checks/src/refusal-entry.ts",
+    {
+      recipe: "generated-repository/scripts/refusal-entry.ts",
+      differences: [],
+    },
+  ],
+  [
     ".github/instructions/src.instructions.md",
     {
       recipe:

@@ -16,6 +16,8 @@ function checkoutPinning(devEngines: unknown): string {
   folders.push(checkout);
   for (const relative of [
     "src/toolchain/toolchain.ts",
+    "scripts/refusal-entry.ts",
+    "generated-repository/scripts/refusal-entry.ts",
     "scripts/toolchain-diagnostics.ts",
     "scripts/toolchain-workflows.ts",
     "scripts/mise-adapter.ts",

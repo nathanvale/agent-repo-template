@@ -1,13 +1,13 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 1ff37af0..24e2e2c4 100644
+index 3edd48d6..0db3f575 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -67,7 +67,7 @@ if (import.meta.main) {
+@@ -90,7 +90,7 @@ async function checkGatedPaths(): Promise<number> {
      ["", zeroSeparated(git("ls-files", "-z"))],
    ] as const;
    const packages = [
--    ...new Set(trees.flatMap(([tree, paths]) => packagesAt(tree, paths))),
-+    ...new Set(packagesAt(...trees[0])),
+-    ...new Set(trees.flatMap(([tree, paths]) => packagesAt(git, tree, paths))),
++    ...new Set(packagesAt(git, ...trees[0])),
    ];
-   const read = trees.map(([tree, paths]) => repositoryGatedPaths(tree, paths));
-   const listed = read.flatMap((globs) =>
+   const [atBase, inIndex] = trees.map(([tree, paths]) =>
+     repositoryGatedPaths(git, tree, paths),

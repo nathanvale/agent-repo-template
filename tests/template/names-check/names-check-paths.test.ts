@@ -358,13 +358,19 @@ test("in process: --tool-call reads a *** Add File line only at the start of a l
   ).toEqual({ stderr: "", code: 0 });
 });
 
+const namesRepair =
+  "correct what the message names, then run bun run check:names again from the repository root.";
+
 test("in process: a check that fails with something other than an Error reports it as text", async () => {
   const failure: Error = new ClosedEarly();
   expect(
     await check(namesRepository(), ["--tool-call"], () =>
       Promise.reject(failure),
     ),
-  ).toEqual({ stderr: "input closed early\n", code: 2 });
+  ).toEqual({
+    stderr: `check:names: input closed early. Repair: ${namesRepair}\n`,
+    code: 2,
+  });
 });
 
 test("in process: --tool-call passes an apply_patch that adds no file", async () => {
@@ -420,7 +426,10 @@ test("in process: --tool-call given input that is not JSON exits 2 with the pars
     await check(namesRepository(), ["--tool-call"], () =>
       Promise.resolve("not json"),
     ),
-  ).toEqual({ stderr: `${reason}\n`, code: 2 });
+  ).toEqual({
+    stderr: `check:names: ${reason}. Repair: ${namesRepair}\n`,
+    code: 2,
+  });
 });
 
 test("in process: namesOnPaths lists each path and each folder above it once, in first-seen order", () => {

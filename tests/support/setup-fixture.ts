@@ -20,7 +20,8 @@ export function setupFixture(testScript: string): SetupFixture {
   cpSync(join(ROOT, "src"), join(root, "src"), { recursive: true });
   cpSync(join(ROOT, "scripts"), join(root, "scripts"), { recursive: true });
   const report = "tests/support/test-run-report.ts";
-  cpSync(join(ROOT, report), join(root, report));
+  const sink = "generated-repository/scripts/refusal-entry.ts";
+  for (const file of [report, sink]) cpSync(join(ROOT, file), join(root, file));
   cpSync(join(ROOT, "kernel-pin.json"), join(root, "kernel-pin.json"));
   cpSync(join(ROOT, "mise.toml"), join(root, "mise.toml"));
   cpSync(join(ROOT, "mise.lock"), join(root, "mise.lock"));
@@ -59,6 +60,7 @@ export function setupFixture(testScript: string): SetupFixture {
     "src",
     "scripts",
     report,
+    sink,
     "kernel-pin.json",
     "mise.toml",
     "mise.lock",

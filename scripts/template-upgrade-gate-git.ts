@@ -1,4 +1,11 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { bootstrapEntryPath } from "../src/shared/recipe.ts";
 import { gitEnvironment } from "./git-environment.ts";
@@ -276,4 +283,23 @@ export async function assertRepositoryUntouched(
     throw new Error(`Leftover worktree ${label}: ${targetWorktree}`);
   if (existsSync(tempWorktree))
     throw new Error(`Leftover temp worktree ${label}: ${tempWorktree}`);
+}
+
+export function linkGateNodeModules(
+  sourceRoot: string,
+  repositoryDir: string,
+  checkEnabled: boolean,
+): void {
+  if (checkEnabled) {
+    return;
+  }
+  const sourceModules = join(sourceRoot, "node_modules");
+  if (!existsSync(sourceModules)) {
+    return;
+  }
+  const targetModules = join(repositoryDir, "node_modules");
+  mkdirSync(targetModules, { recursive: true });
+  for (const entry of readdirSync(sourceModules)) {
+    symlinkSync(join(sourceModules, entry), join(targetModules, entry));
+  }
 }

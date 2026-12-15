@@ -1,12 +1,13 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index e07aea50..0e86ae0f 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -328,7 +328,7 @@ function checkMain(): void {
+@@ -329,7 +329,7 @@ function checkMain(): number {
      isPointerSkill(edit.path, baseText(edit.path)),
    );
    const owned = edits.filter((edit) => !pointers.includes(edit));
--  if (owned.length > 0 && !hatchTaken(root, changedPaths)) {
-+  if (owned.length > 1 && !hatchTaken(root, changedPaths)) {
+-  const ownedCode = owned.length > 0 && !hatchTaken(root, changedPaths) ? 1 : 0;
++  const ownedCode = owned.length > 1 && !hatchTaken(root, changedPaths) ? 1 : 0;
+   if (ownedCode !== 0)
      process.stderr.write(
        `${owned.map(editLine).join("\n")}\nRepair: ${editRepair(owned, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
-     );

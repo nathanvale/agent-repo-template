@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/refusal-entry.ts b/generated-repository/scripts/refusal-entry.ts
+index 36d2979e..7b5abf23 100644
+--- a/generated-repository/scripts/refusal-entry.ts
++++ b/generated-repository/scripts/refusal-entry.ts
+@@ -27,7 +27,7 @@ export function refusalOf(error: unknown, refusal: EntryRefusal): RefusalText {
+     : `${refusal.check}: ${cause}`;
+   if (hasRepair(named)) return named;
+   const stop = endsSentence.test(named) ? "" : ".";
+-  return `${named}${stop} Repair: ${refusal.repair}`;
++  return `${named}${stop}` as RefusalText;
+ }
+ 
+ function refuse(text: RefusalText): void {

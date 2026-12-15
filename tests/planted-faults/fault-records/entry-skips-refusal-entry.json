@@ -1,0 +1,7 @@
+{
+  "id": "entry-skips-refusal-entry",
+  "patch": "tests/planted-faults/patches/entry-skips-refusal-entry.patch",
+  "testFile": "tests/template/refusal-entry/entry-points.test.ts",
+  "title": "^every entry point in src/, scripts/ and generated-repository/ ends in a refusal entry",
+  "source": "bb7b1194 feat(lint): refuse an entry point that is not one call to a refusal entry"
+}

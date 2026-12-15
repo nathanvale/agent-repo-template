@@ -1,13 +1,14 @@
 diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
-index 8bcb16dd..74786218 100644
+index 3edd48d6..ee169dbd 100644
 --- a/generated-repository/scripts/check-gated-paths.ts
 +++ b/generated-repository/scripts/check-gated-paths.ts
-@@ -33,7 +33,7 @@ function packagesAt(tree: string, paths: readonly string[]): string[] {
-     : ["."];
+@@ -140,8 +140,7 @@ async function checkGatedPaths(): Promise<number> {
+   return 0;
  }
  
--if (import.meta.main) {
-+{
-   git("cat-file", "-e", `${baseRef}^{commit}`);
-   const mergeBase = git("merge-base", baseRef, "HEAD").trim();
-   const packages = [
+-if (import.meta.main)
+-  await runEntry(
++await runEntry(
+     {
+       check: "check:changesets",
+       repair:

@@ -60,6 +60,7 @@ const LINT_RULE_FILES: readonly string[] = [
   "anti-slop-rules.mjs",
   "anti-slop-type-rules.mjs",
   "comment-markers.mjs",
+  "entry-rules.mjs",
   "expect-rules.mjs",
   "git-environment-rules.mjs",
   "kernel-test-rules.mjs",

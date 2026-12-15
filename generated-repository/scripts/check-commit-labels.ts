@@ -7,7 +7,7 @@ import {
   type RangeCommit,
   rangeCommits,
 } from "./commit-labels/labels.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { baseFetchRefusal, runEntry } from "./refusal-entry.ts";
 
 function checkCommitLabels(): number {
   const root = process.cwd();
@@ -30,11 +30,4 @@ function checkCommitLabels(): number {
 }
 
 if (import.meta.main)
-  await runEntry(
-    {
-      check: "check:commit-labels",
-      repair:
-        "fetch the base with git fetch origin main, or pass BASE=<commit> that this clone holds, then run bun run check:commit-labels again from the repository root.",
-    },
-    checkCommitLabels,
-  );
+  await runEntry(baseFetchRefusal("check:commit-labels"), checkCommitLabels);

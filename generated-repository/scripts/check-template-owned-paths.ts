@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { branchChanges } from "./branch-changes.ts";
 import { fullSkillOf, regeneratePointerSkill } from "./pointer-skill.ts";
 import { kernelPinRefusalText, resolveKernelPin } from "./pointer-skill-pin.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { baseFetchRefusal, runEntry } from "./refusal-entry.ts";
 
 type OwnedEntries = ReadonlyMap<string, string>;
 
@@ -354,11 +354,4 @@ function checkMain(): number {
 }
 
 if (import.meta.main)
-  await runEntry(
-    {
-      check: "check:template-owned-paths",
-      repair:
-        "fetch the base with git fetch origin main, or pass BASE=<commit> that this clone holds, then run bun run check:template-owned-paths again from the repository root.",
-    },
-    checkMain,
-  );
+  await runEntry(baseFetchRefusal("check:template-owned-paths"), checkMain);

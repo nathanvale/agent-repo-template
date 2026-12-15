@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-gate-ancestor-repair",
+  "patch": "tests/planted-faults/patches/upgrade-gate-ancestor-repair.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-gate.test.ts",
+  "title": "^main names the Repair for a target older than a supported base",
+  "source": "d37cd3c3 fix(upgrade-gate): a target older than a supported base names its own Repair instead of a history fetch"
+}

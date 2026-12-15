@@ -1,0 +1,7 @@
+{
+  "id": "generated-gate-missing-repair-empty",
+  "patch": "tests/planted-faults/patches/generated-gate-missing-repair-empty.patch",
+  "testFile": "tests/template/changesets/generated-gate-version-level.test.ts",
+  "title": "the no-changeset Repair names a version level and never an empty changeset$",
+  "source": "a hand-planted fault for the generated changeset gate of the 15 December 2026 audit"
+}

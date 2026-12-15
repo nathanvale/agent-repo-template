@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index bf232bf0..deb8a155 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -91,7 +91,7 @@ const changesetFile = (changeset: AddedChangeset) =>
+   `.changeset/${changeset.id}.md`;
+ 
+ function isPackageManifestPath(path: string): boolean {
+-  return path === "package.json" || path.endsWith("/package.json");
++  return path.endsWith("/package.json");
+ }
+ 
+ function versionLevelRefusal(

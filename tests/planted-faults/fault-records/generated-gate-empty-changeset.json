@@ -1,0 +1,7 @@
+{
+  "id": "generated-gate-empty-changeset",
+  "patch": "tests/planted-faults/patches/generated-gate-empty-changeset.patch",
+  "testFile": "tests/template/changesets/generated-gate-version-level.test.ts",
+  "title": "a gated source change whose only changeset is empty is refused with its Repair, and naming the package's version level passes$",
+  "source": "a hand-planted fault for the generated changeset gate of the 15 December 2026 audit"
+}

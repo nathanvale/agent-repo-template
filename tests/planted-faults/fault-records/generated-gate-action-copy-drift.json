@@ -1,0 +1,7 @@
+{
+  "id": "generated-gate-action-copy-drift",
+  "patch": "tests/planted-faults/patches/generated-gate-action-copy-drift.patch",
+  "testFile": "tests/template/changesets/generated-gate-version-level.test.ts",
+  "title": "the generated gate's Action rule is the template's, word for word$",
+  "source": "a hand-planted fault for the generated changeset gate of the 15 December 2026 audit"
+}

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index bf232bf0..d6aa006e 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -80,7 +80,7 @@ function isMajorWithoutAction(changeset: {
+     changeset.releases.some((release) => release.type === "major") &&
+     !changeset.summary
+       .split("\n")
+-      .slice(1)
++      .slice(0)
+       .some((line) => ACTION_LINE.test(line))
+   );
+ }

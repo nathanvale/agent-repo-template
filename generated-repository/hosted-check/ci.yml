@@ -37,7 +37,7 @@ jobs:
       - id: mise-install
         uses: jdx/mise-action@v5
         with:
-          version: "2026.11.13"
+          version: "2026.12.4"
           cache: false
       - name: Report mise lock mismatch (D15)
         if: failure() && steps.mise-install.outcome == 'failure'
@@ -96,7 +96,7 @@ jobs:
           MAIN_TEST_RESULTS: ${{ runner.temp }}/main-test-results
         run: |
           mkdir -p "$MAIN_TEST_RESULTS"
-          run_id=$(gh run list --workflow "${{ github.workflow }}" --commit "$BASE" --event push --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          run_id=$(gh run list --workflow "${{ github.workflow }}" --commit "$BASE" --event push --limit 10 --json databaseId,status --jq '[.[] | select(.status == "completed")][0].databaseId // empty')
           if [ -z "$run_id" ]; then
             echo "::error::No finished push run of this workflow exists for base commit ${BASE}, so main's test counts are unknown; they are never read as zero. Repair: if main's Hosted check for ${BASE} is still going, wait for it and rerun this job; if this pull request's base is not main, retarget it to main."
             exit 1

@@ -15,6 +15,7 @@ import {
   TEMPLATE_JSON_FILE,
   TEMPLATE_UPGRADE_FLOOR,
 } from "../src/shared/recipe.ts";
+import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 import {
   alignRepositoryKernelPin,
   assertRepositoryUntouched,
@@ -499,6 +500,12 @@ function parseGateArguments(argv: readonly string[]) {
     : undefined;
 }
 
+const upgradeGateRefusal: EntryRefusal = {
+  check: "upgrade-gate",
+  repair:
+    "run git fetch --unshallow origin so every supported base is present, check that git worktree list shows no worktree the gate left, then run bun run upgrade-gate again.",
+};
+
 export async function main(
   argv: readonly string[],
   root = templateRoot,
@@ -565,12 +572,10 @@ export async function main(
     );
     return 0;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    writeError(`upgrade-gate: ${message}`);
+    writeError(refusalOf(error, upgradeGateRefusal));
     return 1;
   }
 }
 
-if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2));
-}
+if (import.meta.main)
+  await runEntry(upgradeGateRefusal, () => main(process.argv.slice(2)));

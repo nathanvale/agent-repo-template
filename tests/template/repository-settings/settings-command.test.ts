@@ -200,6 +200,10 @@ test("generated-repository repo-settings script refuses conflicting mode flags a
     join(ROOT, "generated-repository", "scripts", "repo-settings.ts"),
     join(scriptsDir, "repo-settings.ts"),
   );
+  cpSync(
+    join(ROOT, "generated-repository", "scripts", "refusal-entry.ts"),
+    join(scriptsDir, "refusal-entry.ts"),
+  );
   for (const file of REPOSITORY_SETTINGS_FILES) {
     cpSync(join(ROOT, "src", "repository-settings", file), join(libDir, file));
   }

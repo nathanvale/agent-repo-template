@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { markedBlockOf, markedBlockProblems } from "./marked-block.ts";
+import { runEntry } from "./refusal-entry.ts";
 
 export const standardsBlockName = "agent-repo-template-coding-standards";
 export const checkRoutesBlockName = "agent-repo-template-check-routes";
@@ -99,14 +100,17 @@ function recordedBlockProblems(root: string): string[] {
   });
 }
 
-if (import.meta.main) {
-  try {
-    const problems = recordedBlockProblems(join(import.meta.dir, ".."));
-    process.stderr.write(problems.map((problem) => `${problem}\n`).join(""));
-    process.exitCode = problems.length > 0 ? 1 : 0;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${reason}\n`);
-    process.exitCode = 2;
-  }
-}
+if (import.meta.main)
+  await runEntry(
+    {
+      check: "check:standards-block",
+      repair:
+        "run it from a repository that holds package.json, .template.json, CODING_STANDARDS.md and AGENTS.md; restore a missing or unreadable one from the Template upgrade, then run bun run check:standards-block again.",
+      exitCode: 2,
+    },
+    () => {
+      const problems = recordedBlockProblems(join(import.meta.dir, ".."));
+      process.stderr.write(problems.map((problem) => `${problem}\n`).join(""));
+      return problems.length > 0 ? 1 : 0;
+    },
+  );

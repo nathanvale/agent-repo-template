@@ -337,22 +337,25 @@ export async function inventoryApplicationClis(
   return [...new Set(entries)].sort();
 }
 
-if (import.meta.main) {
-  try {
-    const root = process.argv[2];
-    if (root === undefined)
-      throw new Error(
-        "Pass the repository root to inventory its application CLIs.",
-      );
-    const entries = await inventoryApplicationClis(root);
-    process.stdout.write(
-      `${JSON.stringify({ entries, status: entries.length === 1 ? "admitted" : "refused" })}\n`,
+async function admitOneCli(argv: readonly string[]): Promise<number> {
+  const [root] = argv;
+  if (root === undefined)
+    throw new Error(
+      "Pass the repository root to inventory its application CLIs.",
     );
-    process.exitCode = entries.length === 1 ? 0 : 1;
-  } catch (error) {
-    process.stdout.write(
-      `${JSON.stringify({ status: "refused", reason: error instanceof Error ? error.message : "CLI inventory failed" })}\n`,
-    );
-    process.exitCode = 1;
-  }
+  const entries = await inventoryApplicationClis(root);
+  process.stdout.write(
+    `${JSON.stringify({ entries, status: entries.length === 1 ? "admitted" : "refused" })}\n`,
+  );
+  return entries.length === 1 ? 0 : 1;
 }
+
+if (import.meta.main)
+  await (await import("../../scripts/refusal-entry.ts")).runEntry(
+    {
+      check: "cli-inventory",
+      repair:
+        "run bun src/cli-inventory/cli-inventory.ts <repository root> with the path of a readable repository, or run bun run admit:cli for the front-door check.",
+    },
+    () => admitOneCli(process.argv.slice(2)),
+  );

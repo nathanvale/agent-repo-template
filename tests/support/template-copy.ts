@@ -24,6 +24,7 @@ const copied = [
   "generated-repository",
   "config",
   "scripts/test-run.ts",
+  "scripts/refusal-entry.ts",
   "tests/support/bounded-wait.ts",
   "tests/support/loopback-connect-probe.ts",
   "tests/support/quiet-test-output.ts",

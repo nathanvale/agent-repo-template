@@ -169,7 +169,7 @@
       },
       {
         "from": "cli-inventory",
-        "allow": ["shared"]
+        "allow": ["scripts", "shared"]
       },
       {
         "from": "commits",

@@ -113,6 +113,9 @@ export function generatedGateRepository(
     ),
     "scripts/git-environment.ts": copied("scripts/git-environment.ts"),
     "scripts/package-lister.ts": copied("scripts/package-lister.ts"),
+    "scripts/refusal-entry.ts": copied(
+      "generated-repository/scripts/refusal-entry.ts",
+    ),
     ...files,
   });
   git(repo, "update-ref", "refs/remotes/origin/main", sha);

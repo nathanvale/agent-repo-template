@@ -77,6 +77,10 @@ test("missing gh on PATH returns a failed SeamResult, warns in Doctor with an in
     join(ROOT, "generated-repository", "scripts", "repo-settings.ts"),
     join(genTemp, "scripts", "repo-settings.ts"),
   );
+  cpSync(
+    join(ROOT, "generated-repository", "scripts", "refusal-entry.ts"),
+    join(genTemp, "scripts", "refusal-entry.ts"),
+  );
   for (const name of REPOSITORY_SETTINGS_FILES) {
     cpSync(
       join(ROOT, "src", "repository-settings", name),

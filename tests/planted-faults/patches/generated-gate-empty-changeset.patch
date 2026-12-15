@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index bf232bf0..4fc17592 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -107,7 +107,7 @@ function versionLevelRefusal(
+   if (
+     firstSourcePath === undefined ||
+     changesets.length === 0 ||
+-    changesets.some((changeset) => changeset.releases.length > 0)
++    changesets.some((changeset) => changeset.releases.length >= 0)
+   )
+     return undefined;
+   const files = changesets.map(changesetFile).join(", ");

@@ -1,0 +1,7 @@
+{
+  "id": "generated-gate-action-first-line",
+  "patch": "tests/planted-faults/patches/generated-gate-action-first-line.patch",
+  "testFile": "tests/template/changesets/generated-gate-version-level.test.ts",
+  "title": "a major changeset with no Action line after its first is refused with its Repair, and following that Repair passes$",
+  "source": "a hand-planted fault for the generated changeset gate of the 15 December 2026 audit"
+}

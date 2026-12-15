@@ -7,5 +7,5 @@ index d7364eaf..7440d074 100644
  }
  
 -if (import.meta.main)
--  await runEntry(baseFetchRefusal("check:changesets"), checkGatedPaths);
-+await runEntry(baseFetchRefusal("check:changesets"), checkGatedPaths);
+-  await runEntry(entryRefusalOf("check:changesets"), checkGatedPaths);
++await runEntry(entryRefusalOf("check:changesets"), checkGatedPaths);

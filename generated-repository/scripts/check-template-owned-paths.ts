@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { branchChanges } from "./branch-changes.ts";
 import { fullSkillOf, regeneratePointerSkill } from "./pointer-skill.ts";
 import { kernelPinRefusalText, resolveKernelPin } from "./pointer-skill-pin.ts";
-import { baseFetchRefusal, runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 
 type OwnedEntries = ReadonlyMap<string, string>;
 
@@ -354,4 +354,4 @@ function checkMain(): number {
 }
 
 if (import.meta.main)
-  await runEntry(baseFetchRefusal("check:template-owned-paths"), checkMain);
+  await runEntry(entryRefusalOf("check:template-owned-paths"), checkMain);

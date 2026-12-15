@@ -7,5 +7,5 @@ index cfbcaa68..06ca7316 100644
  }
  
 -if (import.meta.main)
--  await runEntry(baseFetchRefusal("check:commit-labels"), checkCommitLabels);
-+await runEntry(baseFetchRefusal("check:commit-labels"), checkCommitLabels);
+-  await runEntry(entryRefusalOf("check:commit-labels"), checkCommitLabels);
++await runEntry(entryRefusalOf("check:commit-labels"), checkCommitLabels);

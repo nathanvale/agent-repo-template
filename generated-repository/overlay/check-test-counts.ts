@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { branchChanges, zeroSeparated } from "./branch-changes.ts";
-import { baseFetchRefusal, runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 import {
   readTestRunReportAt,
   testCountOf,
@@ -241,4 +241,4 @@ function checkTestCounts(): number {
 }
 
 if (import.meta.main)
-  await runEntry(baseFetchRefusal("check:test-counts"), checkTestCounts);
+  await runEntry(entryRefusalOf("check:test-counts"), checkTestCounts);

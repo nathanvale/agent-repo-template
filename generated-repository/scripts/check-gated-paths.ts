@@ -1,7 +1,7 @@
 import { readChangesets } from "@changesets/read";
 import { changedPathsIn, branchGit, zeroSeparated } from "./branch-changes.ts";
 import { isGatedPath, listWorkspacePackages } from "./package-lister.ts";
-import { baseFetchRefusal, runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 
 type Git = ReturnType<typeof branchGit>;
 
@@ -191,4 +191,4 @@ async function checkGatedPaths(): Promise<number> {
 }
 
 if (import.meta.main)
-  await runEntry(baseFetchRefusal("check:changesets"), checkGatedPaths);
+  await runEntry(entryRefusalOf("check:changesets"), checkGatedPaths);

@@ -7,7 +7,7 @@ import {
   type RangeCommit,
   rangeCommits,
 } from "./commit-labels/labels.ts";
-import { baseFetchRefusal, runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 
 function checkCommitLabels(): number {
   const root = process.cwd();
@@ -30,4 +30,4 @@ function checkCommitLabels(): number {
 }
 
 if (import.meta.main)
-  await runEntry(baseFetchRefusal("check:commit-labels"), checkCommitLabels);
+  await runEntry(entryRefusalOf("check:commit-labels"), checkCommitLabels);

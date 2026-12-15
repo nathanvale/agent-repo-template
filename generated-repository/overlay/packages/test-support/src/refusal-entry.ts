@@ -7,7 +7,7 @@ export type EntryRefusal = {
   readonly causeWithRepair?: "named" | "as-is";
 };
 
-export function baseFetchRefusal(check: string): EntryRefusal {
+export function entryRefusalOf(check: string): EntryRefusal {
   return {
     check,
     repair: `fetch the base with git fetch origin main, or pass BASE=<commit> that this clone holds, then run bun run ${check} again from the repository root.`,

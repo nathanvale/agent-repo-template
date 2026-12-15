@@ -1,0 +1,13 @@
+diff --git a/src/commits/labels.ts b/src/commits/labels.ts
+index 22272b24..72619305 100644
+--- a/src/commits/labels.ts
++++ b/src/commits/labels.ts
+@@ -180,7 +180,7 @@ function stagedPaths(
+   return git(
+     root,
+     ["diff", "--cached", "--no-renames", "--name-only", "-z"],
+-    stagedEnvironment(root, env),
++    gitEnvironment(env),
+     stagedRepairs.read,
+   )
+     .split("\0")

@@ -1,0 +1,7 @@
+{
+  "id": "commit-label-hook-unreadable-message",
+  "patch": "tests/planted-faults/patches/commit-label-hook-unreadable-message.patch",
+  "testFile": "tests/template/check-commits/commit-label-hook.test.ts",
+  "title": "an unreadable commit message file",
+  "source": "bd0a10a9 feat(commits): refuse a wrong commit label at commit time with a commit-msg hook"
+}

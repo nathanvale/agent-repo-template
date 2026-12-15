@@ -1,0 +1,14 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index 896d2749..ed46b90f 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -279,7 +279,8 @@ async function rootPackageCarrying(
+   carried: RootCarried,
+ ): Promise<string> {
+   const { fields, root } = await readRootManifest(options);
+-  if (!listsRootPackage(fields)) throw rootMissingError(carried, root);
++  if (!listsRootPackage(fields) && carried.kind === "ignored")
++    throw rootMissingError(carried, root);
+   return rootPackageName(fields, root);
+ }
+ 

@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
+index 896d2749..b8ae608d 100644
+--- a/src/template-upgrade/changesets/changeset-packages.ts
++++ b/src/template-upgrade/changesets/changeset-packages.ts
+@@ -312,7 +312,7 @@ async function listedGatedPaths(
+ ): Promise<readonly string[]> {
+   if (paths.length === 0) return [];
+   const globs = listedGatedGlobs((await readRootManifest(options)).fields);
+-  return paths.filter((path) => globs.some((glob) => glob.match(path)));
++  return paths.filter(() => globs.length < 0);
+ }
+ 
+ export async function readChangesetPackages(

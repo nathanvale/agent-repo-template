@@ -1,13 +1,10 @@
 diff --git a/generated-repository/scripts/check-commit-labels.ts b/generated-repository/scripts/check-commit-labels.ts
-index 316c6cb1..ed1c01b1 100644
+index e4404de6..20e42c5f 100644
 --- a/generated-repository/scripts/check-commit-labels.ts
 +++ b/generated-repository/scripts/check-commit-labels.ts
-@@ -8,7 +8,7 @@ import {
-   rangeCommits,
- } from "./commit-labels/labels.ts";
+@@ -51,4 +51,4 @@ function checkCommitLabels(): number {
+   return 1;
+ }
  
--if (import.meta.main) {
-+{
-   const base = process.env.BASE ?? "origin/main";
-   const commits: readonly RangeCommit[] = rangeCommits(
-     process.cwd(),
+-if (import.meta.main) process.exitCode = checkCommitLabels();
++process.exitCode = checkCommitLabels();

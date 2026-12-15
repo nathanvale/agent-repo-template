@@ -3,11 +3,6 @@
 This file holds the judgement calls no check can make. The standards sources
 it relies on are listed inside the block.
 
-The template's rules sit in the Marked block between the two Block markers
-below. Bootstrap writes it into a generated repository, and the Template
-upgrade rewrites it. Never edit inside it: a check refuses a hand edit and tells you to restore it. A repository's own
-rules go outside the block, and no tool touches them.
-
 <!-- BEGIN:agent-repo-template-coding-standards -->
 
 ## Standards sources

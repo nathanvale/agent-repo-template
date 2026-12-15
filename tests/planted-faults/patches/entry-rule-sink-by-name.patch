@@ -1,0 +1,13 @@
+diff --git a/config/entry-rules.mjs b/config/entry-rules.mjs
+index 433ba306..269f8636 100644
+--- a/config/entry-rules.mjs
++++ b/config/entry-rules.mjs
+@@ -31,7 +31,7 @@ const innerCallee = (call) => {
+ const isImportedSink = (binding, name) =>
+   binding !== undefined &&
+   importedSinks.some(
+-    (sink) => sink.name === name && sink.from.test(binding.source),
++    (sink) => sink.name === name,
+   );
+ 
+ const sinkOf = (callee, imports) => {

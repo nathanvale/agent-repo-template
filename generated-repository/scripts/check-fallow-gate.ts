@@ -15,23 +15,12 @@ import {
   hasZeroOtherIssues,
 } from "./fallow-audit-report.ts";
 import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
-import { runFallowProcess } from "./fallow-process.ts";
+import {
+  type Env,
+  runFallowProcess,
+  withoutRepositoryLocation,
+} from "./fallow-process.ts";
 import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
-
-const repositoryLocation = new Set(
-  "GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_PREFIX GIT_SUPER_PREFIX GIT_QUARANTINE_PATH".split(
-    " ",
-  ),
-);
-type Env = Readonly<Record<string, string | undefined>>;
-
-function withoutRepositoryLocation(
-  env: Env,
-): Record<string, string | undefined> {
-  return Object.fromEntries(
-    Object.entries(env).filter(([name]) => !repositoryLocation.has(name)),
-  );
-}
 
 const check = "quality:fallow:gate";
 const remoteMain = "origin/main";
@@ -494,11 +483,8 @@ export async function runFallowGate(
     const allowed = allowedPatterns(tree, audit.base, "HEAD", env, true);
     return acceptAllowedFindings(result, allowed);
   } catch (error) {
-    return {
-      stdout: "",
-      stderr: `${refusalOf(error, fallowGateRefusal)}\n`,
-      code: 2,
-    };
+    const stderr = `${refusalOf(error, fallowGateRefusal)}\n`;
+    return { stdout: "", stderr, code: 2 };
   }
 }
 

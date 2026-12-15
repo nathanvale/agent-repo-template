@@ -1,13 +1,13 @@
 diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
-index 1495588..01833ad 100644
+index 3479ea42..dd63c592 100644
 --- a/src/kernel/kernel.ts
 +++ b/src/kernel/kernel.ts
-@@ -517,7 +517,7 @@ function kernelRootsOf(
- }
+@@ -510,7 +510,7 @@ function kernelRootsOf(
  
  function utf8TextOf(bytes: Uint8Array | undefined): string {
--  const text = utf8Of(bytes ?? new Uint8Array(), strictText);
-+  const text = new TextDecoder().decode(bytes);
-   if (text === undefined) throw new Error("it is not UTF-8 text.");
-   return text;
- }
+   try {
+-    return strictText.decode(bytes ?? new Uint8Array());
++    return new TextDecoder().decode(bytes);
+   } catch {
+     throw new Error("it is not UTF-8 text.");
+   }

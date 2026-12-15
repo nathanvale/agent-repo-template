@@ -270,6 +270,14 @@ export default defineConfig(
     },
   },
   {
+    files: [
+      "src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    plugins: { repository: localRules },
+    rules: { "repository/git-spawn-safety": "error" },
+  },
+  {
     files: detachedSpawnOwners.map(({ path }) => path),
     plugins: { repository: localRules },
     rules: {

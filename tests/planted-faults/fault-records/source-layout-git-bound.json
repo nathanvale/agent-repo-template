@@ -1,0 +1,7 @@
+{
+  "id": "source-layout-git-bound",
+  "patch": "tests/planted-faults/patches/source-layout-git-bound.patch",
+  "testFile": "tests/template/source-layout/source-layout-git-bound.test.ts",
+  "title": "^paths:naming stops a git that never answers at its bound",
+  "source": "6537ad72 fix(source-layout): bound the git reads of paths:naming and move:unchanged"
+}

@@ -5,7 +5,7 @@ import type { CheckResult } from "../../../src/doctor/doctor.ts";
 import { readyProject, runDoctor } from "../../support/doctor-push-fixture.ts";
 import { ownedFolders, writeExecutable } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
-import { withToolsFirst } from "../../support/hung-git.ts";
+import { whileGitHangs, withToolsFirst } from "../../support/hung-git.ts";
 import { processWatchdog } from "../../support/process.ts";
 
 const folder = ownedFolders();
@@ -147,6 +147,92 @@ describe("doctor main check", () => {
         status: "WARN",
         check: "main",
         detail: `git for-each-ref refs/heads/main refs/remotes/origin/main exited 2 (fatal: broken refs). Repair: run git -C ${root} for-each-ref refs/heads/main refs/remotes/origin/main to see why.`,
+      });
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns with an install repair when git cannot start",
+    async () => {
+      const root = readyProject(folder);
+
+      const result = mainResult(
+        (await runDoctor(root, { PATH: folder("doctor-main-empty-path-") }))
+          .results,
+      );
+
+      expect(result.status).toBe("WARN");
+      expect(result.detail).toStartWith("git could not start (");
+      expect(result.detail).toEndWith(
+        "). Repair: install git or add it to PATH.",
+      );
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns with a rerun repair when git hangs",
+    async () => {
+      const root = readyProject(folder);
+
+      const report = await whileGitHangs(folder("doctor-main-hung-git-"), () =>
+        runDoctor(root),
+      );
+
+      expect(mainResult(report.results)).toEqual({
+        status: "WARN",
+        check: "main",
+        detail: `git for-each-ref refs/heads/main refs/remotes/origin/main timed out. Repair: run git -C ${root} for-each-ref refs/heads/main refs/remotes/origin/main to see why it hung.`,
+      });
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns with a rerun repair when git prints invalid UTF-8",
+    async () => {
+      const root = readyProject(folder);
+      const tools = folder("doctor-main-invalid-utf8-git-");
+      writeExecutable(
+        tools,
+        "git",
+        "case \"$*\" in *for-each-ref*) printf '\\377\\376\\n' ;; esac",
+      );
+
+      const result = await withToolsFirst(tools, () => runDoctor(root));
+
+      expect(mainResult(result.results)).toEqual({
+        status: "WARN",
+        check: "main",
+        detail: `git for-each-ref refs/heads/main refs/remotes/origin/main output is not valid UTF-8 text. Repair: run git -C ${root} for-each-ref refs/heads/main refs/remotes/origin/main to see why.`,
+      });
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "warns with a rerun repair when git prints counts it cannot parse",
+    async () => {
+      const root = readyProject(folder);
+      const tools = folder("doctor-main-bad-counts-git-");
+      writeExecutable(
+        tools,
+        "git",
+        [
+          'case "$*" in',
+          "  *for-each-ref*) printf 'a commit\\trefs/heads/main\\nb commit\\trefs/remotes/origin/main\\n' ;;",
+          "  *rev-list*) echo many ;;",
+          "esac",
+        ].join("\n"),
+      );
+
+      const result = await withToolsFirst(tools, () => runDoctor(root));
+
+      expect(mainResult(result.results)).toEqual({
+        status: "WARN",
+        check: "main",
+        detail: `git rev-list --left-right --count refs/heads/main...refs/remotes/origin/main printed "many\\n", not two counts. Repair: run git -C ${root} rev-list --left-right --count refs/heads/main...refs/remotes/origin/main to see why.`,
       });
     },
     processWatchdog(1),

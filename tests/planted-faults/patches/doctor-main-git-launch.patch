@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..b5304947 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -44,7 +44,7 @@ function readGit(root: string, command: string, gitRead: GitReader): Read {
+   if (!read.launched)
+     return {
+       ok: false,
+-      result: warn(
++      result: ok(
+         `git could not start (${firstLine(read.reason)}). Repair: install git or add it to PATH.`,
+       ),
+     };

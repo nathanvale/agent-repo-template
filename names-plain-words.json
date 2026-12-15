@@ -47,7 +47,7 @@
     {
       "word": "msg",
       "reason": "Part of Git's fixed hook file name `commit-msg` in `.githooks/`; it names no concept of its own.",
-      "approved": "Pending: proposed for Nathan's decision in the commit label hook pull request, Git's fixed hook file name commit-msg"
+      "approved": "Nathan, 16 December 2026 06:01 (\"Yes, approve msg\"), Git's fixed hook file name commit-msg"
     },
     {
       "word": "pattern",

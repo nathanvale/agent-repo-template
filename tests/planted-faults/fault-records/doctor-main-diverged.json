@@ -1,0 +1,7 @@
+{
+  "id": "doctor-main-diverged",
+  "patch": "tests/planted-faults/patches/doctor-main-diverged.patch",
+  "testFile": "tests/template/doctor/doctor-main.test.ts",
+  "title": "^doctor main check warns with the commits to move when main has diverged from origin/main$",
+  "source": "acf548d4 feat(doctor): warn when local main is behind origin/main"
+}

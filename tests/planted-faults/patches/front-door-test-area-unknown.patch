@@ -6,6 +6,6 @@ diff --git a/src/test-area/command.ts b/src/test-area/command.ts
      return {
 -      causeCode: "DOMAIN_TEST_AREA_UNKNOWN" as const,
 +      causeCode: succeeded,
-       message: `Unknown area "${outcome.area}". Valid areas: ${outcome.valid.join(", ")}. Repair: ${repairFor.DOMAIN_TEST_AREA_UNKNOWN}`,
+       message: `${outcome.area === "" ? "No area given." : `Unknown area "${outcome.area}".`} Valid areas: ${outcome.valid.join(", ")}. Repair: ${repairFor.DOMAIN_TEST_AREA_UNKNOWN}`,
        data: { area: outcome.area, valid: [...outcome.valid] },
      };

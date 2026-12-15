@@ -25,13 +25,15 @@
     },
     {
       "name": "missing-area-argument",
-      "argv": ["test", "area", "--json"],
+      "argv": ["test", "area", "--root", "{repository}", "--json"],
       "expect": {
-        "exitCode": 2,
+        "exitCode": 3,
         "stderr": "",
         "result": {
-          "causeCode": "USAGE_INVALID_INVOCATION",
-          "failureClass": "usage"
+          "commandIdentity": "bun-typescript-template.test.area",
+          "causeCode": "DOMAIN_TEST_AREA_UNKNOWN",
+          "outcome": "refused",
+          "transactionState": "unchanged"
         }
       }
     }

@@ -275,6 +275,27 @@ function gitRead(root: string, args: readonly string[]): GitRead {
   }
 }
 
+function stopAfterHang(
+  read: (root: string, args: readonly string[]) => GitRead,
+): (root: string, args: readonly string[]) => GitRead {
+  let hung = false;
+  return (root, args) => {
+    if (hung)
+      return {
+        launched: true,
+        result: {
+          exitCode: 1,
+          stdout: new Uint8Array(),
+          stderr: new Uint8Array(),
+          timedOut: true,
+        },
+      };
+    const answer = read(root, args);
+    hung = answer.launched && answer.result.timedOut;
+    return answer;
+  };
+}
+
 async function dependencyAdvisoryCheck(
   root: string,
   bun: BunRun,
@@ -339,6 +360,7 @@ export async function doctor(
   } = {},
 ): Promise<DoctorReport> {
   const installed = toolchain(root);
+  const answeredGitRead = stopAfterHang(gitRead);
   const results = [
     ...bunVersion(root, agent.environment, {
       mise: options.mise,
@@ -350,8 +372,8 @@ export async function doctor(
     ...(installed.status === "ok" ? [fallowReadiness(root)] : []),
     fallowCache(root),
     hostLoad(),
-    pushCheck(root, gitRead),
-    mainBranchCheck(root, gitRead),
+    pushCheck(root, answeredGitRead),
+    mainBranchCheck(root, answeredGitRead),
     ...(await dependencyAdvisoryCheck(root, bun)),
     ...agentChecks(agent),
     ...(options.slowLint === true

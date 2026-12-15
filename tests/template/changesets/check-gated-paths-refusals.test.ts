@@ -129,3 +129,32 @@ describe("changesets gate refusals", () => {
     processWatchdog(2),
   );
 });
+
+describe("changesets gate root copies", () => {
+  test(
+    "a change to each file Bootstrap copies from the template root is refused with no changeset and passes with one",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      for (const path of [
+        "repository-settings.json",
+        "mise.toml",
+        "mise.lock",
+        "CLAUDE.md",
+      ]) {
+        resetFixture(repo, baseSha);
+        commitIn(repo, `edit ${path}`, { [path]: "changed\n" });
+        const refused = await checkTemplateGate(repo, "origin/main");
+        expect([path, refused.code]).toEqual([path, 3]);
+        expect(refused.stderr).toContain(
+          `This branch changes 1 gated path(s) (first: ${JSON.stringify(path)}) and adds no changeset. Repair:`,
+        );
+        commitIn(repo, "add empty changeset", {
+          ".changeset/root-copy.md": "---\n---\n\n",
+        });
+        const passed = await checkTemplateGate(repo, "origin/main");
+        expect([path, passed.code]).toEqual([path, 0]);
+      }
+    },
+    processWatchdog(4),
+  );
+});

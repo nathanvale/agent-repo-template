@@ -19,7 +19,9 @@ The gate that refuses a commit whose Commit label promises test paths only but
 which changes a path that is not a Test path, naming the commit and each such
 path. The template runs it as `commits labels`; a generated repository runs it
 as `check:commit-labels` inside `check:branch`, so `check`, `check:pr` and the
-Hosted check run it too. It is a kind of Gate.
+Hosted check run it too. In both, the `commit-msg` hook runs
+`check:commit-labels --message-file` on the commit being made and its staged
+paths. It is a kind of Gate.
 
 **Ticket line**:
 A visible line of its own in a pull request body that names the ticket:

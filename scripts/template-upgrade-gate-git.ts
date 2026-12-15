@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { bootstrapEntryPath } from "../src/shared/recipe.ts";
-import { withoutRepositoryLocation } from "./git-environment.ts";
+import { gitEnvironment } from "./git-environment.ts";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 import { startChild, streamErrorMessage } from "./process-runner.ts";
 
@@ -73,7 +73,7 @@ export async function runProcess(
 }
 
 export function gateEnv(kernelRepository?: string): EnvMap {
-  const base = withoutRepositoryLocation(process.env);
+  const base = gitEnvironment(process.env);
   return kernelRepository === undefined
     ? { ...base, ...GIT_ENV }
     : { ...base, ...GIT_ENV, KERNEL_REPOSITORY: kernelRepository };

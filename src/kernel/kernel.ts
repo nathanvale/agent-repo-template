@@ -136,6 +136,8 @@ export function git(
       GIT_TERMINAL_PROMPT: "0",
       GIT_CONFIG_NOSYSTEM: "1",
       GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_OPTIONAL_LOCKS: "0",
+      GIT_NO_LAZY_FETCH: "1",
     },
     stdin: stdin ?? "ignore",
     stdout: "pipe",
@@ -234,14 +236,6 @@ function entriesAt(repository: string, seam: KernelSeam): Entry[] {
       id,
     };
   });
-}
-
-function utf8Of(bytes: Uint8Array, strict: TextDecoder): string | undefined {
-  try {
-    return strict.decode(bytes);
-  } catch {
-    return undefined;
-  }
 }
 
 // Platform: `git ls-tree -z` ends each entry with a NUL byte and prints its
@@ -515,9 +509,11 @@ function kernelRootsOf(
 }
 
 function utf8TextOf(bytes: Uint8Array | undefined): string {
-  const text = utf8Of(bytes ?? new Uint8Array(), strictText);
-  if (text === undefined) throw new Error("it is not UTF-8 text.");
-  return text;
+  try {
+    return strictText.decode(bytes ?? new Uint8Array());
+  } catch {
+    throw new Error("it is not UTF-8 text.");
+  }
 }
 
 export function openCommit(seam: KernelSeam): string {

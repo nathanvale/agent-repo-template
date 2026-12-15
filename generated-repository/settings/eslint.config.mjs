@@ -203,6 +203,14 @@ export default tseslint.config(
     rules: { "repository/entry-names-repair": "error" },
   },
   {
+    files: [
+      "src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+      "scripts/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
+    plugins: { repository },
+    rules: { "repository/git-spawn-safety": "error" },
+  },
+  {
     files: ["**/*.{mts,cts,tsx,jsx}"],
     languageOptions: { parser: tseslint.parser },
   },

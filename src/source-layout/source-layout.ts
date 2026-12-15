@@ -99,6 +99,8 @@ function normalizeTargetPath(rawTarget: string): string {
   return normalized === "." ? "" : normalized;
 }
 
+const gitLimitMilliseconds = 10_000;
+
 function defaultGitRunner(
   root: string,
   args: readonly string[],
@@ -107,13 +109,17 @@ function defaultGitRunner(
     env: gitEnvironment(process.env),
     stdout: "pipe",
     stderr: "pipe",
+    timeout: gitLimitMilliseconds,
+    killSignal: "SIGKILL",
   });
   return {
     exitCode: result.exitCode,
     signalCode:
       result.signalCode === undefined ? null : String(result.signalCode),
     stdout: result.stdout.toString(),
-    stderr: result.stderr.toString(),
+    stderr: result.exitedDueToTimeout
+      ? `git ${args[0] ?? ""} did not finish within ${gitLimitMilliseconds} ms in ${root}; run it by hand there to see where it waits`
+      : result.stderr.toString(),
   };
 }
 
@@ -213,8 +219,11 @@ export const checkoutSeams: MoveUnchangedSeams = {
 };
 
 function failureDetail(output: GitCommandOutput, fallback: string): string {
-  if (output.signalCode !== null) return `signal ${output.signalCode}`;
   const trimmed = output.stderr.trim();
+  if (output.signalCode !== null)
+    return trimmed.length > 0
+      ? `signal ${output.signalCode}: ${trimmed}`
+      : `signal ${output.signalCode}`;
   return trimmed.length > 0 ? trimmed : `${fallback} (exit ${output.exitCode})`;
 }
 

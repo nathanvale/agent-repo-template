@@ -11,9 +11,9 @@ import {
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { git, type KernelSeam } from "../kernel/kernel.ts";
-import { withoutGitLocation } from "../shared/git-environment.ts";
 
 const file = "kernel-pin.json";
 export const kernelPinFile = file;
@@ -170,7 +170,7 @@ function networkGit(
   environment: Environment,
 ): string | undefined {
   const result = Bun.spawnSync(["git", ...args], {
-    env: { ...withoutGitLocation(environment), GIT_TERMINAL_PROMPT: "0" },
+    env: gitEnvironment(environment),
     stdin: "ignore",
     stdout: "ignore",
     stderr: "pipe",

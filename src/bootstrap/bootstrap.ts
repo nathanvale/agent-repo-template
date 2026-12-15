@@ -10,6 +10,7 @@ import {
   markedBlockRecord,
   replaceMarkedBlock,
 } from "../../scripts/marked-block.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { publicSurfaceFile } from "../../scripts/surface-match.ts";
 import { existsSync } from "node:fs";
 import {
@@ -58,7 +59,6 @@ import {
 } from "../shared/layout.ts";
 import { formatMergedJson, writeWorkspaceLayout } from "./overlay.ts";
 import { templatePathFields } from "../shared/template-owned.ts";
-import { withoutGitLocation } from "../shared/git-environment.ts";
 import {
   type RecipeCopy,
   copiesOf,
@@ -186,7 +186,7 @@ const AGENTS_FILE = "AGENTS.md";
 
 function templateIdentity(args: string[]) {
   const child = Bun.spawnSync(["git", "-C", TEMPLATE_ROOT, ...args], {
-    env: withoutGitLocation(process.env),
+    env: gitEnvironment(process.env),
     stdout: "pipe",
     stderr: "pipe",
     timeout: GIT_MILLISECONDS,

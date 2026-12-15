@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-safety-settings",
+  "patch": "tests/planted-faults/patches/git-spawn-safety-settings.patch",
+  "testFile": "tests/template/lint/git-spawn-safety-rule.test.ts",
+  "title": "^git-spawn-safety names each missing safety setting$",
+  "source": "ca3ef6c9 feat(lint): refuse a git spawn without the git safety settings or a bound"
+}

@@ -26,10 +26,8 @@
   requests that change process, git or CI plumbing, and record it in the
   merge record; the repository default stays at Lite. Keep `review_on_push`
   and `review_draft_pull_requests` off in the ruleset. While Copilot has no
-  review quota, add one review in its place before merge: a fresh Fable 5.2
-  agent for a complex pull request, or one more Sol 6.1 worker for any
-  other. Ask the coordinator before dropping that review once the quota
-  returns.
+  review quota, its missing review does not hold the merge and adds no other
+  review in its place; the merge record says Copilot did not review.
   Canary result (pull request 288, first Copilot review): inconclusive. Copilot
   echoed neither canary token and cited no rule ID. It named an acceptance
   criterion quoted in the pull request body. Whether it opened issue #283 is not

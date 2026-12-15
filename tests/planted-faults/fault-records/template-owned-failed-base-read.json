@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-failed-base-read",
+  "patch": "tests/planted-faults/patches/template-owned-failed-base-read.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-base-reads.test.ts",
+  "title": "a failed git read of .template.json at the merge base refuses with the git cause and a Repair when the branch records its own hand edit in templateOwnedPaths, never reading the failure as a missing file$",
+  "source": "f9105b1 fix(template-owned-paths): refuse a failed git read at the merge base instead of reading it as a missing file"
+}

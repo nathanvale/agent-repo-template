@@ -117,6 +117,46 @@ test(
   processWatchdog(2),
 );
 
+function listGatedPaths(repo: string, workspaces: readonly string[]): void {
+  write(
+    repo,
+    "package.json",
+    JSON.stringify({
+      name: "demo-workspace",
+      private: true,
+      workspaces,
+      changesets: { gatedPaths: ["skills/**", "packages/*/skills/**"] },
+    }),
+  );
+}
+
+function writtenText(repo: string): string {
+  return readFileSync(
+    join(repo, ".changeset/template-upgrade-1234567.md"),
+    "utf8",
+  );
+}
+
+test(
+  "on a Workspace repository a change to a path package.json lists under changesets.gatedPaths names the package that holds it, never an empty changeset the generated gate refuses",
+  async () => {
+    const repo = createWorkspaceRepository(folder);
+    listGatedPaths(repo, [".", "packages/*", "tools/*"]);
+    expect(
+      await writeChangeset(repo, ["package.json", "skills/review.md"]),
+    ).toMatchObject({ level: "patch" });
+    expect(writtenText(repo)).toContain('"demo-workspace": patch');
+
+    const inPackage = createWorkspaceRepository(folder);
+    listGatedPaths(inPackage, ["packages/*", "tools/*"]);
+    expect(
+      await writeChangeset(inPackage, ["packages/demo/skills/review.md"]),
+    ).toMatchObject({ level: "patch" });
+    expect(writtenText(inPackage)).toContain('"demo": patch');
+  },
+  processWatchdog(2),
+);
+
 async function refusal(written: Promise<unknown>): Promise<unknown> {
   try {
     await written;
@@ -143,6 +183,50 @@ test(
       repair:
         'write workspaces as ["packages/*"] or { "packages": ["packages/*"] }.',
     });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "on a one-package repository a change to a listed gated path alone names the package, so the generated gate finds a changeset",
+  async () => {
+    const repo = createWorkspaceRepository(folder);
+    write(
+      repo,
+      "package.json",
+      JSON.stringify({
+        name: "demo-app",
+        changesets: { gatedPaths: ["skills/**"] },
+      }),
+    );
+    expect(await writeChangeset(repo, ["skills/review.md"])).toMatchObject({
+      level: "patch",
+    });
+    expect(writtenText(repo)).toContain('"demo-app": patch');
+    expect(
+      await writeChangeset(repo, ["docs/review.md"], repo),
+    ).toBeUndefined();
+  },
+  processWatchdog(2),
+);
+
+test(
+  "on a Workspace repository whose root is not a package, a change to a listed gated path outside every package is refused with a Repair, never written as an empty changeset",
+  async () => {
+    const repo = createWorkspaceRepository(folder);
+    listGatedPaths(repo, ["packages/*", "tools/*"]);
+    expect(
+      await refusal(writeChangeset(repo, ["package.json", "skills/review.md"])),
+    ).toMatchObject({
+      code: "changeset_package_missing",
+      message:
+        "skills/review.md matches changesets.gatedPaths in package.json, and package.json in " +
+        repo +
+        ' does not list "." in workspaces, so no package Changesets versions can carry the change',
+      repair:
+        'add "." to workspaces in package.json so the root package carries a listed gated path\'s change, or move the path into a Workspace package, then rerun',
+    });
+    expect(changesetFiles(repo)).toEqual([]);
   },
   processWatchdog(2),
 );

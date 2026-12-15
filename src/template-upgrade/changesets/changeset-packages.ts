@@ -231,23 +231,88 @@ function listsRootPackage(fields: Map<string, unknown>): boolean {
   );
 }
 
-async function versionedPackageNames(
-  options: ChangesetPackagesOptions,
-  names: readonly string[],
-): Promise<readonly string[]> {
-  const ignored = (name: string) => isIgnored(name, options.ignoredPackages);
-  const ignoredNames = names.filter(ignored);
-  if (ignoredNames.length === 0) return names;
-  const { fields, root } = await readRootManifest(options);
-  if (!listsRootPackage(fields)) {
-    const listed = ignoredNames.join(", ");
-    throw packageMissingError(
+function listedGatedGlobs(fields: Map<string, unknown>): readonly Bun.Glob[] {
+  const changesets = fields.get("changesets");
+  const patterns: unknown =
+    typeof changesets === "object" && changesets !== null
+      ? Reflect.get(changesets, "gatedPaths")
+      : undefined;
+  return Array.isArray(patterns)
+    ? patterns
+        .filter(
+          (pattern: unknown): pattern is string =>
+            typeof pattern === "string" && pattern !== "",
+        )
+        .map((pattern) => new Bun.Glob(pattern))
+    : [];
+}
+
+function holdingPackage(
+  path: string,
+  packages: readonly string[],
+): string | undefined {
+  return packages
+    .filter((folder) => packagePath(path, folder) !== undefined)
+    .sort((left, right) => right.length - left.length)[0];
+}
+
+type RootCarried =
+  | { readonly kind: "ignored"; readonly names: readonly string[] }
+  | { readonly kind: "listed"; readonly paths: readonly string[] };
+
+function rootMissingError(carried: RootCarried, root: string): CliError {
+  if (carried.kind === "ignored") {
+    const listed = carried.names.join(", ");
+    return packageMissingError(
       `${CHANGESET_CONFIG_PATH} ignores ${listed}, and ${PACKAGE_FILE} in ${root} does not list "." in workspaces, so no package Changesets versions can carry the change`,
       `add "." to workspaces in ${PACKAGE_FILE} so the root package carries an ignored package's change, or remove ${listed} from "ignore" in ${CHANGESET_CONFIG_PATH}, then rerun`,
     );
   }
-  const rootName = rootPackageName(fields, root);
-  return [...new Set(names.map((name) => (ignored(name) ? rootName : name)))];
+  return packageMissingError(
+    `${carried.paths.join(", ")} matches changesets.gatedPaths in ${PACKAGE_FILE}, and ${PACKAGE_FILE} in ${root} does not list "." in workspaces, so no package Changesets versions can carry the change`,
+    `add "." to workspaces in ${PACKAGE_FILE} so the root package carries a listed gated path's change, or move the path into a Workspace package, then rerun`,
+  );
+}
+
+async function rootPackageCarrying(
+  options: ChangesetPackagesOptions,
+  carried: RootCarried,
+): Promise<string> {
+  const { fields, root } = await readRootManifest(options);
+  if (!listsRootPackage(fields)) throw rootMissingError(carried, root);
+  return rootPackageName(fields, root);
+}
+
+async function versionedPackageNames(
+  options: ChangesetPackagesOptions,
+  names: readonly string[],
+  listedOutside: readonly string[],
+): Promise<readonly string[]> {
+  const ignored = (name: string) => isIgnored(name, options.ignoredPackages);
+  const ignoredNames = names.filter(ignored);
+  const carried: RootCarried | undefined =
+    ignoredNames.length > 0
+      ? { kind: "ignored", names: ignoredNames }
+      : listedOutside.length > 0
+        ? { kind: "listed", paths: listedOutside }
+        : undefined;
+  if (carried === undefined) return names;
+  const rootName = await rootPackageCarrying(options, carried);
+  return [
+    ...new Set([
+      ...names.map((name) => (ignored(name) ? rootName : name)),
+      ...(listedOutside.length === 0 ? [] : [rootName]),
+    ]),
+  ];
+}
+
+async function listedGatedPaths(
+  options: ChangesetPackagesOptions,
+  paths: readonly string[],
+): Promise<readonly string[]> {
+  if (paths.length === 0) return [];
+  const globs = listedGatedGlobs((await readRootManifest(options)).fields);
+  return paths.filter((path) => globs.some((glob) => glob.match(path)));
 }
 
 export async function readChangesetPackages(
@@ -255,21 +320,31 @@ export async function readChangesetPackages(
 ): Promise<readonly string[] | undefined> {
   const packages = listWorktreePackages(options);
   const changedFolders = new Set<string>();
+  const ungated: string[] = [];
   let gated = false;
   for (const path of options.changedPaths) {
     const folder = changedPackage(path, packages, options.changedFilePatterns);
     if (folder !== undefined) changedFolders.add(folder);
-    gated ||= folder !== undefined || isGatedPath(path, packages);
+    if (folder !== undefined || isGatedPath(path, packages)) gated = true;
+    else ungated.push(path);
   }
-  if (!gated) return undefined;
+  const listed = await listedGatedPaths(options, ungated);
+  if (!gated && listed.length === 0) return undefined;
   if (!isWorkspaceRepository(packages)) {
     const { fields, root } = await readRootManifest(options);
     return [rootPackageName(fields, root)];
+  }
+  const listedOutside: string[] = [];
+  for (const path of listed) {
+    const folder = holdingPackage(path, packages);
+    if (folder === undefined) listedOutside.push(path);
+    else changedFolders.add(folder);
   }
   return await versionedPackageNames(
     options,
     [...changedFolders]
       .sort()
       .map((folder) => workspacePackageName(options, folder)),
+    listedOutside,
   );
 }

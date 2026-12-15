@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..d1349c12 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -51,7 +51,7 @@ function readGit(root: string, command: string, gitRead: GitReader): Read {
+   if (read.result.timedOut)
+     return {
+       ok: false,
+-      result: warn(
++      result: ok(
+         `git ${command} timed out. Repair: run ${rerun} to see why it hung.`,
+       ),
+     };

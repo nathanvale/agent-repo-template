@@ -1,0 +1,7 @@
+{
+  "id": "doctor-main-git-launch",
+  "patch": "tests/planted-faults/patches/doctor-main-git-launch.patch",
+  "testFile": "tests/template/doctor/doctor-main.test.ts",
+  "title": "^doctor main check warns with an install repair when git cannot start$",
+  "source": "acf548d4 feat(doctor): warn when local main is behind origin/main"
+}

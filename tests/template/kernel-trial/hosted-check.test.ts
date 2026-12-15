@@ -69,6 +69,7 @@ describe("the hosted check", () => {
       env: {
         PR_TITLE: "${{ github.event.pull_request.title }}",
         PR_BODY: "${{ github.event.pull_request.body }}",
+        PR_BASE: "origin/${{ github.base_ref }}",
       },
       run: "bun src/cli.ts commits message --from-env",
     });
@@ -83,6 +84,7 @@ describe("the hosted check", () => {
           ...inherited(),
           PR_TITLE: title,
           PR_BODY: body,
+          PR_BASE: "HEAD",
           PATH: `${dirname(process.execPath)}:${currentPath}`,
         },
         boundMilliseconds: 15_000,

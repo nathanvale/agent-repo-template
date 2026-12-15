@@ -55,6 +55,19 @@ describe("test:area", () => {
     );
   });
 
+  test("no area exits 3 listing the areas found on disk with a Repair", () => {
+    const result = runDoctorScript(
+      withToolchain("6.0.2", probe),
+      testArea,
+      testAreaArgs,
+    );
+
+    expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);
+    expect(result.stderr).toContain(
+      "No area given. Valid areas: kernel, probe, template. Repair: pass one of the valid areas listed above, then run bun run test:area again.",
+    );
+  });
+
   test("an area runs only its own folder and passes options to bun test", () => {
     const result = runDoctorScript(withToolchain("6.0.2", probe), testArea, [
       ...testAreaArgs,

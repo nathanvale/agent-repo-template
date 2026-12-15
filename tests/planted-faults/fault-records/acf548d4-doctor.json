@@ -1,0 +1,7 @@
+{
+  "id": "acf548d4-doctor",
+  "patch": "tests/planted-faults/patches/acf548d4-doctor.patch",
+  "testFile": "tests/template/doctor/doctor-main.test.ts",
+  "title": "^doctor main check warns when local main is behind origin/main, reading local refs only, and its repair fast-forwards the checkout$",
+  "source": "acf548d4 feat(doctor): warn when local main is behind origin/main"
+}

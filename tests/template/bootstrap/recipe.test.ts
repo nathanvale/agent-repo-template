@@ -252,6 +252,12 @@ describe("the recipe", () => {
     expect(generatedSetup).not.toContain("kernel-sibling");
   });
 
+  test("the starter kit Copilot instructions equal their generated copy", async () => {
+    expect(await readFile(join(ROOT, COPILOT_INSTRUCTIONS_PATH), "utf8")).toBe(
+      await readFile(join(ROOT, GENERATED_COPILOT_INSTRUCTIONS_PATH), "utf8"),
+    );
+  });
+
   test("Copilot source instructions target src and scripts and exclude cloud-agent", async () => {
     const starterSource = await readFile(
       join(ROOT, SOURCE_INSTRUCTIONS_PATH),

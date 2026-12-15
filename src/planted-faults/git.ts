@@ -16,10 +16,12 @@ export function git(
   root: string,
   args: readonly string[],
   extra: Readonly<Record<string, string>> = {},
+  input?: Uint8Array,
 ) {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
     env: { ...gitEnvironment(process.env), ...extra },
+    stdin: input ?? "ignore",
     stdout: "pipe",
     stderr: "pipe",
     detached: true,
@@ -34,6 +36,7 @@ export function git(
     ok: result.exitCode === 0,
     exitCode: result.exitCode,
     stdout: result.stdout.toString(),
+    bytes: result.stdout,
     stderr: result.stderr.toString(),
   };
 }
@@ -87,4 +90,37 @@ export function sourceAt(root: string, base: string): Source {
         .map((path) => path.slice(base.length + 1));
     },
   };
+}
+
+export function blobsAt(
+  root: string,
+  revision: string,
+  paths: readonly string[],
+): ReadonlyMap<string, string> {
+  const blobs = new Map<string, string>();
+  if (paths.length === 0) return blobs;
+  const result = git(
+    root,
+    ["cat-file", "--batch"],
+    {},
+    Buffer.from(paths.map((path) => `${revision}:${path}\n`).join("")),
+  );
+  if (!result.ok)
+    throw new Error(
+      `git cat-file --batch could not read ${String(paths.length)} files at ${revision}: ${result.stderr.trim()}. Repair: run git cat-file -e ${revision} in ${root} to check that the commit exists, then run this command again.`,
+    );
+  let offset = 0;
+  for (const path of paths) {
+    const headerEnd = result.bytes.indexOf(10, offset);
+    if (headerEnd === -1) break;
+    const size = /^\S+ blob (\d+)$/.exec(
+      result.bytes.subarray(offset, headerEnd).toString(),
+    )?.[1];
+    offset = headerEnd + 1;
+    if (size === undefined) continue;
+    const end = offset + Number(size);
+    blobs.set(path, result.bytes.subarray(offset, end).toString());
+    offset = end + 1;
+  }
+  return blobs;
 }

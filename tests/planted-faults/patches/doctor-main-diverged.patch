@@ -1,0 +1,13 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..418662cc 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -123,7 +123,7 @@ export function mainBranchCheck(
+   if (behind === 0)
+     return ok("local main is not behind origin/main as last fetched.");
+   const lag = `local main is ${commits(behind)} behind origin/main as last fetched`;
+-  if (ahead > 0)
++  if (ahead < 0)
+     return warn(
+       `${lag} and has ${commits(ahead)} origin/main lacks, so it cannot fast-forward. Repair: git -C ${formatCommandPath(root)} log --oneline origin/main..main lists them; move them to another branch, then run bun run doctor again.`,
+     );

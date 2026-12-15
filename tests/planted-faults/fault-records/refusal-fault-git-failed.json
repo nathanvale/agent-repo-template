@@ -1,0 +1,7 @@
+{
+  "id": "refusal-fault-git-failed",
+  "patch": "tests/planted-faults/patches/refusal-fault-git-failed.patch",
+  "testFile": "tests/template/check-commits/refusal-fault.test.ts",
+  "title": "refuses with the git cause when PR_BASE names no commit",
+  "source": "578dbd26 feat(commits): refuse a new Repair refusal with no planted fault on its file"
+}

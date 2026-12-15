@@ -173,7 +173,13 @@
       },
       {
         "from": "commits",
-        "allow": ["doctor", "process-runner", "scripts", "shared"]
+        "allow": [
+          "doctor",
+          "planted-faults",
+          "process-runner",
+          "scripts",
+          "shared"
+        ]
       },
       {
         "from": "dependency-advisory",

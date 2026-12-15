@@ -1,0 +1,12 @@
+diff --git a/src/commits/commits.ts b/src/commits/commits.ts
+--- a/src/commits/commits.ts
++++ b/src/commits/commits.ts
+@@ -149,7 +149,7 @@ export function evaluateMessage(input: {
+     refusals = refusalsWithoutFault(input.root, input.base);
+   } catch (error) {
+     const reason = error instanceof Error ? error.message : String(error);
+-    return { kind: "git-failed", reason };
++    return { kind: "checked", failures: reason === "" ? [] : [] };
+   }
+   return {
+     kind: "checked",

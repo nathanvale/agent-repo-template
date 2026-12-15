@@ -1,0 +1,12 @@
+diff --git a/src/doctor/main-branch.ts b/src/doctor/main-branch.ts
+index e60e8080..182b7114 100644
+--- a/src/doctor/main-branch.ts
++++ b/src/doctor/main-branch.ts
+@@ -58,6 +58,7 @@ function readGit(root: string, command: string, gitRead: GitReader): Read {
+   const stderr = new TextDecoder("utf-8").decode(read.result.stderr);
+   if (read.result.exitCode !== 0 && notRepository.test(stderr))
+     return { ok: false, result: ok(noPair) };
++  if (read.result.exitCode !== 0) return { ok: false, result: ok(noPair) };
+   if (read.result.exitCode !== 0) {
+     const reason = firstLine(stderr);
+     const exited = `git ${command} exited ${String(read.result.exitCode)}`;

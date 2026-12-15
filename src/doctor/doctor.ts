@@ -18,6 +18,7 @@ import {
 } from "../dependency-advisory/dependency-advisory.ts";
 import { type AgentCheckOptions, agentChecks } from "./agent.ts";
 import { fallowCache } from "./fallow-cache.ts";
+import { mainBranchCheck } from "./main-branch.ts";
 import { type GitRead, gitTimeoutMilliseconds, pushCheck } from "./push.ts";
 import {
   repositorySettingsDriftChecks,
@@ -350,6 +351,7 @@ export async function doctor(
     fallowCache(root),
     hostLoad(),
     pushCheck(root, gitRead),
+    mainBranchCheck(root, gitRead),
     ...(await dependencyAdvisoryCheck(root, bun)),
     ...agentChecks(agent),
     ...(options.slowLint === true

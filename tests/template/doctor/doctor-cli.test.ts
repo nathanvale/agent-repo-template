@@ -217,7 +217,7 @@ describe("cli front door and doctor route", () => {
       expect(envelope.result.exitCode, result.stderr).toBe(0);
       expect(envelope.result.data.ready).toBe(true);
       const checks = envelope.result.data.results.map((f) => f.check);
-      expect(checks.slice(0, 8)).toEqual([
+      expect(checks.slice(0, 9)).toEqual([
         "bun",
         "mise",
         "toolchain",
@@ -225,6 +225,7 @@ describe("cli front door and doctor route", () => {
         "cache",
         "load",
         "push",
+        "main",
         "audit",
       ]);
       expect(checks).toContain("agent-env");

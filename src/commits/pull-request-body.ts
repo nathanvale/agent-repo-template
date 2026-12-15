@@ -84,13 +84,24 @@ function isUnfilledTicketLine(line: string): boolean {
   return reason !== undefined && reason.trim() !== "" && !isTicketLine(line);
 }
 
-function lineAround(text: string, index: number): string {
+function lineHolding(text: string, index: number): string {
   const start = text.lastIndexOf("\n", index - 1) + 1;
-  return text.slice(start);
+  const end = text.indexOf("\n", index);
+  return text.slice(start, end === -1 ? undefined : end);
+}
+
+function isInsideComment(text: string, index: number): boolean {
+  return [...text.matchAll(htmlCommentPattern)].some(
+    (comment) =>
+      comment.index <= index && index < comment.index + comment[0].length,
+  );
 }
 
 function isOnClosingLine(text: string, index: number): boolean {
-  return closingLinePattern.test(lineAround(text, index));
+  return (
+    !isInsideComment(text, index) &&
+    closingLinePattern.test(lineHolding(text, index))
+  );
 }
 
 function ticketLineFailure({

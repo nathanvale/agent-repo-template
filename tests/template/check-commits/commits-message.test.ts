@@ -203,17 +203,22 @@ describe("commits message", () => {
       "Closes #12x",
       "Fixes #12",
       "`Closes #12`",
-      "<!--\nCloses #12\n-->",
       "PART OF #12",
       "part of #12",
       "no ticket: release",
     ])
       expectBodyRefused(`${ticketLine}\n\n${decisionSection}`, ["ticket-line"]);
+    expectBodyRefused(`<!--\nCloses #12\n-->\n\n${decisionSection}`, [
+      "ticket-line",
+      "stray-closing-keyword",
+    ]);
   });
 
   test("refuses a closing keyword with an issue reference that does not start its line", () => {
     for (const stray of [
       "This must not close #409.",
+      "This will fix #409.",
+      "This will resolve #409.",
       "It also Resolves nathanvale/agent-cli-kernel#4.",
       "The bug was fixed https://github.com/nathanvale/agent-cli-kernel/issues/5 last week.",
       "Then CLOSED: #6.",
@@ -229,6 +234,17 @@ describe("commits message", () => {
       ]);
       expect(message).toContain("leaves #N open");
     }
+  });
+
+  test("refuses a closing keyword at a line start split from its reference or kept inside a comment", () => {
+    for (const stray of [
+      "Closes\n#409",
+      "Closes  \n#409",
+      "<!--\nCloses #9\n-->",
+    ])
+      expectBodyRefused(`Part of #1\n\n${decisionSection}\n${stray}\n`, [
+        "stray-closing-keyword",
+      ]);
   });
 
   test("passes closing lines, bare references and closing keywords inside code", () => {

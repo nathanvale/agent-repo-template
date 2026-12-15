@@ -207,11 +207,9 @@ function shown(
   tree: string,
   path: string,
 ): string | undefined {
-  try {
-    return git("show", `${tree}:${path}`);
-  } catch {
-    return undefined;
-  }
+  return git("ls-tree", "-z", tree, "--", path) === ""
+    ? undefined
+    : git("show", `${tree}:${path}`);
 }
 
 function judgeOwnedEdits(input: {

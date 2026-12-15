@@ -1,0 +1,7 @@
+{
+  "id": "entry-rule-workspace-sink",
+  "patch": "tests/planted-faults/patches/entry-rule-workspace-sink.patch",
+  "testFile": "tests/template/lint/entry-names-repair-rule.test.ts",
+  "title": "^the entry rule's Repair for .* names the refusal-entry.ts that file can import",
+  "source": "59908329 fix(lint): the entry rule's Repair names the refusal-entry.ts a Workspace package entry can import"
+}

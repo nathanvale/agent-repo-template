@@ -1,5 +1,6 @@
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
+import { runEntry } from "../../scripts/refusal-entry.ts";
 
 const SKIP = new Set([
   ".git",
@@ -367,7 +368,6 @@ async function admitOneCli(argv: readonly string[]): Promise<number> {
 }
 
 if (import.meta.main)
-  await (await import("../../scripts/refusal-entry.ts")).runEntry(
-    { check: "cli-inventory", repair: inventoryRepair },
-    () => admitOneCli(process.argv.slice(2)),
+  await runEntry({ check: "cli-inventory", repair: inventoryRepair }, () =>
+    admitOneCli(process.argv.slice(2)),
   );

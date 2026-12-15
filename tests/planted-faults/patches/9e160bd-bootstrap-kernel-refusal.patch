@@ -1,13 +1,13 @@
-diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
-index 9749baa..73beb81 100644
---- a/src/bootstrap/bootstrap.ts
-+++ b/src/bootstrap/bootstrap.ts
-@@ -444,8 +444,6 @@ function bootstrapOnKernel(
+diff --git a/src/shared/cli-error.ts b/src/shared/cli-error.ts
+index 879d57ea..62b25b9b 100644
+--- a/src/shared/cli-error.ts
++++ b/src/shared/cli-error.ts
+@@ -27,8 +27,6 @@ export class CliError extends Error {
  
  function failureOf(error: unknown): CliError {
    if (error instanceof CliError) return error;
 -  if (error instanceof KernelRefusal)
 -    return new CliError(error.code, error.reason, error.repair, 1, false);
+   const message = error instanceof Error ? error.message : "";
    return new CliError(
      "runtime_failure",
-     error instanceof Error ? error.message : "unexpected runtime failure",

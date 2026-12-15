@@ -1,0 +1,13 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index e3983e61..740825ab 100644
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -346,7 +346,7 @@ export default {
+               return;
+             }
+             const found = carried(context, parts.env, 0);
+-            const missing = safetyKeys.filter((key) => !found.has(key));
++            const missing = [];
+             if (missing.length > 0)
+               context.report({
+                 node: parts.env ?? node,

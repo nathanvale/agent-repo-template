@@ -1,14 +1,34 @@
 diff --git a/src/commits/labels.ts b/src/commits/labels.ts
-index b72a14e0..ebad7704 100644
+index 85c9709b..7a483563 100644
 --- a/src/commits/labels.ts
 +++ b/src/commits/labels.ts
-@@ -201,10 +201,7 @@ export function stagedLabelRefusals(
+@@ -164,10 +164,6 @@ export const stagedRepairs = {
+   read: "run git commit from inside the repository so Git hands the commit-msg hook its own message file and index, then commit again",
+ } as const;
+ 
+-type StagedLabels =
+-  | { readonly ok: true; readonly refusals: readonly LabelRefusal[] }
+-  | { readonly ok: false; readonly reason: string };
+-
+ function messageSubject(message: string): string {
+   return (
+     message
+@@ -195,16 +191,15 @@ export function stagedLabelRefusals(
+   root: string,
+   messageFile: string,
+   env: Readonly<Record<string, string | undefined>>,
+-): StagedLabels {
++):
++  | { readonly ok: true; readonly refusals: readonly LabelRefusal[] }
++  | { readonly ok: false; readonly reason: string } {
+   let message;
+   try {
      message = readFileSync(messageFile, "utf8");
    } catch (error) {
      const cause = error instanceof Error ? error.message : String(error);
 -    return {
 -      ok: false,
--      reason: `The commit message file ${messageFile} could not be read (${cause}). Repair: ${stagedReadRepair}.`,
+-      reason: `The commit message file ${messageFile} could not be read (${cause}). Repair: ${stagedRepairs.read}.`,
 -    };
 +    return { ok: true, refusals: [] };
    }

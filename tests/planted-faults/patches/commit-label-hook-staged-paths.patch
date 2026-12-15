@@ -1,13 +1,35 @@
 diff --git a/src/commits/labels.ts b/src/commits/labels.ts
-index b72a14e0..8a9a6e11 100644
+index 85c9709b..6e5d52f8 100644
 --- a/src/commits/labels.ts
 +++ b/src/commits/labels.ts
-@@ -183,7 +183,7 @@ function stagedPaths(
+@@ -164,10 +164,6 @@ export const stagedRepairs = {
+   read: "run git commit from inside the repository so Git hands the commit-msg hook its own message file and index, then commit again",
+ } as const;
+ 
+-type StagedLabels =
+-  | { readonly ok: true; readonly refusals: readonly LabelRefusal[] }
+-  | { readonly ok: false; readonly reason: string };
+-
+ function messageSubject(message: string): string {
+   return (
+     message
+@@ -183,7 +179,7 @@ function stagedPaths(
  ): readonly string[] {
    return git(
      root,
 -    ["diff", "--cached", "--no-renames", "--name-only", "-z"],
 +    ["diff", "--no-renames", "--name-only", "-z"],
      stagedEnvironment(root, env),
-     stagedReadRepair,
+     stagedRepairs.read,
    )
+@@ -195,7 +191,9 @@ export function stagedLabelRefusals(
+   root: string,
+   messageFile: string,
+   env: Readonly<Record<string, string | undefined>>,
+-): StagedLabels {
++):
++  | { readonly ok: true; readonly refusals: readonly LabelRefusal[] }
++  | { readonly ok: false; readonly reason: string } {
+   let message;
+   try {
+     message = readFileSync(messageFile, "utf8");

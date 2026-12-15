@@ -11,8 +11,7 @@ import {
   pullRequestTitleRefusals,
   rangeCommits,
   stagedLabelRefusals,
-  stagedLabelRepair,
-  stagedReadRepair,
+  stagedRepairs,
 } from "./labels.ts";
 import { commitMessageFailures } from "./message.ts";
 import { pullRequestBodyFailures } from "./pull-request-body.ts";
@@ -117,7 +116,7 @@ export function commitLabelRepairText(): string {
   return labelRepair;
 }
 
-export const stagedCommitLabelReadRepair = stagedReadRepair;
+export const stagedCommitLabelReadRepair = stagedRepairs.read;
 
 export const commitLabelsGitRepair =
   "fetch the base with full history (for example git fetch origin main) and correct the revision the message names, then run commits labels again.";
@@ -219,7 +218,7 @@ function labelsMode(request: CommitLabelsRequest): LabelsMode {
       where: "the commit being made",
       unreadable: "DOMAIN_COMMIT_LABELS_STAGED_UNREADABLE",
       unreadableSuffix: "",
-      repair: stagedLabelRepair,
+      repair: stagedRepairs.label,
     };
   return {
     outcome: evaluateCommitLabels(root, base, head, request.title),

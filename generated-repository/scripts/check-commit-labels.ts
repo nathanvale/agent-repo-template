@@ -7,7 +7,7 @@ import {
   type RangeCommit,
   rangeCommits,
   stagedLabelRefusals,
-  stagedLabelRepair,
+  stagedRepairs,
 } from "./commit-labels/labels.ts";
 
 function messageFileArgument(argv: readonly string[]): string | undefined {
@@ -23,7 +23,7 @@ function checkStagedCommitLabel(root: string, messageFile: string): number {
   }
   if (staged.refusals.length === 0) return 0;
   process.stderr.write(
-    `commit-msg: ${staged.refusals.map(formatLabelRefusal).join("\n")}\nRepair: ${stagedLabelRepair}.\n`,
+    `commit-msg: ${staged.refusals.map(formatLabelRefusal).join("\n")}\nRepair: ${stagedRepairs.label}.\n`,
   );
   return 1;
 }

@@ -159,14 +159,10 @@ export function pullRequestTitleRefusals(options: {
   ]);
 }
 
-export const stagedLabelRepair = `${labelRepair} (at commit time, reword the subject with git commit -m, or unstage the non-test paths with git restore --staged and commit them on their own)`;
-
-export const stagedReadRepair =
-  "run git commit from inside the repository so Git hands the commit-msg hook its own message file and index, then commit again";
-
-export type StagedLabels =
-  | { readonly ok: true; readonly refusals: readonly LabelRefusal[] }
-  | { readonly ok: false; readonly reason: string };
+export const stagedRepairs = {
+  label: `${labelRepair} (at commit time, reword the subject with git commit -m, or unstage the non-test paths with git restore --staged and commit them on their own)`,
+  read: "run git commit from inside the repository so Git hands the commit-msg hook its own message file and index, then commit again",
+} as const;
 
 function messageSubject(message: string): string {
   return (
@@ -185,7 +181,7 @@ function stagedPaths(
     root,
     ["diff", "--cached", "--no-renames", "--name-only", "-z"],
     stagedEnvironment(root, env),
-    stagedReadRepair,
+    stagedRepairs.read,
   )
     .split("\0")
     .filter((path) => path !== "");
@@ -195,7 +191,9 @@ export function stagedLabelRefusals(
   root: string,
   messageFile: string,
   env: Readonly<Record<string, string | undefined>>,
-): StagedLabels {
+):
+  | { readonly ok: true; readonly refusals: readonly LabelRefusal[] }
+  | { readonly ok: false; readonly reason: string } {
   let message;
   try {
     message = readFileSync(messageFile, "utf8");
@@ -203,7 +201,7 @@ export function stagedLabelRefusals(
     const cause = error instanceof Error ? error.message : String(error);
     return {
       ok: false,
-      reason: `The commit message file ${messageFile} could not be read (${cause}). Repair: ${stagedReadRepair}.`,
+      reason: `The commit message file ${messageFile} could not be read (${cause}). Repair: ${stagedRepairs.read}.`,
     };
   }
   try {

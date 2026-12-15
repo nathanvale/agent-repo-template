@@ -1,0 +1,12 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -201,7 +201,7 @@ export function refusalFaultFailures(
+ ): readonly PullRequestBodyFailure[] {
+   const excused = new Set(noFaultLinesOf(body).map(({ file }) => file));
+   const unexcused = refusals.filter(({ file }) => !excused.has(file));
+-  if (unexcused.length === 0) return [];
++  if (unexcused.length >= 0) return [];
+   const files = [...new Set(unexcused.map(({ file }) => file))];
+   return [
+     {

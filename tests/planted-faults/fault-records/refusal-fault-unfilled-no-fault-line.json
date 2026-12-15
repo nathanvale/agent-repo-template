@@ -1,0 +1,7 @@
+{
+  "id": "refusal-fault-unfilled-no-fault-line",
+  "patch": "tests/planted-faults/patches/refusal-fault-unfilled-no-fault-line.patch",
+  "testFile": "tests/template/check-commits/refusal-fault.test.ts",
+  "title": "refuses a no-fault line whose reason is unfilled",
+  "source": "578dbd26 feat(commits): refuse a new Repair refusal with no planted fault on its file"
+}

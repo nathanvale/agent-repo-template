@@ -328,6 +328,10 @@ const copyDifferences: ReadonlyMap<
         'bun test did not load tests/support/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["./tests/support/test-run-folder.ts"] under [test] in bunfig.toml.',
         'bun test did not load packages/test-support/src/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["@repo/test-support/preload"] under [test] in the package\'s bunfig.toml.',
       ],
+      [
+        "run bun run test again from the repository root; if the same error returns",
+        "run bun run test:quick from the repository root to rerun every package's tests through Turborepo; if the same error returns",
+      ],
     ],
   ],
   [

@@ -1,7 +1,8 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index e07aea50..684c9e7b 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -301,15 +301,6 @@ function checkMain(): void {
+@@ -300,16 +300,6 @@ function checkMain(): number {
      rerun,
    });
    const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
@@ -13,7 +14,8 @@ diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/genera
 -        rerun,
 -      ),
 -    );
--    process.exitCode = 1;
--    return;
+-    return 1;
 -  }
    const [newRevision] = stampFiles.flatMap((file) => {
+     const revision = revisionOf(workingText(root, file));
+     return revision !== undefined &&

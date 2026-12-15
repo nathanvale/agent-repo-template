@@ -1,0 +1,39 @@
+diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
+index 46a95ebc..4d7352c8 100644
+--- a/generated-repository/scripts/check-fallow.ts
++++ b/generated-repository/scripts/check-fallow.ts
+@@ -62,22 +62,15 @@ async function runFallow(root: string, env: Env): Promise<FallowRun> {
+   }
+ }
+ 
+-if (import.meta.main)
+-  await runEntry(
+-    {
+-      check,
+-      repair: `run bun run ${check} again from the repository root; if the same error returns, check what holds or closes Fallow's standard output pipe.`,
+-    },
+-    async () => {
+-      const run = await runFallow(process.cwd(), process.env);
+-      if (run.code !== 0) {
+-        await Bun.write(Bun.stdout, run.report);
+-        if (run.truncated)
+-          await Bun.write(
+-            Bun.stderr,
+-            `${check}: the report passed ${maxReportBytes} bytes and was cut. Repair: run bun run ${check} for the whole report.\n`,
+-          );
+-      }
+-      return run.code;
+-    },
+-  );
++if (import.meta.main) {
++  const run = await runFallow(process.cwd(), process.env);
++  if (run.code !== 0) {
++    await Bun.write(Bun.stdout, run.report);
++    if (run.truncated)
++      await Bun.write(
++        Bun.stderr,
++        `${check}: the report passed ${maxReportBytes} bytes and was cut. Repair: run bun run ${check} for the whole report.\n`,
++      );
++  }
++  process.exitCode = run.code;
++}

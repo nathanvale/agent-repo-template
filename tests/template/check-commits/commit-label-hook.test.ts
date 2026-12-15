@@ -28,6 +28,10 @@ const templateCopies = [
   ["src", "src"],
   ["scripts", "scripts"],
   ["tests/support", "tests/support"],
+  [
+    "generated-repository/scripts/refusal-entry.ts",
+    "generated-repository/scripts/refusal-entry.ts",
+  ],
   ["package.json", "package.json"],
 ] as const;
 
@@ -38,6 +42,7 @@ const generatedCopies = [
   ],
   ["src/commits/labels.ts", "scripts/commit-labels/labels.ts"],
   ["scripts/git-environment.ts", "scripts/git-environment.ts"],
+  ["generated-repository/scripts/refusal-entry.ts", "scripts/refusal-entry.ts"],
   ["generated-repository/settings/package.json", "package.json"],
 ] as const;
 

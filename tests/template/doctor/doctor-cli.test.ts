@@ -11,10 +11,10 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { readKernelPin } from "../../../src/pin/pin.ts";
 import { bunSupportFloor } from "../../support/bun-pin.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
+import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { inherited } from "../../support/git-fixture.ts";
 import { readRealToolchainPin } from "../../support/mise-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
@@ -47,11 +47,6 @@ type DoctorEnvelope = {
     readonly file: string | null;
   };
 };
-
-function write(root: string, path: string, content: string): void {
-  mkdirSync(dirname(join(root, path)), { recursive: true });
-  writeFileSync(join(root, path), content);
-}
 
 function writeStubToolchain(
   root: string,
@@ -125,7 +120,12 @@ function copyCliCheckout(
   } = {},
 ): string {
   const root = folder("doctor-cli-");
-  ["src", "scripts", "tests/support/test-run-report.ts"].forEach((path) =>
+  [
+    "src",
+    "scripts",
+    "generated-repository/scripts/refusal-entry.ts",
+    "tests/support/test-run-report.ts",
+  ].forEach((path) =>
     cpSync(join(repository, path), join(root, path), { recursive: true }),
   );
   copyFileSync(

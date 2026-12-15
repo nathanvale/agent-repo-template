@@ -1,12 +1,13 @@
 diff --git a/src/toolchain/toolchain.ts b/src/toolchain/toolchain.ts
+index ae615d05..fca7f0e9 100644
 --- a/src/toolchain/toolchain.ts
 +++ b/src/toolchain/toolchain.ts
-@@ -135,7 +135,7 @@ if (import.meta.main) {
-     const floorResult = readBunSupportFloor(
-       await Bun.file(Bun.argv[2] ?? "package.json").json(),
-     );
--    if (!floorResult.ok) process.exitCode = 1;
-+    if (!floorResult.ok) process.exitCode = 0;
-     else process.stdout.write(`${floorResult.supportFloor}\n`);
-   }
+@@ -126,7 +126,7 @@ async function printSupportFloor(argv: readonly string[]): Promise<number> {
+   const floorResult = readBunSupportFloor(
+     await Bun.file(argv[0] ?? "package.json").json(),
+   );
+-  if (!floorResult.ok) return 1;
++  if (!floorResult.ok) return 0;
+   process.stdout.write(`${floorResult.supportFloor}\n`);
+   return 0;
  }

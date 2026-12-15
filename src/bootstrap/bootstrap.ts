@@ -42,6 +42,7 @@ import {
 import {
   CliError,
   decodeUtf8Strict,
+  RUNTIME_FAILURE_REPAIR,
   writeCliError,
 } from "../shared/cli-error.ts";
 import {
@@ -77,6 +78,7 @@ import {
   PACKAGE_NAME_ENV,
   substituteTokens,
 } from "../shared/token-substitution.ts";
+import { runEntry } from "../../scripts/refusal-entry.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -492,6 +494,7 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
-if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2));
-}
+if (import.meta.main)
+  await runEntry({ check: "bootstrap", repair: RUNTIME_FAILURE_REPAIR }, () =>
+    main(process.argv.slice(2)),
+  );

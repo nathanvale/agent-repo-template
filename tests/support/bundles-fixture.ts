@@ -113,6 +113,14 @@ export function bundleRepository(
   );
   write(
     root,
+    "scripts/refusal-entry.ts",
+    readFileSync(
+      join(ROOT, "generated-repository/scripts/refusal-entry.ts"),
+      "utf8",
+    ),
+  );
+  write(
+    root,
     "scripts/kernel-pin.ts",
     readFileSync(join(ROOT, "scripts/kernel-pin.ts"), "utf8"),
   );

@@ -291,6 +291,6 @@ test("the expect message rewrite refuses a path that does not exist and names th
     2,
   );
   expect(ran.stderr.toString()).toBe(
-    "missing does not exist. Repair: pass a file or folder inside this repository, such as tests.\n",
+    "lint:expect-messages: missing does not exist. Repair: pass a file or folder inside this repository, such as tests.\n",
   );
 });

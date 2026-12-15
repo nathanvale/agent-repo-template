@@ -42,6 +42,10 @@ function shippedScriptsCopy(): string {
     join(ROOT, "generated-repository/scripts/repo-settings.ts"),
     join(scripts, "repo-settings.ts"),
   );
+  cpSync(
+    join(ROOT, "generated-repository/scripts/refusal-entry.ts"),
+    join(scripts, "refusal-entry.ts"),
+  );
   for (const file of REPOSITORY_SETTINGS_FILES)
     cpSync(
       join(ROOT, "src/repository-settings", file),

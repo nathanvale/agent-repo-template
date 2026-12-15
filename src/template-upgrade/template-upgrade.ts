@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { MiseAdapter } from "../../scripts/mise-adapter.ts";
 import type { TemplateChangesetEntry } from "../shared/changesets.ts";
-import { writeCliError } from "../shared/cli-error.ts";
+import { RUNTIME_FAILURE_REPAIR, writeCliError } from "../shared/cli-error.ts";
 import { CHANGESET_FOLDER } from "../shared/recipe.ts";
 import {
   type RepositoryChangesetOptions,
@@ -42,6 +42,7 @@ import { spawnRefusalOf } from "../shared/permission-refusal.ts";
 import { assertMainCheckoutWorktree } from "./main-checkout.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
+import { runEntry } from "../../scripts/refusal-entry.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -242,6 +243,7 @@ export async function main(
   }
 }
 
-if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2));
-}
+if (import.meta.main)
+  await runEntry({ check: "upgrade", repair: RUNTIME_FAILURE_REPAIR }, () =>
+    main(process.argv.slice(2)),
+  );

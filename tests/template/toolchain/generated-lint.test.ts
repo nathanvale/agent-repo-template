@@ -67,6 +67,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     "src/recipe.ts",
     [
       ...SOURCE,
+      "repository/entry-names-repair",
       "repository/git-spawn-environment",
       "repository/git-spawn-safety",
       "repository/no-loose-source-with-subjects",
@@ -78,6 +79,7 @@ const TEMPLATE_LINT_RULES: [string, string[]][] = [
     "scripts/doctor.ts",
     [
       ...SOURCE,
+      "repository/entry-names-repair",
       "repository/git-spawn-environment",
       "repository/git-spawn-safety",
       "repository/process-runner-only",

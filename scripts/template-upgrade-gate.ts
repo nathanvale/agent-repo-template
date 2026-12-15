@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { findSiblingKernel, readKernelPin } from "../src/pin/pin.ts";
@@ -15,6 +7,7 @@ import {
   TEMPLATE_JSON_FILE,
   TEMPLATE_UPGRADE_FLOOR,
 } from "../src/shared/recipe.ts";
+import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 import {
   alignRepositoryKernelPin,
   assertRepositoryUntouched,
@@ -26,6 +19,7 @@ import {
   gateEnv,
   gitFileExists,
   isAncestor,
+  linkGateNodeModules,
   readPackageKernelPin,
   readUtf8Strict,
   revParse,
@@ -248,25 +242,6 @@ async function verifyPublishedBranchCheck(
     !checkRun.timedOut && checkRun.exitCode === 0,
     `Independent bun run check failed on ${branch}: ${(checkRun.stderr || checkRun.stdout).slice(-400)}`,
   );
-}
-
-function linkGateNodeModules(
-  sourceRoot: string,
-  repositoryDir: string,
-  checkEnabled: boolean,
-): void {
-  if (checkEnabled) {
-    return;
-  }
-  const sourceModules = join(sourceRoot, "node_modules");
-  if (!existsSync(sourceModules)) {
-    return;
-  }
-  const targetModules = join(repositoryDir, "node_modules");
-  mkdirSync(targetModules, { recursive: true });
-  for (const entry of readdirSync(sourceModules)) {
-    symlinkSync(join(sourceModules, entry), join(targetModules, entry));
-  }
 }
 
 export async function runUpgradeGateCase(
@@ -499,6 +474,12 @@ function parseGateArguments(argv: readonly string[]) {
     : undefined;
 }
 
+const upgradeGateRefusal: EntryRefusal = {
+  check: "upgrade-gate",
+  repair:
+    "run git fetch --unshallow origin so every supported base is present, check that git worktree list shows no worktree the gate left, then run bun run upgrade-gate again.",
+};
+
 export async function main(
   argv: readonly string[],
   root = templateRoot,
@@ -565,12 +546,10 @@ export async function main(
     );
     return 0;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    writeError(`upgrade-gate: ${message}`);
+    writeError(refusalOf(error, upgradeGateRefusal));
     return 1;
   }
 }
 
-if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2));
-}
+if (import.meta.main)
+  await runEntry(upgradeGateRefusal, () => main(process.argv.slice(2)));

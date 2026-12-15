@@ -5,6 +5,7 @@ import {
   isBunVersion,
   readBunSupportFloor,
 } from "../../scripts/toolchain-diagnostics.ts";
+import { runEntry } from "../../scripts/refusal-entry.ts";
 
 function packageDocument(value: unknown): object {
   if (value === null || typeof value !== "object")
@@ -108,27 +109,34 @@ function checkBunSupportFloor(
   return { ok: true, supportFloor: floorResult.supportFloor };
 }
 
-if (import.meta.main) {
-  if (Bun.argv[2] === "--check") {
-    const manifestPath = Bun.argv[3] ?? "package.json";
-    const activeVersion = Bun.argv[4] ?? Bun.version;
+async function printSupportFloor(argv: readonly string[]): Promise<number> {
+  if (argv[0] === "--check") {
     const checked = checkBunSupportFloor(
-      await Bun.file(manifestPath).json(),
-      activeVersion,
+      await Bun.file(argv[1] ?? "package.json").json(),
+      argv[2] ?? Bun.version,
     );
     if (checked.ok) {
       process.stdout.write(`${checked.supportFloor}\n`);
-    } else if (checked.reason === "below-floor") {
-      process.stdout.write(`${checked.supportFloor ?? ""}\n`);
-      process.exitCode = 2;
-    } else {
-      process.exitCode = 1;
+      return 0;
     }
-  } else {
-    const floorResult = readBunSupportFloor(
-      await Bun.file(Bun.argv[2] ?? "package.json").json(),
-    );
-    if (!floorResult.ok) process.exitCode = 1;
-    else process.stdout.write(`${floorResult.supportFloor}\n`);
+    if (checked.reason !== "below-floor") return 1;
+    process.stdout.write(`${checked.supportFloor ?? ""}\n`);
+    return 2;
   }
+  const floorResult = readBunSupportFloor(
+    await Bun.file(argv[0] ?? "package.json").json(),
+  );
+  if (!floorResult.ok) return 1;
+  process.stdout.write(`${floorResult.supportFloor}\n`);
+  return 0;
 }
+
+if (import.meta.main)
+  await runEntry(
+    {
+      check: "toolchain",
+      repair:
+        "pass the path of a readable package.json whose devEngines.packageManager.version holds the Bun Support floor, then run it again.",
+    },
+    () => printSupportFloor(Bun.argv.slice(2)),
+  );

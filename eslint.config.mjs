@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import antiSlop from "./config/anti-slop-rules.mjs";
+import entryRules, { signalEntries } from "./config/entry-rules.mjs";
 import gitEnvironmentRules from "./config/git-environment-rules.mjs";
 import kernelTestRules from "./config/kernel-test-rules.mjs";
 import payloadRules from "./config/payload-rules.mjs";
@@ -130,6 +131,7 @@ const localRules = {
     ...processRunnerOnlyRules.rules,
     ...gitEnvironmentRules.rules,
     ...subjectInterfaceRules.rules,
+    ...entryRules.rules,
     "scripts-are-glue": scriptsAreGlue,
   },
 };
@@ -275,6 +277,12 @@ export default defineConfig(
     rules: {
       "repository/process-runner-only": ["error", { spawns: "none" }],
     },
+  },
+  {
+    files: ["src/**/*.ts", "scripts/**/*.ts"],
+    ignores: signalEntries.map(({ path }) => path),
+    plugins: { repository: localRules },
+    rules: { "repository/entry-names-repair": "error" },
   },
   {
     files: ["src/**/*.ts", "scripts/**/*.ts"],

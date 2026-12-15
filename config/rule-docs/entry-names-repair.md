@@ -1,0 +1,45 @@
+# entry-names-repair
+
+Every `if (import.meta.main)` block in `src/` and `scripts/` is one call to a refusal entry: `runEntry` from `scripts/refusal-entry.ts`, or the kernel's `runProcess` (through `runFrontDoor` in the template). The block has no `else`. `runEntry` runs the entry's main, sets the exit code it returns, and turns any thrown error into one line on standard error that names the check, the cause and the entry's `Repair:`. Its text type holds `Repair: `, so the compiler refuses a refusal with none.
+
+`signalEntries` in `config/entry-rules.mjs` lists the one entry the rule does not judge, with its reason: `scripts/skip-branch-gates.ts`, whose exit 1 is a signal to `bun run check` and not a refusal.
+
+## Why
+
+The repository's rule is that every refusal names its cause and a `Repair:`. The gaps are at entry points, not at throw sites: a block with no catch-all lets Bun print a raw stack, and a catch-all that prints only the message drops the Repair. Pull request 463 (`check-fallow`) was one such case.
+
+The rule checks that a Repair is present, not that it is right. Write each entry's Repair by hand so it names a real next step for that command.
+
+## Bad
+
+```ts
+if (import.meta.main) {
+  const run = await runFallow(process.cwd(), process.env);
+  process.exitCode = run.code;
+}
+```
+
+```ts
+if (import.meta.main) {
+  try {
+    process.exitCode = await main();
+  } catch (error) {
+    process.stderr.write(`${String(error)}\n`);
+  }
+}
+```
+
+## Good
+
+```ts
+import { runEntry } from "./refusal-entry.ts";
+
+if (import.meta.main)
+  await runEntry(
+    {
+      check: "quality:fallow",
+      repair: "run bun run quality:fallow again from the repository root.",
+    },
+    async () => (await runFallow(process.cwd(), process.env)).code,
+  );
+```

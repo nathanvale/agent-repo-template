@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { refusalOf } from "../../../generated-repository/scripts/refusal-entry.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
+  entryRuleHits,
   refusalLine,
   runFromDeletedFolder,
 } from "../../support/refusal-entry-fixture.ts";
@@ -134,6 +135,7 @@ test(
   "RED: the #463 form of check-fallow lets a raw error leave with no Repair",
   async () => {
     const raw = rawCheckFallow();
+    expect(entryRuleHits(readFileSync(raw, "utf8"))).toHaveLength(1);
     const ran = await runFromDeletedFolder(raw);
     expect(ran.exit, ran.stderr).toBe(1);
     expect(ran.stderr).toContain("ENOENT");
@@ -145,6 +147,7 @@ test(
 test(
   "GREEN: check-fallow routes every failure through runEntry, so a thrown error prints its cause and a Repair",
   async () => {
+    expect(entryRuleHits(readFileSync(checkFallow, "utf8"))).toEqual([]);
     const ran = await runFromDeletedFolder(checkFallow);
     expect(ran.exit, ran.stderr).toBe(1);
     expect(ran.stderr).toMatch(refusalLine("quality:fallow"));

@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { findSiblingKernel, readKernelPin } from "../src/pin/pin.ts";
@@ -27,6 +19,7 @@ import {
   gateEnv,
   gitFileExists,
   isAncestor,
+  linkGateNodeModules,
   readPackageKernelPin,
   readUtf8Strict,
   revParse,
@@ -249,25 +242,6 @@ async function verifyPublishedBranchCheck(
     !checkRun.timedOut && checkRun.exitCode === 0,
     `Independent bun run check failed on ${branch}: ${(checkRun.stderr || checkRun.stdout).slice(-400)}`,
   );
-}
-
-function linkGateNodeModules(
-  sourceRoot: string,
-  repositoryDir: string,
-  checkEnabled: boolean,
-): void {
-  if (checkEnabled) {
-    return;
-  }
-  const sourceModules = join(sourceRoot, "node_modules");
-  if (!existsSync(sourceModules)) {
-    return;
-  }
-  const targetModules = join(repositoryDir, "node_modules");
-  mkdirSync(targetModules, { recursive: true });
-  for (const entry of readdirSync(sourceModules)) {
-    symlinkSync(join(sourceModules, entry), join(targetModules, entry));
-  }
 }
 
 export async function runUpgradeGateCase(

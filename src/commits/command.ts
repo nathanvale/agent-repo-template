@@ -10,11 +10,13 @@ import {
   type CommitRangeVerdict,
   commitLabelRepairText,
   evaluateCommitLabels,
-  evaluateCommitMessage,
-  evaluatePullRequestMessage,
+  bodyOption,
+  evaluateMessage,
   fittedCommitOutput,
+  fromEnvOption,
   resolveCommitRoot,
   runCommitRangeCheck,
+  subjectOption,
 } from "./commits.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
@@ -194,46 +196,45 @@ const missingMessageRepair =
   "pass --subject <title> or set PR_TITLE and pass --from-env, then run commits message again.";
 const messageRedRepair =
   "fix each commit message rule violation named above, then run commits message again.";
+const refusalFaultGitRepair =
+  "set PR_BASE to the branch the pull request merges into, such as origin/main, fetch it with full history (git fetch origin main), and fix any planted fault record the message names, then run commits message again.";
 
-const subjectOption = {
-  name: "--subject",
-  aliases: [],
-  summary: "Commit subject or pull request title to check.",
-  required: false,
-  repeatable: false,
-  value: {
-    kind: "string",
-    minLength: 0,
-    maxLength: 65_536,
-    choices: null,
-    pattern: null,
+function messageStation(
+  causeCode:
+    | "DOMAIN_COMMITS_MESSAGE_RED"
+    | "DOMAIN_COMMITS_GIT_FAILED"
+    | "DOMAIN_COMMITS_MESSAGE_MISSING",
+  trigger: string,
+  repair: string,
+  independentObservable: string,
+) {
+  return station(cliCauses, {
+    ...readOnlyDefaults,
+    commandIdentity: messageIdentity,
+    causeCode,
+    trigger,
+    guidance: { next: { kind: "instruction", text: repair } },
+    repairAction: `Repair: ${repair}`,
+    independentObservable,
+  });
+}
+
+function messageFieldsOf(
+  environment: Readonly<Record<string, string | undefined>>,
+  flags: {
+    readonly fromEnv: boolean;
+    readonly subject: string | undefined;
+    readonly body: string | undefined;
   },
-} as const;
-
-const bodyOption = {
-  name: "--body",
-  aliases: [],
-  summary: "Commit or pull request body to check.",
-  required: false,
-  repeatable: false,
-  value: {
-    kind: "string",
-    minLength: 0,
-    maxLength: 1_000_000,
-    choices: null,
-    pattern: null,
-  },
-} as const;
-
-const fromEnvOption = {
-  name: "--from-env",
-  aliases: [],
-  summary:
-    "Read the subject from PR_TITLE and the body from PR_BODY, and also apply the pull request body rules.",
-  required: false,
-  repeatable: false,
-  value: null,
-} as const;
+) {
+  if (!flags.fromEnv)
+    return { subject: flags.subject, body: flags.body ?? "", base: undefined };
+  return {
+    subject: environment["PR_TITLE"],
+    body: environment["PR_BODY"] ?? "",
+    base: environment["PR_BASE"],
+  };
+}
 
 export function commitsMessageCommand(
   environment: Readonly<Record<string, string | undefined>> = process.env,
@@ -242,13 +243,14 @@ export function commitsMessageCommand(
     identity: messageIdentity,
     route: ["commits", "message"],
     summary:
-      "Check a commit or pull request title and body against the commit message rules (conventional commit type and no em or en dashes outside backticks). With --from-env, also check the pull request body: a ticket line (Closes #N, Part of #N or No ticket: <reason>), no closing keyword before an issue reference inside a line, and a Decisions in this change heading.",
+      "Check a commit or pull request title and body against the commit message rules (conventional commit type and no em or en dashes outside backticks). With --from-env, also check the pull request body: a ticket line (Closes #N, Part of #N or No ticket: <reason>), no closing keyword before an issue reference inside a line, a Decisions in this change heading and filled no-fault lines; with PR_BASE set, also refuse a new refusal with no planted fault.",
     input: {
       arguments: [],
-      options: [subjectOption, bodyOption, fromEnvOption],
+      options: [subjectOption, bodyOption, fromEnvOption, rootOption],
       constraints: [
         { kind: "exclusive", members: ["--from-env", "--subject"] },
         { kind: "exclusive", members: ["--from-env", "--body"] },
+        { kind: "requires", ifPresent: "--root", thenPresent: "--from-env" },
       ],
       deadlineSupported: false,
       additionalArguments: false,
@@ -267,37 +269,32 @@ export function commitsMessageCommand(
         independentObservable:
           "The subject starts with a conventional commit type and neither subject nor body contains an em or en dash outside backticks; with --from-env the body also holds a ticket line and a Decisions in this change heading, and no closing keyword sits before an issue reference inside a line.",
       }),
-      station(cliCauses, {
-        ...readOnlyDefaults,
-        commandIdentity: messageIdentity,
-        causeCode: "DOMAIN_COMMITS_MESSAGE_RED",
-        trigger:
-          "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks), or with --from-env a pull request body rule (ticket line, stray closing keyword or Decisions in this change heading).",
-        guidance: { next: { kind: "instruction", text: messageRedRepair } },
-        repairAction: `Repair: ${messageRedRepair}`,
-        independentObservable:
-          "The subject lacked a conventional commit type, the subject or body contained an em or en dash outside backticks, or with --from-env the body lacked a ticket line or a Decisions in this change heading, or put a closing keyword before an issue reference inside a line.",
-      }),
-      station(cliCauses, {
-        ...readOnlyDefaults,
-        commandIdentity: messageIdentity,
-        causeCode: "DOMAIN_COMMITS_MESSAGE_MISSING",
-        trigger:
-          "No subject was supplied via --subject or via PR_TITLE with --from-env.",
-        guidance: {
-          next: { kind: "instruction", text: missingMessageRepair },
-        },
-        repairAction: `Repair: ${missingMessageRepair}`,
-        independentObservable:
-          "Neither --subject nor PR_TITLE with --from-env was provided.",
-      }),
+      messageStation(
+        "DOMAIN_COMMITS_MESSAGE_RED",
+        "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks), or with --from-env a pull request body rule (ticket line, stray closing keyword, Decisions in this change heading, no-fault line, or with PR_BASE a new refusal with no planted fault).",
+        messageRedRepair,
+        "The subject lacked a conventional commit type, the subject or body contained an em or en dash outside backticks, or with --from-env the body lacked a ticket line or a Decisions in this change heading, put a closing keyword before an issue reference inside a line, held an unfilled no-fault line, or the branch added a Repair: line in a file no planted fault patches.",
+      ),
+      messageStation(
+        "DOMAIN_COMMITS_GIT_FAILED",
+        "With --from-env and PR_BASE set, git could not compare the branch with PR_BASE or read the planted faults at HEAD.",
+        refusalFaultGitRepair,
+        "git rev-parse, merge-base, diff, ls-tree or cat-file exited non-zero, or a planted fault record at HEAD did not parse.",
+      ),
+      messageStation(
+        "DOMAIN_COMMITS_MESSAGE_MISSING",
+        "No subject was supplied via --subject or via PR_TITLE with --from-env.",
+        missingMessageRepair,
+        "Neither --subject nor PR_TITLE with --from-env was provided.",
+      ),
     ],
     run: (input, context) => {
       const fromEnv = input["--from-env"] === true;
-      const subject = fromEnv ? environment["PR_TITLE"] : input["--subject"];
-      const body = fromEnv
-        ? (environment["PR_BODY"] ?? "")
-        : (input["--body"] ?? "");
+      const { subject, body, base } = messageFieldsOf(environment, {
+        fromEnv,
+        subject: input["--subject"],
+        body: input["--body"],
+      });
       if (subject === undefined) {
         return context.result(
           {
@@ -311,9 +308,26 @@ export function commitsMessageCommand(
           },
         );
       }
-      const failures = fromEnv
-        ? evaluatePullRequestMessage(subject, body)
-        : evaluateCommitMessage(subject, body);
+      const verdict = evaluateMessage({
+        fromEnv,
+        subject,
+        body,
+        root: resolveCommitRoot(input["--root"]),
+        base,
+      });
+      if (verdict.kind === "git-failed")
+        return context.result(
+          {
+            commandIdentity: messageIdentity,
+            causeCode: "DOMAIN_COMMITS_GIT_FAILED",
+          },
+          {
+            message: `${verdict.reason}\nRepair: ${refusalFaultGitRepair}`,
+            data: { subject, failures: [] },
+            effects: noChange,
+          },
+        );
+      const { failures } = verdict;
       if (failures.length === 0) {
         return context.result(
           { commandIdentity: messageIdentity, causeCode: succeeded },

@@ -35,3 +35,11 @@ issue reference, even across a line break, on a line that does not itself start
 with a closing keyword and reference. GitHub closes that issue on merge, so
 `commits message --from-env` refuses it. See also Ticket line.
 _Avoid_: negated closing keyword (for a stray closing keyword)
+
+**No-fault line**:
+A visible line of its own in a pull request body, `no-fault: <file>: <reason>`,
+that excuses a new or changed refusal in that file from having a Planted fault.
+With `PR_BASE` set, `commits message --from-env` refuses a branch that adds a
+`Repair:` refusal in a file no Planted fault patches and no No-fault line
+names, and refuses a No-fault line with no file or no filled-in reason.
+_Avoid_: fault waiver, no-fault escape (for a no-fault line)

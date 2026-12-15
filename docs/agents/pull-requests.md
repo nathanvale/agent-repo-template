@@ -4,16 +4,11 @@
   request, with the review done by a different model from the one that wrote
   the code: a Monash Sol 6.1 worker started with `monash-worker`. Fix what it
   finds.
-- Add a changeset under `.changeset/` when a pull request changes a gated path
-  (`generated-repository/**`, the copied lint rule files in `config/`,
-  `tests/support/loopback-connect-probe.ts`,
-  `tests/support/test-folder.ts`, `tests/support/test-run-folder.ts`,
-  `scripts/test-run.ts`, `kernel-pin.json`, `src/shared/recipe.ts`,
-  `src/bootstrap/bootstrap.ts`, `src/bootstrap/arguments.ts`,
-  `src/shared/token-substitution.ts`, or `src/pin/pin.ts`): run
-  `bun run --bun changeset add --minor bun-typescript-template -m "<summary>"`
-  (or `--empty` when there is no consumer effect), include a later `Action:`
-  line on every `major` changeset, and run `bun run check:changesets`. See
+- Run `bun run check:changesets` before opening the pull request. Its gate
+  decides which paths need a changeset; a refusal names the first gated path
+  and the Repair. Include a later `Action:` line on every `major` changeset;
+  on a branch that changes a gated path the gate refuses one without it, and
+  the test job catches the rest. See
   [.changeset/README.md](../../.changeset/README.md).
 - Open the pull request ready for review, never as a draft.
 - Write its body with the `pr` skill.

@@ -1,0 +1,7 @@
+{
+  "id": "changesets-action-first-line",
+  "patch": "tests/planted-faults/patches/changesets-action-first-line.patch",
+  "testFile": "tests/template/changesets/changeset-action.test.ts",
+  "title": "refuses a major whose only Action line is its first line$",
+  "source": "a hand-planted fault for the changeset gate repairs of the 15 December 2026 audit"
+}

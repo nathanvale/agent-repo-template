@@ -1,14 +1,11 @@
 diff --git a/generated-repository/scripts/check-commit-labels.ts b/generated-repository/scripts/check-commit-labels.ts
-index 0244593c..5aa7de3a 100644
+index cfbcaa68..06ca7316 100644
 --- a/generated-repository/scripts/check-commit-labels.ts
 +++ b/generated-repository/scripts/check-commit-labels.ts
-@@ -29,8 +29,7 @@ function checkCommitLabels(): number {
+@@ -29,5 +29,4 @@ function checkCommitLabels(): number {
    return 1;
  }
  
 -if (import.meta.main)
--  await runEntry(
-+await runEntry(
-     {
-       check: "check:commit-labels",
-       repair:
+-  await runEntry(baseFetchRefusal("check:commit-labels"), checkCommitLabels);
++await runEntry(baseFetchRefusal("check:commit-labels"), checkCommitLabels);

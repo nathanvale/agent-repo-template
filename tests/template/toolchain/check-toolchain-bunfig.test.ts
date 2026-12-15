@@ -110,7 +110,7 @@ describe("check:toolchain on a bunfig.toml's env setting", () => {
       includeWorkflows: false,
       includeSupportFloor: false,
       mise: fakeMiseAdapter({
-        version: { kind: "ok", version: miseVersionLiteral("2026.11.13") },
+        version: { kind: "ok", version: miseVersionLiteral("2026.12.4") },
         checkLock: {
           kind: "ok",
           entries: loadMiseContractRecording().locks.good,

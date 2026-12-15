@@ -22,9 +22,12 @@ a hosted check or on the test host named in the brief.
 For a new or changed refusal or bound, give it a planted fault (see
 [rule T5](../../CODING_STANDARDS.md#t5)).
 
-For a red pull request message step in the `check` job, read the title
-and body into `PR_TITLE` and `PR_BODY` without pasting them into the
-command, then run `bun src/cli.ts commits message --from-env`:
+The pull request message step in the `check` job checks the title and
+body against the commit message rules, and the body for a ticket line, a
+closing keyword inside a line and a "Decisions in this change" heading.
+When it is red, read the title and body into `PR_TITLE` and `PR_BODY`
+without pasting them into the command, then run
+`bun src/cli.ts commits message --from-env`:
 `PR_TITLE="$(gh pr view <n> --json title --jq .title)" PR_BODY="$(gh pr view <n> --json body --jq .body)" bun src/cli.ts commits message --from-env`.
 `bun run check:commits <base>` remains available to install, type-check and
 lint each commit locally. For a red `fault-replay` job, run

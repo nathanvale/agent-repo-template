@@ -53,7 +53,7 @@ test("every entry point in src/, scripts/ and generated-repository/ ends in a re
   const hits = files
     .filter((path) => !signals.has(shippedPath(path)))
     .flatMap((path) =>
-      entryRuleHits(readFileSync(join(root, path), "utf8")).map(
+      entryRuleHits(readFileSync(join(root, path), "utf8"), path).map(
         (message) => `${path}: ${message}`,
       ),
     );

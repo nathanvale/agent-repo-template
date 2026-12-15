@@ -1,6 +1,11 @@
 import { withRuleDocs } from "./rule-docs.mjs";
 
-const refusalEntries = new Set(["runEntry", "runFrontDoor", "runProcess"]);
+const importedSinks = [
+  { name: "runEntry", from: /(?:^|\/)refusal-entry(?:\.ts)?$/ },
+  { name: "runProcess", from: /^agent-cli-kernel$/ },
+];
+
+const frontDoorSink = { name: "runFrontDoor", file: /(?:^|\/)src\/cli\.ts$/ };
 
 export const signalEntries = [
   {
@@ -17,14 +22,40 @@ const isImportMetaMain = (node) =>
   node.property.type === "Identifier" &&
   node.property.name === "main";
 
-const calleeName = (call) => {
+const innerCallee = (call) => {
   let callee = call.callee;
   while (callee.type === "CallExpression") callee = callee.callee;
-  if (callee.type === "Identifier") return callee.name;
-  if (callee.type === "MemberExpression" && !callee.computed)
-    return callee.property.name;
-  return undefined;
+  return callee;
 };
+
+const isImportedSink = (binding, name) =>
+  binding !== undefined &&
+  importedSinks.some(
+    (sink) => sink.name === name && sink.from.test(binding.source),
+  );
+
+const sinkOf = (callee, imports) => {
+  if (callee.type === "Identifier") {
+    const binding = imports.get(callee.name);
+    return isImportedSink(binding, binding?.imported);
+  }
+  if (
+    callee.type === "MemberExpression" &&
+    !callee.computed &&
+    callee.object.type === "Identifier"
+  ) {
+    const binding = imports.get(callee.object.name);
+    return (
+      binding?.imported === "*" && isImportedSink(binding, callee.property.name)
+    );
+  }
+  return false;
+};
+
+const isFrontDoor = (callee, frontDoorDeclared) =>
+  frontDoorDeclared &&
+  callee.type === "Identifier" &&
+  callee.name === frontDoorSink.name;
 
 const onlyStatement = (statement) =>
   statement.type === "BlockStatement"
@@ -36,29 +67,73 @@ const onlyStatement = (statement) =>
 const awaited = (expression) =>
   expression.type === "AwaitExpression" ? expression.argument : expression;
 
-const endsInRefusalEntry = (node) => {
+const endsInRefusalEntry = (node, imports, frontDoorDeclared) => {
   if (node.alternate !== null) return false;
   const statement = onlyStatement(node.consequent);
   if (statement?.type !== "ExpressionStatement") return false;
   const expression = awaited(statement.expression);
-  return (
-    expression.type === "CallExpression" &&
-    refusalEntries.has(calleeName(expression))
-  );
+  if (expression.type !== "CallExpression") return false;
+  const callee = innerCallee(expression);
+  return sinkOf(callee, imports) || isFrontDoor(callee, frontDoorDeclared);
 };
+
+const importedName = (specifier) => {
+  if (specifier.type === "ImportNamespaceSpecifier") return "*";
+  if (specifier.type === "ImportDefaultSpecifier") return "default";
+  return specifier.imported.type === "Identifier"
+    ? specifier.imported.name
+    : specifier.imported.value;
+};
+
+const importsOf = (program) =>
+  new Map(
+    program.body
+      .filter((statement) => statement.type === "ImportDeclaration")
+      .flatMap((declaration) =>
+        declaration.specifiers.map((specifier) => [
+          specifier.local.name,
+          {
+            imported: importedName(specifier),
+            source: declaration.source.value,
+          },
+        ]),
+      ),
+  );
+
+const declaresFrontDoor = (program, filename) =>
+  frontDoorSink.file.test(filename.replaceAll("\\", "/")) &&
+  program.body.some((statement) => {
+    const declaration =
+      statement.type === "ExportNamedDeclaration"
+        ? statement.declaration
+        : statement;
+    return (
+      declaration?.type === "FunctionDeclaration" &&
+      declaration.id?.name === frontDoorSink.name
+    );
+  });
 
 const entryNamesRepair = {
   meta: {
     type: "problem",
     schema: [],
     messages: {
-      raw: "This entry point lets a thrown error leave with no Repair: its import.meta.main block is not one call to runEntry, runFrontDoor or runProcess. Repair: make the block one call, await runEntry({ check, repair }, main), with runEntry from scripts/refusal-entry.ts, so every thrown error prints its cause and a Repair.",
+      raw: "This entry point lets a thrown error leave with no Repair: its import.meta.main block is not one call to runEntry imported from a refusal-entry.ts, to runProcess imported from agent-cli-kernel, or to the runFrontDoor that src/cli.ts declares. Repair: make the block one call, await runEntry({ check, repair }, main), with runEntry imported from scripts/refusal-entry.ts, so every thrown error prints its cause and a Repair.",
     },
   },
   create(context) {
+    let imports = new Map();
+    let frontDoorDeclared = false;
     return {
+      Program(program) {
+        imports = importsOf(program);
+        frontDoorDeclared = declaresFrontDoor(program, context.filename);
+      },
       IfStatement(node) {
-        if (isImportMetaMain(node.test) && !endsInRefusalEntry(node))
+        if (
+          isImportMetaMain(node.test) &&
+          !endsInRefusalEntry(node, imports, frontDoorDeclared)
+        )
           context.report({ node: node.test, messageId: "raw" });
       },
     };

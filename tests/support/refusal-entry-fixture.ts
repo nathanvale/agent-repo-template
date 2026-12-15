@@ -59,7 +59,7 @@ export function refusalLine(check: string): RegExp {
   return new RegExp(`^${escaped}: \\S[^\\n]* Repair: \\S`, "m");
 }
 
-export function entryRuleHits(source: string): string[] {
+export function entryRuleHits(source: string, filename = "entry.ts"): string[] {
   return new Linter({ configType: "flat" })
     .verify(
       source,
@@ -71,7 +71,7 @@ export function entryRuleHits(source: string): string[] {
           rules: { "repository/entry-names-repair": "error" },
         },
       ],
-      "entry.ts",
+      filename,
     )
     .map(({ message }) => message);
 }

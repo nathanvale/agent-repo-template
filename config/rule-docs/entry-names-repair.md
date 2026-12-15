@@ -1,6 +1,6 @@
 # entry-names-repair
 
-Every `if (import.meta.main)` block in `src/` and `scripts/` is one call to a refusal entry: `runEntry` from `scripts/refusal-entry.ts`, or the kernel's `runProcess` (through `runFrontDoor` in the template). The block has no `else`. `runEntry` runs the entry's main, sets the exit code it returns, and turns any thrown error into one line on standard error that names the check, the cause and the entry's `Repair:`. Its text type holds `Repair: `, so the compiler refuses a refusal with none.
+Every `if (import.meta.main)` block in `src/` and `scripts/` is one call to a refusal entry: `runEntry` imported from a `refusal-entry.ts`, the kernel's `runProcess` imported from `agent-cli-kernel`, or, in the template's `src/cli.ts` only, the `runFrontDoor` that file declares. The rule matches the import, not the name, so a local function called `runEntry` does not pass. The block has no `else`. `runEntry` runs the entry's main, sets the exit code it returns, and turns any thrown error into one line on standard error that names the check, the cause and the entry's `Repair:`. Its text type holds `Repair: `, so the compiler refuses a refusal with none.
 
 `signalEntries` in `config/entry-rules.mjs` lists the one entry the rule does not judge, with its reason: `scripts/skip-branch-gates.ts`, whose exit 1 is a signal to `bun run check` and not a refusal.
 

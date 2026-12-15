@@ -1,7 +1,7 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -37,12 +37,6 @@ jobs:
+@@ -37,13 +37,6 @@ jobs:
        - name: Changesets
          if: github.event_name == 'pull_request'
          run: bun run --bun changeset status --since "origin/${{ github.base_ref }}" && bun src/cli.ts changesets gate --base "origin/${{ github.base_ref }}"
@@ -10,6 +10,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 -        env:
 -          PR_TITLE: ${{ github.event.pull_request.title }}
 -          PR_BODY: ${{ github.event.pull_request.body }}
+-          PR_BASE: origin/${{ github.base_ref }}
 -        run: bun src/cli.ts commits message --from-env
        - name: Lint
          run: bun run lint

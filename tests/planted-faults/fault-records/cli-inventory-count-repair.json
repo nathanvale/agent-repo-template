@@ -1,0 +1,7 @@
+{
+  "id": "cli-inventory-count-repair",
+  "patch": "tests/planted-faults/patches/cli-inventory-count-repair.patch",
+  "testFile": "tests/template/refusal-entry/template-entries.test.ts",
+  "title": "^src/cli-inventory/cli-inventory.ts names the reason and a Repair when a repository holds no application CLI",
+  "source": "28e423d3 fix(cli-inventory): a refused count names its reason and a Repair"
+}

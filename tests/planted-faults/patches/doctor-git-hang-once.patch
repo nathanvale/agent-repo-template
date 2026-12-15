@@ -1,0 +1,13 @@
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
+index 545dc0fa..ad7c5bd9 100644
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
+@@ -291,7 +291,7 @@ function stopAfterHang(
+         },
+       };
+     const answer = read(root, args);
+-    hung = answer.launched && answer.result.timedOut;
++    hung = false;
+     return answer;
+   };
+ }

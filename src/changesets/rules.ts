@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { kernelPinFile } from "../pin/pin.ts";
 import { copiesOf, KERNEL_RECIPE } from "../shared/recipe.ts";
 
@@ -10,7 +11,7 @@ const gatedExactPaths = new Set<string>([
   "src/shared/recipe.ts",
   "src/shared/token-substitution.ts",
   ...copiesOf(KERNEL_RECIPE).flatMap(({ from, only }) =>
-    only === undefined ? [] : only.map((name) => `${from}/${name}`),
+    only === undefined ? [] : only.map((name) => posix.join(from, name)),
   ),
 ]);
 

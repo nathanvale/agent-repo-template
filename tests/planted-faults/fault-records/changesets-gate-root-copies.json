@@ -1,0 +1,7 @@
+{
+  "id": "changesets-gate-root-copies",
+  "patch": "tests/planted-faults/patches/changesets-gate-root-copies.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+  "title": "a change to each file Bootstrap copies from the template root is refused with no changeset and passes with one$",
+  "source": "a hand-planted fault for the changeset gate repairs of the 15 December 2026 audit"
+}

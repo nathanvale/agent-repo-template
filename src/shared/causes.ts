@@ -112,6 +112,7 @@ const frontDoorCauses = {
   DOMAIN_SETUP_UNCONFIRMED: failedUnknown,
   DOMAIN_CHANGESET_MISSING: refusedNext,
   DOMAIN_CHANGESET_UNREADABLE: refusedNext,
+  DOMAIN_CHANGESET_ACTION_MISSING: refusedNext,
   DOMAIN_CHANGESETS_GIT_FAILED: refusedNext,
   DOMAIN_CHANGESETS_SCRATCH_FAILED: refusedNext,
   DOMAIN_RELEASE_AGE_WAIT_UNMET: { ...refusedNext, carriesData: true },

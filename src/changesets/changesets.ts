@@ -13,6 +13,7 @@ import {
   gitHardening,
   repositoryLocation,
 } from "../../scripts/git-environment.ts";
+import { isMajorWithoutAction } from "../shared/changesets.ts";
 import type { PathBoundary, ProgramRun } from "../shared/programs.ts";
 import { resolveCheckoutRoot, runProgram } from "../shared/programs.ts";
 import {
@@ -34,6 +35,8 @@ const fetchRepair = (base: string) =>
   `run git fetch for ${base} (unshallow a shallow clone), then run changesets gate again.`;
 const notRepositoryRepair =
   "pass --root a git checkout (this folder is not a repository git can open), then run changesets gate again.";
+export const actionRepair =
+  "add a line after the summary that starts with `Action: ` and tells the reader of the major change what to do, then run changesets gate again.";
 export const addRepair =
   "run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.";
 
@@ -47,7 +50,11 @@ type Scratch =
   | { readonly ok: false; readonly detail: string };
 
 type ReadResult =
-  | { readonly ok: true; readonly changesets: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly changesets: readonly string[];
+      readonly majorWithoutAction: readonly string[];
+    }
   | {
       readonly ok: false;
       readonly cause:
@@ -109,12 +116,17 @@ async function readAddedChangesets(
       detail: scratch.detail,
     };
   try {
-    const read = new Set(
-      (await readChangesets(scratch.folder)).map((changeset) => changeset.id),
+    const parsed = await readChangesets(scratch.folder);
+    const read = new Set(parsed.map((changeset) => changeset.id));
+    const lacking = new Set(
+      parsed.filter(isMajorWithoutAction).map((changeset) => changeset.id),
     );
     return {
       ok: true,
       changesets: added.filter((path) => read.has(changesetId(path))),
+      majorWithoutAction: added.filter((path) =>
+        lacking.has(changesetId(path)),
+      ),
     };
   } catch (error) {
     return {
@@ -261,7 +273,8 @@ export type ChangesetsGateOutcome =
         | "DOMAIN_CHANGESETS_GIT_FAILED"
         | "DOMAIN_CHANGESETS_SCRATCH_FAILED"
         | "DOMAIN_CHANGESET_UNREADABLE"
-        | "DOMAIN_CHANGESET_MISSING";
+        | "DOMAIN_CHANGESET_MISSING"
+        | "DOMAIN_CHANGESET_ACTION_MISSING";
       readonly message: string;
     };
 
@@ -294,7 +307,7 @@ export async function executeChangesetsGate(
   const gated = changes.paths.filter(isGatedTemplatePath);
   const read =
     gated.length === 0
-      ? { ok: true as const, changesets: [] }
+      ? { ok: true as const, changesets: [], majorWithoutAction: [] }
       : await readAddedChangesets(root, changes.changesetPaths);
   if (!read.ok)
     return {
@@ -309,6 +322,13 @@ export async function executeChangesetsGate(
       ok: false,
       causeCode: "DOMAIN_CHANGESET_MISSING",
       message: `This branch changes ${String(gated.length)} gated path(s) (first: ${JSON.stringify(firstGated)}) and adds no changeset. Repair: ${addRepair}`,
+    };
+  const [firstLacking] = read.majorWithoutAction;
+  if (firstLacking !== undefined)
+    return {
+      ok: false,
+      causeCode: "DOMAIN_CHANGESET_ACTION_MISSING",
+      message: `The major changeset ${firstLacking} has no line after its first that starts with \`Action: \`. Repair: ${actionRepair}`,
     };
   return {
     ok: true,

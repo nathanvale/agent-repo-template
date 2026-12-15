@@ -4,7 +4,7 @@ export type EntryRefusal = {
   readonly check: string;
   readonly repair: string;
   readonly exitCode?: number;
-  readonly keepRepairCause?: boolean;
+  readonly causeWithRepair?: "named" | "as-is";
 };
 
 const namedRepair = /Repair: \S/;
@@ -21,7 +21,7 @@ function causeOf(error: unknown): string {
 
 export function refusalOf(error: unknown, refusal: EntryRefusal): RefusalText {
   const cause = causeOf(error);
-  if (refusal.keepRepairCause === true && hasRepair(cause)) return cause;
+  if (refusal.causeWithRepair === "as-is" && hasRepair(cause)) return cause;
   const named = cause.startsWith(`${refusal.check}: `)
     ? cause
     : `${refusal.check}: ${cause}`;

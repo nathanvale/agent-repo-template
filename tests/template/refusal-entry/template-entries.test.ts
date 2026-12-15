@@ -82,6 +82,32 @@ test(
 );
 
 test(
+  "src/cli-inventory/cli-inventory.ts names the reason and a Repair when a repository holds no application CLI",
+  async () => {
+    const folder = testFolder("refusal-entry-inventory-");
+    folders.push(folder);
+    const ran = await spawnBounded(
+      [
+        process.execPath,
+        join(root, "src/cli-inventory/cli-inventory.ts"),
+        folder,
+      ],
+      { cwd: folder },
+    );
+    expect(ran.exit, ran.stderr).toBe(1);
+    expect(ran.stderr).toBe("");
+    expect(JSON.parse(ran.stdout)).toEqual({
+      status: "refused",
+      entries: [],
+      reason: "Found 0 application CLI entries (none).",
+      repair:
+        "keep exactly one application CLI entry point in the repository, then run bun src/cli-inventory/cli-inventory.ts <repository root> again.",
+    });
+  },
+  processWatchdog(1),
+);
+
+test(
   "scripts/template-upgrade-gate.ts prints its cause and a Repair when its target is older than its bases",
   async () => {
     const ran = await spawnBounded(

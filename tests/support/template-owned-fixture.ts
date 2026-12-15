@@ -52,6 +52,28 @@ export function read(repo: string, path: string): string {
   return readFileSync(join(repo, path), "utf8");
 }
 
+export function jsonAt(repo: string, path: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(read(repo, path));
+  return typeof parsed === "object" && parsed !== null
+    ? Object.fromEntries(Object.entries(parsed))
+    : {};
+}
+
+export function ownedPathsOf(
+  surface: Record<string, unknown>,
+): Record<string, string> {
+  const field = surface.templateOwnedPaths;
+  const entries: Record<string, string> = {};
+  if (typeof field === "object" && field !== null)
+    for (const [path, entry] of Object.entries(field))
+      if (typeof entry === "string") entries[path] = entry;
+  return entries;
+}
+
+export function blobEntry(repo: string, path: string): string {
+  return `100644 ${git(repo, "hash-object", "--", path).slice(0, 12)}`;
+}
+
 export async function checkTemplateOwned(repo: string, ...args: string[]) {
   const ran = await spawnBounded(
     [process.execPath, "scripts/check-template-owned-paths.ts", ...args],

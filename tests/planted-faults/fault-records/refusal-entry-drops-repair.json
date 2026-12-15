@@ -1,0 +1,7 @@
+{
+  "id": "refusal-entry-drops-repair",
+  "patch": "tests/planted-faults/patches/refusal-entry-drops-repair.patch",
+  "testFile": "tests/template/refusal-entry/refusal-entry.test.ts",
+  "title": "^runEntry prints the thrown cause and the Repair to standard error",
+  "source": "01b2eccc fix(scripts): route every script entry point through runEntry so a thrown error prints its Repair"
+}

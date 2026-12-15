@@ -41,6 +41,10 @@ const sinkEntries = [
     "entry.ts",
   ],
   [
+    'if (import.meta.main)\n  await (await import("../../scripts/refusal-entry.ts")).runEntry(refusal, main);\n',
+    "entry.ts",
+  ],
+  [
     `${kernelImport}if (import.meta.main) await runProcess(contract)(process.argv.slice(2));\n`,
     "entry.ts",
   ],

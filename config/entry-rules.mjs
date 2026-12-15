@@ -34,22 +34,37 @@ const isImportedSink = (binding, name) =>
     (sink) => sink.name === name && sink.from.test(binding.source),
   );
 
+const dynamicImportSource = (node) => {
+  const expression = node.type === "AwaitExpression" ? node.argument : node;
+  return expression.type === "ImportExpression" &&
+    expression.source.type === "Literal" &&
+    typeof expression.source.value === "string"
+    ? expression.source.value
+    : undefined;
+};
+
+const memberObjectSource = (object, imports) => {
+  const dynamic = dynamicImportSource(object);
+  if (dynamic !== undefined) return dynamic;
+  if (object.type !== "Identifier") return undefined;
+  const binding = imports.get(object.name);
+  return binding?.imported === "*" ? binding.source : undefined;
+};
+
+const memberSink = (callee, imports) => {
+  if (callee.computed) return false;
+  const source = memberObjectSource(callee.object, imports);
+  return (
+    source !== undefined && isImportedSink({ source }, callee.property.name)
+  );
+};
+
 const sinkOf = (callee, imports) => {
   if (callee.type === "Identifier") {
     const binding = imports.get(callee.name);
     return isImportedSink(binding, binding?.imported);
   }
-  if (
-    callee.type === "MemberExpression" &&
-    !callee.computed &&
-    callee.object.type === "Identifier"
-  ) {
-    const binding = imports.get(callee.object.name);
-    return (
-      binding?.imported === "*" && isImportedSink(binding, callee.property.name)
-    );
-  }
-  return false;
+  return callee.type === "MemberExpression" && memberSink(callee, imports);
 };
 
 const isFrontDoor = (callee, frontDoorDeclared) =>

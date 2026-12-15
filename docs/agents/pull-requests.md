@@ -7,7 +7,8 @@
 - Run `bun run check:changesets` before opening the pull request. Its gate
   decides which paths need a changeset; a refusal names the first gated path
   and the Repair. Include a later `Action:` line on every `major` changeset;
-  the gate refuses one without it. See
+  on a branch that changes a gated path the gate refuses one without it, and
+  the test job catches the rest. See
   [.changeset/README.md](../../.changeset/README.md).
 - Open the pull request ready for review, never as a draft.
 - Write its body with the `pr` skill.

@@ -55,6 +55,7 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE: origin/${{ github.base_ref }}
         run: bun src/cli.ts commits message --from-env
       - name: Commit labels
         if: github.event_name == 'pull_request'

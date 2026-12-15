@@ -1,4 +1,4 @@
-import { git, gitOrThrow, sourceAt } from "./git.ts";
+import { blobsAt, git, gitOrThrow, sourceAt } from "./git.ts";
 import {
   type Hunk,
   hunksOf,
@@ -12,6 +12,10 @@ import {
   readRecordsOrThrow,
   recordFilePath,
 } from "./records.ts";
+import {
+  type RefusalWithoutFault,
+  refusalsWithoutFaultIn,
+} from "./refusal-coverage.ts";
 
 const faultRecordsFile = "tests/planted-faults/fault-records.json";
 
@@ -84,24 +88,24 @@ function baseRecordLookup(
   };
 }
 
-function forkPoint(root: string, base: string): string {
-  const found = git(root, ["merge-base", base, "HEAD"]);
+function forkPoint(root: string, base: string, head = "HEAD"): string {
+  if (!git(root, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]).ok)
+    throw new Error(
+      `${base} is not a commit in this repository. Repair: pass a commit or branch, such as origin/main.`,
+    );
+  const found = git(root, ["merge-base", base, head]);
   if (found.exitCode === 1)
     throw new Error(
-      `${base} shares no history with HEAD, so there is no point where this branch left it to compare with. Repair: run git fetch origin (in a shallow clone, git fetch --unshallow origin), then run this command again.`,
+      `${base} shares no history with ${head}, so there is no point where this branch left it to compare with. Repair: run git fetch origin (in a shallow clone, git fetch --unshallow origin), then run this command again.`,
     );
   if (!found.ok)
     throw new Error(
-      `git merge-base ${base} HEAD failed: ${found.stderr.trim()}. Repair: run it by hand in ${root} to see why, then run this command again.`,
+      `git merge-base ${base} ${head} failed: ${found.stderr.trim()}. Repair: run it by hand in ${root} to see why, then run this command again.`,
     );
   return found.stdout.trim();
 }
 
 export function faultsTouchedSince(root: string, base: string): string[] {
-  if (!git(root, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]).ok)
-    throw new Error(
-      `${base} is not a commit in this repository. Repair: pass a commit or branch, such as origin/main.`,
-    );
   const from = forkPoint(root, base);
   const changed = new Set(
     gitOrThrow(root, [
@@ -150,4 +154,59 @@ export function faultsTouchedSince(root: string, base: string): string[] {
         patched(fault),
     )
     .map(({ id }) => id);
+}
+
+function filesAt(root: string, head: string): ReadonlySet<string> {
+  return new Set(
+    gitOrThrow(root, ["ls-tree", "-r", "-z", "--name-only", head])
+      .split("\0")
+      .filter((path) => path !== ""),
+  );
+}
+
+function faultedFilesAt(root: string, head: string): ReadonlySet<string> {
+  const files = filesAt(root, head);
+  const recordFiles = [...files].filter((path) =>
+    path.startsWith(`${faultRecordsFolder}/`),
+  );
+  const records = blobsAt(root, head, recordFiles);
+  const faults = readRecordsOrThrow("", {
+    exists: (path) =>
+      files.has(path) || [...files].some((file) => file.startsWith(`${path}/`)),
+    listFolder: () =>
+      recordFiles.map((path) => path.slice(faultRecordsFolder.length + 1)),
+    readText: (path) => records.get(path) ?? "",
+  });
+  const patches = blobsAt(
+    root,
+    head,
+    faults.map(({ patch }) => patch),
+  );
+  return new Set(
+    [...patches.values()].flatMap((text) =>
+      hunksOf(text).map(({ path }) => path),
+    ),
+  );
+}
+
+export async function refusalsWithoutFault(
+  root: string,
+  base: string,
+  head = "HEAD",
+): Promise<readonly RefusalWithoutFault[]> {
+  const from = forkPoint(root, base, head);
+  const diff = gitOrThrow(root, [
+    "diff",
+    "--no-renames",
+    "--no-color",
+    "-U0",
+    from,
+    head,
+  ]);
+  const atHead = sourceAt(root, head);
+  return await refusalsWithoutFaultIn({
+    diff,
+    read: (path) => atHead.read(path),
+    faulted: () => faultedFilesAt(root, head),
+  });
 }

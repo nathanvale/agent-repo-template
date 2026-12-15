@@ -17,6 +17,8 @@ const partOfLinePattern = new RegExp(
   String.raw`^Part of ${repositoryReference}`,
 );
 const noTicketLinePattern = /^No ticket:(.*)$/;
+const noFaultLinePattern = /^(?:[-*+]\s+)?no-fault:(.*)$/;
+const noFaultPattern = /^\s*`?([^`\s]+?)`?:(.*)$/;
 const htmlCommentPattern = /<!--[\s\S]*?(?:-->|$)/g;
 const htmlTagPattern = /<[^>]*>/g;
 const ticketPlaceholder = "Closes #<ticket number>";
@@ -28,8 +30,16 @@ const strayClosingKeywordRepair =
   "put each issue this pull request closes on a line of its own (`Closes #N`), and reword any other mention so no closing keyword sits right before the reference (for example `leaves #N open`)";
 const decisionSectionRepair = `add a \`## ${decisionHeading}\` section holding the questions from \`bunx fallow decision-surface --base origin/main --format json --quiet\` and their answers (\`None.\` when it lists none)`;
 
+const noFaultTemplate = "no-fault: <file>: <reason>";
+const noFaultLineRepair = `write each \`${noFaultTemplate}\` line with the path of the refused file and the reason no planted fault can show its refusal, or delete it`;
+
 export type PullRequestBodyFailure = {
-  readonly rule: "ticket-line" | "stray-closing-keyword" | "decision-section";
+  readonly rule:
+    | "ticket-line"
+    | "stray-closing-keyword"
+    | "decision-section"
+    | "no-fault-line"
+    | "refusal-fault";
   readonly detail: string;
   readonly repair: string;
 };
@@ -144,6 +154,64 @@ function decisionSectionFailure({
   };
 }
 
+type NoFaultLine = {
+  readonly line: string;
+  readonly file: string | undefined;
+};
+
+function filled(text: string): boolean {
+  return text.replace(htmlTagPattern, "").trim() !== "";
+}
+
+function noFaultLinesOf(body: string): readonly NoFaultLine[] {
+  return body
+    .replace(htmlCommentPattern, "")
+    .split("\n")
+    .flatMap((raw) => {
+      const line = raw.trim();
+      const rest = noFaultLinePattern.exec(line)?.[1];
+      if (rest === undefined) return [];
+      const [, file = "", reason = ""] = noFaultPattern.exec(rest) ?? [];
+      return [
+        { line, file: filled(file) && filled(reason) ? file : undefined },
+      ];
+    });
+}
+
+function noFaultLineFailure(body: string): PullRequestBodyFailure | undefined {
+  const unfilled = noFaultLinesOf(body)
+    .filter(({ file }) => file === undefined)
+    .map(({ line }) => `\`${line}\``);
+  if (unfilled.length === 0) return undefined;
+  return {
+    rule: "no-fault-line",
+    detail: `Pull request body holds a no-fault line with no file or no filled-in reason: ${unfilled.join(", ")}.`,
+    repair: noFaultLineRepair,
+  };
+}
+
+export type RefusalWithoutFault = {
+  readonly file: string;
+  readonly line: number;
+};
+
+export function refusalFaultFailures(
+  body: string,
+  refusals: readonly RefusalWithoutFault[],
+): readonly PullRequestBodyFailure[] {
+  const excused = new Set(noFaultLinesOf(body).map(({ file }) => file));
+  const unexcused = refusals.filter(({ file }) => !excused.has(file));
+  if (unexcused.length === 0) return [];
+  const files = [...new Set(unexcused.map(({ file }) => file))];
+  return [
+    {
+      rule: "refusal-fault",
+      detail: `A new or changed refusal has no planted fault whose patch targets its file: ${unexcused.map(({ file, line }) => `${file}:${String(line)}`).join(", ")}.`,
+      repair: `give each refusal a planted fault whose patch removes its guard (\`bun src/cli.ts planted-fault add\`), or, when no planted fault can show it, add ${files.map((file) => `\`no-fault: ${file}: <reason>\``).join(", ")} to the pull request body`,
+    },
+  ];
+}
+
 export function pullRequestBodyFailures(
   body: string,
 ): readonly PullRequestBodyFailure[] {
@@ -152,5 +220,6 @@ export function pullRequestBodyFailures(
     ticketLineFailure(rendered),
     strayClosingKeywordFailure(rendered),
     decisionSectionFailure(rendered),
+    noFaultLineFailure(body),
   ].filter((failure) => failure !== undefined);
 }

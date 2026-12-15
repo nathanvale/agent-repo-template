@@ -1,0 +1,14 @@
+diff --git a/src/planted-faults/git.ts b/src/planted-faults/git.ts
+--- a/src/planted-faults/git.ts
++++ b/src/planted-faults/git.ts
+@@ -105,10 +105,6 @@ export function blobsAt(
+     {},
+     Buffer.from(paths.map((path) => `${revision}:${path}\n`).join("")),
+   );
+-  if (!result.ok)
+-    throw new Error(
+-      `git cat-file --batch could not read ${String(paths.length)} files at ${revision}: ${result.stderr.trim()}. Repair: run git cat-file -e ${revision} in ${root} to check that the commit exists, then run this command again.`,
+-    );
+   let offset = 0;
+   for (const path of paths) {
+     const headerEnd = result.bytes.indexOf(10, offset);

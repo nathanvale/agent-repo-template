@@ -1,0 +1,7 @@
+{
+  "id": "refusal-fault-unfaulted-refusal",
+  "patch": "tests/planted-faults/patches/refusal-fault-unfaulted-refusal.patch",
+  "testFile": "tests/template/check-commits/refusal-fault.test.ts",
+  "title": "refuses a new Repair refusal whose file no planted fault patches",
+  "source": "578dbd26 feat(commits): refuse a new Repair refusal with no planted fault on its file"
+}

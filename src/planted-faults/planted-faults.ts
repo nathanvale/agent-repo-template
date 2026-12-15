@@ -11,7 +11,7 @@ import {
   stateRefusalRepair,
 } from "../shared/state-home.ts";
 import { preparePlantedFault } from "./add.ts";
-import { faultsTouchedSince } from "./changes.ts";
+import { faultsTouchedSince, refusalsWithoutFault } from "./changes.ts";
 import { gitOrThrow } from "./git.ts";
 import { quoted } from "./patch.ts";
 import {
@@ -28,6 +28,10 @@ const completed =
   "SUCCESS_COMPLETED" as const satisfies keyof typeof commonCauses;
 
 export const plantedFaultRecordsDir = faultRecordsFolder;
+
+export async function refusalsWithoutPlantedFault(root: string, base: string) {
+  return await refusalsWithoutFault(root, base);
+}
 
 export const replayInvalidRepair =
   "fix the fault record, patch file, base commit or environment setting the message names, then run bun run fault-replay again.";

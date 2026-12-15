@@ -5,7 +5,7 @@ import {
   trialStep,
 } from "../kernel-trial/kernel-trial.ts";
 import { type TrialActive, withStopSignals } from "../shared/stop-signals.ts";
-import { withoutRepositoryLocation } from "../../scripts/git-environment.ts";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { checkoutRoot } from "../shared/programs.ts";
 
@@ -41,11 +41,7 @@ export class RepositoryPinRefusal extends Error {
 
 export function repositoryGit(repository: string, args: readonly string[]) {
   const run = Bun.spawnSync(["git", "-C", repository, ...args], {
-    env: {
-      ...withoutRepositoryLocation(process.env),
-      GIT_TERMINAL_PROMPT: "0",
-      GIT_OPTIONAL_LOCKS: "0",
-    },
+    env: gitEnvironment(process.env),
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",

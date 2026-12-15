@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs";
 import { lstat, mkdtemp, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
+import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
 import {
   type GitCommandResult,
@@ -60,7 +61,7 @@ export function runGitCommand(
   const timeoutMilliseconds =
     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
   const child = Bun.spawnSync(["git", "-C", cwd, ...args], {
-    env: withoutGitLocation(options.env ?? process.env),
+    env: gitEnvironment(options.env ?? process.env),
     stdout: "pipe",
     stderr: "pipe",
     timeout: timeoutMilliseconds,
@@ -443,7 +444,7 @@ export function gitMergeFile(
       nextPath,
     ],
     {
-      env: withoutGitLocation(env),
+      env: gitEnvironment(env),
       stdout: "pipe",
       stderr: "pipe",
       timeout: DEFAULT_GIT_TIMEOUT_MS,
@@ -539,7 +540,7 @@ export async function gitDiffFiles(options: {
     const child = Bun.spawnSync(
       ["git", "diff", "--no-index", "--no-color", "--", left.path, right.path],
       {
-        env: withoutGitLocation(env),
+        env: gitEnvironment(env),
         stdout: "pipe",
         stderr: "pipe",
         timeout: DEFAULT_GIT_TIMEOUT_MS,

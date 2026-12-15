@@ -1,0 +1,7 @@
+{
+  "id": "generated-gate-manifest-exemption",
+  "patch": "tests/planted-faults/patches/generated-gate-manifest-exemption.patch",
+  "testFile": "tests/template/changesets/generated-gate-version-level.test.ts",
+  "title": "a change to package.json alone with an empty changeset passes, as a version pull request's does$",
+  "source": "a hand-planted fault for the generated changeset gate of the 15 December 2026 audit"
+}

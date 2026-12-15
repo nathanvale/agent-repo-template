@@ -24,7 +24,7 @@ function repositoryWith(changesets: unknown): string {
 
 const listed = { gatedPaths: ["recorded-surface.json", "skills/**"] };
 const refusal = (count: number, first: string) =>
-  `This branch changes ${count} gated path(s) (first: ${JSON.stringify(first)}) and adds no changeset. Repair: run bun run --bun changeset add, then git add .changeset. For a change with no consumer effect, run bun run --bun changeset add --empty instead.\n`;
+  `This branch changes ${count} gated path(s) (first: ${JSON.stringify(first)}) and adds no changeset. Repair: run bun run --bun changeset add and choose patch, minor or major for each package the change reaches, then git add .changeset and run bun run check:changesets again.\n`;
 
 test(
   "RG.a a path package.json changesets.gatedPaths lists, changed with no changeset, is refused with its Repair",
@@ -46,20 +46,31 @@ test(
 );
 
 test(
-  "RG.b a listed path changed with a changeset passes",
+  "RG.b a listed path changed with an empty changeset is refused, and with one that names a version level passes",
   async () => {
     const repo = repositoryWith(listed);
-    commitIn(repo, "edit a skill with a changeset", {
+    commitIn(repo, "edit a skill with an empty changeset", {
       "skills/demo/SKILL.md": "# Changed\n",
       ".changeset/skill.md": "---\n---\n\n",
     });
-    const run = await runGeneratedGate(repo);
-    expect({ exit: run.exit, stderr: run.stderr }).toEqual({
-      exit: 0,
-      stderr: "",
+    const empty = await runGeneratedGate(repo);
+    commitIn(repo, "name the version level", {
+      ".changeset/skill.md":
+        '---\n"demo-app": patch\n---\n\nChanged the skill.\n',
     });
+    const versioned = await runGeneratedGate(repo);
+    expect(
+      [empty, versioned].map(({ exit, stderr }) => ({ exit, stderr })),
+    ).toEqual([
+      {
+        exit: 1,
+        stderr:
+          'This branch changes 1 gated path(s) (first: "skills/demo/SKILL.md") and every changeset it adds is empty (.changeset/skill.md), so none names a package and its version level. Repair: write the package and its version level in the front matter of .changeset/skill.md, as "<package name>": patch, or run bun run --bun changeset add and git add .changeset; then run bun run check:changesets again.\n',
+      },
+      { exit: 0, stderr: "" },
+    ]);
   },
-  processWatchdog(1),
+  processWatchdog(2),
 );
 
 test(

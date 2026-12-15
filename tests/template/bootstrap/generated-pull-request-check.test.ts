@@ -60,6 +60,8 @@ async function bootstrapRepository(
 
 const output = (run: { readonly stderr: string; readonly stdout: string }) =>
   `${run.stderr}${run.stdout}`;
+const patchChangeset = async (destination: string) =>
+  `---\n${JSON.stringify(parsePackage(await readFile(join(destination, "package.json"), "utf8")).name)}: patch\n---\n\nChanged the source.\n`;
 const turboRan = "Tasks:";
 
 test(
@@ -143,7 +145,7 @@ test(
     commitIn(destination, "add word", {
       "src/zorb.ts": "export const zorb = 1;\n",
       "src/cli.ts": `${await readFile(cliPath, "utf8")}\nimport { zorb } from "./zorb.ts";\nvoid zorb;\n`,
-      ".changeset/zorb.md": "---\n---\n\n",
+      ".changeset/zorb.md": await patchChangeset(destination),
     });
     const refused = await runIn(
       destination,
@@ -186,7 +188,7 @@ test(
         join(destination, "recorded-hits/fallow-health.json"),
         "utf8",
       ),
-      ".changeset/recorded-hit.md": "---\n---\n",
+      ".changeset/recorded-hit.md": await patchChangeset(destination),
     });
     const refused = await runIn(
       destination,

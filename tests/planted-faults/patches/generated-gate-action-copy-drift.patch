@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-gated-paths.ts b/generated-repository/scripts/check-gated-paths.ts
+index bf232bf0..468fd789 100644
+--- a/generated-repository/scripts/check-gated-paths.ts
++++ b/generated-repository/scripts/check-gated-paths.ts
+@@ -70,7 +70,7 @@ function repositoryGatedPaths(
+   };
+ }
+ 
+-const ACTION_LINE = /^Action: \S/;
++const ACTION_LINE = /^Action:/;
+ 
+ function isMajorWithoutAction(changeset: {
+   readonly releases: readonly { readonly type: string }[];

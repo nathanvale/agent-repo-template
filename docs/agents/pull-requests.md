@@ -4,21 +4,16 @@
   request, with the review done by a different model from the one that wrote
   the code: a Monash Sol 6.1 worker started with `monash-worker`. Fix what it
   finds.
-- Add a changeset under `.changeset/` when a pull request changes a gated path
-  (`generated-repository/**`, the copied lint rule files in `config/`,
-  `tests/support/loopback-connect-probe.ts`,
-  `tests/support/test-folder.ts`, `tests/support/test-run-folder.ts`,
-  `scripts/test-run.ts`, `kernel-pin.json`, `src/shared/recipe.ts`,
-  `src/bootstrap/bootstrap.ts`, `src/bootstrap/arguments.ts`,
-  `src/shared/token-substitution.ts`, or `src/pin/pin.ts`): run
-  `bun run --bun changeset add --minor bun-typescript-template -m "<summary>"`
-  (or `--empty` when there is no consumer effect), include a later `Action:`
-  line on every `major` changeset, and run `bun run check:changesets`. See
+- Run `bun run check:changesets` before opening the pull request. Its gate
+  decides which paths need a changeset; a refusal names the first gated path
+  and the Repair. Include a later `Action:` line on every `major` changeset;
+  on a branch that changes a gated path the gate refuses one without it, and
+  the test job catches the rest. See
   [.changeset/README.md](../../.changeset/README.md).
 - Open the pull request ready for review, never as a draft.
 - Write its body with the `pr` skill.
 - The pull request template (`.github/pull_request_template.md`, copied from `generated-repository/github-templates/pull_request_template.md`) places `Closes #<ticket number>` and the quoted acceptance criteria above the `pr` skill's template block at mattpocock-skills 1.3.2 so reviewers that cannot open issues still have them; when the skill changes, update the block below it to match and keep those lines.
-- Fill in `Closes #N` so reviewers and CodeRabbit read the linked ticket and its acceptance criteria.
+- Fill in the ticket line so reviewers and CodeRabbit read the linked ticket and its acceptance criteria. On a line of its own, write `Closes #N`, `Part of #N` (the pull request does not finish the ticket) or `No ticket: <reason>`.
 - Drive the open pull request with the Babysit playbook in pstack's
   `poteto-mode` skill.
 - Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase or
@@ -31,10 +26,8 @@
   requests that change process, git or CI plumbing, and record it in the
   merge record; the repository default stays at Lite. Keep `review_on_push`
   and `review_draft_pull_requests` off in the ruleset. While Copilot has no
-  review quota, add one review in its place before merge: a fresh Fable 5.2
-  agent for a complex pull request, or one more Sol 6.1 worker for any
-  other. Ask the coordinator before dropping that review once the quota
-  returns.
+  review quota, its missing review does not hold the merge and adds no other
+  review in its place; the merge record says Copilot did not review.
   Canary result (pull request 288, first Copilot review): inconclusive. Copilot
   echoed neither canary token and cited no rule ID. It named an acceptance
   criterion quoted in the pull request body. Whether it opened issue #283 is not

@@ -129,3 +129,62 @@ describe("changesets gate refusals", () => {
     processWatchdog(2),
   );
 });
+
+describe("changesets gate root copies", () => {
+  test(
+    "a change to each file Bootstrap copies from the template root is refused with no changeset and passes with one",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      for (const path of [
+        "repository-settings.json",
+        "mise.toml",
+        "mise.lock",
+        "CLAUDE.md",
+      ]) {
+        resetFixture(repo, baseSha);
+        commitIn(repo, `edit ${path}`, { [path]: "changed\n" });
+        const refused = await checkTemplateGate(repo, "origin/main");
+        expect([path, refused.code]).toEqual([path, 3]);
+        expect(refused.stderr).toContain(
+          `This branch changes 1 gated path(s) (first: ${JSON.stringify(path)}) and adds no changeset. Repair:`,
+        );
+        commitIn(repo, "add empty changeset", {
+          ".changeset/root-copy.md": "---\n---\n\n",
+        });
+        const passed = await checkTemplateGate(repo, "origin/main");
+        expect([path, passed.code]).toEqual([path, 0]);
+      }
+    },
+    processWatchdog(4),
+  );
+});
+
+describe("changesets gate major changeset Action line", () => {
+  test(
+    "a major changeset the branch adds with no later Action line is refused with its file and Repair named, and passes once it has one",
+    async () => {
+      const { repo, baseSha } = createTemplateFixtureRepo();
+      resetFixture(repo, baseSha);
+      const major = '---\n"bun-typescript-template": major\n---\n\n';
+      commitIn(repo, "edit gated path and add a major changeset", {
+        "src/shared/recipe.ts": "export const recipe = 2;\n",
+        ".changeset/breaking.md": `${major}Action: rename recipe.\n`,
+      });
+      const refused = await checkTemplateGate(repo, "origin/main");
+      expect(refused.code, `${refused.stderr}${refused.stdout}`).toBe(3);
+      expect(JSON.parse(refused.stdout)).toMatchObject({
+        result: { causeCode: "DOMAIN_CHANGESET_ACTION_MISSING" },
+      });
+      expect(refused.stderr).toContain(
+        "The major changeset .changeset/breaking.md has no line after its first that starts with `Action: `. Repair:",
+      );
+
+      writeFileTree(repo, {
+        ".changeset/breaking.md": `${major}Renamed the recipe.\r\n\r\nAction: rename recipe to recipes.\r\n`,
+      });
+      const passed = await checkTemplateGate(repo, "origin/main");
+      expect(passed.code, `${passed.stderr}${passed.stdout}`).toBe(0);
+    },
+    processWatchdog(2),
+  );
+});

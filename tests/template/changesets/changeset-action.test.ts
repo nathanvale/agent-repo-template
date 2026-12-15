@@ -5,7 +5,9 @@ import { readChangesets } from "@changesets/read";
 import { readBunSupportFloor } from "../../../scripts/toolchain-diagnostics.ts";
 import { bunSupportFloor } from "../../support/bun-pin.ts";
 import {
+  ACTION_LINE,
   formatChangesetLines,
+  isMajorWithoutAction,
   type TemplateChangesetEntry,
 } from "../../../src/shared/changesets.ts";
 import { readTemplateUpgradeChangesets } from "../../../src/template-upgrade/changesets/changesets.ts";
@@ -27,7 +29,6 @@ import {
 import { testFolder } from "../../support/test-folder.ts";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
-const actionLine = /^Action: \S/;
 const directBunVersion =
   /\bbun(?:@|\s+v?|-version["']?\s*:\s*["']?)(\d+\.\d+\.\d+)/gi;
 const jsonObject = /\{[^{}]*\}/g;
@@ -60,18 +61,8 @@ function expectFormattedRepoSettingsEntry(
 }
 
 async function majorChangesetsLackingAction(root: string): Promise<string[]> {
-  const changesets = await readChangesets(root);
-  return changesets
-    .filter((changeset) =>
-      changeset.releases.some((release) => release.type === "major"),
-    )
-    .filter(
-      (changeset) =>
-        !changeset.summary
-          .split("\n")
-          .slice(1)
-          .some((line) => actionLine.test(line)),
-    )
+  return (await readChangesets(root))
+    .filter(isMajorWithoutAction)
     .map((changeset) => changeset.id);
 }
 
@@ -166,7 +157,7 @@ async function changesetActionBunPinProblems(root: string): Promise<string[]> {
   for (const changeset of changesets) {
     const actionLines = changeset.summary
       .split("\n")
-      .filter((line) => actionLine.test(line));
+      .filter((line) => ACTION_LINE.test(line));
     const versions = new Set(actionLines.flatMap(bunVersionsInActionLine));
     for (const version of versions) {
       if (version !== pin)

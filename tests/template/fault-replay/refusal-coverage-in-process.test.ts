@@ -11,7 +11,9 @@ import { commit } from "../../support/git-fixture.ts";
 
 const { folder, isolated, planted } = createPlantedFaultFixture();
 
-function failingCatFile(): <Result>(work: () => Result) => Result {
+function failingCatFile(): <Result>(
+  work: () => Promise<Result>,
+) => Promise<Result> {
   const real = Bun.which("git");
   if (real === null) throw new Error("No git on PATH.");
   const tools = folder("refusal-coverage-failing-cat-file-");
@@ -20,11 +22,11 @@ function failingCatFile(): <Result>(work: () => Result) => Result {
     `#!/bin/sh\nif [ "$1" = cat-file ] && [ "$2" = --batch ]; then echo "fatal: planted cat-file failure" >&2; exit 128; fi\nexec '${real}' "$@"\n`,
     { mode: 0o755 },
   );
-  return (work) => {
+  return async (work) => {
     const path = process.env.PATH;
     process.env.PATH = `${tools}:${path}`;
     try {
-      return work();
+      return await work();
     } finally {
       process.env.PATH = path;
     }
@@ -72,9 +74,9 @@ describe("refusalsWithoutPlantedFault", () => {
     commit(root, "add a refusal", { "src/named.ts": refusal });
     const withFailingCatFile = failingCatFile();
     const message = await isolated(() =>
-      withFailingCatFile(() => {
+      withFailingCatFile(async () => {
         try {
-          refusalsWithoutPlantedFault(root, base);
+          await refusalsWithoutPlantedFault(root, base);
         } catch (error) {
           return error instanceof Error ? error.message : String(error);
         }

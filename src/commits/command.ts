@@ -290,7 +290,7 @@ export function commitsMessageCommand(
         "Neither --subject nor PR_TITLE with --from-env was provided.",
       ),
     ],
-    run: (input, context) => {
+    run: async (input, context) => {
       const fromEnv = input["--from-env"] === true;
       const { subject, body, base } = messageFieldsOf(environment, {
         fromEnv,
@@ -310,7 +310,7 @@ export function commitsMessageCommand(
           },
         );
       }
-      const verdict = evaluateMessage({
+      const verdict = await evaluateMessage({
         fromEnv,
         subject,
         body,

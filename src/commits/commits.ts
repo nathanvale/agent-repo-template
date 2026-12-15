@@ -131,24 +131,24 @@ export type MessageVerdict =
     }
   | { readonly kind: "git-failed"; readonly reason: string };
 
-function refusalsWithoutFault(root: string, base: string | undefined) {
+async function refusalsWithoutFault(root: string, base: string | undefined) {
   if (base === undefined || base === "") return [];
-  return refusalsWithoutPlantedFault(root, base);
+  return await refusalsWithoutPlantedFault(root, base);
 }
 
-export function evaluateMessage(input: {
+export async function evaluateMessage(input: {
   readonly fromEnv: boolean;
   readonly subject: string;
   readonly body: string;
   readonly root: string;
   readonly base: string | undefined;
-}): MessageVerdict {
+}): Promise<MessageVerdict> {
   const { subject, body } = input;
   if (!input.fromEnv)
     return { kind: "checked", failures: evaluateCommitMessage(subject, body) };
   let refusals;
   try {
-    refusals = refusalsWithoutFault(input.root, input.base);
+    refusals = await refusalsWithoutFault(input.root, input.base);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { kind: "git-failed", reason };

@@ -189,11 +189,11 @@ function faultedFilesAt(root: string, head: string): ReadonlySet<string> {
   );
 }
 
-export function refusalsWithoutFault(
+export async function refusalsWithoutFault(
   root: string,
   base: string,
   head = "HEAD",
-): readonly RefusalWithoutFault[] {
+): Promise<readonly RefusalWithoutFault[]> {
   const from = forkPoint(root, base, head);
   const diff = gitOrThrow(root, [
     "diff",
@@ -204,7 +204,7 @@ export function refusalsWithoutFault(
     head,
   ]);
   const atHead = sourceAt(root, head);
-  return refusalsWithoutFaultIn({
+  return await refusalsWithoutFaultIn({
     diff,
     read: (path) => atHead.read(path),
     faulted: () => faultedFilesAt(root, head),

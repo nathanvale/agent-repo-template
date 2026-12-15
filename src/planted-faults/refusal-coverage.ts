@@ -1,5 +1,4 @@
 import { basename } from "node:path";
-import ts from "typescript";
 import { PATH_MAP } from "../shared/recipe.ts";
 
 export type RefusalWithoutFault = {
@@ -53,20 +52,28 @@ function branchDiffOf(diff: string): BranchDiff {
   return { added, removed };
 }
 
-const literalKinds: ReadonlySet<ts.SyntaxKind> = new Set([
-  ts.SyntaxKind.StringLiteral,
-  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
-  ts.SyntaxKind.TemplateHead,
-  ts.SyntaxKind.TemplateMiddle,
-  ts.SyntaxKind.TemplateTail,
-]);
+type TypeScript = typeof import("typescript");
 
-function scriptKindOf(path: string): ts.ScriptKind {
+function literalKindsOf(ts: TypeScript): ReadonlySet<number> {
+  return new Set([
+    ts.SyntaxKind.StringLiteral,
+    ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+    ts.SyntaxKind.TemplateHead,
+    ts.SyntaxKind.TemplateMiddle,
+    ts.SyntaxKind.TemplateTail,
+  ]);
+}
+
+function scriptKindOf(ts: TypeScript, path: string) {
   if (path.endsWith(".tsx")) return ts.ScriptKind.TSX;
   return /\.[cm]?js$/.test(path) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
 }
 
-function repairLinesIn(path: string, text: string): ReadonlySet<number> {
+function repairLinesIn(
+  ts: TypeScript,
+  path: string,
+  text: string,
+): ReadonlySet<number> {
   const lines = new Set<number>();
   if (path.endsWith(".sh")) {
     for (const [index, line] of text.split("\n").entries())
@@ -78,9 +85,10 @@ function repairLinesIn(path: string, text: string): ReadonlySet<number> {
     text,
     ts.ScriptTarget.Latest,
     true,
-    scriptKindOf(path),
+    scriptKindOf(ts, path),
   );
-  const visit = (node: ts.Node): void => {
+  const literalKinds = literalKindsOf(ts);
+  const visit = (node: import("typescript").Node): void => {
     if (literalKinds.has(node.kind)) {
       const start = node.getStart(source);
       for (const found of text.slice(start, node.end).matchAll(repairText))
@@ -111,18 +119,22 @@ function isFaulted(file: string, faulted: ReadonlySet<string>): boolean {
   );
 }
 
-export function refusalsWithoutFaultIn(params: {
+export async function refusalsWithoutFaultIn(params: {
   readonly diff: string;
   readonly read: (path: string) => string | undefined;
   readonly faulted: () => ReadonlySet<string>;
-}): readonly RefusalWithoutFault[] {
+}): Promise<readonly RefusalWithoutFault[]> {
   const { added, removed } = branchDiffOf(params.diff);
-  const refusals = [...added].flatMap(([file, lines]) => {
+  const candidatesByFile = [...added].flatMap(([file, lines]) => {
     const candidates = lines.filter(
       ({ text }) => repairWord.test(text) && !removed.has(text.trim()),
     );
-    if (candidates.length === 0) return [];
-    const repairLines = repairLinesIn(file, params.read(file) ?? "");
+    return candidates.length === 0 ? [] : [{ file, candidates }];
+  });
+  if (candidatesByFile.length === 0) return [];
+  const ts = (await import("typescript")).default;
+  const refusals = candidatesByFile.flatMap(({ file, candidates }) => {
+    const repairLines = repairLinesIn(ts, file, params.read(file) ?? "");
     return candidates
       .filter(({ line }) => repairLines.has(line))
       .map(({ line }) => ({ file, line }));

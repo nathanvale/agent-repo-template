@@ -29,8 +29,8 @@ const completed =
 
 export const plantedFaultRecordsDir = faultRecordsFolder;
 
-export function refusalsWithoutPlantedFault(root: string, base: string) {
-  return refusalsWithoutFault(root, base);
+export async function refusalsWithoutPlantedFault(root: string, base: string) {
+  return await refusalsWithoutFault(root, base);
 }
 
 export const replayInvalidRepair =

@@ -199,6 +199,19 @@ describe("commits message --from-env with PR_BASE refuses a new refusal with no 
     }
   });
 
+  test("loading the commits and planted faults commands loads no TypeScript compiler", () => {
+    const probe = Bun.spawnSync(
+      [
+        process.execPath,
+        "-e",
+        `await import(${JSON.stringify(join(ROOT, "src/commits/command.ts"))}); await import(${JSON.stringify(join(ROOT, "src/planted-faults/command.ts"))}); console.log(JSON.stringify(Object.keys(require.cache).filter((path) => path.includes("/node_modules/typescript/"))));`,
+      ],
+      { cwd: ROOT, stdout: "pipe", stderr: "pipe", timeout: 30_000 },
+    );
+    expect(probe.exitCode, probe.stderr.toString()).toBe(0);
+    expect(JSON.parse(probe.stdout.toString())).toEqual([]);
+  });
+
   test("refuses with the git cause when PR_BASE names no commit", () => {
     branch("missing-base", { "src/named.ts": freshRefusal });
     const ran = check(decided, "no-such-base");

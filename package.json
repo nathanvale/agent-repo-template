@@ -29,6 +29,7 @@
     "stop-hook": "bun src/cli.ts stop-hook",
     "check:changesets": "bun run --bun changeset status --since origin/main && bun src/cli.ts changesets gate",
     "check:commits": "bun src/cli.ts commits check",
+    "check:commit-labels": "bun src/cli.ts commits labels",
     "check:file-size": "bun --no-install scripts/check-file-size.ts",
     "check:toolchain": "bun --no-install scripts/check-toolchain.ts",
     "record:mise-contract": "bun --no-install tests/template/toolchain/mise-contract/record-mise-contract.ts && biome format --write tests/template/toolchain/mise-contract/mise-contract-fixture.json tests/template/toolchain/mise-contract/mise-contract-missing-rows.json",

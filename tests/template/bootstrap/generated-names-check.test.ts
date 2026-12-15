@@ -129,7 +129,7 @@ test.each(["src/zorb.ts", "src/zorb/test.ts", "symbol"])(
     git(destination, "add", "--", file, "src/cli.ts");
     const refused = await runCommand(
       destination,
-      ["git", "commit", "-m", "test: add word"],
+      ["git", "commit", "-m", "feat: add word"],
       { ...process.env, ...gitEnv },
     );
     expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).not.toBe(0);
@@ -158,7 +158,7 @@ test.each(["src/zorb.ts", "src/zorb/test.ts", "symbol"])(
     requireSuccess(
       await runCommand(
         destination,
-        ["git", "commit", "-m", "test: add glossary word"],
+        ["git", "commit", "-m", "feat: add glossary word"],
         { ...process.env, ...gitEnv },
       ),
       "hook admits glossary word",
@@ -266,7 +266,7 @@ test.each(["file", "symbol"])(
     git(destination, "add", "--", file);
     const refused = await runCommand(
       destination,
-      ["git", "commit", "-m", "test: first commit"],
+      ["git", "commit", "-m", "feat: first commit"],
       { ...process.env, ...gitEnv },
     );
     expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(1);
@@ -280,7 +280,7 @@ test.each(["file", "symbol"])(
     requireSuccess(
       await runCommand(
         destination,
-        ["git", "commit", "-m", "test: first glossary word"],
+        ["git", "commit", "-m", "feat: first glossary word"],
         { ...process.env, ...gitEnv },
       ),
       "initial glossary term passes",

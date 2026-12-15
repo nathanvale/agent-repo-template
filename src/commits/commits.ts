@@ -10,6 +10,8 @@ import {
   labelRepair,
   pullRequestTitleRefusals,
   rangeCommits,
+  stagedLabelRefusals,
+  stagedRepairs,
 } from "./labels.ts";
 import { commitMessageFailures } from "./message.ts";
 import { pullRequestBodyFailures } from "./pull-request-body.ts";
@@ -30,7 +32,7 @@ export type CommitLabelRefusalSummary = {
   readonly nonTestPaths: readonly string[];
 };
 
-export type CommitLabelsOutcome =
+type CommitLabelsOutcome =
   | {
       readonly ok: true;
       readonly checked: number;
@@ -114,7 +116,35 @@ export function commitLabelRepairText(): string {
   return labelRepair;
 }
 
-export function evaluateCommitLabels(
+export const stagedCommitLabelReadRepair = stagedRepairs.read;
+
+export const commitLabelsGitRepair =
+  "fetch the base with full history (for example git fetch origin main) and correct the revision the message names, then run commits labels again.";
+
+function evaluateStagedCommitLabel(
+  root: string,
+  messageFile: string,
+  environment: Readonly<Record<string, string | undefined>>,
+): CommitLabelsOutcome {
+  const staged = stagedLabelRefusals(root, messageFile, environment);
+  if (!staged.ok) return staged;
+  return {
+    ok: true,
+    checked: 1,
+    refusals: staged.refusals.map(
+      ({ sha, short, subject, label, nonTestPaths }) => ({
+        sha,
+        short,
+        subject,
+        label,
+        nonTestPaths,
+      }),
+    ),
+    formatted: staged.refusals.map(formatLabelRefusal),
+  };
+}
+
+function evaluateCommitLabels(
   root: string,
   base: string,
   head: string,
@@ -141,5 +171,90 @@ export function evaluateCommitLabels(
       nonTestPaths,
     })),
     formatted: refusals.map(formatLabelRefusal),
+  };
+}
+
+export type CommitLabelsRequest = {
+  readonly root: string;
+  readonly base: string;
+  readonly head: string;
+  readonly title: string | undefined;
+  readonly messageFile: string | undefined;
+  readonly environment: Readonly<Record<string, string | undefined>>;
+};
+
+export type CommitLabelsReport = {
+  readonly causeCode:
+    | "SUCCESS_UNCHANGED"
+    | "DOMAIN_COMMIT_LABELS_BROKEN"
+    | "DOMAIN_COMMIT_LABELS_GIT_FAILED"
+    | "DOMAIN_COMMIT_LABELS_STAGED_UNREADABLE";
+  readonly message: string;
+  readonly data: {
+    readonly checked: number;
+    readonly refusals: readonly CommitLabelRefusalSummary[];
+  } | null;
+};
+
+type LabelsMode = {
+  readonly outcome: CommitLabelsOutcome;
+  readonly scope: Readonly<Record<string, string>>;
+  readonly where: string;
+  readonly unreadable: CommitLabelsReport["causeCode"];
+  readonly unreadableSuffix: string;
+  readonly repair: string;
+};
+
+function labelsMode(request: CommitLabelsRequest): LabelsMode {
+  const { root, base, head, messageFile } = request;
+  if (messageFile !== undefined)
+    return {
+      outcome: evaluateStagedCommitLabel(
+        root,
+        messageFile,
+        request.environment,
+      ),
+      scope: { messageFile },
+      where: "the commit being made",
+      unreadable: "DOMAIN_COMMIT_LABELS_STAGED_UNREADABLE",
+      unreadableSuffix: "",
+      repair: stagedRepairs.label,
+    };
+  return {
+    outcome: evaluateCommitLabels(root, base, head, request.title),
+    scope: { base, head },
+    where: `${base}..${head}`,
+    unreadable: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
+    unreadableSuffix: `\nRepair: ${commitLabelsGitRepair}`,
+    repair: labelRepair,
+  };
+}
+
+export function reportCommitLabels(
+  request: CommitLabelsRequest,
+): CommitLabelsReport {
+  const mode = labelsMode(request);
+  const { outcome } = mode;
+  if (!outcome.ok)
+    return {
+      causeCode: mode.unreadable,
+      message: `${outcome.reason}${mode.unreadableSuffix}`,
+      data: null,
+    };
+  const data = {
+    ...mode.scope,
+    checked: outcome.checked,
+    refusals: outcome.refusals,
+  };
+  if (outcome.refusals.length === 0)
+    return {
+      causeCode: "SUCCESS_UNCHANGED",
+      message: `Checked ${String(outcome.checked)} commits in ${mode.where}: every test-labelled commit changes test paths only.`,
+      data,
+    };
+  return {
+    causeCode: "DOMAIN_COMMIT_LABELS_BROKEN",
+    message: `${outcome.formatted.join("\n")}\nRepair: ${mode.repair}.`,
+    data,
   };
 }

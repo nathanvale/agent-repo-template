@@ -1,0 +1,16 @@
+diff --git a/src/commits/labels.ts b/src/commits/labels.ts
+index 22272b24..7a483563 100644
+--- a/src/commits/labels.ts
++++ b/src/commits/labels.ts
+@@ -199,10 +199,7 @@ export function stagedLabelRefusals(
+     message = readFileSync(messageFile, "utf8");
+   } catch (error) {
+     const cause = error instanceof Error ? error.message : String(error);
+-    return {
+-      ok: false,
+-      reason: `The commit message file ${messageFile} could not be read (${cause}). Repair: ${stagedRepairs.read}.`,
+-    };
++    return { ok: true, refusals: [] };
+   }
+   try {
+     const paths = stagedPaths(root, env);

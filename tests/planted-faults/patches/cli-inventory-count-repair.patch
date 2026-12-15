@@ -1,0 +1,13 @@
+diff --git a/src/cli-inventory/cli-inventory.ts b/src/cli-inventory/cli-inventory.ts
+index ea1257b0..91ba1802 100644
+--- a/src/cli-inventory/cli-inventory.ts
++++ b/src/cli-inventory/cli-inventory.ts
+@@ -360,7 +360,7 @@ function countVerdict(entries: readonly string[]): InventoryVerdict {
+     entries,
+     status: "refused",
+     reason: `Found ${String(entries.length)} application CLI entries (${list}).`,
+-    repair: oneCliRepair,
++    repair: "",
+   };
+ }
+ 

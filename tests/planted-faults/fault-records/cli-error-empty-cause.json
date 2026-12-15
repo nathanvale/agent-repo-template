@@ -1,0 +1,7 @@
+{
+  "id": "cli-error-empty-cause",
+  "patch": "tests/planted-faults/patches/cli-error-empty-cause.patch",
+  "testFile": "tests/template/refusal-entry/cli-error-refusal.test.ts",
+  "title": "names a cause and a Repair for an error with no message",
+  "source": "5ebd389a fix(cli-error): writeCliError names a cause for an error with no message"
+}

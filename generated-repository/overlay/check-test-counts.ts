@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { branchChanges, zeroSeparated } from "./branch-changes.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 import {
   readTestRunReportAt,
   testCountOf,
@@ -241,11 +241,4 @@ function checkTestCounts(): number {
 }
 
 if (import.meta.main)
-  await runEntry(
-    {
-      check: "check:test-counts",
-      repair:
-        "fetch the base with git fetch origin main, or pass BASE=<commit> that this clone holds, then run bun run check:test-counts again from the repository root.",
-    },
-    checkTestCounts,
-  );
+  await runEntry(entryRefusalOf("check:test-counts"), checkTestCounts);

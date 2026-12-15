@@ -95,8 +95,10 @@ test(
       "Check command, before handing back or pushing: bun run check (it runs the branch gates; override the base with BASE=<commit>).",
     );
     expect(instructions).not.toContain("check:pr");
-    expect(instructions).toContain("bunx changeset add");
-    expect(instructions).toContain("--empty");
+    expect(instructions).toContain(
+      "Every pull request that changes the package needs a changeset that names the package and its version level: run bunx changeset add and choose patch, minor or major. An empty changeset passes only when every gated path the branch changes is a package.json.",
+    );
+    expect(instructions).not.toContain("(or --empty)");
   },
   processWatchdog(2),
 );

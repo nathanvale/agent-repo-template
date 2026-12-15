@@ -38,7 +38,7 @@ const namesRefusal: EntryRefusal = {
   repair:
     "correct what the message names, then run bun run check:names again from the repository root.",
   exitCode: 2,
-  keepRepairCause: true,
+  causeWithRepair: "as-is",
 };
 
 export type Environment = {

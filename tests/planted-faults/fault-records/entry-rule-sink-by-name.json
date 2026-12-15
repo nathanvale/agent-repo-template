@@ -1,0 +1,7 @@
+{
+  "id": "entry-rule-sink-by-name",
+  "patch": "tests/planted-faults/patches/entry-rule-sink-by-name.patch",
+  "testFile": "tests/template/lint/entry-names-repair-rule.test.ts",
+  "title": "^the entry rule refuses an import.meta.main block that is not one call to a refusal entry imported from its module",
+  "source": "e6d83fd9 fix(lint): the entry rule matches a refusal entry by its import, not its name"
+}

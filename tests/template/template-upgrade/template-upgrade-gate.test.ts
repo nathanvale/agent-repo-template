@@ -271,3 +271,18 @@ test("main refuses unknown options and unknown target revisions with exact error
   expect(out2).toEqual([]);
   expect(err2).toEqual([`upgrade-gate: ${expectedError}`]);
 });
+
+test("main names the Repair for a target older than a supported base, not a fetch of history it already has", async () => {
+  const target = `${TEMPLATE_UPGRADE_FLOOR}~1`;
+  const err: string[] = [];
+  const code = await main(
+    ["--to", target],
+    ROOT,
+    () => undefined,
+    (line) => err.push(line),
+  );
+  expect(code).toBe(1);
+  expect(err).toEqual([
+    `upgrade-gate: Base ${TEMPLATE_UPGRADE_FLOOR.slice(0, 7)} is not an ancestor of ${git(ROOT, "rev-parse", target).slice(0, 7)}. Repair: pass --to a commit that holds every supported base, such as origin/main after git fetch origin main.`,
+  ]);
+});

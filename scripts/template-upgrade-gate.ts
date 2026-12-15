@@ -120,7 +120,7 @@ export async function resolveUpgradeGateBases(
     }
     if (!(await isAncestor(root, commit, targetCommit))) {
       throw new Error(
-        `Base ${commit.slice(0, 7)} is not an ancestor of ${targetCommit.slice(0, 7)}.`,
+        `Base ${commit.slice(0, 7)} is not an ancestor of ${targetCommit.slice(0, 7)}. Repair: pass --to a commit that holds every supported base, such as origin/main after git fetch origin main.`,
       );
     }
     if (commit !== targetCommit && !seen.has(commit)) {
@@ -477,7 +477,7 @@ function parseGateArguments(argv: readonly string[]) {
 const upgradeGateRefusal: EntryRefusal = {
   check: "upgrade-gate",
   repair:
-    "run git fetch --unshallow origin so every supported base is present, check that git worktree list shows no worktree the gate left, then run bun run upgrade-gate again.",
+    "correct what the cause names, check that git worktree list shows no worktree the gate left and remove any with git worktree remove, then run bun run upgrade-gate again.",
 };
 
 export async function main(

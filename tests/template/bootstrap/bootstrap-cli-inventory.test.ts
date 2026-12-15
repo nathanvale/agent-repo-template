@@ -152,10 +152,17 @@ for (const specimen of inventoryRegressions) {
       }
       const observed = await admitCli(root);
       expect(observed.stderr).toBe("");
-      expect(JSON.parse(observed.stdout)).toEqual({
-        entries: specimen.entries,
-        status: specimen.entries.length === 1 ? "admitted" : "refused",
-      });
+      expect(JSON.parse(observed.stdout)).toEqual(
+        specimen.entries.length === 1
+          ? { entries: specimen.entries, status: "admitted" }
+          : {
+              entries: specimen.entries,
+              status: "refused",
+              reason: `Found ${String(specimen.entries.length)} application CLI entries (${specimen.entries.join(", ")}).`,
+              repair:
+                "keep exactly one application CLI entry point in the repository, then run bun src/cli-inventory/cli-inventory.ts <repository root> again.",
+            },
+      );
       expect(observed.exitCode, `${observed.stderr}${observed.stdout}`).toBe(
         specimen.entries.length === 1 ? 0 : 1,
       );

@@ -4,8 +4,15 @@ export type EntryRefusal = {
   readonly check: string;
   readonly repair: string;
   readonly exitCode?: number;
-  readonly keepRepairCause?: boolean;
+  readonly causeWithRepair?: "named" | "as-is";
 };
+
+export function entryRefusalOf(check: string): EntryRefusal {
+  return {
+    check,
+    repair: `fetch the base with git fetch origin main, or pass BASE=<commit> that this clone holds, then run bun run ${check} again from the repository root.`,
+  };
+}
 
 const namedRepair = /Repair: \S/;
 const endsSentence = /[.!?]$/;
@@ -21,7 +28,7 @@ function causeOf(error: unknown): string {
 
 export function refusalOf(error: unknown, refusal: EntryRefusal): RefusalText {
   const cause = causeOf(error);
-  if (refusal.keepRepairCause === true && hasRepair(cause)) return cause;
+  if (refusal.causeWithRepair === "as-is" && hasRepair(cause)) return cause;
   const named = cause.startsWith(`${refusal.check}: `)
     ? cause
     : `${refusal.check}: ${cause}`;

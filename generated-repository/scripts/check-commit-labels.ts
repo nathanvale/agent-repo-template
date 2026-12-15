@@ -9,7 +9,7 @@ import {
   stagedLabelRefusals,
   stagedRepairs,
 } from "./commit-labels/labels.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 
 function messageFileArgument(argv: readonly string[]): string | undefined {
   const at = argv.indexOf("--message-file");
@@ -53,11 +53,4 @@ function checkCommitLabels(): number {
 }
 
 if (import.meta.main)
-  await runEntry(
-    {
-      check: "check:commit-labels",
-      repair:
-        "fetch the base with git fetch origin main, or pass BASE=<commit> that this clone holds, then run bun run check:commit-labels again from the repository root.",
-    },
-    checkCommitLabels,
-  );
+  await runEntry(entryRefusalOf("check:commit-labels"), checkCommitLabels);

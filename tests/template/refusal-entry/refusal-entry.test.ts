@@ -65,12 +65,12 @@ test("refusalOf keeps the Repair a cause already names, and never names the chec
   );
 });
 
-test("refusalOf with keepRepairCause prints a cause that names its Repair as it is, and still names the check on one that does not", () => {
+test("refusalOf with causeWithRepair as-is prints a cause that names its Repair as it is, and still names the check on one that does not", () => {
   const refusal = {
     check: "check:names",
     repair: "rerun the names check.",
-    keepRepairCause: true,
-  };
+    causeWithRepair: "as-is",
+  } as const;
   expect(refusalOf(new Error("x broke. Repair: do y."), refusal)).toBe(
     "x broke. Repair: do y.",
   );

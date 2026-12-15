@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-changeset-listed-gated-paths",
+  "patch": "tests/planted-faults/patches/upgrade-changeset-listed-gated-paths.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "a change to a (path package.json lists under changesets.gatedPaths|listed gated path alone)",
+  "source": "d7072d58 fix(upgrade): a change to a listed gated path names the package that carries it instead of writing an empty changeset"
+}

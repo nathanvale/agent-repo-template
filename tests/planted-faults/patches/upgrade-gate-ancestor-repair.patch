@@ -1,0 +1,13 @@
+diff --git a/scripts/template-upgrade-gate.ts b/scripts/template-upgrade-gate.ts
+index bafab2d8..83bf5c4d 100644
+--- a/scripts/template-upgrade-gate.ts
++++ b/scripts/template-upgrade-gate.ts
+@@ -120,7 +120,7 @@ export async function resolveUpgradeGateBases(
+     }
+     if (!(await isAncestor(root, commit, targetCommit))) {
+       throw new Error(
+-        `Base ${commit.slice(0, 7)} is not an ancestor of ${targetCommit.slice(0, 7)}. Repair: pass --to a commit that holds every supported base, such as origin/main after git fetch origin main.`,
++        `Base ${commit.slice(0, 7)} is not an ancestor of ${targetCommit.slice(0, 7)}.`,
+       );
+     }
+     if (commit !== targetCommit && !seen.has(commit)) {

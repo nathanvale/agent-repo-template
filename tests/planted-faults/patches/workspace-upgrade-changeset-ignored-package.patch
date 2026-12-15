@@ -1,13 +1,13 @@
 diff --git a/src/template-upgrade/changesets/changeset-packages.ts b/src/template-upgrade/changesets/changeset-packages.ts
-index 5f9ade97..e3886fbb 100644
+index 896d2749..f0f730b0 100644
 --- a/src/template-upgrade/changesets/changeset-packages.ts
 +++ b/src/template-upgrade/changesets/changeset-packages.ts
-@@ -237,7 +237,7 @@ async function versionedPackageNames(
- ): Promise<readonly string[]> {
+@@ -291,7 +291,7 @@ async function versionedPackageNames(
    const ignored = (name: string) => isIgnored(name, options.ignoredPackages);
    const ignoredNames = names.filter(ignored);
--  if (ignoredNames.length === 0) return names;
-+  if (ignoredNames.length >= 0) return names;
-   const { fields, root } = await readRootManifest(options);
-   if (!listsRootPackage(fields)) {
-     const listed = ignoredNames.join(", ");
+   const carried: RootCarried | undefined =
+-    ignoredNames.length > 0
++    ignoredNames.length < 0
+       ? { kind: "ignored", names: ignoredNames }
+       : listedOutside.length > 0
+         ? { kind: "listed", paths: listedOutside }

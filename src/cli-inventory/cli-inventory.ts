@@ -340,19 +340,38 @@ export async function inventoryApplicationClis(
 const inventoryRepair =
   "run bun src/cli-inventory/cli-inventory.ts <repository root> with the path of a readable repository, or run bun run admit:cli for the front-door check.";
 
+const oneCliRepair =
+  "keep exactly one application CLI entry point in the repository, then run bun src/cli-inventory/cli-inventory.ts <repository root> again.";
+
+type InventoryVerdict =
+  | { readonly status: "admitted"; readonly entries: readonly string[] }
+  | {
+      readonly status: "refused";
+      readonly entries?: readonly string[];
+      readonly reason: string;
+      readonly repair: string;
+    };
+
+function countVerdict(entries: readonly string[]): InventoryVerdict {
+  if (entries.length === 1) return { entries, status: "admitted" };
+  const list = entries.length === 0 ? "none" : entries.join(", ");
+  return {
+    entries,
+    status: "refused",
+    reason: `Found ${String(entries.length)} application CLI entries (${list}).`,
+    repair: oneCliRepair,
+  };
+}
+
 async function inventoryVerdict(
   root: string | undefined,
-): Promise<Record<string, unknown>> {
+): Promise<InventoryVerdict> {
   try {
     if (root === undefined)
       throw new Error(
         "Pass the repository root to inventory its application CLIs.",
       );
-    const entries = await inventoryApplicationClis(root);
-    return {
-      entries,
-      status: entries.length === 1 ? "admitted" : "refused",
-    };
+    return countVerdict(await inventoryApplicationClis(root));
   } catch (error) {
     const reason =
       error instanceof Error ? error.message : "CLI inventory failed";

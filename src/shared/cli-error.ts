@@ -29,9 +29,10 @@ function failureOf(error: unknown): CliError {
   if (error instanceof CliError) return error;
   if (error instanceof KernelRefusal)
     return new CliError(error.code, error.reason, error.repair, 1, false);
+  const message = error instanceof Error ? error.message : "";
   return new CliError(
     "runtime_failure",
-    error instanceof Error ? error.message : "unexpected runtime failure",
+    message.trim() === "" ? "it failed and gave no message" : message,
     RUNTIME_FAILURE_REPAIR,
     1,
     false,

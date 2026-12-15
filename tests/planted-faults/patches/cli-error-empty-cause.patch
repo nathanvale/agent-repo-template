@@ -1,0 +1,13 @@
+diff --git a/src/shared/cli-error.ts b/src/shared/cli-error.ts
+index 879d57ea..1a169dc4 100644
+--- a/src/shared/cli-error.ts
++++ b/src/shared/cli-error.ts
+@@ -32,7 +32,7 @@ function failureOf(error: unknown): CliError {
+   const message = error instanceof Error ? error.message : "";
+   return new CliError(
+     "runtime_failure",
+-    message.trim() === "" ? "it failed and gave no message" : message,
++    message,
+     RUNTIME_FAILURE_REPAIR,
+     1,
+     false,

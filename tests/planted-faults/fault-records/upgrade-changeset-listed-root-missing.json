@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-changeset-listed-root-missing",
+  "patch": "tests/planted-faults/patches/upgrade-changeset-listed-root-missing.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changeset-workspace.test.ts",
+  "title": "^on a Workspace repository whose root is not a package, a change to a listed gated path outside every package is refused with a Repair",
+  "source": "d7072d58 fix(upgrade): a change to a listed gated path names the package that carries it instead of writing an empty changeset"
+}

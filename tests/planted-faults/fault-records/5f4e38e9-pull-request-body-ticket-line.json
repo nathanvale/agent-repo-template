@@ -1,0 +1,7 @@
+{
+  "id": "5f4e38e9-pull-request-body-ticket-line",
+  "patch": "tests/planted-faults/patches/5f4e38e9-pull-request-body-ticket-line.patch",
+  "testFile": "tests/template/check-commits/commits-message.test.ts",
+  "title": "refuses a pull request body with no ticket line, naming the placeholder when it is unfilled",
+  "source": "5f4e38e9 feat(commits): check the ticket line, closing keywords and Decision section of pull request bodies"
+}

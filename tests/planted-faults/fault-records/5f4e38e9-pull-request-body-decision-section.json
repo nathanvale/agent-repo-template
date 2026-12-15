@@ -1,0 +1,7 @@
+{
+  "id": "5f4e38e9-pull-request-body-decision-section",
+  "patch": "tests/planted-faults/patches/5f4e38e9-pull-request-body-decision-section.patch",
+  "testFile": "tests/template/check-commits/commits-message.test.ts",
+  "title": "refuses a pull request body without a Decisions in this change heading",
+  "source": "5f4e38e9 feat(commits): check the ticket line, closing keywords and Decision section of pull request bodies"
+}

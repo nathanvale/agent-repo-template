@@ -1,0 +1,11 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index cfdff2a3..d2c3b17d 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -99,6 +99,5 @@ export function pullRequestBodyFailures(
+   return [
+     ticketLineFailure(rendered),
+     strayClosingKeywordFailure(rendered),
+-    decisionSectionFailure(rendered),
+   ].filter((failure) => failure !== undefined);
+ }

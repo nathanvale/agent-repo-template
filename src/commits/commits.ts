@@ -12,6 +12,7 @@ import {
   rangeCommits,
 } from "./labels.ts";
 import { commitMessageFailures } from "./message.ts";
+import { pullRequestBodyFailures } from "./pull-request-body.ts";
 
 export type CommitCheckPart = { readonly text: string; readonly log: boolean };
 
@@ -100,6 +101,13 @@ export async function runCommitRangeCheck(
 
 export function evaluateCommitMessage(subject: string, body: string) {
   return commitMessageFailures(subject, body);
+}
+
+export function evaluatePullRequestMessage(title: string, body: string) {
+  return [
+    ...commitMessageFailures(title, body),
+    ...pullRequestBodyFailures(body),
+  ];
 }
 
 export function commitLabelRepairText(): string {

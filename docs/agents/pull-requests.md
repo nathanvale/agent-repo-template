@@ -13,7 +13,7 @@
 - Open the pull request ready for review, never as a draft.
 - Write its body with the `pr` skill.
 - The pull request template (`.github/pull_request_template.md`, copied from `generated-repository/github-templates/pull_request_template.md`) places `Closes #<ticket number>` and the quoted acceptance criteria above the `pr` skill's template block at mattpocock-skills 1.3.2 so reviewers that cannot open issues still have them; when the skill changes, update the block below it to match and keep those lines.
-- Fill in `Closes #N` so reviewers and CodeRabbit read the linked ticket and its acceptance criteria.
+- Fill in the ticket line so reviewers and CodeRabbit read the linked ticket and its acceptance criteria. On a line of its own, write `Closes #N`, `Part of #N` (the pull request does not finish the ticket) or `No ticket: <reason>`.
 - Drive the open pull request with the Babysit playbook in pstack's
   `poteto-mode` skill.
 - Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase or

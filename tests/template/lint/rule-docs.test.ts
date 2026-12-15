@@ -15,6 +15,7 @@ const requiredHeadings = ["## Why", "## Bad", "## Good"];
 
 const expectedCustomRules = [
   "git-spawn-environment",
+  "git-spawn-safety",
   "no-accumulating-spread",
   "no-chained-type-assertions",
   "no-collapsed-boolean-expect",

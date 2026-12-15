@@ -1,0 +1,12 @@
+diff --git a/src/source-layout/source-layout.ts b/src/source-layout/source-layout.ts
+index 91c33586..204408df 100644
+--- a/src/source-layout/source-layout.ts
++++ b/src/source-layout/source-layout.ts
+@@ -109,7 +109,6 @@ function defaultGitRunner(
+     env: gitEnvironment(process.env),
+     stdout: "pipe",
+     stderr: "pipe",
+-    timeout: gitLimitMilliseconds,
+     killSignal: "SIGKILL",
+   });
+   return {

@@ -50,6 +50,8 @@
     "scripts/process-runner.ts",
     "packages/test-support/src/git-environment.ts",
     "packages/test-support/src/process-runner.ts",
+    "packages/test-support/src/refusal-entry.ts",
+    "packages/repository-checks/src/refusal-entry.ts",
     "scripts/repo-settings.ts",
     "scripts/repository-settings/fixture-file-seam.ts",
     "scripts/repository-settings/github-fixture-seam.ts",

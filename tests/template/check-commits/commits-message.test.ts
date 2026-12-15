@@ -170,6 +170,8 @@ describe("commits message", () => {
       "Part of nathanvale/agent-cli-kernel#7",
       "No ticket: kernel Pin move.",
       "- Closes #12",
+      "closes #12",
+      "CLOSES #12.",
     ])
       expectBodyPasses(`Summary first.\n\n${ticketLine}\n\n${decisionSection}`);
   });
@@ -182,6 +184,15 @@ describe("commits message", () => {
     expect(unfilled).toContain("`Closes #<ticket number>`");
     expect(unfilled).toContain("Repair:");
     expect(unfilled).toContain("`No ticket: <reason>`");
+    for (const placeholder of ["No ticket: <reason>", "No ticket: <b></b>"]) {
+      const message = expectBodyRefused(
+        `${placeholder}\n\n${decisionSection}`,
+        ["ticket-line"],
+      );
+      expect(message).toContain(
+        `keeps the unfilled template line \`${placeholder}\``,
+      );
+    }
     for (const ticketLine of [
       "",
       "See #12 for background.",
@@ -192,6 +203,10 @@ describe("commits message", () => {
       "Closes #12x",
       "Fixes #12",
       "`Closes #12`",
+      "<!--\nCloses #12\n-->",
+      "PART OF #12",
+      "part of #12",
+      "no ticket: release",
     ])
       expectBodyRefused(`${ticketLine}\n\n${decisionSection}`, ["ticket-line"]);
   });
@@ -199,11 +214,15 @@ describe("commits message", () => {
   test("refuses a closing keyword with an issue reference that does not start its line", () => {
     for (const stray of [
       "This must not close #409.",
-      "Closes #13 and fixes #14.",
       "It also Resolves nathanvale/agent-cli-kernel#4.",
       "The bug was fixed https://github.com/nathanvale/agent-cli-kernel/issues/5 last week.",
       "Then CLOSED: #6.",
       "- keep this open; closes #7",
+      "This change fixes\n#409 for good.",
+      "This change fixes  \n#409 for good.",
+      "It closes http://github.com/nathanvale/agent-cli-kernel/issues/5 too.",
+      "Hidden <!-- this fixes #7 --> note.",
+      "<!--\nthis fixes #7\n-->",
     ]) {
       const message = expectBodyRefused(`${ticketedBody}\n${stray}\n`, [
         "stray-closing-keyword",
@@ -216,6 +235,10 @@ describe("commits message", () => {
     for (const line of [
       "Fixes #13.",
       "resolved #14 on its own line.",
+      "Closes #13, closes #14.",
+      "Closes #13 and fixes #14.",
+      "Fixes #13 and resolves nathanvale/agent-cli-kernel#4.",
+      "Closes #13\nfixes #14 too.",
       "This leaves #409 open.",
       "A closed-loop check for #409.",
       "Never write `closes #409` mid-sentence.",

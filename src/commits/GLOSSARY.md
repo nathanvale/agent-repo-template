@@ -22,13 +22,14 @@ as `check:commit-labels` inside `check:branch`, so `check`, `check:pr` and the
 Hosted check run it too. It is a kind of Gate.
 
 **Ticket line**:
-A line of its own in a pull request body that names the ticket: `Closes #N`
-or `Part of #N` (either may name `owner/repo#N` and carry trailing text), or
-`No ticket: <reason>` for a pull request with none. `commits message
---from-env` refuses a body without one.
+A visible line of its own in a pull request body that names the ticket:
+`Closes #N` (any letter case) or `Part of #N` (either may name `owner/repo#N`
+and carry trailing text), or `No ticket: <reason>` with a filled-in reason for a
+pull request with none. `commits message --from-env` refuses a body without one.
 _Avoid_: closes line (for a ticket line)
 
 **Stray closing keyword**:
 A GitHub closing keyword (close, fix or resolve, in any form) directly before an
-issue reference inside a line rather than at its start. GitHub closes that issue
-on merge, so `commits message --from-env` refuses it.
+issue reference, even across a line break, on a line that does not itself start
+with a closing keyword and reference. GitHub closes that issue on merge, so
+`commits message --from-env` refuses it.

@@ -1,13 +1,24 @@
 const closingKeyword = String.raw`(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)`;
 const repositoryReference = String.raw`(?:[\w.-]+\/[\w.-]+)?#\d+(?!\w)`;
-const issueReference = String.raw`(?:${repositoryReference}|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+(?!\w))`;
+const issueReference = String.raw`(?:${repositoryReference}|https?:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+(?!\w))`;
 const closingKeywordPattern = new RegExp(
   String.raw`\b${closingKeyword}:?\s+${issueReference}`,
   "gi",
 );
-const ticketLinePattern = new RegExp(
-  String.raw`^(?:(?:Closes|Part of) ${repositoryReference}|No ticket: \S)`,
+const closingLinePattern = new RegExp(
+  String.raw`^${closingKeyword}:?\s+${issueReference}`,
+  "i",
 );
+const closesLinePattern = new RegExp(
+  String.raw`^closes ${repositoryReference}`,
+  "i",
+);
+const partOfLinePattern = new RegExp(
+  String.raw`^Part of ${repositoryReference}`,
+);
+const noTicketLinePattern = /^No ticket:(.*)$/;
+const htmlCommentPattern = /<!--[\s\S]*?(?:-->|$)/g;
+const htmlTagPattern = /<[^>]*>/g;
 const ticketPlaceholder = "Closes #<ticket number>";
 const decisionHeading = "Decisions in this change";
 
@@ -24,7 +35,8 @@ export type PullRequestBodyFailure = {
 };
 
 type RenderedBody = {
-  readonly lines: readonly string[];
+  readonly text: string;
+  readonly visibleLines: readonly string[];
   readonly headings: readonly string[];
 };
 
@@ -46,33 +58,62 @@ function renderBody(body: string): RenderedBody {
     codespan: () => "",
     hr: () => "",
   });
+  const trimmed = (lines: string) =>
+    lines.split("\n").map((line) => line.trim());
   return {
-    lines: text.split("\n").map((line) => line.trim()),
+    text: trimmed(text).join("\n"),
+    visibleLines: trimmed(text.replace(htmlCommentPattern, "")),
     headings,
   };
 }
 
+function noTicketReason(line: string): string | undefined {
+  return noTicketLinePattern.exec(line)?.[1];
+}
+
+function isTicketLine(line: string): boolean {
+  const reason = noTicketReason(line);
+  if (reason !== undefined)
+    return reason.replace(htmlTagPattern, "").trim() !== "";
+  return closesLinePattern.test(line) || partOfLinePattern.test(line);
+}
+
+function isUnfilledTicketLine(line: string): boolean {
+  if (line === ticketPlaceholder) return true;
+  const reason = noTicketReason(line);
+  return reason !== undefined && reason.trim() !== "" && !isTicketLine(line);
+}
+
+function lineAround(text: string, index: number): string {
+  const start = text.lastIndexOf("\n", index - 1) + 1;
+  return text.slice(start);
+}
+
+function isOnClosingLine(text: string, index: number): boolean {
+  return closingLinePattern.test(lineAround(text, index));
+}
+
 function ticketLineFailure({
-  lines,
+  visibleLines,
 }: RenderedBody): PullRequestBodyFailure | undefined {
-  if (lines.some((line) => ticketLinePattern.test(line))) return undefined;
+  if (visibleLines.some(isTicketLine)) return undefined;
+  const unfilled = visibleLines.find(isUnfilledTicketLine);
   return {
     rule: "ticket-line",
-    detail: lines.includes(ticketPlaceholder)
-      ? `Pull request body keeps the unfilled template line \`${ticketPlaceholder}\`.`
-      : "Pull request body has no line of its own that starts `Closes #N`, `Part of #N` or `No ticket: <reason>`.",
+    detail:
+      unfilled === undefined
+        ? "Pull request body has no visible line of its own that starts `Closes #N`, `Part of #N` or `No ticket: <reason>`."
+        : `Pull request body keeps the unfilled template line \`${unfilled}\`.`,
     repair: ticketLineRepair,
   };
 }
 
 function strayClosingKeywordFailure({
-  lines,
+  text,
 }: RenderedBody): PullRequestBodyFailure | undefined {
-  const strays = lines.flatMap((line) =>
-    [...line.matchAll(closingKeywordPattern)]
-      .filter((match) => match.index !== 0)
-      .map((match) => JSON.stringify(match[0])),
-  );
+  const strays = [...text.matchAll(closingKeywordPattern)]
+    .filter((match) => !isOnClosingLine(text, match.index))
+    .map((match) => JSON.stringify(match[0]));
   if (strays.length === 0) return undefined;
   return {
     rule: "stray-closing-keyword",

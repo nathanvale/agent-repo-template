@@ -1,13 +1,14 @@
 diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
+index 46a95ebc..a2020535 100644
 --- a/generated-repository/scripts/check-fallow.ts
 +++ b/generated-repository/scripts/check-fallow.ts
-@@ -63,8 +63,8 @@
- 
- if (import.meta.main) {
-   const run = await runFallow(process.cwd(), process.env);
-+  await Bun.write(Bun.stdout, run.report);
-   if (run.code !== 0) {
--    await Bun.write(Bun.stdout, run.report);
-     if (run.truncated)
-       await Bun.write(
-         Bun.stderr,
+@@ -70,8 +70,8 @@ if (import.meta.main)
+     },
+     async () => {
+       const run = await runFallow(process.cwd(), process.env);
++      await Bun.write(Bun.stdout, run.report);
+       if (run.code !== 0) {
+-        await Bun.write(Bun.stdout, run.report);
+         if (run.truncated)
+           await Bun.write(
+             Bun.stderr,

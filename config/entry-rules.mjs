@@ -113,12 +113,23 @@ const declaresFrontDoor = (program, filename) =>
     );
   });
 
+const workspacePackageSource = /(?:^|\/)(packages\/[^/]+\/src)\//;
+
+const sinkFor = (filename) => {
+  const folder = workspacePackageSource.exec(
+    filename.replaceAll("\\", "/"),
+  )?.[1];
+  return folder === undefined
+    ? "scripts/refusal-entry.ts"
+    : `${folder}/refusal-entry.ts (copy scripts/refusal-entry.ts there if the package has none)`;
+};
+
 const entryNamesRepair = {
   meta: {
     type: "problem",
     schema: [],
     messages: {
-      raw: "This entry point lets a thrown error leave with no Repair: its import.meta.main block is not one call to runEntry imported from a refusal-entry.ts, to runProcess imported from agent-cli-kernel, or to the runFrontDoor that src/cli.ts declares. Repair: make the block one call, await runEntry({ check, repair }, main), with runEntry imported from scripts/refusal-entry.ts, so every thrown error prints its cause and a Repair.",
+      raw: "This entry point lets a thrown error leave with no Repair: its import.meta.main block is not one call to runEntry imported from a refusal-entry.ts, to runProcess imported from agent-cli-kernel, or to the runFrontDoor that src/cli.ts declares. Repair: make the block one call, await runEntry({ check, repair }, main), with runEntry imported from {{sink}}, so every thrown error prints its cause and a Repair.",
     },
   },
   create(context) {
@@ -134,7 +145,11 @@ const entryNamesRepair = {
           isImportMetaMain(node.test) &&
           !endsInRefusalEntry(node, imports, frontDoorDeclared)
         )
-          context.report({ node: node.test, messageId: "raw" });
+          context.report({
+            node: node.test,
+            messageId: "raw",
+            data: { sink: sinkFor(context.filename) },
+          });
       },
     };
   },

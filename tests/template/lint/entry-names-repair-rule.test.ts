@@ -66,3 +66,24 @@ test.each(sinkEntries)(
     expect(entryRuleHits(source, filename)).toEqual([]);
   },
 );
+
+test.each([
+  [
+    "scripts/check-thing.ts",
+    "with runEntry imported from scripts/refusal-entry.ts,",
+  ],
+  ["src/tool/tool.ts", "with runEntry imported from scripts/refusal-entry.ts,"],
+  [
+    "packages/demo/src/tool.ts",
+    "with runEntry imported from packages/demo/src/refusal-entry.ts (copy scripts/refusal-entry.ts there if the package has none),",
+  ],
+] as const)(
+  "the entry rule's Repair for %s names the refusal-entry.ts that file can import",
+  (filename, named) => {
+    const [found] = entryRuleHits(
+      "if (import.meta.main) checkMain();\n",
+      filename,
+    );
+    expect(found).toContain(named);
+  },
+);

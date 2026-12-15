@@ -1,16 +1,17 @@
 diff --git a/src/pin/move-branch.ts b/src/pin/move-branch.ts
-index 87ee79d6..2361051f 100644
+index c6f1ae64..952247dc 100644
 --- a/src/pin/move-branch.ts
 +++ b/src/pin/move-branch.ts
-@@ -40,6 +40,7 @@ export function repositoryGit(repository: string, args: readonly string[]) {
-       ...withoutRepositoryLocation(process.env),
-       GIT_TERMINAL_PROMPT: "0",
-       GIT_OPTIONAL_LOCKS: "0",
-+      GIT_LITERAL_PATHSPECS: "1",
-     },
+@@ -41,7 +41,7 @@ export class RepositoryPinRefusal extends Error {
+ 
+ export function repositoryGit(repository: string, args: readonly string[]) {
+   const run = Bun.spawnSync(["git", "-C", repository, ...args], {
+-    env: gitEnvironment(process.env),
++    env: { ...gitEnvironment(process.env), GIT_LITERAL_PATHSPECS: "1" },
      stdin: "ignore",
      stdout: "pipe",
-@@ -76,10 +77,6 @@ export function requireRepositoryGit(
+     stderr: "pipe",
+@@ -77,10 +77,6 @@ export function requireRepositoryGit(
    return run.stdout;
  }
  
@@ -21,7 +22,7 @@ index 87ee79d6..2361051f 100644
  export function commitPinMoveBranch(
    repository: string,
    oldCommit: string,
-@@ -96,7 +93,7 @@ export function commitPinMoveBranch(
+@@ -97,7 +93,7 @@ export function commitPinMoveBranch(
    if (toAdd.length > 0)
      requireRepositoryGit(
        repository,
@@ -30,7 +31,7 @@ index 87ee79d6..2361051f 100644
        `Fix why git add failed in ${repository} (git's message above), then run bun run pin:move again.`,
      );
    requireRepositoryGit(
-@@ -107,7 +104,7 @@ export function commitPinMoveBranch(
+@@ -108,7 +104,7 @@ export function commitPinMoveBranch(
        "-m",
        `chore(kernel): move kernel Pin from ${oldCommit.slice(0, 7)} to ${kernelCommit.slice(0, 7)}`,
        "--",
@@ -39,7 +40,7 @@ index 87ee79d6..2361051f 100644
      ],
      `Fix why git commit failed in ${repository} (for example a commit hook or signing; git's message above), then run bun run pin:move again.`,
    );
-@@ -326,11 +323,7 @@ async function keptAttemptRefusal(
+@@ -331,11 +327,7 @@ async function keptAttemptRefusal(
    const toAdd = paths.filter((path) => !stagedOnly.has(path));
    const staged =
      toAdd.length > 0
@@ -52,7 +53,7 @@ index 87ee79d6..2361051f 100644
        : { ok: true, code: 0, stdout: "", said: "" };
    const committed = staged.ok
      ? safeRepositoryGit(
-@@ -345,7 +338,7 @@ async function keptAttemptRefusal(
+@@ -350,7 +342,7 @@ async function keptAttemptRefusal(
            "-m",
            reason,
            "--",

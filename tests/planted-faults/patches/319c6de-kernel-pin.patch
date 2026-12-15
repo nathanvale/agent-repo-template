@@ -1,8 +1,8 @@
 diff --git a/src/pin/pin.ts b/src/pin/pin.ts
-index 1308961..9f6555a 100644
+index 403f14af..b230b1af 100644
 --- a/src/pin/pin.ts
 +++ b/src/pin/pin.ts
-@@ -1,19 +1,9 @@
+@@ -1,17 +1,7 @@
 -import {
 -  existsSync,
 -  mkdirSync,
@@ -15,14 +15,12 @@ index 1308961..9f6555a 100644
 -} from "node:fs";
 +import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
  import { homedir } from "node:os";
- import { dirname, isAbsolute, join } from "node:path";
+ import { basename, dirname, isAbsolute, join } from "node:path";
  import { pathToFileURL } from "node:url";
+-import { gitEnvironment } from "../../scripts/git-environment.ts";
  import { CliError } from "../shared/cli-error.ts";
  import { git, type KernelSeam } from "../kernel/kernel.ts";
--import { withoutGitLocation } from "../shared/git-environment.ts";
  
- const file = "kernel-pin.json";
- export const kernelPinFile = file;
 @@ -33,7 +23,6 @@ const restoreRepair =
    "Repair: restore it from the last commit that changed it. After its first write, only a pin move changes the kernel pin.";
  
@@ -31,16 +29,16 @@ index 1308961..9f6555a 100644
  
  export type KernelPin = {
    readonly repository: string;
-@@ -114,7 +103,6 @@ export function siblingKernelPath(root: string, { repository }: KernelPin) {
+@@ -147,7 +136,6 @@ export function userFolderSuite(): string {
+   return "my-agent-dojo";
  }
  
- const kernelCacheFolder = "my-agent-dojo/bun-typescript-template/agent-cli-kernel.git";
 -const networkMilliseconds = 300_000;
  
- export function kernelCachePath(
+ function kernelCachePath(
    environment: Readonly<Record<string, string | undefined>>,
-@@ -127,93 +115,9 @@ export function kernelCachePath(
-   return join(home, kernelCacheFolder);
+@@ -165,93 +153,9 @@ function kernelCachePath(
+   );
  }
  
 -function networkGit(
@@ -48,7 +46,7 @@ index 1308961..9f6555a 100644
 -  environment: Environment,
 -): string | undefined {
 -  const result = Bun.spawnSync(["git", ...args], {
--    env: { ...withoutGitLocation(environment), GIT_TERMINAL_PROMPT: "0" },
+-    env: gitEnvironment(environment),
 -    stdin: "ignore",
 -    stdout: "ignore",
 -    stderr: "pipe",
@@ -133,7 +131,7 @@ index 1308961..9f6555a 100644
  ): string {
    const named = environment.KERNEL_REPOSITORY;
    if (named !== undefined && named !== "") return named;
-@@ -236,11 +140,12 @@ export function findSiblingKernel(
+@@ -274,11 +178,12 @@ export function findSiblingKernel(
    ];
    const found = places.find((place) => existsSync(place));
    if (found !== undefined) return found;

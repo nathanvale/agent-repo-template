@@ -11,6 +11,7 @@ import {
   commitLabelRepairText,
   evaluateCommitLabels,
   evaluateCommitMessage,
+  evaluatePullRequestMessage,
   fittedCommitOutput,
   resolveCommitRoot,
   runCommitRangeCheck,
@@ -227,7 +228,8 @@ const bodyOption = {
 const fromEnvOption = {
   name: "--from-env",
   aliases: [],
-  summary: "Read the subject from PR_TITLE and the body from PR_BODY.",
+  summary:
+    "Read the subject from PR_TITLE and the body from PR_BODY, and also apply the pull request body rules.",
   required: false,
   repeatable: false,
   value: null,
@@ -240,7 +242,7 @@ export function commitsMessageCommand(
     identity: messageIdentity,
     route: ["commits", "message"],
     summary:
-      "Check a commit or pull request title and body against the commit message rules (conventional commit type and no em or en dashes outside backticks).",
+      "Check a commit or pull request title and body against the commit message rules (conventional commit type and no em or en dashes outside backticks). With --from-env, also check the pull request body: a ticket line (Closes #N, Part of #N or No ticket: <reason>), no closing keyword before an issue reference inside a line, and a Decisions in this change heading.",
     input: {
       arguments: [],
       options: [subjectOption, bodyOption, fromEnvOption],
@@ -258,22 +260,23 @@ export function commitsMessageCommand(
         ...readOnlyDefaults,
         commandIdentity: messageIdentity,
         causeCode: succeeded,
-        trigger: "The subject and body passed every commit message rule.",
+        trigger:
+          "The subject and body passed every commit message rule, and with --from-env every pull request body rule.",
         guidance: { next: { kind: "done" } },
         repairAction: null,
         independentObservable:
-          "The subject starts with a conventional commit type and neither subject nor body contains an em or en dash outside backticks.",
+          "The subject starts with a conventional commit type and neither subject nor body contains an em or en dash outside backticks; with --from-env the body also holds a ticket line and a Decisions in this change heading, and no closing keyword sits before an issue reference inside a line.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
         commandIdentity: messageIdentity,
         causeCode: "DOMAIN_COMMITS_MESSAGE_RED",
         trigger:
-          "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks).",
+          "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks), or with --from-env a pull request body rule (ticket line, stray closing keyword or Decisions in this change heading).",
         guidance: { next: { kind: "instruction", text: messageRedRepair } },
         repairAction: `Repair: ${messageRedRepair}`,
         independentObservable:
-          "The subject lacked a conventional commit type, or the subject or body contained an em or en dash outside backticks.",
+          "The subject lacked a conventional commit type, the subject or body contained an em or en dash outside backticks, or with --from-env the body lacked a ticket line or a Decisions in this change heading, or put a closing keyword before an issue reference inside a line.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,
@@ -308,7 +311,9 @@ export function commitsMessageCommand(
           },
         );
       }
-      const failures = evaluateCommitMessage(subject, body);
+      const failures = fromEnv
+        ? evaluatePullRequestMessage(subject, body)
+        : evaluateCommitMessage(subject, body);
       if (failures.length === 0) {
         return context.result(
           { commandIdentity: messageIdentity, causeCode: succeeded },

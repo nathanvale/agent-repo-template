@@ -1,13 +1,10 @@
 import { realpathSync } from "node:fs";
 import { lstat, mkdtemp, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, join } from "node:path";
-import { gitEnvironment } from "../../scripts/git-environment.ts";
+import { join } from "node:path";
+import { gitEnvironment, ownTools } from "../../scripts/git-environment.ts";
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
-import {
-  type GitCommandResult,
-  withoutGitLocation,
-} from "../shared/git-environment.ts";
+import type { GitCommandResult } from "../shared/git-environment.ts";
 import { TEMPLATE_UPGRADE_FLOOR } from "../shared/recipe.ts";
 import { formatCommandPath } from "../shared/command-path.ts";
 import {
@@ -32,22 +29,10 @@ export interface GitRefusal {
   readonly retrySafe?: boolean;
 }
 
-function isNodeModulesBinaryFolder(entry: string): boolean {
-  return (
-    basename(entry) === ".bin" && basename(dirname(entry)) === "node_modules"
-  );
-}
-
 export function toolchainEnvironment(
   env: ProcessEnvMap,
 ): Record<string, string | undefined> {
-  const entries = (env.PATH ?? "")
-    .split(delimiter)
-    .filter((entry) => !isNodeModulesBinaryFolder(entry));
-  return {
-    ...withoutGitLocation(env),
-    PATH: entries.join(delimiter),
-  };
+  return ownTools(env);
 }
 
 export function runGitCommand(

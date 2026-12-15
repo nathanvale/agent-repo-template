@@ -60,16 +60,23 @@ test(
   processWatchdog(1),
 );
 
+const inventoryRepair =
+  "run bun src/cli-inventory/cli-inventory.ts <repository root> with the path of a readable repository, or run bun run admit:cli for the front-door check.";
+
 test(
-  "src/cli-inventory/cli-inventory.ts prints its cause and a Repair when no repository root is given",
+  "src/cli-inventory/cli-inventory.ts keeps its JSON refusal on standard output and names a Repair when no repository root is given",
   async () => {
     const ran = await spawnBounded(
       [process.execPath, join(root, "src/cli-inventory/cli-inventory.ts")],
       { cwd: root },
     );
     expect(ran.exit, ran.stderr).toBe(1);
-    expect(ran.stderr).toMatch(refusalLine("cli-inventory"));
-    expect(ran.stderr).toContain("Pass the repository root");
+    expect(ran.stderr).toBe("");
+    expect(JSON.parse(ran.stdout)).toEqual({
+      status: "refused",
+      reason: "Pass the repository root to inventory its application CLIs.",
+      repair: inventoryRepair,
+    });
   },
   processWatchdog(1),
 );

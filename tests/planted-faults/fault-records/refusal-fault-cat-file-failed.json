@@ -1,0 +1,7 @@
+{
+  "id": "refusal-fault-cat-file-failed",
+  "patch": "tests/planted-faults/patches/refusal-fault-cat-file-failed.patch",
+  "testFile": "tests/template/fault-replay/refusal-coverage-in-process.test.ts",
+  "title": "names the cat-file failure and its Repair when git cannot read the planted faults at head",
+  "source": "578dbd26 feat(commits): refuse a new Repair refusal with no planted fault on its file"
+}

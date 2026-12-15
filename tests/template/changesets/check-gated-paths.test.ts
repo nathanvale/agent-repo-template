@@ -443,8 +443,9 @@ describe("generated-repository/scripts/check-gated-paths.ts", () => {
       expect(unnoted.exit).toBe(1);
       expect(unnoted.stderr).toContain('gated path(s) (first: "src/cli.ts")');
 
-      commitIn(repo, "add empty changeset", {
-        ".changeset/empty.md": "---\n---\n\n",
+      commitIn(repo, "add a changeset", {
+        ".changeset/patch.md":
+          '---\n"demo-app": patch\n---\n\nChanged the command.\n',
       });
       expect((await runGeneratedGate(repo)).exit).toBe(0);
 

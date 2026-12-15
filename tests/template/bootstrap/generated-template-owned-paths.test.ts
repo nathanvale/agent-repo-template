@@ -5,8 +5,11 @@ import { mergeTemplateUpgradeJson } from "../../../src/template-upgrade/template
 import { commitIn, git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
+  blobEntry,
   checkTemplateOwned,
   generatedRepositories,
+  jsonAt,
+  ownedPathsOf,
   read,
 } from "../../support/template-owned-fixture.ts";
 
@@ -14,28 +17,6 @@ const repository = generatedRepositories();
 const templateOwned = "scripts/check-gated-paths.ts";
 const otherTemplateOwned = "config/test-rules.mjs";
 const hatchLine = 'add a line "Template-owned edit: <reason>"';
-
-function jsonAt(repo: string, path: string): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(read(repo, path));
-  return typeof parsed === "object" && parsed !== null
-    ? Object.fromEntries(Object.entries(parsed))
-    : {};
-}
-
-function ownedPathsOf(
-  surface: Record<string, unknown>,
-): Record<string, string> {
-  const field = surface.templateOwnedPaths;
-  const entries: Record<string, string> = {};
-  if (typeof field === "object" && field !== null)
-    for (const [path, entry] of Object.entries(field))
-      if (typeof entry === "string") entries[path] = entry;
-  return entries;
-}
-
-function blobEntry(repo: string, path: string): string {
-  return `100644 ${git(repo, "hash-object", "--", path).slice(0, 12)}`;
-}
 
 function upgradeCommit(
   repo: string,

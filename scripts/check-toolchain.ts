@@ -490,7 +490,7 @@ if (import.meta.main)
     {
       check: "check:toolchain",
       repair:
-        "run bun run check:toolchain again from the repository root; if the same error returns, run bun run doctor and apply the repair it names.",
+        "run mise install and then bun install from the repository root, then run bun run check:toolchain again.",
     },
     () => main(process.cwd()),
   );

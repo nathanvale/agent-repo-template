@@ -1,13 +1,16 @@
 import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { invoke, requireSuccess } from "../../support/bootstrap-cli-fixture.ts";
 import { generatedRepositoryOnce } from "../../support/generated-lint.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
+import { spawnBounded } from "../../support/process.ts";
 import {
   refusalLine,
+  repairScriptsMissingFrom,
   runFromDeletedFolder,
   runWithUnreadableArguments,
+  shippedEntries,
   unreadableArgumentsCause,
 } from "../../support/refusal-entry-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -42,55 +45,127 @@ function workspaceLayout(): Promise<string> {
   return workspace;
 }
 
-const singleLayoutEntries = [
-  ["scripts/check-fallow.ts", "quality:fallow"],
-  ["scripts/check-fallow-gate.ts", "quality:fallow:gate"],
-  ["scripts/check-test-only-exports.ts", "quality:fallow:test-only-exports"],
-  ["scripts/check-recorded-health-sizes.ts", "check-recorded-health-sizes"],
-  ["scripts/check-commit-labels.ts", "check:commit-labels"],
-  ["scripts/check-gated-paths.ts", "check:changesets"],
-  ["scripts/check-test-counts.ts", "check:test-counts"],
-  ["scripts/check-template-owned-paths.ts", "check:template-owned-paths"],
-  ["scripts/build-bundles.ts", "build-bundles"],
-  ["scripts/rewrites/expect-messages.ts", "lint:expect-messages"],
-  ["scripts/check-names.ts", "check:names"],
-  ["scripts/check-toolchain.ts", "check:toolchain"],
-  ["scripts/test-run.ts", "test-run"],
+const sharedEntries = [
+  ["scripts/check-fallow.ts", "quality:fallow", "ENOENT"],
+  ["scripts/check-fallow-gate.ts", "quality:fallow:gate", "ENOENT"],
+  [
+    "scripts/check-test-only-exports.ts",
+    "quality:fallow:test-only-exports",
+    "ENOENT",
+  ],
+  [
+    "scripts/check-recorded-health-sizes.ts",
+    "check-recorded-health-sizes",
+    "ENOENT",
+  ],
+  ["scripts/check-commit-labels.ts", "check:commit-labels", "ENOENT"],
+  ["scripts/check-gated-paths.ts", "check:changesets", "ENOENT"],
+  ["scripts/check-test-counts.ts", "check:test-counts", "ENOENT"],
+  [
+    "scripts/check-template-owned-paths.ts",
+    "check:template-owned-paths",
+    "ENOENT",
+  ],
+  ["scripts/rewrites/expect-messages.ts", "lint:expect-messages", "ENOENT"],
+  ["scripts/check-names.ts", "check:names", "ENOENT"],
+  ["scripts/check-file-size.ts", "check:file-size", "not a git repository"],
+  ["scripts/check-toolchain.ts", "check:toolchain", "ENOENT"],
 ] as const;
 
-const workspaceLayoutEntries = [
-  ["packages/test-support/src/test-run.ts", "test-run"],
-  ["packages/repository-checks/src/build-bundles.ts", "build-bundles"],
-  ["scripts/check-test-counts.ts", "check:test-counts"],
+const layouts = [
+  [
+    "generated repository",
+    singleLayout,
+    [
+      ...sharedEntries,
+      ["scripts/build-bundles.ts", "build-bundles", "ENOENT"],
+      ["scripts/test-run.ts", "test-run", "ENOENT"],
+    ],
+  ],
+  [
+    "generated Workspace repository",
+    workspaceLayout,
+    [
+      ...sharedEntries,
+      ["packages/test-support/src/test-run.ts", "test-run", "ENOENT"],
+      [
+        "packages/repository-checks/src/build-bundles.ts",
+        "build-bundles",
+        "ENOENT",
+      ],
+    ],
+  ],
 ] as const;
 
-test.each(singleLayoutEntries)(
-  "in a generated repository, %s prints its cause and a Repair when its working folder is gone",
-  async (entry, check) => {
-    const ran = await runFromDeletedFolder(join(await singleLayout(), entry));
+const entryRuns = layouts.flatMap(([layout, root, entries]) =>
+  entries.map(
+    ([entry, check, cause]) => [layout, entry, check, cause, root] as const,
+  ),
+);
+
+test.each(entryRuns)(
+  "in a %s, %s prints its cause and a Repair naming only scripts that layout defines when its working folder is gone",
+  async (_layout, entry, check, cause, layoutRoot) => {
+    const root = await layoutRoot();
+    const ran = await runFromDeletedFolder(join(root, entry));
     expect(ran.exit, ran.stderr).not.toBe(0);
     expect(ran.stderr).toMatch(refusalLine(check));
-    expect(ran.stderr).toContain("ENOENT");
+    expect(ran.stderr).toContain(cause);
+    expect(repairScriptsMissingFrom(ran.stderr, root), ran.stderr).toEqual([]);
   },
 );
 
-test("in a generated repository, scripts/repo-settings.ts prints its cause and a Repair when reading its arguments throws", async () => {
-  const ran = await runWithUnreadableArguments(
-    join(await singleLayout(), "scripts/repo-settings.ts"),
-  );
-  expect(ran.exit, ran.stderr).toBe(1);
-  expect(ran.stderr).toMatch(refusalLine("repo-settings"));
-  expect(ran.stderr).toContain(unreadableArgumentsCause);
-});
-
-test.each(workspaceLayoutEntries)(
-  "in a generated Workspace repository, %s prints its cause and a Repair when its working folder is gone",
-  async (entry, check) => {
-    const ran = await runFromDeletedFolder(
-      join(await workspaceLayout(), entry),
+test.each(layouts)(
+  "in a %s, scripts/repo-settings.ts prints its cause and a Repair naming only scripts that layout defines when reading its arguments throws",
+  async (_layout, layoutRoot) => {
+    const root = await layoutRoot();
+    const ran = await runWithUnreadableArguments(
+      join(root, "scripts/repo-settings.ts"),
     );
-    expect(ran.exit, ran.stderr).not.toBe(0);
-    expect(ran.stderr).toMatch(refusalLine(check));
-    expect(ran.stderr).toContain("ENOENT");
+    expect(ran.exit, ran.stderr).toBe(1);
+    expect(ran.stderr).toMatch(refusalLine("repo-settings"));
+    expect(ran.stderr).toContain(unreadableArgumentsCause);
+    expect(repairScriptsMissingFrom(ran.stderr, root), ran.stderr).toEqual([]);
+  },
+);
+
+test.each(layouts)(
+  "in a %s, scripts/check-standards-block.ts prints its cause and a Repair naming only scripts that layout defines when the files it reads are missing",
+  async (_layout, layoutRoot) => {
+    const root = await layoutRoot();
+    const copy = testFolder("refusal-entry-standards-");
+    try {
+      for (const name of [
+        "check-standards-block.ts",
+        "marked-block.ts",
+        "refusal-entry.ts",
+      ])
+        cpSync(join(root, "scripts", name), join(copy, "scripts", name));
+      const ran = await spawnBounded(
+        [process.execPath, join(copy, "scripts/check-standards-block.ts")],
+        { cwd: copy },
+      );
+      expect(ran.exit, ran.stderr).toBe(2);
+      expect(ran.stderr).toMatch(refusalLine("check:standards-block"));
+      expect(ran.stderr).toContain("ENOENT");
+      expect(repairScriptsMissingFrom(ran.stderr, root), ran.stderr).toEqual(
+        [],
+      );
+    } finally {
+      rmSync(copy, { recursive: true });
+    }
+  },
+);
+
+test.each(layouts)(
+  "the entries these tests run are every entry a %s ships",
+  async (_layout, layoutRoot, entries) => {
+    expect(await shippedEntries(await layoutRoot())).toEqual(
+      [
+        ...entries.map(([entry]) => entry),
+        "scripts/repo-settings.ts",
+        "scripts/check-standards-block.ts",
+      ].toSorted(),
+    );
   },
 );

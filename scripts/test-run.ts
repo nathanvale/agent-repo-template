@@ -478,7 +478,7 @@ if (import.meta.main)
     {
       check: "test-run",
       repair:
-        "run bun run test again from the repository root; if the same error returns, run bun run doctor and apply the repair it names.",
+        "run bun run test again from the repository root; if the same error returns, run bun run check:toolchain and apply the repair it names.",
     },
     () => runTestEntry(process.argv.slice(2)),
   );

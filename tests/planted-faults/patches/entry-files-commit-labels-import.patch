@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/check-commit-labels.ts b/generated-repository/scripts/check-commit-labels.ts
-index cfbcaa68..06ca7316 100644
+index dfc11a4a..1b0d4417 100644
 --- a/generated-repository/scripts/check-commit-labels.ts
 +++ b/generated-repository/scripts/check-commit-labels.ts
-@@ -29,5 +29,4 @@ function checkCommitLabels(): number {
+@@ -52,5 +52,4 @@ function checkCommitLabels(): number {
    return 1;
  }
  

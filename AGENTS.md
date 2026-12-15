@@ -3,10 +3,9 @@
 ## Before work
 
 - Run the doctor with `bun run doctor` and apply any repair it names.
-- Keep `main` current with `origin/main`: after merging a pull request or before starting a branch, sync local `main` (preserve any uncommitted changes in whichever checkout holds `main` before running `git pull --ff-only origin main`, or run `git fetch origin main:main` only when no worktree has `main` checked out) and branch new worktrees from `origin/main`.
+- Keep `main` current with `origin/main`: after merging a pull request or before starting a branch, sync local `main` (`git pull --ff-only origin main`) and branch new worktrees from `origin/main`.
 - For the installed kernel, the Pin or `pin:move`, use
-  [kernel-work](.agents/skills/kernel-work/SKILL.md). Kernel source lives in
-  the `agent-cli-kernel` repository.
+  [kernel-work](.agents/skills/kernel-work/SKILL.md).
 - Use the [repo gardener](.agents/skills/repo-gardener/SKILL.md) skill for
   an operator correction, review finding, rule row that needs a gate,
   unused guidance, or a name the names check refuses.
@@ -31,7 +30,7 @@
 
 ## Kernel skills
 
-`agent-cli-kernel` ships two full skills inside `node_modules/agent-cli-kernel/skills/`, pointed to from `.agents/skills/` (verified by `tests/template/pointer-skills/pointer-skills.test.ts`):
+`agent-cli-kernel` ships two full skills inside `node_modules/agent-cli-kernel/skills/`, pointed to from `.agents/skills/`:
 
 - Before changing command source (`src/cli.ts` or a command folder under `src/`), read [the authoring skill](.agents/skills/agent-cli-kernel/SKILL.md), which sends you to `node_modules/agent-cli-kernel/skills/agent-cli-kernel/SKILL.md`.
 - Before claiming a command works, or when a run fails, read [verify-cli](.agents/skills/verify-cli/SKILL.md), which sends you to `node_modules/agent-cli-kernel/skills/verify-cli/SKILL.md`. Run the external verifier against the front door:

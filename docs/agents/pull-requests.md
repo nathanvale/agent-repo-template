@@ -18,9 +18,7 @@
   `poteto-mode` skill.
 - Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase or
   force-push.
-- Push over HTTPS, not SSH: the pre-push fault replay can outlive an idle SSH
-  connection, while HTTPS connects after the hook finishes. Run
-  `bun run doctor` for the repair command when `origin` pushes over SSH.
+- Push over HTTPS, not SSH.
 - Copilot reviews each pull request once when it opens. Request Copilot at
   most three times per pull request. Use Balanced effort only for pull
   requests that change process, git or CI plumbing, and record it in the
@@ -28,15 +26,6 @@
   and `review_draft_pull_requests` off in the ruleset. While Copilot has no
   review quota, its missing review does not hold the merge and adds no other
   review in its place; the merge record says Copilot did not review.
-  Canary result (pull request 288, first Copilot review): inconclusive. Copilot
-  echoed neither canary token and cited no rule ID. It named an acceptance
-  criterion quoted in the pull request body. Whether it opened issue #283 is not
-  shown. A canary that asks for a mention in a summary is easy to skip. For the
-  next proof, place a distinct, visible canary in each input (`AGENTS.md`,
-  `.github/copilot-instructions.md`, and only in the linked issue's body), each
-  asking for a different marker at the start of every review comment so the
-  markers show which inputs Copilot read, and check the first template pull
-  request after merge where Copilot raises a rule finding.
 - Only the pull request's author pushes to its branch. Never use "Fix with
   Copilot", "Add to batch", or CodeRabbit's "Fix comments".
 - CodeRabbit first review: after the first push, confirm its check ran. If it

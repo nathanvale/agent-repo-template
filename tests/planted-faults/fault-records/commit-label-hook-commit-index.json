@@ -1,0 +1,7 @@
+{
+  "id": "commit-label-hook-commit-index",
+  "patch": "tests/planted-faults/patches/commit-label-hook-commit-index.patch",
+  "testFile": "tests/template/check-commits/commit-label-hook.test.ts",
+  "title": "judges the paths git commit -a puts in the commit",
+  "source": "bd0a10a9 feat(commits): refuse a wrong commit label at commit time with a commit-msg hook"
+}

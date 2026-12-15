@@ -8,13 +8,15 @@ import {
 } from "../shared/command-words.ts";
 import {
   type CommitRangeVerdict,
+  commitLabelsGitRepair,
   commitLabelRepairText,
-  evaluateCommitLabels,
   evaluateCommitMessage,
   evaluatePullRequestMessage,
   fittedCommitOutput,
   resolveCommitRoot,
+  reportCommitLabels,
   runCommitRangeCheck,
+  stagedCommitLabelReadRepair,
 } from "./commits.ts";
 
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
@@ -349,8 +351,6 @@ export function commitsMessageCommand(
 }
 
 const labelsIdentity = "bun-typescript-template.commits.labels";
-const labelsGitRepair =
-  "fetch the base with full history (for example git fetch origin main) and correct the revision the message names, then run commits labels again.";
 const labelsBaseOption = {
   name: "--base",
   aliases: [],
@@ -369,6 +369,13 @@ const labelsHeadOption = {
   value: revisionValue,
 } as const;
 
+const labelsMessageFileOption = {
+  ...rootOption,
+  name: "--message-file",
+  summary:
+    "Judge the commit being made instead of a range: its subject is the first line of this file that is neither blank nor a # comment, and its paths are the staged ones (the commit-msg hook passes the file Git hands it).",
+} as const;
+
 export function commitsLabelsCommand(
   environment: Readonly<Record<string, string | undefined>> = process.env,
 ) {
@@ -380,8 +387,16 @@ export function commitsLabelsCommand(
       "Refuse any commit in base..head whose conventional commit type (test) promises test paths only but which changes a non-test path, naming the commit and each offending path.",
     input: {
       arguments: [],
-      options: [labelsBaseOption, labelsHeadOption, rootOption],
-      constraints: [],
+      options: [
+        labelsBaseOption,
+        labelsHeadOption,
+        labelsMessageFileOption,
+        rootOption,
+      ],
+      constraints: [
+        { kind: "exclusive", members: ["--message-file", "--base"] },
+        { kind: "exclusive", members: ["--message-file", "--head"] },
+      ],
       deadlineSupported: false,
       additionalArguments: false,
       additionalOptions: false,
@@ -415,58 +430,47 @@ export function commitsLabelsCommand(
         commandIdentity: labelsIdentity,
         causeCode: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
         trigger: "git could not list the range or a commit's paths.",
-        guidance: { next: { kind: "instruction", text: labelsGitRepair } },
-        repairAction: `Repair: ${labelsGitRepair}`,
+        guidance: {
+          next: { kind: "instruction", text: commitLabelsGitRepair },
+        },
+        repairAction: `Repair: ${commitLabelsGitRepair}`,
         independentObservable: "A git command the gate runs exited non-zero.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: labelsIdentity,
+        causeCode: "DOMAIN_COMMIT_LABELS_STAGED_UNREADABLE",
+        trigger: "The message file or the staged paths could not be read.",
+        guidance: {
+          next: { kind: "instruction", text: stagedCommitLabelReadRepair },
+        },
+        repairAction: `Repair: ${stagedCommitLabelReadRepair}.`,
+        independentObservable: "The file read or git diff --cached failed.",
       }),
     ],
     run: (input, context) => {
-      const root = resolveCommitRoot(input["--root"]);
-      const base = input["--base"] ?? "origin/main";
-      const head = input["--head"] ?? "HEAD";
-      const outcome = evaluateCommitLabels(
-        root,
-        base,
-        head,
-        environment["PR_TITLE"],
-      );
-      if (!outcome.ok)
-        return context.result(
-          {
-            commandIdentity: labelsIdentity,
-            causeCode: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
-          },
-          {
-            message: `${outcome.reason}\nRepair: ${labelsGitRepair}`,
-            data: null,
-            effects: noChange,
-          },
-        );
-      if (outcome.refusals.length === 0)
-        return context.result(
-          { commandIdentity: labelsIdentity, causeCode: succeeded },
-          {
-            message: `Checked ${String(outcome.checked)} commits in ${base}..${head}: every test-labelled commit changes test paths only.`,
-            data: { base, head, checked: outcome.checked, refusals: [] },
-            effects: noChange,
-          },
-        );
+      const report = reportCommitLabels({
+        root: resolveCommitRoot(input["--root"]),
+        base: input["--base"] ?? "origin/main",
+        head: input["--head"] ?? "HEAD",
+        title: environment["PR_TITLE"],
+        messageFile: input["--message-file"],
+        environment,
+      });
       return context.result(
+        { commandIdentity: labelsIdentity, causeCode: report.causeCode },
         {
-          commandIdentity: labelsIdentity,
-          causeCode: "DOMAIN_COMMIT_LABELS_BROKEN",
-        },
-        {
-          message: `${outcome.formatted.join("\n")}\nRepair: ${repair}.`,
-          data: {
-            base,
-            head,
-            checked: outcome.checked,
-            refusals: outcome.refusals.map((refusal) => ({
-              ...refusal,
-              nonTestPaths: [...refusal.nonTestPaths],
-            })),
-          },
+          message: report.message,
+          data:
+            report.data === null
+              ? null
+              : {
+                  ...report.data,
+                  refusals: report.data.refusals.map((refusal) => ({
+                    ...refusal,
+                    nonTestPaths: [...refusal.nonTestPaths],
+                  })),
+                },
           effects: noChange,
         },
       );

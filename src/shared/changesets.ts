@@ -1,5 +1,18 @@
 export const ACTION_LINE = /^Action: \S/;
 
+export function isMajorWithoutAction(changeset: {
+  readonly releases: readonly { readonly type: string }[];
+  readonly summary: string;
+}): boolean {
+  return (
+    changeset.releases.some((release) => release.type === "major") &&
+    !changeset.summary
+      .split("\n")
+      .slice(1)
+      .some((line) => ACTION_LINE.test(line))
+  );
+}
+
 export type TemplateChangesetEntry = {
   readonly file: string;
   readonly level: "major" | "minor" | "patch" | "none";

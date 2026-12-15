@@ -1,0 +1,7 @@
+{
+  "id": "changesets-gate-action-missing",
+  "patch": "tests/planted-faults/patches/changesets-gate-action-missing.patch",
+  "testFile": "tests/template/changesets/check-gated-paths-refusals.test.ts",
+  "title": "a major changeset the branch adds with no later Action line is refused with its file and Repair named, and passes once it has one$",
+  "source": "a hand-planted fault for the changeset gate repairs of the 15 December 2026 audit"
+}

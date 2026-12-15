@@ -8,6 +8,7 @@ import {
 } from "../shared/command-words.ts";
 import type { PathBoundary } from "../shared/programs.ts";
 import {
+  actionRepair,
   addRepair,
   defaultChangesetsBase,
   executeChangesetsGate,
@@ -75,6 +76,22 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         repairAction: addRepair,
         independentObservable:
           "git diff since the merge base names a gated path and no .changeset/*.md file that @changesets/read reads.",
+      }),
+      station(cliCauses, {
+        ...readOnlyDefaults,
+        commandIdentity: identity,
+        causeCode: "DOMAIN_CHANGESET_ACTION_MISSING",
+        trigger:
+          "A changeset the branch adds declares a major release and has no line after its first that starts with Action: .",
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: "Add a line after the summary of the named changeset that starts with Action: and tells the reader what to do, then run changesets gate again.",
+          },
+        },
+        repairAction: actionRepair,
+        independentObservable:
+          "@changesets/read returns a major release for a changeset the branch adds, and no line of its summary after the first matches ^Action: \\S.",
       }),
       station(cliCauses, {
         ...readOnlyDefaults,

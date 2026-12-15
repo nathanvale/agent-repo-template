@@ -2,10 +2,10 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readChangesets } from "@changesets/read";
+import { ACTION_LINE } from "../../../src/shared/changesets.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
-const actionLine = /^Action: \S/;
 const minor = '---\n"bun-typescript-template": minor\n---\n\n';
 
 const created: string[] = [];
@@ -43,7 +43,7 @@ async function changesetActionPinMoveScriptProblems(
   for (const changeset of changesets) {
     const actionLines = changeset.summary
       .split("\n")
-      .filter((line) => actionLine.test(line));
+      .filter((line) => ACTION_LINE.test(line));
     for (const line of actionLines) {
       for (const match of line.matchAll(pinMoveScriptRun)) {
         const script = match[1];

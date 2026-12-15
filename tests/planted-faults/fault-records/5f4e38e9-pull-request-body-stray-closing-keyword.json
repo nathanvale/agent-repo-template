@@ -1,0 +1,7 @@
+{
+  "id": "5f4e38e9-pull-request-body-stray-closing-keyword",
+  "patch": "tests/planted-faults/patches/5f4e38e9-pull-request-body-stray-closing-keyword.patch",
+  "testFile": "tests/template/check-commits/commits-message.test.ts",
+  "title": "refuses a closing keyword with an issue reference that does not start its line",
+  "source": "5f4e38e9 feat(commits): check the ticket line, closing keywords and Decision section of pull request bodies"
+}

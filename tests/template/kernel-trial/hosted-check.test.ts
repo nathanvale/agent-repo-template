@@ -89,15 +89,16 @@ describe("the hosted check", () => {
         processGroup: true,
       });
 
+    const ticketed = "Closes #299.\n\n## Decisions in this change\n\nNone.\n";
     const good = await runStepWith(
       "feat: govern squash commit messages",
-      "Allows `—` inside backticks.",
+      `${ticketed}Allows \`—\` inside backticks.`,
     );
     expect(good.exit).toBe(0);
 
     const shellChars = await runStepWith(
       "feat: keep $(exit 99) and `id` out of shell",
-      "",
+      ticketed,
     );
     expect(shellChars.exit).toBe(0);
 

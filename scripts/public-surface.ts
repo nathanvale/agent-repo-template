@@ -216,9 +216,9 @@ function judgedNames(
   const above = judged.flatMap((path) =>
     roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
   );
-  return [
-    ...new Set([...judged.filter((path) => !renamed.has(path)), ...above]),
-  ];
+  return [...new Set([...judged, ...above])].filter(
+    (path) => !renamed.has(path),
+  );
 }
 
 function surfaceAt(root: string, staged: boolean): PublicSurface | undefined {

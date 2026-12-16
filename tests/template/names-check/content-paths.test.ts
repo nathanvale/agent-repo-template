@@ -348,7 +348,13 @@ test(
 );
 
 const approvalRefusals: readonly (readonly [string, unknown, string])[] = [
-  ...[[], { contentPaths: ["MAG-1"] }, { contentPaths: {}, wiki: "MAG-1" }].map(
+  ...[
+    [],
+    null,
+    { contentPaths: null },
+    { contentPaths: ["MAG-1"] },
+    { contentPaths: {}, wiki: "MAG-1" },
+  ].map(
     (approved) =>
       [
         "approved shape",
@@ -423,4 +429,21 @@ test(
     );
   },
   processWatchdog(5),
+);
+
+test(
+  "--staged takes base-branch words with the staged content paths, not the working tree's",
+  async () => {
+    const root = repositoryWith({ contentPaths: ["wiki/**/*.md"] });
+    put(root, "wiki/fender.md", "# A note\n");
+    git(root, "add", "--", "wiki/fender.md");
+    git(root, "commit", "--quiet", "-m", "note");
+    put(root, publicSurfaceFile, surface());
+    put(root, "src/fender.ts", "export {};\n");
+    git(root, "add", "--", "src/fender.ts");
+    expect(await check(root, ["--staged"])).toEqual(
+      refused([unknownPathLine("src/fender.ts", "fender")]),
+    );
+  },
+  processWatchdog(1),
 );

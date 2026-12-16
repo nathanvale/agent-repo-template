@@ -66,8 +66,13 @@ function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
 }
 
 function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
-  const approved = plainObject(plainObject(value)?.get("approved") ?? {});
-  const byPattern = plainObject(approved?.get("contentPaths") ?? {});
+  const fields = plainObject(value);
+  const approved = fields?.has("approved")
+    ? plainObject(fields.get("approved"))
+    : new Map<string, unknown>();
+  const byPattern = approved?.has("contentPaths")
+    ? plainObject(approved.get("contentPaths"))
+    : new Map<string, unknown>();
   if (
     approved === undefined ||
     byPattern === undefined ||
@@ -253,9 +258,10 @@ export function repositoryPathItems(
 
 export function withoutContentFiles(
   root: string,
+  staged: boolean,
   files: readonly string[],
 ): string[] {
-  const contentPaths = surfaceAt(root, false)?.contentPaths ?? [];
+  const contentPaths = surfaceAt(root, staged)?.contentPaths ?? [];
   return files.filter((file) => !matchesSurface(file, contentPaths));
 }
 

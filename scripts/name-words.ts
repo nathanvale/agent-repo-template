@@ -138,8 +138,13 @@ function committedNames(
 function committedPathWords(
   root: string,
   revisions: string | readonly string[],
+  staged: boolean,
 ): string[] {
-  const files = withoutContentFiles(root, committedFiles(root, revisions));
+  const files = withoutContentFiles(
+    root,
+    staged,
+    committedFiles(root, revisions),
+  );
   const dirs = new Set<string>();
   const words: string[] = [];
   for (const file of files) {
@@ -267,9 +272,10 @@ function withBaseWords(
   base: string | readonly string[],
   declarations: readonly PublicDeclaration[],
   blocked: ReadonlySet<string>,
+  staged = false,
 ): NameWords {
   const baseWords = [
-    ...committedPathWords(root, base),
+    ...committedPathWords(root, base, staged),
     ...declarations.flatMap(({ name }) => splitWords(name)),
   ].filter((word) => !matchesWord(blocked, word));
   return {
@@ -603,7 +609,14 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
     committedNames(root, parents),
   );
   const earlierDecls = await baseDeclarations(root, parents);
-  const words = withBaseWords(baseWords, root, parents, earlierDecls, blocked);
+  const words = withBaseWords(
+    baseWords,
+    root,
+    parents,
+    earlierDecls,
+    blocked,
+    true,
+  );
   const declarations = await newDeclarationsSince(
     root,
     parents,

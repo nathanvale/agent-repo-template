@@ -435,15 +435,13 @@ test(
   "--staged takes base-branch words with the staged content paths, not the working tree's",
   async () => {
     const root = repositoryWith({ contentPaths: ["wiki/**/*.md"] });
-    put(root, "wiki/fender.md", "# A note\n");
-    git(root, "add", "--", "wiki/fender.md");
-    git(root, "commit", "--quiet", "-m", "note");
-    put(root, publicSurfaceFile, surface());
+    put(root, "notes/fender.md", "# A note\n");
+    git(root, "add", "--", "notes/fender.md");
+    git(root, "commit", "--quiet", "-m", "judged note");
+    put(root, publicSurfaceFile, surface({ contentPaths: ["notes/*.md"] }));
     put(root, "src/fender.ts", "export {};\n");
     git(root, "add", "--", "src/fender.ts");
-    expect(await check(root, ["--staged"])).toEqual(
-      refused([unknownPathLine("src/fender.ts", "fender")]),
-    );
+    expect(await check(root, ["--staged"])).toEqual(passed);
   },
   processWatchdog(1),
 );

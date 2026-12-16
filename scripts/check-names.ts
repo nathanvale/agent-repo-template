@@ -12,7 +12,7 @@ import {
   readRepositoryGlossary,
   readStagedGlossary,
 } from "./repository-glossary.ts";
-import { keptMoveTargets } from "./name-moves.ts";
+import { patchMoves, type RenamePair } from "./name-moves.ts";
 import {
   againstNameWordProblems,
   givenNameWordProblems,
@@ -147,7 +147,7 @@ function placementProblems(
 async function problemsIn(
   tree: string,
   names: readonly string[],
-  keptPaths?: ReadonlySet<string>,
+  moves?: readonly RenamePair[],
 ): Promise<string[]> {
   return [
     ...problemsGiven(
@@ -162,7 +162,7 @@ async function problemsIn(
       false,
       names.filter((path) => existsSync(join(tree, path))),
     )),
-    ...(await givenNameWordProblems(tree, names, keptPaths)),
+    ...(await givenNameWordProblems(tree, names, moves)),
   ];
 }
 
@@ -223,7 +223,7 @@ function sameTree(one: string, other: string): boolean {
 async function problemsCreating(
   root: string,
   file: string,
-  keptIn?: (tree: string) => ReadonlySet<string>,
+  movesIn?: (tree: string) => readonly RenamePair[],
 ): Promise<string[]> {
   const tree = owningTree(file);
   const own =
@@ -240,7 +240,7 @@ async function problemsCreating(
     namesOnPaths([relative(tree, file)]).filter(
       (name) => !existsSync(join(tree, name)),
     ),
-    keptIn?.(tree),
+    movesIn?.(tree),
   );
 }
 
@@ -294,10 +294,10 @@ async function toolCallProblems(
     typeof cwd === "string" ? resolve(fallbackCwd, cwd) : fallbackCwd;
   const tool = call.get("tool_name");
   const input = ownFields(call.get("tool_input"));
-  const keptIn = (tree: string) => keptMoveTargets(tool, input, from, tree);
+  const movesIn = (tree: string) => patchMoves(tool, input, from, tree);
   const problems = await Promise.all(
     createdPaths(tool, input).map((path) =>
-      problemsCreating(root, resolve(from, path), keptIn),
+      problemsCreating(root, resolve(from, path), movesIn),
     ),
   );
   return problems.flat();

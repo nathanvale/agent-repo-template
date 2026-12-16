@@ -28,7 +28,6 @@ import {
 } from "./repository-glossary.ts";
 import { ownershipFile } from "./glossary-ownership.ts";
 import {
-  keptByRenames,
   newPathItems,
   parseNameStatus,
   type RenamePair,
@@ -449,7 +448,7 @@ function mergeParents(root: string): string[] {
 export async function givenNameWordProblems(
   tree: string,
   names: readonly string[],
-  keptPaths: ReadonlySet<string> = new Set(),
+  moves: readonly RenamePair[] = [],
 ): Promise<string[]> {
   const parents = mergeParents(tree);
   const loaded = readWorkingNameWords(tree);
@@ -466,7 +465,6 @@ export async function givenNameWordProblems(
   }
   const committed = committedNames(tree, parents);
   const renames = gitMoves(tree, parents);
-  const kept = new Set([...keptPaths, ...keptByRenames(renames)]);
   const items = repositoryPathItems(
     tree,
     false,
@@ -478,7 +476,7 @@ export async function givenNameWordProblems(
           !names.some((other) => other.startsWith(`${name}/`)) &&
           !isDirectoryAt(tree, name),
       })),
-    kept,
+    [...moves, ...renames],
   );
   const existingFiles = names.filter((path) => isFileAt(tree, path));
   let cachedDecls: Promise<PublicDeclaration[]> | undefined;
@@ -578,11 +576,7 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
   const glossary = readStagedGlossary(root);
   const blocked = blockedBaseWords(baseWords.avoidTerms, glossaryText);
   const { added, renames } = stagedChanges(root, parents);
-  const { allNew, kept } = newPathItems(
-    added,
-    renames,
-    committedNames(root, parents),
-  );
+  const allNew = newPathItems(added, renames, committedNames(root, parents));
   const earlierDecls = await baseDeclarations(root, parents);
   const words = withBaseWords(
     baseWords,
@@ -607,7 +601,7 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
     ...unknownPathProblems(
       words,
       glossary,
-      repositoryPathItems(root, true, allNew, kept),
+      repositoryPathItems(root, true, allNew, renames),
     ),
     ...(await newDeclarationGlossaryProblems(declarations, glossary, recorded)),
     ...unknownDeclarationProblems(words, glossary, declarations),
@@ -640,7 +634,7 @@ export async function againstNameWordProblems(
     "--exclude-standard",
     "-z",
   ]);
-  const { allNew, kept } = newPathItems(
+  const allNew = newPathItems(
     [...added, ...untracked],
     renames,
     committedNames(root, base),
@@ -677,7 +671,7 @@ export async function againstNameWordProblems(
     ...unknownPathProblems(
       words,
       loaded.glossary,
-      repositoryPathItems(root, false, allNew, kept),
+      repositoryPathItems(root, false, allNew, renames),
     ),
     ...(await newDeclarationGlossaryProblems(
       declarations,

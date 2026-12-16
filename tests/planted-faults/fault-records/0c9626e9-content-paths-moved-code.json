@@ -1,7 +1,7 @@
 {
   "id": "0c9626e9-content-paths-moved-code",
   "patch": "tests/planted-faults/patches/0c9626e9-content-paths-moved-code.patch",
-  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "testFile": "tests/template/names-check/content-path-moves.test.ts",
   "title": "a code file moved into a content folder judges the folders above it",
   "source": "0c9626e9 fix(names): classify moved paths before rename exemptions"
 }

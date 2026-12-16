@@ -72,12 +72,10 @@ export function newPathItems(
   added: readonly string[],
   renames: readonly RenamePair[],
   earlier: ReadonlySet<string>,
-): { allNew: PathItem[]; kept: Set<string> } {
-  const allNew = itemsFromFiles([
-    ...added,
-    ...renames.map(({ to }) => to),
-  ]).filter(({ path }) => !earlier.has(path));
-  return { allNew, kept: keptByRenames(renames) };
+): PathItem[] {
+  return itemsFromFiles([...added, ...renames.map(({ to }) => to)]).filter(
+    ({ path }) => !earlier.has(path),
+  );
 }
 
 function pathInside(tree: string, absolute: string): string | undefined {
@@ -85,15 +83,15 @@ function pathInside(tree: string, absolute: string): string | undefined {
   return /^(?:\.\.(?:\/|$)|\/|$)/.test(path) ? undefined : path;
 }
 
-export function keptMoveTargets(
+export function patchMoves(
   tool: unknown,
   input: ReadonlyMap<string, unknown>,
   from: string,
   tree: string,
-): Set<string> {
-  if (tool !== "apply_patch") return new Set();
+): RenamePair[] {
+  if (tool !== "apply_patch") return [];
   const patch = input.get("command");
-  if (typeof patch !== "string") return new Set();
+  if (typeof patch !== "string") return [];
   const moves: RenamePair[] = [];
   let updated: string | undefined;
   for (const line of patch.split("\n")) {
@@ -113,5 +111,5 @@ export function keptMoveTargets(
     }
     if (line.startsWith("*** ")) updated = undefined;
   }
-  return keptByRenames(moves);
+  return moves;
 }

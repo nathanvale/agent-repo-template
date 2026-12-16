@@ -11,7 +11,7 @@ import {
   type PublicSurface,
   publicSurfaceFile,
 } from "./surface-match.ts";
-import type { PathItem } from "./name-moves.ts";
+import { keptByRenames, type PathItem, type RenamePair } from "./name-moves.ts";
 import { segmentWords } from "./plain-words.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import {
@@ -209,13 +209,16 @@ function withoutContentNames(
 function judgedNames(
   paths: readonly string[],
   contentPaths: readonly ContentPath[],
+  renamed: ReadonlySet<string>,
 ): string[] {
-  const kept = withoutContentNames(paths, contentPaths);
+  const judged = withoutContentNames(paths, contentPaths);
   const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
-  const above = kept.flatMap((path) =>
+  const above = judged.flatMap((path) =>
     roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
   );
-  return [...new Set([...kept, ...above])];
+  return [
+    ...new Set([...judged.filter((path) => !renamed.has(path)), ...above]),
+  ];
 }
 
 function surfaceAt(root: string, staged: boolean): PublicSurface | undefined {
@@ -227,13 +230,18 @@ export function repositoryNamePaths(
   root: string,
   staged: boolean,
   paths: readonly string[],
+  renames: readonly RenamePair[] = [],
 ): string[] {
   const surface = surfaceAt(root, staged);
-  if (surface === undefined) return [...paths];
+  const contentPaths = surface?.contentPaths ?? [];
+  const renamed = keptByRenames(
+    renames.filter(({ from }) => !matchesSurface(from, contentPaths)),
+  );
+  if (surface === undefined) return paths.filter((path) => !renamed.has(path));
   const copies = new Set(
     namesOnPaths([...templateNamedFiles, ...(surface.templatePaths ?? [])]),
   );
-  return judgedNames(paths, surface.contentPaths ?? []).filter(
+  return judgedNames(paths, contentPaths, renamed).filter(
     (path) => !copies.has(path),
   );
 }
@@ -242,13 +250,14 @@ export function repositoryPathItems(
   root: string,
   staged: boolean,
   items: readonly PathItem[],
-  kept: ReadonlySet<string>,
+  renames: readonly RenamePair[],
 ): PathItem[] {
   const judged = repositoryNamePaths(
     root,
     staged,
     items.map(({ path }) => path),
-  ).filter((path) => !kept.has(path));
+    renames,
+  );
   const given = new Set(items.map(({ path }) => path));
   return [
     ...items.filter(({ path }) => judged.includes(path)),

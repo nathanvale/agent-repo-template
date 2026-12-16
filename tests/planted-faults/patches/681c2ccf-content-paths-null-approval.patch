@@ -1,5 +1,5 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index a11fa50d..ddd397a3 100644
+index 64e1247a..d6929baf 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
 @@ -68,12 +68,8 @@ function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {

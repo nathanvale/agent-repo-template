@@ -1,11 +1,11 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index a11fa50d..1d84f80d 100644
+index 64e1247a..7ea5f3fc 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -273,7 +273,7 @@ export function basePathWords(
-   files: readonly string[],
- ): string[] {
-   const contentPaths = surfaceAt(root, staged)?.contentPaths ?? [];
+@@ -306,7 +306,7 @@ export function basePathWords(
+     ...(surfaceAt(root, staged)?.contentPaths ?? []),
+     ...baseContentPaths(root, base),
+   ];
 -  const judged = files.filter((file) => !matchesSurface(file, contentPaths));
 +  const judged = files.filter((file) => file !== "" || contentPaths.length < 0);
    const dirs = new Set<string>();

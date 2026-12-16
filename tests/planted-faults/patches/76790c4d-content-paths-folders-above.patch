@@ -1,5 +1,5 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index a11fa50d..31a0e265 100644
+index 64e1247a..495e6046 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
 @@ -214,7 +214,7 @@ function judgedNames(

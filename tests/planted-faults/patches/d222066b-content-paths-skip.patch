@@ -1,5 +1,5 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index a11fa50d..bc5d78fc 100644
+index 64e1247a..6e5c2a05 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
 @@ -241,7 +241,7 @@ export function repositoryNamePaths(

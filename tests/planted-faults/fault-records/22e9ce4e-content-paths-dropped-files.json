@@ -1,0 +1,7 @@
+{
+  "id": "22e9ce4e-content-paths-dropped-files",
+  "patch": "tests/planted-faults/patches/22e9ce4e-content-paths-dropped-files.patch",
+  "testFile": "tests/template/names-check/content-path-policy.test.ts",
+  "title": "a note a narrowed content path no longer matches is judged as a new name",
+  "source": "22e9ce4e fix(names): keep exempt notes out of base words when content paths shrink"
+}

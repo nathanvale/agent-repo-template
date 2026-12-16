@@ -1,5 +1,5 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index a11fa50d..ae80fd60 100644
+index 64e1247a..0f12c2a4 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
 @@ -95,11 +95,7 @@ function contentPathApprovals(

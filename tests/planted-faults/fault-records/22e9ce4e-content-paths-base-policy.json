@@ -1,0 +1,7 @@
+{
+  "id": "22e9ce4e-content-paths-base-policy",
+  "patch": "tests/planted-faults/patches/22e9ce4e-content-paths-base-policy.patch",
+  "testFile": "tests/template/names-check/content-path-policy.test.ts",
+  "title": "a note the base exempted supplies no base word once its content path is removed",
+  "source": "22e9ce4e fix(names): keep exempt notes out of base words when content paths shrink"
+}

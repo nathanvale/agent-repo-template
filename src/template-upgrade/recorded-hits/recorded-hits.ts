@@ -19,7 +19,6 @@ import {
   readCommittedBytes,
   readCommittedBytesAt,
   runGitText,
-  toolchainEnvironment,
 } from "../git.ts";
 import type { PackageDependencyChange } from "../merge/json-merge.ts";
 import type { TemplateUpgradeRow } from "../merge/merge.ts";
@@ -32,7 +31,6 @@ import {
   writePendingSnapshots,
   readPendingSnapshots,
 } from "./pending.ts";
-import { keepBaseHealthKeys } from "./health.ts";
 import {
   asRecord,
   decodeJsonObjectBytes,
@@ -46,6 +44,11 @@ import {
   type TemplateUpgradeApplyStep,
 } from "../report.ts";
 import { resolveRefIfPresent, runBunStep } from "../worktree.ts";
+import {
+  dropAdvisoryAdditions,
+  formatRewrittenFiles,
+  keepIdentityOnly,
+} from "./snapshot-rewrite.ts";
 
 export const RECORDED_HITS_STEP = `bun run ${RECORDED_HITS_SCRIPT}` as const;
 
@@ -259,95 +262,6 @@ function snapshotsRefreshedAnalysisIdentity(
     }
   }
   return false;
-}
-
-function formatRewrittenFiles(
-  worktree: string,
-  files: readonly string[],
-  timeoutMilliseconds: number,
-  env: ProcessEnvMap,
-): void {
-  if (files.length === 0) return;
-  const biomeBin = join(worktree, "node_modules/.bin/biome");
-  if (!existsSync(biomeBin)) return;
-  Bun.spawnSync([biomeBin, "format", "--write", ...files], {
-    cwd: worktree,
-    env: toolchainEnvironment(env),
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: timeoutMilliseconds,
-    killSignal: "SIGKILL",
-  });
-}
-
-function keepIdentityOnly(
-  worktree: string,
-  snapshots: ReadonlyMap<string, Uint8Array | undefined>,
-  timeoutMilliseconds: number,
-  env: ProcessEnvMap,
-): void {
-  const rewritten: string[] = [];
-  for (const [file, beforeBytes] of snapshots) {
-    const fullPath = join(worktree, file);
-    if (beforeBytes === undefined) {
-      rmSync(fullPath, { force: true });
-      continue;
-    }
-    const afterBytes = readWorktreeFileBytes(fullPath);
-    const beforeObj = decodeJsonObjectBytes(beforeBytes);
-    const afterObj =
-      afterBytes === undefined ? undefined : decodeJsonObjectBytes(afterBytes);
-    if (
-      beforeObj !== undefined &&
-      afterObj !== undefined &&
-      Object.hasOwn(afterObj, "analysis_identity") &&
-      JSON.stringify(beforeObj.analysis_identity) !==
-        JSON.stringify(afterObj.analysis_identity)
-    ) {
-      const updated = Object.fromEntries(
-        Object.entries(beforeObj).map(([key, value]) =>
-          key === "analysis_identity"
-            ? [key, afterObj.analysis_identity]
-            : [key, value],
-        ),
-      );
-      if (!Object.hasOwn(updated, "analysis_identity")) {
-        updated.analysis_identity = afterObj.analysis_identity;
-      }
-      writeFileSync(fullPath, `${JSON.stringify(updated, null, 2)}\n`);
-      rewritten.push(file);
-    } else {
-      writeFileSync(fullPath, beforeBytes);
-    }
-  }
-  formatRewrittenFiles(worktree, rewritten, timeoutMilliseconds, env);
-}
-
-function dropAdvisoryAdditions(
-  worktree: string,
-  snapshots: ReadonlyMap<string, Uint8Array | undefined>,
-  timeoutMilliseconds: number,
-  env: ProcessEnvMap,
-): void {
-  const rewritten: string[] = [];
-  for (const [file, beforeBytes] of snapshots) {
-    if (beforeBytes === undefined) continue;
-    const fullPath = join(worktree, file);
-    const afterBytes = readWorktreeFileBytes(fullPath);
-    if (afterBytes === undefined) continue;
-    const beforeObj = decodeJsonObjectBytes(beforeBytes);
-    const afterObj = decodeJsonObjectBytes(afterBytes);
-    if (beforeObj === undefined || afterObj === undefined) continue;
-    const dropped = keepBaseHealthKeys(beforeObj, afterObj);
-    if (dropped === undefined) continue;
-    if (dropped.equalToBefore) {
-      writeFileSync(fullPath, beforeBytes);
-    } else {
-      writeFileSync(fullPath, `${JSON.stringify(dropped.restored, null, 2)}\n`);
-      rewritten.push(file);
-    }
-  }
-  formatRewrittenFiles(worktree, rewritten, timeoutMilliseconds, env);
 }
 
 function recordedHitsWouldGrowError(

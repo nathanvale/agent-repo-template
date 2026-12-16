@@ -13,7 +13,6 @@ import {
 } from "./conflict-stop.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
-import { writeTemplateUpgradeCommitMessage } from "./commit-message.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./gates/gate-check.ts";
 import {
@@ -59,12 +58,12 @@ import {
   readTextIfFile,
   readWorktreeOwnHead,
   resolveRefIfPresent,
-  stageAndCommitWorktree,
   templateUpgradeBranchName,
   templateUpgradeCommitMessage,
   templateUpgradeWorktreePaths,
   treesEqual,
 } from "./worktree.ts";
+import { commitTemplateUpgradeWorktree } from "./worktree-commit.ts";
 
 interface ApplySession {
   readonly inputs: TemplateUpgradeInputs;
@@ -313,29 +312,11 @@ async function publishTemplateUpgradeBranch(
     mergeData.addedFallowIgnorePatterns,
   );
   await writeUpgradeChangeset(session);
-  const commitEnv: ProcessEnvMap =
-    mergeData.addedFallowIgnorePatterns.length > 0
-      ? {
-          ...env,
-          TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify(
-            mergeData.addedFallowIgnorePatterns,
-          ),
-        }
-      : env;
-  const commitSha = await stageAndCommitWorktree({
+  const commitSha = await commitTemplateUpgradeWorktree({
     worktree: targetWorktree,
     message: commitMessage,
-    env: commitEnv,
-    commitRepair: async () => {
-      const { commitCommand } = await writeTemplateUpgradeCommitMessage({
-        worktree: targetWorktree,
-        message: commitMessage,
-        addedFallowIgnorePatterns: mergeData.addedFallowIgnorePatterns,
-        recordedHitsRefresh: false,
-        env,
-      });
-      return `fix what the error names in ${formatCommandPath(targetWorktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
-    },
+    addedFallowIgnorePatterns: mergeData.addedFallowIgnorePatterns,
+    env,
   });
   runGitText(
     inputs.repository,

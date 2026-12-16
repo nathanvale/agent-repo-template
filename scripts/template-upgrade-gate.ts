@@ -13,6 +13,7 @@ import {
   applyEnvHooksOffWhenMergeOnly,
   assertRepositoryUntouched,
   bootstrapAtCommit,
+  check,
   commitInitialRepository,
   type EnvMap,
   firstParentOf,
@@ -26,6 +27,7 @@ import {
   revParse,
   runGit,
   runProcess,
+  verifyPublishedBranchCheck,
 } from "./template-upgrade-gate-git.ts";
 
 const templateRoot = resolve(import.meta.dir, "..");
@@ -161,10 +163,6 @@ function parseJsonAnswer(text: string, label: string): UpgradeAnswer {
   }
 }
 
-function check(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
 async function assertUpgradedBranch(
   repositoryDir: string,
   branch: string,
@@ -207,41 +205,6 @@ async function assertUpgradedBranch(
       record.name === fixtureName &&
       record.sourcePacket === sourcePacket,
     `Unexpected ${TEMPLATE_JSON_FILE} on ${branch}: ${JSON.stringify(record)}.`,
-  );
-}
-
-async function verifyPublishedBranchCheck(
-  workDir: string,
-  repositoryDir: string,
-  branch: string,
-  env: EnvMap,
-  stepLimit: number,
-): Promise<void> {
-  const verifyDir = join(workDir, "verify");
-  await runGit(
-    workDir,
-    ["clone", "--quiet", "--branch", branch, repositoryDir, verifyDir],
-    env,
-  );
-  const installRun = await runProcess(
-    [process.execPath, "install", "--frozen-lockfile"],
-    verifyDir,
-    env,
-    stepLimit,
-  );
-  check(
-    !installRun.timedOut && installRun.exitCode === 0,
-    `Independent bun install --frozen-lockfile failed on ${branch}: ${(installRun.stderr || installRun.stdout).slice(-400)}`,
-  );
-  const checkRun = await runProcess(
-    [process.execPath, "run", "check"],
-    verifyDir,
-    env,
-    stepLimit,
-  );
-  check(
-    !checkRun.timedOut && checkRun.exitCode === 0,
-    `Independent bun run check failed on ${branch}: ${(checkRun.stderr || checkRun.stdout).slice(-400)}`,
   );
 }
 

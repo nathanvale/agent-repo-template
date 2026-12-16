@@ -345,17 +345,6 @@ export function writeScriptedBun(
   };
 }
 
-export function noInstallUpgradeEnv(folder: (prefix: string) => string) {
-  return writeScriptedBun(
-    folder,
-    "no-install-bun-",
-    `#!/bin/sh
-if [ "$1" = "install" ]; then exit 0; fi
-exec ${JSON.stringify(process.execPath)} "$@"
-`,
-  ).env;
-}
-
 const TEMPLATE_UPGRADE_CALLS = new Set([
   "install",
   "run quality:fallow:record-hits",

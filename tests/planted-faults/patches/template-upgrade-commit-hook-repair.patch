@@ -1,22 +1,21 @@
-diff --git a/src/template-upgrade/apply.ts b/src/template-upgrade/apply.ts
---- a/src/template-upgrade/apply.ts
-+++ b/src/template-upgrade/apply.ts
-@@ -326,16 +326,8 @@
-     worktree: targetWorktree,
-     message: commitMessage,
+diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
+--- a/src/template-upgrade/worktree-commit.ts
++++ b/src/template-upgrade/worktree-commit.ts
+@@ -92,15 +92,7 @@
+     worktree,
+     message,
      env: commitEnv,
 -    commitRepair: async () => {
 -      const { commitCommand } = await writeTemplateUpgradeCommitMessage({
--        worktree: targetWorktree,
--        message: commitMessage,
--        addedFallowIgnorePatterns: mergeData.addedFallowIgnorePatterns,
+-        worktree,
+-        message,
+-        addedFallowIgnorePatterns,
 -        recordedHitsRefresh: false,
 -        env,
 -      });
--      return `fix what the error names in ${formatCommandPath(targetWorktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
+-      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
 -    },
 +    commitRepair: async () =>
-+      `fix what the error names in ${formatCommandPath(targetWorktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${formatCommandPath(targetWorktree)} commit -m "${session.commitSubject}" and rerun the same upgrade apply command, which creates the branch from that commit`,
++      `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${formatCommandPath(worktree)} commit -m "${message.split("\n")[0]}" and rerun the same upgrade apply command, which creates the branch from that commit`,
    });
-   runGitText(
-     inputs.repository,
+ }

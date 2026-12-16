@@ -28,8 +28,8 @@ import {
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  noInstallUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
+import { noInstallEnv } from "../../support/no-install-bun.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -81,10 +81,7 @@ test(
 
     const externalFile = join(externalConfig, "platform-rules.mjs");
     const externalBefore = readFileSync(externalFile, "utf8");
-    const runtime = {
-      templateRoot: templateClone,
-      env: noInstallUpgradeEnv(folder),
-    };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -146,10 +143,7 @@ test(
     );
     const externalWorktrees = folder("external-worktrees-");
     symlinkSync(externalWorktrees, join(repo, ".worktrees"));
-    const runtime = {
-      templateRoot: templateClone,
-      env: noInstallUpgradeEnv(folder),
-    };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -190,10 +184,7 @@ test(
   async () => {
     const { templateClone, targetCommit, repo } =
       await makeConflictingRepository();
-    const runtime = {
-      templateRoot: templateClone,
-      env: noInstallUpgradeEnv(folder),
-    };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const applyArgs = applyNoCheckJsonArgs(repo, targetCommit);
@@ -263,10 +254,7 @@ test(
     const listBefore = gitOutput(repo, "worktree", "list", "--porcelain");
     expect(listBefore).toContain("prunable");
 
-    const runtime = {
-      templateRoot: templateClone,
-      env: noInstallUpgradeEnv(folder),
-    };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const planRun = await invokeTemplateUpgradeMain(
@@ -381,10 +369,7 @@ test(
     mkdirSync(plainDir, { recursive: true });
     writeFileSync(join(plainDir, "keep-me.txt"), "do not delete\n");
 
-    const runtime = {
-      templateRoot: templateClone,
-      env: noInstallUpgradeEnv(folder),
-    };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const run = await invokeTemplateUpgradeMain(
@@ -417,10 +402,7 @@ async function makePublishedUpgradeRepository(name: string) {
     name,
   );
   commitIn(repo, "owner baseline commit", { "owner-note.txt": "baseline\n" });
-  const runtime = {
-    templateRoot: templateClone,
-    env: noInstallUpgradeEnv(folder),
-  };
+  const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
   const stdout = captureStream(process.stdout);
   const stderr = captureStream(process.stderr);
   const applyJsonArgs = applyNoCheckJsonArgs(repo, targetCommit);

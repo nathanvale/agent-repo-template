@@ -1,0 +1,170 @@
+import { join } from "node:path";
+import { CliError } from "../shared/cli-error.ts";
+import { writeTemplateUpgradeCommitMessage } from "./commit-message.ts";
+import {
+  formatCommandPath,
+  gitCommitIdentityArgs,
+  lstatIfPresent,
+  type ProcessEnvMap,
+  runGitText,
+} from "./git.ts";
+import {
+  readWorktreePaths,
+  WORKTREE_TIMEOUT_MS,
+  assertNoSymlinkAncestors,
+} from "./worktree.ts";
+
+async function partitionChangedPaths(
+  worktree: string,
+  changedPaths: readonly string[],
+): Promise<{
+  readonly presentPaths: readonly string[];
+  readonly deletedPaths: readonly string[];
+}> {
+  const presentPaths: string[] = [];
+  const deletedPaths: string[] = [];
+  for (const relativePath of changedPaths) {
+    await assertNoSymlinkAncestors(worktree, relativePath);
+    const entry = await lstatIfPresent(join(worktree, relativePath));
+    if (entry === undefined) {
+      deletedPaths.push(relativePath);
+    } else {
+      presentPaths.push(relativePath);
+    }
+  }
+  return { presentPaths, deletedPaths };
+}
+
+function stageWorktreePaths(
+  worktree: string,
+  presentPaths: readonly string[],
+  deletedPaths: readonly string[],
+  env: ProcessEnvMap,
+): void {
+  const quotedWorktree = formatCommandPath(worktree);
+  if (presentPaths.length > 0) {
+    runGitText(
+      worktree,
+      ["--literal-pathspecs", "add", "--", ...presentPaths],
+      {
+        code: "worktree_stage_failed",
+        message: `cannot stage upgraded files in ${worktree}`,
+        repair: `inspect ${quotedWorktree} with git status, then rerun`,
+      },
+      { env },
+    );
+  }
+  if (deletedPaths.length > 0) {
+    runGitText(
+      worktree,
+      [
+        "--literal-pathspecs",
+        "rm",
+        "--cached",
+        "--force",
+        "--ignore-unmatch",
+        "--quiet",
+        "--",
+        ...deletedPaths,
+      ],
+      {
+        code: "worktree_stage_failed",
+        message: `cannot stage deleted files in ${worktree}`,
+        repair: `inspect ${quotedWorktree} with git status, then rerun`,
+      },
+      { env },
+    );
+  }
+}
+
+export async function stageAndCommitWorktree(options: {
+  readonly worktree: string;
+  readonly message: string;
+  readonly env: ProcessEnvMap;
+  readonly noVerify?: boolean;
+  readonly commitRepair?: () => Promise<string>;
+}): Promise<string> {
+  const { worktree, message, env, noVerify = false } = options;
+  const quotedWorktree = formatCommandPath(worktree);
+  const changedPaths = readWorktreePaths(worktree, env);
+  const { presentPaths, deletedPaths } = await partitionChangedPaths(
+    worktree,
+    changedPaths,
+  );
+  stageWorktreePaths(worktree, presentPaths, deletedPaths, env);
+  const commitArgs = [
+    ...gitCommitIdentityArgs(worktree, env),
+    ...(noVerify ? ["-c", "core.hooksPath=/dev/null"] : []),
+    "commit",
+    "--quiet",
+    ...(noVerify ? ["--no-verify"] : []),
+    ...(changedPaths.length === 0 ? ["--allow-empty"] : []),
+    "-m",
+    message,
+  ];
+  try {
+    runGitText(
+      worktree,
+      commitArgs,
+      {
+        code: "worktree_commit_failed",
+        message: `cannot commit upgraded tree in ${worktree}`,
+        repair: `inspect ${quotedWorktree} with git status, then rerun`,
+      },
+      { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS },
+    );
+  } catch (error) {
+    if (options.commitRepair === undefined || !(error instanceof CliError))
+      throw error;
+    throw new CliError(
+      error.code,
+      error.message,
+      await options.commitRepair(),
+      error.exitCode,
+      error.retrySafe,
+    );
+  }
+  return runGitText(
+    worktree,
+    ["rev-parse", "HEAD"],
+    {
+      code: "worktree_commit_failed",
+      message: `cannot read committed HEAD in ${worktree}`,
+      repair: `inspect ${quotedWorktree} with git rev-parse HEAD`,
+    },
+    { env, access: "read" },
+  );
+}
+
+export async function commitTemplateUpgradeWorktree(options: {
+  readonly worktree: string;
+  readonly message: string;
+  readonly addedFallowIgnorePatterns: readonly string[];
+  readonly env: ProcessEnvMap;
+}): Promise<string> {
+  const { worktree, message, addedFallowIgnorePatterns, env } = options;
+  const commitEnv: ProcessEnvMap =
+    addedFallowIgnorePatterns.length > 0
+      ? {
+          ...env,
+          TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify(
+            addedFallowIgnorePatterns,
+          ),
+        }
+      : env;
+  return stageAndCommitWorktree({
+    worktree,
+    message,
+    env: commitEnv,
+    commitRepair: async () => {
+      const { commitCommand } = await writeTemplateUpgradeCommitMessage({
+        worktree,
+        message,
+        addedFallowIgnorePatterns,
+        recordedHitsRefresh: false,
+        env,
+      });
+      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
+    },
+  });
+}

@@ -12,9 +12,9 @@ import {
   commitTemplateLintChange,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  noInstallUpgradeEnv,
   writeScriptedBun,
 } from "../../support/template-upgrade-fixture.ts";
+import { noInstallEnv } from "../../support/no-install-bun.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -46,7 +46,7 @@ test(
     );
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
 
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -94,7 +94,7 @@ test(
       "changeset-uncovered-app",
     );
 
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -129,7 +129,7 @@ test(
       "changeset-rerun-app",
     );
 
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const args = applyNoCheckJsonArgs(repo, targetCommit);
@@ -183,7 +183,7 @@ test(
         '---\n"changeset-existing-app": minor\n---\n\nExisting branch change.\n',
     });
 
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -226,7 +226,7 @@ test(
       ".changeset/empty-note.md": "---\n---\n\nNo release bump.\n",
     });
 
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -277,7 +277,7 @@ test(
       baseCommit,
       "plan-covered-app",
     );
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -425,7 +425,7 @@ test(
       "add config/** to changedFilePatterns",
     );
 
-    const env = noInstallUpgradeEnv(folder);
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 

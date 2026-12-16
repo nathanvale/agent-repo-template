@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
 --- a/src/template-upgrade/marked-blocks.ts
 +++ b/src/template-upgrade/marked-blocks.ts
-@@ -32,8 +32,6 @@
+@@ -29,8 +29,6 @@
        checkRoutesBlockName,
        namingRoutesBlockName,
        upgradeRoutesBlockName,
@@ -9,4 +9,4 @@ diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked
 -      pullRequestsBlockName,
      ],
    ],
-   ...[...AGENT_DOC_BLOCKS].map(([file, name]): [string, readonly string[]] => [
+   ...agentDocBlocks.map(({ file, block }): [string, readonly string[]] => [

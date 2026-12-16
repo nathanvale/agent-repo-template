@@ -23,6 +23,34 @@ type RecordedBlock = {
   readonly field: string;
 };
 
+export const agentDocBlocks = [
+  {
+    file: "docs/agents/issue-tracker.md",
+    block: issueTrackerBlockName,
+    field: "issueTrackerBlockSha256",
+  },
+  {
+    file: "docs/agents/support-tracker.md",
+    block: supportTrackerBlockName,
+    field: "supportTrackerBlockSha256",
+  },
+  {
+    file: "docs/agents/triage-labels.md",
+    block: triageLabelsBlockName,
+    field: "triageLabelsBlockSha256",
+  },
+  {
+    file: "docs/agents/domain.md",
+    block: domainDocsBlockName,
+    field: "domainDocsBlockSha256",
+  },
+  {
+    file: "docs/agents/pull-requests.md",
+    block: pullRequestRulesBlockName,
+    field: "pullRequestRulesBlockSha256",
+  },
+] as const satisfies readonly RecordedBlock[];
+
 const recordedBlocks: readonly RecordedBlock[] = [
   {
     file: "CODING_STANDARDS.md",
@@ -54,31 +82,7 @@ const recordedBlocks: readonly RecordedBlock[] = [
     block: pullRequestsBlockName,
     field: "pullRequestsBlockSha256",
   },
-  {
-    file: "docs/agents/pull-requests.md",
-    block: pullRequestRulesBlockName,
-    field: "pullRequestRulesBlockSha256",
-  },
-  {
-    file: "docs/agents/issue-tracker.md",
-    block: issueTrackerBlockName,
-    field: "issueTrackerBlockSha256",
-  },
-  {
-    file: "docs/agents/support-tracker.md",
-    block: supportTrackerBlockName,
-    field: "supportTrackerBlockSha256",
-  },
-  {
-    file: "docs/agents/triage-labels.md",
-    block: triageLabelsBlockName,
-    field: "triageLabelsBlockSha256",
-  },
-  {
-    file: "docs/agents/domain.md",
-    block: domainDocsBlockName,
-    field: "domainDocsBlockSha256",
-  },
+  ...agentDocBlocks,
 ];
 
 function recordedSha256(root: string, field: string): string {

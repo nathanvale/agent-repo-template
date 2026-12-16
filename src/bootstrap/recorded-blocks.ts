@@ -6,6 +6,7 @@ import {
   replaceMarkedBlock,
 } from "../../scripts/marked-block.ts";
 import {
+  agentDocBlocks,
   domainDocsBlockName,
   issueTrackerBlockName,
   pullRequestRulesBlockName,
@@ -54,34 +55,26 @@ export async function writeStandardsBlock(
   return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block);
 }
 
-export async function writeAgentDocBlocks(staging: string) {
-  const write = (file: string, name: string, block: string) =>
-    writeBlock(staging, `docs/agents/${file}`, name, block);
-  return {
-    issueTrackerBlockSha256: await write(
-      "issue-tracker.md",
-      issueTrackerBlockName,
-      issueTrackerBlock(),
-    ),
-    supportTrackerBlockSha256: await write(
-      "support-tracker.md",
-      supportTrackerBlockName,
-      supportTrackerBlock(),
-    ),
-    triageLabelsBlockSha256: await write(
-      "triage-labels.md",
-      triageLabelsBlockName,
-      triageLabelsBlock(),
-    ),
-    domainDocsBlockSha256: await write(
-      "domain.md",
-      domainDocsBlockName,
-      domainDocsBlock(),
-    ),
-    pullRequestRulesBlockSha256: await write(
-      "pull-requests.md",
-      pullRequestRulesBlockName,
-      pullRequestRulesBlock(),
-    ),
-  };
+const agentDocText: Readonly<
+  Record<(typeof agentDocBlocks)[number]["block"], () => string>
+> = {
+  [issueTrackerBlockName]: issueTrackerBlock,
+  [supportTrackerBlockName]: supportTrackerBlock,
+  [triageLabelsBlockName]: triageLabelsBlock,
+  [domainDocsBlockName]: domainDocsBlock,
+  [pullRequestRulesBlockName]: pullRequestRulesBlock,
+};
+
+export async function writeAgentDocBlocks(
+  staging: string,
+): Promise<Readonly<Record<string, string>>> {
+  const records: Record<string, string> = {};
+  for (const { file, block, field } of agentDocBlocks)
+    records[field] = await writeBlock(
+      staging,
+      file,
+      block,
+      agentDocText[block](),
+    );
+  return records;
 }

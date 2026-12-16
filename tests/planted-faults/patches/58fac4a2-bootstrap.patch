@@ -1,7 +1,7 @@
 diff --git a/src/bootstrap/recorded-blocks.ts b/src/bootstrap/recorded-blocks.ts
 --- a/src/bootstrap/recorded-blocks.ts
 +++ b/src/bootstrap/recorded-blocks.ts
-@@ -51,7 +51,9 @@
+@@ -52,7 +52,9 @@
      ),
      STANDARDS_BLOCK,
    );
@@ -11,4 +11,4 @@ diff --git a/src/bootstrap/recorded-blocks.ts b/src/bootstrap/recorded-blocks.ts
 +  );
  }
  
- export async function writeAgentDocBlocks(staging: string) {
+ const agentDocText: Readonly<

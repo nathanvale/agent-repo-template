@@ -2,16 +2,10 @@ import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  agentSkillsBlock,
   checkRoutesBlock,
   namingRoutesBlock,
-  pullRequestsBlock,
-  turborepoBlock,
-  domainDocsBlock,
-  issueTrackerBlock,
   pullRequestRulesBlock,
-  supportTrackerBlock,
-  triageLabelsBlock,
+  turborepoBlock,
 } from "../../../src/bootstrap/agents-routes.ts";
 import {
   agentSkillsBlockName,
@@ -89,64 +83,64 @@ test(
   processWatchdog(1),
 );
 
-const agentDocs = [
+const anchors = [
   [
-    "issue-tracker.md",
+    "AGENTS.md",
+    agentSkillsBlockName,
+    "agentSkillsBlockSha256",
+    "- Wayfinder map, frontier or claim: see [Wayfinding operations](docs/agents/issue-tracker.md#wayfinding-operations).",
+  ],
+  [
+    "AGENTS.md",
+    pullRequestsBlockName,
+    "pullRequestsBlockSha256",
+    "- For opening, reviewing, or merging a pull request, follow the [pull request workflow](docs/agents/pull-requests.md).",
+  ],
+  [
+    "docs/agents/issue-tracker.md",
     issueTrackerBlockName,
-    issueTrackerBlock(),
     "issueTrackerBlockSha256",
+    "## Wayfinding operations",
   ],
   [
-    "support-tracker.md",
+    "docs/agents/support-tracker.md",
     supportTrackerBlockName,
-    supportTrackerBlock(),
     "supportTrackerBlockSha256",
+    "5. **Report.** Name the issue in your report. The repository owner triages it: promotion to `ready-for-agent` and attaching it to a map or spec are theirs.",
   ],
   [
-    "triage-labels.md",
+    "docs/agents/triage-labels.md",
     triageLabelsBlockName,
-    triageLabelsBlock(),
     "triageLabelsBlockSha256",
+    "| `ready-for-agent` | Fully specified; an agent can build it unwatched |",
   ],
   [
-    "domain.md",
+    "docs/agents/domain.md",
     domainDocsBlockName,
-    domainDocsBlock(),
     "domainDocsBlockSha256",
+    "- **Decisions**: `docs/adr/`, when it exists, holds the decision records, one file each. Read each record that touches the area you will change.",
   ],
   [
-    "pull-requests.md",
+    "docs/agents/pull-requests.md",
     pullRequestRulesBlockName,
-    pullRequestRulesBlock(),
     "pullRequestRulesBlockSha256",
+    "- Merge with a method the repository's settings allow (read them with `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`), at the reviewed head: `gh pr merge <n> --<method> --match-head-commit <sha>`. Never merge with `--admin` or past a required check or review.",
   ],
 ] as const;
 
 test(
-  "Bootstrap writes the Agent skills and Pull requests blocks and each agent doc's block, and records every block hash",
+  "Bootstrap writes the Agent skills and Pull requests blocks and each agent doc's block, and records the hash of each block as written",
   async () => {
     const destination = await bootstrapped("agent-skills-written");
-    const text = await readFile(join(destination, "AGENTS.md"), "utf8");
-    expect(markedBlockOf(text, agentSkillsBlockName)).toBe(agentSkillsBlock());
-    expect(markedBlockOf(text, pullRequestsBlockName)).toBe(
-      pullRequestsBlock(),
-    );
     const stamp: unknown = JSON.parse(
       await readFile(join(destination, ".template.json"), "utf8"),
     );
-    expect([
-      Reflect.get(Object(stamp), "agentSkillsBlockSha256"),
-      Reflect.get(Object(stamp), "pullRequestsBlockSha256"),
-    ]).toEqual([
-      markedBlockRecord(agentSkillsBlock()),
-      markedBlockRecord(pullRequestsBlock()),
-    ]);
-    for (const [file, name, block, field] of agentDocs) {
-      const doc = await readFile(
-        join(destination, "docs/agents", file),
-        "utf8",
+    for (const [file, name, field, anchor] of anchors) {
+      const block = markedBlockOf(
+        await readFile(join(destination, file), "utf8"),
+        name,
       );
-      expect([file, markedBlockOf(doc, name)]).toEqual([file, block]);
+      expect([name, block.split("\n").includes(anchor)]).toEqual([name, true]);
       expect([field, Reflect.get(Object(stamp), field)]).toEqual([
         field,
         markedBlockRecord(block),
@@ -166,9 +160,37 @@ test(
     expect(
       pullRequests.split("\n").filter((line) => /draft/i.test(line)),
     ).toEqual([neverDraftRule]);
+    expect(pullRequests).toContain(
+      "- Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase the branch or force-push.",
+    );
     expect(await run(destination)).toEqual({
       exitCode: 0,
       stderr: "",
+      stdout: "",
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "a generated repository's own check refuses a hand edit inside an Agent skills block and inside an agent doc's block",
+  async () => {
+    const destination = await bootstrapped("agent-doc-edits");
+    const agents = join(destination, "AGENTS.md");
+    const labels = join(destination, "docs/agents/triage-labels.md");
+    const agentsText = await readFile(agents, "utf8");
+    const labelsText = await readFile(labels, "utf8");
+    await writeFile(
+      agents,
+      agentsText.replace("### Triage labels", "### Labels"),
+    );
+    await writeFile(
+      labels,
+      labelsText.replace("Closed without action", "Closed by hand"),
+    );
+    expect(await run(destination)).toEqual({
+      exitCode: 1,
+      stderr: `AGENTS.md: The ${agentSkillsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\ndocs/agents/triage-labels.md: The ${triageLabelsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\n`,
       stdout: "",
     });
   },

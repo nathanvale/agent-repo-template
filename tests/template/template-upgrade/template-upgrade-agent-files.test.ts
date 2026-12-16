@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { endMarker, startBlockMarker } from "../../../scripts/marked-block.ts";
-import { AGENT_DOC_BLOCKS } from "../../../src/shared/agent-docs.ts";
+import { agentDocBlocks } from "../../../scripts/check-standards-block.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
@@ -35,8 +35,10 @@ async function upgraded(files: {
   };
 }
 
+const docBlocks = agentDocBlocks.map(({ file, block }) => [file, block]);
+
 test("every agent doc holds one recorded block", () => {
-  expect([...AGENT_DOC_BLOCKS]).toEqual([
+  expect(docBlocks).toEqual([
     ["docs/agents/issue-tracker.md", "agent-repo-template-issue-tracker"],
     ["docs/agents/support-tracker.md", "agent-repo-template-support-tracker"],
     ["docs/agents/triage-labels.md", "agent-repo-template-triage-labels"],
@@ -45,7 +47,7 @@ test("every agent doc holds one recorded block", () => {
   ]);
 });
 
-test.each([...AGENT_DOC_BLOCKS])(
+test.each(docBlocks)(
   "an upgrade adds %s to a repository that has none",
   async (path, name) => {
     const next = `# Doc\n\nRepository facts.\n\n${block(name, "- rule v2")}\n`;
@@ -57,7 +59,7 @@ test.each([...AGENT_DOC_BLOCKS])(
   },
 );
 
-test.each([...AGENT_DOC_BLOCKS])(
+test.each(docBlocks)(
   "an upgrade adds the block to the repository's own %s after its lines, and the notice asks to delete repeated text",
   async (path, name) => {
     const own = "# Own doc\n\nThe repository's own copy of the procedure.\n";
@@ -75,7 +77,7 @@ test.each([...AGENT_DOC_BLOCKS])(
   },
 );
 
-test.each([...AGENT_DOC_BLOCKS])(
+test.each(docBlocks)(
   "an upgrade rewrites the block in %s over a hand edit and keeps the repository's own lines outside it",
   async (path, name) => {
     const ours = `# Doc\n\nOwn fact.\n\n${block(name, "- rule v1\n- my own rule")}\n\nOwn closing line.\n`;

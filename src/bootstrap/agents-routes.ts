@@ -78,7 +78,7 @@ export function agentSkillsBlock(): string {
     "",
     "### Domain docs",
     "",
-    "[GLOSSARY-MAP.md](GLOSSARY-MAP.md) names the glossary that owns each word, starting with `GLOSSARY.md`, and `docs/adr/` holds the decision records. Read them before exploring an area. See [domain.md](docs/agents/domain.md).",
+    "[GLOSSARY-MAP.md](GLOSSARY-MAP.md) names the glossary that owns each word, starting with `GLOSSARY.md`, and `docs/adr/`, when it exists, holds the decision records. Read them before exploring an area. See [domain.md](docs/agents/domain.md).",
     "",
   ]);
 }
@@ -160,7 +160,7 @@ export function domainDocsBlock(): string {
     "Read the repository's words and decisions before exploring the code, so your names and proposals match them.",
     "",
     "- **Words**: start at [GLOSSARY-MAP.md](../../GLOSSARY-MAP.md). It names the glossary that owns each word. [GLOSSARY.md](../../GLOSSARY.md) owns this repository's own words. Read every glossary the map lists for your topic.",
-    "- **Decisions**: `docs/adr/` holds the decision records, one file each. Read each record that touches the area you will change.",
+    "- **Decisions**: `docs/adr/`, when it exists, holds the decision records, one file each. Read each record that touches the area you will change.",
     "- **Conflict**: when your change contradicts a decision record, name the record and your reason, for example: _Contradicts ADR 0001 (its title), because..._",
     "- **Gap**: a concept with no glossary word is invented language or a real gap. Run `domain-modeling` to record it.",
     "",
@@ -175,7 +175,7 @@ export function pullRequestRulesBlock(): string {
     "- Open a pull request only when the work is ready for review, and never as a draft: review bots skip drafts.",
     "- The title follows the commit rules: it starts with a conventional commit type (such as `feat:`, `fix:`, `chore:` or `docs:`), and neither the title nor the body carries an em or en dash outside backticks.",
     "- Write the body's Decision section as the Check routes in [AGENTS.md](../../AGENTS.md) say.",
-    "- Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase or force-push.",
+    "- Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase the branch or force-push.",
     "- Merge with a method the repository's settings allow (read them with `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`), at the reviewed head: `gh pr merge <n> --<method> --match-head-commit <sha>`. Never merge with `--admin` or past a required check or review.",
     "",
   ]);

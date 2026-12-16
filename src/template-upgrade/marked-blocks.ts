@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  agentDocBlocks,
   agentSkillsBlockName,
   checkRoutesBlockName,
   namingRoutesBlockName,
@@ -14,7 +15,6 @@ import {
   startBlockMarker,
 } from "../../scripts/marked-block.ts";
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
-import { AGENT_DOC_BLOCKS } from "../shared/agent-docs.ts";
 import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
 import type { TreeEntry } from "./tree.ts";
 
@@ -33,9 +33,9 @@ const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
       pullRequestsBlockName,
     ],
   ],
-  ...[...AGENT_DOC_BLOCKS].map(([file, name]): [string, readonly string[]] => [
+  ...agentDocBlocks.map(({ file, block }): [string, readonly string[]] => [
     file,
-    [name],
+    [block],
   ]),
 ]);
 

@@ -37,10 +37,20 @@
 
 ## Agent skills
 
-- Issue, spec, ticket or label work on GitHub: read [issue-tracker.md](docs/agents/issue-tracker.md).
-- Problem found outside your task (defect, weak test, stale doc, missing gate), here or upstream in the kernel or template: read [support-tracker.md](docs/agents/support-tracker.md).
-- Wayfinder map, frontier or claim: read [Wayfinding operations](docs/agents/issue-tracker.md#wayfinding-operations).
-- Triage role named by a skill: read [triage-labels.md](docs/agents/triage-labels.md).
+### Issue tracker
+
+Issues, specs, tickets and labels live in GitHub Issues on this repository. See [issue-tracker.md](docs/agents/issue-tracker.md).
+
+- Wayfinder map, frontier or claim: see [Wayfinding operations](docs/agents/issue-tracker.md#wayfinding-operations).
+- Problem found outside your task (defect, weak test, stale doc, missing gate), here or upstream in the kernel or template: see [support-tracker.md](docs/agents/support-tracker.md).
+
+### Triage labels
+
+Each triage role named by a skill uses its own label. See [triage-labels.md](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Multi-context: [GLOSSARY-MAP.md](GLOSSARY-MAP.md) names the glossary that owns each word, starting with `GLOSSARY.md`, and `docs/adr/` holds the decision records. Read them before exploring an area. See [domain.md](docs/agents/domain.md).
 
 ## Pull requests
 

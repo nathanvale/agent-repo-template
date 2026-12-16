@@ -10,6 +10,8 @@
   [support tracker](support-tracker.md).
 - For a triage role named by a skill, use the
   [triage labels](triage-labels.md).
+- For the glossaries and decision records to read before exploring an area,
+  use the [domain docs](domain.md).
 - For choosing a test area or reproducing a failed hosted check, use
   [Checks](#checks).
 

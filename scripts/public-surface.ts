@@ -242,12 +242,13 @@ export function repositoryPathItems(
   root: string,
   staged: boolean,
   items: readonly PathItem[],
+  kept: ReadonlySet<string>,
 ): PathItem[] {
   const judged = repositoryNamePaths(
     root,
     staged,
     items.map(({ path }) => path),
-  );
+  ).filter((path) => !kept.has(path));
   const given = new Set(items.map(({ path }) => path));
   return [
     ...items.filter(({ path }) => judged.includes(path)),

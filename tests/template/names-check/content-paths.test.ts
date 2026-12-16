@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { NamesCheckResult } from "../../../scripts/check-names.ts";
 import {
   publicSurfaceFile,
@@ -446,4 +447,54 @@ test(
     );
   },
   processWatchdog(1),
+);
+
+const moveModes = ["<path>", "--staged", "--against"];
+
+async function afterMove(
+  root: string,
+  from: string,
+  to: string,
+): Promise<Map<string, NamesCheckResult>> {
+  mkdirSync(dirname(join(root, to)), { recursive: true });
+  git(root, "mv", "--", from, to);
+  return new Map([
+    ["<path>", await check(root, [to])],
+    ["--staged", await check(root, ["--staged"])],
+    ["--against", await check(root, ["--against", "HEAD"])],
+  ]);
+}
+
+function committedWith(files: readonly string[]): string {
+  const root = repositoryWith({ contentPaths: ["wiki/**/*.md"] });
+  for (const file of files) put(root, file, "export {};\n");
+  git(root, "add", "--", ...files);
+  git(root, "commit", "--quiet", "-m", "files");
+  return root;
+}
+
+test(
+  "a note moved into a new folder of its content path passes in every move mode",
+  async () => {
+    const root = committedWith(["wiki/fender.md"]);
+    expect(
+      await afterMove(root, "wiki/fender.md", "wiki/gizmo/fender.md"),
+    ).toEqual(new Map(moveModes.map((mode) => [mode, passed])));
+  },
+  processWatchdog(moveModes.length),
+);
+
+test(
+  "a code file moved into a content folder judges the folders above it in every move mode",
+  async () => {
+    const root = committedWith(["wiki/fender/jazz.md", "src/apply.ts"]);
+    const lines = refused([
+      unknownPathLine("wiki", "wiki"),
+      unknownPathLine("wiki/fender", "fender"),
+    ]);
+    expect(
+      await afterMove(root, "src/apply.ts", "wiki/fender/apply.ts"),
+    ).toEqual(new Map(moveModes.map((mode) => [mode, lines])));
+  },
+  processWatchdog(moveModes.length),
 );

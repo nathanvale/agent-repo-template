@@ -228,10 +228,14 @@ test("apply_patch Move to exempts moved ancestor folders while still judging gen
     "src/gizmo/apply.ts",
     "src/seam/gizmo/apply.ts",
   ]);
-  expect(
-    newPathItems(parsedMove.added, parsedMove.renames, new Set(["src"]))
-      .unkeptNew,
-  ).toEqual([{ path: "src/seam", isFile: false }]);
+  const moved = newPathItems(
+    parsedMove.added,
+    parsedMove.renames,
+    new Set(["src"]),
+  );
+  expect(moved.allNew.filter(({ path }) => !moved.kept.has(path))).toEqual([
+    { path: "src/seam", isFile: false },
+  ]);
   expect(
     await check(root, ["--tool-call"], () =>
       Promise.resolve(

@@ -72,16 +72,12 @@ export function newPathItems(
   added: readonly string[],
   renames: readonly RenamePair[],
   earlier: ReadonlySet<string>,
-): { allNew: PathItem[]; unkeptNew: PathItem[] } {
-  const kept = keptByRenames(renames);
+): { allNew: PathItem[]; kept: Set<string> } {
   const allNew = itemsFromFiles([
     ...added,
     ...renames.map(({ to }) => to),
   ]).filter(({ path }) => !earlier.has(path));
-  return {
-    allNew,
-    unkeptNew: allNew.filter(({ path }) => !kept.has(path)),
-  };
+  return { allNew, kept: keptByRenames(renames) };
 }
 
 function pathInside(tree: string, absolute: string): string | undefined {

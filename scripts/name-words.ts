@@ -39,13 +39,12 @@ import {
   type NameWords,
   plainWordsFile,
   readNameWords,
-  segmentWords,
   splitWords,
   unknownDeclarationProblems,
   unknownPathProblems,
 } from "./plain-words.ts";
 import {
-  withoutContentFiles,
+  basePathWords,
   publicSurfaceFile,
   readPublicSurface,
   repositoryNamePaths,
@@ -133,31 +132,6 @@ function committedNames(
   revisions: string | readonly string[],
 ): Set<string> {
   return new Set(namesOnPaths(committedFiles(root, revisions)));
-}
-
-function committedPathWords(
-  root: string,
-  revisions: string | readonly string[],
-  staged: boolean,
-): string[] {
-  const files = withoutContentFiles(
-    root,
-    staged,
-    committedFiles(root, revisions),
-  );
-  const dirs = new Set<string>();
-  const words: string[] = [];
-  for (const file of files) {
-    const parts = file.split("/");
-    for (let end = 1; end < parts.length; end += 1) {
-      const dir = parts.slice(0, end).join("/");
-      if (dirs.has(dir)) continue;
-      dirs.add(dir);
-      words.push(...segmentWords(dir, false));
-    }
-    words.push(...segmentWords(file, true));
-  }
-  return words;
 }
 
 function gitMoves(root: string, parents: readonly string[]): RenamePair[] {
@@ -275,7 +249,7 @@ function withBaseWords(
   staged = false,
 ): NameWords {
   const baseWords = [
-    ...committedPathWords(root, base, staged),
+    ...basePathWords(root, staged, committedFiles(root, base)),
     ...declarations.flatMap(({ name }) => splitWords(name)),
   ].filter((word) => !matchesWord(blocked, word));
   return {

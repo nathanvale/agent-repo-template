@@ -12,6 +12,7 @@ import {
   publicSurfaceFile,
 } from "./surface-match.ts";
 import type { PathItem } from "./name-moves.ts";
+import { segmentWords } from "./plain-words.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import {
   isWorkspaceRepository,
@@ -256,13 +257,26 @@ export function repositoryPathItems(
   ];
 }
 
-export function withoutContentFiles(
+export function basePathWords(
   root: string,
   staged: boolean,
   files: readonly string[],
 ): string[] {
   const contentPaths = surfaceAt(root, staged)?.contentPaths ?? [];
-  return files.filter((file) => !matchesSurface(file, contentPaths));
+  const judged = files.filter((file) => !matchesSurface(file, contentPaths));
+  const dirs = new Set<string>();
+  const words: string[] = [];
+  for (const file of judged) {
+    const parts = file.split("/");
+    for (let end = 1; end < parts.length; end += 1) {
+      const dir = parts.slice(0, end).join("/");
+      if (dirs.has(dir)) continue;
+      dirs.add(dir);
+      words.push(...segmentWords(dir, false));
+    }
+    words.push(...segmentWords(file, true));
+  }
+  return words;
 }
 
 function readJsonManifest(

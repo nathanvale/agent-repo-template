@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-no-check-install",
+  "patch": "tests/planted-faults/patches/template-upgrade-no-check-install.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-no-check-hook.test.ts",
+  "title": "^apply --no-check runs bun install before the commit, so a pre-commit hook that needs node_modules lets the upgrade commit$",
+  "source": "e9b4e0b fix(template-upgrade): run bun install under --no-check so the upgrade commit's hooks can run"
+}

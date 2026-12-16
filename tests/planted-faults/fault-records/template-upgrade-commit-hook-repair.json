@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-commit-hook-repair",
+  "patch": "tests/planted-faults/patches/template-upgrade-commit-hook-repair.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-no-check-hook.test.ts",
+  "title": "^a commit a pre-commit hook refuses names a Repair that works: fix and commit in the kept worktree, then rerun apply$",
+  "source": "e9b4e0b fix(template-upgrade): run bun install under --no-check so the upgrade commit's hooks can run"
+}

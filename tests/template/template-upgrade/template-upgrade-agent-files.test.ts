@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { endMarker, startBlockMarker } from "../../../scripts/marked-block.ts";
-import { AGENT_DOC_BLOCKS } from "../../../src/shared/recipe.ts";
+import { AGENT_DOC_BLOCKS } from "../../../src/shared/agent-docs.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 

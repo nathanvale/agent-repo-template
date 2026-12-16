@@ -14,11 +14,8 @@ import {
   startBlockMarker,
 } from "../../scripts/marked-block.ts";
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
-import {
-  AGENT_DOC_BLOCKS,
-  STANDARDS_BLOCK,
-  STANDARDS_FILE,
-} from "../shared/recipe.ts";
+import { AGENT_DOC_BLOCKS } from "../shared/agent-docs.ts";
+import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
 import type { TreeEntry } from "./tree.ts";
 
 const AGENTS_FILE = "AGENTS.md";

@@ -3,8 +3,8 @@ import { lstat, readFile, readlink } from "node:fs/promises";
 import { join } from "node:path";
 import { isRecipeCopyPath, isSharedPath } from "./layout-paths.ts";
 import { type Layout, ONE_PACKAGE_LAYOUT } from "./layout.ts";
+import { AGENT_DOC_BLOCKS } from "./agent-docs.ts";
 import {
-  AGENT_DOC_BLOCKS,
   OLD_TEMPLATE_JSON_FILE,
   STANDARDS_FILE,
   TEMPLATE_JSON_FILE,

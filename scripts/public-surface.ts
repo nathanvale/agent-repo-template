@@ -267,12 +267,45 @@ export function repositoryPathItems(
   ];
 }
 
+function baseContentPaths(
+  root: string,
+  base: string | readonly string[],
+): ContentPath[] {
+  return [base].flat().flatMap((revision) => {
+    const shown = gitInNamesCheck(root, [
+      "show",
+      `${revision}:${publicSurfaceFile}`,
+    ]);
+    if (shown.exitCode !== 0) return [];
+    return readPublicSurface(shown.stdout.toString()).contentPaths ?? [];
+  });
+}
+
+export function droppedContentFiles(
+  root: string,
+  staged: boolean,
+  base: string | readonly string[],
+): string[] {
+  const current = surfaceAt(root, staged)?.contentPaths ?? [];
+  const lost = baseContentPaths(root, base).filter(
+    (pattern) => !current.includes(pattern),
+  );
+  if (lost.length === 0) return [];
+  return trackedFiles(root, staged).filter(
+    (file) => matchesSurface(file, lost) && !matchesSurface(file, current),
+  );
+}
+
 export function basePathWords(
   root: string,
   staged: boolean,
+  base: string | readonly string[],
   files: readonly string[],
 ): string[] {
-  const contentPaths = surfaceAt(root, staged)?.contentPaths ?? [];
+  const contentPaths = [
+    ...(surfaceAt(root, staged)?.contentPaths ?? []),
+    ...baseContentPaths(root, base),
+  ];
   const judged = files.filter((file) => !matchesSurface(file, contentPaths));
   const dirs = new Set<string>();
   const words: string[] = [];

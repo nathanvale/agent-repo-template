@@ -44,6 +44,7 @@ import {
 } from "./plain-words.ts";
 import {
   basePathWords,
+  droppedContentFiles,
   publicSurfaceFile,
   readPublicSurface,
   repositoryNamePaths,
@@ -248,7 +249,7 @@ function withBaseWords(
   staged = false,
 ): NameWords {
   const baseWords = [
-    ...basePathWords(root, staged, committedFiles(root, base)),
+    ...basePathWords(root, staged, base, committedFiles(root, base)),
     ...declarations.flatMap(({ name }) => splitWords(name)),
   ].filter((word) => !matchesWord(blocked, word));
   return {
@@ -576,7 +577,10 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
   const glossary = readStagedGlossary(root);
   const blocked = blockedBaseWords(baseWords.avoidTerms, glossaryText);
   const { added, renames } = stagedChanges(root, parents);
-  const allNew = newPathItems(added, renames, committedNames(root, parents));
+  const allNew = [
+    ...newPathItems(added, renames, committedNames(root, parents)),
+    ...newPathItems(droppedContentFiles(root, true, parents), [], new Set()),
+  ];
   const earlierDecls = await baseDeclarations(root, parents);
   const words = withBaseWords(
     baseWords,
@@ -634,11 +638,14 @@ export async function againstNameWordProblems(
     "--exclude-standard",
     "-z",
   ]);
-  const allNew = newPathItems(
-    [...added, ...untracked],
-    renames,
-    committedNames(root, base),
-  );
+  const allNew = [
+    ...newPathItems(
+      [...added, ...untracked],
+      renames,
+      committedNames(root, base),
+    ),
+    ...newPathItems(droppedContentFiles(root, false, base), [], new Set()),
+  ];
   const recorded = readRecordedHits(
     readFileSync(join(root, recordedHitsFile), "utf8"),
   );

@@ -190,20 +190,14 @@ function withoutContentNames(
 ): string[] {
   if (contentPaths.length === 0) return [...paths];
   const folders = new Set(paths.flatMap(foldersAbove));
-  const content = new Set<string>();
-  const holdsContent = new Set<string>();
-  const holdsOther = new Set<string>();
-  for (const path of paths) {
-    if (folders.has(path)) continue;
-    const isContent = matchesSurface(path, contentPaths);
-    if (isContent) content.add(path);
-    for (const folder of foldersAbove(path))
-      (isContent ? holdsContent : holdsOther).add(folder);
-  }
-  return paths.filter(
-    (path) =>
-      !content.has(path) && !(holdsContent.has(path) && !holdsOther.has(path)),
+  const skipped = new Set(
+    paths
+      .filter(
+        (path) => !folders.has(path) && matchesSurface(path, contentPaths),
+      )
+      .flatMap((path) => [path, ...foldersAbove(path)]),
   );
+  return paths.filter((path) => !skipped.has(path));
 }
 
 function judgedNames(

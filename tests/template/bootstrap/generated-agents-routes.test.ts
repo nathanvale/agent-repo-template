@@ -4,11 +4,19 @@ import { join } from "node:path";
 import {
   checkRoutesBlock,
   namingRoutesBlock,
+  pullRequestRulesBlock,
   turborepoBlock,
 } from "../../../src/bootstrap/agents-routes.ts";
 import {
+  agentSkillsBlockName,
   checkRoutesBlockName,
+  domainDocsBlockName,
+  issueTrackerBlockName,
   namingRoutesBlockName,
+  pullRequestRulesBlockName,
+  pullRequestsBlockName,
+  supportTrackerBlockName,
+  triageLabelsBlockName,
 } from "../../../scripts/check-standards-block.ts";
 import {
   markedBlockOf,
@@ -42,6 +50,9 @@ async function bootstrapped(name: string): Promise<string> {
   return destination;
 }
 
+const neverDraftRule =
+  "- Open a pull request only when the work is ready for review, and never as a draft: review bots skip drafts.";
+
 const run = (destination: string) =>
   runIn(destination, ["run", "--silent", "check:standards-block"], {});
 
@@ -71,6 +82,129 @@ test(
   },
   processWatchdog(1),
 );
+
+const anchors = [
+  [
+    "AGENTS.md",
+    agentSkillsBlockName,
+    "agentSkillsBlockSha256",
+    "- Wayfinder map, frontier or claim: see [Wayfinding operations](docs/agents/issue-tracker.md#wayfinding-operations).",
+  ],
+  [
+    "AGENTS.md",
+    pullRequestsBlockName,
+    "pullRequestsBlockSha256",
+    "- For opening, reviewing, or merging a pull request, follow the [pull request workflow](docs/agents/pull-requests.md).",
+  ],
+  [
+    "docs/agents/issue-tracker.md",
+    issueTrackerBlockName,
+    "issueTrackerBlockSha256",
+    "## Wayfinding operations",
+  ],
+  [
+    "docs/agents/support-tracker.md",
+    supportTrackerBlockName,
+    "supportTrackerBlockSha256",
+    "5. **Report.** Name the issue in your report. The repository owner triages it: promotion to `ready-for-agent` and attaching it to a map or spec are theirs.",
+  ],
+  [
+    "docs/agents/triage-labels.md",
+    triageLabelsBlockName,
+    "triageLabelsBlockSha256",
+    "| `ready-for-agent` | Fully specified; an agent can build it unwatched |",
+  ],
+  [
+    "docs/agents/domain.md",
+    domainDocsBlockName,
+    "domainDocsBlockSha256",
+    "- **Decisions**: `docs/adr/`, when it exists, holds the decision records, one file each. Read each record that touches the area you will change.",
+  ],
+  [
+    "docs/agents/pull-requests.md",
+    pullRequestRulesBlockName,
+    "pullRequestRulesBlockSha256",
+    "- Merge with a method the repository's settings allow (read them with `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`), at the reviewed head: `gh pr merge <n> --<method> --match-head-commit <sha>`. Never merge with `--admin` or past a required check or review.",
+  ],
+] as const;
+
+test(
+  "Bootstrap writes the Agent skills and Pull requests blocks and each agent doc's block, and records the hash of each block as written",
+  async () => {
+    const destination = await bootstrapped("agent-skills-written");
+    const stamp: unknown = JSON.parse(
+      await readFile(join(destination, ".template.json"), "utf8"),
+    );
+    for (const [file, name, field, anchor] of anchors) {
+      const block = markedBlockOf(
+        await readFile(join(destination, file), "utf8"),
+        name,
+      );
+      expect([name, block.split("\n").includes(anchor)]).toEqual([name, true]);
+      expect([field, Reflect.get(Object(stamp), field)]).toEqual([
+        field,
+        markedBlockRecord(block),
+      ]);
+    }
+    const issueTracker = await readFile(
+      join(destination, "docs/agents/issue-tracker.md"),
+      "utf8",
+    );
+    expect(issueTracker).toContain(
+      "Issues for `<owner>/agent-skills-written` live in GitHub Issues.",
+    );
+    const pullRequests = await readFile(
+      join(destination, "docs/agents/pull-requests.md"),
+      "utf8",
+    );
+    expect(
+      pullRequests.split("\n").filter((line) => /draft/i.test(line)),
+    ).toEqual([neverDraftRule]);
+    expect(pullRequests).toContain(
+      "- Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase the branch or force-push.",
+    );
+    expect(await run(destination)).toEqual({
+      exitCode: 0,
+      stderr: "",
+      stdout: "",
+    });
+  },
+  processWatchdog(2),
+);
+
+test(
+  "a generated repository's own check refuses a hand edit inside an Agent skills block, a Pull requests block and an agent doc's block",
+  async () => {
+    const destination = await bootstrapped("agent-doc-edits");
+    const agents = join(destination, "AGENTS.md");
+    const labels = join(destination, "docs/agents/triage-labels.md");
+    const agentsText = await readFile(agents, "utf8");
+    const labelsText = await readFile(labels, "utf8");
+    await writeFile(
+      agents,
+      agentsText
+        .replace("### Triage labels", "### Labels")
+        .replace("follow the [pull request workflow]", "follow [our rules]"),
+    );
+    await writeFile(
+      labels,
+      labelsText.replace("Closed without action", "Closed by hand"),
+    );
+    expect(await run(destination)).toEqual({
+      exitCode: 1,
+      stderr: `AGENTS.md: The ${agentSkillsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\nAGENTS.md: The ${pullRequestsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\ndocs/agents/triage-labels.md: The ${triageLabelsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\n`,
+      stdout: "",
+    });
+  },
+  processWatchdog(2),
+);
+
+test("the pull request rules mention a draft only to forbid one", () => {
+  const draftLines = pullRequestRulesBlock()
+    .split("\n")
+    .filter((line) => /draft/i.test(line));
+  expect(draftLines).toEqual([neverDraftRule]);
+});
 
 test(
   "RB.a a generated repository's own check passes its blocks, refuses a differing END marker and changed owner text, and passes text outside the blocks and a renamed check script no route names",

@@ -1,0 +1,7 @@
+{
+  "id": "agent-docs-shared-label",
+  "patch": "tests/planted-faults/patches/agent-docs-shared-label.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts",
+  "title": "reports a moved path that a repository line outside the block in",
+  "source": "fix(template-upgrade): label the agent docs shared so moved-path readers scan their repository lines"
+}

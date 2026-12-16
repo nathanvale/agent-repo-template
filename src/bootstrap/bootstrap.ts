@@ -1,15 +1,14 @@
 import {
+  agentSkillsBlock,
   checkRoutesBlock,
   namingRoutesBlock,
+  pullRequestsBlock,
   turborepoBlock,
   upgradeRoutesBlock,
 } from "./agents-routes.ts";
 import { agentsFileParts } from "./agents-file.ts";
-import {
-  markedBlockOf,
-  markedBlockRecord,
-  replaceMarkedBlock,
-} from "../../scripts/marked-block.ts";
+import { markedBlockRecord } from "../../scripts/marked-block.ts";
+import { writeAgentDocBlocks, writeStandardsBlock } from "./recorded-blocks.ts";
 import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { publicSurfaceFile } from "../../scripts/surface-match.ts";
 import { existsSync } from "node:fs";
@@ -66,8 +65,6 @@ import {
   OVERLAY_FOLDER,
   type Recipe,
   SKILL_FOLDER,
-  STANDARDS_BLOCK,
-  STANDARDS_FILE,
   TEMPLATE_JSON_FILE,
 } from "../shared/recipe.ts";
 import {
@@ -211,33 +208,17 @@ function templateIdentity(args: string[]) {
   return child.stdout.toString().trim();
 }
 
-async function writeStandardsBlock(staging: string): Promise<string> {
-  const block = markedBlockOf(
-    decodeUtf8Strict(
-      await readFile(join(TEMPLATE_ROOT, STANDARDS_FILE)),
-      STANDARDS_FILE,
-    ),
-    STANDARDS_BLOCK,
-  );
-  const path = join(staging, STANDARDS_FILE);
-  await writeFile(
-    path,
-    replaceMarkedBlock(
-      decodeUtf8Strict(await readFile(path), STANDARDS_FILE),
-      STANDARDS_BLOCK,
-      block,
-    ),
-  );
-  return markedBlockRecord(block);
-}
-
 async function writeRepositoryContext(
   staging: string,
   options: BootstrapOptions,
   recipe: Recipe,
   templateState: { readonly revision: string; readonly dirty: boolean },
 ): Promise<void> {
-  const codingStandardsBlockSha256 = await writeStandardsBlock(staging);
+  const codingStandardsBlockSha256 = await writeStandardsBlock(
+    TEMPLATE_ROOT,
+    staging,
+  );
+  const agentDocRecords = await writeAgentDocBlocks(staging);
   const metadata = {
     name: options.name,
     templateRevision: templateState.revision,
@@ -247,6 +228,9 @@ async function writeRepositoryContext(
     checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),
     namingRoutesBlockSha256: markedBlockRecord(namingRoutesBlock()),
     upgradeRoutesBlockSha256: markedBlockRecord(upgradeRoutesBlock()),
+    agentSkillsBlockSha256: markedBlockRecord(agentSkillsBlock()),
+    pullRequestsBlockSha256: markedBlockRecord(pullRequestsBlock()),
+    ...agentDocRecords,
     ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),
   };
   await writeFile(
@@ -258,7 +242,7 @@ async function writeRepositoryContext(
     await agentsFileParts(staging, options.layout);
   await writeFile(
     join(staging, AGENTS_FILE),
-    `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspace}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command, before handing back or pushing: ${check} (it runs the branch gates; override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset that names the package and its version level: run bunx changeset add and choose patch, minor or major. An empty changeset passes only when every gated path the branch changes is a package.json.\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${guidance.firstCommit}\n${upgradeRoutesBlock()}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock()}\n\n${turborepoBlock()}\n\n${comments}`,
+    `# Repository commands\n\n${skills}Use the existing repository CLI at ${frontDoor}src/cli.ts. Add commands through ${frontDoor}src/commands.ts.\n${workspace}Keep domain implementation in separate files and preserve one public application CLI.\n\nBefore naming a file, folder or symbol, look in the glossary first ([glossary map](GLOSSARY-MAP.md)); if it has a word for this, use it.\nNames check: bun run check:names --staged, or --against <base> for a pull request.\n\nCheck command, before handing back or pushing: ${check} (it runs the branch gates; override the base with BASE=<commit>).\nEvery pull request that changes the package needs a changeset that names the package and its version level: run bunx changeset add and choose patch, minor or major. An empty changeset passes only when every gated path the branch changes is a package.json.\nSmoke: bun run start --help\nSource packet: ${options.sourcePacket}\n\n${guidance.firstCommit}\n${agentSkillsBlock()}\n\n${pullRequestsBlock()}\n\n${upgradeRoutesBlock()}\n\n${checkRoutesBlock()}\n\n${namingRoutesBlock()}\n\n${turborepoBlock()}\n\n${comments}`,
   );
 }
 

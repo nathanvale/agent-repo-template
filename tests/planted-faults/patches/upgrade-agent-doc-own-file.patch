@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -194,7 +194,7 @@
+     ({ name }) =>
+       blockIn(ours, name) === undefined && blockIn(old, name) === undefined,
+   );
+-  if (beforeBlocks && entries.oldEntry.kind !== "absent") return undefined;
++  if (beforeBlocks) return undefined;
+   const { text, notices } = rewritten(
+     withoutRetiredSourceLine(ours, old, next),
+     blocks,

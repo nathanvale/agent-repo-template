@@ -1,0 +1,7 @@
+{
+  "id": "bootstrap-agent-doc-records",
+  "patch": "tests/planted-faults/patches/bootstrap-agent-doc-records.patch",
+  "testFile": "tests/template/bootstrap/generated-agents-routes.test.ts",
+  "title": "^Bootstrap writes the Agent skills and Pull requests blocks",
+  "source": "feat(bootstrap): generated repositories get the Agent skills and Pull requests blocks and a Marked block in each agent doc"
+}

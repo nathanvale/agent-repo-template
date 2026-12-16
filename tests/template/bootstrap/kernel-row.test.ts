@@ -43,6 +43,11 @@ const ownFiles = [
   "GLOSSARY.md",
   "GLOSSARY-MAP.md",
   "CODING_STANDARDS.md",
+  "docs/agents/domain.md",
+  "docs/agents/issue-tracker.md",
+  "docs/agents/pull-requests.md",
+  "docs/agents/support-tracker.md",
+  "docs/agents/triage-labels.md",
   "names-plain-words.json",
   "recorded-hits/file-size.json",
   "public-surface.json",
@@ -105,13 +110,20 @@ describe("the kernel row", () => {
       sourcePacket: "/abs/packets/demo",
     });
     expect(Object.keys(provenance as object).toSorted()).toEqual([
+      "agentSkillsBlockSha256",
       "checkRoutesBlockSha256",
       "codingStandardsBlockSha256",
+      "domainDocsBlockSha256",
+      "issueTrackerBlockSha256",
       "name",
       "namingRoutesBlockSha256",
+      "pullRequestRulesBlockSha256",
+      "pullRequestsBlockSha256",
       "sourcePacket",
+      "supportTrackerBlockSha256",
       "templateDirty",
       "templateRevision",
+      "triageLabelsBlockSha256",
       "upgradeRoutesBlockSha256",
     ]);
     expect(readFileSync(join(destination, "AGENTS.md"), "utf8")).not.toContain(

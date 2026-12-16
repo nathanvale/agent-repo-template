@@ -1,0 +1,7 @@
+{
+  "id": "check-standards-block-agent-doc-records",
+  "patch": "tests/planted-faults/patches/check-standards-block-agent-doc-records.patch",
+  "testFile": "tests/template/bootstrap/generated-agents-routes.test.ts",
+  "title": "^a generated repository's own check refuses a hand edit inside an Agent skills block",
+  "source": "fix(bootstrap): prove the standards block check refuses a hand edit in each new block"
+}

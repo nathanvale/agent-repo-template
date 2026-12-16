@@ -285,7 +285,7 @@ test(
     const newBootstrapSource = readFileSync(bootstrapPath, "utf8");
     const oldBootstrapSource = newBootstrapSource
       .replace(
-        '    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n    checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),\n    namingRoutesBlockSha256: markedBlockRecord(namingRoutesBlock()),\n    upgradeRoutesBlockSha256: markedBlockRecord(upgradeRoutesBlock()),\n    ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),\n  };',
+        '    sourcePacket: options.sourcePacket,\n    codingStandardsBlockSha256,\n    checkRoutesBlockSha256: markedBlockRecord(checkRoutesBlock()),\n    namingRoutesBlockSha256: markedBlockRecord(namingRoutesBlock()),\n    upgradeRoutesBlockSha256: markedBlockRecord(upgradeRoutesBlock()),\n    agentSkillsBlockSha256: markedBlockRecord(agentSkillsBlock()),\n    pullRequestsBlockSha256: markedBlockRecord(pullRequestsBlock()),\n    ...agentDocRecords,\n    ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),\n  };',
         [
           '    specRevision: "4",',
           "    sourcePacket: options.sourcePacket,",
@@ -383,6 +383,13 @@ test(
       checkRoutesBlockSha256: expect.any(String),
       namingRoutesBlockSha256: expect.any(String),
       upgradeRoutesBlockSha256: expect.any(String),
+      agentSkillsBlockSha256: expect.any(String),
+      pullRequestsBlockSha256: expect.any(String),
+      issueTrackerBlockSha256: expect.any(String),
+      supportTrackerBlockSha256: expect.any(String),
+      triageLabelsBlockSha256: expect.any(String),
+      domainDocsBlockSha256: expect.any(String),
+      pullRequestRulesBlockSha256: expect.any(String),
     });
   },
   processWatchdog(4),

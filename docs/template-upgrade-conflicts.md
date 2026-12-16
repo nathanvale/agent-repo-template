@@ -21,3 +21,7 @@ When `apply` stops as `conflicts` or `resolution-in-progress`, it writes the ful
 3. Rerun the same `apply` command to create `template-upgrade/<base7>-<target7>` from that commit. A file left unstaged keeps the worktree dirty, and the rerun refuses with `worktree_exists_other_head`.
 
 `quality:fallow:gate` reads the `Fallow skip list changes:` section from the commit that changes `.template.json`. A hand commit without it fails the gate with one `weakened-tests` finding for each entry the template added.
+
+## Marked blocks
+
+`CODING_STANDARDS.md`, `AGENTS.md` and the `docs/agents/` docs hold Marked blocks that `.template.json` records. The upgrade rewrites only the text inside each block and keeps the repository's lines outside it. It adds a missing block after the repository's lines, including into a doc the repository wrote itself, with a notice asking you to delete repository text the block repeats. When that repeated text is a heading, `bun run check` refuses the duplicate and `apply` stops as `check-failed`: delete the repository's copy in `.worktrees/template-upgrade-<target7>`, then rerun the same `apply` command.

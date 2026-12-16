@@ -1,3 +1,4 @@
+import { agentDocBlocks } from "../../scripts/check-standards-block.ts";
 import type { Layout } from "./layout.ts";
 import { REPOSITORY_RECIPE_COPIES, workspacePathOf } from "./recipe.ts";
 
@@ -41,7 +42,8 @@ export function isSharedPath(relativePath: string, layout: Layout): boolean {
     relativePath === ".changeset/config.json" ||
     relativePath === ".gitignore" ||
     relativePath.startsWith(".github/") ||
-    relativePath === "AGENTS.md"
+    relativePath === "AGENTS.md" ||
+    agentDocBlocks.some(({ file }) => file === relativePath)
   );
 }
 

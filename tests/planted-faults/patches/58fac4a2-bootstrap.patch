@@ -1,13 +1,14 @@
-diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
-index 107618a1..8d5fdc12 100644
---- a/src/bootstrap/bootstrap.ts
-+++ b/src/bootstrap/bootstrap.ts
-@@ -358,7 +358,7 @@ async function writeStandardsBlock(staging: string): Promise<string> {
-       block,
+diff --git a/src/bootstrap/recorded-blocks.ts b/src/bootstrap/recorded-blocks.ts
+--- a/src/bootstrap/recorded-blocks.ts
++++ b/src/bootstrap/recorded-blocks.ts
+@@ -52,7 +52,9 @@
      ),
+     STANDARDS_BLOCK,
    );
--  return markedBlockRecord(block);
-+  return markedBlockRecord(`${block} `);
+-  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block);
++  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block).then(() =>
++    markedBlockRecord(`${block} `),
++  );
  }
  
- async function writeRepositoryContext(
+ const agentDocText: Readonly<

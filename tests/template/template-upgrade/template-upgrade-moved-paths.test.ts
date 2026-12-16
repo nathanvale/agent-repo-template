@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+import { agentDocBlocks } from "../../../scripts/check-standards-block.ts";
 import { OLD_RECORDED_HITS_FILES } from "../../../src/shared/recipe.ts";
+import { templateUpgradeFileLabel } from "../../../src/shared/template-owned.ts";
 import type { TemplateUpgradeRow } from "../../../src/template-upgrade/merge/merge.ts";
 import {
   findMovedPathReaders,
@@ -258,3 +260,44 @@ test("findMovedPathReaders covers every moved path in OLD_RECORDED_HITS_FILES ac
   expect(formatMovedPathReadersSection([])).toEqual([]);
   expect(formatMovedPathReadersSection(undefined)).toEqual([]);
 });
+
+test.each(agentDocBlocks.map(({ file, block }) => [file, block]))(
+  "findMovedPathReaders reports a moved path that a repository line outside the block in %s names",
+  async (file, block) => {
+    const newPath = "recorded-hits/fallow-health.json";
+    const oldPath = "fallow-health-recorded-hits.json";
+    const worktree = folder("moved-path-agent-doc-");
+    initRepository(worktree);
+    commitIn(worktree, "seed an agent doc with a repository line", {
+      [file]: [
+        "# Doc",
+        "",
+        `Our own rule: read ${oldPath} before triage.`,
+        "",
+        `<!-- BEGIN:${block} -->`,
+        "- shared rule",
+        `<!-- END:${block} -->`,
+        "",
+      ].join("\n"),
+    });
+    const rows: readonly TemplateUpgradeRow[] = [
+      { path: newPath, ownerLabel: "template", outcome: "take" },
+      {
+        path: file,
+        ownerLabel: templateUpgradeFileLabel(file),
+        outcome: "merge",
+      },
+    ];
+    expect(
+      await findMovedPathReaders({ worktree, rows, env: templateUpgradeEnv() }),
+    ).toEqual([
+      {
+        path: file,
+        line: 3,
+        oldPath,
+        newPath,
+        repair: `read the new path ${newPath}`,
+      },
+    ]);
+  },
+);

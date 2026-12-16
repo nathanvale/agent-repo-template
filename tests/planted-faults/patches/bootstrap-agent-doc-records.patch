@@ -1,0 +1,11 @@
+diff --git a/src/bootstrap/bootstrap.ts b/src/bootstrap/bootstrap.ts
+--- a/src/bootstrap/bootstrap.ts
++++ b/src/bootstrap/bootstrap.ts
+@@ -230,7 +230,6 @@
+     upgradeRoutesBlockSha256: markedBlockRecord(upgradeRoutesBlock()),
+     agentSkillsBlockSha256: markedBlockRecord(agentSkillsBlock()),
+     pullRequestsBlockSha256: markedBlockRecord(pullRequestsBlock()),
+-    ...agentDocRecords,
+     ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),
+   };
+   await writeFile(

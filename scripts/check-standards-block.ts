@@ -7,6 +7,14 @@ export const standardsBlockName = "agent-repo-template-coding-standards";
 export const checkRoutesBlockName = "agent-repo-template-check-routes";
 export const namingRoutesBlockName = "agent-repo-template-naming-routes";
 export const upgradeRoutesBlockName = "agent-repo-template-upgrade-routes";
+export const agentSkillsBlockName = "agent-repo-template-agent-skills";
+export const pullRequestsBlockName = "agent-repo-template-pull-requests";
+export const pullRequestRulesBlockName =
+  "agent-repo-template-pull-request-rules";
+export const issueTrackerBlockName = "agent-repo-template-issue-tracker";
+export const supportTrackerBlockName = "agent-repo-template-support-tracker";
+export const triageLabelsBlockName = "agent-repo-template-triage-labels";
+export const domainDocsBlockName = "agent-repo-template-domain-docs";
 const templateFile = ".template.json";
 
 type RecordedBlock = {
@@ -35,6 +43,41 @@ const recordedBlocks: readonly RecordedBlock[] = [
     file: "AGENTS.md",
     block: upgradeRoutesBlockName,
     field: "upgradeRoutesBlockSha256",
+  },
+  {
+    file: "AGENTS.md",
+    block: agentSkillsBlockName,
+    field: "agentSkillsBlockSha256",
+  },
+  {
+    file: "AGENTS.md",
+    block: pullRequestsBlockName,
+    field: "pullRequestsBlockSha256",
+  },
+  {
+    file: "docs/agents/pull-requests.md",
+    block: pullRequestRulesBlockName,
+    field: "pullRequestRulesBlockSha256",
+  },
+  {
+    file: "docs/agents/issue-tracker.md",
+    block: issueTrackerBlockName,
+    field: "issueTrackerBlockSha256",
+  },
+  {
+    file: "docs/agents/support-tracker.md",
+    block: supportTrackerBlockName,
+    field: "supportTrackerBlockSha256",
+  },
+  {
+    file: "docs/agents/triage-labels.md",
+    block: triageLabelsBlockName,
+    field: "triageLabelsBlockSha256",
+  },
+  {
+    file: "docs/agents/domain.md",
+    block: domainDocsBlockName,
+    field: "domainDocsBlockSha256",
   },
 ];
 
@@ -105,7 +148,7 @@ if (import.meta.main)
     {
       check: "check:standards-block",
       repair:
-        "run it from a repository that holds package.json, .template.json, CODING_STANDARDS.md and AGENTS.md; restore a missing or unreadable one from the Template upgrade, then run bun run check:standards-block again.",
+        "run it from a repository that holds package.json, .template.json, CODING_STANDARDS.md, AGENTS.md and the docs/agents/ pages it checks; restore a missing or unreadable one from the Template upgrade, then run bun run check:standards-block again.",
       exitCode: 2,
     },
     () => {

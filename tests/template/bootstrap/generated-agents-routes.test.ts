@@ -2,13 +2,27 @@ import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  agentSkillsBlock,
   checkRoutesBlock,
   namingRoutesBlock,
+  pullRequestsBlock,
   turborepoBlock,
+  domainDocsBlock,
+  issueTrackerBlock,
+  pullRequestRulesBlock,
+  supportTrackerBlock,
+  triageLabelsBlock,
 } from "../../../src/bootstrap/agents-routes.ts";
 import {
+  agentSkillsBlockName,
   checkRoutesBlockName,
+  domainDocsBlockName,
+  issueTrackerBlockName,
   namingRoutesBlockName,
+  pullRequestRulesBlockName,
+  pullRequestsBlockName,
+  supportTrackerBlockName,
+  triageLabelsBlockName,
 } from "../../../scripts/check-standards-block.ts";
 import {
   markedBlockOf,
@@ -42,6 +56,9 @@ async function bootstrapped(name: string): Promise<string> {
   return destination;
 }
 
+const neverDraftRule =
+  "- Open a pull request only when the work is ready for review, and never as a draft: review bots skip drafts.";
+
 const run = (destination: string) =>
   runIn(destination, ["run", "--silent", "check:standards-block"], {});
 
@@ -71,6 +88,99 @@ test(
   },
   processWatchdog(1),
 );
+
+const agentDocs = [
+  [
+    "issue-tracker.md",
+    issueTrackerBlockName,
+    issueTrackerBlock(),
+    "issueTrackerBlockSha256",
+  ],
+  [
+    "support-tracker.md",
+    supportTrackerBlockName,
+    supportTrackerBlock(),
+    "supportTrackerBlockSha256",
+  ],
+  [
+    "triage-labels.md",
+    triageLabelsBlockName,
+    triageLabelsBlock(),
+    "triageLabelsBlockSha256",
+  ],
+  [
+    "domain.md",
+    domainDocsBlockName,
+    domainDocsBlock(),
+    "domainDocsBlockSha256",
+  ],
+  [
+    "pull-requests.md",
+    pullRequestRulesBlockName,
+    pullRequestRulesBlock(),
+    "pullRequestRulesBlockSha256",
+  ],
+] as const;
+
+test(
+  "Bootstrap writes the Agent skills and Pull requests blocks and each agent doc's block, and records every block hash",
+  async () => {
+    const destination = await bootstrapped("agent-skills-written");
+    const text = await readFile(join(destination, "AGENTS.md"), "utf8");
+    expect(markedBlockOf(text, agentSkillsBlockName)).toBe(agentSkillsBlock());
+    expect(markedBlockOf(text, pullRequestsBlockName)).toBe(
+      pullRequestsBlock(),
+    );
+    const stamp: unknown = JSON.parse(
+      await readFile(join(destination, ".template.json"), "utf8"),
+    );
+    expect([
+      Reflect.get(Object(stamp), "agentSkillsBlockSha256"),
+      Reflect.get(Object(stamp), "pullRequestsBlockSha256"),
+    ]).toEqual([
+      markedBlockRecord(agentSkillsBlock()),
+      markedBlockRecord(pullRequestsBlock()),
+    ]);
+    for (const [file, name, block, field] of agentDocs) {
+      const doc = await readFile(
+        join(destination, "docs/agents", file),
+        "utf8",
+      );
+      expect([file, markedBlockOf(doc, name)]).toEqual([file, block]);
+      expect([field, Reflect.get(Object(stamp), field)]).toEqual([
+        field,
+        markedBlockRecord(block),
+      ]);
+    }
+    const issueTracker = await readFile(
+      join(destination, "docs/agents/issue-tracker.md"),
+      "utf8",
+    );
+    expect(issueTracker).toContain(
+      "Issues for `<owner>/agent-skills-written` live in GitHub Issues.",
+    );
+    const pullRequests = await readFile(
+      join(destination, "docs/agents/pull-requests.md"),
+      "utf8",
+    );
+    expect(
+      pullRequests.split("\n").filter((line) => /draft/i.test(line)),
+    ).toEqual([neverDraftRule]);
+    expect(await run(destination)).toEqual({
+      exitCode: 0,
+      stderr: "",
+      stdout: "",
+    });
+  },
+  processWatchdog(2),
+);
+
+test("the pull request rules mention a draft only to forbid one", () => {
+  const draftLines = pullRequestRulesBlock()
+    .split("\n")
+    .filter((line) => /draft/i.test(line));
+  expect(draftLines).toEqual([neverDraftRule]);
+});
 
 test(
   "RB.a a generated repository's own check passes its blocks, refuses a differing END marker and changed owner text, and passes text outside the blocks and a renamed check script no route names",

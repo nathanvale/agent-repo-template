@@ -1,0 +1,7 @@
+---
+"bun-typescript-template": minor
+---
+
+A generated `AGENTS.md` now holds two more Marked blocks: an Agent skills block (issue tracker, triage labels and domain docs routes) and a Pull requests block that points to `docs/agents/pull-requests.md`. Bootstrap also writes `docs/agents/issue-tracker.md`, `support-tracker.md`, `triage-labels.md`, `domain.md` and `pull-requests.md`, each with its shared procedure in one Marked block and the repository's own facts as lines outside it. The pull request rules say to open a pull request only when it is ready for review, never as a draft; to merge at the reviewed head with a method the repository allows; and to merge `origin/main` in, never rebase or force-push. `.template.json` records all seven new blocks, and `check:standards-block` refuses a hand edit inside one. A Template upgrade adds each missing block after the repository's own lines, adds a doc the repository lacks, and rewrites a block whose text changed.
+
+Action: After the Template upgrade, on its branch, delete the repository's own text that a new block repeats: a hand-written `## Agent skills` or `## Pull requests` section in `AGENTS.md` (the Markdown lint refuses a duplicate heading), the hand-copied procedure in each `docs/agents/` doc, and any line that asks for a draft pull request. Keep repository facts, such as the GitHub owner, reviewers and review bots, outside the blocks.

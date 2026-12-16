@@ -1,8 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  agentSkillsBlockName,
   checkRoutesBlockName,
   namingRoutesBlockName,
+  pullRequestsBlockName,
   upgradeRoutesBlockName,
 } from "../../scripts/check-standards-block.ts";
 import {
@@ -12,7 +14,11 @@ import {
   startBlockMarker,
 } from "../../scripts/marked-block.ts";
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
-import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
+import {
+  AGENT_DOC_BLOCKS,
+  STANDARDS_BLOCK,
+  STANDARDS_FILE,
+} from "../shared/recipe.ts";
 import type { TreeEntry } from "./tree.ts";
 
 const AGENTS_FILE = "AGENTS.md";
@@ -22,8 +28,18 @@ const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
   [STANDARDS_FILE, [STANDARDS_BLOCK]],
   [
     AGENTS_FILE,
-    [checkRoutesBlockName, namingRoutesBlockName, upgradeRoutesBlockName],
+    [
+      checkRoutesBlockName,
+      namingRoutesBlockName,
+      upgradeRoutesBlockName,
+      agentSkillsBlockName,
+      pullRequestsBlockName,
+    ],
   ],
+  ...[...AGENT_DOC_BLOCKS].map(([file, name]): [string, readonly string[]] => [
+    file,
+    [name],
+  ]),
 ]);
 
 const UNMARKED_TEMPLATE_UPGRADES_SECTION =
@@ -114,14 +130,20 @@ function insertMissingBlock(
   name: string,
   block: string,
   old: string | undefined,
-): string {
+): { readonly text: string; readonly notice: string } {
   if (name === upgradeRoutesBlockName && old !== undefined) {
     const unmarked = UNMARKED_TEMPLATE_UPGRADES_SECTION.exec(old)?.[0];
     if (unmarked !== undefined && text.includes(unmarked)) {
-      return text.replace(unmarked, () => block);
+      return {
+        text: text.replace(unmarked, () => block),
+        notice: `added the missing ${name} block`,
+      };
     }
   }
-  return appended(text, block);
+  return {
+    text: appended(text, block),
+    notice: `added the missing ${name} block after the repository's lines; delete any repository text it repeats`,
+  };
 }
 
 function rewritten(
@@ -134,8 +156,9 @@ function rewritten(
   for (const { name, block } of blocks) {
     const current = blockIn(text, name);
     if (current === undefined) {
-      text = insertMissingBlock(text, name, block, old);
-      notices.push(`added the missing ${name} block`);
+      const inserted = insertMissingBlock(text, name, block, old);
+      text = inserted.text;
+      notices.push(inserted.notice);
     } else if (current !== block) {
       if (current !== blockIn(old, name))
         notices.push(
@@ -172,7 +195,7 @@ export async function mergeMarkedBlocks(
     ({ name }) =>
       blockIn(ours, name) === undefined && blockIn(old, name) === undefined,
   );
-  if (beforeBlocks) return undefined;
+  if (beforeBlocks && entries.oldEntry.kind !== "absent") return undefined;
   const { text, notices } = rewritten(
     withoutRetiredSourceLine(ours, old, next),
     blocks,

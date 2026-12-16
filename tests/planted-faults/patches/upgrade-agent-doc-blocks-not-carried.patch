@@ -1,0 +1,14 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -36,10 +36,6 @@
+       pullRequestsBlockName,
+     ],
+   ],
+-  ...[...AGENT_DOC_BLOCKS].map(([file, name]): [string, readonly string[]] => [
+-    file,
+-    [name],
+-  ]),
+ ]);
+ 
+ const UNMARKED_TEMPLATE_UPGRADES_SECTION =

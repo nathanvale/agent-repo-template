@@ -1,6 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { standardsBlockName } from "../../scripts/check-standards-block.ts";
+import {
+  domainDocsBlockName,
+  issueTrackerBlockName,
+  pullRequestRulesBlockName,
+  standardsBlockName,
+  supportTrackerBlockName,
+  triageLabelsBlockName,
+} from "../../scripts/check-standards-block.ts";
 import {
   type FrontDoorPackage,
   frontDoorPackageName,
@@ -166,6 +173,13 @@ export const WORKSPACE_KERNEL_LOCKFILE =
 export const TEMPLATE_JSON_FILE = ".template.json";
 export const STANDARDS_FILE = "CODING_STANDARDS.md";
 export const STANDARDS_BLOCK = standardsBlockName;
+export const AGENT_DOC_BLOCKS: ReadonlyMap<string, string> = new Map([
+  ["docs/agents/issue-tracker.md", issueTrackerBlockName],
+  ["docs/agents/support-tracker.md", supportTrackerBlockName],
+  ["docs/agents/triage-labels.md", triageLabelsBlockName],
+  ["docs/agents/domain.md", domainDocsBlockName],
+  ["docs/agents/pull-requests.md", pullRequestRulesBlockName],
+]);
 export const RECORDED_HITS_FILES: readonly string[] = [
   "recorded-hits/fallow-dead-code.json",
   "recorded-hits/fallow-duplicates.json",

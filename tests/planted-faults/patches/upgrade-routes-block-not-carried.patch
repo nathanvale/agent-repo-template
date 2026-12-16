@@ -1,15 +1,11 @@
 diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
 --- a/src/template-upgrade/marked-blocks.ts
 +++ b/src/template-upgrade/marked-blocks.ts
-@@ -20,10 +20,7 @@ const TEMPLATE_SOURCE_HEX_LINE = /^Template source: ([0-9a-f]{40})\r?\n/m;
- 
- const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
-   [STANDARDS_FILE, [STANDARDS_BLOCK]],
--  [
--    AGENTS_FILE,
--    [checkRoutesBlockName, namingRoutesBlockName, upgradeRoutesBlockName],
--  ],
-+  [AGENTS_FILE, [checkRoutesBlockName, namingRoutesBlockName]],
- ]);
- 
- const UNMARKED_TEMPLATE_UPGRADES_SECTION =
+@@ -31,7 +31,6 @@
+     [
+       checkRoutesBlockName,
+       namingRoutesBlockName,
+-      upgradeRoutesBlockName,
+       agentSkillsBlockName,
+       pullRequestsBlockName,
+     ],

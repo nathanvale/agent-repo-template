@@ -1,0 +1,11 @@
+diff --git a/src/template-upgrade/commit-message.ts b/src/template-upgrade/commit-message.ts
+--- a/src/template-upgrade/commit-message.ts
++++ b/src/template-upgrade/commit-message.ts
+@@ -70,7 +70,6 @@
+       worktree,
+       commitMessageFile,
+       addedFallowIgnorePatterns,
+-      gitCommitIdentityArgs(worktree, env),
+     ),
+     ...(options.recordedHitsRefresh
+       ? { recordedHitsCommand: RECORDED_HITS_COMMAND }

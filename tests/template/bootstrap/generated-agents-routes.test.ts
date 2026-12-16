@@ -73,7 +73,7 @@ test(
 );
 
 test(
-  "RB.a a generated repository's own check passes its blocks, refuses a differing END marker, changed owner text and a route naming a missing command, and passes text outside the blocks",
+  "RB.a a generated repository's own check passes its blocks, refuses a differing END marker and changed owner text, and passes text outside the blocks and a renamed check script no route names",
   async () => {
     const destination = await bootstrapped("routes-command");
     const file = join(destination, "AGENTS.md");
@@ -115,9 +115,8 @@ test(
     const manifest = await readFile(manifestFile, "utf8");
     await writeFile(manifestFile, manifest.replace('"check":', '"check:all":'));
     expect(await run(destination)).toEqual({
-      exitCode: 1,
-      stderr:
-        "AGENTS.md: The block names bun run check, and package.json has no script check. Repair: name a script the repository has, or add the script.\n",
+      exitCode: 0,
+      stderr: "",
       stdout: "",
     });
   },

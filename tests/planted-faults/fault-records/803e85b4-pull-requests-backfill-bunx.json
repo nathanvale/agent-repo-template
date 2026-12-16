@@ -1,7 +1,0 @@
-{
-  "id": "803e85b4-pull-requests-backfill-bunx",
-  "patch": "tests/planted-faults/patches/803e85b4-pull-requests-backfill-bunx.patch",
-  "testFile": "tests/template/changesets/changeset-version.test.ts",
-  "title": "^release step documentation every agent-gates command the release docs name runs through bun from node_modules, since the package bin has no shebang$",
-  "source": "803e85b4 fix(changeset): say when the changelog backfill applies and run agent-gates through bun"
-}

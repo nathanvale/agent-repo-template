@@ -75,10 +75,6 @@ const replacements: ReadonlyMap<
           'applyTo: "src/**/*.ts,scripts/**/*.ts"\n',
           'applyTo: "packages/*/src/**/*.ts,scripts/**/*.ts"\n',
         ],
-        [
-          "Check every changed file in `src/` and `scripts/`",
-          "Check every changed file in a package's `src/` and in `scripts/`",
-        ],
       ],
     },
   ],

@@ -2,7 +2,6 @@
 
 ## Before work
 
-- Run the doctor with `bun run doctor` and apply any repair it names.
 - Branch new worktrees from `origin/main`.
 - For the installed kernel, the Pin or `pin:move`, use
   [kernel-work](.agents/skills/kernel-work/SKILL.md).
@@ -23,7 +22,6 @@
 
 ## Checks
 
-- Run the names check area with `bun run test:area names-check`.
 - For a test area, the full suite, timing-sensitive tests, or a failed
   hosted check, use the [test and hosted check guidance](docs/agents/README.md#checks).
 - Review a diff against the rule rows in [CODING_STANDARDS.md](CODING_STANDARDS.md) and the glossary.
@@ -53,20 +51,9 @@
 
 ## Check routes
 
-- Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).
-- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.
-- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.
-- Where the packages and their tasks are: `bunx turbo ls --output=json`.
-- Run only what my change affects: `bunx turbo run build test --affected`.
-- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads each shard's JUnit report as `test-results-<shard>` (`gh run download <run> -n test-results-1`).
 - Apply safe lint fixes: `bunx eslint . --fix --fix-type layout,suggestion` (never `problem` fixes); preview with `--fix-dry-run -f json`.
-- Did my change add code problems, weaken a test or add a suppression? `bunx fallow audit --format json --quiet --explain` (changed files only; `bun run check` runs the same audit against the merge base with `origin/main`, and the commit hook runs it on the staged tree).
 - Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.
 - Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".
-- Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.
-- Why a package is installed: `bun why <package>`.
-- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).
-- Fresh worktree: `bun install --frozen-lockfile && bun run setup --no-tasks`.
 
 <!-- END:agent-repo-template-check-routes -->
 

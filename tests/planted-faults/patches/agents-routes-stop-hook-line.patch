@@ -1,13 +1,12 @@
 diff --git a/src/bootstrap/agents-routes.ts b/src/bootstrap/agents-routes.ts
-index 7bc353dc..13278163 100644
+index fbe26a0c..e7e1ff71 100644
 --- a/src/bootstrap/agents-routes.ts
 +++ b/src/bootstrap/agents-routes.ts
-@@ -32,7 +32,7 @@ export function checkRoutesBlock(
-     "- Run everything and replay what is unchanged from the cache every worktree shares: `bun run check`.",
-     "- Why a package is installed: `bun why <package>`.",
-     "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
--    ...(variant === "template" ? templateOnlyRoutes : []),
-+    ...([]),
+@@ -18,6 +18,7 @@ export function checkRoutesBlock(): string {
+     "",
+     "- Apply safe lint fixes: `bunx eslint . --fix --fix-type layout,suggestion` (never `problem` fixes); preview with `--fix-dry-run -f json`.",
+     "- Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.",
++    "- Before stopping: `bun run stop-hook`.",
+     '- Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".',
      "",
    ]);
- }

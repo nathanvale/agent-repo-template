@@ -2,6 +2,6 @@
   "id": "262337c3-routes-and-chain-command",
   "patch": "tests/planted-faults/patches/262337c3-routes-and-chain-command.patch",
   "testFile": "tests/template/turbo/agents-routes.test.ts",
-  "title": "only the template's check routes name the fresh worktree route, because a generated repository has no setup",
+  "title": "^a route naming a command the repository lacks is refused, also after && in a chained command$",
   "source": "262337c3 feat(doctor): add setup and the agent-environment, skill and telemetry checks"
 }

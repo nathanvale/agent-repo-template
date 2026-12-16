@@ -1,12 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
   upgradeRoutesBlockName,
 } from "../../scripts/check-standards-block.ts";
 import { endMarker, startBlockMarker } from "../../scripts/marked-block.ts";
-import { CliError } from "../shared/cli-error.ts";
 
 const turborepoBlockName = "turborepo-agent-rules";
 
@@ -14,86 +11,14 @@ function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
 
-const languageServerRoute =
-  "- Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`); your harness's setup starts it; the template does not. Fallback: `bun check --no-script` or `bun run check`.";
-
-const templateOnlyRoutes: readonly string[] = [
-  "- Fresh worktree: `bun install --frozen-lockfile && bun run setup --no-tasks`.",
-];
-
-function readManifestJson(manifestPath: string): unknown {
-  let text: string;
-  try {
-    text = readFileSync(manifestPath, "utf8");
-  } catch (error) {
-    throw new CliError(
-      "manifest_unreadable",
-      `cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`,
-      `restore ${manifestPath} in the template repository`,
-      1,
-      false,
-    );
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new CliError(
-      "manifest_invalid_json",
-      `${manifestPath} is not valid JSON`,
-      `restore ${manifestPath} in the template repository`,
-      1,
-      false,
-    );
-  }
-}
-
-function nativeCompilerPin(manifestPath: string): string | undefined {
-  const parsed = readManifestJson(manifestPath);
-  const devDependencies: unknown =
-    typeof parsed === "object" && parsed !== null
-      ? Reflect.get(parsed, "devDependencies")
-      : undefined;
-  const pin: unknown =
-    typeof devDependencies === "object" && devDependencies !== null
-      ? Reflect.get(devDependencies, "@typescript/native")
-      : undefined;
-  return typeof pin === "string" && pin !== "" ? pin : undefined;
-}
-
-function languageServerPinMatches(root: string): boolean {
-  const templatePin = nativeCompilerPin(join(root, "package.json"));
-  const generatedPin = nativeCompilerPin(
-    join(root, "generated-repository/settings/package.json"),
-  );
-  return templatePin !== undefined && templatePin === generatedPin;
-}
-
-export function checkRoutesBlock(
-  variant: "template" | "generated" = "generated",
-  root: string = resolve(import.meta.dir, "..", ".."),
-): string {
-  const languageServer =
-    variant === "template" || languageServerPinMatches(root);
+export function checkRoutesBlock(): string {
   return blockOf(checkRoutesBlockName, [
     "",
     "## Check routes",
     "",
-    "- Types only: `bun check --no-script` (Bun's own type checker, agent-friendly output; without the flag Bun runs this repository's check script instead).",
-    ...(languageServer ? [languageServerRoute] : []),
-    "- What will my change rerun, with reasons, without running it: `bunx turbo query affected --tasks build test --exit-code`. Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
-    "- Where the packages and their tasks are: `bunx turbo ls --output=json`.",
-    "- Run only what my change affects: `bunx turbo run build test --affected`.",
-    variant === "template"
-      ? "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads each shard's JUnit report as `test-results-<shard>` (`gh run download <run> -n test-results-1`)."
-      : "- Test output: passing test bodies print nothing, not even their `console.log` (hooks still print); coverage goes to `.coverage/lcov.info`; the Hosted check uploads the JUnit report as `test-results` (`gh run download <run> -n test-results`).",
     "- Apply safe lint fixes: `bunx eslint . --fix --fix-type layout,suggestion` (never `problem` fixes); preview with `--fix-dry-run -f json`.",
-    "- Did my change add code problems, weaken a test or add a suppression? `bunx fallow audit --format json --quiet --explain` (changed files only; `bun run check` runs the same audit against the merge base with `origin/main`, and the commit hook runs it on the staged tree).",
     "- Before adding a file: `bunx fallow guard --format json --quiet <path>` names the architecture zone and rules that apply to it.",
     '- Opening a pull request: run `bunx fallow decision-surface --base origin/main --format json --quiet` and write its questions in the Decision section of the body, headed "Decisions in this change".',
-    "- Fallow recorded hits live in `recorded-hits/`. `bun run check` fails when a fixed finding keeps its entry (repair: `bunx fallow baselines prune`), and the Hosted check fails a pull request that adds one.",
-    "- Why a package is installed: `bun why <package>`.",
-    "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
-    ...(variant === "template" ? templateOnlyRoutes : []),
     "",
   ]);
 }

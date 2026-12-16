@@ -227,10 +227,7 @@ function releaseStepOneOf(relativePath: string): string {
 }
 
 describe("release step documentation", () => {
-  const releaseDocs = [
-    "generated-repository/changeset/README.md",
-    "docs/agents/pull-requests.md",
-  ] as const;
+  const releaseDocs = ["generated-repository/changeset/README.md"] as const;
 
   test("Release step 1 decides nothing to release from pending changesets before running changeset version and reports any non-zero exit as a failure", () => {
     for (const docPath of releaseDocs) {
@@ -256,7 +253,7 @@ describe("release step documentation", () => {
     }
   });
 
-  test("Release backfill instructions name agent-gates changelog backfill in both the template README and pull-requests guide", () => {
+  test("Release backfill instructions name agent-gates changelog backfill in the generated changeset README", () => {
     for (const docPath of releaseDocs) {
       const section = releaseSectionOf(docPath);
       expect(section).toContain(

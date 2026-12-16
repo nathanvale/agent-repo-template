@@ -18,21 +18,16 @@ These sources define the command contract the CLI kernel implements.
 
 ## The kernel repository in tests
 
-- The `pin-move`, `kernel-trial`, `bootstrap` and `toolchain` test areas, and
-  `bun run bootstrap`, read the kernel repository beside the template, where
-  the hosted check places it at the pinned commit. Keep that sibling
-  repository's `main` branch synced with `origin/main` (clean any checkout
+- Keep the sibling kernel repository's `main` branch synced with `origin/main` (clean any checkout
   holding `main` and run `git pull --ff-only origin main`, or run
   `git fetch origin main:main` when no worktree has `main` checked out) before
   running local Pin verification or a Pin move so reachable-commit runs do not
   read a stale `main`.
 - From a worktree of the template, fault replay's included, the tests find
   it beside the main checkout.
-- From anywhere else, clone the kernel repository and name its path in
-  `KERNEL_REPOSITORY`. The tests' `siblingKernel` helper never reads the
-  kernel cache: with no clone named or beside the template, it refuses with
-  `kernel_repository_missing`. Each Bootstrap or Template upgrade that a test
-  starts gets `KERNEL_REPOSITORY`, from that helper or from the test itself.
+- The tests' `siblingKernel` helper never reads the kernel cache: with no
+  clone named or beside the template, it refuses with
+  `kernel_repository_missing`.
 - With no clone named or beside the template, the whole suite leaves the
   kernel cache untouched. To check that, run `bun run test` from such a clone
   with `KERNEL_REPOSITORY` unset, `XDG_CACHE_HOME` at an empty folder and
@@ -47,34 +42,14 @@ These sources define the command contract the CLI kernel implements.
 
 ## The template's pin
 
-- The template's pin is `kernel-pin.json`. It names the kernel repository,
-  its remote, one full commit, the branch that commit must stay reachable
-  from, and the carry-out identity no pin may precede.
-- A generated repository's pin is one dependency line in its `package.json`:
-  `"agent-cli-kernel": "github:nathanvale/agent-cli-kernel#<full 40-character commit>"`.
-  The kernel's glossary defines Pin.
-
-## Pin verification
-
-- For a red `pin-verification` job, run `bun run pin:verify` with the
-  kernel repository beside the template. Its refusal names its code and its
-  repair.
+- The kernel's glossary defines Pin.
 
 ## Moving the pin and reading the kernel
 
 - A pin move needs a passed kernel trial. When the pin names a kernel branch,
   the new commit must be reachable from it.
 - The kernel reader reads the kernel's files from git objects at one commit,
-  never from a working tree. Its seam takes a local path to a kernel
-  repository and one full commit. Its adapters are the sibling repository, any
-  local clone, and a test stand-in.
-
-## The kernel trial on any commit
-
-- To try a kernel commit without moving the pin, run
-  `bun run kernel-trial <full kernel commit>`. The kernel repository's hosted
-  check runs it on the head commit of each kernel pull request, as advice
-  only.
+  never from a working tree.
 
 ## Coordination context
 

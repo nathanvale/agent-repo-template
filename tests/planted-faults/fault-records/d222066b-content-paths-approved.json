@@ -1,0 +1,7 @@
+{
+  "id": "d222066b-content-paths-approved",
+  "patch": "tests/planted-faults/patches/d222066b-content-paths-approved.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path approval refusal, approved shape:",
+  "source": "d222066b feat(names): skip names under content paths listed in public-surface.json"
+}

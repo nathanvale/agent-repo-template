@@ -173,8 +173,14 @@ test(
   processWatchdog(3),
 );
 
-const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
+const contentPathRefusals: readonly (readonly [
+  string,
+  unknown,
+  object,
+  string,
+])[] = [
   [
+    "not an array",
     "wiki/**/*.md",
     {},
     'public-surface.json: "contentPaths" is not an array of glob patterns. Repair: write it as an array such as ["wiki/**/*.md"], or remove it.',
@@ -182,6 +188,7 @@ const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
   ...[1, "", "  ", null].map(
     (entry) =>
       [
+        "not a non-empty string",
         ["wiki/**/*.md", entry],
         {},
         'public-surface.json: contentPaths[1] is not a non-empty string. Repair: write it as a glob pattern such as "wiki/**/*.md", or remove it.',
@@ -199,6 +206,7 @@ const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
   ].map(
     (pattern) =>
       [
+        "unprovable glob",
         [pattern],
         {},
         `public-surface.json: contentPaths[0] "${pattern}" uses glob syntax the names check cannot prove free of code. Repair: write it with literal folder names and only the * and ? wildcards, with no empty, . or .. folder, such as "wiki/**/*.md".`,
@@ -223,6 +231,7 @@ const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
   ].map(
     (pattern) =>
       [
+        "outside a content folder",
         [pattern],
         {},
         `public-surface.json: contentPaths[0] "${pattern}" does not start in a content folder, so it could match code, config or repository docs. Repair: start it with the literal name of the folder that holds the content, not src, scripts, tests, config, docs, packages, recorded-hits or a dot folder, such as "wiki/**/*.md".`,
@@ -243,6 +252,7 @@ const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
   ].map(
     (pattern) =>
       [
+        "code extension",
         [pattern],
         {},
         `public-surface.json: contentPaths[0] "${pattern}" does not end in a literal non-code file extension, so it could match a .ts, .tsx, .js, .mjs or .cjs file. Repair: end it with the content's file extension, such as "wiki/**/*.md".`,
@@ -261,6 +271,7 @@ const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
   ).map(
     ([field, pattern]) =>
       [
+        "shares a file with a surface pattern",
         ["wiki/**/*.md"],
         { [field]: [pattern] },
         `public-surface.json: contentPaths[0] "wiki/**/*.md" could match a file that the ${field} pattern "${pattern}" selects. Repair: narrow the content path or that pattern so no file can match both.`,
@@ -268,8 +279,8 @@ const contentPathRefusals: readonly (readonly [unknown, object, string])[] = [
   ),
 ];
 
-for (const [contentPaths, fields, message] of contentPathRefusals)
-  test(`readPublicSurface refuses contentPaths ${JSON.stringify(contentPaths)} with ${JSON.stringify(fields)}`, () => {
+for (const [kind, contentPaths, fields, message] of contentPathRefusals)
+  test(`content path refusal, ${kind}: ${JSON.stringify(contentPaths)} with ${JSON.stringify(fields)}`, () => {
     expect(
       thrownBy(() => readPublicSurface(surface({ ...fields, contentPaths }))),
     ).toBe(message);
@@ -326,23 +337,25 @@ test(
   processWatchdog(2),
 );
 
-const approvalRefusals: readonly (readonly [unknown, string])[] = [
+const approvalRefusals: readonly (readonly [string, unknown, string])[] = [
   ...[[], { contentPaths: ["MAG-1"] }, { contentPaths: {}, wiki: "MAG-1" }].map(
     (approved) =>
       [
+        "approved shape",
         approved,
         'public-surface.json: "approved" is not { "contentPaths": { "<content path>": "<ticket or pull request>" } }. Repair: write each approval as a string under approved.contentPaths, keyed by its content path.',
       ] as const,
   ),
   [
+    "approval text",
     { contentPaths: { "wiki/**/*.md": 1 } },
     'public-surface.json: approved.contentPaths "wiki/**/*.md" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.',
   ],
 ];
 
-for (const [approved, message] of approvalRefusals)
+for (const [kind, approved, message] of approvalRefusals)
   test(
-    `--against stops with a refusal for approved ${JSON.stringify(approved)}`,
+    `content path approval refusal, ${kind}: --against stops for ${JSON.stringify(approved)}`,
     async () => {
       const root = repositoryWith();
       put(

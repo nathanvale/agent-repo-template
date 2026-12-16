@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..982294b8 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -94,7 +94,7 @@ const contentPathRules: readonly (readonly [
+   [
+     (segments, pattern) =>
+       unprovableGlob.test(pattern) ||
+-      segments.some((part) => part === "" || part === "." || part === ".."),
++      segments.some((part) => part === "" || part === "."),
+     `uses glob syntax the names check cannot prove free of code. Repair: write it with literal folder names and only the * and ? wildcards, with no empty, . or .. folder, such as ${contentPathExample}.`,
+   ],
+   [

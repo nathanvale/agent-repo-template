@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..3435773a 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -142,7 +142,7 @@ function contentPathOf(
+   code: CodeSurface,
+ ): ContentPath {
+   const where = `${publicSurfaceFile}: contentPaths[${index}]`;
+-  if (typeof entry !== "string" || entry.trim() === "")
++  if (typeof entry !== "string")
+     throw new Error(
+       `${where} is not a non-empty string. Repair: write it as a glob pattern such as ${contentPathExample}, or remove it.`,
+     );

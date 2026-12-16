@@ -1,0 +1,14 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..e5d646ca 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -101,8 +101,7 @@ const contentPathRules: readonly (readonly [
+     ([folder = "", ...rest]) =>
+       rest.length === 0 ||
+       anyGlob.test(folder) ||
+-      folder.startsWith(".") ||
+-      reservedFolders.has(folder.toLowerCase()),
++      folder.startsWith("."),
+     `does not start in a content folder, so it could match code, config or repository docs. Repair: start it with the literal name of the folder that holds the content, not src, scripts, tests, config, docs, packages, recorded-hits or a dot folder, such as ${contentPathExample}.`,
+   ],
+   [

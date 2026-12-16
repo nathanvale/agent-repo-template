@@ -1,0 +1,16 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..ccec0048 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -161,10 +161,7 @@ function contentPathsOf(
+   list: unknown,
+   code: CodeSurface,
+ ): readonly ContentPath[] {
+-  if (!Array.isArray(list))
+-    throw new Error(
+-      `${publicSurfaceFile}: "contentPaths" is not an array of glob patterns. Repair: write it as an array such as [${contentPathExample}], or remove it.`,
+-    );
++  if (!Array.isArray(list)) return [];
+   return list.map((entry: unknown, index) => contentPathOf(entry, index, code));
+ }
+ 

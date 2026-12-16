@@ -1,0 +1,17 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..585e69aa 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -193,11 +193,7 @@ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
+ function contentPathApprovals(value: unknown): ReadonlyMap<string, string> {
+   const approvals = new Map<string, string>();
+   for (const [pattern, text] of approvalTexts(value)) {
+-    if (typeof text !== "string")
+-      throw new Error(
+-        `${publicSurfaceFile}: approved.contentPaths "${pattern}" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.`,
+-      );
+-    if (text.trim() !== "") approvals.set(pattern, text.trim());
++    if (typeof text === "string" && text.trim() !== "") approvals.set(pattern, text.trim());
+   }
+   return approvals;
+ }

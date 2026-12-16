@@ -1,0 +1,12 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+index 5a6cce01..14e174b3 100644
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -262,7 +262,6 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
+ }
+ 
+ const recordedLists: readonly RecordedList[] = [
+-  contentPathList,
+   {
+     file: recordedHitsFile,
+     movedFrom: "tests/template/names-check/recorded-hits.json",

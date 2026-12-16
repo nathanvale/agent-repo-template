@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..c6ef5eaa 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -133,7 +133,7 @@ function couldShareFile(content: string, surface: string): boolean {
+     return false;
+   const tail = literalTail(segments.at(-1) ?? "");
+   const contentTail = literalTail(content.split("/").at(-1) ?? "");
+-  return tail.endsWith(contentTail) || contentTail.endsWith(tail);
++  return tail !== "" && tail === contentTail;
+ }
+ 
+ function contentPathOf(

@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 9594f607..c33f69ca 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -109,7 +109,7 @@ const contentPathRules: readonly (readonly [
+     (segments) => {
+       const tail = literalTail(segments.at(-1) ?? "");
+       const extension = /\.([\p{L}\p{N}]+)$/u.exec(tail)?.[1];
+-      return extension === undefined || codeExtensions.has(extension);
++      return extension === undefined;
+     },
+     `does not end in a literal non-code file extension, so it could match a .ts, .tsx, .js, .mjs or .cjs file. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
+   ],

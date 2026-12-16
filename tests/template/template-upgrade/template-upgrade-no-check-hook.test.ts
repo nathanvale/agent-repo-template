@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { git, gitEnv } from "../../support/git-fixture.ts";
+import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
@@ -175,7 +175,7 @@ fi
     expect(refused.stderr).toContain("planted hook refusal");
     expect(existsSync(worktree)).toBe(true);
     const repair =
-      /\nRepair: fix what the error names in (\S+) \(its hooks run with node_modules installed\) and stage the fix with git add, then commit there with (.+) and rerun the same upgrade apply command, which creates the branch from that commit\n/.exec(
+      /\nRepair: fix what the error names in (\S+) \(its hooks run with node_modules installed\) and stage the fix with git add, then commit there with (.+) and rerun the same upgrade apply command, which creates the branch from that commit\. See https:\/\/\S+\/docs\/template-upgrade\.md#when-a-commit-hook-refuses-the-upgrade-commit\n/.exec(
         refused.stderr,
       );
     expect(repair?.[1], refused.stderr).toBe(worktree);
@@ -183,7 +183,7 @@ fi
 
     writeFileSync(allow, "1\n");
     const followed = await spawnBounded(["sh", "-c", commitCommand], {
-      env: { ...process.env, ...gitEnv },
+      env: { ...inherited(), ...gitEnv },
     });
     expect(followed.exit, followed.stderr).toBe(0);
     const committed = git(worktree, "rev-parse", "HEAD");
@@ -252,7 +252,7 @@ fi
 
     writeFileSync(allow, "1\n");
     const followed = await spawnBounded(["sh", "-c", commitCommand], {
-      env: withoutGitIdentity({ ...process.env, ...gitEnv }),
+      env: withoutGitIdentity({ ...inherited(), ...gitEnv }),
     });
     expect(followed.exit, followed.stderr).toBe(0);
     expect(commitCommand, refused.stderr).toContain(

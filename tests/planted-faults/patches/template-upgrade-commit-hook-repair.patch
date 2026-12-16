@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
 --- a/src/template-upgrade/worktree-commit.ts
 +++ b/src/template-upgrade/worktree-commit.ts
-@@ -92,15 +92,7 @@
+@@ -159,15 +159,7 @@
      worktree,
      message,
      env: commitEnv,
@@ -13,9 +13,9 @@ diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/work
 -        recordedHitsRefresh: false,
 -        env,
 -      });
--      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
+-      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit. See ${COMMIT_HOOK_REFUSAL_DOCS}`;
 -    },
 +    commitRepair: async () =>
-+      `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${formatCommandPath(worktree)} commit -m "${message.split("\n")[0]}" and rerun the same upgrade apply command, which creates the branch from that commit`,
++      `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${formatCommandPath(worktree)} commit -m "${message.split("\n")[0]}" and rerun the same upgrade apply command, which creates the branch from that commit. See ${COMMIT_HOOK_REFUSAL_DOCS}`,
    });
  }

@@ -136,6 +136,9 @@ export async function stageAndCommitWorktree(options: {
   );
 }
 
+const COMMIT_HOOK_REFUSAL_DOCS =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/template-upgrade.md#when-a-commit-hook-refuses-the-upgrade-commit";
+
 export async function commitTemplateUpgradeWorktree(options: {
   readonly worktree: string;
   readonly message: string;
@@ -164,7 +167,7 @@ export async function commitTemplateUpgradeWorktree(options: {
         recordedHitsRefresh: false,
         env,
       });
-      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
+      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit. See ${COMMIT_HOOK_REFUSAL_DOCS}`;
     },
   });
 }

@@ -13,6 +13,7 @@ import {
 } from "./conflict-stop.ts";
 import { CliError } from "../shared/cli-error.ts";
 import { withTemplateUpgradeTrees } from "./bootstrap.ts";
+import { writeTemplateUpgradeCommitMessage } from "./commit-message.ts";
 import { readAddedFallowIgnorePatterns } from "./gates/fallow-ignore-read.ts";
 import { runTemplateUpgradeCheckSteps } from "./gates/gate-check.ts";
 import {
@@ -321,12 +322,20 @@ async function publishTemplateUpgradeBranch(
           ),
         }
       : env;
-  const quotedWorktree = formatCommandPath(targetWorktree);
   const commitSha = await stageAndCommitWorktree({
     worktree: targetWorktree,
     message: commitMessage,
     env: commitEnv,
-    commitRepair: `fix what the error names in ${quotedWorktree} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${quotedWorktree} commit -m "${session.commitSubject}" and rerun the same upgrade apply command, which creates the branch from that commit`,
+    commitRepair: async () => {
+      const { commitCommand } = await writeTemplateUpgradeCommitMessage({
+        worktree: targetWorktree,
+        message: commitMessage,
+        addedFallowIgnorePatterns: mergeData.addedFallowIgnorePatterns,
+        recordedHitsRefresh: false,
+        env,
+      });
+      return `fix what the error names in ${formatCommandPath(targetWorktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
+    },
   });
   runGitText(
     inputs.repository,

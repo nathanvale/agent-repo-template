@@ -481,13 +481,10 @@ export async function stageAndCommitWorktree(options: {
   readonly message: string;
   readonly env: ProcessEnvMap;
   readonly noVerify?: boolean;
-  readonly commitRepair?: string;
+  readonly commitRepair?: () => Promise<string>;
 }): Promise<string> {
   const { worktree, message, env, noVerify = false } = options;
   const quotedWorktree = formatCommandPath(worktree);
-  const commitRepair =
-    options.commitRepair ??
-    `inspect ${quotedWorktree} with git status, then rerun`;
   const changedPaths = readWorktreePaths(worktree, env);
   const { presentPaths, deletedPaths } = await partitionChangedPaths(
     worktree,
@@ -504,16 +501,28 @@ export async function stageAndCommitWorktree(options: {
     "-m",
     message,
   ];
-  runGitText(
-    worktree,
-    commitArgs,
-    {
-      code: "worktree_commit_failed",
-      message: `cannot commit upgraded tree in ${worktree}`,
-      repair: commitRepair,
-    },
-    { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS },
-  );
+  try {
+    runGitText(
+      worktree,
+      commitArgs,
+      {
+        code: "worktree_commit_failed",
+        message: `cannot commit upgraded tree in ${worktree}`,
+        repair: `inspect ${quotedWorktree} with git status, then rerun`,
+      },
+      { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS },
+    );
+  } catch (error) {
+    if (options.commitRepair === undefined || !(error instanceof CliError))
+      throw error;
+    throw new CliError(
+      error.code,
+      error.message,
+      await options.commitRepair(),
+      error.exitCode,
+      error.retrySafe,
+    );
+  }
   return runGitText(
     worktree,
     ["rev-parse", "HEAD"],

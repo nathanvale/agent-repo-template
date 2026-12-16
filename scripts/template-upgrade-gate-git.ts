@@ -79,6 +79,10 @@ export function gateEnv(kernelRepository?: string): EnvMap {
     : { ...base, ...GIT_ENV, KERNEL_REPOSITORY: kernelRepository };
 }
 
+// Platform: bun install runs the generated repository's prepare script, which
+// sets core.hooksPath in the repository config, so only Git's environment
+// config keeps hooks off for the original-Pin case, which checks the merge,
+// not lint.
 export function applyEnvHooksOffWhenMergeOnly(
   env: EnvMap,
   workDir: string,

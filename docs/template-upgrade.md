@@ -170,7 +170,7 @@ When the check passes, `apply` runs a push's Fallow audit (`fallow audit --base 
 
 With `--no-check`, the upgrade skips the recording step and commits the upgrade branch with empty or unrefreshed recorded-hits files. Before merging, run `bun install` and `bun run check` in the upgrade worktree or on the upgrade branch, and record any chosen hits in a separate commit.
 
-The upgrade commit runs the repository's Git hooks. When one refuses it, `apply` exits `1` and keeps the worktree, installed. Fix and stage there, commit with the subject `Upgrade template <base7> to <target7>`, then rerun `apply` to create the branch from that commit.
+The upgrade commit runs the repository's Git hooks. When one refuses it, `apply` exits `1` and keeps the worktree, installed. Fix and stage there, run the Repair's commit command (it keeps the message and Fallow skip list), then rerun `apply` to create the branch.
 
 ### Adopting a gate added or changed by an upgrade
 

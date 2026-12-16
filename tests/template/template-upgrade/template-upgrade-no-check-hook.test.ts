@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { git } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { git, gitEnv } from "../../support/git-fixture.ts";
+import { processWatchdog, spawnBounded } from "../../support/process.ts";
 import { streamWrites } from "../../support/stream-writes.ts";
 import {
   bootstrapGeneratedRepository,
@@ -105,16 +105,44 @@ test(
   processWatchdog(2),
 );
 
+function commitTemplateFallowSkipPattern(templateClone: string): string {
+  const fallowPath = join(
+    templateClone,
+    "generated-repository/settings/.fallowrc.json",
+  );
+  writeFileSync(
+    fallowPath,
+    readFileSync(fallowPath, "utf8").replace(
+      '    "scripts/process-runner.ts",',
+      '    "scripts/process-runner.ts",\n    ".turbo/**",',
+    ),
+  );
+  git(
+    templateClone,
+    "add",
+    "--",
+    "generated-repository/settings/.fallowrc.json",
+  );
+  git(templateClone, "commit", "--quiet", "-m", "add .turbo/** to Fallow");
+  return git(templateClone, "rev-parse", "HEAD");
+}
+
 test(
-  "a commit a pre-commit hook refuses names a Repair that works: fix and commit in the kept worktree, then rerun apply",
+  "a commit a pre-commit hook refuses names a Repair that works: fix in the kept worktree, run its commit command with the Fallow skip list, then rerun apply",
   async () => {
-    const { templateClone, baseCommit, repo, targetCommit, env } =
-      await upgradeFixture("no-check-hook-refused-app");
+    const { templateClone, baseCommit, repo, env } = await upgradeFixture(
+      "no-check-hook-refused-app",
+    );
+    const targetCommit = commitTemplateFallowSkipPattern(templateClone);
     const allow = join(folder("hook-allow-"), "allow");
     installHook(
       repo,
       `if [ ! -f ${JSON.stringify(allow)} ]; then
   echo "pre-commit: planted hook refusal" >&2
+  exit 1
+fi
+if [ -z "\${TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS:-}" ]; then
+  echo "pre-commit: the Fallow skip list is missing" >&2
   exit 1
 fi
 `,
@@ -124,7 +152,6 @@ fi
       ".worktrees",
       `template-upgrade-${targetCommit.slice(0, 7)}`,
     );
-    const subject = `Upgrade template ${baseCommit.slice(0, 7)} to ${targetCommit.slice(0, 7)}`;
     const branch = `template-upgrade/${baseCommit.slice(0, 7)}-${targetCommit.slice(0, 7)}`;
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -146,13 +173,19 @@ fi
     );
     expect(refused.exitCode, output(refused)).toBe(1);
     expect(refused.stderr).toContain("planted hook refusal");
-    expect(refused.stderr).toContain(
-      `Repair: fix what the error names in ${worktree} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${worktree} commit -m "${subject}" and rerun the same upgrade apply command, which creates the branch from that commit\n`,
-    );
     expect(existsSync(worktree)).toBe(true);
+    const repair =
+      /\nRepair: fix what the error names in (\S+) \(its hooks run with node_modules installed\) and stage the fix with git add, then commit there with (.+) and rerun the same upgrade apply command, which creates the branch from that commit\n/.exec(
+        refused.stderr,
+      );
+    expect(repair?.[1], refused.stderr).toBe(worktree);
+    const commitCommand = repair?.[2] ?? "";
 
     writeFileSync(allow, "1\n");
-    git(worktree, "commit", "--quiet", "-m", subject);
+    const followed = await spawnBounded(["sh", "-c", commitCommand], {
+      env: { ...process.env, ...gitEnv },
+    });
+    expect(followed.exit, followed.stderr).toBe(0);
     const committed = git(worktree, "rev-parse", "HEAD");
     const rerun = await invokeTemplateUpgradeMain(
       stdout,
@@ -167,6 +200,9 @@ fi
       commit: committed,
     });
     expect(git(repo, "rev-parse", branch)).toBe(committed);
+    expect(git(repo, "log", "-1", "--format=%B", branch)).toContain(
+      "- adds `.turbo/**` to Fallow's skip list",
+    );
     expect(existsSync(worktree)).toBe(false);
   },
   processWatchdog(2),

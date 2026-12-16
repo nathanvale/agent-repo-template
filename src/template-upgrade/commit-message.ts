@@ -32,10 +32,13 @@ export async function writeTemplateUpgradeCommitMessage(options: {
   readonly recordedHitsRefresh: boolean;
   readonly env: ProcessEnvMap;
 }): Promise<
-  Pick<
-    TemplateUpgradeApplyReportOptions,
-    "commitMessageFile" | "commitCommand" | "recordedHitsCommand"
-  >
+  Required<
+    Pick<
+      TemplateUpgradeApplyReportOptions,
+      "commitMessageFile" | "commitCommand"
+    >
+  > &
+    Pick<TemplateUpgradeApplyReportOptions, "recordedHitsCommand">
 > {
   const { worktree, message, addedFallowIgnorePatterns, env } = options;
   const commitMessageFile = runGitText(

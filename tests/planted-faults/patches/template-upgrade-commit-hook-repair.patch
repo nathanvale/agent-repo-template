@@ -1,11 +1,22 @@
 diff --git a/src/template-upgrade/apply.ts b/src/template-upgrade/apply.ts
 --- a/src/template-upgrade/apply.ts
 +++ b/src/template-upgrade/apply.ts
-@@ -326,7 +326,6 @@
+@@ -326,16 +326,8 @@
      worktree: targetWorktree,
      message: commitMessage,
      env: commitEnv,
--    commitRepair: `fix what the error names in ${quotedWorktree} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${quotedWorktree} commit -m "${session.commitSubject}" and rerun the same upgrade apply command, which creates the branch from that commit`,
+-    commitRepair: async () => {
+-      const { commitCommand } = await writeTemplateUpgradeCommitMessage({
+-        worktree: targetWorktree,
+-        message: commitMessage,
+-        addedFallowIgnorePatterns: mergeData.addedFallowIgnorePatterns,
+-        recordedHitsRefresh: false,
+-        env,
+-      });
+-      return `fix what the error names in ${formatCommandPath(targetWorktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit`;
+-    },
++    commitRepair: async () =>
++      `fix what the error names in ${formatCommandPath(targetWorktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${formatCommandPath(targetWorktree)} commit -m "${session.commitSubject}" and rerun the same upgrade apply command, which creates the branch from that commit`,
    });
    runGitText(
      inputs.repository,

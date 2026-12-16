@@ -207,3 +207,57 @@ fi
   },
   processWatchdog(2),
 );
+
+const GIT_IDENTITY_KEYS = new Set([
+  "GIT_AUTHOR_NAME",
+  "GIT_AUTHOR_EMAIL",
+  "GIT_COMMITTER_NAME",
+  "GIT_COMMITTER_EMAIL",
+]);
+
+function withoutGitIdentity(env: Record<string, string | undefined>) {
+  return Object.fromEntries(
+    Object.entries(env).filter(([key]) => !GIT_IDENTITY_KEYS.has(key)),
+  );
+}
+
+test(
+  "with no Git identity configured, the hook Repair's commit command carries apply's identity fallback, so following it commits",
+  async () => {
+    const fixture = await upgradeFixture("no-identity-hook-app");
+    const { templateClone, repo, targetCommit } = fixture;
+    const env = withoutGitIdentity(fixture.env);
+    git(repo, "config", "user.useConfigOnly", "true");
+    const allow = join(folder("hook-allow-"), "allow");
+    installHook(
+      repo,
+      `if [ ! -f ${JSON.stringify(allow)} ]; then
+  echo "pre-commit: planted hook refusal" >&2
+  exit 1
+fi
+`,
+    );
+    const refused = await invokeTemplateUpgradeMain(
+      captureStream(process.stdout),
+      captureStream(process.stderr),
+      ["apply", "--repository", repo, "--to", targetCommit, "--no-check"],
+      { templateRoot: templateClone, env },
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("planted hook refusal");
+    const commitCommand =
+      / then commit there with (.+) and rerun the same upgrade apply command/.exec(
+        refused.stderr,
+      )?.[1] ?? "";
+
+    writeFileSync(allow, "1\n");
+    const followed = await spawnBounded(["sh", "-c", commitCommand], {
+      env: withoutGitIdentity({ ...process.env, ...gitEnv }),
+    });
+    expect(followed.exit, followed.stderr).toBe(0);
+    expect(commitCommand, refused.stderr).toContain(
+      "-c user.name=template-upgrade -c user.email=template-upgrade@local commit",
+    );
+  },
+  processWatchdog(2),
+);

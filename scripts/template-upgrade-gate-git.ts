@@ -79,6 +79,24 @@ export function gateEnv(kernelRepository?: string): EnvMap {
     : { ...base, ...GIT_ENV, KERNEL_REPOSITORY: kernelRepository };
 }
 
+export function applyEnvHooksOffWhenMergeOnly(
+  env: EnvMap,
+  workDir: string,
+  checkEnabled: boolean,
+): EnvMap {
+  if (checkEnabled) return env;
+  const emptyHooksFolder = join(workDir, "merge-only-no-hooks");
+  mkdirSync(emptyHooksFolder, { recursive: true });
+  const count = Number(env.GIT_CONFIG_COUNT ?? "0");
+  const index = Number.isInteger(count) && count > 0 ? count : 0;
+  return {
+    ...env,
+    GIT_CONFIG_COUNT: String(index + 1),
+    [`GIT_CONFIG_KEY_${index}`]: "core.hooksPath",
+    [`GIT_CONFIG_VALUE_${index}`]: emptyHooksFolder,
+  };
+}
+
 export async function runGit(
   cwd: string,
   args: readonly string[],

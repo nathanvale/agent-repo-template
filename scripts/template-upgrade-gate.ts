@@ -10,6 +10,7 @@ import {
 import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 import {
   alignRepositoryKernelPin,
+  applyEnvHooksOffWhenMergeOnly,
   assertRepositoryUntouched,
   bootstrapAtCommit,
   commitInitialRepository,
@@ -281,6 +282,7 @@ export async function runUpgradeGateCase(
       ["worktree", "list", "--porcelain"],
       env,
     );
+    const applyEnv = applyEnvHooksOffWhenMergeOnly(env, workDir, options.check);
     const applyArgs = [
       process.execPath,
       "run",
@@ -296,7 +298,7 @@ export async function runUpgradeGateCase(
     const first = await runProcess(
       applyArgs,
       options.templateRoot,
-      env,
+      applyEnv,
       stepLimit,
     );
     check(
@@ -349,7 +351,7 @@ export async function runUpgradeGateCase(
     const second = await runProcess(
       applyArgs,
       options.templateRoot,
-      env,
+      applyEnv,
       stepLimit,
     );
     check(
@@ -524,7 +526,7 @@ export async function main(
         alignPin: false,
       });
       write(
-        `PASS ${floorBase.commit.slice(0, 7)} -> ${targetShort} (original Pin ${original.pinnedCommit.slice(0, 7)}, no-check) in ${(original.elapsedMilliseconds / 1000).toFixed(1)} s`,
+        `PASS ${floorBase.commit.slice(0, 7)} -> ${targetShort} (original Pin ${original.pinnedCommit.slice(0, 7)}, no-check, merge only with hooks off) in ${(original.elapsedMilliseconds / 1000).toFixed(1)} s`,
       );
     }
     for (const base of bases) {

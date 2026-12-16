@@ -74,7 +74,7 @@ test(
 );
 
 test(
-  "runUpgradeGateCase upgrades from the floor on its original Pin without moving the Pin and reports already-done on rerun",
+  "runUpgradeGateCase upgrades from the floor on its original Pin with hooks off, since it checks the merge and not lint, without moving the Pin and reports already-done on rerun",
   async () => {
     const resolved = await resolveUpgradeGateBases(ROOT, "HEAD");
     const floor = resolved.bases[0];

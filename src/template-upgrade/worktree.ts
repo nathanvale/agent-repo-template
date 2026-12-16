@@ -481,9 +481,13 @@ export async function stageAndCommitWorktree(options: {
   readonly message: string;
   readonly env: ProcessEnvMap;
   readonly noVerify?: boolean;
+  readonly commitRepair?: string;
 }): Promise<string> {
   const { worktree, message, env, noVerify = false } = options;
   const quotedWorktree = formatCommandPath(worktree);
+  const commitRepair =
+    options.commitRepair ??
+    `inspect ${quotedWorktree} with git status, then rerun`;
   const changedPaths = readWorktreePaths(worktree, env);
   const { presentPaths, deletedPaths } = await partitionChangedPaths(
     worktree,
@@ -506,7 +510,7 @@ export async function stageAndCommitWorktree(options: {
     {
       code: "worktree_commit_failed",
       message: `cannot commit upgraded tree in ${worktree}`,
-      repair: `inspect ${quotedWorktree} with git status, then rerun`,
+      repair: commitRepair,
     },
     { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS },
   );

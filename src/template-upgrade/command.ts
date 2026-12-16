@@ -35,7 +35,7 @@ Usage:
 Options:
   --repository PATH  Path to the generated repository to upgrade.
   --to REF           Target template commit or ref (default: HEAD).
-  --no-check         Skip bun install and bun run check during apply.
+  --no-check         Skip bun run check during apply; bun install still runs.
   --json             Emit machine-readable JSON output.
 
 Safety:

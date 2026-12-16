@@ -12,7 +12,7 @@ import {
   commitTemplateLintChange,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
+  noInstallUpgradeEnv,
   writeScriptedBun,
 } from "../../support/template-upgrade-fixture.ts";
 
@@ -46,7 +46,7 @@ test(
     );
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
 
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -94,7 +94,7 @@ test(
       "changeset-uncovered-app",
     );
 
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -129,7 +129,7 @@ test(
       "changeset-rerun-app",
     );
 
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const args = applyNoCheckJsonArgs(repo, targetCommit);
@@ -183,7 +183,7 @@ test(
         '---\n"changeset-existing-app": minor\n---\n\nExisting branch change.\n',
     });
 
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -226,7 +226,7 @@ test(
       ".changeset/empty-note.md": "---\n---\n\nNo release bump.\n",
     });
 
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -277,7 +277,7 @@ test(
       baseCommit,
       "plan-covered-app",
     );
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -358,6 +358,7 @@ test(
       "changeset-no-modules-bun-",
       `#!/bin/sh
 echo "$*" >> __LEDGER__
+if [ "$1" = "install" ]; then exit 0; fi
 case " $* " in
   *" changeset "*) echo 'error: Script not found "changeset"' >&2; exit 1 ;;
 esac
@@ -424,7 +425,7 @@ test(
       "add config/** to changedFilePatterns",
     );
 
-    const env = templateUpgradeEnv();
+    const env = noInstallUpgradeEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 

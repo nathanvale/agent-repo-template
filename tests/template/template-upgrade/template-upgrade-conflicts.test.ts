@@ -22,7 +22,7 @@ import {
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
+  noInstallUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
 
 const folder = ownedFolders();
@@ -71,7 +71,7 @@ test(
     const setup = await makeTemplateDeletedConflictRepo();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -134,7 +134,7 @@ test(
     const setup = await makeTemplateDeletedConflictRepo();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -179,7 +179,7 @@ test(
     const setup = await makeOwnerDeletedConflictRepo();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -251,7 +251,7 @@ test(
     const setup = await makeOwnerDeletedConflictRepo();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -296,7 +296,7 @@ test(
     const setup = await makeTemplateDeletedConflictRepo();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -357,7 +357,7 @@ test(
 
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -427,7 +427,7 @@ test(
     const setup = await makeBinaryDeletedConflictRepo();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallUpgradeEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);

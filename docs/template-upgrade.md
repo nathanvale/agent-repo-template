@@ -28,7 +28,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 
 - `--repository PATH`: Generated repository root (reads committed `HEAD`). If behind its upstream (`git rev-list --count HEAD..@{upstream}`, no fetch), `plan` and `apply` warn once (`repositoryHeadNotice` in `--json`) with count and `git pull` repair.
 - `--to REF`: Target template ref (default: template checkout `HEAD`), which must descend from `templateRevision`. Both print `Target commit: <sha>`. If `HEAD` is behind `origin/main` (checked locally, no fetch), both warn once (`templateHeadNotice` in `--json`) with count and repair (`git pull` or `--to origin/main`).
-- `--no-check`: With `apply`, skips `bun install` and `bun run check` before committing.
+- `--no-check`: With `apply`, skips `bun run check` and the recorded-hits step. `bun install` still runs, so commit hooks find `node_modules`.
 - `--json`: Prints one JSON result envelope (`stdout` on completion or conflict/check status, `stderr` on refusal).
 
 ### Inputs and refusals
@@ -114,7 +114,7 @@ Every file or symbolic link present in the regenerated old or new tree receives 
 
 `apply` prints the target commit, step outcomes (`steps` in `--json`), and the same `major`-first changesets (`changesets` in `--json`), which it also writes into the upgrade commit body. When gated paths change with no changeset added since base, `apply` writes `.changeset/template-upgrade-<target7>.md` and `plan` prints its `Changeset:` line.
 
-The key-level JSON merge formats merged files with two-space indentation and one array item per line. Because Biome keeps short arrays on one line, `apply` runs the repository's `node_modules/.bin/biome format --write` on key-merged `*.json` files after `bun install` (no other files). If you replace a key-merged file with a symlink, hard link, or folder while resolving a conflict, rerunning skips formatting that path and records the reason in `steps`. If a file becomes a link or another file during formatting, `apply` stops as `check-failed` naming the path. Text-merged `*.json` files keep `git merge-file` output. The `biome format --write` step appears in `steps` only when key-level merge wrote a file; it stops as `check-failed` on error or timeout, and skips when `bun install` did not run (such as `--no-check`) or `node_modules/.bin/biome` is missing.
+The key-level JSON merge formats merged files with two-space indentation and one array item per line. Because Biome keeps short arrays on one line, `apply` runs the repository's `node_modules/.bin/biome format --write` on key-merged `*.json` files after `bun install` (no other files). If you replace a key-merged file with a symlink, hard link, or folder while resolving a conflict, rerunning skips formatting that path and records the reason in `steps`. If a file becomes a link or another file during formatting, `apply` stops as `check-failed` naming the path. Text-merged `*.json` files keep `git merge-file` output. The `biome format --write` step appears in `steps` only when key-level merge wrote a file; it stops as `check-failed` on error or timeout, and skips when `node_modules/.bin/biome` is missing.
 
 ## Applying, resolving conflicts, and rerunning
 
@@ -144,7 +144,7 @@ bun run upgrade recover --repository PATH [--to REF] [--json]
 | ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `up-to-date`             | `0`  | Base and target commits match; nothing written.                                                                                                                                                                                                                                 |
 | `already-done`           | `0`  | `template-upgrade/<base7>-<target7>` already exists with `HEAD` as its parent; a leftover upgrade worktree is removed only when it is locked by this command (`template-upgrade `) and clean at the published commit, otherwise it is left untouched and one line explains why. |
-| `applied`                | `0`  | Merged, installed and checked (unless `--no-check`), committed as `Upgrade template <base7> to <target7>`, branch created, worktree removed.                                                                                                                                    |
+| `applied`                | `0`  | Merged, installed, checked (unless `--no-check`), committed as `Upgrade template <base7> to <target7>`, branch created, worktree removed.                                                                                                                                       |
 | `conflicts`              | `2`  | Conflicts remain in `.worktrees/template-upgrade-<target7>`.                                                                                                                                                                                                                    |
 | `resolution-in-progress` | `5`  | You started editing `.worktrees/template-upgrade-<target7>` but `<<<<<<< ours` markers remain.                                                                                                                                                                                  |
 | `gate-adoption-required` | `6`  | Existing repository code violates a gate added or changed by this upgrade (Fallow, ESLint, TypeScript, or Biome); worktree kept with the listed problems, changed gate files, repair steps, and recover command.                                                                |
@@ -169,6 +169,8 @@ The recording step runs before `bun run check` once per worktree, marked at `git
 When the check passes, `apply` runs a push's Fallow audit (`fallow audit --base <HEAD> --quiet`) and stops as `check-failed` with its output when the audit fails.
 
 With `--no-check`, the upgrade skips the recording step and commits the upgrade branch with empty or unrefreshed recorded-hits files. Before merging, run `bun install` and `bun run check` in the upgrade worktree or on the upgrade branch, and record any chosen hits in a separate commit.
+
+The upgrade commit runs the repository's Git hooks. When one refuses it, `apply` exits `1` and keeps the worktree, installed. Fix and stage there, commit with the subject `Upgrade template <base7> to <target7>`, then rerun `apply` to create the branch from that commit.
 
 ### Adopting a gate added or changed by an upgrade
 

@@ -43,7 +43,6 @@ import {
 } from "./growth.ts";
 import {
   createTemplateUpgradeApplyStep,
-  skipTemplateUpgradeSteps,
   type TemplateUpgradeApplyStep,
 } from "../report.ts";
 import { resolveRefIfPresent, runBunStep } from "../worktree.ts";
@@ -368,11 +367,8 @@ function recordedHitsWouldGrowError(
 
 export function noCheckTemplateUpgradeSteps(
   request: RecordedHitsRequest,
-  formatSteps: readonly TemplateUpgradeApplyStep[],
+  installedSteps: readonly TemplateUpgradeApplyStep[],
 ): readonly TemplateUpgradeApplyStep[] {
-  const skipped = skipTemplateUpgradeSteps("--no-check");
-  const [install, check] = skipped;
-  if (install === undefined || check === undefined) return skipped;
   const recorded =
     recordedHitsAction(request) === "none"
       ? []
@@ -384,7 +380,16 @@ export function noCheckTemplateUpgradeSteps(
             "--no-check",
           ),
         ];
-  return Object.freeze([install, ...formatSteps, ...recorded, check]);
+  return Object.freeze([
+    ...installedSteps,
+    ...recorded,
+    createTemplateUpgradeApplyStep(
+      "bun run check",
+      false,
+      "skipped",
+      "--no-check",
+    ),
+  ]);
 }
 
 function restoreSnapshots(

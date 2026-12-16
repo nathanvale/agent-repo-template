@@ -1,11 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   noCheckTemplateUpgradeSteps,
@@ -24,6 +18,7 @@ import {
   commitTemplateLintChange,
   createRecordedHitsUpgradeFixture,
   invokeTemplateUpgradeMain,
+  templateUpgradeCalls,
   writeScriptedBun,
 } from "../../support/template-upgrade-fixture.ts";
 
@@ -279,12 +274,7 @@ exit 0
     expect(JSON.parse(skippedJsonRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
-        {
-          command: "bun install",
-          ran: false,
-          outcome: "skipped",
-          reason: "--no-check",
-        },
+        { command: "bun install", ran: true, outcome: "passed" },
         {
           command: "bun run quality:fallow:record-hits",
           ran: false,
@@ -299,7 +289,7 @@ exit 0
         },
       ],
     });
-    expect(existsSync(noCheckBun.ledger)).toBe(false);
+    expect(templateUpgradeCalls(noCheckBun.ledger)).toEqual(["install"]);
 
     const skippedTextRepo = await bootstrapGeneratedRepository(
       folder,
@@ -565,11 +555,7 @@ exit 0
 
     expect(
       noCheckTemplateUpgradeSteps(request, []).map((step) => step.command),
-    ).toEqual([
-      "bun install",
-      "bun run quality:fallow:record-hits",
-      "bun run check",
-    ]);
+    ).toEqual(["bun run quality:fallow:record-hits", "bun run check"]);
 
     const first = runRecordedHitsStep(request, 10_000);
     expect(first).toEqual({
@@ -602,7 +588,7 @@ exit 0
     ).toContain('"pass1"');
     expect(
       noCheckTemplateUpgradeSteps(request, []).map((step) => step.command),
-    ).toEqual(["bun install", "bun run check"]);
+    ).toEqual(["bun run check"]);
   },
   processWatchdog(2),
 );

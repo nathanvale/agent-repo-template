@@ -321,10 +321,12 @@ async function publishTemplateUpgradeBranch(
           ),
         }
       : env;
+  const quotedWorktree = formatCommandPath(targetWorktree);
   const commitSha = await stageAndCommitWorktree({
     worktree: targetWorktree,
     message: commitMessage,
     env: commitEnv,
+    commitRepair: `fix what the error names in ${quotedWorktree} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${quotedWorktree} commit -m "${session.commitSubject}" and rerun the same upgrade apply command, which creates the branch from that commit`,
   });
   runGitText(
     inputs.repository,

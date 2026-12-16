@@ -10,7 +10,7 @@ import {
   bootstrapGeneratedRepository,
   cloneTemplateAtHead,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
+  noInstallUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
 
 const folder = ownedFolders();
@@ -73,7 +73,7 @@ async function applyNoCheck(
     captureStream(process.stdout),
     captureStream(process.stderr),
     applyNoCheckJsonArgs(repo, targetCommit),
-    { templateRoot: templateClone, env: templateUpgradeEnv() },
+    { templateRoot: templateClone, env: noInstallUpgradeEnv(folder) },
   );
   const result: unknown =
     applied.stdout === "" ? undefined : JSON.parse(applied.stdout);

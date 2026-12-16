@@ -34,7 +34,7 @@ import {
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
+  noInstallUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
 
 const folder = ownedFolders();
@@ -60,7 +60,10 @@ async function makeCleanUpgradeFixture(name: string) {
     baseCommit,
     name,
   );
-  const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+  const runtime = {
+    templateRoot: templateClone,
+    env: noInstallUpgradeEnv(folder),
+  };
   const stdout = captureStream(process.stdout);
   const stderr = captureStream(process.stderr);
   const applyArgs = applyNoCheckJsonArgs(repo, targetCommit);

@@ -16,7 +16,7 @@ import {
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
+  noInstallUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
 
 const folder = ownedFolders();
@@ -97,7 +97,10 @@ test(
     git(templateClone, "update-ref", "refs/remotes/origin/main", targetCommit);
     git(templateClone, "checkout", "--quiet", "--detach", olderHead);
 
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = {
+      templateRoot: templateClone,
+      env: noInstallUpgradeEnv(folder),
+    };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 

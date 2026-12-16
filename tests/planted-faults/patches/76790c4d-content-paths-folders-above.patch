@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index edc3a2b8..c5b22477 100644
+index 3a5d1ba9..0adaa2c6 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -213,7 +213,7 @@ function judgedNames(
+@@ -212,7 +212,7 @@ function judgedNames(
    const kept = withoutContentNames(paths, contentPaths);
    const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
    const above = kept.flatMap((path) =>

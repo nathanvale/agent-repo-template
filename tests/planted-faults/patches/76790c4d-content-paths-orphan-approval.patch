@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index edc3a2b8..5de6ba03 100644
+index 3a5d1ba9..a4f8ec5c 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -85,10 +85,6 @@ function contentPathApprovals(
+@@ -90,10 +90,6 @@ function contentPathApprovals(
  ): ReadonlyMap<string, string> {
    const approvals = new Map<string, string>();
    for (const [pattern, text] of approvalTexts(value)) {

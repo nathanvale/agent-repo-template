@@ -1,0 +1,7 @@
+{
+  "id": "681c2ccf-content-paths-null-approval",
+  "patch": "tests/planted-faults/patches/681c2ccf-content-paths-null-approval.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path approval refusal, approved shape:",
+  "source": "681c2ccf fix(names): refuse null approvals and read staged content paths in --staged"
+}

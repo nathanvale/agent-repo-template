@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index edc3a2b8..baf1df4f 100644
+index 3a5d1ba9..71492498 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -89,11 +89,7 @@ function contentPathApprovals(
+@@ -94,11 +94,7 @@ function contentPathApprovals(
        throw new Error(
          `${publicSurfaceFile}: approved.contentPaths "${pattern}" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.`,
        );

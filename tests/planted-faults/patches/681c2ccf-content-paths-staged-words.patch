@@ -1,0 +1,12 @@
+diff --git a/scripts/name-words.ts b/scripts/name-words.ts
+index 8e19eba1..454d407c 100644
+--- a/scripts/name-words.ts
++++ b/scripts/name-words.ts
+@@ -615,7 +615,6 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
+     parents,
+     earlierDecls,
+     blocked,
+-    true,
+   );
+   const declarations = await newDeclarationsSince(
+     root,

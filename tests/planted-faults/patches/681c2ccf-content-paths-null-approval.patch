@@ -1,0 +1,19 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 3a5d1ba9..ed6cca83 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -67,12 +67,8 @@ function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
+ 
+ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
+   const fields = plainObject(value);
+-  const approved = fields?.has("approved")
+-    ? plainObject(fields.get("approved"))
+-    : new Map<string, unknown>();
+-  const byPattern = approved?.has("contentPaths")
+-    ? plainObject(approved.get("contentPaths"))
+-    : new Map<string, unknown>();
++  const approved = plainObject(fields?.get("approved") ?? {});
++  const byPattern = plainObject(approved?.get("contentPaths") ?? {});
+   if (
+     approved === undefined ||
+     byPattern === undefined ||

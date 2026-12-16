@@ -31,7 +31,6 @@ import {
   keptByRenames,
   newPathItems,
   parseNameStatus,
-  type PathItem,
   type RenamePair,
 } from "./name-moves.ts";
 import {
@@ -46,30 +45,17 @@ import {
   unknownPathProblems,
 } from "./plain-words.ts";
 import {
+  withoutContentFiles,
   publicSurfaceFile,
   readPublicSurface,
   repositoryNamePaths,
+  repositoryPathItems,
   surfaceTexts,
 } from "./public-surface.ts";
 import { treeTexts } from "./staged-texts.ts";
 import { matchesSurface, type PublicSurface } from "./surface-match.ts";
 
 const codeFile = /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
-
-function repositoryPathItems(
-  root: string,
-  staged: boolean,
-  items: readonly PathItem[],
-): PathItem[] {
-  const paths = new Set(
-    repositoryNamePaths(
-      root,
-      staged,
-      items.map(({ path }) => path),
-    ),
-  );
-  return items.filter(({ path }) => paths.has(path));
-}
 
 function gitCommand(root: string, command: readonly string[]): Buffer {
   const result = gitInNamesCheck(root, command);
@@ -153,7 +139,7 @@ function committedPathWords(
   root: string,
   revisions: string | readonly string[],
 ): string[] {
-  const files = committedFiles(root, revisions);
+  const files = withoutContentFiles(root, committedFiles(root, revisions));
   const dirs = new Set<string>();
   const words: string[] = [];
   for (const file of files) {
@@ -501,14 +487,18 @@ export async function givenNameWordProblems(
   const committed = committedNames(tree, parents);
   const renames = gitMoves(tree, parents);
   const kept = new Set([...keptPaths, ...keptByRenames(renames)]);
-  const items: PathItem[] = repositoryNamePaths(tree, false, names)
-    .filter((name) => !committed.has(name) && !kept.has(name))
-    .map((name) => ({
-      path: name,
-      isFile:
-        !names.some((other) => other.startsWith(`${name}/`)) &&
-        !isDirectoryAt(tree, name),
-    }));
+  const items = repositoryPathItems(
+    tree,
+    false,
+    names
+      .filter((name) => !committed.has(name) && !kept.has(name))
+      .map((name) => ({
+        path: name,
+        isFile:
+          !names.some((other) => other.startsWith(`${name}/`)) &&
+          !isDirectoryAt(tree, name),
+      })),
+  );
   const existingFiles = names.filter((path) => isFileAt(tree, path));
   let cachedDecls: Promise<PublicDeclaration[]> | undefined;
   const loadEarlierDecls = () => {

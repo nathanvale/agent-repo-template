@@ -329,8 +329,8 @@ root glossaries. It is a kind of Gate, and part of the Names check.
 _Avoid_: glossary rules (for the glossary contract)
 
 **Content path**:
-A pattern for notes and other non-code files whose names the Names check does
-not judge. It never selects code, and adding one needs a Recorded-hit approval.
+A pattern for non-code files, such as notes, whose names the Names check skips.
+Adding one needs a Recorded-hit approval.
 
 ### Source layout
 

@@ -6,10 +6,12 @@ import {
 } from "./repository-glossary.ts";
 import {
   type ContentPath,
+  contentPathsOf,
   matchesSurface,
   type PublicSurface,
   publicSurfaceFile,
 } from "./surface-match.ts";
+import type { PathItem } from "./name-moves.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import {
   isWorkspaceRepository,
@@ -55,119 +57,6 @@ function ownedPathKeys(rawOwned: unknown): readonly string[] {
     : [];
 }
 
-type CodeSurface = Pick<
-  PublicSurface,
-  "exports" | "consumedExports" | "importers"
->;
-
-const contentPathExample = '"wiki/**/*.md"';
-const unprovableGlob = /[\\[\]{}!]/;
-const anyGlob = /[*?[\]{}!\\]/;
-const reservedFolders = new Set([
-  "src",
-  "scripts",
-  "tests",
-  "config",
-  "docs",
-  "packages",
-  "recorded-hits",
-]);
-const codeExtensions = new Set([
-  "ts",
-  "tsx",
-  "js",
-  "jsx",
-  "mjs",
-  "cjs",
-  "mts",
-  "cts",
-]);
-
-function literalTail(segment: string): string {
-  return (segment.split(anyGlob).at(-1) ?? "").toLowerCase();
-}
-
-const contentPathRules: readonly (readonly [
-  (segments: readonly string[], pattern: string) => boolean,
-  string,
-])[] = [
-  [
-    (segments, pattern) =>
-      unprovableGlob.test(pattern) ||
-      segments.some((part) => part === "" || part === "." || part === ".."),
-    `uses glob syntax the names check cannot prove free of code. Repair: write it with literal folder names and only the * and ? wildcards, with no empty, . or .. folder, such as ${contentPathExample}.`,
-  ],
-  [
-    ([folder = "", ...rest]) =>
-      rest.length === 0 ||
-      anyGlob.test(folder) ||
-      folder.startsWith(".") ||
-      reservedFolders.has(folder.toLowerCase()),
-    `does not start in a content folder, so it could match code, config or repository docs. Repair: start it with the literal name of the folder that holds the content, not src, scripts, tests, config, docs, packages, recorded-hits or a dot folder, such as ${contentPathExample}.`,
-  ],
-  [
-    (segments) => {
-      const tail = literalTail(segments.at(-1) ?? "");
-      const extension = /\.([\p{L}\p{N}]+)$/u.exec(tail)?.[1];
-      return extension === undefined || codeExtensions.has(extension);
-    },
-    `does not end in a literal non-code file extension, so it could match a .ts, .tsx, .js, .mjs or .cjs file. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
-  ],
-];
-
-function contentPathRefusal(pattern: string): string | undefined {
-  const segments = pattern.split("/");
-  return contentPathRules.find(([breaks]) => breaks(segments, pattern))?.[1];
-}
-
-function isContentPath(pattern: string): pattern is ContentPath {
-  return contentPathRefusal(pattern) === undefined;
-}
-
-function couldShareFile(content: string, surface: string): boolean {
-  if (surface.includes("!")) return true;
-  const [contentFolder = ""] = content.split("/");
-  const segments = surface.split("/");
-  const [folder = ""] = segments;
-  if (!anyGlob.test(folder) && folder.toLowerCase() !== contentFolder)
-    return false;
-  const tail = literalTail(segments.at(-1) ?? "");
-  const contentTail = literalTail(content.split("/").at(-1) ?? "");
-  return tail.endsWith(contentTail) || contentTail.endsWith(tail);
-}
-
-function contentPathOf(
-  entry: unknown,
-  index: number,
-  code: CodeSurface,
-): ContentPath {
-  const where = `${publicSurfaceFile}: contentPaths[${index}]`;
-  if (typeof entry !== "string" || entry.trim() === "")
-    throw new Error(
-      `${where} is not a non-empty string. Repair: write it as a glob pattern such as ${contentPathExample}, or remove it.`,
-    );
-  if (!isContentPath(entry))
-    throw new Error(`${where} "${entry}" ${contentPathRefusal(entry) ?? ""}`);
-  for (const field of ["exports", "consumedExports", "importers"] as const)
-    for (const pattern of code[field])
-      if (couldShareFile(entry.toLowerCase(), pattern))
-        throw new Error(
-          `${where} "${entry}" could match a file that the ${field} pattern "${pattern}" selects. Repair: narrow the content path or that pattern so no file can match both.`,
-        );
-  return entry;
-}
-
-function contentPathsOf(
-  list: unknown,
-  code: CodeSurface,
-): readonly ContentPath[] {
-  if (!Array.isArray(list))
-    throw new Error(
-      `${publicSurfaceFile}: "contentPaths" is not an array of glob patterns. Repair: write it as an array such as [${contentPathExample}], or remove it.`,
-    );
-  return list.map((entry: unknown, index) => contentPathOf(entry, index, code));
-}
-
 const approvalsShape = `{ "contentPaths": { "<content path>": "<ticket or pull request>" } }`;
 
 function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
@@ -190,9 +79,16 @@ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
   return byPattern;
 }
 
-function contentPathApprovals(value: unknown): ReadonlyMap<string, string> {
+function contentPathApprovals(
+  value: unknown,
+  contentPaths: readonly string[],
+): ReadonlyMap<string, string> {
   const approvals = new Map<string, string>();
   for (const [pattern, text] of approvalTexts(value)) {
+    if (!contentPaths.includes(pattern))
+      throw new Error(
+        `${publicSurfaceFile}: approved.contentPaths "${pattern}" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.`,
+      );
     if (typeof text !== "string")
       throw new Error(
         `${publicSurfaceFile}: approved.contentPaths "${pattern}" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.`,
@@ -208,8 +104,9 @@ export const contentPathList = {
   repair:
     "name the content with glossary or plain words instead; a content path takes its approval in the top-level approved object, under contentPaths and keyed by the pattern",
   entries: (_file: string, text: string) => {
-    const approvals = contentPathApprovals(JSON.parse(text));
-    return (readPublicSurface(text).contentPaths ?? []).map((pattern) => ({
+    const contentPaths = readPublicSurface(text).contentPaths ?? [];
+    const approvals = contentPathApprovals(JSON.parse(text), contentPaths);
+    return contentPaths.map((pattern) => ({
       identity: JSON.stringify(["contentPaths", pattern]),
       label: `a content path "${pattern}"`,
       size: 1,
@@ -244,7 +141,7 @@ export function readPublicSurface(text: string): PublicSurface {
     fields.has("templatePaths") || ownedPaths.length > 0
       ? [...new Set([...listedTemplatePaths, ...ownedPaths])].toSorted()
       : undefined;
-  const code: CodeSurface = {
+  const code = {
     exports: patterns("exports"),
     consumedExports: patterns("consumedExports"),
     importers: patterns("importers"),
@@ -309,20 +206,63 @@ function withoutContentNames(
   );
 }
 
+function judgedNames(
+  paths: readonly string[],
+  contentPaths: readonly ContentPath[],
+): string[] {
+  const kept = withoutContentNames(paths, contentPaths);
+  const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
+  const above = kept.flatMap((path) =>
+    roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
+  );
+  return [...new Set([...kept, ...above])];
+}
+
+function surfaceAt(root: string, staged: boolean): PublicSurface | undefined {
+  const text = readOptionalFile(root, publicSurfaceFile, staged);
+  return text === undefined ? undefined : readPublicSurface(text);
+}
+
 export function repositoryNamePaths(
   root: string,
   staged: boolean,
   paths: readonly string[],
 ): string[] {
-  const text = readOptionalFile(root, publicSurfaceFile, staged);
-  if (text === undefined) return [...paths];
-  const surface = readPublicSurface(text);
+  const surface = surfaceAt(root, staged);
+  if (surface === undefined) return [...paths];
   const copies = new Set(
     namesOnPaths([...templateNamedFiles, ...(surface.templatePaths ?? [])]),
   );
-  return withoutContentNames(paths, surface.contentPaths ?? []).filter(
+  return judgedNames(paths, surface.contentPaths ?? []).filter(
     (path) => !copies.has(path),
   );
+}
+
+export function repositoryPathItems(
+  root: string,
+  staged: boolean,
+  items: readonly PathItem[],
+): PathItem[] {
+  const judged = repositoryNamePaths(
+    root,
+    staged,
+    items.map(({ path }) => path),
+  );
+  const given = new Set(items.map(({ path }) => path));
+  return [
+    ...items.filter(({ path }) => judged.includes(path)),
+    ...judged
+      .filter((path) => !given.has(path))
+      .map((path) => ({ path, isFile: false })),
+  ];
+}
+
+export function withoutContentFiles(
+  root: string,
+  files: readonly string[],
+): string[] {
+  const contentPaths = surfaceAt(root, false)?.contentPaths ?? [];
+  return files.filter((file) => !matchesSurface(file, contentPaths));
 }
 
 function readJsonManifest(

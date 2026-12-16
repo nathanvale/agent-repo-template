@@ -203,13 +203,20 @@ const contentPathRefusals: readonly (readonly [
     "wiki/../src/a.md",
     "wiki/./a.md",
     "/wiki/a.md",
+    "@(src|wiki)/**/*.md",
+    "+(src)/*.md",
+    "@(tests)/**/*.md",
+    "@(.github)/*.md",
+    "wiki/*.@(md|txt)",
+    "wiki/a b.md",
+    "wiki/caf\u00e9.md",
   ].map(
     (pattern) =>
       [
         "unprovable glob",
         [pattern],
         {},
-        `public-surface.json: contentPaths[0] "${pattern}" uses glob syntax the names check cannot prove free of code. Repair: write it with literal folder names and only the * and ? wildcards, with no empty, . or .. folder, such as "wiki/**/*.md".`,
+        `public-surface.json: contentPaths[0] "${pattern}" uses glob syntax the names check cannot prove free of code. Repair: write it with only letters, digits, -, _ and . in names, the * and ? wildcards, and / between folders, with no empty, . or .. folder, such as "wiki/**/*.md".`,
       ] as const,
   ),
   ...[
@@ -267,6 +274,9 @@ const contentPathRefusals: readonly (readonly [
       ["importers", "*/notes/*.md"],
       ["importers", "Wiki/a.md"],
       ["importers", "**"],
+      ["exports", "@(wiki|x)/a.md"],
+      ["exports", "wiki/*.@(md|ts)"],
+      ["importers", "wiki/*.?(md)"],
     ] as const
   ).map(
     ([field, pattern]) =>
@@ -347,6 +357,11 @@ const approvalRefusals: readonly (readonly [string, unknown, string])[] = [
       ] as const,
   ),
   [
+    "approval for no content path",
+    { contentPaths: { "wiki/**/*.md": "MAG-1", "notes/**/*.md": "MAG-2" } },
+    'public-surface.json: approved.contentPaths "notes/**/*.md" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.',
+  ],
+  [
     "approval text",
     { contentPaths: { "wiki/**/*.md": 1 } },
     'public-surface.json: approved.contentPaths "wiki/**/*.md" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.',
@@ -370,3 +385,42 @@ for (const [kind, approved, message] of approvalRefusals)
     },
     processWatchdog(1),
   );
+
+test(
+  "a file no content path matches under a content folder judges the existing folders above it",
+  async () => {
+    const root = repositoryWith({ contentPaths: ["wiki/**/*.md"] });
+    const contentNote = "wiki/fender-bass-notes/jazz-player.md";
+    put(root, contentNote, "# A note\n");
+    git(root, "add", "--", contentNote);
+    expect(await check(root, ["--staged"])).toEqual(passed);
+    git(root, "commit", "--quiet", "-m", "note");
+    const code = "wiki/fender-bass-notes/index.ts";
+    const expected = [
+      unknownPathLine("wiki", "wiki"),
+      unknownPathLine("wiki/fender-bass-notes", "fender"),
+      unknownPathLine("wiki/fender-bass-notes", "bass"),
+      unknownPathLine("wiki/fender-bass-notes", "notes"),
+      unknownPathLine(code, "index"),
+    ].toSorted();
+    const lines = (result: NamesCheckResult) => ({
+      code: result.code,
+      lines: result.stderr
+        .split("\n")
+        .filter((line) => line !== "")
+        .toSorted(),
+    });
+    const refusedLines = { code: 1, lines: expected };
+    expect(
+      lines(await check(root, ["--tool-call"], writeCall(join(root, code)))),
+    ).toEqual(refusedLines);
+    put(root, code, "export {};\n");
+    expect(lines(await check(root, [code]))).toEqual(refusedLines);
+    git(root, "add", "--", code);
+    expect(lines(await check(root, ["--staged"]))).toEqual(refusedLines);
+    expect(lines(await check(root, ["--against", "HEAD"]))).toEqual(
+      refusedLines,
+    );
+  },
+  processWatchdog(5),
+);

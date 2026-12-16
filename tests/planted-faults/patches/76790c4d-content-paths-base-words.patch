@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 214468ad..5600823a 100644
+index a11fa50d..1d84f80d 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -263,7 +263,7 @@ export function basePathWords(
+@@ -273,7 +273,7 @@ export function basePathWords(
    files: readonly string[],
  ): string[] {
    const contentPaths = surfaceAt(root, staged)?.contentPaths ?? [];

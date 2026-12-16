@@ -1,0 +1,15 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index e5bb11bc..ae35e793 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -247,8 +247,8 @@ export function repositoryPathItems(
+   const judged = repositoryNamePaths(
+     root,
+     staged,
+-    items.map(({ path }) => path),
+-  ).filter((path) => !kept.has(path));
++    items.map(({ path }) => path).filter((path) => !kept.has(path)),
++  );
+   const given = new Set(items.map(({ path }) => path));
+   return [
+     ...items.filter(({ path }) => judged.includes(path)),

@@ -1,8 +1,8 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..c33f69ca 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -109,7 +109,7 @@ const contentPathRules: readonly (readonly [
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..a3aefd89 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -83,7 +83,7 @@ const contentPathRules: readonly (readonly [
      (segments) => {
        const tail = literalTail(segments.at(-1) ?? "");
        const extension = /\.([\p{L}\p{N}]+)$/u.exec(tail)?.[1];

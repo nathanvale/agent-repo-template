@@ -1,11 +1,11 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..e5d646ca 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -101,8 +101,7 @@ const contentPathRules: readonly (readonly [
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..0d9e2f17 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -75,8 +75,7 @@ const contentPathRules: readonly (readonly [
      ([folder = "", ...rest]) =>
        rest.length === 0 ||
-       anyGlob.test(folder) ||
+       notLiteral.test(folder) ||
 -      folder.startsWith(".") ||
 -      reservedFolders.has(folder.toLowerCase()),
 +      folder.startsWith("."),

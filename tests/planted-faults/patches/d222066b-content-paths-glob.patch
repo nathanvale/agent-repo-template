@@ -1,13 +1,13 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..982294b8 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -94,7 +94,7 @@ const contentPathRules: readonly (readonly [
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..473ed62d 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -68,7 +68,7 @@ const contentPathRules: readonly (readonly [
    [
      (segments, pattern) =>
-       unprovableGlob.test(pattern) ||
+       !contentPathCharacters.test(pattern) ||
 -      segments.some((part) => part === "" || part === "." || part === ".."),
 +      segments.some((part) => part === "" || part === "."),
-     `uses glob syntax the names check cannot prove free of code. Repair: write it with literal folder names and only the * and ? wildcards, with no empty, . or .. folder, such as ${contentPathExample}.`,
+     `uses glob syntax the names check cannot prove free of code. Repair: write it with only letters, digits, -, _ and . in names, the * and ? wildcards, and / between folders, with no empty, . or .. folder, such as ${contentPathExample}.`,
    ],
    [

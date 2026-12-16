@@ -1,0 +1,7 @@
+{
+  "id": "76790c4d-content-paths-literal-folder",
+  "patch": "tests/planted-faults/patches/76790c4d-content-paths-literal-folder.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path refusal, shares a file with a surface pattern:",
+  "source": "76790c4d fix(names): close content path gaps a review found"
+}

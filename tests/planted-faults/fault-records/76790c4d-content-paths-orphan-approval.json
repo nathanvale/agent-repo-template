@@ -1,0 +1,7 @@
+{
+  "id": "76790c4d-content-paths-orphan-approval",
+  "patch": "tests/planted-faults/patches/76790c4d-content-paths-orphan-approval.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path approval refusal, approval for no content path:",
+  "source": "76790c4d fix(names): close content path gaps a review found"
+}

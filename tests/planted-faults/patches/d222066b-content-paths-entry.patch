@@ -1,8 +1,8 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..3435773a 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -142,7 +142,7 @@ function contentPathOf(
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..3c6a2586 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -116,7 +116,7 @@ function contentPathOf(
    code: CodeSurface,
  ): ContentPath {
    const where = `${publicSurfaceFile}: contentPaths[${index}]`;

@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..19ade6ed 100644
+index edc3a2b8..9b5afd06 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -305,7 +305,7 @@ function withoutContentNames(
+@@ -202,7 +202,7 @@ function withoutContentNames(
    }
    return paths.filter(
      (path) =>

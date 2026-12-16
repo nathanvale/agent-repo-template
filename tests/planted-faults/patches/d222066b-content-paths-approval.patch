@@ -1,11 +1,11 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..585e69aa 100644
+index edc3a2b8..baf1df4f 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -193,11 +193,7 @@ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
- function contentPathApprovals(value: unknown): ReadonlyMap<string, string> {
-   const approvals = new Map<string, string>();
-   for (const [pattern, text] of approvalTexts(value)) {
+@@ -89,11 +89,7 @@ function contentPathApprovals(
+       throw new Error(
+         `${publicSurfaceFile}: approved.contentPaths "${pattern}" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.`,
+       );
 -    if (typeof text !== "string")
 -      throw new Error(
 -        `${publicSurfaceFile}: approved.contentPaths "${pattern}" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.`,

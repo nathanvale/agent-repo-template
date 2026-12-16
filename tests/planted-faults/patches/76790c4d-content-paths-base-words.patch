@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index edc3a2b8..61ec24da 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -262,7 +262,7 @@ export function withoutContentFiles(
+   files: readonly string[],
+ ): string[] {
+   const contentPaths = surfaceAt(root, false)?.contentPaths ?? [];
+-  return files.filter((file) => !matchesSurface(file, contentPaths));
++  return files.filter((file) => file !== "" || contentPaths.length < 0);
+ }
+ 
+ function readJsonManifest(

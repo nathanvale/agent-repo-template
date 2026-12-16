@@ -1,10 +1,10 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 9594f607..ccec0048 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -161,10 +161,7 @@ function contentPathsOf(
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..c7b0abb8 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -135,9 +135,6 @@ export function contentPathsOf(
    list: unknown,
-   code: CodeSurface,
+   code: Pick<PublicSurface, "exports" | "consumedExports" | "importers">,
  ): readonly ContentPath[] {
 -  if (!Array.isArray(list))
 -    throw new Error(
@@ -13,4 +13,3 @@ index 9594f607..ccec0048 100644
 +  if (!Array.isArray(list)) return [];
    return list.map((entry: unknown, index) => contentPathOf(entry, index, code));
  }
- 

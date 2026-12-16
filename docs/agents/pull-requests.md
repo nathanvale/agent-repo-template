@@ -4,9 +4,7 @@
   request, with the review done by a different model from the one that wrote
   the code: a Monash Sol 6.1 worker started with `monash-worker`. Fix what it
   finds.
-- Run `bun run check:changesets` before opening the pull request. Its gate
-  decides which paths need a changeset; a refusal names the first gated path
-  and the Repair. Include a later `Action:` line on every `major` changeset;
+- Include a later `Action:` line on every `major` changeset;
   on a branch that changes a gated path the gate refuses one without it, and
   the test job catches the rest. See
   [.changeset/README.md](../../.changeset/README.md).
@@ -20,7 +18,7 @@
 - Bring the branch up to date by fetching `origin` and merging `origin/main` into it. Never rebase or
   force-push.
 - Push over HTTPS, not SSH.
-- Copilot reviews each pull request once when it opens. Request Copilot at
+- Request Copilot at
   most three times per pull request. Use Balanced effort only for pull
   requests that change process, git or CI plumbing, and record it in the
   merge record; the repository default stays at Lite. Keep `review_on_push`
@@ -33,8 +31,6 @@
   is absent or shows "Review paused", post `@coderabbitai review` as a whole
   comment.
 - After each fix batch, post `@coderabbitai review` once.
-- "Skipped - Review paused" is the auto-pause setting, not a quota or an
-  error.
 - Review rate limited: post `@coderabbitai rate limit`, wait, then post
   `@coderabbitai review`.
 - Chat rate limited ("Rate Limit Exceeded" on a reply): the reply is neither
@@ -62,13 +58,13 @@
   commits, has rechecked every commit after the checked head; and it changes no README design,
   layout, structure or length, no version, tag, release or publication, and
   needs no admin bypass. Any other pull request waits for the operator.
-  GitHub protects `main` from direct pushes. After merging, sync local `main`:
+  After merging, sync local `main`:
   if any worktree (including the main checkout) has `main` checked out,
   preserve uncommitted changes and clean that checkout before running
   `git pull --ff-only origin main`; run `git fetch origin main:main` only when
   no worktree has `main` checked out so subsequent branches and local checks
   read the merged commit.
-- The pull request title is the squash commit subject (and its body is the squash commit body), so the title must follow the commit rules: start with a conventional commit type (such as `feat:`, `fix:`, `chore:` or `docs:`) and carry no em or en dashes outside backticks in the title or body. Merging `main` into a branch stays allowed.
+- The pull request title must follow the commit rules: start with a conventional commit type (such as `feat:`, `fix:`, `chore:` or `docs:`) and carry no em or en dashes outside backticks in the title or body.
 
 ## Greptile
 
@@ -79,13 +75,3 @@ The coordinator keeps the review ledger and the month's credit count outside thi
 - **Budget:** check the month's credit total first, and stop at 50.
 - **Ledger:** record each ask in the coordination ledger with credits, findings, real findings and findings Copilot and CodeRabbit did not raise.
 - **Never use:** "Fix with your Agent" or auto-approve.
-
-## Release
-
-Cut a version pull request on a branch:
-
-1. Check `.changeset/*.md` other than `README.md` first: if none exist, or every pending changeset is empty (no package in its front matter), there is nothing to release; stop here instead of cutting an empty version pull request. Otherwise run `bun run --bun changeset version`; any non-zero exit is a failure to report, never "nothing to release".
-2. Add an empty changeset so the branch's own changeset check passes: `bun run --bun changeset add --empty`.
-3. Stage `package.json`, `CHANGELOG.md`, the removed `.changeset/*.md` files and the new empty changeset with explicit paths, commit, run `bun run check:changesets`, and open a pull request for the repository owner to merge. Version pull requests only update files; never publish or tag.
-
-One-time backfill, only for a repository that adopted Changesets after its first pull requests and whose `CHANGELOG.md` has no `## Earlier changes` heading. `agent-gates` is a devDependency from `github:nathanvale/agent-gates`: run `bun node_modules/agent-gates/src/cli.ts changelog backfill --pull-requests <file> --changelog CHANGELOG.md --package bun-typescript-template --changesets-from <n> --json`, confirm `.result.data.changelog` has one `## Earlier changes` heading, and write it to `CHANGELOG.md`.

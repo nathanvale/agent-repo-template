@@ -87,8 +87,8 @@ test("package.json and generated-repository/settings/package.json carry no ESLin
 test("check-routes block carries the safe ESLint autofix line in both variants", () => {
   const line =
     "- Apply safe lint fixes: `bunx eslint . --fix --fix-type layout,suggestion` (never `problem` fixes); preview with `--fix-dry-run -f json`.";
-  expect(checkRoutesBlock("template")).toContain(line);
-  expect(checkRoutesBlock("generated")).toContain(line);
+  expect(checkRoutesBlock()).toContain(line);
+  expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toContain(line);
 });
 
 test("a planted ESLint finding prints one line with a docs link", () => {

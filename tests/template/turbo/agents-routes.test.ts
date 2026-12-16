@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   checkRoutesBlock,
   namingRoutesBlock,
   turborepoBlock,
 } from "../../../src/bootstrap/agents-routes.ts";
-import { CliError } from "../../../src/shared/cli-error.ts";
 import {
   checkRoutesBlockName,
   namingRoutesBlockName,
@@ -19,10 +18,7 @@ import {
   replaceMarkedBlock,
 } from "../../../scripts/marked-block.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
-import { ownedFolders } from "../../support/fixture-files.ts";
 import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
-
-const folder = ownedFolders();
 
 const turborepoBlockName = "turborepo-agent-rules";
 
@@ -40,40 +36,21 @@ function scriptsOf(file: string): string[] {
     : [];
 }
 
-test("the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the template variant writes it", () => {
-  expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(
-    checkRoutesBlock("template"),
-  );
+test("the template's AGENTS.md holds the check routes, the naming routes and Turborepo's block, each as the code writes it", () => {
+  expect(markedBlockOf(agents, checkRoutesBlockName)).toBe(checkRoutesBlock());
   expect(markedBlockOf(agents, namingRoutesBlockName)).toBe(
     namingRoutesBlock(),
   );
   expect(markedBlockOf(agents, turborepoBlockName)).toBe(turborepoBlock());
 });
 
-test("the check routes name the rerun question and what its three exit codes mean", () => {
+test("the check routes name the Fallow guard and Decision section lines", () => {
   const block = checkRoutesBlock();
-  expect(block).toContain(
-    "`bunx turbo query affected --tasks build test --exit-code`",
-  );
-  expect(block).toContain(
-    "Exit 1 means affected tasks were found, 0 means none, and 2 means an error.",
-  );
-  expect(block).toContain("`bunx turbo ls --output=json`");
-  expect(block).toContain("`bunx turbo run build test --affected`");
-});
-
-test("the check routes name the Fallow audit, guard, Decision section and recorded hits lines", () => {
-  const block = checkRoutesBlock();
-  expect(block).toContain(
-    "`bunx fallow audit --format json --quiet --explain`",
-  );
   expect(block).toContain("`bunx fallow guard --format json --quiet <path>`");
   expect(block).toContain(
     "`bunx fallow decision-surface --base origin/main --format json --quiet`",
   );
   expect(block).toContain('headed "Decisions in this change"');
-  expect(block).toContain("`recorded-hits/`");
-  expect(block).toContain("`bunx fallow baselines prune`");
 });
 
 test("the naming routes hold the two skill lines and leave the names check to its gates", () => {
@@ -93,9 +70,9 @@ test.each([
   ["generated", "generated-repository/settings/package.json"],
 ] as const)(
   "every %s route line names a command an agent cannot find in package.json scripts",
-  (variant, manifest) => {
+  (_variant, manifest) => {
     const scripts = scriptsOf(manifest);
-    const onlyScripts = [checkRoutesBlock(variant), namingRoutesBlock()]
+    const onlyScripts = [checkRoutesBlock(), namingRoutesBlock()]
       .flatMap((block) => block.split("\n"))
       .filter((line) => line.startsWith("- "))
       .filter((line) =>
@@ -107,10 +84,9 @@ test.each([
   },
 );
 
-test("neither variant names the Stop hook, pending or the quick loop, because each is a package.json script", () => {
-  for (const variant of ["template", "generated"] as const)
-    for (const script of ["stop-hook", "pending", "test:quick"])
-      expect(checkRoutesBlock(variant)).not.toContain(`bun run ${script}`);
+test("the check routes do not name the Stop hook, pending or the quick loop, because each is a package.json script", () => {
+  for (const script of ["stop-hook", "pending", "test:quick"])
+    expect(checkRoutesBlock()).not.toContain(`bun run ${script}`);
 });
 
 test.each([
@@ -122,124 +98,26 @@ test.each([
   ],
 ] as const)(
   "%s names only commands its package.json has",
-  (_home, manifest, variant) => {
+  (_home, manifest) => {
     const scripts = scriptsOf(manifest);
-    expect(routeCommandProblems(checkRoutesBlock(variant), scripts)).toEqual(
-      [],
-    );
+    expect(routeCommandProblems(checkRoutesBlock(), scripts)).toEqual([]);
     expect(routeCommandProblems(namingRoutesBlock(), scripts)).toEqual([]);
   },
 );
 
-test("only the template's check routes name the fresh worktree route, because a generated repository has no setup", () => {
-  const route =
-    "- Fresh worktree: `bun install --frozen-lockfile && bun run setup --no-tasks`.";
-  expect(checkRoutesBlock("template")).toContain(route);
-  expect(checkRoutesBlock()).not.toContain("bun run setup");
-  expect(checkRoutesBlock()).not.toContain(route);
-  expect(scriptsOf("package.json")).toContain("setup");
-  expect(scriptsOf("generated-repository/settings/package.json")).not.toContain(
-    "setup",
-  );
+test("a route naming a command the repository lacks is refused, also after && in a chained command", () => {
   expect(
-    routeCommandProblems(checkRoutesBlock("template"), ["check"]),
-  ).toContain(
-    "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
-  );
-});
-
-test("both variants name the edit-time language server route and its fallback when both pin the same native compiler", () => {
-  for (const block of [
-    checkRoutesBlock(),
-    checkRoutesBlock("generated", ROOT),
-    checkRoutesBlock("template"),
-  ]) {
-    expect(block).toContain(
-      "Edit-time type errors for one file, before saving: TypeScript's language server, `tsc --lsp --stdio`, with pull diagnostics (`textDocument/diagnostic`)",
-    );
-    expect(block).toContain(
-      "your harness's setup starts it; the template does not",
-    );
-    expect(block).toContain(
-      "Fallback: `bun check --no-script` or `bun run check`.",
-    );
-  }
-});
-
-test("the generated check routes omit the language server route when the generated repository pins a different native compiler", () => {
-  const root = folder("agents-routes-pins-");
-  mkdirSync(join(root, "generated-repository", "settings"), {
-    recursive: true,
-  });
-  writeFileSync(
-    join(root, "package.json"),
-    JSON.stringify({
-      devDependencies: { "@typescript/native": "npm:typescript@7.1.0-beta" },
-    }),
-  );
-  writeFileSync(
-    join(root, "generated-repository", "settings", "package.json"),
-    JSON.stringify({
-      devDependencies: { "@typescript/native": "npm:typescript@7.0.0" },
-    }),
-  );
-
-  const generated = checkRoutesBlock("generated", root);
-  expect(generated).not.toContain("tsc --lsp --stdio");
-  expect(generated).not.toContain("textDocument/diagnostic");
-});
-
-test("the check routes refuse an invalid or unreadable native compiler manifest with a manifest-specific Repair", () => {
-  const root = folder("agents-routes-invalid-manifest-");
-  mkdirSync(join(root, "generated-repository", "settings"), {
-    recursive: true,
-  });
-  writeFileSync(
-    join(root, "package.json"),
-    JSON.stringify({
-      devDependencies: { "@typescript/native": "npm:typescript@7.1.0-beta" },
-    }),
-  );
-  const badManifest = join(root, "generated-repository/settings/package.json");
-  writeFileSync(badManifest, "{not valid json");
-
-  let parseCaught: unknown;
-  try {
-    checkRoutesBlock("generated", root);
-  } catch (error) {
-    parseCaught = error;
-  }
-  expect(parseCaught).toBeInstanceOf(CliError);
-  if (parseCaught instanceof CliError) {
-    expect(parseCaught.code, parseCaught.message).toBe("manifest_invalid_json");
-    expect(parseCaught.message).toContain(badManifest);
-    expect(parseCaught.repair).toContain(`restore ${badManifest}`);
-  }
-
-  rmSync(badManifest);
-  let readCaught: unknown;
-  try {
-    checkRoutesBlock("generated", root);
-  } catch (error) {
-    readCaught = error;
-  }
-  expect(readCaught).toBeInstanceOf(CliError);
-  if (readCaught instanceof CliError) {
-    expect(readCaught.code, readCaught.message).toBe("manifest_unreadable");
-    expect(readCaught.message).toContain(badManifest);
-    expect(readCaught.repair).toContain(`restore ${badManifest}`);
-  }
-});
-
-test("a route naming a command the repository lacks is refused", () => {
-  expect(routeCommandProblems(checkRoutesBlock("template"), [])).toEqual([
-    "The block names bun run check, and package.json has no script check. Repair: name a script the repository has, or add the script.",
+    routeCommandProblems(
+      `${checkRoutesBlock()}\n- Fresh worktree: \`bun install --frozen-lockfile && bun run setup --no-tasks\`.`,
+      [],
+    ),
+  ).toEqual([
     "The block names bun run setup, and package.json has no script setup. Repair: name a script the repository has, or add the script.",
   ]);
 });
 
 test("an END marker whose name differs from its BEGIN marker is refused", () => {
-  const sealed = markedBlockRecord(checkRoutesBlock("template"));
+  const sealed = markedBlockRecord(checkRoutesBlock());
   const broken = agents.replace(
     "<!-- END:agent-repo-template-check-routes -->",
     "<!-- END:agent-repo-template-check-route -->",
@@ -273,7 +151,7 @@ test("a block rewrite leaves the text outside the block as it was", () => {
   const rewritten = replaceMarkedBlock(
     agents,
     checkRoutesBlockName,
-    checkRoutesBlock("template").replace("Types only", "Type errors only"),
+    checkRoutesBlock().replace("Apply safe lint fixes", "Apply lint fixes"),
   );
   const outside = (text: string) =>
     text.replace(markedBlockOf(text, checkRoutesBlockName), "");

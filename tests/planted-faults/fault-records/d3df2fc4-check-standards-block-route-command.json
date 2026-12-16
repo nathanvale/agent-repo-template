@@ -2,6 +2,6 @@
   "id": "d3df2fc4-check-standards-block-route-command",
   "patch": "tests/planted-faults/patches/d3df2fc4-check-standards-block-route-command.patch",
   "testFile": "tests/template/turbo/agents-routes.test.ts",
-  "title": "^a route naming a command the repository lacks is refused$",
+  "title": "^a route naming a command the repository lacks is refused, also after && in a chained command$",
   "source": "d3df2fc4 feat(agents): write the check routes and naming routes as Marked blocks in AGENTS.md, in a template variant and a generated variant"
 }

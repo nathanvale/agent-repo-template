@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkRoutesBlock } from "../../../src/bootstrap/agents-routes.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const recordedAudit: unknown = JSON.parse(
@@ -75,11 +74,9 @@ test.each([
   },
 );
 
-test("the check routes name why a package is installed, without --top, and the urgent patch", () => {
-  const block = checkRoutesBlock();
-  expect(block).toContain("- Why a package is installed: `bun why <package>`.");
-  expect(block).not.toContain("--top");
-  expect(block).toContain(
-    "- Urgent patch inside the 3-day wait: `bun update <package> --minimum-release-age-excludes=<package>` (a plain `bun install` keeps the version `bun.lock` already records).",
-  );
+test("AGENTS.md leaves why a package is installed and the urgent patch to Bun's own help", () => {
+  const agents = readFileSync(join(repository, "AGENTS.md"), "utf8");
+  expect(agents).not.toContain("bun why");
+  expect(agents).not.toContain("--top");
+  expect(agents).not.toContain("--minimum-release-age-excludes");
 });

@@ -461,9 +461,6 @@ row.
 A case with no passing evidence from the run or host it needs, reported as
 unproved and never as a pass.
 
-**Names check area**:
-The template's test area for the names check and its glossary records.
-
 **Expect message**:
 The second argument of `expect(value, message)`: the run's own error text, which
 the test runner prints when the assertion fails.

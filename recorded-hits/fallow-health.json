@@ -183,12 +183,6 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "src/template-upgrade/worktree.ts": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
     "tests/support/generated-hosted-check.ts": {
       "complexity_critical": {
         "count": 1,
@@ -607,12 +601,6 @@
       "file_lines_moderate": {
         "count": 1,
         "approved": "Pull request #395 (worktree install hooks): the upgrade worktree opens with Git hooks off, so the new post-checkout hook does not install into it; the file grows from 623 to 632 lines."
-      }
-    },
-    "src/template-upgrade/worktree.ts\u0000<file>": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
     "tests/support/generated-hosted-check.ts\u0000jobProblems": {

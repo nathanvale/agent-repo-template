@@ -173,7 +173,7 @@ test(
 );
 
 test(
-  "a generated repository's own check refuses a hand edit inside an Agent skills block and inside an agent doc's block",
+  "a generated repository's own check refuses a hand edit inside an Agent skills block, a Pull requests block and an agent doc's block",
   async () => {
     const destination = await bootstrapped("agent-doc-edits");
     const agents = join(destination, "AGENTS.md");
@@ -182,7 +182,9 @@ test(
     const labelsText = await readFile(labels, "utf8");
     await writeFile(
       agents,
-      agentsText.replace("### Triage labels", "### Labels"),
+      agentsText
+        .replace("### Triage labels", "### Labels")
+        .replace("follow the [pull request workflow]", "follow [our rules]"),
     );
     await writeFile(
       labels,
@@ -190,7 +192,7 @@ test(
     );
     expect(await run(destination)).toEqual({
       exitCode: 1,
-      stderr: `AGENTS.md: The ${agentSkillsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\ndocs/agents/triage-labels.md: The ${triageLabelsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\n`,
+      stderr: `AGENTS.md: The ${agentSkillsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\nAGENTS.md: The ${pullRequestsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\ndocs/agents/triage-labels.md: The ${triageLabelsBlockName} block differs from the block recorded for it. Repair: restore the block; put repository rules outside it.\n`,
       stdout: "",
     });
   },

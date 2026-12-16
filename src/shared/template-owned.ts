@@ -3,7 +3,6 @@ import { lstat, readFile, readlink } from "node:fs/promises";
 import { join } from "node:path";
 import { isRecipeCopyPath, isSharedPath } from "./layout-paths.ts";
 import { type Layout, ONE_PACKAGE_LAYOUT } from "./layout.ts";
-import { agentDocBlocks } from "../../scripts/check-standards-block.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
   STANDARDS_FILE,
@@ -17,7 +16,6 @@ const REPOSITORY_EDITED_TEMPLATE_FILES: ReadonlySet<string> = new Set([
   "GLOSSARY-MAP.md",
   STANDARDS_FILE,
   "mise.lock",
-  ...agentDocBlocks.map(({ file }) => file),
 ]);
 
 export type TemplateUpgradeFileLabel =

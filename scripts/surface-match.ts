@@ -1,5 +1,7 @@
 export const publicSurfaceFile = "public-surface.json";
 
+export type ContentPath = string & { readonly __brand: "ContentPath" };
+
 export type PublicSurface = {
   readonly exports: readonly string[];
   readonly consumedExports: readonly string[];
@@ -7,6 +9,7 @@ export type PublicSurface = {
   readonly templateDeclarations?: readonly string[];
   readonly templatePaths?: readonly string[];
   readonly recordedLists?: readonly string[];
+  readonly contentPaths?: readonly ContentPath[];
 };
 
 export function matchesSurface(

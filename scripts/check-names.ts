@@ -61,7 +61,7 @@ function problemsGiven(
   staged = false,
 ): string[] {
   return newNameProblems(
-    repositoryNamePaths(root, staged, names),
+    names,
     staged ? readStagedGlossary(root) : readRepositoryGlossary(root),
     readRecordedHits(textOf(recordedHitsFile)),
   );
@@ -153,7 +153,7 @@ async function problemsIn(
     ...problemsGiven(
       tree,
       (path) => readFileSync(join(tree, path), "utf8"),
-      names,
+      repositoryNamePaths(tree, false, names),
     ),
     ...placementProblems(tree, names),
     ...workspacePackageProblems(tree, false),

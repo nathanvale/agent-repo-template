@@ -4,6 +4,7 @@
   "importers": [],
   "templateDeclarations": ["src/commands.ts#commands"],
   "recordedLists": [
+    "public-surface.json",
     "recorded-hits/names-check.json",
     "recorded-hits/unused-terms.json",
     "names-plain-words.json",

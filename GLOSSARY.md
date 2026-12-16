@@ -328,6 +328,10 @@ glossary may keep a linked pointer); and Avoid lines come from the nearest and
 root glossaries. It is a kind of Gate, and part of the Names check.
 _Avoid_: glossary rules (for the glossary contract)
 
+**Content path**:
+A pattern for notes and other non-code files whose names the Names check does
+not judge. It never selects code, and adding one needs a Recorded-hit approval.
+
 ### Source layout
 
 **Subject folder**:

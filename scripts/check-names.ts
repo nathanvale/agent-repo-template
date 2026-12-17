@@ -135,12 +135,13 @@ function placementProblems(
   const packages = repositoryWorkspacePackages(tree, staged);
   if (isWorkspaceRepository(packages))
     return workspacePlacementProblems(packages, names);
-  const hasRepository = staged
-    ? gitInNamesCheck(tree, ["cat-file", "-e", ":repository.json"]).exitCode ===
-      0
-    : existsSync(join(tree, "repository.json"));
-  if (!hasRepository) return [];
-  const { testAreas } = staged
+  const hasStagedRepository =
+    staged &&
+    gitInNamesCheck(tree, ["cat-file", "-e", ":repository.json"]).exitCode ===
+      0;
+  if (!hasStagedRepository && !existsSync(join(tree, "repository.json")))
+    return [];
+  const { testAreas } = hasStagedRepository
     ? parseRepository(stagedText(tree, "repository.json"))
     : readRepository(tree);
   const places = testFilePlaces(testAreas).join(", ");

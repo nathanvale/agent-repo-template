@@ -1,5 +1,7 @@
+import { decodeStrict } from "./strict-text.ts";
+
 // Platform: Bun and TypeScript resolve static relative imports from the file's
-// folder, so this module mirrors scripts/git-environment.ts while running at
+// folder, so this mirrors scripts/git-environment.ts while running from both
 // generated-repository/scripts/ and scripts/.
 const gitLocationVariables = new Set([
   "GIT_DIR",
@@ -13,13 +15,6 @@ const gitLocationVariables = new Set([
   "GIT_QUARANTINE_PATH",
 ]);
 
-const gitHardening: Readonly<Record<string, string>> = {
-  GIT_OPTIONAL_LOCKS: "0",
-  GIT_NO_LAZY_FETCH: "1",
-  GIT_TERMINAL_PROMPT: "0",
-  GIT_NO_REPLACE_OBJECTS: "1",
-};
-
 function gitEnvironment(
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string | undefined> {
@@ -27,7 +22,10 @@ function gitEnvironment(
     ...Object.fromEntries(
       Object.entries(env).filter(([name]) => !gitLocationVariables.has(name)),
     ),
-    ...gitHardening,
+    GIT_OPTIONAL_LOCKS: "0",
+    GIT_NO_LAZY_FETCH: "1",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_NO_REPLACE_OBJECTS: "1",
   };
 }
 
@@ -88,32 +86,60 @@ export function branchGit({
       throw new Error(
         `git ${args[0] ?? ""} stopped on signal ${run.signalCode}. Repair: run ${rerun} again.`,
       );
-    if (run.exitCode === 0) return run.stdout.toString();
+    if (run.exitCode === 0) {
+      const decoded = decodeStrict(run.stdout);
+      if (decoded.kind === "not-utf8")
+        throw new Error(
+          `git ${args.join(" ")} produced bytes that are not valid UTF-8. Repair: rename or fix the non-UTF-8 bytes, then run ${rerun} again.`,
+          { cause: decoded.cause },
+        );
+      return decoded.text;
+    }
     if (args[0] === "cat-file")
       throw new Error(
         `Base ${JSON.stringify(base)} is missing. Repair: Push main first: run bun run check, then git push -u origin main; rerun bun run check:pr after the push. Or pass a base with BASE=<commit> ${rerun} (or bun run check:pr).`,
       );
+    const stderrDecoded = decodeStrict(run.stderr);
+    const stderrText =
+      stderrDecoded.kind === "ok"
+        ? stderrDecoded.text.trim()
+        : "[non-UTF-8 stderr]";
     throw new Error(
-      `git ${args.join(" ")} exited ${run.exitCode}: ${run.stderr.toString().trim()}. Repair: fetch ${base} with full history, then run ${rerun} again.`,
+      `git ${args.join(" ")} exited ${run.exitCode}: ${stderrText}. Repair: fetch ${base} with full history, then run ${rerun} again.`,
     );
   };
+}
+
+export function gitPathList(
+  git: (...args: readonly string[]) => string,
+  args: readonly string[],
+): string[] {
+  const separator = args.indexOf("--");
+  const options = separator === -1 ? args : args.slice(0, separator);
+  let withZero: readonly string[];
+  if (options.includes("-z")) {
+    withZero = args;
+  } else {
+    withZero =
+      separator === -1
+        ? [...args, "-z"]
+        : [...args.slice(0, separator), "-z", ...args.slice(separator)];
+  }
+  return zeroSeparated(git(...withZero));
 }
 
 export function changedPathsIn(
   git: (...args: readonly string[]) => string,
 ): (...range: readonly string[]) => string[] {
   return (...range: readonly string[]): string[] =>
-    zeroSeparated(
-      git(
-        "diff",
-        "--ignore-submodules=none",
-        "--no-renames",
-        "-z",
-        "--name-only",
-        "--no-relative",
-        ...range,
-      ),
-    );
+    gitPathList(git, [
+      "diff",
+      "--ignore-submodules=none",
+      "--no-renames",
+      "--name-only",
+      "--no-relative",
+      ...range,
+    ]);
 }
 
 export function branchChanges(request: BranchRequest): BranchChanges {

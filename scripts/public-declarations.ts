@@ -11,6 +11,7 @@ import {
   recordedHitsFile,
 } from "./glossary.ts";
 import { treeTexts } from "./staged-texts.ts";
+import { strictUtf8Decoder as utf8Strict } from "./strict-text.ts";
 
 function compiler(root: string, texts: ReadonlyMap<string, string>) {
   const sources = new Map(
@@ -381,8 +382,6 @@ export function publicDeclarations(
       compare(one.declaration, other.declaration),
   );
 }
-
-const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export function publicDeclarationsAtCommit(
   root: string,

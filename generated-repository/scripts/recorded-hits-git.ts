@@ -1,3 +1,5 @@
+import { decodeStrict } from "./strict-text.ts";
+
 export type GitReadResult<T> =
   | { readonly kind: "ok"; readonly value: T }
   | { readonly kind: "error"; readonly message: string };
@@ -20,21 +22,19 @@ const GIT_LOCATION_VARIABLES = new Set([
   "GIT_SUPER_PREFIX",
   "GIT_QUARANTINE_PATH",
 ]);
-const UTF8_DECODER = new TextDecoder("utf-8", { fatal: true });
-
 function decodeUtf8(
   bytes: Uint8Array,
   where: string,
   repair: string,
 ): GitReadResult<string> {
-  try {
-    return { kind: "ok", value: UTF8_DECODER.decode(bytes) };
-  } catch (error) {
+  const decoded = decodeStrict(bytes);
+  if (decoded.kind === "not-utf8") {
     return {
       kind: "error",
-      message: `${where} is not valid UTF-8: ${error instanceof Error ? error.message : String(error)}. Repair: ${repair}, then run this check again.`,
+      message: `${where} is not valid UTF-8: ${decoded.cause.message}. Repair: ${repair}, then run this check again.`,
     };
   }
+  return { kind: "ok", value: decoded.text };
 }
 
 function runGitBytes(

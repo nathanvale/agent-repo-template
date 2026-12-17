@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { strictUtf8Decoder as utf8Strict } from "./strict-text.ts";
 import {
   fileSizeLimit,
   fileSizeRecordedHitsFile,
@@ -192,7 +193,6 @@ function healthLabel(key: string, kind: string): string {
   const [path = "", name] = key.split("\0");
   return `a recorded ${kind} hit for ${path}${name === undefined ? "" : ` ${name}`}`;
 }
-const utf8Strict = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 function readCommittedFileIfPresent(
   root: string,
   base: string,

@@ -391,28 +391,15 @@ test(
       "config/process-runner-only.mjs",
       "config/subject-command-declarations.mjs",
       "config/subject-interface-imports.mjs",
-      "scripts/check-names.ts",
-      "scripts/check-file-size.ts",
-      "scripts/refusal-entry.ts",
-      "generated-repository/scripts/refusal-entry.ts",
-      "scripts/prose-gate.ts",
-      "generated-repository/scripts/prose-gate.ts",
-      "scripts/glossary.ts",
-      "scripts/glossary-additions.ts",
-      "scripts/glossary-map.ts",
-      "scripts/glossary-ownership.ts",
-      "scripts/name-moves.ts",
-      "scripts/name-words.ts",
-      "scripts/plain-words.ts",
-      "scripts/git-environment.ts",
-      "scripts/process-runner.ts",
-      "scripts/public-declarations.ts",
-      "scripts/public-surface.ts",
-      "scripts/repository-glossary.ts",
-      "scripts/repository.ts",
-      "scripts/staged-texts.ts",
-      "scripts/surface-match.ts",
-      "scripts/package-lister.ts",
+      ..."refusal-entry branch-changes strict-text prose-gate"
+        .split(" ")
+        .flatMap((name) => [
+          `scripts/${name}.ts`,
+          `generated-repository/scripts/${name}.ts`,
+        ]),
+      ..."check-names check-file-size glossary glossary-additions glossary-map glossary-ownership name-moves name-words plain-words git-environment process-runner public-declarations public-surface repository-glossary repository staged-texts surface-match package-lister"
+        .split(" ")
+        .map((name) => `scripts/${name}.ts`),
     ]) {
       const target = join(dir, rel);
       mkdirSync(dirname(target), { recursive: true });

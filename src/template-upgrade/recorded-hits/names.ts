@@ -25,9 +25,8 @@ import {
   decodeJsonObjectBytes,
   readWorktreeFileBytes,
 } from "./growth.ts";
+import { strictUtf8Decoder as UTF8_STRICT } from "../../../scripts/strict-text.ts";
 import type { TemplateUpgradePlanRefusal } from "../report.ts";
-
-const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 interface BaseNameHitsRecordRequest {
   readonly worktree: string;

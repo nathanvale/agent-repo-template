@@ -1,0 +1,7 @@
+{
+  "id": "strict-text-fatal-false",
+  "patch": "tests/planted-faults/patches/strict-text-fatal-false.patch",
+  "testFile": "tests/template/refusal-entry/strict-text.test.ts",
+  "title": "^decodeStrict decodes valid UTF-8, returns not-utf8 with TypeError cause on invalid bytes, and keeps BOM$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

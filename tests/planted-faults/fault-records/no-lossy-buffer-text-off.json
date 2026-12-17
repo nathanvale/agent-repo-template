@@ -1,0 +1,7 @@
+{
+  "id": "no-lossy-buffer-text-off",
+  "patch": "tests/planted-faults/patches/no-lossy-buffer-text-off.patch",
+  "testFile": "tests/template/lint/strict-text-rules.test.ts",
+  "title": "^no-lossy-buffer-text refuses no-arg \\.toString\\(\\) on Buffer and Uint8Array and admits non-buffers and explicit hex$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

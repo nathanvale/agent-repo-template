@@ -3,6 +3,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CliError, decodeUtf8Strict } from "../shared/cli-error.ts";
+import { strictUtf8Decoder as STRICT_UTF8 } from "../../scripts/strict-text.ts";
 import {
   findSiblingKernel,
   kernelPinFile,
@@ -23,7 +24,6 @@ import { bootstrapFailure } from "./bootstrap-refusal.ts";
 
 const CLONE_TIMEOUT_MS = 30_000;
 const BOOTSTRAP_TIMEOUT_MS = 30_000;
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export interface TemplateUpgradeTrees {
   readonly oldFolder: string;

@@ -8,6 +8,7 @@ import payloadRuleSet from "../../../config/payload-rules.mjs";
 import platformRuleSet from "../../../config/platform-rules.mjs";
 import templateRuleSet from "../../../config/template-rules.mjs";
 import { commentCases } from "../../support/lint-comment-cases.ts";
+import { strictDecodingRefusedCases } from "../../support/lint-gate-cases.ts";
 import {
   hits,
   messages,
@@ -152,13 +153,7 @@ for (const item of fixes)
   }, 60_000);
 
 const refused = [
-  {
-    rule: "no-swallowed-catch",
-    witness: "issue-517",
-    filePath: templateSourceFile,
-    code: ["export function read() { try { return 1; } catch { return 0; } }"],
-    lines: [1],
-  },
+  ...strictDecodingRefusedCases(templateSourceFile),
   {
     rule: "no-loose-source-with-subjects",
     witness: "issue-362",
@@ -237,7 +232,7 @@ const refused = [
 ];
 
 async function refusal(item: (typeof refused)[number]) {
-  if (item.planted !== true)
+  if (!("planted" in item) || item.planted !== true)
     return hits(item.rule, item.filePath, item.code.join("\n"));
   if (existsSync(resolve(root, item.filePath)))
     throw new Error(

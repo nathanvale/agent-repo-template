@@ -1,6 +1,7 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import {
+  decodeStrictBytes,
   fieldsOf,
   fileModeOf,
   fullIdentity,
@@ -107,7 +108,6 @@ type Declaration = Requirements & {
 };
 
 const gitMilliseconds = 4_000;
-const strictText = new TextDecoder("utf-8", { fatal: true });
 const linkKinds = new Map([
   ["120000", "a symbolic link"],
   ["160000", "a submodule"],
@@ -509,11 +509,10 @@ function kernelRootsOf(
 }
 
 function utf8TextOf(bytes: Uint8Array | undefined): string {
-  try {
-    return strictText.decode(bytes ?? new Uint8Array());
-  } catch (error) {
-    throw new Error("it is not UTF-8 text.", { cause: error });
-  }
+  const decoded = decodeStrictBytes(bytes ?? new Uint8Array());
+  if (decoded.kind === "not-utf8")
+    throw new Error("it is not UTF-8 text.", { cause: decoded.cause });
+  return decoded.text;
 }
 
 export function openCommit(seam: KernelSeam): string {

@@ -25,6 +25,16 @@
       "approved": "MAG-262 (proposed name from agent-engineering; Super Coordinator confirms at PR review)"
     },
     {
+      "word": "decoder",
+      "reason": "The UTF-8 TextDecoder owner symbol `strictUtf8Decoder` in `strict-text.ts`.",
+      "approved": "Issue #512 (spec #506): strict decoding owner symbol named by ticket #512"
+    },
+    {
+      "word": "encode",
+      "reason": "The strict UTF-8 encoder symbol `encodeStrict` and its result type `StrictEncodeResult` in `strict-text.ts`.",
+      "approved": "Issue #512 (spec #506): strict UTF-8 encoder symbol named by ticket #512"
+    },
+    {
       "word": "glue",
       "reason": "Part of the name of the `scripts-are-glue` rule, which says a script only wires a tool together.",
       "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
@@ -82,6 +92,11 @@
       "word": "renovate",
       "reason": "Renovate's name and its fixed configuration files (renovate.json, renovate.yml).",
       "approved": "SPEC-MISE r6 (accepted by Nathan, 6 December 2026 15:56), issue #333"
+    },
+    {
+      "word": "rooted",
+      "reason": "Matches the kernel's `readRootedFile` for `readRootedText`, `RootedTextResult`, and `RootedTextRefusal` in `strict-text.ts`.",
+      "approved": "Issue #512 (spec #506): rooted UTF-8 text reader symbols named by ticket #512"
     },
     {
       "word": "rumdl",

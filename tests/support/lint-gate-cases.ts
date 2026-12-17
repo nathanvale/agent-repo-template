@@ -119,6 +119,51 @@ export const names = 1;
 `,
   },
   {
+    ruleId: "repository/no-lossy-text-encoding",
+    kind: "source",
+    refused: `import { readFileSync } from "node:fs";
+
+export const read = (path: string) => readFileSync(path, "utf8");
+`,
+    admitted: `import { writeFileSync } from "node:fs";
+
+export const save = (path: string, text: string) =>
+  writeFileSync(path, text, "utf8");
+`,
+  },
+  {
+    ruleId: "repository/decoder-owner",
+    kind: "source",
+    refused: `export const decoder = new TextDecoder("utf-8", { fatal: true });
+`,
+    admitted: `export const encoder = new TextEncoder();
+`,
+  },
+  {
+    ruleId: "repository/no-whole-body-text",
+    kind: "source",
+    refused: `export const read = (path: string) => Bun.file(path).text();
+`,
+    admitted: `export const read = (path: string) => Bun.file(path).bytes();
+`,
+  },
+  {
+    ruleId: "repository/no-lossy-buffer-text",
+    kind: "source",
+    refused: `export const read = (bytes: Buffer) => bytes.toString();
+`,
+    admitted: `export const read = (bytes: Buffer) => bytes.toString("hex");
+`,
+  },
+  {
+    ruleId: "repository/git-path-list-owner",
+    kind: "source",
+    refused: `export const args = ["ls-files"];
+`,
+    admitted: `export const args = ["rev-parse", "HEAD"];
+`,
+  },
+  {
     ruleId: "repository/require-to-throw-message",
     kind: "test",
     refused: `import { expect } from "bun:test";
@@ -212,3 +257,55 @@ export const chosen = test.skip;
 `,
   },
 ] as const;
+
+export function strictDecodingRefusedCases(filePath: string) {
+  return [
+    {
+      rule: "no-swallowed-catch",
+      witness: "issue-517",
+      filePath,
+      code: [
+        "export function read() { try { return 1; } catch { return 0; } }",
+      ],
+      lines: [1],
+    },
+    {
+      rule: "no-lossy-text-encoding",
+      witness: "issue-512",
+      filePath,
+      code: [
+        'import { readFileSync } from "node:fs";',
+        'export const read = (path: string) => readFileSync(path, "utf8");',
+      ],
+      lines: [2],
+    },
+    {
+      rule: "decoder-owner",
+      witness: "issue-512",
+      filePath,
+      code: ['export const decoder = new TextDecoder("utf-8");'],
+      lines: [1],
+    },
+    {
+      rule: "no-whole-body-text",
+      witness: "issue-512",
+      filePath,
+      code: ["export const read = (path: string) => Bun.file(path).text();"],
+      lines: [1],
+    },
+    {
+      rule: "no-lossy-buffer-text",
+      witness: "issue-512",
+      filePath,
+      code: ["export const read = (bytes: Buffer) => bytes.toString();"],
+      lines: [1],
+    },
+    {
+      rule: "git-path-list-owner",
+      witness: "issue-512",
+      filePath,
+      code: ['export const args = ["ls-files"];'],
+      lines: [1],
+    },
+  ];
+}

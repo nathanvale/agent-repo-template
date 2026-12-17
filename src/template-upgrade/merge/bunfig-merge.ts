@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { strictUtf8Decoder as STRICT_UTF8 } from "../../../scripts/strict-text.ts";
 import { gitMergeFile } from "../git.ts";
 
 function asRecord(
@@ -10,8 +11,6 @@ function asRecord(
     ? Object.fromEntries(Object.entries(value))
     : undefined;
 }
-
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 type BunfigPreloadMergeResult =
   | { readonly kind: "merged"; readonly text: string }

@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 64e1247a..7ea5f3fc 100644
+index 00bfa8fd..8c9469dc 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -306,7 +306,7 @@ export function basePathWords(
+@@ -289,7 +289,7 @@ export function basePathWords(
      ...(surfaceAt(root, staged)?.contentPaths ?? []),
      ...baseContentPaths(root, base),
    ];

@@ -1,8 +1,8 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 64e1247a..ba30c46c 100644
+index 00bfa8fd..15f370ae 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -235,7 +235,7 @@ export function repositoryNamePaths(
+@@ -204,7 +204,7 @@ export function repositoryNamePaths(
    const surface = surfaceAt(root, staged);
    const contentPaths = surface?.contentPaths ?? [];
    const renamed = keptByRenames(

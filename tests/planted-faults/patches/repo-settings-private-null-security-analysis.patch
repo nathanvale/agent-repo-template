@@ -1,0 +1,10 @@
+diff --git a/src/repository-settings/settings-drift.ts b/src/repository-settings/settings-drift.ts
+--- a/src/repository-settings/settings-drift.ts
++++ b/src/repository-settings/settings-drift.ts
+@@ -113,7 +113,6 @@ function readVisibleFeatureState(
+ function isPrivateAdminUnavailableSecurityAnalysis(repo: unknown): boolean {
+   return (
+-    ownField(repo, "private") === true &&
+     ownField(ownField(repo, "permissions"), "admin") === true &&
+     ownField(repo, "security_and_analysis") === null
+   );

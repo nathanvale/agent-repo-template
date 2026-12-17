@@ -43,6 +43,7 @@ import { assertMainCheckoutWorktree } from "./main-checkout.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
 import { runEntry } from "../../scripts/refusal-entry.ts";
+import { commitTemplateUpgradeWorktree as commitWorktree } from "./worktree-commit.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -160,6 +161,12 @@ export function templateUpgradeCommitCommand(
   addedFallowIgnorePatterns: readonly string[],
 ): string {
   return commitCommand(worktree, messageFile, addedFallowIgnorePatterns);
+}
+
+export function commitTemplateUpgradeWorktree(
+  options: Parameters<typeof commitWorktree>[0],
+): Promise<string> {
+  return commitWorktree(options);
 }
 
 export function formatCommandPath(value: string): string {

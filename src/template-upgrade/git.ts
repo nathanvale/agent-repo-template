@@ -41,12 +41,17 @@ export function runGitCommand(
   options: {
     readonly env?: ProcessEnvMap;
     readonly timeoutMilliseconds?: number;
+    readonly stdin?: string;
   } = {},
 ): GitCommandResult {
   const timeoutMilliseconds =
     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
   const child = Bun.spawnSync(["git", "-C", cwd, ...args], {
     env: gitEnvironment(options.env ?? process.env),
+    stdin:
+      options.stdin === undefined
+        ? null
+        : new TextEncoder().encode(options.stdin),
     stdout: "pipe",
     stderr: "pipe",
     timeout: timeoutMilliseconds,
@@ -68,6 +73,7 @@ export function runGitText(
     readonly env?: ProcessEnvMap;
     readonly timeoutMilliseconds?: number;
     readonly access?: "read" | "read and write";
+    readonly stdin?: string;
   } = {},
 ): string {
   const timeoutMilliseconds =

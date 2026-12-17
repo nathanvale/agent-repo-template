@@ -35,6 +35,15 @@ async function partitionChangedPaths(
   return { presentPaths, deletedPaths };
 }
 
+// Platform: an upgrade's paths and its changeset message grow with the
+// template, and a spawn refuses arguments past the system limit (E2BIG), so
+// git reads both on stdin.
+const pathsOnStdin = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+
+function nulTerminated(paths: readonly string[]): string {
+  return paths.map((path) => `${path}\0`).join("");
+}
+
 function stageWorktreePaths(
   worktree: string,
   presentPaths: readonly string[],
@@ -45,13 +54,13 @@ function stageWorktreePaths(
   if (presentPaths.length > 0) {
     runGitText(
       worktree,
-      ["--literal-pathspecs", "add", "--", ...presentPaths],
+      ["--literal-pathspecs", "add", ...pathsOnStdin],
       {
         code: "worktree_stage_failed",
         message: `cannot stage upgraded files in ${worktree}`,
         repair: `inspect ${quotedWorktree} with git status, then rerun`,
       },
-      { env },
+      { env, stdin: nulTerminated(presentPaths) },
     );
   }
   if (deletedPaths.length > 0) {
@@ -64,15 +73,14 @@ function stageWorktreePaths(
         "--force",
         "--ignore-unmatch",
         "--quiet",
-        "--",
-        ...deletedPaths,
+        ...pathsOnStdin,
       ],
       {
         code: "worktree_stage_failed",
         message: `cannot stage deleted files in ${worktree}`,
         repair: `inspect ${quotedWorktree} with git status, then rerun`,
       },
-      { env },
+      { env, stdin: nulTerminated(deletedPaths) },
     );
   }
 }
@@ -99,8 +107,7 @@ export async function stageAndCommitWorktree(options: {
     "--quiet",
     ...(noVerify ? ["--no-verify"] : []),
     ...(changedPaths.length === 0 ? ["--allow-empty"] : []),
-    "-m",
-    message,
+    "--file=-",
   ];
   try {
     runGitText(
@@ -111,7 +118,7 @@ export async function stageAndCommitWorktree(options: {
         message: `cannot commit upgraded tree in ${worktree}`,
         repair: `inspect ${quotedWorktree} with git status, then rerun`,
       },
-      { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS },
+      { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS, stdin: message },
     );
   } catch (error) {
     if (options.commitRepair === undefined || !(error instanceof CliError))

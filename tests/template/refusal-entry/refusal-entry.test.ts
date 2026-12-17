@@ -1,7 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
 import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { refusalOf } from "../../../generated-repository/scripts/refusal-entry.ts";
+import {
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine as buildRefusalLine,
+  refusalOf,
+} from "../../../generated-repository/scripts/refusal-entry.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
   entryRuleHits,
@@ -44,67 +49,91 @@ function rawCheckFallow(): string {
   return raw;
 }
 
-test("refusalOf names the check, the cause and the entry's Repair", () => {
+const probeDocs = refusalDocsUrl({ page: "check-fallow" });
+const namesDocs = refusalDocsUrl({ page: "check-names" });
+
+test("refusalOf names the check, the cause, the entry's Repair and its docs link", () => {
   expect(
-    refusalOf(new Error("the report pipe closed"), {
-      check: "quality:fallow",
-      repair: "run bun run quality:fallow again.",
-    }),
+    String(
+      refusalOf(new Error("the report pipe closed"), {
+        check: "quality:fallow",
+        repair: "run bun run quality:fallow again.",
+        docs: probeDocs,
+      }),
+    ),
   ).toBe(
-    "quality:fallow: the report pipe closed. Repair: run bun run quality:fallow again.",
+    `quality:fallow: the report pipe closed. Repair: run bun run quality:fallow again. (${probeDocs})`,
   );
 });
 
-test("refusalOf keeps the Repair a cause already names, and never names the check twice", () => {
-  const refusal = { check: "names", repair: "the entry's own repair." };
-  expect(refusalOf(new Error("x broke. Repair: do y."), refusal)).toBe(
-    "names: x broke. Repair: do y.",
+test("refusalOf keeps the Repair a cause already names, adds the docs link, and never names the check twice", () => {
+  const refusal = {
+    check: "names",
+    repair: "the entry's own repair.",
+    docs: namesDocs,
+  };
+  expect(String(refusalOf(new Error("x broke. Repair: do y."), refusal))).toBe(
+    `names: x broke. Repair: do y. (${namesDocs})`,
   );
-  expect(refusalOf(new Error("names: x broke"), refusal)).toBe(
-    "names: x broke. Repair: the entry's own repair.",
+  expect(String(refusalOf(new Error("names: x broke"), refusal))).toBe(
+    `names: x broke. Repair: the entry's own repair. (${namesDocs})`,
   );
 });
 
-test("refusalOf with causeWithRepair as-is prints a cause that names its Repair as it is, and still names the check on one that does not", () => {
+test("refusalOf with causeWithRepair as-is prints a cause that names its Repair as it is with the docs link, and still names the check on one that does not", () => {
   const refusal = {
     check: "check:names",
     repair: "rerun the names check.",
+    docs: namesDocs,
     causeWithRepair: "as-is",
   } as const;
-  expect(refusalOf(new Error("x broke. Repair: do y."), refusal)).toBe(
-    "x broke. Repair: do y.",
+  expect(String(refusalOf(new Error("x broke. Repair: do y."), refusal))).toBe(
+    `x broke. Repair: do y. (${namesDocs})`,
   );
-  expect(refusalOf(new Error("x broke"), refusal)).toBe(
-    "check:names: x broke. Repair: rerun the names check.",
+  expect(String(refusalOf(new Error("x broke"), refusal))).toBe(
+    `check:names: x broke. Repair: rerun the names check. (${namesDocs})`,
   );
 });
 
 test("refusalOf gives a cause to a thrown value with no message", () => {
-  expect(refusalOf(new Error(""), { check: "c", repair: "rerun c." })).toBe(
-    "c: it failed and gave no message. Repair: rerun c.",
-  );
-  expect(refusalOf("a string", { check: "c", repair: "rerun c." })).toBe(
-    "c: a string. Repair: rerun c.",
-  );
+  expect(
+    String(
+      refusalOf(new Error(""), {
+        check: "c",
+        repair: "rerun c.",
+        docs: probeDocs,
+      }),
+    ),
+  ).toBe(`c: it failed and gave no message. Repair: rerun c. (${probeDocs})`);
+  expect(
+    String(
+      refusalOf("a string", {
+        check: "c",
+        repair: "rerun c.",
+        docs: probeDocs,
+      }),
+    ),
+  ).toBe(`c: a string. Repair: rerun c. (${probeDocs})`);
 });
 
 test(
-  "runEntry prints the thrown cause and the Repair to standard error and sets the entry's exit code",
+  "runEntry prints the thrown cause, the Repair and the docs link to standard error and sets the entry's exit code",
   async () => {
     const folder = ownFolder("refusal-entry-run-");
     const script = join(folder, "entry.ts");
     writeFileSync(
       script,
-      `import { runEntry } from ${JSON.stringify(entryModule)};
-await runEntry({ check: "probe", repair: "rerun the probe.", exitCode: 2 }, () => {
+      `import { refusalDocsUrl, runEntry } from ${JSON.stringify(entryModule)};
+await runEntry({ check: "probe", repair: "rerun the probe.", docs: refusalDocsUrl({ page: "entry-refusal" }), exitCode: 2 }, () => {
   throw new Error("the probe broke");
 });
 `,
     );
     const ran = await runFromDeletedFolder(script);
+    const expectedDocs = refusalDocsUrl({ page: "entry-refusal" });
     expect({ exit: ran.exit, stderr: ran.stderr, stdout: ran.stdout }).toEqual({
       exit: 2,
-      stderr: "probe: the probe broke. Repair: rerun the probe.\n",
+      stderr: `probe: the probe broke. Repair: rerun the probe. (${expectedDocs})\n`,
       stdout: "",
     });
   },
@@ -118,8 +147,8 @@ test(
     const script = join(folder, "entry.ts");
     writeFileSync(
       script,
-      `import { runEntry } from ${JSON.stringify(entryModule)};
-await runEntry({ check: "probe", repair: "rerun the probe." }, () => 3);
+      `import { refusalDocsUrl, runEntry } from ${JSON.stringify(entryModule)};
+await runEntry({ check: "probe", repair: "rerun the probe.", docs: refusalDocsUrl({ page: "entry-refusal" }) }, () => 3);
 `,
     );
     const ran = await runFromDeletedFolder(script);
@@ -157,19 +186,22 @@ test(
   processWatchdog(1),
 );
 
-type RefusalText = ReturnType<typeof refusalOf>;
 const namedRepair = /Repair: \S/;
 
-test("refusalOf's text type refuses at compile time a refusal that names no Repair", () => {
+test("refusalOf's RefusalLine brand refuses at compile time any plain string, even one with Repair and a URL", () => {
   const cause: string = "the pipe closed";
-  // @ts-expect-error A refusal that names no Repair is not refusal text.
-  const unnamed: RefusalText = `quality:fallow: ${cause}`;
-  // @ts-expect-error A bare string, such as error.message, is not refusal text.
-  const bare: RefusalText = cause;
-  const named: RefusalText = `quality:fallow: ${cause}. Repair: rerun bun run quality:fallow.`;
-  expect([unnamed, bare, named].map((text) => namedRepair.test(text))).toEqual([
-    false,
-    false,
-    true,
-  ]);
+  // @ts-expect-error A refusal that names no Repair is not a RefusalLine.
+  const unnamed: RefusalLine = `quality:fallow: ${cause}`;
+  // @ts-expect-error A bare string, such as error.message, is not a RefusalLine.
+  const bare: RefusalLine = cause;
+  // @ts-expect-error A plain string cannot forge the RefusalLine brand.
+  const forged: RefusalLine = `quality:fallow: ${cause}. Repair: rerun bun run quality:fallow. (${probeDocs})`;
+  const named: RefusalLine = buildRefusalLine({
+    cause: `quality:fallow: ${cause}`,
+    repair: "rerun bun run quality:fallow.",
+    docs: probeDocs,
+  });
+  expect(
+    [unnamed, bare, forged, named].map((text) => namedRepair.test(text)),
+  ).toEqual([false, false, true, true]);
 });

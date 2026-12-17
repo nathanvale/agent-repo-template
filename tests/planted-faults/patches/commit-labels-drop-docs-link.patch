@@ -1,0 +1,24 @@
+diff --git a/src/commits/labels.ts b/src/commits/labels.ts
+--- a/src/commits/labels.ts
++++ b/src/commits/labels.ts
+@@ -66,14 +66,10 @@ const labelRefusalDocs = refusalDocsUrl({
+   fragment: "test-label-non-test-paths",
+ });
+ 
+-export function formatLabelRefusal(
+-  refusal: LabelRefusal,
+-  repair: string = labelRepair,
+-): RefusalLine {
+-  return refusalLine({
+-    cause: `${refusal.short} "${refusal.subject}" is labelled \`${refusal.label}\` but changes non-test paths: ${refusal.nonTestPaths.join(", ")}.`,
+-    repair,
+-    docs: labelRefusalDocs,
+-  });
++export function formatLabelRefusal(
++  refusal: LabelRefusal,
++  repair: string = labelRepair,
++): RefusalLine {
++  return `${refusal.short} "${refusal.subject}" is labelled \`${refusal.label}\` but changes non-test paths: ${refusal.nonTestPaths.join(", ")}. Repair: ${repair}.` as unknown as RefusalLine;
+ }
+ 
+ const rangeGitRepair =

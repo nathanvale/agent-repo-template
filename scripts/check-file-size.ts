@@ -7,7 +7,12 @@ import {
   stagedEnvironment,
 } from "./git-environment.ts";
 import { recordedHitsFile as namesRecordedHitsFile } from "./glossary.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 
 export const fileSizeLimit = 5_000;
 const limit = fileSizeLimit;
@@ -368,6 +373,7 @@ function scan(files: Files, recordedHits: RecordedHits, staged: boolean) {
 const fileSizeRefusal: EntryRefusal = {
   check,
   repair: "resolve the Git or filesystem error and run the gate again.",
+  docs: refusalDocsUrl({ page: "check-file-size" }),
   exitCode: 2,
 };
 

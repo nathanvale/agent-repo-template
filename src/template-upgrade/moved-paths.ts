@@ -1,5 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine,
+} from "../../scripts/refusal-entry.ts";
 import { CHANGESET_FOLDER, OLD_RECORDED_HITS_FILES } from "../shared/recipe.ts";
 import { lstatIfPresent, type ProcessEnvMap, runGitText } from "./git.ts";
 import type { TemplateUpgradeRow } from "./merge/merge.ts";
@@ -191,10 +196,19 @@ export async function findMovedPathReaders(
   return Object.freeze(findings);
 }
 
+const movedPathReaderDocs = refusalDocsUrl({
+  page: "template-upgrade",
+  fragment: "moved-path-reader",
+});
+
 function formatMovedPathReaderLine(
   movedPathReader: TemplateUpgradeMovedPathReader,
-): string {
-  return `${movedPathReader.path}:${movedPathReader.line} names ${movedPathReader.oldPath}. Repair: ${movedPathReader.repair}`;
+): RefusalLine {
+  return refusalLine({
+    cause: `${movedPathReader.path}:${movedPathReader.line} names ${movedPathReader.oldPath}`,
+    repair: movedPathReader.repair,
+    docs: movedPathReaderDocs,
+  });
 }
 
 export function formatMovedPathReadersSection(

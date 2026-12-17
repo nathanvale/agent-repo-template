@@ -79,7 +79,7 @@ import {
   PACKAGE_NAME_ENV,
   substituteTokens,
 } from "../shared/token-substitution.ts";
-import { runEntry } from "../../scripts/refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "../../scripts/refusal-entry.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -486,6 +486,11 @@ async function main(argv: string[]): Promise<number> {
 }
 
 if (import.meta.main)
-  await runEntry({ check: "bootstrap", repair: RUNTIME_FAILURE_REPAIR }, () =>
-    main(process.argv.slice(2)),
+  await runEntry(
+    {
+      check: "bootstrap",
+      repair: RUNTIME_FAILURE_REPAIR,
+      docs: refusalDocsUrl({ page: "bootstrap" }),
+    },
+    () => main(process.argv.slice(2)),
   );

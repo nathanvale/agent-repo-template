@@ -310,6 +310,7 @@ export default defineConfig(
       "repository/no-locale-compare": "error",
       "repository/no-in-operator": "error",
       "repository/no-swallowed-catch": "error",
+      "repository/repair-through-refusal-line": "error",
     },
   },
   {

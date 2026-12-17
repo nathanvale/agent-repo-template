@@ -50,7 +50,7 @@ test("in process: --staged judges an added and a renamed name, and ignores a mod
   expect(await check(root, ["--staged"])).toEqual({
     stderr: [
       hostRefusal,
-      'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".\n',
+      'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)\n',
     ].join(""),
     code: 1,
   });
@@ -85,7 +85,7 @@ test("in process: --staged refuses a name that uses an Avoid word only the stage
   put(root, "GLOSSARY.md", glossary);
   expect(await check(root, ["--staged"])).toEqual({
     stderr:
-      'docs/canary-notes.md uses "canary", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".\n',
+      'docs/canary-notes.md uses "canary", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)\n',
     code: 1,
   });
 });
@@ -96,7 +96,7 @@ test.each([["GLOSSARY.md"], [recordedHitsFile]])(
     const root = namesRepository();
     git(root, "rm", "--cached", "--quiet", "--", path);
     expect(await check(root, ["--staged"])).toEqual({
-      stderr: `git has no staged ${path}, so the names check cannot judge a commit by the ${path} it will contain. Repair: stage it with git add ${path}, then run the names check again.\n`,
+      stderr: `git has no staged ${path}, so the names check cannot judge a commit by the ${path} it will contain. Repair: stage it with git add ${path}, then run the names check again. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
       code: 2,
     });
   },
@@ -127,7 +127,7 @@ test("in process: --staged outside a git repository exits 2 with git's reason", 
     "check:names: git diff --cached --name-only --diff-filter=ACR failed: ",
   );
   expect(outcome.stderr).toEndWith(
-    " Repair: correct what the message names, then run bun run check:names again from the repository root.\n",
+    " Repair: correct what the message names, then run bun run check:names again from the repository root. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n",
   );
 });
 
@@ -142,7 +142,7 @@ test(
     expect(milliseconds).toBeGreaterThanOrEqual(10_000 - 100);
     expect(milliseconds).toBeLessThan(10_000 + 1_500);
     expect(value).toEqual({
-      stderr: `names check: ${command} did not exit within 10000 ms. Repair: find what holds git in ${root} (a stale index.lock, a hung hook or a stalled disk), then run the check again. Done when ${command} exits 0 there.\n`,
+      stderr: `names check: ${command} did not exit within 10000 ms. Repair: find what holds git in ${root} (a stale index.lock, a hung hook or a stalled disk), then run the check again. Done when ${command} exits 0 there. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
       code: 2,
     });
   },

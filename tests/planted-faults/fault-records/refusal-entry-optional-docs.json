@@ -1,0 +1,7 @@
+{
+  "id": "refusal-entry-optional-docs",
+  "patch": "tests/planted-faults/patches/refusal-entry-optional-docs.patch",
+  "testFile": "tests/template/standards/refusal-docs-links.test.ts",
+  "title": "^EntryRefusal without docs fails TypeScript compilation$",
+  "source": "issue #515: making docs optional on EntryRefusal must fail the tsc type test"
+}

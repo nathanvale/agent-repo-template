@@ -32,6 +32,14 @@ const templateCopies = [
     "generated-repository/scripts/refusal-entry.ts",
     "generated-repository/scripts/refusal-entry.ts",
   ],
+  [
+    "generated-repository/scripts/toolchain-catalog.ts",
+    "generated-repository/scripts/toolchain-catalog.ts",
+  ],
+  [
+    "generated-repository/scripts/toolchain-files.ts",
+    "generated-repository/scripts/toolchain-files.ts",
+  ],
   ["package.json", "package.json"],
 ] as const;
 

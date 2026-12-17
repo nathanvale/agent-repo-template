@@ -71,14 +71,14 @@ function replayStation(
   trigger: string,
   observable: string,
 ) {
-  const repair: string = replayRepairs[causeCode];
+  const repairAction = `Repair: ${replayRepairs[causeCode]}`;
   return station(cliCauses, {
     ...readOnlyDefaults,
     commandIdentity: replayIdentity,
     causeCode,
     trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
+    guidance: { next: { kind: "instruction", text: repairAction } },
+    repairAction,
     independentObservable: observable,
   });
 }
@@ -154,7 +154,9 @@ export function faultReplayRunCommand() {
         causeCode: usageInvalid,
         trigger:
           "The invocation used an undeclared option, conflicting flags, or more than three positional fault ids.",
-        guidance: { next: { kind: "instruction", text: usageRepair } },
+        guidance: {
+          next: { kind: "instruction", text: `Repair: ${usageRepair}` },
+        },
         repairAction: `Repair: ${usageRepair}`,
         independentObservable:
           "The kernel refused the fault-replay run invocation with exit 2.",
@@ -262,14 +264,14 @@ function addInstructionStation(
   trigger: string,
   independentObservable: string,
 ) {
-  const repair: string = addRepairs[causeCode];
+  const repairAction = `Repair: ${addRepairs[causeCode]}`;
   return station(cliCauses, {
     ...readOnlyDefaults,
     commandIdentity: addIdentity,
     causeCode,
     trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
+    guidance: { next: { kind: "instruction", text: repairAction } },
+    repairAction,
     independentObservable,
   });
 }

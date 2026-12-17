@@ -1,12 +1,12 @@
 diff --git a/scripts/check-names.ts b/scripts/check-names.ts
 --- a/scripts/check-names.ts
 +++ b/scripts/check-names.ts
-@@ -96,7 +96,7 @@
-     namesOnPaths(stagedNewPaths(root)),
-   );
-   return [
--    ...problemsGiven(root, (path) => stagedText(root, path), names, true),
-+    ...problemsGiven(root, (path) => path === recordedHitsFile ? readFileSync(join(root, path), "utf8") : stagedText(root, path), names, true),
-     ...placementProblems(root, names),
-     ...(await publicNameProblems(root, true)),
-     ...(await stagedNameWordProblems(root)),
+@@ -250,7 +250,7 @@ async function stagedProblems(root: string): Promise<CheckOutcome> {
+   const prose = proseResultFor(root, stagedProseFiles(root), true, false, true);
+   return {
+     problems: [
+-      ...problemsGiven(root, (path) => stagedText(root, path), names, true),
++      ...problemsGiven(root, (path) => path === recordedHitsFile ? readFileSync(join(root, path), "utf8") : stagedText(root, path), names, true),
+       ...placementProblems(root, names, true),
+       ...workspacePackageProblems(root, true),
+       ...(await publicNameProblems(root, true)),

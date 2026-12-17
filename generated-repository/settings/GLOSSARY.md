@@ -7,7 +7,7 @@ While designing, run `domain-modeling`: it finds the terms and records them here
 ## Language
 
 Add terms as `**Term**:` followed by their meaning.
-Use `_Avoid_:` for words a name must refuse.
+Use `_Avoid_:` for words a name and agent-doc prose must refuse.
 
 ### Domain words
 

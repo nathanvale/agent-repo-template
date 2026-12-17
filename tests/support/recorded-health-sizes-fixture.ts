@@ -26,6 +26,7 @@ const SHIPPED_SCRIPTS = [
   "check-commit-labels.ts",
   "check-test-only-exports.ts",
   "refusal-entry.ts",
+  "prose-gate.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(

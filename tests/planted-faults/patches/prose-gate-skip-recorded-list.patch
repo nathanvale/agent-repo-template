@@ -1,0 +1,11 @@
+diff --git a/scripts/glossary-additions.ts b/scripts/glossary-additions.ts
+--- a/scripts/glossary-additions.ts
++++ b/scripts/glossary-additions.ts
+@@ -280,7 +280,6 @@
+     ),
+     admittedAtBase: baseDeclarationAdmitter,
+   },
+-  proseVocabularyList,
+   {
+     file: recordedUnusedTermsFile,
+     movedFrom: "tests/template/names-check/recorded-unused-terms.json",

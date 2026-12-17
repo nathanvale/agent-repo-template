@@ -45,8 +45,8 @@ export const addHeldRepair = `Repair: ${pendingRepair}, wait for the other plant
 export const addUnresolvedRepair = `Repair: ${pendingRepair}, and check tests/planted-faults/ by hand. That repository stays blocked until a qualified close exists.`;
 export const addUnavailableRepair = `Repair: check that the state folder the message names (${stateHomeVariable}) is a writable folder (bun run pending lists what it holds), then run bun run planted-fault:add again.`;
 const addCorruptRepair = `Repair: inspect the state folder (${stateHomeVariable}) with bun run pending and repair or remove the corrupt entry before running bun run planted-fault:add again.`;
-export const addPartialRepair = `Repair: ${pendingRepair}, check the patch file and ${faultRecordsFolder} by hand. That repository stays blocked until a qualified close exists.`;
-export const addUnconfirmedRepair = `Repair: ${pendingRepair}, check the patch file and ${faultRecordsFolder} by hand. That repository stays blocked until a qualified close exists.`;
+export const addPartialRepair = `Repair: ${pendingRepair}, inspect the written patch file and missing record under ${faultRecordsFolder} by hand. That repository stays blocked until a qualified close exists.`;
+export const addUnconfirmedRepair = `Repair: ${pendingRepair}, verify both the patch file and ${faultRecordsFolder} on disk by hand. That repository stays blocked until a qualified close exists.`;
 
 const addStateRepairs = {
   held: addHeldRepair,

@@ -1,0 +1,4 @@
+{
+  "about": "Markdown prose hits on bare Avoid words from GLOSSARY.md that existed when the prose gate landed. The check fails on any hit not listed here, and on any listed hit that no longer occurs: remove an entry in the change that rewords its prose.",
+  "hits": []
+}

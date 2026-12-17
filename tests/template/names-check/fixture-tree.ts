@@ -59,6 +59,8 @@ const sources = [
   "scripts/check-file-size.ts",
   "scripts/refusal-entry.ts",
   "generated-repository/scripts/refusal-entry.ts",
+  "scripts/prose-gate.ts",
+  "generated-repository/scripts/prose-gate.ts",
   "generated-repository/scripts/check-fallow-gate.ts",
   "generated-repository/scripts/fallow-audit-report.ts",
   "generated-repository/scripts/fallow-entry-moves.ts",

@@ -1,10 +1,9 @@
 diff --git a/src/planted-faults/command.ts b/src/planted-faults/command.ts
-index 970945ea..b248d517 100644
 --- a/src/planted-faults/command.ts
 +++ b/src/planted-faults/command.ts
-@@ -181,17 +181,6 @@ export function faultReplayRunCommand() {
-         repairAction: null,
-         independentObservable: "Every replayed fault produced verdict KILLED.",
+@@ -148,19 +148,6 @@ export function faultReplayRunCommand() {
+         independentObservable:
+           "Every selected fault produced verdict KILLED in this replay, or was remembered KILLED from an earlier replay of the same Fault key.",
        }),
 -      station(cliCauses, {
 -        ...readOnlyDefaults,
@@ -12,7 +11,9 @@ index 970945ea..b248d517 100644
 -        causeCode: usageInvalid,
 -        trigger:
 -          "The invocation used an undeclared option, conflicting flags, or more than three positional fault ids.",
--        guidance: { next: { kind: "instruction", text: usageRepair } },
+-        guidance: {
+-          next: { kind: "instruction", text: `Repair: ${usageRepair}` },
+-        },
 -        repairAction: `Repair: ${usageRepair}`,
 -        independentObservable:
 -          "The kernel refused the fault-replay run invocation with exit 2.",

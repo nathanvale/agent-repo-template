@@ -70,7 +70,7 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
 
 concurrency:
-  group: \${{ github.workflow }}-\${{ github.head_ref || github.run_id }}
+  group: \${{ github.workflow }}-\${{ github.repository }}-\${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -339,18 +339,18 @@ test.each<[string, string, string]>([
   [
     "omitted concurrency",
     GENERATED_WORKFLOW.replace(
-      "concurrency:\n  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}\n  cancel-in-progress: true\n\n",
+      "concurrency:\n  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}\n  cancel-in-progress: true\n\n",
       "",
     ),
-    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }} and cancel-in-progress: true.",
+    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress: true.",
   ],
   [
     "concurrency grouping on github.ref that cancels pushes to main",
     GENERATED_WORKFLOW.replace(
-      "github.head_ref || github.run_id",
+      "github.repository }}-${{ github.event.pull_request.number || github.run_id",
       "github.ref",
     ),
-    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }} and cancel-in-progress: true.",
+    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress: true.",
   ],
   [
     "omitted timeout-minutes",

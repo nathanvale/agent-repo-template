@@ -1,22 +1,24 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index eedb4fdb..6f6abd83 100644
+index f2ce23e1..ba926f4c 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -408,16 +408,8 @@ function testRunSection(cwd: string): {
- } {
+@@ -431,18 +431,9 @@ export function testTimeoutArgs(args: readonly string[], cwd: string) {
+   if (args.some((a) => /^--timeout(?:=|$)/.test(a))) return none;
    const path = join(cwd, "package.json");
-   if (!existsSync(path)) return {};
+   if (!existsSync(path)) return none;
 -  let text: string;
-   try {
+-  try {
 -    text = readFileSync(path, "utf8");
--  } catch (error) {
+-  } catch (e) {
 -    return {
--      refusal: `package.json could not be read (${messageOf(error)}), so the test run cannot read its testRun setting. Repair: make package.json a readable file, then run the tests again.`,
+-      ...none,
+-      refusal: `package.json could not be read (${messageOf(e)})${testRunWhy}make package.json a readable file, ${rerun}`,
 -    };
 -  }
--  try {
--    const manifest: unknown = JSON.parse(text);
-+    const manifest: unknown = JSON.parse(readFileSync(path, "utf8"));
-     const section: unknown = Reflect.get(Object(manifest), "testRun");
-     const fields =
-       typeof section === "object" &&
+   let section: unknown;
+   try {
+-    section = Reflect.get(Object(JSON.parse(text)), "testRun");
++    section = Reflect.get(Object(JSON.parse(readFileSync(path, "utf8"))), "testRun");
+   } catch (e) {
+     return {
+       ...none,

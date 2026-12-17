@@ -1,12 +1,12 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index eedb4fdb..b6b73ffd 100644
+index f2ce23e1..cec5aff4 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -428,6 +428,7 @@ function testRunSection(cwd: string): {
-       : null;
-     return { section, value };
-   } catch (error) {
-+    if (error instanceof Error) throw error;
+@@ -444,6 +444,7 @@ export function testTimeoutArgs(args: readonly string[], cwd: string) {
+   try {
+     section = Reflect.get(Object(JSON.parse(text)), "testRun");
+   } catch (e) {
++    if (e instanceof Error) throw e;
      return {
-       refusal: `package.json is not valid JSON (${messageOf(error)}), so the test run cannot read its testRun setting. Repair: fix the JSON syntax in package.json, then run the tests again.`,
-     };
+       ...none,
+       refusal: `package.json is not valid JSON (${messageOf(e)})${testRunWhy}fix the JSON syntax in package.json, ${rerun}`,

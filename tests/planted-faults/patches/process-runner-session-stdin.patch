@@ -1,13 +1,13 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index e66b9559..22db9244 100644
+index 71b62ee6..e6a1fa71 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -368,7 +368,7 @@ export function runChildAndWait(
- }
- 
- function ignoreStdinFailure(operation: () => unknown): void {
--  void Promise.try(operation).catch(() => {});
-+  void Promise.try(operation);
- }
- 
- export type ChildSession = {
+@@ -481,7 +481,7 @@ export function startChildSession(
+   if (ownGroup) holdGroup(child.pid, finished);
+   let stdinQueue: Promise<unknown> = Promise.resolve();
+   const enqueue = (op: () => unknown) => {
+-    stdinQueue = stdinQueue.then(op).catch(() => {});
++    stdinQueue = stdinQueue.then(op);
+   };
+   return {
+     pid: child.pid,

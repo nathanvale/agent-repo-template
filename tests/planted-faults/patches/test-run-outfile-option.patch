@@ -1,12 +1,13 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
+index f2ce23e1..b4e27cf3 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -380,7 +380,7 @@ export function outfileOf(args: readonly string[]): string | undefined {
+@@ -412,7 +412,7 @@ export function outfileOf(args: readonly string[]): string | undefined {
+   const at = args.findLastIndex((a) => re.test(a));
    if (at < 0) return undefined;
    const next = args[at + 1] ?? "";
-   const inline = outfilePattern.exec(args[at] ?? "")?.[1];
--  return inline ?? (next.startsWith("-") ? "" : next);
-+  return inline ?? next;
+-  return re.exec(args[at] ?? "")?.[1] ?? (next.startsWith("-") ? "" : next);
++  return re.exec(args[at] ?? "")?.[1] ?? next;
  }
- 
  export const hostedCheckTestResultsFolder = ".test-results";
+ export function hostedCheckReportArgs(

@@ -1,5 +1,5 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index 13e80e8e..0d05d6a8 100644
+index 71b62ee6..370afae6 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
 @@ -3,6 +3,7 @@ import { ownTools } from "./git-environment.ts";
@@ -7,15 +7,15 @@ index 13e80e8e..0d05d6a8 100644
  const defaultGraceMilliseconds = 2_000;
  const defaultStreamCloseMilliseconds = 500;
 +const loadedTools = ownTools(process.env);
+ const defaultSessionStderrLimitBytes = 10 * 1024 * 1024;
  const longestTimerMilliseconds = 2_147_483_647;
  // Platform: POSIX keeps a group id while any member lives. ESRCH: every member is
- // reaped. EPERM: macOS answers it when every member left is a zombie.
-@@ -124,7 +125,7 @@ export function startChild(
+@@ -119,7 +120,7 @@ export function startChild(
    argv: readonly string[],
    options: StartChildOptions = {},
  ): Child {
 -  const { cwd, env = ownTools(process.env), ownGroup = true } = options;
 +  const { cwd, env = loadedTools, ownGroup = true } = options;
    const { spawn, input, outputLimitBytes, onOutput } = options;
-   const spawnOptions = {
-     ...(cwd === undefined ? {} : { cwd }),
+   refuseLimit("startChild", "outputLimitBytes", outputLimitBytes);
+   const child: ChildProcess = (spawn ?? Bun.spawn)([...argv], {

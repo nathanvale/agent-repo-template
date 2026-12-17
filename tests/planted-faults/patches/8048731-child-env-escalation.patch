@@ -1,12 +1,12 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index 13e80e8e..5b560198 100644
+index 71b62ee6..2b50805f 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -393,7 +393,6 @@ function stopLadder(
-     requested.resolve();
-     if (graceMilliseconds <= 0) return send("SIGKILL");
+@@ -392,7 +392,6 @@ function stopLadder(
+     const grace = clampTimer(graceMilliseconds);
+     if (grace <= 0) return send("SIGKILL");
      send("SIGTERM");
--    escalation = setTimeout(() => send("SIGKILL"), graceMilliseconds);
+-    escalation = setTimeout(() => send("SIGKILL"), grace);
    };
    const limit =
      limitMilliseconds === undefined

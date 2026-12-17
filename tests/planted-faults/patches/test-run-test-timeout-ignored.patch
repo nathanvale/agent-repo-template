@@ -1,13 +1,13 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index de5c4a90..37eac1e5 100644
+index f2ce23e1..6d574a76 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -430,7 +430,7 @@ export function testTimeoutArgs(args: readonly string[], cwd: string) {
-   if (section === undefined) return { args: [], refusal };
-   if (value === undefined) return { args: [] };
-   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
--    return { args: [`--timeout=${value}`] };
-+    return { args: [] };
+@@ -458,7 +458,7 @@ export function testTimeoutArgs(args: readonly string[], cwd: string) {
+     const v: unknown = Reflect.get(section, "testTimeoutMilliseconds");
+     if (v === undefined) return none;
+     if (typeof v === "number" && isInt(v) && v > 0)
+-      return { args: [`--timeout=${v}`] };
++      return none;
+   }
    return {
-     args: [],
-     refusal: `package.json testRun is ${JSON.stringify(section)}, which gives no testTimeoutMilliseconds that is a whole number of milliseconds above 0, so the test run cannot give bun test its per-test timeout. Repair: write "testRun": { "testTimeoutMilliseconds": 15000 } with a whole number above 0, or remove it to keep Bun's own default, then run the tests again.`,
+     ...none,

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   runChildAndWait,
   startChild,
+  startChildSession,
 } from "../../../scripts/process-runner.ts";
 import { boundedWait } from "../../support/bounded-wait.ts";
 import { groupAnswerWithin, groupGoneAnswers } from "../../support/process.ts";
@@ -422,3 +423,28 @@ test(
   },
   waitLimit + 5_000,
 );
+
+test("runChildAndWait trims over-limit output on UTF-8 boundaries without replacement chars", () => {
+  const finished = runChildAndWait(
+    [bun, "-e", "process.stdout.write('a\\u{1F600}b');"],
+    { limitMilliseconds: waitLimit, outputLimitBytes: 3 },
+  );
+  expect([finished.kind, finished.stdout]).toEqual(["stream-error", "a"]);
+});
+
+test("startChildSession caps stderr via outputLimitBytes and stops on overflow", async () => {
+  const session = startChildSession(
+    [
+      bun,
+      "-e",
+      "process.stderr.write('e'.repeat(2048)); setInterval(() => {}, 1000);",
+    ],
+    { outputLimitBytes: 64, limitMilliseconds: waitLimit },
+  );
+  const finished = await boundedWait([session.finished], {
+    limitMilliseconds: waitLimit,
+    what: "startChildSession stopping on stderr overflow",
+  }).finally(session.stop);
+  expect(finished.kind === "stream-error" && finished.stream).toBe("stderr");
+  expect(finished.stderr.length).toBeLessThanOrEqual(64);
+});

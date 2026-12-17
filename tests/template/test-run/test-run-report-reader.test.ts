@@ -74,9 +74,16 @@ function caseXml(test: Case, file: string): string {
   return `${open}>\n${skipped}\n</testcase>`;
 }
 
+function suiteTestCount(suite: Suite): number {
+  return (
+    suite.cases.length +
+    suite.suites.reduce((sum, inner) => sum + suiteTestCount(inner), 0)
+  );
+}
+
 function suiteXml(suite: Suite, file: string): string {
   return [
-    `<testsuite name="${escaped(suite.name)}" file="${file}" tests="0">`,
+    `<testsuite name="${escaped(suite.name)}" file="${file}" tests="${suiteTestCount(suite)}">`,
     ...suite.cases.map((test) => caseXml(test, file)),
     ...suite.suites.map((inner) => suiteXml(inner, file)),
     "</testsuite>",
@@ -128,9 +135,13 @@ test("a generated JUnit report of nested suites reads back as each file's tests,
         },
       }),
     );
+    const totalTests = files.reduce(
+      (sum, { top }) => sum + suiteTestCount(top),
+      0,
+    );
     const text = [
       '<?xml version="1.0" encoding="UTF-8"?>',
-      '<testsuites name="bun test" tests="7" assertions="0" failures="2" skipped="0" time="0">',
+      `<testsuites name="bun test" tests="${totalTests}" assertions="0" failures="2" skipped="0" time="0">`,
       ...files.map(({ file, top }) => suiteXml(top, file)),
       "</testsuites>",
     ].join("\n");
@@ -138,7 +149,7 @@ test("a generated JUnit report of nested suites reads back as each file's tests,
       seed,
       report: {
         kind: "read",
-        tests: 7,
+        tests: totalTests,
         failures: 2,
         files: files.map(({ file, top }) => expectedFile(file, top)),
       },
@@ -308,10 +319,112 @@ test("a report whose root counts match but whose testsuite never closes is unrea
   expect(
     readTestRunReport(
       truncated(
-        '<testsuite name="a.test.ts" file="a.test.ts"><testcase name="runs" />',
+        '<testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="runs" />',
       ),
     ),
   ).toEqual({ kind: "unreadable" });
+});
+
+test.each<[string, string]>([
+  [
+    "root tests count disagrees with testcase count",
+    '<testsuites tests="2" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a" /></testsuite></testsuites>',
+  ],
+  [
+    "testsuite tests count disagrees with testcase count",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="2"><testcase name="a" /></testsuite></testsuites>',
+  ],
+  [
+    "orphan testcase outside testsuite",
+    '<testsuites tests="1" failures="0"><testcase name="a" /></testsuites>',
+  ],
+  [
+    "testsuite nested inside testcase",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a"><testsuite name="b" tests="0"></testsuite></testcase></testsuite></testsuites>',
+  ],
+  [
+    "unclosed skipped",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a"><skipped></testcase></testsuite></testsuites>',
+  ],
+  [
+    "unclosed failure",
+    '<testsuites tests="1" failures="1"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a"><failure>x</testcase></testsuite></testsuites>',
+  ],
+  [
+    "unclosed error",
+    '<testsuites tests="1" failures="1"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a"><error>x</testcase></testsuite></testsuites>',
+  ],
+  [
+    "unclosed system-out",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a"><system-out>x</testcase></testsuite></testsuites>',
+  ],
+  [
+    "unclosed system-err",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="a"><system-err>x</testcase></testsuite></testsuites>',
+  ],
+  [
+    "self-closing testsuite",
+    '<testsuites tests="0" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="0" /></testsuites>',
+  ],
+  [
+    "stray closing testsuites",
+    '<testsuites tests="0" failures="0"></testsuites><testsuites tests="0" failures="0"></testsuites>',
+  ],
+  [
+    "code point above 0x10FFFF in hex",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="&#x110000;" /></testsuite></testsuites>',
+  ],
+  [
+    "code point above 0x10FFFF in decimal",
+    '<testsuites tests="1" failures="0"><testsuite name="a.test.ts" file="a.test.ts" tests="1"><testcase name="&#1114112;" /></testsuite></testsuites>',
+  ],
+])("malformed JUnit (%s) reads as unreadable", (_label, xml) => {
+  expect(readTestRunReport(xml)).toEqual({ kind: "unreadable" });
+});
+
+test("passBunOutput cancels the reader when write fails, releases its lock, and bounds a hanging cancel", async () => {
+  let cancelled = false;
+  const failingStream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode("Ran 1 test across 1 file.\n"));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const failed = await passBunOutput(failingStream, 50, () =>
+    Promise.reject(new Error("EPIPE")),
+  )();
+  expect({ failed, cancelled, locked: failingStream.locked }).toEqual({
+    failed: { kind: "unrelayed", cause: "EPIPE" },
+    cancelled: true,
+    locked: false,
+  });
+
+  const hangingCancel = new ReadableStream<Uint8Array>({
+    cancel() {
+      return new Promise<void>(() => {});
+    },
+  });
+  const started = Date.now();
+  const hung = await passBunOutput(hangingCancel, 30)();
+  expect({
+    hung,
+    bounded: Date.now() - started < 1_000,
+    locked: hangingCancel.locked,
+  }).toEqual({
+    hung: { kind: "unreadable" },
+    bounded: true,
+    locked: false,
+  });
+});
+
+test("passBunOutput handles a surrogate pair spanning the 65536-char held tail without throwing or corrupting summary parsing", async () => {
+  const longLine = `${"a".repeat(100)}\u{1F600}${"b".repeat(65_535)}\nRan 1 test across 1 file.\n`;
+  const summary = await passBunOutput(streamOf([longLine]), 1_000, () =>
+    Promise.resolve(),
+  )();
+  expect(summary).toEqual({ kind: "read", files: 1 });
 });
 
 test("a path whose lstat fails for a reason other than a missing entry reads as unreadable with its cause, never thrown", () => {

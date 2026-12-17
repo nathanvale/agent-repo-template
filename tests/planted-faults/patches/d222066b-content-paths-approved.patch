@@ -1,8 +1,7 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 00bfa8fd..e7149c70 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -81,8 +81,7 @@ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -173,8 +173,7 @@ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
      : new Map<string, unknown>();
    if (
      approved === undefined ||

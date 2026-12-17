@@ -1,12 +1,12 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 6dc73ccf..05504d44 100644
+index b34008c0..94da37d3 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -221,7 +221,7 @@ export function repositoryNamePaths(
-   const policy = contentPolicy(root, staged, base, surface);
+@@ -187,7 +187,7 @@ export function repositoryNamePaths(
    const exempted = [...policy.contentPaths, ...policy.earlierContentPaths];
+   const folded = exempted.map((pattern) => pattern.toLowerCase());
    const renamed = keptByRenames(
--    renames.filter(({ from }) => !matchesSurface(from, exempted)),
+-    renames.filter(({ from }) => !matchesSurface(from.toLowerCase(), folded)),
 +    renames,
    );
    const copies = new Set(

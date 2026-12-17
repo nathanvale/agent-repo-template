@@ -1,21 +1,21 @@
+diff --git a/src/repository-settings/github-seam.ts b/src/repository-settings/github-seam.ts
 --- a/src/repository-settings/github-seam.ts
 +++ b/src/repository-settings/github-seam.ts
-@@ -211,26 +211,16 @@
+@@ -402,26 +402,15 @@ export function commandSeam(
            executable,
          ),
        ];
--      let result: Bun.SyncSubprocess<"pipe", "pipe">;
+-      let child: Bun.Subprocess<"ignore" | Uint8Array, "pipe", "pipe">;
 -      try {
--        result = Bun.spawnSync(args, {
+-        child = Bun.spawn(args, {
 -          cwd,
--          env,
+-          env: { ...env },
 -          stdin:
 -            payload === undefined
 -              ? "ignore"
 -              : new TextEncoder().encode(JSON.stringify(payload)),
 -          stdout: "pipe",
 -          stderr: "pipe",
--          timeout: ghTimeoutMilliseconds,
 -        });
 -      } catch (error) {
 -        await Promise.resolve();
@@ -25,16 +25,16 @@
 -          message: startErrorMessage(method, endpoint, error),
 -        };
 -      }
-+      const result = Bun.spawnSync(args, {
++      const child = Bun.spawn(args, {
 +        cwd,
-+        env,
++        env: { ...env },
 +        stdin:
 +          payload === undefined
 +            ? "ignore"
 +            : new TextEncoder().encode(JSON.stringify(payload)),
 +        stdout: "pipe",
 +        stderr: "pipe",
-+        timeout: ghTimeoutMilliseconds,
 +      });
-       await Promise.resolve();
-       if (result.exitedDueToTimeout)
+ 
+       let timedOut = false;
+       let overflowed = false;

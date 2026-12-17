@@ -29,6 +29,7 @@ const targetBoundRefusalCauses = new Set<string>([
   "DOMAIN_REPOSITORY_SETTINGS_CANDIDATE_RULESET",
   "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
   "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+  "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES",
   "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
   "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
 ]);
@@ -159,6 +160,15 @@ export const inspectStations = [
       inspectIdentity,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+  }),
+  station(cliCauses, {
+    ...inspectRerunRefusalFields(
+      "The live ruleset contains unmanaged rule types that apply would remove without --allow-remove-unmanaged-rules.",
+      "preserve them in GitHub or rerun apply with --allow-remove-unmanaged-rules and the target --repo and --root flags shown in next.",
+      `${inspectIdentity}:unmanaged-rules`,
+      applyIdentity,
+    ),
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES",
   }),
   station(cliCauses, {
     ...inspectRefusalFields(
@@ -333,6 +343,23 @@ export const applyStations = [
       `${applyIdentity}:merge-conflict`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+  }),
+  station(cliCauses, {
+    ...readOnlyDefaults,
+    commandIdentity: applyIdentity,
+    trigger:
+      "The live ruleset contains unmanaged rule types that apply would remove without --allow-remove-unmanaged-rules.",
+    guidance: {
+      next: {
+        kind: "command",
+        command: applyIdentity,
+        args: [...targetBindingArgs, "--allow-remove-unmanaged-rules"],
+      },
+    },
+    repairAction:
+      "Repair: preserve them in GitHub or rerun apply with --allow-remove-unmanaged-rules and the target --repo and --root flags shown in next.",
+    independentObservable: `${applyIdentity}:unmanaged-rules`,
+    causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES",
   }),
   station(cliCauses, {
     ...applyRefusalFields(

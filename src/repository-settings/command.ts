@@ -36,6 +36,16 @@ const explainOption = {
   value: null,
 } as const;
 
+const allowRemoveUnmanagedRulesOption = {
+  name: "--allow-remove-unmanaged-rules",
+  aliases: [],
+  summary:
+    "Acknowledge removing unmanaged rule types from the live ruleset during apply.",
+  required: false,
+  repeatable: false,
+  value: null,
+} as const;
+
 export function repoSettingsCommand(seamOverride?: SettingsSeam) {
   return command({
     identity: inspectIdentity,
@@ -86,7 +96,12 @@ export function repoSettingsApplyCommand(
       "Apply the planned GitHub settings changes, then read back and verify.",
     input: {
       arguments: [],
-      options: [rootOption, repoOption, fixturesOption],
+      options: [
+        rootOption,
+        repoOption,
+        fixturesOption,
+        allowRemoveUnmanagedRulesOption,
+      ],
       constraints: [],
       deadlineSupported: false,
       additionalArguments: false,

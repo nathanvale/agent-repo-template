@@ -129,3 +129,36 @@ test("a ruleset under another name with other conditions is no candidate, so the
     { method: "POST", endpoint: "/repos/nathanvale/throwaway-repo/rulesets" },
   ]);
 });
+
+test("a ruleset with matching include but different exclude is not a candidate", async () => {
+  const state = driftedStateWithRuleset({
+    id: 28216366,
+    name: "excluding-main",
+    conditions: {
+      ref_name: { include: ["~DEFAULT_BRANCH"], exclude: ["refs/heads/main"] },
+    },
+  });
+  const { seam } = trackingSeam(state);
+
+  const planned = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.rulesetAction).toBe("create");
+});
+
+test("a malformed candidate ruleset detail is refused as unreadable-field via checkLiveRuleset", async () => {
+  const state = driftedStateWithRuleset({
+    id: 28216367,
+    name: "broken-candidate",
+    bypass_actors: [null],
+  });
+  const { seam, writes } = trackingSeam(state);
+
+  const planned = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(planned.ok).toBe(false);
+  if (planned.ok) return;
+  expect(planned.kind).toBe("unreadable-field");
+  expect(planned.message).toContain("ruleset.bypass_actors");
+  expect(planned.repair.length).toBeGreaterThan(0);
+  expect(writes).toEqual([]);
+});

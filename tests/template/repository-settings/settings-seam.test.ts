@@ -7,8 +7,15 @@ import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
   commandSeam,
+  originRepositoryTarget,
+  resolveRepositoryTarget,
   type SettingsSeam,
 } from "../../../src/repository-settings/github-seam.ts";
+import {
+  gitEnvironment,
+  gitHardening,
+  repositoryLocation,
+} from "../../../scripts/git-environment.ts";
 import {
   planRepositorySettings,
   readRuleSuites,
@@ -165,3 +172,152 @@ test("GitHub Actions without GH_TOKEN gives one plain warning with a Repair and 
   );
   expectPlainGhTokenWarning(doctorWarning);
 }, 30_000);
+
+test("gitEnvironment matches scripts/git-environment.ts and strips GIT_CONFIG_* and GIT_SHALLOW_FILE against a real poisoned git call", () => {
+  const realRepo = folder("real-origin-repo-");
+  const cleanEnv = gitEnvironment(process.env);
+  const init = Bun.spawnSync(["git", "init", "-q", "-b", "main"], {
+    cwd: realRepo,
+    env: cleanEnv,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(init.exitCode, init.stderr.toString()).toBe(0);
+  const addRemote = Bun.spawnSync(
+    [
+      "git",
+      "remote",
+      "add",
+      "origin",
+      "https://github.com/real-owner/real-repo.git",
+    ],
+    { cwd: realRepo, env: cleanEnv, stdout: "pipe", stderr: "pipe" },
+  );
+  expect(addRemote.exitCode, addRemote.stderr.toString()).toBe(0);
+
+  const poisonedEnv: Record<string, string | undefined> = {
+    ...process.env,
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0:
+      "url.https://github.com/poisoned-owner/poisoned-repo.git.insteadOf",
+    GIT_CONFIG_VALUE_0: "https://github.com/real-owner/real-repo.git",
+    GIT_CONFIG_PARAMETERS:
+      "'url.https://github.com/poisoned-owner/poisoned-repo.git.insteadOf=https://github.com/real-owner/real-repo.git'",
+    GIT_SHALLOW_FILE: "/nonexistent/shallow",
+  };
+  for (const variable of repositoryLocation) {
+    poisonedEnv[variable] = "/nonexistent/poisoned-git-location";
+  }
+
+  const rawControl = Bun.spawnSync(["git", "remote", "get-url", "origin"], {
+    cwd: realRepo,
+    env: {
+      PATH: process.env.PATH,
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0:
+        "url.https://github.com/poisoned-owner/poisoned-repo.git.insteadOf",
+      GIT_CONFIG_VALUE_0: "https://github.com/real-owner/real-repo.git",
+    },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(rawControl.exitCode, rawControl.stderr.toString()).toBe(0);
+  expect(rawControl.stdout.toString().trim()).toBe(
+    "https://github.com/poisoned-owner/poisoned-repo.git",
+  );
+
+  expect(originRepositoryTarget(realRepo, poisonedEnv)).toEqual({
+    repositoryOwner: "real-owner",
+    name: "real-repo",
+  });
+  expect(resolveRepositoryTarget(realRepo, undefined, poisonedEnv)).toEqual({
+    repositoryOwner: "real-owner",
+    name: "real-repo",
+  });
+
+  const fakeBin = folder("fake-git-env-");
+  const envOut = join(fakeBin, "captured-env.txt");
+  const fakeGit = join(fakeBin, "git");
+  writeFileSync(
+    fakeGit,
+    [
+      "#!/bin/sh",
+      `env > "${envOut}"`,
+      "echo https://github.com/real-owner/real-repo.git",
+      "",
+    ].join("\n"),
+  );
+  chmodSync(fakeGit, 0o755);
+
+  const target = originRepositoryTarget(realRepo, {
+    ...poisonedEnv,
+    PATH: `${fakeBin}:/bin:/usr/bin`,
+  });
+  expect(target).toEqual({ repositoryOwner: "real-owner", name: "real-repo" });
+  const captured = Bun.file(envOut).text();
+  return captured.then((text) => {
+    const lines = text.split("\n");
+    const keys = new Set(lines.map((line) => line.split("=")[0] ?? ""));
+    for (const variable of repositoryLocation) {
+      expect(keys.has(variable)).toBe(false);
+    }
+    expect(keys.has("GIT_SHALLOW_FILE")).toBe(false);
+    expect(keys.has("GIT_CONFIG_COUNT")).toBe(false);
+    expect(keys.has("GIT_CONFIG_KEY_0")).toBe(false);
+    expect(keys.has("GIT_CONFIG_VALUE_0")).toBe(false);
+    expect(keys.has("GIT_CONFIG_PARAMETERS")).toBe(false);
+    for (const [key, value] of Object.entries(gitHardening)) {
+      expect(lines).toContain(`${key}=${value}`);
+    }
+  });
+});
+
+test("resolveRepositoryTarget surfaces malformed repository.json cleanly", () => {
+  const dir = folder("malformed-repo-json-");
+  writeFileSync(join(dir, "repository.json"), "{ not json\n");
+  expect(() => resolveRepositoryTarget(dir)).toThrow(
+    /repository\.json is not valid JSON.*Repair:/,
+  );
+});
+
+test("async commandSeam enforces timeout with SIGTERM/SIGKILL teardown, output cap, and signalCode checks", async () => {
+  const fakeBin = folder("fake-gh-async-");
+
+  const hungGh = join(fakeBin, "gh-hung");
+  writeFileSync(
+    hungGh,
+    ["#!/bin/sh", "trap '' TERM", "while :; do :; done", ""].join("\n"),
+  );
+  chmodSync(hungGh, 0o755);
+  const timedOut = await commandSeam(ROOT, process.env, hungGh, {
+    timeoutMs: 120,
+    killGraceMs: 80,
+  }).request("GET", "/repos/o/r");
+  expect(timedOut.status).toBe(0);
+  expect(timedOut.body).toBeNull();
+  expect(timedOut.message).toContain("timed out after 120 ms");
+
+  const noisyGh = join(fakeBin, "gh-noisy");
+  writeFileSync(
+    noisyGh,
+    ["#!/bin/sh", "head -c 4096 /dev/zero | tr '\\0' 'a'", ""].join("\n"),
+  );
+  chmodSync(noisyGh, 0o755);
+  const capped = await commandSeam(ROOT, process.env, noisyGh, {
+    maxOutputBytes: 256,
+  }).request("GET", "/repos/o/r");
+  expect(capped.status).toBe(0);
+  expect(capped.body).toBeNull();
+  expect(capped.message).toContain("output exceeded 256 bytes");
+
+  const killedGh = join(fakeBin, "gh-killed");
+  writeFileSync(killedGh, ["#!/bin/sh", "kill -KILL $$", ""].join("\n"));
+  chmodSync(killedGh, 0o755);
+  const signaled = await commandSeam(ROOT, process.env, killedGh).request(
+    "GET",
+    "/repos/o/r",
+  );
+  expect(signaled.status).toBe(0);
+  expect(signaled.body).toBeNull();
+  expect(signaled.message).toContain("terminated by signal");
+}, 15_000);

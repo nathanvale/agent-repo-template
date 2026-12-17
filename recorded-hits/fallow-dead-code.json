@@ -72,7 +72,7 @@
     "boundary-call-violation:src/pin/pin.ts:Bun.spawnSync",
     "boundary-call-violation:src/planted-faults/command.ts:process.exit",
     "boundary-call-violation:src/planted-faults/git.ts:Bun.spawnSync",
-    "boundary-call-violation:src/repository-settings/github-seam.ts:Bun.spawnSync",
+    "boundary-call-violation:src/repository-settings/github-seam.ts:Bun.spawn",
     "boundary-call-violation:src/repository-settings/github-seam.ts:Bun.spawnSync",
     "boundary-call-violation:src/source-layout/source-layout.ts:Bun.spawnSync",
     "boundary-call-violation:src/template-upgrade/bootstrap.ts:Bun.spawnSync",

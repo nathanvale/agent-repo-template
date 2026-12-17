@@ -1,0 +1,17 @@
+diff --git a/src/repository-settings/github-seam.ts b/src/repository-settings/github-seam.ts
+--- a/src/repository-settings/github-seam.ts
++++ b/src/repository-settings/github-seam.ts
+@@ -43,12 +43,7 @@ const gitLocationVariables: readonly string[] = [
+ ];
+ 
+ function isStrippedGitVariable(name: string): boolean {
+-  return (
+-    gitLocationVariables.includes(name) ||
+-    name === "GIT_SHALLOW_FILE" ||
+-    name === "GIT_CONFIG" ||
+-    name.startsWith("GIT_CONFIG_")
+-  );
++  return gitLocationVariables.includes(name);
+ }
+ 
+ function gitEnvironment(

@@ -2,7 +2,7 @@
   "scripts/branch-changes.ts": {
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
-      "count": 5
+      "count": 6
     }
   },
   "scripts/build-bundles.ts": {
@@ -527,6 +527,12 @@
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
+    }
+  },
+  "scripts/strict-text.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
     }
   },
   "scripts/surface-match.ts": {

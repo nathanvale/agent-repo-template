@@ -1,9 +1,30 @@
-# repository/repair-through-refusal-line
+# repair-through-refusal-line
 
 Refuses a string literal or template literal containing `Repair:` outside `refusal-entry.ts`.
 
+## Why
+
 Every refusal line printed by the template or a generated repository must carry a `Repair:` instruction and a docs link (`RefusalLine`). Hand-writing `Repair:` in a plain string or template literal bypasses the `RefusalLine` brand and lets refusals leave without a docs link.
 
-## Repair
+## Bad
 
-Build refusal lines with `refusalLine({ cause, repair, docs })` and `refusalDocsUrl({ page, fragment })` from `scripts/refusal-entry.ts`.
+```ts
+process.stderr.write(
+  "check-names: missing glossary. Repair: add GLOSSARY.md.\n",
+);
+```
+
+## Good
+
+```ts
+import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
+
+const docs = refusalDocsUrl({ page: "check-names" });
+process.stderr.write(
+  `${refusalLine({
+    cause: "check-names: missing glossary.",
+    repair: "add GLOSSARY.md.",
+    docs,
+  })}\n`,
+);
+```

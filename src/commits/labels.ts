@@ -4,6 +4,7 @@ import {
   stagedEnvironment,
 } from "../../scripts/git-environment.ts";
 import {
+  type RefusalDocsUrl,
   type RefusalLine,
   refusalDocsUrl,
   refusalLine,
@@ -61,7 +62,7 @@ export function labelRefusals(
 export const labelRepair =
   "reword the commit or pull request title to the type that describes what it changes (for example `fix:`, `feat:` or `refactor:`), or move its non-test paths into their own commit, then run the commit label gate again";
 
-const labelRefusalDocs = refusalDocsUrl({
+const labelRefusalDocs: RefusalDocsUrl = refusalDocsUrl({
   page: "check-commit-labels",
   fragment: "test-label-non-test-paths",
 });

@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-reads-marked-blocks",
+  "patch": "tests/planted-faults/patches/prose-gate-reads-marked-blocks.patch",
+  "testFile": "tests/template/names-check/prose-template-text.test.ts",
+  "title": "^a generated repository's prose gate skips its recorded Marked blocks and template-owned files, and still refuses its own lines$",
+  "source": "fix(names-check): skip template text in the prose gate of generated repositories"
+}

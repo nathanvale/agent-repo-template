@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-private-null-security-analysis",
+  "patch": "tests/planted-faults/patches/repo-settings-private-null-security-analysis.patch",
+  "testFile": "tests/template/repository-settings/settings-private-security-analysis.test.ts",
+  "title": "public null, private non-admin null, missing, and malformed security_and_analysis objects still refuse with unreadable-field",
+  "source": "issue #466: allow null security_and_analysis only on private repositories with admin permission"
+}

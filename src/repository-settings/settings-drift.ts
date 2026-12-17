@@ -20,11 +20,21 @@ export type SettingsDrift = {
   readonly wanted: unknown;
 };
 
+export type LiveRepositoryFields =
+  | RepositoryFields
+  | (Omit<
+      RepositoryFields,
+      "secret_scanning" | "secret_scanning_push_protection"
+    > & {
+      readonly secret_scanning: "unavailable";
+      readonly secret_scanning_push_protection: "unavailable";
+    });
+
 export type LiveRepositoryState = {
   readonly defaultBranch: string;
   readonly isPrivate: boolean;
   readonly admin: boolean;
-  readonly repository: RepositoryFields;
+  readonly repository: LiveRepositoryFields;
   readonly security: AdvisoryFields;
   readonly actions: ActionsFields;
   readonly matchedRulesetId: number | undefined;
@@ -44,6 +54,7 @@ export type SettingsPlan = {
   readonly wantedRuleset: RulesetRecord;
   readonly manualChecklist: readonly string[];
   readonly admin: boolean;
+  readonly securityAnalysisAvailable: boolean;
 };
 
 const repositoryBooleanKeys = [
@@ -99,16 +110,28 @@ function readVisibleFeatureState(
   return { ok: true, value: status };
 }
 
+function isPrivateAdminUnavailableSecurityAnalysis(repo: unknown): boolean {
+  return (
+    ownField(repo, "private") === true &&
+    ownField(ownField(repo, "permissions"), "admin") === true &&
+    ownField(repo, "security_and_analysis") === null
+  );
+}
+
+function isSecurityAnalysisAvailable(
+  repository: LiveRepositoryFields,
+): repository is RepositoryFields {
+  return repository.secret_scanning !== "unavailable";
+}
+
 function buildRepositoryFields(
   booleans: ReadonlyMap<string, boolean>,
   strings: ReadonlyMap<string, string>,
-  features: ReadonlyMap<string, FeatureState>,
-): RepositoryFields {
+  features: ReadonlyMap<string, FeatureState> | "unavailable",
+): LiveRepositoryFields {
   const flag = (key: string) => booleans.get(key) === true;
   const text = (key: string) => strings.get(key) ?? "";
-  const feature = (key: string): FeatureState =>
-    features.get(key) === "enabled" ? "enabled" : "disabled";
-  return {
+  const base = {
     allow_merge_commit: flag("allow_merge_commit"),
     allow_squash_merge: flag("allow_squash_merge"),
     allow_rebase_merge: flag("allow_rebase_merge"),
@@ -119,6 +142,18 @@ function buildRepositoryFields(
     squash_merge_commit_message: text("squash_merge_commit_message"),
     has_wiki: flag("has_wiki"),
     has_projects: flag("has_projects"),
+  };
+  if (features === "unavailable") {
+    return {
+      ...base,
+      secret_scanning: "unavailable",
+      secret_scanning_push_protection: "unavailable",
+    };
+  }
+  const feature = (key: string): FeatureState =>
+    features.get(key) === "enabled" ? "enabled" : "disabled";
+  return {
+    ...base,
     secret_scanning: feature("secret_scanning"),
     secret_scanning_push_protection: feature("secret_scanning_push_protection"),
   };
@@ -129,10 +164,26 @@ const securityFeatureKeys = [
   "secret_scanning_push_protection",
 ] as const;
 
+const securityFeatureKeySet = new Set<string>(securityFeatureKeys);
+
+function readSecurityFeatures(
+  repo: unknown,
+  unreadable: string[],
+): ReadonlyMap<string, FeatureState> | "unavailable" {
+  if (isPrivateAdminUnavailableSecurityAnalysis(repo)) return "unavailable";
+  const features = new Map<string, FeatureState>();
+  for (const key of securityFeatureKeys) {
+    const read = readVisibleFeatureState(repo, key);
+    if (!read.ok) unreadable.push(read.field);
+    else features.set(key, read.value);
+  }
+  return features;
+}
+
 export function readRepositoryFields(
   repo: unknown,
 ):
-  | { readonly ok: true; readonly fields: RepositoryFields }
+  | { readonly ok: true; readonly fields: LiveRepositoryFields }
   | { readonly ok: false; readonly unreadableFields: readonly string[] } {
   const unreadable: string[] = [];
   const booleans = new Map<string, boolean>();
@@ -147,12 +198,7 @@ export function readRepositoryFields(
     if (!read.ok) unreadable.push(read.field);
     else strings.set(key, read.value);
   }
-  const features = new Map<string, FeatureState>();
-  for (const key of securityFeatureKeys) {
-    const read = readVisibleFeatureState(repo, key);
-    if (!read.ok) unreadable.push(read.field);
-    else features.set(key, read.value);
-  }
+  const features = readSecurityFeatures(repo, unreadable);
   if (unreadable.length > 0) return { ok: false, unreadableFields: unreadable };
   return {
     ok: true,
@@ -244,8 +290,10 @@ function compareSection(
   liveSection: unknown,
   wantedSection: Record<string, unknown>,
   differences: SettingsDrift[],
+  skippedKeys?: ReadonlySet<string>,
 ): void {
   for (const [key, wanted] of Object.entries(wantedSection)) {
+    if (skippedKeys?.has(key) === true) continue;
     pushDiff(
       differences,
       area,
@@ -263,13 +311,22 @@ export function compareSettings(
 ): SettingsPlan {
   const differences: SettingsDrift[] = [];
   const warnings: string[] = [];
+  const securityAnalysisAvailable = isSecurityAnalysisAvailable(
+    live.repository,
+  );
 
   compareSection(
     "repository",
     live.repository,
     definition.repository,
     differences,
+    securityAnalysisAvailable ? undefined : securityFeatureKeySet,
   );
+  if (!securityAnalysisAvailable) {
+    warnings.push(
+      "Secret scanning settings (repository.secret_scanning and repository.secret_scanning_push_protection) are unavailable on this private repository plan; skipping comparison and apply for those fields.",
+    );
+  }
   compareSection("security", live.security, definition.security, differences);
   compareSection("actions", live.actions, definition.actions, differences);
 
@@ -311,6 +368,7 @@ export function compareSettings(
     wantedRuleset,
     manualChecklist: definition.manual_checklist,
     admin: live.admin,
+    securityAnalysisAvailable,
   };
 }
 

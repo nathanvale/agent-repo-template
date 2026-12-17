@@ -111,6 +111,9 @@ export function generatedGateRepository(
     "scripts/branch-changes.ts": copied(
       "generated-repository/scripts/branch-changes.ts",
     ),
+    "scripts/strict-text.ts": copied(
+      "generated-repository/scripts/strict-text.ts",
+    ),
     "scripts/git-environment.ts": copied("scripts/git-environment.ts"),
     "scripts/package-lister.ts": copied("scripts/package-lister.ts"),
     "scripts/refusal-entry.ts": copied(

@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/strict-text.ts b/generated-repository/scripts/strict-text.ts
+--- a/generated-repository/scripts/strict-text.ts
++++ b/generated-repository/scripts/strict-text.ts
+@@ -60,7 +60,7 @@
+   | RootedTextRefusal;
+ 
+ export const strictUtf8Decoder = new TextDecoder("utf-8", {
+-  fatal: true,
++  fatal: false,
+   ignoreBOM: true,
+ });
+ 

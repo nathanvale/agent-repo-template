@@ -1,9 +1,9 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute, resolve, sep } from "node:path";
 import ts from "typescript";
+import { strictUtf8Decoder as UTF8_STRICT } from "../../../scripts/strict-text.ts";
 import { runGitCommand } from "../git.ts";
 
-const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true });
 const SOURCE_FILE_PATTERN = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 
 type FileReadResult =

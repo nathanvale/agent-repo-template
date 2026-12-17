@@ -54,8 +54,276 @@ function fresh(names, base) {
   return name;
 }
 
+const strictTextRepair =
+  "Repair: read with readRootedText or decode with decodeStrict from strict-text.ts.";
+const gitPathListRepair =
+  "Repair: list paths with gitPathList from branch-changes.ts.";
+const decodingCalls = new Set([
+  "readFileSync",
+  "readFile",
+  "readlinkSync",
+  "readlink",
+  "realpathSync",
+  "realpath",
+  "toString",
+  "setEncoding",
+  "createReadStream",
+  "execFileSync",
+  "execSync",
+  "spawnSync",
+  "exec",
+  "execFile",
+  "spawn",
+]);
+const wholeBodyTypes = new Set([
+  "BunFile",
+  "Response",
+  "Request",
+  "Blob",
+  "File",
+  "Body",
+  "ReadableStream",
+  "BuildArtifact",
+]);
+const byteBufferTypes = new Set(["Buffer", "NonSharedBuffer", "Uint8Array"]);
+const gitPathListFlags = new Set(["ls-files", "ls-tree", "--name-only"]);
+
+function isOwnerFile(filename, name) {
+  const normalized = String(filename ?? "").replaceAll("\\", "/");
+  return normalized === name || normalized.endsWith(`/${name}`);
+}
+
+function isUtf8Literal(node) {
+  return (
+    node?.type === "Literal" &&
+    typeof node.value === "string" &&
+    /^utf-?8$/i.test(node.value)
+  );
+}
+
+function callName(callee) {
+  if (callee.type === "Identifier") return callee.name;
+  if (callee.type !== "MemberExpression") return undefined;
+  const prop = callee.computed
+    ? callee.property.type === "Literal"
+      ? String(callee.property.value)
+      : undefined
+    : callee.property.name;
+  if (prop === "native" && callee.object.type === "MemberExpression") {
+    return callName(callee.object);
+  }
+  return prop;
+}
+
+function encodingPropertyValue(objectNode) {
+  for (const prop of objectNode.properties) {
+    if (prop.type !== "Property") continue;
+    const key = prop.computed
+      ? prop.key.type === "Literal"
+        ? String(prop.key.value)
+        : undefined
+      : prop.key.name;
+    if (key === "encoding" && isUtf8Literal(prop.value)) return prop.value;
+  }
+  return undefined;
+}
+
+function symbolMatches(type, names) {
+  const symbolName = type.getSymbol()?.getName();
+  const aliasName = type.aliasSymbol?.getName();
+  return (
+    (symbolName !== undefined && names.has(symbolName)) ||
+    (aliasName !== undefined && names.has(aliasName))
+  );
+}
+
+function baseTypesMatch(type, checker, names, seen) {
+  const apparent = checker.getApparentType(type);
+  if (apparent !== type && typeHasName(apparent, checker, names, seen)) {
+    return true;
+  }
+  if (!apparent.isClassOrInterface()) return false;
+  return checker
+    .getBaseTypes(apparent)
+    .some((base) => typeHasName(base, checker, names, seen));
+}
+
+function typeHasName(type, checker, names, seen = new Set()) {
+  if (!type || seen.has(type)) return false;
+  seen.add(type);
+  if (type.isUnionOrIntersection()) {
+    return type.types.some((member) =>
+      typeHasName(member, checker, names, seen),
+    );
+  }
+  return (
+    symbolMatches(type, names) || baseTypesMatch(type, checker, names, seen)
+  );
+}
+
 export default {
   rules: withRuleDocs({
+    "no-lossy-text-encoding": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          lossyEncoding: `Lossy UTF-8 decoding with {{encoding}} replaces invalid bytes with U+FFFD. ${strictTextRepair}`,
+        },
+      },
+      create(context) {
+        return {
+          CallExpression(node) {
+            const name = callName(node.callee);
+            if (name === undefined || !decodingCalls.has(name)) return;
+            for (const arg of node.arguments) {
+              if (isUtf8Literal(arg)) {
+                context.report({
+                  node: arg,
+                  messageId: "lossyEncoding",
+                  data: { encoding: JSON.stringify(arg.value) },
+                });
+                continue;
+              }
+              if (arg.type === "ObjectExpression") {
+                const value = encodingPropertyValue(arg);
+                if (value !== undefined) {
+                  context.report({
+                    node: value,
+                    messageId: "lossyEncoding",
+                    data: { encoding: JSON.stringify(value.value) },
+                  });
+                }
+              }
+            }
+          },
+        };
+      },
+    },
+    "decoder-owner": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          decoderOwner: `Constructing TextDecoder outside strict-text.ts duplicates or weakens UTF-8 decoding. ${strictTextRepair}`,
+        },
+      },
+      create(context) {
+        if (isOwnerFile(context.filename, "strict-text.ts")) return {};
+        return {
+          NewExpression(node) {
+            const isTextDecoder =
+              (node.callee.type === "Identifier" &&
+                node.callee.name === "TextDecoder") ||
+              (node.callee.type === "MemberExpression" &&
+                named(node.callee, "TextDecoder"));
+            if (isTextDecoder) {
+              context.report({ node, messageId: "decoderOwner" });
+            }
+          },
+        };
+      },
+    },
+    "no-whole-body-text": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          wholeBody: `Whole-body .{{method}}() decodes untrusted bytes lossily with U+FFFD replacement. ${strictTextRepair}`,
+        },
+      },
+      create(context) {
+        const services = typeServices(context);
+        if (!services) return {};
+        const checker = services.program.getTypeChecker();
+        return {
+          "CallExpression[callee.type='MemberExpression'][arguments.length=0]"(
+            node,
+          ) {
+            const method = named(node.callee, "text")
+              ? "text"
+              : named(node.callee, "json")
+                ? "json"
+                : undefined;
+            if (method === undefined) return;
+            const receiverType = services.getTypeAtLocation(node.callee.object);
+            if (!typeHasName(receiverType, checker, wholeBodyTypes)) return;
+            context.report({
+              node,
+              messageId: "wholeBody",
+              data: { method },
+            });
+          },
+        };
+      },
+    },
+    "no-lossy-buffer-text": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          lossyBuffer: `Calling .toString() on a byte buffer decodes UTF-8 lossily with U+FFFD replacement. ${strictTextRepair}`,
+        },
+      },
+      create(context) {
+        const services = typeServices(context);
+        if (!services) return {};
+        const checker = services.program.getTypeChecker();
+        return {
+          "CallExpression[callee.type='MemberExpression'][arguments.length=0]"(
+            node,
+          ) {
+            if (!named(node.callee, "toString")) return;
+            const receiverType = services.getTypeAtLocation(node.callee.object);
+            if (!typeHasName(receiverType, checker, byteBufferTypes)) return;
+            context.report({ node, messageId: "lossyBuffer" });
+          },
+        };
+      },
+    },
+    "git-path-list-owner": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          gitPathList: `Listing Git paths with {{flag}} outside branch-changes.ts risks missing -z or trimming filenames. ${gitPathListRepair}`,
+        },
+      },
+      create(context) {
+        if (isOwnerFile(context.filename, "branch-changes.ts")) return {};
+        const reportFlags = (nodes) => {
+          for (const element of nodes) {
+            if (
+              element?.type === "Literal" &&
+              typeof element.value === "string" &&
+              gitPathListFlags.has(element.value)
+            ) {
+              context.report({
+                node: element,
+                messageId: "gitPathList",
+                data: { flag: JSON.stringify(element.value) },
+              });
+            }
+          }
+        };
+        return {
+          ArrayExpression(node) {
+            if (
+              node.parent?.type === "CallExpression" &&
+              callName(node.parent.callee) === "gitPathList" &&
+              node.parent.arguments[1] === node
+            ) {
+              return;
+            }
+            reportFlags(node.elements);
+          },
+          CallExpression(node) {
+            if (callName(node.callee) === "gitPathList") return;
+            reportFlags(node.arguments);
+          },
+        };
+      },
+    },
     "no-in-operator": {
       meta: {
         type: "problem",

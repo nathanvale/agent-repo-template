@@ -1,0 +1,7 @@
+{
+  "id": "no-whole-body-text-off",
+  "patch": "tests/planted-faults/patches/no-whole-body-text-off.patch",
+  "testFile": "tests/template/lint/strict-text-rules.test.ts",
+  "title": "^no-whole-body-text refuses Bun\\.file\\(\\)\\.text\\(\\), Response\\.json\\(\\) and Bun\\.stdin\\.text\\(\\) in src/ and scripts/$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

@@ -1,0 +1,11 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -310,7 +310,6 @@
+       "repository/decoder-owner": "error",
+       "repository/no-whole-body-text": "error",
+       "repository/no-lossy-buffer-text": "error",
+-      "repository/git-path-list-owner": "error",
+     },
+   },
+   {

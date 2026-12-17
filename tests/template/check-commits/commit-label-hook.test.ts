@@ -33,6 +33,14 @@ const templateCopies = [
     "generated-repository/scripts/refusal-entry.ts",
   ],
   [
+    "generated-repository/scripts/branch-changes.ts",
+    "generated-repository/scripts/branch-changes.ts",
+  ],
+  [
+    "generated-repository/scripts/strict-text.ts",
+    "generated-repository/scripts/strict-text.ts",
+  ],
+  [
     "generated-repository/scripts/toolchain-catalog.ts",
     "generated-repository/scripts/toolchain-catalog.ts",
   ],

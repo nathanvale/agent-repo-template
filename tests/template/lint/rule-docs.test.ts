@@ -14,7 +14,9 @@ const docsFolder = "config/rule-docs";
 const requiredHeadings = ["## Why", "## Bad", "## Good"];
 
 const expectedCustomRules = [
+  "decoder-owner",
   "entry-names-repair",
+  "git-path-list-owner",
   "git-spawn-environment",
   "git-spawn-safety",
   "no-accumulating-spread",
@@ -25,10 +27,13 @@ const expectedCustomRules = [
   "no-in-operator",
   "no-locale-compare",
   "no-loose-source-with-subjects",
+  "no-lossy-buffer-text",
+  "no-lossy-text-encoding",
   "no-module-mocking",
   "no-reduce-accumulator-copy",
   "no-swallowed-catch",
   "no-unknown-type-aliases",
+  "no-whole-body-text",
   "no-widen-then-assert",
   "process-runner-only",
   "require-awaited-async-expect",

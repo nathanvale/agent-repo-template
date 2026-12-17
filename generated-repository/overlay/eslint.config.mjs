@@ -166,9 +166,7 @@ export default tseslint.config(
     rules: { "repository/no-comments": "error" },
   },
   {
-    files: [
-      "packages/__FRONT_DOOR_PACKAGE__/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
-    ],
+    files: ["packages/__FRONT_DOOR_PACKAGE__/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
     plugins: { repository },
     rules: {
       "repository/no-loose-source-with-subjects": "error",

@@ -55,10 +55,20 @@ describe("doctor", () => {
     );
   });
 
-  test("a running Bun newer than the Support floor passes when matching or above the mise.toml pin", () => {
-    const result = run(project(bunSupportFloor("0.0.1")), doctor, doctorArgs);
+  test("a running Bun newer than the Support floor passes when within the upper bound", () => {
+    const result = run(project(bunSupportFloor("1.0.0")), doctor, doctorArgs);
 
-    expect(result.stderr).toContain(expectedPinStatus(">=0.0.1 <1.0.0"));
+    expect(result.stderr).toContain(expectedPinStatus(">=1.0.0 <2.0.0"));
+  });
+
+  test("a running Bun at or above the Support floor upper bound fails D4", () => {
+    const { exitCode, output, line } = bunRepair("0.0.1");
+
+    expect(exitCode, output).toBe(3);
+    expect(line).toContain(
+      `FAIL bun: D4: found Bun ${Bun.version}, above upper bound of Support floor >=0.0.1 <1.0.0, pinned 0.0.1.`,
+    );
+    expect(line).toContain("Repair: run mise install --locked.");
   });
 
   test.each([

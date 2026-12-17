@@ -129,7 +129,11 @@ describe("check:toolchain on a bunfig.toml's env setting", () => {
     const root = join(testFolder("check-toolchain-bunfig-"), "missing");
     folders.push(dirname(root));
     expect(await loadBunfigFiles(root)).toEqual([]);
-    const findings = await checkToolchain({ root, includeWorkflows: false });
+    const findings = await checkToolchain({
+      root,
+      includeWorkflows: false,
+      includeVersionDrift: false,
+    });
     expect(findings.map((finding) => finding.detail)).toEqual([
       `D21: mise.toml is missing. Repair: ${TOOLCHAIN_DIAGNOSTICS.D21.repair}`,
     ]);

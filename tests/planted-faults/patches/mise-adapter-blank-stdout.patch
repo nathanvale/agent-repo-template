@@ -1,0 +1,12 @@
+diff --git a/scripts/mise-adapter.ts b/scripts/mise-adapter.ts
+--- a/scripts/mise-adapter.ts
++++ b/scripts/mise-adapter.ts
+@@ -468,8 +468,6 @@ export function createMiseAdapter(): MiseAdapter {
+       if (probe.signalCode !== null || probe.exitCode !== 0)
+         return exitedProbe(probe);
+       const path = firstNonEmptyLine(probe.stdout);
+-      if (path === "")
+-        return { kind: "empty-output", command: "mise which bun" };
+       return { kind: "ok", path };
+     },
+     installLocked(options): Promise<MiseInstallResult> {

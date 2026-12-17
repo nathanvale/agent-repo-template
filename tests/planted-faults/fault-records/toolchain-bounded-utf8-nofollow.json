@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-bounded-utf8-nofollow",
+  "patch": "tests/planted-faults/patches/toolchain-bounded-utf8-nofollow.patch",
+  "testFile": "tests/template/toolchain/toolchain-boundary.test.ts",
+  "title": "readBoundedUtf8 handles valid text, exact limit, overflow, binary, symlink, directory, and invalid UTF-8",
+  "source": "issue #473: eliminate TOCTOU and symlink following in readBoundedUtf8"
+}

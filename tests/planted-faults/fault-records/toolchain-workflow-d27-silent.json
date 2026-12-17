@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-workflow-d27-silent",
+  "patch": "tests/planted-faults/patches/toolchain-workflow-d27-silent.patch",
+  "testFile": "tests/template/toolchain/toolchain-boundary.test.ts",
+  "title": "malformed YAML alone emits D27 FAIL with literal YAML Repair and suppresses cascading D12",
+  "source": "issue #473: fail closed with D27 on malformed or non-record workflow YAML"
+}

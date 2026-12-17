@@ -1,0 +1,14 @@
+diff --git a/scripts/toolchain-diagnostics.ts b/scripts/toolchain-diagnostics.ts
+--- a/scripts/toolchain-diagnostics.ts
++++ b/scripts/toolchain-diagnostics.ts
+@@ -52,9 +52,7 @@ export function isAboveRangeMajor(
+   version: BunVersion,
+   range: BunSupportRange,
+ ): boolean {
+-  return (
+-    range.upperMajor !== undefined && versionMajor(version) >= range.upperMajor
+-  );
++  return false;
+ }
+ 
+ export function parseBunSupportRange(

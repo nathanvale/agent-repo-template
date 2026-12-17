@@ -223,12 +223,6 @@
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }
     },
-    "tests/template/doctor/doctor-cli.test.ts": {
-      "file_lines_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
     "tests/template/file-size/file-size.test.ts": {
       "file_lines_moderate": {
         "count": 1,
@@ -645,12 +639,6 @@
     },
     "tests/template/bootstrap/generated-source-layout-gate.test.ts\u0000test(\"bootstrapped eslint.config.mjs refuses l...\")": {
       "crap_moderate": {
-        "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
-      }
-    },
-    "tests/template/doctor/doctor-cli.test.ts\u0000<file>": {
-      "file_lines_moderate": {
         "count": 1,
         "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
       }

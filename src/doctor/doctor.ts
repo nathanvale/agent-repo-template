@@ -8,9 +8,13 @@ import {
   readToolchain,
 } from "../../scripts/check-toolchain.ts";
 import {
+  compareVersions,
   createMiseAdapter,
   type MiseAdapter,
+  type MisePathResult,
 } from "../../scripts/mise-adapter.ts";
+import { unreadableFileFinding } from "../../scripts/toolchain-diagnostics.ts";
+import { readOptionalFile } from "../../scripts/toolchain-files.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,
@@ -42,19 +46,62 @@ export type DoctorReport = {
 const install = "bun install --frozen-lockfile";
 const installedKernelFolder = "node_modules/agent-cli-kernel";
 
-function readOptionalText(path: string): string | null {
-  return existsSync(path) ? readFileSync(path, "utf8") : null;
-}
-
-function resolveMiseBunPath(
+function resolveMiseBun(
   root: string,
   environment: Readonly<Record<string, string | undefined>>,
+  minVersion: string,
   mise: MiseAdapter,
-): string | undefined {
-  if (mise.version({ cwd: root, env: environment }).kind !== "ok")
+): MisePathResult | undefined {
+  const version = mise.version({ cwd: root, env: environment });
+  if (version.kind !== "ok" || compareVersions(version.version, minVersion) < 0)
     return undefined;
-  const which = mise.whichBun({ cwd: root, env: environment });
-  return which.kind === "ok" ? which.path : undefined;
+  return mise.whichBun({ cwd: root, env: environment });
+}
+
+function readDoctorMiseConfig(
+  root: string,
+):
+  | { readonly kind: "ok"; readonly config: ReturnType<typeof readToolchain> }
+  | { readonly kind: "unreadable"; readonly result: CheckResult } {
+  const miseTomlRead = readOptionalFile(join(root, "mise.toml"));
+  if (miseTomlRead.kind === "unreadable") {
+    const finding = unreadableFileFinding(
+      "D23",
+      "mise.toml",
+      miseTomlRead.reason,
+    );
+    return {
+      kind: "unreadable",
+      result: {
+        status: finding.severity,
+        check: finding.check,
+        detail: finding.detail,
+      },
+    };
+  }
+  const localMiseRead = readOptionalFile(join(root, ".config/mise.toml"));
+  if (localMiseRead.kind === "unreadable") {
+    const finding = unreadableFileFinding(
+      "D23",
+      ".config/mise.toml",
+      localMiseRead.reason,
+    );
+    return {
+      kind: "unreadable",
+      result: {
+        status: finding.severity,
+        check: finding.check,
+        detail: finding.detail,
+      },
+    };
+  }
+  return {
+    kind: "ok",
+    config: readToolchain({
+      miseToml: miseTomlRead.kind === "ok" ? miseTomlRead.content : null,
+      localMiseToml: localMiseRead.kind === "ok" ? localMiseRead.content : null,
+    }),
+  };
 }
 
 function bunVersion(
@@ -67,22 +114,27 @@ function bunVersion(
   },
 ): readonly CheckResult[] {
   const floorResult = readPackageJsonSupportFloor(
-    readOptionalText(join(root, "package.json")),
+    readOptionalFile(join(root, "package.json")),
   );
-  const config = readToolchain({
-    miseToml: readOptionalText(join(root, "mise.toml")),
-    localMiseToml: readOptionalText(join(root, ".config/mise.toml")),
-  });
+  const loaded = readDoctorMiseConfig(root);
+  if (loaded.kind === "unreadable") return [loaded.result];
+  const { config } = loaded;
   const pin = config.ok ? config.pin : undefined;
-  const miseBunPath = config.ok
-    ? resolveMiseBunPath(root, environment, options.mise ?? createMiseAdapter())
+  const miseBun = config.ok
+    ? resolveMiseBun(
+        root,
+        environment,
+        config.minVersion,
+        options.mise ?? createMiseAdapter(),
+      )
     : undefined;
   const findings = judgeBunSupportFloor({
     floorResult,
     pin,
     activeVersion: options.activeBunVersion,
     activePath: options.activeBunPath,
-    miseBunPath,
+    miseBun,
+    untrustedSeverity: "WARN",
   });
   if (findings.length === 0 && floorResult.ok)
     return [

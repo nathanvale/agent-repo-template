@@ -24,6 +24,8 @@
     "scripts/recorded-hits-git.ts",
     "scripts/recorded-hits-json.ts",
     "scripts/fallow-health-at-base-settings.ts",
+    "scripts/toolchain-catalog.ts",
+    "scripts/toolchain-files.ts",
     "scripts/check-names.ts",
     "scripts/check-toolchain.ts",
     "scripts/mise-adapter.ts",

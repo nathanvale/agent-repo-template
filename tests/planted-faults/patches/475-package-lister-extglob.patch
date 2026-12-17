@@ -1,0 +1,9 @@
+diff --git a/scripts/package-lister.ts b/scripts/package-lister.ts
+--- a/scripts/package-lister.ts
++++ b/scripts/package-lister.ts
+@@ -1,4 +1,4 @@
+-const globMeta = /(?:[*?[\]{}]|[+@?!]\()/;
++const globMeta = /[*?[\]{}]/;
+ const allowedWorkspacesKeys = new Set(["packages", "catalog", "catalogs"]);
+ 
+ type CompiledGlob = {

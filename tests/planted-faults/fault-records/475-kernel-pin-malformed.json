@@ -1,0 +1,7 @@
+{
+  "id": "475-kernel-pin-malformed",
+  "patch": "tests/planted-faults/patches/475-kernel-pin-malformed.patch",
+  "testFile": "tests/template/kernel-pin/default-catalog-pin.test.ts",
+  "title": "malformed dependencies shapes",
+  "source": "issue #475: return malformed status for non-object dependencies in resolveKernelPin"
+}

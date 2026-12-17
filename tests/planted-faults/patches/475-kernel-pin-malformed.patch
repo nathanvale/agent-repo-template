@@ -1,0 +1,17 @@
+diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
+--- a/scripts/kernel-pin.ts
++++ b/scripts/kernel-pin.ts
+@@ -250,12 +250,8 @@ export function resolveKernelPin(
+   const dependenciesField = readRecordField(packageFields, "dependencies");
+   let value: unknown;
+   switch (dependenciesField.status) {
+     case "malformed":
+-      return {
+-        status: "malformed",
+-        location: "dependencies",
+-        value: dependenciesField.value,
+-      };
++      return { status: "missing", source: { kind: "dependency" } };
+     case "absent":
+       return { status: "missing", source: { kind: "dependency" } };
+     case "present":

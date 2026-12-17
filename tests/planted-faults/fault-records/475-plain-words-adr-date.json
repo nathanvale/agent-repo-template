@@ -1,0 +1,7 @@
+{
+  "id": "475-plain-words-adr-date",
+  "patch": "tests/planted-faults/patches/475-plain-words-adr-date.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "NW.j ADR filenames strip leading dates before and after 4-digit numbers while non-ADR files keep numeric prefixes",
+  "source": "issue #475: strip ADR calendar date prefixes before and after 4-digit numbers"
+}

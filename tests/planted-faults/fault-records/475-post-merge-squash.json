@@ -1,0 +1,7 @@
+{
+  "id": "475-post-merge-squash",
+  "patch": "tests/planted-faults/patches/475-post-merge-squash.patch",
+  "testFile": "tests/template/install-hook/install-hook.test.ts",
+  "title": "the install hooks from .githooks post-merge after git merge --squash installs once only when bun.lock changes",
+  "source": "issue #475: handle git merge --squash in post-merge hook"
+}

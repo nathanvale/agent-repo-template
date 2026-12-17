@@ -1,0 +1,13 @@
+diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
+--- a/scripts/plain-words.ts
++++ b/scripts/plain-words.ts
+@@ -56,9 +56,7 @@ function stripDatePrefix(segment: string): string {
+   return segment.slice(match[0].length);
+ }
+ 
+ function stripAdrPrefix(segment: string): string {
+-  const withoutDate = stripDatePrefix(segment);
+-  if (withoutDate !== segment) return withoutDate;
+   const withoutNumber = segment.replace(/^\d{4}-/, "");
+   return withoutNumber === segment ? segment : stripDatePrefix(withoutNumber);
+ }

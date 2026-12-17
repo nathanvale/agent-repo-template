@@ -237,7 +237,7 @@ const restrictedReaders = [
   "strip-json-comments",
 ];
 const builtInReaderMessage =
-  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC.";
+  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC. Repair: remove this third-party parser import and use Bun.YAML, Bun.TOML or Bun.JSONC.";
 
 test("lint refuses external YAML, TOML and JSONC readers and allows Bun's built-in readers", async () => {
   const eslint = new ESLint({ cwd: root });

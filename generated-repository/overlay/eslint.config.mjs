@@ -25,7 +25,7 @@ const bunBuiltInReaders = [
   "strip-json-comments",
 ];
 const bunBuiltInReaderMessage =
-  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC.";
+  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC. Repair: remove this third-party parser import and use Bun.YAML, Bun.TOML or Bun.JSONC.";
 
 const repository = {
   rules: {
@@ -133,7 +133,7 @@ export default tseslint.config(
           selector:
             "CallExpression[callee.object.name='process'][callee.property.name='exit']",
           message:
-            "Set process.exitCode and let the run end; process.exit can cut a write to a pipe short.",
+            "process.exit can cut a write to a pipe short. Repair: set process.exitCode and let the run end.",
         },
       ],
       "repository/no-locale-compare": "error",

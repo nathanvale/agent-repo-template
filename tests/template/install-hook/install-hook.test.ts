@@ -182,9 +182,14 @@ describe.each(hookSources)("the install hooks from %s", (source) => {
 
   test("a switch run with Git's location variables set still installs without them", () => {
     const repository = installRepository(source);
-    repository.commitLock("lock one\n", "base");
+    const first = repository.commitLock("lock one\n", "base");
     repository.git("switch", "--quiet", "-c", "other");
-    repository.commitLock("lock two\n", "other");
+    const second = repository.commitLock("lock two\n", "other");
+    const envLog = join(repository.scratch, "env.log");
+    stub(
+      join(repository.bin, "bun"),
+      `printf '%s\\t%s\\t%s\\t%s\\t%s\\n' "\${GIT_DIR-unset}" "\${GIT_SHALLOW_FILE-unset}" "\${GIT_PREFIX-unset}" "\${GIT_SUPER_PREFIX-unset}" "\${GIT_QUARANTINE_PATH-unset}" > '${envLog}'\nprintf '%s\\t%s\\t%s\\n' "$(pwd -P)" "\${GIT_DIR-unset}" "$*" >> '${repository.log}'\nexit 0`,
+    );
     const switched = repository.run(
       repository.root,
       ["switch", "--quiet", "main"],
@@ -195,6 +200,54 @@ describe.each(hookSources)("the install hooks from %s", (source) => {
     );
     expect(switched).toEqual({ exitCode: 0, stdout: "", stderr: "" });
     expect(repository.installs()).toEqual(oneInstall(repository.root));
+
+    const direct = Bun.spawnSync(
+      [join(repository.root, ".githooks/post-checkout"), first, second, "1"],
+      {
+        cwd: repository.root,
+        env: {
+          ...inherited(),
+          ...gitEnv,
+          PATH: `${repository.bin}:/usr/bin:/bin`,
+          GIT_DIR: join(repository.scratch, "wrong.git"),
+          GIT_WORK_TREE: repository.scratch,
+          GIT_INDEX_FILE: join(repository.scratch, "wrong-index"),
+          GIT_OBJECT_DIRECTORY: join(repository.scratch, "wrong-objects"),
+          GIT_ALTERNATE_OBJECT_DIRECTORIES: repository.scratch,
+          GIT_COMMON_DIR: join(repository.scratch, "wrong-common"),
+          GIT_SHALLOW_FILE: join(repository.scratch, "shallow"),
+          GIT_PREFIX: "subdir/",
+          GIT_SUPER_PREFIX: "super/",
+          GIT_QUARANTINE_PATH: join(repository.scratch, "quarantine"),
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: commandMilliseconds,
+        killSignal: "SIGKILL",
+      },
+    );
+    expect(direct.exitCode, direct.stderr.toString()).toBe(0);
+    expect(readFileSync(envLog, "utf8").trim()).toBe(
+      "unset\tunset\tunset\tunset\tunset",
+    );
+  });
+
+  test("post-merge after git merge --squash installs once only when bun.lock changes", () => {
+    for (const [from, to] of [
+      ["lock one\n", "lock two\n"],
+      ["lock one\n", "lock one\n"],
+    ] as const) {
+      const repository = installRepository(source);
+      repository.commitLock(from, "base");
+      repository.git("switch", "--quiet", "-c", "feature");
+      repository.commitLock(to, "feature");
+      repository.git("switch", "--quiet", "main");
+      const before = repository.installs().length;
+      repository.git("merge", "--quiet", "--squash", "feature");
+      expect(repository.installs().slice(before)).toEqual(
+        from === to ? [] : oneInstall(repository.root),
+      );
+    }
   });
 
   test("a file checkout that rewrites bun.lock runs no install", () => {

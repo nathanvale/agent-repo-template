@@ -9,7 +9,7 @@ import {
 } from "../../../config/comment-markers.mjs";
 import kernelTestRules from "../../../config/kernel-test-rules.mjs";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { hits } from "../../support/template-lint.ts";
+import { hits, templateSourceFile } from "../../support/template-lint.ts";
 
 const folder = ownedFolders();
 const testFile = "tests/template/doctor/doctor.test.ts";
@@ -81,4 +81,23 @@ test("comment-markers loaders load valid schemas and fail closed on corrupt file
   writeFileSync(badJson, "{ broken\n");
   expect(() => loadBiomeGroups(badJson)).toThrow("malformed JSON");
   expect(() => loadFallowTargets(badJson)).toThrow("malformed JSON");
+});
+
+test("tests-stub-tools refuses fs.cp and fs.cpSync on system binaries", async () => {
+  for (const code of [
+    'import { cpSync } from "node:fs";\ncpSync("/bin/sh", dest);',
+    'import { cp } from "node:fs";\ncp("/usr/bin/env", dest, () => {});',
+    'import { cp } from "node:fs/promises";\nawait cp("/usr/local/bin/tool", dest);',
+  ]) {
+    const found = await hits("tests-stub-tools", testFile, code);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toContain("Repair:");
+  }
+});
+
+test("no-locale-compare resolves knownString chains deeper than 8 levels", async () => {
+  const deepConcat =
+    'export const key = "l"+"o"+"c"+"a"+"l"+"e"+"C"+"o"+"m"+"p"+"a"+"r"+"e";';
+  const found = await hits("no-locale-compare", templateSourceFile, deepConcat);
+  expect(found).toHaveLength(1);
 });

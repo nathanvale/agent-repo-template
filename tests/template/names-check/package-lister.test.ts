@@ -1,8 +1,19 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { withoutRepositoryLocation } from "../../../scripts/git-environment.ts";
 import {
   isWorkspaceRepository,
   listWorkspacePackages,
 } from "../../../scripts/package-lister.ts";
+import { startChild } from "../../../scripts/process-runner.ts";
+import { testFolder } from "../../support/test-folder.ts";
+
+const created: string[] = [];
+afterEach(() => {
+  for (const dir of created.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+});
 
 const roots = ["packages", "tools", "apps"] as const;
 const packageNames = [
@@ -184,6 +195,11 @@ test("PL.b absent workspaces returns root, and folders without a tracked package
   expect(
     listWorkspacePackages({ workspaces: { catalog: {} } }, ["package.json"]),
   ).toEqual(["."]);
+  expect(
+    listWorkspacePackages({ workspaces: { catalogs: { default: {} } } }, [
+      "package.json",
+    ]),
+  ).toEqual(["."]);
   expect(listWorkspacePackages(undefined, ["package.json"])).toEqual(["."]);
 
   expect(
@@ -198,11 +214,15 @@ test("PL.b absent workspaces returns root, and folders without a tracked package
 
 test("PL.c malformed workspaces shapes throw with a Repair line", () => {
   for (const manifest of [
+    null,
     "not-an-object",
     [],
     { workspaces: "packages/*" },
     { workspaces: 42 },
     { workspaces: [123] },
+    { workspaces: {} },
+    { workspaces: { unexpected: [] } },
+    { workspaces: { packages: ["packages/*"], unexpected: true } },
     { workspaces: { packages: "packages/*" } },
     { workspaces: { packages: [null] } },
   ]) {
@@ -341,4 +361,48 @@ test("PL.g workspace folders whose package.json lacks a non-empty string name ar
       (path: string) => manifests.get(path),
     ),
   ).toEqual(bunLockExpected);
+});
+
+test("PL.h extglob workspace patterns match real bun install (bun.lock) dotfile behavior on Bun 1.4.5", async () => {
+  const tracked = [
+    "package.json",
+    "packages/.dot/package.json",
+    "packages/.hidden/package.json",
+    "packages/app/package.json",
+    "packages/foo/package.json",
+  ];
+  for (const workspaces of [["packages/@(.dot|app)"], ["packages/!(foo)"]]) {
+    const dir = testFolder("package-lister-extglob-");
+    created.push(dir);
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({ name: "root", private: true, workspaces }),
+    );
+    for (const pkg of [".dot", ".hidden", "app", "foo"]) {
+      mkdirSync(join(dir, "packages", pkg), { recursive: true });
+      writeFileSync(
+        join(dir, "packages", pkg, "package.json"),
+        JSON.stringify({
+          name: `pkg-${pkg.replace(".", "dot-")}`,
+          version: "0.0.0",
+        }),
+      );
+    }
+    const child = startChild([process.execPath, "install", "--lockfile-only"], {
+      cwd: dir,
+      env: withoutRepositoryLocation(process.env),
+      limitMilliseconds: 10_000,
+    });
+    const finished = await child.finished;
+    expect(finished).toMatchObject({ kind: "exited", exitCode: 0 });
+    const lock = Bun.JSONC.parse(
+      readFileSync(join(dir, "bun.lock"), "utf8"),
+    ) as { readonly workspaces?: Readonly<Record<string, unknown>> };
+    const bunLockExpected = Object.keys(lock.workspaces ?? {})
+      .filter((key) => key !== "")
+      .sort();
+    expect(listWorkspacePackages({ workspaces }, tracked)).toEqual(
+      bunLockExpected,
+    );
+  }
 });

@@ -215,10 +215,13 @@ const suppressions = [
   "// @ts-ignore:",
   "// @ts-nocheck",
   "// @ts-nocheck:",
-  "// @ts-ignore-me",
   "// biome-ignore format:",
   "// biome-ignore-all format:",
 ].map((open) => [templateSourceFile, open, " ", "", true] as const);
+const invalidTsDirectives = [
+  "// @ts-expect-error-typo",
+  "// @ts-ignore-me",
+].map((open) => [templateSourceFile, open, " ", "", false] as const);
 const biomeLint = [
   "// biome-ignore lint/style/useConst:",
   "// biome-ignore lint:",
@@ -229,8 +232,14 @@ const biomeLint = [
 const fallow = [
   "// fallow-ignore-next-line unused-export",
   "// fallow-ignore-file unused-export",
-  "// fallow-ignore unused-export",
+  "// fallow-ignore-next-line policy-violation:my_pack.v1/Rule_1.a-b",
+  "// fallow-ignore-file policy-violation:Pack.2/no_foo",
 ].map((open) => [templateSourceFile, open, " -- ", "", true] as const);
+const invalidFallow = [
+  ["// fallow-ignore unused-export", " -- "],
+  ["// fallow-ignore-next-line unused-export", " --- "],
+  ["// fallow-ignore-file unused-export", " --- "],
+].map(([open, sep]) => [templateSourceFile, open, sep, "", false] as const);
 const eslintInline = [
   ["/* eslint-disable", " */"],
   ["/* eslint-disable repository/no-comments", " */"],
@@ -249,17 +258,23 @@ const reasons = ["", ".", "the fixture needs it"];
 const narration = "\n// Loop over the names because it is clearer.";
 
 export const directiveCases = [
-  ...[...suppressions, ...biomeLint, ...fallow, ...eslintInline].flatMap(
-    ([path, open, separator, close, admits]) =>
-      reasons.flatMap((reason) =>
-        ["", narration].map((after) => {
-          const said = reason === "" ? "" : `${separator}${reason}`;
-          const code = `${open}${said}${close}${after}\nexport const a = 1;`;
-          const admitted = admits && reason === reasons[2] && after === "";
-          const lines = admitted ? [] : close !== "" && after ? [1, 2] : [1];
-          return [path, code, lines] as const;
-        }),
-      ),
+  ...[
+    ...suppressions,
+    ...invalidTsDirectives,
+    ...biomeLint,
+    ...fallow,
+    ...invalidFallow,
+    ...eslintInline,
+  ].flatMap(([path, open, separator, close, admits]) =>
+    reasons.flatMap((reason) =>
+      ["", narration].map((after) => {
+        const said = reason === "" ? "" : `${separator}${reason}`;
+        const code = `${open}${said}${close}${after}\nexport const a = 1;`;
+        const admitted = admits && reason === reasons[2] && after === "";
+        const lines = admitted ? [] : close !== "" && after ? [1, 2] : [1];
+        return [path, code, lines] as const;
+      }),
+    ),
   ),
   [templateSourceFile, "// @ts-check\nexport const a = 1;", []],
   [templateSourceFile, `// @ts-check${narration}\nexport const a = 1;`, [1]],

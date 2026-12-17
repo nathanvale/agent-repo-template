@@ -41,7 +41,7 @@ const bunBuiltInReaders = [
   "strip-json-comments",
 ];
 const bunBuiltInReaderMessage =
-  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC.";
+  "Use Bun's built-in reader: Bun.YAML, Bun.TOML or Bun.JSONC. Repair: remove this third-party parser import and use Bun.YAML, Bun.TOML or Bun.JSONC.";
 const glueRepair =
   "Repair: move the logic into a front-door command (src/cli.ts), whose refusal carries its own repair, and call that command from here.";
 const glueMaxLines = 20;
@@ -202,7 +202,7 @@ export default defineConfig(
           selector:
             "MemberExpression[object.name='process'][property.name='stdout']",
           message:
-            "Route handlers must not write to process.stdout directly. Return message and data through context.result so the kernel renders the single result.",
+            "Route handlers must not write to process.stdout directly. Repair: return message and data through context.result so the kernel renders the single result.",
         },
       ],
     },

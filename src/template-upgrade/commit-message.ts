@@ -1,5 +1,10 @@
 import { writeFile } from "node:fs/promises";
-import { formatCommandPath, type ProcessEnvMap, runGitText } from "./git.ts";
+import {
+  formatCommandPath,
+  gitCommitIdentityArgs,
+  type ProcessEnvMap,
+  runGitText,
+} from "./git.ts";
 import { RECORDED_HITS_SCRIPT } from "../shared/recipe.ts";
 import type { TemplateUpgradeApplyReportOptions } from "./report.ts";
 
@@ -14,12 +19,14 @@ export function templateUpgradeCommitCommand(
   worktree: string,
   messageFile: string,
   addedFallowIgnorePatterns: readonly string[],
+  identityArgs: readonly string[] = [],
 ): string {
+  const identity = identityArgs.map((arg) => `${formatCommandPath(arg)} `);
   const allowance =
     addedFallowIgnorePatterns.length === 0
       ? ""
       : `${FALLOW_IGNORE_PATTERNS_ENV}=${formatCommandPath(JSON.stringify(addedFallowIgnorePatterns))} `;
-  return `${allowance}git -C ${formatCommandPath(worktree)} commit -F ${formatCommandPath(messageFile)}`;
+  return `${allowance}git -C ${formatCommandPath(worktree)} ${identity.join("")}commit -F ${formatCommandPath(messageFile)}`;
 }
 
 // Platform: an untracked file in the worktree would be staged by apply's own
@@ -32,10 +39,13 @@ export async function writeTemplateUpgradeCommitMessage(options: {
   readonly recordedHitsRefresh: boolean;
   readonly env: ProcessEnvMap;
 }): Promise<
-  Pick<
-    TemplateUpgradeApplyReportOptions,
-    "commitMessageFile" | "commitCommand" | "recordedHitsCommand"
-  >
+  Required<
+    Pick<
+      TemplateUpgradeApplyReportOptions,
+      "commitMessageFile" | "commitCommand"
+    >
+  > &
+    Pick<TemplateUpgradeApplyReportOptions, "recordedHitsCommand">
 > {
   const { worktree, message, addedFallowIgnorePatterns, env } = options;
   const commitMessageFile = runGitText(
@@ -60,6 +70,7 @@ export async function writeTemplateUpgradeCommitMessage(options: {
       worktree,
       commitMessageFile,
       addedFallowIgnorePatterns,
+      gitCommitIdentityArgs(worktree, env),
     ),
     ...(options.recordedHitsRefresh
       ? { recordedHitsCommand: RECORDED_HITS_COMMAND }

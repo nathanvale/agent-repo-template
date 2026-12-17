@@ -23,6 +23,7 @@ import {
   prepareFastInstallBun,
   writeScriptedBun,
 } from "../../support/template-upgrade-fixture.ts";
+import { noInstallEnv } from "../../support/no-install-bun.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -282,7 +283,7 @@ exit 0
 );
 
 test(
-  "apply --no-check reports the JSON format step as skipped with bun install",
+  "apply --no-check runs bun install, then skips the JSON format step when biome is missing",
   async () => {
     const { templateClone } = cloneTemplateAtHead(folder);
     const { baseCommit, targetCommit } = commitSettingsUpgrade(
@@ -301,23 +302,18 @@ test(
       stdout,
       stderr,
       applyNoCheckJsonArgs(repo, targetCommit),
-      { templateRoot: templateClone, env: { ...process.env, ...gitEnv } },
+      { templateRoot: templateClone, env: noInstallEnv(folder) },
     );
 
     expect(run.exitCode, `${run.stderr}${run.stdout}`).toBe(0);
     const payload = JSON.parse(run.stdout) as TemplateUpgradeApplyResult;
     expect(payload.steps.slice(0, 2)).toEqual([
-      {
-        command: "bun install",
-        ran: false,
-        outcome: "skipped",
-        reason: "--no-check",
-      },
+      { command: "bun install", ran: true, outcome: "passed" },
       {
         command: "biome format --write",
         ran: false,
         outcome: "skipped",
-        reason: "--no-check",
+        reason: "node_modules/.bin/biome not found",
       },
     ]);
   },

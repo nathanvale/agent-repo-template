@@ -133,12 +133,7 @@ exit 0
     expect(JSON.parse(skippedJsonRun.stdout)).toMatchObject({
       status: "applied",
       steps: [
-        {
-          command: "bun install",
-          ran: false,
-          outcome: "skipped",
-          reason: "--no-check",
-        },
+        { command: "bun install", ran: true, outcome: "passed" },
         {
           command: "bun run check",
           ran: false,
@@ -167,9 +162,7 @@ exit 0
       { templateRoot: templateClone, env },
     );
     expect(skippedTextRun.exitCode, output(skippedTextRun)).toBe(0);
-    expect(skippedTextRun.stdout).toContain(
-      "bun install: skipped (--no-check)",
-    );
+    expect(skippedTextRun.stdout).toContain("bun install: passed");
     expect(skippedTextRun.stdout).toContain(
       "bun run check: skipped (--no-check)",
     );

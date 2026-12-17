@@ -41,11 +41,11 @@ import {
   readPlainFileBytes,
   readWorktreeOwnHead,
   resolveRefIfPresent,
-  stageAndCommitWorktree,
   templateUpgradeWorktreePaths,
   verifyWorktreeRemoveTree,
   writePlainFile,
 } from "../worktree.ts";
+import { stageAndCommitWorktree } from "../worktree-commit.ts";
 
 const WORKTREE_TIMEOUT_MS = 30_000;
 const UTF8_DECODER = new TextDecoder("utf-8");

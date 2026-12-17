@@ -58,12 +58,12 @@ import {
   readTextIfFile,
   readWorktreeOwnHead,
   resolveRefIfPresent,
-  stageAndCommitWorktree,
   templateUpgradeBranchName,
   templateUpgradeCommitMessage,
   templateUpgradeWorktreePaths,
   treesEqual,
 } from "./worktree.ts";
+import { commitTemplateUpgradeWorktree } from "./worktree-commit.ts";
 
 interface ApplySession {
   readonly inputs: TemplateUpgradeInputs;
@@ -312,19 +312,11 @@ async function publishTemplateUpgradeBranch(
     mergeData.addedFallowIgnorePatterns,
   );
   await writeUpgradeChangeset(session);
-  const commitEnv: ProcessEnvMap =
-    mergeData.addedFallowIgnorePatterns.length > 0
-      ? {
-          ...env,
-          TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify(
-            mergeData.addedFallowIgnorePatterns,
-          ),
-        }
-      : env;
-  const commitSha = await stageAndCommitWorktree({
+  const commitSha = await commitTemplateUpgradeWorktree({
     worktree: targetWorktree,
     message: commitMessage,
-    env: commitEnv,
+    addedFallowIgnorePatterns: mergeData.addedFallowIgnorePatterns,
+    env,
   });
   runGitText(
     inputs.repository,

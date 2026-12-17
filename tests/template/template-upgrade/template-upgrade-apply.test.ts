@@ -16,8 +16,8 @@ import {
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
+import { noInstallEnv } from "../../support/no-install-bun.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -232,7 +232,7 @@ test(
   async () => {
     const { templateClone, targetCommit, base7, target7, repo } =
       await makeOwnerEditedRepository();
-    const env = templateUpgradeEnv();
+    const env = noInstallEnv(folder);
     const headBefore = git(repo, "rev-parse", "HEAD");
     const branchesBefore = git(repo, "branch", "--list");
     const stdout = captureStream(process.stdout);
@@ -318,7 +318,7 @@ test(
   async () => {
     const { templateClone, targetCommit, target7, repo } =
       await makeOwnerEditedRepository();
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const applyArgs = applyNoCheckJsonArgs(repo, targetCommit);
@@ -392,7 +392,7 @@ test(
   async () => {
     const setup = await makeOwnerEditedRepository();
     const { templateClone, targetCommit, base7, target7, branch, repo } = setup;
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
     const applyArgs = applyNoCheckJsonArgs(repo, targetCommit);
@@ -449,7 +449,7 @@ test(
     const targetCommit = commitTemplateUpgradeChanges(templateClone);
     const target7 = targetCommit.slice(0, 7);
     const branch = `template-upgrade/${baseCommit.slice(0, 7)}-${target7}`;
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -502,7 +502,7 @@ test(
   async () => {
     const { templateClone, repo, targetCommit } =
       await setupStartingCopyUpdate();
-    const env = templateUpgradeEnv();
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -562,7 +562,7 @@ test(
       originalReadme,
       customCli,
     } = await setupStartingCopyUpdate();
-    const env = templateUpgradeEnv();
+    const env = noInstallEnv(folder);
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 

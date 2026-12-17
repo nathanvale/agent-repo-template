@@ -11,15 +11,13 @@ import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
 import { CliError } from "../shared/cli-error.ts";
 import {
   formatCommandPath,
-  gitCommitIdentityArgs,
   lstatIfPresent,
   runGitCommand,
-  runGitText,
   toolchainEnvironment,
   type ProcessEnvMap,
 } from "./git.ts";
 
-const WORKTREE_TIMEOUT_MS = 30_000;
+export const WORKTREE_TIMEOUT_MS = 30_000;
 const IGNORED_TREE_ENTRIES = new Set([".git", "node_modules", ".worktrees"]);
 const CONFLICT_MARKER_PATTERN = /^(?:<<<<<<< ours|>>>>>>> new)(?: .*)?\r?$/m;
 const UTF8 = new TextDecoder("utf-8");
@@ -391,69 +389,6 @@ function parseStatusPaths(stdout: Uint8Array): string[] {
   return [...new Set(paths)].sort(compareCodeUnits);
 }
 
-async function partitionChangedPaths(
-  worktree: string,
-  changedPaths: readonly string[],
-): Promise<{
-  readonly presentPaths: readonly string[];
-  readonly deletedPaths: readonly string[];
-}> {
-  const presentPaths: string[] = [];
-  const deletedPaths: string[] = [];
-  for (const relativePath of changedPaths) {
-    await assertNoSymlinkAncestors(worktree, relativePath);
-    const entry = await lstatIfPresent(join(worktree, relativePath));
-    if (entry === undefined) {
-      deletedPaths.push(relativePath);
-    } else {
-      presentPaths.push(relativePath);
-    }
-  }
-  return { presentPaths, deletedPaths };
-}
-
-function stageWorktreePaths(
-  worktree: string,
-  presentPaths: readonly string[],
-  deletedPaths: readonly string[],
-  env: ProcessEnvMap,
-): void {
-  const quotedWorktree = formatCommandPath(worktree);
-  if (presentPaths.length > 0) {
-    runGitText(
-      worktree,
-      ["--literal-pathspecs", "add", "--", ...presentPaths],
-      {
-        code: "worktree_stage_failed",
-        message: `cannot stage upgraded files in ${worktree}`,
-        repair: `inspect ${quotedWorktree} with git status, then rerun`,
-      },
-      { env },
-    );
-  }
-  if (deletedPaths.length > 0) {
-    runGitText(
-      worktree,
-      [
-        "--literal-pathspecs",
-        "rm",
-        "--cached",
-        "--force",
-        "--ignore-unmatch",
-        "--quiet",
-        "--",
-        ...deletedPaths,
-      ],
-      {
-        code: "worktree_stage_failed",
-        message: `cannot stage deleted files in ${worktree}`,
-        repair: `inspect ${quotedWorktree} with git status, then rerun`,
-      },
-      { env },
-    );
-  }
-}
-
 export function readWorktreePaths(
   worktree: string,
   env: ProcessEnvMap,
@@ -474,52 +409,6 @@ export function readWorktreePaths(
     );
   }
   return parseStatusPaths(status.stdout);
-}
-
-export async function stageAndCommitWorktree(options: {
-  readonly worktree: string;
-  readonly message: string;
-  readonly env: ProcessEnvMap;
-  readonly noVerify?: boolean;
-}): Promise<string> {
-  const { worktree, message, env, noVerify = false } = options;
-  const quotedWorktree = formatCommandPath(worktree);
-  const changedPaths = readWorktreePaths(worktree, env);
-  const { presentPaths, deletedPaths } = await partitionChangedPaths(
-    worktree,
-    changedPaths,
-  );
-  stageWorktreePaths(worktree, presentPaths, deletedPaths, env);
-  const commitArgs = [
-    ...gitCommitIdentityArgs(worktree, env),
-    ...(noVerify ? ["-c", "core.hooksPath=/dev/null"] : []),
-    "commit",
-    "--quiet",
-    ...(noVerify ? ["--no-verify"] : []),
-    ...(changedPaths.length === 0 ? ["--allow-empty"] : []),
-    "-m",
-    message,
-  ];
-  runGitText(
-    worktree,
-    commitArgs,
-    {
-      code: "worktree_commit_failed",
-      message: `cannot commit upgraded tree in ${worktree}`,
-      repair: `inspect ${quotedWorktree} with git status, then rerun`,
-    },
-    { env, timeoutMilliseconds: WORKTREE_TIMEOUT_MS },
-  );
-  return runGitText(
-    worktree,
-    ["rev-parse", "HEAD"],
-    {
-      code: "worktree_commit_failed",
-      message: `cannot read committed HEAD in ${worktree}`,
-      repair: `inspect ${quotedWorktree} with git rev-parse HEAD`,
-    },
-    { env, access: "read" },
-  );
 }
 
 export interface TemplateUpgradeBunResult {

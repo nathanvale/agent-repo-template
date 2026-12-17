@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-commit-command-identity",
+  "patch": "tests/planted-faults/patches/template-upgrade-commit-command-identity.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-no-check-hook.test.ts",
+  "title": "^with no Git identity configured, the hook Repair's commit command carries apply's identity fallback, so following it commits$",
+  "source": "58feea9 fix(template-upgrade): carry apply's Git identity fallback in the printed commit command"
+}

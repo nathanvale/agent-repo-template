@@ -10,8 +10,10 @@ import {
 import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 import {
   alignRepositoryKernelPin,
+  applyEnvHooksOffWhenMergeOnly,
   assertRepositoryUntouched,
   bootstrapAtCommit,
+  check,
   commitInitialRepository,
   type EnvMap,
   firstParentOf,
@@ -25,6 +27,7 @@ import {
   revParse,
   runGit,
   runProcess,
+  verifyPublishedBranchCheck,
 } from "./template-upgrade-gate-git.ts";
 
 const templateRoot = resolve(import.meta.dir, "..");
@@ -160,10 +163,6 @@ function parseJsonAnswer(text: string, label: string): UpgradeAnswer {
   }
 }
 
-function check(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
 async function assertUpgradedBranch(
   repositoryDir: string,
   branch: string,
@@ -209,41 +208,6 @@ async function assertUpgradedBranch(
   );
 }
 
-async function verifyPublishedBranchCheck(
-  workDir: string,
-  repositoryDir: string,
-  branch: string,
-  env: EnvMap,
-  stepLimit: number,
-): Promise<void> {
-  const verifyDir = join(workDir, "verify");
-  await runGit(
-    workDir,
-    ["clone", "--quiet", "--branch", branch, repositoryDir, verifyDir],
-    env,
-  );
-  const installRun = await runProcess(
-    [process.execPath, "install", "--frozen-lockfile"],
-    verifyDir,
-    env,
-    stepLimit,
-  );
-  check(
-    !installRun.timedOut && installRun.exitCode === 0,
-    `Independent bun install --frozen-lockfile failed on ${branch}: ${(installRun.stderr || installRun.stdout).slice(-400)}`,
-  );
-  const checkRun = await runProcess(
-    [process.execPath, "run", "check"],
-    verifyDir,
-    env,
-    stepLimit,
-  );
-  check(
-    !checkRun.timedOut && checkRun.exitCode === 0,
-    `Independent bun run check failed on ${branch}: ${(checkRun.stderr || checkRun.stdout).slice(-400)}`,
-  );
-}
-
 export async function runUpgradeGateCase(
   options: UpgradeGateCaseOptions,
 ): Promise<UpgradeGateCaseReport> {
@@ -281,6 +245,7 @@ export async function runUpgradeGateCase(
       ["worktree", "list", "--porcelain"],
       env,
     );
+    const applyEnv = applyEnvHooksOffWhenMergeOnly(env, workDir, options.check);
     const applyArgs = [
       process.execPath,
       "run",
@@ -296,7 +261,7 @@ export async function runUpgradeGateCase(
     const first = await runProcess(
       applyArgs,
       options.templateRoot,
-      env,
+      applyEnv,
       stepLimit,
     );
     check(
@@ -349,7 +314,7 @@ export async function runUpgradeGateCase(
     const second = await runProcess(
       applyArgs,
       options.templateRoot,
-      env,
+      applyEnv,
       stepLimit,
     );
     check(
@@ -524,7 +489,7 @@ export async function main(
         alignPin: false,
       });
       write(
-        `PASS ${floorBase.commit.slice(0, 7)} -> ${targetShort} (original Pin ${original.pinnedCommit.slice(0, 7)}, no-check) in ${(original.elapsedMilliseconds / 1000).toFixed(1)} s`,
+        `PASS ${floorBase.commit.slice(0, 7)} -> ${targetShort} (original Pin ${original.pinnedCommit.slice(0, 7)}, no-check, merge only with hooks off) in ${(original.elapsedMilliseconds / 1000).toFixed(1)} s`,
       );
     }
     for (const base of bases) {

@@ -12,8 +12,8 @@ import {
   cloneTemplateAtHead,
   commitTemplateUpgradeChanges,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
+import { noInstallEnv } from "../../support/no-install-bun.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -114,7 +114,7 @@ test(
     const setup = await setupChangesetsUpgrade();
     const runtime = {
       templateRoot: setup.templateClone,
-      env: templateUpgradeEnv(),
+      env: noInstallEnv(folder),
     };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
@@ -310,7 +310,7 @@ test(
       ".changeset/config.json": `${JSON.stringify({ ...repoConfig, linked: [["a", "b"]] }, null, 2)}\n`,
     });
 
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -422,7 +422,7 @@ test(
     git(templateClone, "checkout", "--quiet", "--detach", headTarget);
     expect(aheadOne).not.toBe(aheadTwo);
 
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 
@@ -520,7 +520,7 @@ test(
     const targetCommit = commitTemplateUpgradeChanges(templateClone);
     const branch = `template-upgrade/${baseCommit.slice(0, 7)}-${targetCommit.slice(0, 7)}`;
 
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 

@@ -1,0 +1,21 @@
+diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
+--- a/src/template-upgrade/worktree-commit.ts
++++ b/src/template-upgrade/worktree-commit.ts
+@@ -159,15 +159,7 @@
+     worktree,
+     message,
+     env: commitEnv,
+-    commitRepair: async () => {
+-      const { commitCommand } = await writeTemplateUpgradeCommitMessage({
+-        worktree,
+-        message,
+-        addedFallowIgnorePatterns,
+-        recordedHitsRefresh: false,
+-        env,
+-      });
+-      return `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with ${commitCommand} and rerun the same upgrade apply command, which creates the branch from that commit. See ${COMMIT_HOOK_REFUSAL_DOCS}`;
+-    },
++    commitRepair: async () =>
++      `fix what the error names in ${formatCommandPath(worktree)} (its hooks run with node_modules installed) and stage the fix with git add, then commit there with git -C ${formatCommandPath(worktree)} commit -m "${message.split("\n")[0]}" and rerun the same upgrade apply command, which creates the branch from that commit. See ${COMMIT_HOOK_REFUSAL_DOCS}`,
+   });
+ }

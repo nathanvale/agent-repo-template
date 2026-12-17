@@ -12,8 +12,8 @@ import {
   bootstrapGeneratedRepository,
   cloneTemplateAtHead,
   invokeTemplateUpgradeMain,
-  templateUpgradeEnv,
 } from "../../support/template-upgrade-fixture.ts";
+import { noInstallEnv } from "../../support/no-install-bun.ts";
 
 const folder = ownedFolders();
 const captureStream = streamWrites();
@@ -119,7 +119,7 @@ test(
     const setup = await setupTemplatePinMoveUpgrade();
     const { templateClone, repo, targetCommit, branch } = setup;
     const expectedNotice = `The template's Pin is ${trialBase.slice(0, 7)} and yours is ${PREVIOUS_KERNEL_PIN.slice(0, 7)}; a Template upgrade does not move a Pin. Move yours separately if you need the template's.`;
-    const runtime = { templateRoot: templateClone, env: templateUpgradeEnv() };
+    const runtime = { templateRoot: templateClone, env: noInstallEnv(folder) };
     const stdout = captureStream(process.stdout);
     const stderr = captureStream(process.stderr);
 

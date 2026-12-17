@@ -79,6 +79,28 @@ export function gateEnv(kernelRepository?: string): EnvMap {
     : { ...base, ...GIT_ENV, KERNEL_REPOSITORY: kernelRepository };
 }
 
+// Platform: bun install runs the generated repository's prepare script, which
+// sets core.hooksPath in the repository config, so only Git's environment
+// config keeps hooks off for the original-Pin case, which checks the merge,
+// not lint.
+export function applyEnvHooksOffWhenMergeOnly(
+  env: EnvMap,
+  workDir: string,
+  checkEnabled: boolean,
+): EnvMap {
+  if (checkEnabled) return env;
+  const emptyHooksFolder = join(workDir, "merge-only-no-hooks");
+  mkdirSync(emptyHooksFolder, { recursive: true });
+  const count = Number(env.GIT_CONFIG_COUNT ?? "0");
+  const index = Number.isInteger(count) && count > 0 ? count : 0;
+  return {
+    ...env,
+    GIT_CONFIG_COUNT: String(index + 1),
+    [`GIT_CONFIG_KEY_${index}`]: "core.hooksPath",
+    [`GIT_CONFIG_VALUE_${index}`]: emptyHooksFolder,
+  };
+}
+
 export async function runGit(
   cwd: string,
   args: readonly string[],
@@ -302,4 +324,43 @@ export function linkGateNodeModules(
   for (const entry of readdirSync(sourceModules)) {
     symlinkSync(join(sourceModules, entry), join(targetModules, entry));
   }
+}
+
+export function check(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+export async function verifyPublishedBranchCheck(
+  workDir: string,
+  repositoryDir: string,
+  branch: string,
+  env: EnvMap,
+  stepLimit: number,
+): Promise<void> {
+  const verifyDir = join(workDir, "verify");
+  await runGit(
+    workDir,
+    ["clone", "--quiet", "--branch", branch, repositoryDir, verifyDir],
+    env,
+  );
+  const installRun = await runProcess(
+    [process.execPath, "install", "--frozen-lockfile"],
+    verifyDir,
+    env,
+    stepLimit,
+  );
+  check(
+    !installRun.timedOut && installRun.exitCode === 0,
+    `Independent bun install --frozen-lockfile failed on ${branch}: ${(installRun.stderr || installRun.stdout).slice(-400)}`,
+  );
+  const checkRun = await runProcess(
+    [process.execPath, "run", "check"],
+    verifyDir,
+    env,
+    stepLimit,
+  );
+  check(
+    !checkRun.timedOut && checkRun.exitCode === 0,
+    `Independent bun run check failed on ${branch}: ${(checkRun.stderr || checkRun.stdout).slice(-400)}`,
+  );
 }

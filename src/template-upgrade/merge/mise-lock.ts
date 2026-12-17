@@ -253,25 +253,21 @@ export async function runMiseLockStep(options: {
   };
 }
 
-export function skippedStepsAfterMiseLock(
+export function skippedStepsAfterInstall(
   options: {
     readonly worktree: string;
     readonly inputs: TemplateUpgradeInputs;
     readonly env: ProcessEnvMap;
     readonly rows: readonly TemplateUpgradeRow[];
     readonly dependencyChanges: readonly PackageDependencyChange[];
-    readonly keyMergedPaths: readonly string[];
   },
-  miseSteps: readonly TemplateUpgradeApplyStep[],
+  installedSteps: readonly TemplateUpgradeApplyStep[],
 ): readonly TemplateUpgradeApplyStep[] {
-  return Object.freeze([
-    ...miseSteps,
-    ...noCheckTemplateUpgradeSteps(
-      recordedHitsRequestFor(options.worktree, options.inputs, options.env, {
-        rows: options.rows,
-        dependencyChanges: options.dependencyChanges,
-      }),
-      skipJsonFormatSteps(options.keyMergedPaths, "--no-check"),
-    ),
-  ]);
+  return noCheckTemplateUpgradeSteps(
+    recordedHitsRequestFor(options.worktree, options.inputs, options.env, {
+      rows: options.rows,
+      dependencyChanges: options.dependencyChanges,
+    }),
+    installedSteps,
+  );
 }

@@ -1,0 +1,24 @@
+diff --git a/src/template-upgrade/gates/gate-check.ts b/src/template-upgrade/gates/gate-check.ts
+--- a/src/template-upgrade/gates/gate-check.ts
++++ b/src/template-upgrade/gates/gate-check.ts
+@@ -570,6 +570,11 @@
+   const miseLock = await runMiseLockStep(options);
+   if (!miseLock.ok)
+     return failWith(MISE_LOCK_STEP, miseLock.steps, miseLock.stepResult);
++  if (options.skipCheckCommand === true)
++    return {
++      ok: true,
++      steps: skippedStepsAfterInstall(options, miseLock.steps),
++    };
+   const install = runBunStep({
+     worktree: options.worktree,
+     args: bunInstallArgs(
+@@ -605,8 +610,6 @@
+     createTemplateUpgradeApplyStep("bun install", true, "passed"),
+     ...formatted.steps,
+   ];
+-  if (options.skipCheckCommand === true)
+-    return { ok: true, steps: skippedStepsAfterInstall(options, installed) };
+   const recordedHitsRequest = recordedHitsRequestFor(
+     options.worktree,
+     options.inputs,

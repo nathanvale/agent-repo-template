@@ -287,3 +287,26 @@ export function parseRecordedInProcessFunctions(
   }
   return { kind: "ok", files };
 }
+
+export const inProcessFunctionsRecordedList = {
+  file: IN_PROCESS_FUNCTIONS_FILE,
+  gate: "the in-process functions check",
+  repair: "add a test that imports and calls the file's functions",
+  entries: (file: string, text: string) => {
+    const parsed = parseRecordedInProcessFunctions(text, file);
+    if (parsed.kind === "invalid")
+      throw new Error(
+        `${file} is not { "about"?: string, "files": { "<path>": { unhit, reason, approved? } | { absent: true, reason, approved? } } }, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
+      );
+    return [...parsed.files].map(([path, entry]) => ({
+      identity: JSON.stringify([path]),
+      label:
+        entry.kind === "absent"
+          ? `a recorded absent in-process coverage hit for ${path}`
+          : `a recorded in-process unhit function count for ${path}`,
+      size: entry.kind === "absent" ? Number.MAX_SAFE_INTEGER : entry.unhit,
+      approved: entry.approved,
+      path,
+    }));
+  },
+};

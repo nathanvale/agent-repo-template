@@ -2,7 +2,7 @@ diff --git a/generated-repository/scripts/check-in-process-functions.ts b/genera
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
 @@ -194,13 +194,8 @@ function readOneReport(
-     text = readFileSync(fullPath, "utf8");
+     bytes = readFileSync(fullPath);
    } catch (error) {
      const cause = error instanceof Error ? error.message : String(error);
 -    return {
@@ -15,5 +15,5 @@ diff --git a/generated-repository/scripts/check-in-process-functions.ts b/genera
 +    void cause;
 +    return { kind: "ok", records: new Map() };
    }
-   const parsed = parseCoverageReport(text, prefix);
-   if (parsed.kind === "malformed")
+   const decoded = decodeStrict(bytes);
+   if (decoded.kind === "not-utf8")

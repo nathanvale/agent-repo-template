@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { branchChanges, branchGit, zeroSeparated } from "./branch-changes.ts";
+import { branchChanges, branchGit, gitPathList } from "./branch-changes.ts";
 import {
   IN_PROCESS_DOCS_URL,
   IN_PROCESS_FUNCTIONS_FILE,
@@ -20,6 +20,7 @@ import {
 } from "./in-process-functions-report.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
 import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
+import { decodeStrict } from "./strict-text.ts";
 
 const CHECK_NAME = "check:in-process-functions";
 const DEFAULT_REPORT = ".coverage/lcov.info";
@@ -191,9 +192,9 @@ function readOneReport(
         message: `incomplete coverage report at ${reportSpec}: leftover temporary file(s) beside it (${leftovers.join(", ")}). Repair: remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
       },
     };
-  let text: string;
+  let bytes: Uint8Array;
   try {
-    text = readFileSync(fullPath, "utf8");
+    bytes = readFileSync(fullPath);
   } catch (error) {
     const cause = error instanceof Error ? error.message : String(error);
     return {
@@ -204,7 +205,16 @@ function readOneReport(
       },
     };
   }
-  const parsed = parseCoverageReport(text, prefix);
+  const decoded = decodeStrict(bytes);
+  if (decoded.kind === "not-utf8")
+    return {
+      kind: "refusal",
+      refusal: {
+        kind: "malformed-report",
+        message: `coverage report ${reportSpec} is not valid UTF-8 (${decoded.cause.message}). Repair: remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+      },
+    };
+  const parsed = parseCoverageReport(decoded.text, prefix);
   if (parsed.kind === "malformed")
     return {
       kind: "refusal",
@@ -321,7 +331,7 @@ function recordHits(
     rerun: `bun run ${CHECK_NAME}`,
     env,
   });
-  const tracked = zeroSeparated(git("ls-files", "-z"))
+  const tracked = gitPathList(git, ["ls-files"])
     .filter(isInProcessScopePath)
     .toSorted(byCodeUnit);
   const files: Record<string, object> = {};
@@ -422,8 +432,18 @@ export function runCheckInProcessFunctions(
   const recordedFullPath = resolve(args.root, args.recorded);
   let recorded: ReadonlyMap<string, RecordedFileEntry> = new Map();
   if (existsSync(recordedFullPath)) {
+    const decodedRecorded = decodeStrict(readFileSync(recordedFullPath));
+    if (decodedRecorded.kind === "not-utf8") {
+      writeStderr(
+        `${formatRefusalLine({
+          kind: "invalid-recorded",
+          message: `${args.recorded} is not valid UTF-8 (${decodedRecorded.cause.message}). Repair: restore valid UTF-8 JSON in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
+        })}\n`,
+      );
+      return 1;
+    }
     const parsedRecorded = parseRecordedInProcessFunctions(
-      readFileSync(recordedFullPath, "utf8"),
+      decodedRecorded.text,
       args.recorded,
     );
     if (parsedRecorded.kind === "invalid") {
@@ -438,7 +458,7 @@ export function runCheckInProcessFunctions(
     recorded = parsedRecorded.files;
   }
   const basePaths = new Set(
-    zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
+    gitPathList(git, ["ls-tree", "-r", "--name-only", mergeBase]),
   );
   const refusals = judgeInProcessFunctions({
     coverage: loaded.coverage,
@@ -453,28 +473,7 @@ export function runCheckInProcessFunctions(
   return refusals.length > 0 ? 1 : 0;
 }
 
-export const inProcessFunctionsRecordedList = {
-  file: IN_PROCESS_FUNCTIONS_FILE,
-  gate: "the in-process functions check",
-  repair: "add a test that imports and calls the file's functions",
-  entries: (file: string, text: string) => {
-    const parsed = parseRecordedInProcessFunctions(text, file);
-    if (parsed.kind === "invalid")
-      throw new Error(
-        `${file} is not { "about"?: string, "files": { "<path>": { unhit, reason, approved? } | { absent: true, reason, approved? } } }, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
-      );
-    return [...parsed.files].map(([path, entry]) => ({
-      identity: JSON.stringify([path]),
-      label:
-        entry.kind === "absent"
-          ? `a recorded absent in-process coverage hit for ${path}`
-          : `a recorded in-process unhit function count for ${path}`,
-      size: entry.kind === "absent" ? Number.MAX_SAFE_INTEGER : entry.unhit,
-      approved: entry.approved,
-      path,
-    }));
-  },
-};
+export { inProcessFunctionsRecordedList } from "./in-process-functions-report.ts";
 
 if (import.meta.main)
   await runEntry(entryRefusalOf(CHECK_NAME), runCheckInProcessFunctions);

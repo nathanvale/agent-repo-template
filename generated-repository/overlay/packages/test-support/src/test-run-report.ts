@@ -216,13 +216,12 @@ export function reportEntryKind(
   }
 }
 async function waitWithin(work: Promise<unknown>, ms: number) {
+  const s = work.catch(() => {});
   const d = Number.isFinite(ms) ? Math.min(Math.trunc(ms), 2_147_483_647) : 0;
   if (d <= 0) return;
   const b = Promise.withResolvers<void>();
   const t = setTimeout(b.resolve, d);
-  await Promise.race([work.catch(() => {}), b.promise]).finally(() =>
-    clearTimeout(t),
-  );
+  await Promise.race([s, b.promise]).finally(() => clearTimeout(t));
 }
 // Platform: Bun 1.4.5 ends bun test stderr with "Ran N tests across M files." (not a contract).
 function bunSummaryReader() {

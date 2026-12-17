@@ -389,41 +389,6 @@ test(
 );
 
 test(
-  "runChildAndWait trims over-limit output on UTF-8 boundaries without emitting replacement characters",
-  () => {
-    const finished = runChildAndWait(
-      [bun, "-e", "process.stdout.write('a\\u{1F600}b');"],
-      { limitMilliseconds: waitLimit, outputLimitBytes: 3 },
-    );
-    expect(finished.kind).toBe("stream-error");
-    expect(finished.stdout).toBe("a");
-    expect(finished.stdout).not.toContain("\uFFFD");
-  },
-  syncLimit,
-);
-
-test(
-  "startChildSession caps stderr via outputLimitBytes and stops the child when exceeded",
-  async () => {
-    const session = startChildSession(
-      [
-        bun,
-        "-e",
-        "process.stderr.write('e'.repeat(2048)); setInterval(() => {}, 1000);",
-      ],
-      { outputLimitBytes: 64, limitMilliseconds: waitLimit },
-    );
-    const finished = await boundedWait([session.finished], {
-      limitMilliseconds: waitLimit,
-      what: "startChildSession stopping on stderr overflow",
-    }).finally(session.stop);
-    expect(finished.kind === "stream-error" && finished.stream).toBe("stderr");
-    expect(finished.stderr.length).toBeLessThanOrEqual(64);
-  },
-  waitLimit + 5_000,
-);
-
-test(
   "PI.o startChild reports an async onOutput watcher that rejects only after the child's output has closed",
   async () => {
     const late = Promise.withResolvers<never>();
@@ -459,37 +424,27 @@ test(
   waitLimit + 5_000,
 );
 
-test(
-  "runChildAndWait trims over-limit output on UTF-8 boundaries without emitting replacement characters",
-  () => {
-    const finished = runChildAndWait(
-      [bun, "-e", "process.stdout.write('a\\u{1F600}b');"],
-      { limitMilliseconds: waitLimit, outputLimitBytes: 3 },
-    );
-    expect(finished.kind).toBe("stream-error");
-    expect(finished.stdout).toBe("a");
-    expect(finished.stdout).not.toContain("\uFFFD");
-  },
-  syncLimit,
-);
+test("runChildAndWait trims over-limit output on UTF-8 boundaries without replacement chars", () => {
+  const finished = runChildAndWait(
+    [bun, "-e", "process.stdout.write('a\\u{1F600}b');"],
+    { limitMilliseconds: waitLimit, outputLimitBytes: 3 },
+  );
+  expect([finished.kind, finished.stdout]).toEqual(["stream-error", "a"]);
+});
 
-test(
-  "startChildSession caps stderr via outputLimitBytes and stops the child when exceeded",
-  async () => {
-    const session = startChildSession(
-      [
-        bun,
-        "-e",
-        "process.stderr.write('e'.repeat(2048)); setInterval(() => {}, 1000);",
-      ],
-      { outputLimitBytes: 64, limitMilliseconds: waitLimit },
-    );
-    const finished = await boundedWait([session.finished], {
-      limitMilliseconds: waitLimit,
-      what: "startChildSession stopping on stderr overflow",
-    }).finally(session.stop);
-    expect(finished.kind === "stream-error" && finished.stream).toBe("stderr");
-    expect(finished.stderr.length).toBeLessThanOrEqual(64);
-  },
-  waitLimit + 5_000,
-);
+test("startChildSession caps stderr via outputLimitBytes and stops on overflow", async () => {
+  const session = startChildSession(
+    [
+      bun,
+      "-e",
+      "process.stderr.write('e'.repeat(2048)); setInterval(() => {}, 1000);",
+    ],
+    { outputLimitBytes: 64, limitMilliseconds: waitLimit },
+  );
+  const finished = await boundedWait([session.finished], {
+    limitMilliseconds: waitLimit,
+    what: "startChildSession stopping on stderr overflow",
+  }).finally(session.stop);
+  expect(finished.kind === "stream-error" && finished.stream).toBe("stderr");
+  expect(finished.stderr.length).toBeLessThanOrEqual(64);
+});

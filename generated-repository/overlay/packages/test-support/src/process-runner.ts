@@ -408,7 +408,10 @@ function stopLadder(
     ownGroup,
     streamCloseMilliseconds,
     requested: requested.promise,
-    clearLimit: () => clearTimeout(limit),
+    clearLimit: () => {
+      clearTimeout(limit);
+      clearTimeout(escalation);
+    },
     clear: () => {
       clearTimeout(limit);
       clearTimeout(escalation);

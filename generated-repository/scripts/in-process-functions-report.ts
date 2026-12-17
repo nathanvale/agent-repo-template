@@ -66,8 +66,17 @@ export type RecordedParseResult =
   | { readonly kind: "invalid"; readonly cause: string };
 
 function normalizePath(raw: string, prefix: string): string {
-  const slashes = raw.replaceAll("\\", "/").replace(/^\.\//, "");
-  return prefix === "" ? slashes : posix.join(prefix, slashes);
+  const slashes = raw.replaceAll("\\", "/");
+  const joined =
+    prefix === "" || slashes.startsWith("/")
+      ? slashes
+      : posix.join(prefix, slashes);
+  return posix.normalize(joined).replace(/^\.\//, "");
+}
+
+function isSafeRelativePath(path: string): boolean {
+  if (path === "" || path.startsWith("/") || path.includes("\\")) return false;
+  return !path.split("/").some((segment) => segment === "..");
 }
 
 function parseNonNegativeInt(raw: string): number | undefined {
@@ -254,11 +263,19 @@ export function parseRecordedInProcessFunctions(
         kind: "invalid",
         cause: `${file} has unknown top-level field ${JSON.stringify(key)}`,
       };
+  const about = root.get("about");
+  if (about !== undefined && typeof about !== "string")
+    return { kind: "invalid", cause: `${file} field "about" must be a string` };
   const filesObject = asPlainObject(root.get("files"));
   if (filesObject === undefined)
     return { kind: "invalid", cause: `${file} must have a "files" object` };
   const files = new Map<string, RecordedFileEntry>();
   for (const [path, raw] of filesObject) {
+    if (!isSafeRelativePath(path))
+      return {
+        kind: "invalid",
+        cause: `${file}: path ${JSON.stringify(path)} must be a relative path without ".." segments`,
+      };
     const entry = parseRecordedEntry(path, raw, file);
     if (typeof entry === "string") return { kind: "invalid", cause: entry };
     files.set(path, entry);

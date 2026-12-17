@@ -1,5 +1,6 @@
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -93,6 +94,7 @@ function judgeChangedFile(
       };
     return undefined;
   }
+  if (recorded?.kind === "absent") return undefined;
   const allowed = recorded?.kind === "unhit" ? recorded.unhit : 0;
   if (covered.unhit > allowed)
     return {
@@ -223,11 +225,15 @@ function discoverReports(
   if (explicit.length > 0)
     return explicit.map((report) => ({ report, prefix: "" }));
   const targets: ReportTarget[] = [];
-  if (existsSync(join(root, DEFAULT_REPORT)))
+  const rootReport = join(root, DEFAULT_REPORT);
+  if (existsSync(rootReport) || findLeftoverTempFiles(rootReport).length > 0)
     targets.push({ report: DEFAULT_REPORT, prefix: "" });
   const packagesDir = join(root, "packages");
   if (existsSync(packagesDir)) {
-    for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true }).toSorted(
+      (left, right) => byCodeUnit(left.name, right.name),
+    );
+    for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       const prefix = `packages/${entry.name}`;
       const report = `${prefix}/${DEFAULT_REPORT}`;
@@ -238,9 +244,7 @@ function discoverReports(
         targets.push({ report, prefix });
     }
   }
-  return targets.length > 0
-    ? targets
-    : [{ report: DEFAULT_REPORT, prefix: "" }];
+  return targets;
 }
 
 function parseCliArgs(
@@ -256,32 +260,39 @@ function parseCliArgs(
   let record = false;
   let reason = "Recorded on upgrade";
   let approved: string | undefined;
-  const requireValue = (flag: string, next: string | undefined): string => {
-    if (next === undefined || next === "")
-      throw new Error(
-        `Missing value for ${flag}. Repair: pass a value after ${flag}, then run bun run ${CHECK_NAME} again.`,
-      );
-    return next;
-  };
+  const valueFlags = new Set([
+    "--base",
+    "--head",
+    "--root",
+    "--report",
+    "--recorded",
+    "--reason",
+    "--approved",
+  ]);
   for (let index = 0; index < rawArgs.length; index += 1) {
     const arg = rawArgs[index] ?? "";
-    if (arg === "--base") base = requireValue(arg, rawArgs[++index]);
-    else if (arg === "--head") head = requireValue(arg, rawArgs[++index]);
-    else if (arg === "--root")
-      root = resolve(cwd, requireValue(arg, rawArgs[++index]));
-    else if (arg === "--report")
-      reports.push(requireValue(arg, rawArgs[++index]));
-    else if (arg === "--recorded")
-      recorded = requireValue(arg, rawArgs[++index]);
-    else if (arg === "--record") record = true;
-    else if (arg === "--reason") reason = requireValue(arg, rawArgs[++index]);
-    else if (arg === "--approved")
-      approved = requireValue(arg, rawArgs[++index]);
-    else
+    if (arg === "--record") {
+      record = true;
+      continue;
+    }
+    if (!valueFlags.has(arg))
       return {
         kind: "error",
         message: `unknown argument ${JSON.stringify(arg)}. Repair: run bun run ${CHECK_NAME} [--base <rev>] [--head <rev>] [--report <path>] [--record].`,
       };
+    const value = rawArgs[++index];
+    if (value === undefined || value === "")
+      return {
+        kind: "error",
+        message: `missing value for ${arg}. Repair: pass a value after ${arg}, then run bun run ${CHECK_NAME} again.`,
+      };
+    if (arg === "--base") base = value;
+    else if (arg === "--head") head = value;
+    else if (arg === "--root") root = resolve(cwd, value);
+    else if (arg === "--report") reports.push(value);
+    else if (arg === "--recorded") recorded = value;
+    else if (arg === "--reason") reason = value;
+    else approved = value;
   }
   return {
     kind: "ok",
@@ -329,6 +340,27 @@ function recordHits(
   );
 }
 
+function isRegularFile(root: string, path: string): boolean {
+  return (
+    lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true
+  );
+}
+
+function loadCoverage(
+  root: string,
+  targets: readonly ReportTarget[],
+):
+  | { readonly kind: "ok"; readonly coverage: Map<string, FileCoverage> }
+  | { readonly kind: "refusal"; readonly refusal: InProcessRefusal } {
+  const loaded: ReadonlyMap<string, FileCoverage>[] = [];
+  for (const target of targets) {
+    const read = readOneReport(root, target.report, target.prefix);
+    if (read.kind === "refusal") return read;
+    loaded.push(read.records);
+  }
+  return { kind: "ok", coverage: mergeCoverageReports(loaded) };
+}
+
 export function runCheckInProcessFunctions(
   rawArgs: readonly string[] = process.argv.slice(2),
   options: RunOptions = {},
@@ -344,26 +376,48 @@ export function runCheckInProcessFunctions(
     );
     return 1;
   }
-  const loadedReports: ReadonlyMap<string, FileCoverage>[] = [];
-  for (const target of discoverReports(args.root, args.reports)) {
-    const read = readOneReport(args.root, target.report, target.prefix);
-    if (read.kind === "refusal") {
-      writeStderr(`${formatRefusalLine(read.refusal)}\n`);
+  const discovered = discoverReports(args.root, args.reports);
+  if (args.record) {
+    const targets =
+      discovered.length > 0
+        ? discovered
+        : [{ report: DEFAULT_REPORT, prefix: "" }];
+    const loaded = loadCoverage(args.root, targets);
+    if (loaded.kind === "refusal") {
+      writeStderr(`${formatRefusalLine(loaded.refusal)}\n`);
       return 1;
     }
-    loadedReports.push(read.records);
-  }
-  const coverage = mergeCoverageReports(loadedReports);
-  if (args.record) {
     recordHits(
       args.root,
       args.recorded,
-      coverage,
+      loaded.coverage,
       args.reason,
       args.approved,
       env,
     );
     return 0;
+  }
+  const { mergeBase, changedPaths, git } = branchChanges({
+    root: args.root,
+    base: args.base,
+    head: args.head,
+    rerun: `bun run ${CHECK_NAME}`,
+    env,
+  });
+  const needsReport =
+    args.reports.length > 0 ||
+    changedPaths.some(
+      (path) => isInProcessScopePath(path) || path === args.recorded,
+    );
+  if (discovered.length === 0 && !needsReport) return 0;
+  const targets =
+    discovered.length > 0
+      ? discovered
+      : [{ report: DEFAULT_REPORT, prefix: "" }];
+  const loaded = loadCoverage(args.root, targets);
+  if (loaded.kind === "refusal") {
+    writeStderr(`${formatRefusalLine(loaded.refusal)}\n`);
+    return 1;
   }
   const recordedFullPath = resolve(args.root, args.recorded);
   let recorded: ReadonlyMap<string, RecordedFileEntry> = new Map();
@@ -383,22 +437,15 @@ export function runCheckInProcessFunctions(
     }
     recorded = parsedRecorded.files;
   }
-  const { mergeBase, changedPaths, git } = branchChanges({
-    root: args.root,
-    base: args.base,
-    head: args.head,
-    rerun: `bun run ${CHECK_NAME}`,
-    env,
-  });
   const basePaths = new Set(
     zeroSeparated(git("ls-tree", "-r", "-z", "--name-only", mergeBase)),
   );
   const refusals = judgeInProcessFunctions({
-    coverage,
+    coverage: loaded.coverage,
     recorded,
     changedPaths,
     basePaths,
-    fileExists: (path) => existsSync(join(args.root, path)),
+    fileExists: (path) => isRegularFile(args.root, path),
     recordedPath: args.recorded,
   });
   for (const refusal of refusals)

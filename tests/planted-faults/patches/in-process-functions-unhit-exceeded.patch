@@ -1,9 +1,10 @@
 diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -94,7 +94,7 @@ function judgeChangedFile(
+@@ -95,8 +95,8 @@ function judgeChangedFile(
      return undefined;
    }
+   if (recorded?.kind === "absent") return undefined;
    const allowed = recorded?.kind === "unhit" ? recorded.unhit : 0;
 -  if (covered.unhit > allowed)
 +  if (covered.unhit < 0 && allowed >= 0)

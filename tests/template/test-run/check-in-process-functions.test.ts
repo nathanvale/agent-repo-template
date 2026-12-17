@@ -216,6 +216,9 @@ describe("lcov and recorded-list trust-boundary parsing", () => {
       '{"files":{"src/a.ts":{"unhit":1,"reason":""}}}',
       '{"files":{"src/a.ts":{"unhit":1,"reason":"r","extra":1}}}',
       '{"files":{"src/a.ts":{"unhit":1,"reason":"r","approved":5}}}',
+      '{"about":123,"files":{}}',
+      '{"files":{"../outside.ts":{"unhit":1,"reason":"r"}}}',
+      '{"files":{"/abs/a.ts":{"unhit":1,"reason":"r"}}}',
     ]) {
       expect(parseRecordedInProcessFunctions(bad, "list.json").kind, bad).toBe(
         "invalid",
@@ -228,11 +231,15 @@ describe("lcov and recorded-list trust-boundary parsing", () => {
 });
 
 describe("check-in-process-functions refusals and positive controls", () => {
-  test("refuses a leftover .lcov.info.*.tmp beside the report as incomplete", () => {
+  test("refuses a leftover .lcov.info.*.tmp beside the report as incomplete, even alongside a workspace report", () => {
     const { root, base } = repoWithBase({
       "src/a.ts": "export const a = 1;\n",
     });
-    write(root, ".coverage/lcov.info", lcovRecord("src/a.ts", 1, 1));
+    write(
+      root,
+      "packages/demo/.coverage/lcov.info",
+      lcovRecord("src/cli.ts", 1, 1),
+    );
     write(root, ".coverage/.lcov.info.95f1572b3ea1931f.tmp", "partial");
     const result = runGate(root, base);
     expect(result.code, result.stderr).toBe(1);
@@ -243,8 +250,10 @@ describe("check-in-process-functions refusals and positive controls", () => {
   });
 
   test("refuses a missing or unreadable report, never reading it as nothing changed", () => {
-    const { root, base } = repoWithBase({ "docs/note.md": "# Note\n" });
-    commitIn(root, "docs only", { "docs/note.md": "# Updated\n" });
+    const { root, base } = repoWithBase({
+      "src/a.ts": "export const a = 1;\n",
+    });
+    commitIn(root, "change source", { "src/a.ts": "export const a = 2;\n" });
     const result = runGate(root, base);
     expect(result.code, result.stderr).toBe(1);
     expect(result.stderr).toContain("missing or unreadable");
@@ -341,6 +350,9 @@ describe("check-in-process-functions refusals and positive controls", () => {
       },
     );
     rmSync(join(root, "src/gone.ts"));
+    commitIn(root, "touch was-absent", {
+      "src/was-absent.ts": "export const w = 2;\n",
+    });
     write(
       root,
       ".coverage/lcov.info",
@@ -352,12 +364,13 @@ describe("check-in-process-functions refusals and positive controls", () => {
     expect(result.stderr).toContain(
       "src/was-absent.ts as absent, but the coverage report now covers it",
     );
+    expect(result.stderr).not.toContain("recorded 0");
     expect(result.stderr).toContain(
       "records 3 unhit function(s) for src/improved.ts, which now has 1",
     );
   });
 
-  test("admits a change that touches only tests/ or docs when the report is valid", () => {
+  test("admits a change that touches only tests/ or docs, with or without a coverage report", () => {
     const { root, base } = repoWithBase({
       "src/a.ts": "export function a() { return 1; }\n",
       "docs/guide.md": "# Guide\n",
@@ -367,6 +380,9 @@ describe("check-in-process-functions refusals and positive controls", () => {
       "tests/guide.test.ts":
         'import { test } from "bun:test";\ntest("ok", () => {});\n',
     });
+    const withoutReport = runGate(root, base);
+    expect(withoutReport.code, withoutReport.stderr).toBe(0);
+    expect(withoutReport.stderr).toBe("");
     write(root, ".coverage/lcov.info", lcovRecord("src/a.ts", 1, 1));
     const result = runGate(root, base);
     expect(result.code, result.stderr).toBe(0);
@@ -375,9 +391,15 @@ describe("check-in-process-functions refusals and positive controls", () => {
 
   test("admits a changed file within its recorded count, supports --record, and discovers workspace reports", () => {
     const { root, base } = repoWithBase({
+      "packages/alpha/src/a.ts": "export function a() { return 1; }\n",
       "packages/demo/src/cli.ts": "export function cli() { return 1; }\n",
       "src/uncovered.ts": "export function u() { return 2; }\n",
     });
+    write(
+      root,
+      "packages/alpha/.coverage/lcov.info",
+      lcovRecord("src/a.ts", 1, 1),
+    );
     write(
       root,
       "packages/demo/.coverage/lcov.info",
@@ -391,21 +413,23 @@ describe("check-in-process-functions refusals and positive controls", () => {
       "#513",
     ]);
     expect(recordedRun.code, recordedRun.stderr).toBe(0);
-    const recordedJson = JSON.parse(
+    const parsedRecorded = parseRecordedInProcessFunctions(
       readFileSync(join(root, IN_PROCESS_FUNCTIONS_FILE), "utf8"),
-    ) as { files: Record<string, unknown> };
-    expect(recordedJson.files).toEqual({
-      "packages/demo/src/cli.ts": {
-        unhit: 1,
-        reason: "#513 test",
-        approved: "#513",
-      },
-      "src/uncovered.ts": {
-        absent: true,
-        reason: "#513 test",
-        approved: "#513",
-      },
-    });
+      IN_PROCESS_FUNCTIONS_FILE,
+    );
+    expect(parsedRecorded.kind).toBe("ok");
+    if (parsedRecorded.kind === "ok") {
+      expect([...parsedRecorded.files.entries()]).toEqual([
+        [
+          "packages/demo/src/cli.ts",
+          { kind: "unhit", unhit: 1, reason: "#513 test", approved: "#513" },
+        ],
+        [
+          "src/uncovered.ts",
+          { kind: "absent", reason: "#513 test", approved: "#513" },
+        ],
+      ]);
+    }
     commitIn(root, "edit within recorded", {
       "packages/demo/src/cli.ts": "export function cli() { return 2; }\n",
       "src/uncovered.ts": "export function u() { return 3; }\n",
@@ -418,7 +442,7 @@ describe("check-in-process-functions refusals and positive controls", () => {
     expect(explicitReport.code, explicitReport.stderr).toBe(0);
   });
 
-  test("refuses invalid recorded JSON and unknown CLI flags", () => {
+  test("refuses invalid recorded JSON, missing flag values, and unknown CLI flags", () => {
     const { root, base } = repoWithBase({
       "src/a.ts": "export const a = 1;\n",
     });
@@ -430,6 +454,10 @@ describe("check-in-process-functions refusals and positive controls", () => {
     const badArg = runGate(root, base, ["--nope"]);
     expect(badArg.code, badArg.stderr).toBe(1);
     expect(badArg.stderr).toContain("unknown argument");
+    const missingVal = runGate(root, base, ["--report"]);
+    expect(missingVal.code, missingVal.stderr).toBe(1);
+    expect(missingVal.stderr).toContain("missing value for --report");
+    expect(missingVal.stderr).toContain(IN_PROCESS_DOCS_URL);
     expect(
       formatRefusalLine({ kind: "missing-report", message: "missing" }),
     ).toBe(`check:in-process-functions: missing (${IN_PROCESS_DOCS_URL})`);

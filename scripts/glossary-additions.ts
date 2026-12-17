@@ -411,9 +411,7 @@ const recordedLists: readonly RecordedList[] = [
   inProcessFunctionsRecordedList,
 ];
 
-export const recordedListFiles: readonly string[] = recordedLists.map(
-  ({ file }) => file,
-);
+export const recordedListFiles = recordedLists.map(({ file }) => file);
 
 function widenings(
   { file, gate, repair, entries, admittedAtBase }: RecordedList,

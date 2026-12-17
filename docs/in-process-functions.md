@@ -14,7 +14,7 @@ The gate judges source files (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.mjs`, `.cj
 
 ## Rules
 
-1. **Complete, valid report:** `.coverage/lcov.info` must exist, parse cleanly as LCOV, and have no leftover `.lcov.info.*.tmp` files beside it. A missing or unreadable report is always refused and never read as "nothing changed".
+1. **Complete, valid report:** When any in-scope source file or `recorded-hits/in-process-functions.json` changed, or when `.coverage/lcov.info` (or an explicit `--report`) is present, the report must exist, parse cleanly as LCOV, and have no leftover `.lcov.info.*.tmp` files beside it. A missing or unreadable report when in-scope files changed is always refused and never read as "nothing changed". Pull requests that touch only docs or tests with no coverage report written exit 0 cleanly.
 2. **Changed files appear in the report:** A changed source file absent from `.coverage/lcov.info` (for example, only exercised by spawning a child process) is refused unless recorded as `absent: true` in `recorded-hits/in-process-functions.json`.
 3. **No unhit function growth:** A changed source file's unhit functions (`FNF - FNH`) must not exceed its recorded count in `recorded-hits/in-process-functions.json` (zero if not listed).
 4. **New files allow zero unhit functions:** A source file added since the base must appear in the report with zero unhit functions.

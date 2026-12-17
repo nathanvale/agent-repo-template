@@ -16,7 +16,7 @@ const TOOL_SCRIPT =
 function object(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return {};
-  return value as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(value));
 }
 
 async function inspectPath(

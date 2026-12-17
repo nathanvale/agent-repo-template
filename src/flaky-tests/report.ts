@@ -370,7 +370,7 @@ export function readFlakyTests(root: string): FlakyTest[] {
     );
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
+    parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
     throw new Error(
       `${path} is not JSON: ${error instanceof Error ? error.message : String(error)}. Repair: ${malformedRepair}`,

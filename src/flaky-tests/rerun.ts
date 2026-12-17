@@ -87,7 +87,7 @@ function rootPackageIn(
     return { ok: false, detail: `${root}: package.json is missing` };
   let manifest: unknown;
   try {
-    manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as unknown;
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   } catch (error) {
     return {
       ok: false,

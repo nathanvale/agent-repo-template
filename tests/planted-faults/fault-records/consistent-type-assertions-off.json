@@ -1,0 +1,7 @@
+{
+  "id": "consistent-type-assertions-off",
+  "patch": "tests/planted-faults/patches/consistent-type-assertions-off.patch",
+  "testFile": "tests/template/lint/type-assertion-rules.test.ts",
+  "title": "^consistent-type-assertions refuses as, angle-bracket, and double-cast assertions across src/, scripts/, and tests/$",
+  "source": "issue #508 feat(lint): enable consistent-type-assertions in eslint.config.mjs"
+}

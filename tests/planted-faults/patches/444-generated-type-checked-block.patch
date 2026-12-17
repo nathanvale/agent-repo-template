@@ -37,7 +37,7 @@ index 6b4ca366..d6a01aaa 100644
 -          selector:
 -            "CallExpression[callee.object.name='process'][callee.property.name='exit']",
 -          message:
--            "Set process.exitCode and let the run end; process.exit can cut a write to a pipe short.",
+-            "process.exit can cut a write to a pipe short. Repair: set process.exitCode and let the run end.",
 -        },
 -      ],
 -      "repository/no-locale-compare": "error",

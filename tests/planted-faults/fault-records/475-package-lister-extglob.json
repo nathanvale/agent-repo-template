@@ -1,0 +1,7 @@
+{
+  "id": "475-package-lister-extglob",
+  "patch": "tests/planted-faults/patches/475-package-lister-extglob.patch",
+  "testFile": "tests/template/names-check/package-lister.test.ts",
+  "title": "PL.h extglob workspace patterns",
+  "source": "issue #475: recognize Bun extglob syntax in package-lister globMeta"
+}

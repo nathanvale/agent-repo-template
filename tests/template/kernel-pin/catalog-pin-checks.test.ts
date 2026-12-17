@@ -94,7 +94,7 @@ describe("the upgrade gate reads the kernel Pin through the catalog", () => {
     const cases: readonly [Record<string, unknown>, string][] = [
       [
         { name: "direct" },
-        `package.json has no dependencies.${KERNEL} Pin. Repair: add "${KERNEL}" pinned to a full 40-character commit (#<40-hex>) in package.json.`,
+        `package.json dependency "${KERNEL}" is missing. Repair: add "${KERNEL}" pinned to a full 40-character commit (#<40-hex>) in package.json.`,
       ],
       [
         { name: "direct", dependencies: { [KERNEL]: mainSpec } },

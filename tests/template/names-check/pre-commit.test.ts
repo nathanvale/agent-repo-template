@@ -315,13 +315,30 @@ test.each([
   [".githooks/pre-commit"],
   ["generated-repository/settings/.githooks/pre-commit"],
 ] as const)(
-  "PC.g %s auto-format on git commit <path> leaves the committed path clean in git status",
+  "PC.g %s falls back to staged-copy check on git commit <path> and never writes to index.lock",
   async (hookSource) => {
     const tree = await treeForCommitIndex(hookSource);
     write(tree, "src/other.ts", "export const other: number = 99;\n");
     await runFixtureGit(tree, "add", "--", "src/other.ts");
-    write(tree, sourcePath, "export const value:number=2;\n");
+    const unformatted = "export const value:number=2;\n";
+    write(tree, sourcePath, unformatted);
 
+    const refused = await gitOutcome(
+      tree,
+      "commit",
+      "--quiet",
+      "-m",
+      "unformatted path",
+      "--",
+      sourcePath,
+    );
+    expect(refused.exit).toBe(1);
+    expect(refused.stderr).toContain("is not Biome-formatted:");
+    expect(await commitCount(tree)).toBe("3");
+    expect(await Bun.file(join(tree, sourcePath)).text()).toBe(unformatted);
+
+    const formatted = "export const value: number = 2;\n";
+    write(tree, sourcePath, formatted);
     const committed = await gitOutcome(
       tree,
       "commit",
@@ -331,12 +348,11 @@ test.each([
       "--",
       sourcePath,
     );
-    expect(committed.exit).toBe(0);
+    expect(committed.exit, committed.stderr).toBe(0);
     expect(await commitCount(tree)).toBe("4");
     expect(
       await gitOutcome(tree, "status", "--porcelain", "--", sourcePath),
     ).toMatchObject({ exit: 0, stdout: "" });
-    const formatted = "export const value: number = 2;\n";
     expect(await gitOutcome(tree, "show", `HEAD:${sourcePath}`)).toMatchObject({
       exit: 0,
       stdout: formatted,
@@ -348,8 +364,34 @@ test.each([
     expect(
       await gitOutcome(tree, "status", "--porcelain", "--", "src/other.ts"),
     ).toMatchObject({ exit: 0, stdout: "M  src/other.ts\n" });
+
+    const lockPath = join(tree, ".git/index.lock");
+    const customIndex = join(tree, ".git/custom-index");
+    expect(
+      (
+        await runInFixture(["git", "read-tree", "HEAD"], tree, {
+          GIT_INDEX_FILE: customIndex,
+        })
+      ).exit,
+    ).toBe(0);
+    write(tree, sourcePath, "export const value: number = 3;\n");
+    expect(
+      (
+        await runInFixture(["git", "add", "--", sourcePath], tree, {
+          GIT_INDEX_FILE: customIndex,
+        })
+      ).exit,
+    ).toBe(0);
+    writeFileSync(lockPath, "sentinel-lock-content");
+    const customCommit = await runInFixture(
+      ["git", "commit", "--quiet", "-m", "custom index"],
+      tree,
+      { GIT_INDEX_FILE: customIndex },
+    );
+    expect(customCommit.exit, customCommit.stderr).toBe(0);
+    expect(readFileSync(lockPath, "utf8")).toBe("sentinel-lock-content");
   },
-  processWatchdog(13),
+  processWatchdog(15),
 );
 
 test.each([

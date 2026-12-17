@@ -436,3 +436,50 @@ test.each<[string, string, string]>([
     expect(await check(root, [path])).toEqual({ code: 1, stderr });
   },
 );
+
+test("NW.j ADR filenames strip leading dates before and after 4-digit numbers while non-ADR files keep numeric prefixes", () => {
+  expect(segmentWords("docs/adr/2026-01-01-foo.md", true)).toEqual(["foo"]);
+  expect(segmentWords("docs/adr/0001-2026-01-01-foo.md", true)).toEqual([
+    "foo",
+  ]);
+  expect(segmentWords("docs/adr/0001-foo.md", true)).toEqual(["foo"]);
+  expect(segmentWords("src/0001-foo.ts", true)).toEqual(["0001", "foo"]);
+});
+
+test("NW.k sibilant -es plurals match across matchesWord and avoidTerms without corrupting caches to cach", () => {
+  const sibilantGlossary = [
+    "# Glossary",
+    "",
+    "**Planted fault**:",
+    "A test fault.",
+    "",
+    "_Avoid_: patch (unqualified), box (unqualified), class (unqualified), hash (unqualified), fuzz (unqualified)",
+    "",
+    "**Kernel cache**:",
+    "A local bare clone.",
+    "",
+    "_Avoid_: cache (unqualified)",
+    "",
+  ].join("\n");
+  const parsed = readGlossary(sibilantGlossary);
+  const words = readNameWords(sibilantGlossary, samplePlainWords);
+
+  expect(matchesWord(new Set(["patch"]), "patches")).toBe(true);
+  expect(matchesWord(new Set(["patches"]), "patch")).toBe(true);
+  expect(matchesWord(new Set(["box"]), "boxes")).toBe(true);
+  expect(matchesWord(new Set(["class"]), "classes")).toBe(true);
+  expect(matchesWord(new Set(["hash"]), "hashes")).toBe(true);
+  expect(matchesWord(new Set(["fuzz"]), "fuzzes")).toBe(true);
+  expect(matchesWord(new Set(["cache"]), "caches")).toBe(true);
+
+  const patchProblems = unknownPathProblems(words, parsed, [
+    { path: "src/patches.ts", isFile: true },
+  ]);
+  expect(patchProblems).toHaveLength(1);
+  expect(patchProblems[0]).toContain('Avoid for "Planted fault"');
+
+  const cacheProblems = unknownPathProblems(words, parsed, [
+    { path: "src/caches.ts", isFile: true },
+  ]);
+  expect(cacheProblems).toEqual([]);
+});

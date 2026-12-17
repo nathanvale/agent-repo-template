@@ -6,6 +6,15 @@ import { knownString } from "./value-origin.mjs";
 
 const localeNames = new Set(["localeCompare", "Collator"]);
 const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
+const repositoryRoot = resolve(import.meta.dirname, "..");
+
+function looseSourceFolder(context) {
+  const file = context.filename;
+  if (file === "<input>" || file === "<text>") return undefined;
+  const folder = dirname(resolve(context.cwd, file));
+  const rootDir = context.options[0]?.rootDir ?? repositoryRoot;
+  return folder === resolve(rootDir, "src") ? folder : undefined;
+}
 
 function outermost(context, node) {
   return (
@@ -60,6 +69,9 @@ export default {
                 type: "array",
                 items: { type: "string" },
               },
+              rootDir: {
+                type: "string",
+              },
             },
             additionalProperties: false,
           },
@@ -70,11 +82,9 @@ export default {
         },
       },
       create(context) {
-        const file = context.filename;
-        if (file === "<input>" || file === "<text>") return {};
-        const folder = dirname(file);
-        if (resolve(folder) !== resolve(context.cwd, "src")) return {};
-        const name = basename(file);
+        const folder = looseSourceFolder(context);
+        if (folder === undefined) return {};
+        const name = basename(context.filename);
         const exemptList = context.options[0]?.exemptFiles ?? [
           "cli.ts",
           "commands.ts",

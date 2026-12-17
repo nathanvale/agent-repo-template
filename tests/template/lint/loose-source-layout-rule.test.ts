@@ -29,6 +29,8 @@ function createLinter(
   cwd: string,
   ruleEntry: Linter.RuleEntry = "error",
 ): ESLint {
+  const configuredEntry: Linter.RuleEntry =
+    ruleEntry === "error" ? ["error", { rootDir: cwd }] : ruleEntry;
   return new ESLint({
     cwd,
     overrideConfigFile: true,
@@ -36,7 +38,7 @@ function createLinter(
       {
         files: ["**/*.ts"],
         plugins: { repository: templateRules },
-        rules: { [RULE_ID]: ruleEntry },
+        rules: { [RULE_ID]: configuredEntry },
       },
     ],
   });
@@ -170,4 +172,27 @@ test("property: every generated non-exempt file directly in src/ fails with loos
     expect(hits[0]?.message).toContain(name ?? "");
     expect(hits[0]?.message).toContain("Repair:");
   }
+});
+
+test("resolves src/ relative to the repository config even when ESLint runs with cwd inside a subdirectory", async () => {
+  const linter = new ESLint({
+    cwd: join(REPOSITORY, "src"),
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ["**/*.ts"],
+        plugins: { repository: templateRules },
+        rules: { [RULE_ID]: "error" },
+      },
+    ],
+  });
+  const [result] = await linter.lintText("export const loose = 1;\n", {
+    filePath: join(REPOSITORY, "src/subdir-cwd-probe.ts"),
+  });
+  const found = (result?.messages ?? []).filter(
+    (item) => item.ruleId === RULE_ID,
+  );
+  expect(found).toHaveLength(1);
+  expect(found[0]?.message).toContain("subdir-cwd-probe.ts");
+  expect(found[0]?.message).toContain("Repair:");
 });

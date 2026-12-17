@@ -229,11 +229,27 @@ test("property-style: an entry that is not a full commit is invalid, keeps its v
   }
 });
 
+test("malformed dependencies shapes (null, array, string) return malformed with Repair", () => {
+  for (const badDependencies of [null, [], "1.0.0"]) {
+    const resolved = resolveManifest({ dependencies: badDependencies });
+    expect(resolved).toEqual({
+      status: "malformed",
+      location: "dependencies",
+      value: badDependencies,
+    });
+    if (resolved.status !== "resolved") {
+      const refusal = kernelPinRefusalText(resolved);
+      expect(refusal.cause).toContain("package.json dependencies");
+      expect(refusal.repair).toContain("set dependencies in package.json");
+    }
+  }
+});
+
 test("describes each refusal with the entry it read and a Repair", () => {
   const cases: readonly [Record<string, unknown>, string, string][] = [
     [
       {},
-      `package.json has no dependencies.${KERNEL} Pin`,
+      `package.json dependency "${KERNEL}" is missing`,
       `add "${KERNEL}" pinned to a full 40-character commit (#<40-hex>) in package.json`,
     ],
     [

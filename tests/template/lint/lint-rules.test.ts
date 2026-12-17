@@ -490,8 +490,7 @@ test("route modules refuse process.stdout.write", async () => {
     "src/doctor/doctor.ts",
   ]) {
     const found = await messages(filePath, 'process.stdout.write("hi\\n");\n');
-    expect(found.some((entry) => entry.ruleId === "no-restricted-syntax")).toBe(
-      true,
-    );
+    const hit = found.find((entry) => entry.ruleId === "no-restricted-syntax");
+    expect(hit?.message).toContain("Repair:");
   }
 });

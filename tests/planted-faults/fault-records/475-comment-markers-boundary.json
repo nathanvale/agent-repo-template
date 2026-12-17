@@ -1,0 +1,7 @@
+{
+  "id": "475-comment-markers-boundary",
+  "patch": "tests/planted-faults/patches/475-comment-markers-boundary.patch",
+  "testFile": "tests/template/lint/lint-comments.test.ts",
+  "title": "no-comments refuses.*@ts-ignore-me",
+  "source": "issue #475: reject @ts-ignore-me and @ts-expect-error-typo comment markers"
+}

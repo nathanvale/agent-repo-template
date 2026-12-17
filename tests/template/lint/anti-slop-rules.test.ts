@@ -449,7 +449,10 @@ for (const item of antiSlopCases)
     );
     expect(found.map(({ line }) => line)).toEqual(item.lines);
     expect(
-      found.filter(({ message }) => !message.includes(item.message)),
+      found.filter(
+        ({ message }) =>
+          !message.includes(item.message) || !message.includes("Repair:"),
+      ),
     ).toEqual([]);
     expect(
       await ruleHits(item.rule, item.filePath, item.passing.join("\n")),

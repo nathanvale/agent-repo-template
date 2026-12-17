@@ -274,3 +274,82 @@ test("process-runner-only refuses a planted process.exit(0) in a test file", asy
     ).map(({ line }) => line),
   ).toEqual([2]);
 });
+
+test.each([
+  [
+    "detached: true overwritten by detached: false",
+    'Bun.spawn(["sleep", "1"], { detached: true, detached: false });',
+    false,
+  ],
+  [
+    "detached: false overwritten by detached: true",
+    'Bun.spawn(["sleep", "1"], { detached: false, detached: true });',
+    true,
+  ],
+  [
+    "spread carrying detached: true",
+    'const base = { detached: true };\nBun.spawn(["sleep", "1"], { ...base });',
+    true,
+  ],
+  [
+    "spread carrying detached: true overridden by detached: false",
+    'const base = { detached: true };\nBun.spawn(["sleep", "1"], { ...base, detached: false });',
+    false,
+  ],
+  [
+    "detached: true overridden by spread carrying detached: false",
+    'const base = { detached: false };\nBun.spawn(["sleep", "1"], { detached: true, ...base });',
+    false,
+  ],
+  [
+    "detached: true preserved across unrelated spread",
+    'const base = { stdout: "pipe" };\nBun.spawn(["sleep", "1"], { detached: true, ...base });',
+    true,
+  ],
+  [
+    "const options variable carrying detached: true",
+    'const opts = { detached: true };\nBun.spawn(["sleep", "1"], opts);',
+    true,
+  ],
+] as const)(
+  "process-runner-only evaluates detached writes and spreads in source order: %s",
+  async (_label, code, shouldRefuse) => {
+    const found = await hits("process-runner-only", testFile, code);
+    expect(found.length > 0).toBe(shouldRefuse);
+  },
+);
+
+test.each([
+  [
+    "ArrayPattern indexing Bun.spawn",
+    'const [spawn] = [Bun.spawn];\nspawn(["true"]);',
+    "Bun.spawn",
+  ],
+  [
+    "ArrayPattern with nested ObjectPattern",
+    'const [{ spawn }] = [Bun];\nspawn(["true"]);',
+    "Bun.spawn",
+  ],
+  [
+    "ObjectPattern RestElement on Bun",
+    'const { ...bunCopy } = Bun;\nbunCopy.spawn(["true"]);',
+    "Bun.spawn",
+  ],
+  [
+    "createRequire loading bun",
+    'import { createRequire } from "node:module";\nconst req = createRequire(import.meta.url);\nreq("bun").spawnSync(["true"]);',
+    "Bun.spawnSync",
+  ],
+] as const)(
+  "process-runner-only traces %s through value-origin",
+  async (_label, code, expectedLabel) => {
+    const found = await hits("process-runner-only", templateSourceFile, code);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every(({ message }) => message.includes(expectedLabel))).toBe(
+      true,
+    );
+    expect(found.some(({ line }) => line === code.split("\n").length)).toBe(
+      true,
+    );
+  },
+);

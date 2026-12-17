@@ -50,7 +50,35 @@ const otherFlaky = {
   reason: "r",
 };
 
+const landedSurface = {
+  exports: ["src/**/*.ts"],
+  consumedExports: [],
+  importers: [],
+  contentPaths: ["wiki/**/*.md"],
+};
+const grownContentPaths = ["wiki/**/*.md", "notes/**/*.md"];
+
 export const plants = new Map<string, Plant>([
+  [
+    "public-surface.json",
+    {
+      landed: landedSurface,
+      grown: [
+        { ...landedSurface, contentPaths: grownContentPaths },
+        {
+          ...landedSurface,
+          contentPaths: grownContentPaths,
+          approved: { contentPaths: { "wiki/**/*.md": "MAG-1" } },
+        },
+      ],
+      shrunk: { ...landedSurface, contentPaths: [] },
+      approved: {
+        ...landedSurface,
+        contentPaths: grownContentPaths,
+        approved: { contentPaths: { "notes/**/*.md": "MAG-1" } },
+      },
+    },
+  ],
   [
     "recorded-hits/names-check.json",
     {

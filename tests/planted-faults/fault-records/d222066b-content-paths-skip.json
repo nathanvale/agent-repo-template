@@ -1,0 +1,7 @@
+{
+  "id": "d222066b-content-paths-skip",
+  "patch": "tests/planted-faults/patches/d222066b-content-paths-skip.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "^a note a content path matches passes in every mode$",
+  "source": "d222066b feat(names): skip names under content paths listed in public-surface.json"
+}

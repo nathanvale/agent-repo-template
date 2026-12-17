@@ -1,0 +1,13 @@
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..5aaf4f74 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -107,7 +107,7 @@ function couldShareFile(content: string, surface: string): boolean {
+     return false;
+   const tail = literalTail(segments.at(-1) ?? "");
+   const contentTail = literalTail(content.split("/").at(-1) ?? "");
+-  return tail.endsWith(contentTail) || contentTail.endsWith(tail);
++  return tail !== "" && tail === contentTail;
+ }
+ 
+ function contentPathOf(

@@ -3,9 +3,9 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   keptByRenames,
-  keptMoveTargets,
   newPathItems,
   parseNameStatus,
+  patchMoves,
 } from "../../../scripts/name-moves.ts";
 import { publicSurfaceFile } from "../../../scripts/public-surface.ts";
 import { git } from "../../support/git-fixture.ts";
@@ -168,11 +168,8 @@ test("apply_patch Move to keeping its basename passes while moving to an unknown
     "*** End Patch",
   ].join("\n");
   expect(
-    keptMoveTargets(
-      "apply_patch",
-      new Map([["command", keepPatch]]),
-      root,
-      root,
+    keptByRenames(
+      patchMoves("apply_patch", new Map([["command", keepPatch]]), root, root),
     ).has("src/seam/gizmo.ts"),
   ).toBe(true);
   expect(
@@ -228,9 +225,11 @@ test("apply_patch Move to exempts moved ancestor folders while still judging gen
     "src/gizmo/apply.ts",
     "src/seam/gizmo/apply.ts",
   ]);
+  const kept = keptByRenames(parsedMove.renames);
   expect(
-    newPathItems(parsedMove.added, parsedMove.renames, new Set(["src"]))
-      .unkeptNew,
+    newPathItems(parsedMove.added, parsedMove.renames, new Set(["src"])).filter(
+      ({ path }) => !kept.has(path),
+    ),
   ).toEqual([{ path: "src/seam", isFile: false }]);
   expect(
     await check(root, ["--tool-call"], () =>

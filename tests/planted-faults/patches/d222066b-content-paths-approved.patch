@@ -1,0 +1,14 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 00bfa8fd..e7149c70 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -81,8 +81,7 @@ function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
+     : new Map<string, unknown>();
+   if (
+     approved === undefined ||
+-    byPattern === undefined ||
+-    [...approved.keys()].some((key) => key !== "contentPaths")
++    byPattern === undefined
+   )
+     throw new Error(
+       `${publicSurfaceFile}: "approved" is not ${approvalsShape}. Repair: write each approval as a string under approved.contentPaths, keyed by its content path.`,

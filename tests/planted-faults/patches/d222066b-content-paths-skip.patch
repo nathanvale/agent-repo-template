@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 00bfa8fd..ce8142bf 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -210,7 +210,7 @@ export function repositoryNamePaths(
+   const copies = new Set(
+     namesOnPaths([...templateNamedFiles, ...(surface.templatePaths ?? [])]),
+   );
+-  return judgedNames(paths, contentPaths, renamed).filter(
++  return judgedNames(paths, [], renamed).filter(
+     (path) => !copies.has(path),
+   );
+ }

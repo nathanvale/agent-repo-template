@@ -1,0 +1,13 @@
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..c18f34df 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -103,7 +103,7 @@ function couldShareFile(content: string, surface: string): boolean {
+   const [contentFolder = ""] = content.split("/");
+   const segments = surface.split("/");
+   const [folder = ""] = segments;
+-  if (!notLiteral.test(folder) && folder.toLowerCase() !== contentFolder)
++  if (!/[*?[\]{}!\\]/.test(folder) && folder.toLowerCase() !== contentFolder)
+     return false;
+   const tail = literalTail(segments.at(-1) ?? "");
+   const contentTail = literalTail(content.split("/").at(-1) ?? "");

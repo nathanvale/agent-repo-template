@@ -1,0 +1,7 @@
+{
+  "id": "d222066b-content-paths-surface",
+  "patch": "tests/planted-faults/patches/d222066b-content-paths-surface.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path refusal, shares a file with a surface pattern:",
+  "source": "d222066b feat(names): skip names under content paths listed in public-surface.json"
+}

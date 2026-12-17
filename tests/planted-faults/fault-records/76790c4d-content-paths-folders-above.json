@@ -1,0 +1,7 @@
+{
+  "id": "76790c4d-content-paths-folders-above",
+  "patch": "tests/planted-faults/patches/76790c4d-content-paths-folders-above.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "a file no content path matches under a content folder judges the existing folders above it",
+  "source": "76790c4d fix(names): close content path gaps a review found"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "d222066b-content-paths-folder",
+  "patch": "tests/planted-faults/patches/d222066b-content-paths-folder.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path refusal, outside a content folder:",
+  "source": "d222066b feat(names): skip names under content paths listed in public-surface.json"
+}

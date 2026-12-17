@@ -1,0 +1,17 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 00bfa8fd..42009fe2 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -100,11 +100,7 @@ function contentPathApprovals(
+       throw new Error(
+         `${publicSurfaceFile}: approved.contentPaths "${pattern}" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.`,
+       );
+-    if (typeof text !== "string")
+-      throw new Error(
+-        `${publicSurfaceFile}: approved.contentPaths "${pattern}" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.`,
+-      );
+-    if (text.trim() !== "") approvals.set(pattern, text.trim());
++    if (typeof text === "string" && text.trim() !== "") approvals.set(pattern, text.trim());
+   }
+   return approvals;
+ }

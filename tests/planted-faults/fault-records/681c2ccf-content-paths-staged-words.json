@@ -1,0 +1,7 @@
+{
+  "id": "681c2ccf-content-paths-staged-words",
+  "patch": "tests/planted-faults/patches/681c2ccf-content-paths-staged-words.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "takes base-branch words with the staged content paths",
+  "source": "681c2ccf fix(names): refuse null approvals and read staged content paths in --staged"
+}

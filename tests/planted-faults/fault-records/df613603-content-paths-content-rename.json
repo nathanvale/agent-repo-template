@@ -1,0 +1,7 @@
+{
+  "id": "df613603-content-paths-content-rename",
+  "patch": "tests/planted-faults/patches/df613603-content-paths-content-rename.patch",
+  "testFile": "tests/template/names-check/content-path-moves.test.ts",
+  "title": "a content folder renamed outside its content path is judged",
+  "source": "df613603 fix(names): judge folders that gain code whatever renames keep"
+}

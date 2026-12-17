@@ -1,0 +1,14 @@
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 1be6ad38..0d9e2f17 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -75,8 +75,7 @@ const contentPathRules: readonly (readonly [
+     ([folder = "", ...rest]) =>
+       rest.length === 0 ||
+       notLiteral.test(folder) ||
+-      folder.startsWith(".") ||
+-      reservedFolders.has(folder.toLowerCase()),
++      folder.startsWith("."),
+     `does not start in a content folder, so it could match code, config or repository docs. Repair: start it with the literal name of the folder that holds the content, not src, scripts, tests, config, docs, packages, recorded-hits or a dot folder, such as ${contentPathExample}.`,
+   ],
+   [

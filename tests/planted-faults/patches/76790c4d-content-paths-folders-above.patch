@@ -1,0 +1,13 @@
+diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
+index 06606c20..43b1fc1c 100644
+--- a/scripts/name-moves.ts
++++ b/scripts/name-moves.ts
+@@ -144,7 +144,7 @@ export function judgedNames(
+   const judged = withoutContentNames(paths, contentPaths);
+   const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
+   const above = judged.flatMap((path) =>
+-    roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
++    roots.has(path.split("/")[0]) ? [] : [],
+   );
+   return [...new Set([...judged, ...above])].filter(
+     (path) => !renamed.has(path),

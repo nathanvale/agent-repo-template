@@ -1,0 +1,7 @@
+{
+  "id": "76790c4d-content-paths-characters",
+  "patch": "tests/planted-faults/patches/76790c4d-content-paths-characters.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path refusal, unprovable glob:",
+  "source": "76790c4d fix(names): close content path gaps a review found"
+}

@@ -1,7 +1,16 @@
 diff --git a/generated-repository/scripts/fallow-upgrade-allowance.ts b/generated-repository/scripts/fallow-upgrade-allowance.ts
 --- a/generated-repository/scripts/fallow-upgrade-allowance.ts
 +++ b/generated-repository/scripts/fallow-upgrade-allowance.ts
-@@ -288,7 +288,7 @@ export function allowedUpgradePatterns(
+@@ -271,7 +271,7 @@ function commitChangedTemplateRevision(
+   if (parent.code !== 0) return { ok: true, value: true };
+   const before = readTemplateRevisionAt(git, `${sha}^`);
+   if (!before.ok) return before;
+-  return { ok: true, value: before.value !== after.value };
++  return { ok: true, value: true };
+ }
+ 
+ function collectCommitPatterns(
+@@ -321,7 +321,7 @@ function committedUpgradePatterns(
    if (!baseRev.ok) return baseRev;
    const headRev = readTemplateRevisionAt(options.git, options.head);
    if (!headRev.ok) return headRev;
@@ -9,4 +18,4 @@ diff --git a/generated-repository/scripts/fallow-upgrade-allowance.ts b/generate
 +  if (!baseRev.value || !headRev.value)
      return { ok: true, value: new Set() };
    if (
-     options.checkWorkingTreeClean &&
+     requireCleanWorkingTree &&

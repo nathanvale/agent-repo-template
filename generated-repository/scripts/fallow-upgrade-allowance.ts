@@ -1,7 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { asRecord } from "./fallow-audit-report.ts";
 import type { Env } from "./fallow-process.ts";
+import { readRootFile } from "./root-file.ts";
 
 const upgradeIgnoreEnv = "TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS";
 const fallowConfigFile = ".fallowrc.json";
@@ -112,13 +111,38 @@ function readTemplateRevisionAt(
   return { ok: true, value: undefined };
 }
 
+function rootFileFailure(file: string, error: unknown): AllowanceFailure {
+  const detail = errorDetail(error);
+  const marker = " Repair: ";
+  const at = detail.indexOf(marker);
+  if (at >= 0) {
+    return {
+      ok: false,
+      reason: detail.slice(0, at),
+      repair: detail.slice(at + marker.length),
+      cause: error,
+    };
+  }
+  return {
+    ok: false,
+    reason: `cannot read ${file}: ${detail}.`,
+    repair: `replace ${file} with a regular file inside the repository root, then run the check again.`,
+    cause: error,
+  };
+}
+
 function readWorkingTreeTemplateRevision(
   root: string,
 ): ParsedValue<string | undefined> {
   for (const file of templateRecordFiles) {
-    const fullPath = join(root, file);
-    if (!existsSync(fullPath)) continue;
-    const parsed = parseTemplateRevision(readFileSync(fullPath, "utf8"), file);
+    let entry: { readonly bytes: Buffer; readonly mode: number } | undefined;
+    try {
+      entry = readRootFile(root, file, "bun run quality:fallow:gate");
+    } catch (error) {
+      return rootFileFailure(file, error);
+    }
+    if (entry === undefined) continue;
+    const parsed = parseTemplateRevision(entry.bytes.toString("utf8"), file);
     if (!parsed.ok || parsed.value !== undefined) return parsed;
   }
   return { ok: true, value: undefined };
@@ -236,6 +260,46 @@ function commitAddedFallowEntries(
   return added;
 }
 
+function commitChangedTemplateRevision(
+  git: GitRead,
+  sha: string,
+): ParsedValue<boolean> {
+  const after = readTemplateRevisionAt(git, sha);
+  if (!after.ok) return after;
+  if (after.value === undefined) return { ok: true, value: false };
+  const parent = git(["rev-parse", "--verify", "--quiet", `${sha}^`]);
+  if (parent.code !== 0) return { ok: true, value: true };
+  const before = readTemplateRevisionAt(git, `${sha}^`);
+  if (!before.ok) return before;
+  return { ok: true, value: before.value !== after.value };
+}
+
+function collectCommitPatterns(
+  git: GitRead,
+  sha: string,
+  allowed: Set<string>,
+): AllowanceFailure | undefined {
+  const changed = commitChangedTemplateRevision(git, sha);
+  if (!changed.ok) return changed;
+  if (!changed.value) return undefined;
+  const body = git(["log", "-1", "--format=%B", sha]);
+  if (body.code !== 0) return undefined;
+  const listed = parseUpgradeCommitPatterns(body.stdout);
+  if (listed.length === 0) return undefined;
+  const added = commitAddedFallowEntries(git, sha);
+  for (const entry of listed) {
+    if (!added.has(entry)) {
+      return {
+        ok: false,
+        reason: `upgrade commit ${sha.slice(0, 7)} lists "${entry}" in its message, but its ${fallowConfigFile} diff does not add it.`,
+        repair: `remove "${entry}" from the commit message or apply the Template upgrade change to ${fallowConfigFile} in that commit, then run the check again.`,
+      };
+    }
+    allowed.add(entry);
+  }
+  return undefined;
+}
+
 function readCommitUpgradePatterns(
   git: GitRead,
   base: string,
@@ -252,23 +316,30 @@ function readCommitUpgradePatterns(
     return { ok: true, value: new Set() };
   const allowed = new Set<string>();
   for (const sha of commits.stdout.split(/\r?\n/).filter(Boolean)) {
-    const body = git(["log", "-1", "--format=%B", sha]);
-    if (body.code !== 0) continue;
-    const listed = parseUpgradeCommitPatterns(body.stdout);
-    if (listed.length === 0) continue;
-    const added = commitAddedFallowEntries(git, sha);
-    for (const entry of listed) {
-      if (!added.has(entry)) {
-        return {
-          ok: false,
-          reason: `upgrade commit ${sha.slice(0, 7)} lists "${entry}" in its message, but its ${fallowConfigFile} diff does not add it.`,
-          repair: `remove "${entry}" from the commit message or apply the Template upgrade change to ${fallowConfigFile} in that commit, then run the check again.`,
-        };
-      }
-      allowed.add(entry);
-    }
+    const refused = collectCommitPatterns(git, sha, allowed);
+    if (refused !== undefined) return refused;
   }
   return { ok: true, value: allowed };
+}
+
+function committedUpgradePatterns(
+  options: UpgradeAllowanceOptions,
+  requireCleanWorkingTree: boolean,
+): ParsedValue<ReadonlySet<string>> {
+  if (options.base === options.head) return { ok: true, value: new Set() };
+  const baseRev = readTemplateRevisionAt(options.git, options.base);
+  if (!baseRev.ok) return baseRev;
+  const headRev = readTemplateRevisionAt(options.git, options.head);
+  if (!headRev.ok) return headRev;
+  if (!baseRev.value || !headRev.value || baseRev.value === headRev.value)
+    return { ok: true, value: new Set() };
+  if (
+    requireCleanWorkingTree &&
+    options.git(["diff", "--quiet", options.head, "--", fallowConfigFile])
+      .code !== 0
+  )
+    return { ok: true, value: new Set() };
+  return readCommitUpgradePatterns(options.git, options.base, options.head);
 }
 
 export function allowedUpgradePatterns(
@@ -282,19 +353,10 @@ export function allowedUpgradePatterns(
     options.stagedTree,
   );
   if (!uncommitted.ok) return uncommitted;
-  if (uncommitted.value && fromEnv.value.size > 0) return fromEnv;
-  if (options.base === options.head) return { ok: true, value: new Set() };
-  const baseRev = readTemplateRevisionAt(options.git, options.base);
-  if (!baseRev.ok) return baseRev;
-  const headRev = readTemplateRevisionAt(options.git, options.head);
-  if (!headRev.ok) return headRev;
-  if (!baseRev.value || !headRev.value || baseRev.value === headRev.value)
-    return { ok: true, value: new Set() };
-  if (
-    options.checkWorkingTreeClean &&
-    options.git(["diff", "--quiet", options.head, "--", fallowConfigFile])
-      .code !== 0
-  )
-    return { ok: true, value: new Set() };
-  return readCommitUpgradePatterns(options.git, options.base, options.head);
+  if (uncommitted.value && fromEnv.value.size > 0) {
+    const committed = committedUpgradePatterns(options, false);
+    if (!committed.ok) return committed;
+    return { ok: true, value: new Set([...committed.value, ...fromEnv.value]) };
+  }
+  return committedUpgradePatterns(options, options.checkWorkingTreeClean);
 }

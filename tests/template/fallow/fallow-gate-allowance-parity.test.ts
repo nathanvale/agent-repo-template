@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
   type Finished,
@@ -265,5 +265,62 @@ describe("Fallow gate upgrade allowance parity", () => {
       expect(refused.stdout).toContain(".turbo/**");
     },
     processWatchdog(2),
+  );
+
+  test(
+    "a symlinked .template.json in the working tree is refused cleanly",
+    async () => {
+      const root = baseFixture();
+      const outsideDir = folder("fallow-gate-outside-");
+      write(outsideDir, "outside.json", templateRecord("2"));
+      rmSync(join(root, ".template.json"));
+      symlinkSync(
+        join(outsideDir, "outside.json"),
+        join(root, ".template.json"),
+      );
+      const result = await runGate(root, [], cleanEnvironment());
+      expect(result.code, combined(result)).toBe(2);
+      expect(result.stderr).toContain(".template.json");
+      expect(result.stderr).toContain("symbolic link");
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "a stacked uncommitted upgrade unions the environment variable with already-committed upgrade patterns",
+    async () => {
+      const root = committedUpgradeFixture([".turbo/**"]);
+      write(root, ".template.json", templateRecord("3"));
+      write(root, ".fallowrc.json", fallowConfig([".turbo/**", ".cache/**"]));
+      const upgradeEnv = cleanEnvironment({
+        TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".cache/**"]),
+      });
+      const local = await runGate(root, [], upgradeEnv);
+      expect(local.code, combined(local)).toBe(0);
+
+      git(root, "add", "--", ".template.json", ".fallowrc.json");
+      const staged = await runGate(root, ["--staged"], upgradeEnv);
+      expect(staged.code, combined(staged)).toBe(0);
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a follow-up commit that touches .template.json without changing templateRevision cannot spoof an upgrade allowance",
+    async () => {
+      const root = committedUpgradeFixture([".turbo/**"]);
+      commitIn(
+        root,
+        "chore: spoof follow-up upgrade\n\nFallow skip-list changes:\n- adds `.spoof/**` to Fallow's skip list\n",
+        {
+          ".template.json": `${JSON.stringify({ templateRevision: "2".repeat(40), note: "same revision" })}\n`,
+          ".fallowrc.json": fallowConfig([".turbo/**", ".spoof/**"]),
+        },
+      );
+      const result = await runGate(root, [], cleanEnvironment());
+      expect(result.code, combined(result)).toBe(1);
+      expect(result.stdout).toContain(".spoof/**");
+    },
+    processWatchdog(1),
   );
 });

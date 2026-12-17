@@ -31,16 +31,20 @@ const skippedTest = cleanTest.replace('test("two"', `${skip}("two"`);
 const suppressed =
   "// fallow-ignore-next-line unused-export\nexport const extra = 2;\n";
 
-function fixture(withRemote = true): string {
+function fixture(
+  withRemote = true,
+  extra: Readonly<Record<string, string>> = {},
+): string {
   const root = folder("fallow-gate-");
   initRepository(root);
   symlinkSync(join(repository, "node_modules"), join(root, "node_modules"));
   commitIn(root, "base", {
     ".gitignore": "node_modules\n.fallow/\n",
     "package.json": `${JSON.stringify({ name: "fixture", private: true, type: "module", main: "src/index.ts" })}\n`,
-    ".fallowrc.json": `${JSON.stringify({ rules: { "weakened-tests": "error", "added-suppression": "error" }, audit: { gate: "all" } })}\n`,
+    ".fallowrc.json": fallowConfig([]),
     "src/index.ts": "export const one = 1;\n",
     "src/index.test.ts": cleanTest,
+    ...extra,
   });
   if (withRemote) git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
   return root;
@@ -54,6 +58,28 @@ async function run(
   const said: string[] = [];
   const done = await runFallowGate(args, root, (line) => said.push(line), env);
   return { done, said };
+}
+
+function fixtureWithTemplateRecord(
+  withRemote = true,
+  extraRules: Readonly<Record<string, string>> = {},
+): string {
+  return fixture(withRemote, {
+    ".template.json": templateRecord("1"),
+    ...(Object.keys(extraRules).length > 0
+      ? { ".fallowrc.json": fallowConfig([], extraRules) }
+      : {}),
+  });
+}
+
+function upgradeEnvFor(
+  patterns: readonly string[],
+  base: Readonly<Record<string, string | undefined>> = process.env,
+): Record<string, string | undefined> {
+  return {
+    ...base,
+    TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify(patterns),
+  };
 }
 
 function templateRecord(digit: string): string {
@@ -92,6 +118,11 @@ function expectCode(done: Finished, code: number): void {
   expect(done.code, output(done)).toBe(code);
 }
 
+function expectRefused(done: Finished, ...needles: string[]): void {
+  expect(done.code, output(done)).toBe(1);
+  for (const needle of needles) expect(done.stdout).toContain(needle);
+}
+
 describe("the Fallow gate against the merge base", () => {
   test("a usage mistake exits 2 and names the usage", async () => {
     const { done } = await run(fixture(), ["--base"]);
@@ -108,9 +139,7 @@ describe("the Fallow gate against the merge base", () => {
   test("a weakened test fails", async () => {
     const root = fixture();
     commitIn(root, "skip a test", { "src/index.test.ts": skippedTest });
-    const { done } = await run(root);
-    expect(done.code, output(done)).toBe(1);
-    expect(done.stdout).toContain("weakened-tests");
+    expectRefused((await run(root)).done, "weakened-tests");
   });
 
   test("an added suppression fails", async () => {
@@ -118,9 +147,7 @@ describe("the Fallow gate against the merge base", () => {
     commitIn(root, "suppress a finding", {
       "src/index.ts": `export const one = 1;\n${suppressed}`,
     });
-    const { done } = await run(root);
-    expect(done.code, output(done)).toBe(1);
-    expect(done.stdout).toContain("added-suppression");
+    expectRefused((await run(root)).done, "added-suppression");
   });
 
   test("a branch whose upstream already holds the finding still reports it", async () => {
@@ -131,9 +158,7 @@ describe("the Fallow gate against the merge base", () => {
     git(root, "config", "branch.feature.remote", "origin");
     git(root, "config", "branch.feature.merge", "refs/heads/feature");
     commitIn(root, "unrelated change", { "notes.txt": "a note\n" });
-    const { done } = await run(root);
-    expect(done.code, output(done)).toBe(1);
-    expect(done.stdout).toContain("weakened-tests");
+    expectRefused((await run(root)).done, "weakened-tests");
   });
 
   test("with no origin/main it compares with HEAD, says so once, and passes", async () => {
@@ -218,37 +243,29 @@ describe("the Fallow gate on the staged tree", () => {
   test("a non-upgrade change that adds an ignorePatterns entry is refused by weakened-tests", async () => {
     const root = fixture();
     write(root, ".fallowrc.json", fallowConfig([".turbo/**"]));
-    const { done } = await run(root);
-    expect(done.code, output(done)).toBe(1);
-    expect(done.stdout).toContain("weakened-tests");
-    expect(done.stdout).toContain(".turbo/**");
+    expectRefused((await run(root)).done, "weakened-tests", ".turbo/**");
     git(root, "add", "--", ".fallowrc.json");
-    const staged = await run(root, ["--staged"]);
-    expect(staged.done.code, output(staged.done)).toBe(1);
-    expect(staged.done.stdout).toContain("weakened-tests");
-    expect(staged.done.stdout).toContain(".turbo/**");
+    expectRefused(
+      (await run(root, ["--staged"])).done,
+      "weakened-tests",
+      ".turbo/**",
+    );
   });
 
   test("during a Template upgrade only template-added ignorePatterns entries pass and any unlisted entry is still refused", async () => {
-    const root = fixture();
-    const upgradeEnv = {
-      ...process.env,
-      TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
-    };
+    const root = fixtureWithTemplateRecord();
+    const upgradeEnv = upgradeEnvFor([".turbo/**"]);
+    write(root, ".template.json", templateRecord("2"));
     write(root, ".fallowrc.json", fallowConfig([".turbo/**"]));
     expectCode((await run(root, [], upgradeEnv)).done, 0);
     write(root, ".fallowrc.json", fallowConfig([".turbo/**", ".secret/**"]));
-    const unlisted = await run(root, [], upgradeEnv);
-    expect(unlisted.done.code, output(unlisted.done)).toBe(1);
-    expect(unlisted.done.stdout).toContain(".secret/**");
+    expectRefused((await run(root, [], upgradeEnv)).done, ".secret/**");
   });
 
   test("during a Template upgrade an allowed ignorePatterns entry plus a new unused export still fails", async () => {
-    const root = fixture();
-    const upgradeEnv = {
-      ...process.env,
-      TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
-    };
+    const root = fixtureWithTemplateRecord();
+    const upgradeEnv = upgradeEnvFor([".turbo/**"]);
+    write(root, ".template.json", templateRecord("2"));
     write(
       root,
       ".fallowrc.json",
@@ -282,12 +299,9 @@ describe("planning the base", () => {
 
 describe("hosted Template upgrade path and git hardening", () => {
   test("hosted path admits entries named by an upgrade commit that moves .template.json and refuses spoofs or unlisted entries", async () => {
-    const root = fixture();
-    commitIn(root, "add template record", {
-      ".template.json": templateRecord("1"),
-      ".fallowrc.json": fallowConfig([], { "type-only-dependencies": "error" }),
+    const root = fixtureWithTemplateRecord(true, {
+      "type-only-dependencies": "error",
     });
-    git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
     commitIn(
       root,
       "chore(template): upgrade from 1111111 to 2222222\n\nFallow skip-list changes:\n- adds `.turbo/**` to Fallow's skip list\n- relaxes `type-only-dependencies: error -> off` in Fallow's rules\n",
@@ -325,11 +339,7 @@ describe("hosted Template upgrade path and git hardening", () => {
     expect(unlisted.done.code, output(unlisted.done)).toBe(1);
     expect(unlisted.done.stdout).toContain(".secret/**");
 
-    const spoofRoot = fixture();
-    commitIn(spoofRoot, "add template record", {
-      ".template.json": templateRecord("1"),
-    });
-    git(spoofRoot, "update-ref", "refs/remotes/origin/main", "HEAD");
+    const spoofRoot = fixtureWithTemplateRecord();
     commitIn(
       spoofRoot,
       "chore: spoof upgrade note\n\n- adds `.turbo/**` to Fallow's skip list\n",
@@ -344,11 +354,7 @@ describe("hosted Template upgrade path and git hardening", () => {
   });
 
   function upgradeFixture(patterns: readonly string[]): string {
-    const root = fixture();
-    commitIn(root, "add template record", {
-      ".template.json": templateRecord("1"),
-    });
-    git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+    const root = fixtureWithTemplateRecord();
     const lines = patterns.map((p) => `- adds \`${p}\` to Fallow's skip list`);
     commitIn(
       root,
@@ -375,22 +381,15 @@ describe("hosted Template upgrade path and git hardening", () => {
     const root = upgradeFixture([".turbo/**"]);
     write(root, ".fallowrc.json", fallowConfig([".turbo/**", ".secret/**"]));
     git(root, "add", "--", ".fallowrc.json");
-    const { done } = await run(
-      root,
-      ["--staged"],
-      envWithoutUpgradeAllowance(),
+    expectRefused(
+      (await run(root, ["--staged"], envWithoutUpgradeAllowance())).done,
+      "weakened-tests",
+      ".secret/**",
     );
-    expect(done.code, output(done)).toBe(1);
-    expect(done.stdout).toContain("weakened-tests");
-    expect(done.stdout).toContain(".secret/**");
   });
 
   test("staged path refuses a spoofed commit that names entries without changing .template.json", async () => {
-    const root = fixture();
-    commitIn(root, "add template record", {
-      ".template.json": templateRecord("1"),
-    });
-    git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
+    const root = fixtureWithTemplateRecord();
     commitIn(
       root,
       "chore: spoof upgrade note\n\nFallow skip-list changes:\n- adds `.turbo/**` to Fallow's skip list\n",
@@ -398,14 +397,11 @@ describe("hosted Template upgrade path and git hardening", () => {
     );
     write(root, "src/index.ts", "const base = 1;\nexport const one = base;\n");
     git(root, "add", "--", "src/index.ts");
-    const { done } = await run(
-      root,
-      ["--staged"],
-      envWithoutUpgradeAllowance(),
+    expectRefused(
+      (await run(root, ["--staged"], envWithoutUpgradeAllowance())).done,
+      "weakened-tests",
+      ".turbo/**",
     );
-    expect(done.code, output(done)).toBe(1);
-    expect(done.stdout).toContain("weakened-tests");
-    expect(done.stdout).toContain(".turbo/**");
   });
 
   test.each([
@@ -436,32 +432,25 @@ describe("hosted Template upgrade path and git hardening", () => {
 
       write(root, ".fallowrc.json", fallowConfig([...patterns, unlisted]));
       git(root, "add", "--", ".fallowrc.json");
-      const staged = (await run(root, ["--staged"], cleanEnv)).done;
-      const checked = (await run(root, [], cleanEnv)).done;
-      expect(staged.code, output(staged)).toBe(1);
-      expect(checked.code, output(checked)).toBe(1);
-      expect(staged.stdout).toContain(unlisted);
-      expect(checked.stdout).toContain(unlisted);
+      expectRefused((await run(root, ["--staged"], cleanEnv)).done, unlisted);
+      expectRefused((await run(root, [], cleanEnv)).done, unlisted);
     },
   );
 
   test("staged and check paths agree when origin/main is absent", async () => {
     const cleanEnv = envWithoutUpgradeAllowance();
-    const noRemote = fixture(false);
+    const noRemote = fixtureWithTemplateRecord(false);
+    write(noRemote, ".template.json", templateRecord("2"));
     write(noRemote, ".fallowrc.json", fallowConfig([".turbo/**"]));
-    git(noRemote, "add", "--", ".fallowrc.json");
+    git(noRemote, "add", "--", ".template.json", ".fallowrc.json");
 
-    const stagedWithoutEnv = (await run(noRemote, ["--staged"], cleanEnv)).done;
-    const checkedWithoutEnv = (await run(noRemote, [], cleanEnv)).done;
-    expect(stagedWithoutEnv.code, output(stagedWithoutEnv)).toBe(1);
-    expect(checkedWithoutEnv.code, output(checkedWithoutEnv)).toBe(1);
-    expect(stagedWithoutEnv.stdout).toContain("weakened-tests");
-    expect(checkedWithoutEnv.stdout).toContain("weakened-tests");
+    expectRefused(
+      (await run(noRemote, ["--staged"], cleanEnv)).done,
+      "weakened-tests",
+    );
+    expectRefused((await run(noRemote, [], cleanEnv)).done, "weakened-tests");
 
-    const upgradeEnv = {
-      ...cleanEnv,
-      TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS: JSON.stringify([".turbo/**"]),
-    };
+    const upgradeEnv = upgradeEnvFor([".turbo/**"], cleanEnv);
     expectCode((await run(noRemote, ["--staged"], upgradeEnv)).done, 0);
     expectCode((await run(noRemote, [], upgradeEnv)).done, 0);
   });

@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-staged-skips-commit-allowance",
+  "patch": "tests/planted-faults/patches/fallow-gate-staged-skips-commit-allowance.patch",
+  "testFile": "tests/template/fallow/fallow-gate-allowance-parity.test.ts",
+  "title": "^Fallow gate upgrade allowance parity local, staged, and child-process paths admit exactly the recorded upgrade entry$",
+  "source": "issue 509: --staged must use the same commit-derived upgrade allowance as local and Hosted check paths"
+}

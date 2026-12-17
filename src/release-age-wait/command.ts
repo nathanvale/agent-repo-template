@@ -85,7 +85,7 @@ export function releaseAgeWaitGateCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Set minimumReleaseAge under [install] in bunfig.toml, then run release-age-wait gate again.",
+            text: configRepair,
           },
         },
         repairAction: configRepair,
@@ -101,7 +101,7 @@ export function releaseAgeWaitGateCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Fix the invalid JSON or JSONC syntax in the named dependency file, then run release-age-wait gate again.",
+            text: packageRepair,
           },
         },
         repairAction: packageRepair,
@@ -117,7 +117,7 @@ export function releaseAgeWaitGateCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Check network access to https://registry.npmjs.org (or fix the recorded publish-times file), then run release-age-wait gate again.",
+            text: registryRepair,
           },
         },
         repairAction: registryRepair,
@@ -133,7 +133,7 @@ export function releaseAgeWaitGateCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Confirm the package and version exist on https://registry.npmjs.org with a valid time entry, or pin the previous version, then run release-age-wait gate again.",
+            text: missingTimeRepair,
           },
         },
         repairAction: missingTimeRepair,
@@ -164,7 +164,7 @@ export function releaseAgeWaitGateCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Install the missing program (git or env) so it is on PATH, then run release-age-wait gate again.",
+            text: stationMissingRepair,
           },
         },
         repairAction: stationMissingRepair,

@@ -26,6 +26,7 @@ export function setupFixture(testScript: string): SetupFixture {
     "generated-repository/scripts/strict-text.ts",
     "generated-repository/scripts/toolchain-catalog.ts",
     "generated-repository/scripts/toolchain-files.ts",
+    "generated-repository/scripts/prose-gate.ts",
   ];
   for (const file of [report, ...sinks])
     cpSync(join(ROOT, file), join(root, file));

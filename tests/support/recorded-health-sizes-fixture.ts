@@ -28,6 +28,7 @@ const SHIPPED_SCRIPTS = [
   "branch-changes.ts",
   "refusal-entry.ts",
   "strict-text.ts",
+  "prose-gate.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(

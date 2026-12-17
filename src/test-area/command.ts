@@ -38,13 +38,13 @@ function areaFields(
   trigger: string,
   independentObservable: string,
 ) {
-  const repair: string = repairFor[causeCode];
+  const repairAction = `Repair: ${repairFor[causeCode]}`;
   return {
     ...readOnlyDefaults,
     commandIdentity: identity,
     trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
+    guidance: { next: { kind: "instruction", text: repairAction } },
+    repairAction,
     independentObservable,
   } as const;
 }

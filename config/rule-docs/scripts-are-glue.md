@@ -6,7 +6,7 @@ Anything in `scripts/` that is more than glue: `process.exit(...)` or `process.e
 
 Anything a person or agent runs by name is a command of the template's front door, `src/cli.ts`. The command gives JSON output, help, and refusals that end with a `Repair:` line. An exit code or a throw set outside the kernel carries no repair, so a file in `scripts/` may only call such a command. Proof: `tests/template/lint/glue.test.ts` lints a planted `process.exit(1)` and expects this rule.
 
-The scripts listed in `glue-recorded.json` are the rule's recorded exception, each with its reason. Bootstrap copies the check scripts into generated repositories, so they stay as written until the toolkit spec turns them into commands. The list only shrinks.
+The scripts listed in `glue-recorded.json` are the rule's recorded hits, each with its reason. Bootstrap copies the check scripts into generated repositories, so they stay as written until the toolkit spec turns them into commands. The list only shrinks.
 
 ## Bad
 

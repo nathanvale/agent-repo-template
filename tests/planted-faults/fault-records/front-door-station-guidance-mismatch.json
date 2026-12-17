@@ -1,0 +1,7 @@
+{
+  "id": "front-door-station-guidance-mismatch",
+  "patch": "tests/planted-faults/patches/front-door-station-guidance-mismatch.patch",
+  "testFile": "tests/template/front-door/station-repairs.test.ts",
+  "title": "every non-success station with instruction guidance matches its repairAction",
+  "source": "a hand-planted fault for ticket 516, one repair per cause in front-door stations"
+}

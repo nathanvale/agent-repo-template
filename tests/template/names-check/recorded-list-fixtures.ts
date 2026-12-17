@@ -91,6 +91,17 @@ export const plants = new Map<string, Plant>([
     },
   ],
   [
+    "recorded-hits/prose-vocabulary.json",
+    {
+      landed: { hits: [landedHit] },
+      grown: [{ hits: [landedHit, { ...landedHit, path: "docs/proof.md" }] }],
+      shrunk: { hits: [] },
+      approved: {
+        hits: [landedHit, { ...landedHit, path: "a.md", approved: "MAG-1" }],
+      },
+    },
+  ],
+  [
     "recorded-hits/unused-terms.json",
     {
       landed: { terms: [landedTerm] },

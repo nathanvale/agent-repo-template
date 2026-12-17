@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-line-match",
+  "patch": "tests/planted-faults/patches/prose-gate-line-match.patch",
+  "testFile": "tests/template/names-check/prose-vocabulary.test.ts",
+  "title": "^a phrase Avoid word wrapped across two lines is refused at its starting line$",
+  "source": "feat(names-check): add prose gate for Markdown vocabulary (#510)"
+}

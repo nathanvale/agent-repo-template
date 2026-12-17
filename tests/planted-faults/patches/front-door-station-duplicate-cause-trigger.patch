@@ -1,0 +1,21 @@
+diff --git a/src/cli-inventory/command.ts b/src/cli-inventory/command.ts
+--- a/src/cli-inventory/command.ts
++++ b/src/cli-inventory/command.ts
+@@ -76,6 +76,17 @@ export function cliInventoryCheckCommand() {
+         },
+         repairAction: `Repair: ${unreadableRepair}`,
+         independentObservable: "inventoryApplicationClis threw an error.",
+       }),
++      station(cliCauses, {
++        ...readOnlyDefaults,
++        commandIdentity: identity,
++        causeCode: "DOMAIN_CLI_INVENTORY_UNREADABLE",
++        trigger: "A second trigger hiding under the same unreadable cause.",
++        guidance: {
++          next: { kind: "instruction", text: "Repair: check the second trigger." },
++        },
++        repairAction: "Repair: check the second trigger.",
++        independentObservable: "inventoryApplicationClis threw a second error.",
++      }),
+     ],
+     run: async (input, context) => {

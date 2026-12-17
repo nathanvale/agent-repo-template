@@ -76,7 +76,10 @@ export function pathsNamingCommand(runGit?: GitCommandRunner) {
         causeCode: "DOMAIN_PATHS_NAMING_INVALID_PATH",
         trigger: "The path argument normalised to an empty search needle.",
         guidance: {
-          next: { kind: "instruction", text: pathsNamingInvalidPathRepair },
+          next: {
+            kind: "instruction",
+            text: `Repair: ${pathsNamingInvalidPathRepair}`,
+          },
         },
         repairAction: `Repair: ${pathsNamingInvalidPathRepair}`,
         independentObservable:
@@ -87,7 +90,12 @@ export function pathsNamingCommand(runGit?: GitCommandRunner) {
         commandIdentity: pathsNamingIdentity,
         causeCode: "DOMAIN_PATHS_NAMING_GIT_FAILED",
         trigger: "git grep exited with an error.",
-        guidance: { next: { kind: "instruction", text: pathsNamingGitRepair } },
+        guidance: {
+          next: {
+            kind: "instruction",
+            text: `Repair: ${pathsNamingGitRepair}`,
+          },
+        },
         repairAction: `Repair: ${pathsNamingGitRepair}`,
         independentObservable: "git grep exited with code > 1 or a signal.",
       }),
@@ -208,7 +216,10 @@ export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
         trigger:
           "At least one non-import line under tests/ differs from the merge base.",
         guidance: {
-          next: { kind: "instruction", text: moveUnchangedChangedRepair },
+          next: {
+            kind: "instruction",
+            text: `Repair: ${moveUnchangedChangedRepair}`,
+          },
         },
         repairAction: `Repair: ${moveUnchangedChangedRepair}`,
         independentObservable:
@@ -220,7 +231,10 @@ export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
         causeCode: "DOMAIN_MOVE_UNCHANGED_GIT_FAILED",
         trigger: "git merge-base or git diff failed.",
         guidance: {
-          next: { kind: "instruction", text: moveUnchangedGitRepair },
+          next: {
+            kind: "instruction",
+            text: `Repair: ${moveUnchangedGitRepair}`,
+          },
         },
         repairAction: `Repair: ${moveUnchangedGitRepair}`,
         independentObservable: "git exited non-zero or terminated on a signal.",
@@ -232,7 +246,10 @@ export function moveUnchangedCommand(seams?: MoveUnchangedSeams) {
         trigger:
           "A --fold value is not <old path>=<new path>, holds a path that is absolute, has a . or .. segment or is not in normal form, names an old path twice, names an old path not deleted since the merge base, or names a new path that is not a file committed at HEAD.",
         guidance: {
-          next: { kind: "instruction", text: moveUnchangedFoldRepair },
+          next: {
+            kind: "instruction",
+            text: `Repair: ${moveUnchangedFoldRepair}`,
+          },
         },
         repairAction: `Repair: ${moveUnchangedFoldRepair}`,
         independentObservable:

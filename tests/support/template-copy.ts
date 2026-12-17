@@ -29,6 +29,7 @@ const copied = [
   "scripts/strict-text.ts",
   "scripts/toolchain-catalog.ts",
   "scripts/toolchain-files.ts",
+  "scripts/prose-gate.ts",
   "tests/support/bounded-wait.ts",
   "tests/support/loopback-connect-probe.ts",
   "tests/support/quiet-test-output.ts",

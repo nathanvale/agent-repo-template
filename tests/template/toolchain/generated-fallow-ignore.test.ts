@@ -45,6 +45,7 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "scripts/fallow-health-at-base-settings.ts",
     "scripts/toolchain-catalog.ts",
     "scripts/toolchain-files.ts",
+    "scripts/prose-gate.ts",
     ...REPOSITORY_CHECK_FILES.filter(
       (file) => file !== "check-file-size.ts",
     ).map((file) => `scripts/${file}`),

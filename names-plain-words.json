@@ -112,6 +112,11 @@
       "word": "turbo",
       "reason": "Turborepo's command and its fixed settings file name, `turbo.json`; both stand for the Turborepo entry in GLOSSARY.md.",
       "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"
+    },
+    {
+      "word": "vocabulary",
+      "reason": "Fixed filename word in recorded-hits/prose-vocabulary.json and tests/template/names-check/prose-vocabulary.test.ts specified by issue #510.",
+      "approved": "Issue #510 (specifies recorded-hits/prose-vocabulary.json and tests/template/names-check/prose-vocabulary.test.ts)"
     }
   ]
 }

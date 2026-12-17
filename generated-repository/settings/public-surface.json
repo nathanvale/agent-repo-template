@@ -6,6 +6,7 @@
   "recordedLists": [
     "public-surface.json",
     "recorded-hits/names-check.json",
+    "recorded-hits/prose-vocabulary.json",
     "recorded-hits/unused-terms.json",
     "names-plain-words.json",
     "recorded-hits/file-size.json",

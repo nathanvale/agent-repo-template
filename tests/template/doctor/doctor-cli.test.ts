@@ -120,16 +120,15 @@ function copyCliCheckout(
   } = {},
 ): string {
   const root = folder("doctor-cli-");
-  [
+  for (const path of [
     "src",
     "scripts",
     "generated-repository/scripts",
     "tests/support/test-run-report.ts",
     "kernel-pin.json",
     "mise.lock",
-  ].forEach((path) =>
-    cpSync(join(repository, path), join(root, path), { recursive: true }),
-  );
+  ])
+    cpSync(join(repository, path), join(root, path), { recursive: true });
   if (options.bunVersion !== undefined && options.pinMiseToml === true)
     write(
       root,

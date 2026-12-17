@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-drop-folder-scope",
+  "patch": "tests/planted-faults/patches/prose-gate-drop-folder-scope.patch",
+  "testFile": "tests/template/names-check/prose-vocabulary.test.ts",
+  "title": "^a subject glossary Avoid word is enforced only under its own folder$",
+  "source": "feat(names-check): add prose gate for Markdown vocabulary (#510)"
+}

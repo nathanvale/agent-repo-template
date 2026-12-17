@@ -1,20 +1,19 @@
 diff --git a/scripts/check-names.ts b/scripts/check-names.ts
-index 9b51eeed..6e5285ee 100644
 --- a/scripts/check-names.ts
 +++ b/scripts/check-names.ts
-@@ -146,7 +146,6 @@ async function problemsIn(
-       (path) => readFileSync(join(tree, path), "utf8"),
-       names,
-     ),
--    ...placementProblems(tree, names),
-     ...workspacePackageProblems(tree, false),
-     ...(await publicNameProblems(
-       tree,
-@@ -165,7 +164,6 @@ async function stagedProblems(root: string): Promise<string[]> {
-   );
-   return [
-     ...problemsGiven(root, (path) => stagedText(root, path), names, true),
--    ...placementProblems(root, names, true),
-     ...workspacePackageProblems(root, true),
-     ...(await publicNameProblems(root, true)),
-     ...(await stagedNameWordProblems(root)),
+@@ -223,7 +223,6 @@ async function problemsIn(
+         (path) => readFileSync(join(tree, path), "utf8"),
+         repositoryNamePaths(tree, false, names, "HEAD"),
+       ),
+-      ...placementProblems(tree, names),
+       ...workspacePackageProblems(tree, false),
+       ...(await publicNameProblems(
+         tree,
+@@ -251,7 +250,6 @@ async function stagedProblems(root: string): Promise<CheckOutcome> {
+   return {
+     problems: [
+       ...problemsGiven(root, (path) => stagedText(root, path), names, true),
+-      ...placementProblems(root, names, true),
+       ...workspacePackageProblems(root, true),
+       ...(await publicNameProblems(root, true)),
+       ...(await stagedNameWordProblems(root)),

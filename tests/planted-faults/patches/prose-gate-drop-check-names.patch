@@ -1,0 +1,11 @@
+diff --git a/scripts/check-names.ts b/scripts/check-names.ts
+--- a/scripts/check-names.ts
++++ b/scripts/check-names.ts
+@@ -231,7 +231,6 @@
+         names.filter((path) => existsSync(join(tree, path))),
+       )),
+       ...(await givenNameWordProblems(tree, names, moves)),
+-      ...prose.refusals,
+     ],
+     warnings: prose.warnings,
+   };

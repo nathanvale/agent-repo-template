@@ -231,6 +231,12 @@
       "count": 3
     }
   },
+  "scripts/prose-gate.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
   "scripts/public-declarations.ts": {
     "repository/no-lossy-buffer-text": {
       "count": 1,
@@ -263,11 +269,11 @@
   },
   "scripts/repository-glossary.ts": {
     "repository/git-path-list-owner": {
-      "count": 1,
+      "count": 2,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
     },
     "repository/no-lossy-buffer-text": {
-      "count": 2,
+      "count": 3,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
     }
   },

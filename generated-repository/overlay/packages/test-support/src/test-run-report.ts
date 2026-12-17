@@ -345,8 +345,7 @@ export function countFiles(
     .filter((a) => /^(?:\.{1,2})?\//.test(a))
     .map((a) => resolve(run.cwd, a));
   const kinds = paths.map(reportEntryKind);
-  const bad = kinds.find((k): k is UnreadableEntry => typeof k === "object");
-  if (bad) return bad;
+  for (const k of kinds) if (typeof k === "object") return k;
   const named = [
     ...new Set(
       paths

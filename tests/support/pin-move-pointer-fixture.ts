@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -66,6 +67,75 @@ export function templateWithPointers(
   );
   return template;
 }
+
+export type PointerBreakCase = {
+  readonly code: "pointer_skill_unreadable" | "pointer_skill_patch_unreadable";
+  readonly detail: string;
+  readonly mutate: (template: string) => void;
+};
+
+export const pointerSkillBreakCases: readonly PointerBreakCase[] = [
+  {
+    code: "pointer_skill_unreadable",
+    detail: ".agents/skills/verify-cli/SKILL.md",
+    mutate: (template) =>
+      rmSync(join(template, ".agents/skills/verify-cli/SKILL.md")),
+  },
+  {
+    code: "pointer_skill_unreadable",
+    detail: "Pinned commit",
+    mutate: (template) => {
+      const skillPath = join(
+        template,
+        ".agents/skills/agent-cli-kernel/SKILL.md",
+      );
+      writeFileSync(
+        skillPath,
+        readFileSync(skillPath, "utf8").replace(/^Pinned commit: .*$/m, ""),
+      );
+    },
+  },
+  {
+    code: "pointer_skill_unreadable",
+    detail: "traverses parent folders",
+    mutate: (template) => {
+      const skillPath = join(template, ".agents/skills/verify-cli/SKILL.md");
+      writeFileSync(
+        skillPath,
+        readFileSync(skillPath, "utf8").replace(
+          /^Full skill: .*$/m,
+          "Full skill: `node_modules/agent-cli-kernel/../escape/SKILL.md`",
+        ),
+      );
+    },
+  },
+];
+
+export const pointerPatchBreakCases: readonly PointerBreakCase[] = [
+  {
+    code: "pointer_skill_patch_unreadable",
+    detail: "front-door-pointer-commit.patch",
+    mutate: (template) =>
+      writeFileSync(
+        join(
+          template,
+          "tests/planted-faults/patches/front-door-pointer-commit.patch",
+        ),
+        "diff --git a/x b/x\n--- a/x\n+++ b/x\n",
+      ),
+  },
+  {
+    code: "pointer_skill_patch_unreadable",
+    detail: "a7f7872-verify-cli-pointer.patch",
+    mutate: (template) =>
+      rmSync(
+        join(
+          template,
+          "tests/planted-faults/patches/a7f7872-verify-cli-pointer.patch",
+        ),
+      ),
+  },
+];
 
 export function templateBytesSnapshot(
   template: string,

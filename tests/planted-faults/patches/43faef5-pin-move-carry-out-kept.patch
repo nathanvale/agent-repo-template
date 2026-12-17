@@ -1,10 +1,10 @@
 diff --git a/src/pin/move.ts b/src/pin/move.ts
-index 6f7049a..f78ede4 100644
 --- a/src/pin/move.ts
 +++ b/src/pin/move.ts
-@@ -142,7 +142,13 @@ export function movePin(trial: TrialPassed, template: string): PinMove {
-     writeFileSync(lockfile, qualified.lockfile);
-     written.push(KERNEL_LOCKFILE);
+@@ -394,7 +394,13 @@ export function movePin(
+   for (const update of pointerMoves) {
+     writeFileSync(join(template, update.path), update.text);
+     written.push(update.path);
    }
 -  if (writeKernelPin(template, { ...pin, commit: qualified.kernel.commit }))
 +  if (

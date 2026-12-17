@@ -76,6 +76,8 @@ const sources = [
   "scripts/package-lister.ts",
   "scripts/glossary-map.ts",
   "scripts/repository-glossary.ts",
+  "scripts/check-standards-block.ts",
+  "scripts/marked-block.ts",
   "scripts/glossary-ownership.ts",
   "scripts/name-moves.ts",
   "scripts/name-words.ts",

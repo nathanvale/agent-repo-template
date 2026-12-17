@@ -1,11 +1,11 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -352,7 +352,7 @@ export function hitsIn(
+@@ -374,7 +374,7 @@ export function hitsIn(
                  path,
                  word,
                  rule: "Avoid" as const,
--                problem: `, which ${term.source} lists under Avoid for "${term.name}". Repair: Look in the glossary first; rename it with "${term.name}".`,
+-                problem: avoidProblem(term.source, [term.name], "rename"),
 +                problem: `, which ${term.source} lists under Avoid for "${term.name}". Repair: rename it with "${term.name}".`,
                },
              ]

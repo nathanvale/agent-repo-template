@@ -12,7 +12,10 @@ says when: it covers the words before it, back to the previous note or
 semicolon. The writer and the reviewer hold those words, because the names
 check cannot tell what a name means. The names check refuses a word with no note
 after it in every file and folder name and public declaration name under the
-folder of the glossary that lists it. It refuses a word noted
+folder of the glossary that lists it, and in tracked Markdown prose through the
+prose gate (where noted words warn without failing). A word sits bare on an
+`_Avoid_` line only when every sense it has in repository prose has a glossary
+term; otherwise it carries a note. It refuses a word noted
 `(unqualified)` as a whole name only when
 [Words that need a qualifier](#words-that-need-a-qualifier) also lists it.
 For new file names, folder names and exported symbols against the base, look in
@@ -568,7 +571,7 @@ _Avoid_: known hit, allowlist, baseline (for a recorded hit)
 The part of a Recorded hit that admits it after its gate landed, naming its
 ticket, reason and owner. It is removed with its hit. Approvals are re-keyed
 with their file when it moves.
-_Avoid_: allowlist, waiver, exception
+_Avoid_: allowlist, waiver; exception (for a recorded-hit approval)
 
 **Refusal**:
 A tool declining to act before it changes anything. Its message names the
@@ -595,13 +598,19 @@ _Avoid_: rule (unqualified)
 
 **Names check**:
 The check that holds every tracked file and folder name to the words of the
-glossaries `GLOSSARY-MAP.md` links, and applies the same rules to public
-declarations through the symbol gate. It is a kind of Gate, and the Glossary
-contract is part of it.
+glossaries `GLOSSARY-MAP.md` links, applies the same rules to public
+declarations through the symbol gate, and holds tracked Markdown prose to Avoid
+lines through the prose gate. It is a kind of Gate, and the Glossary contract is
+part of it.
 
 **Symbol gate**:
 The part of the names check that applies the glossary's Avoid and Qualify rules
 to public declaration names. Its refusal gives the file, line, name, rule and repair.
+
+**Prose gate**:
+The part of the names check that applies the glossary's Avoid rules to tracked
+Markdown prose. It is a kind of Gate: it refuses clear collisions and warns on
+soft ones, naming the file, line, word and preferred terms.
 
 **Public surface**:
 The file selection the symbol gate reads, per repository or per Workspace

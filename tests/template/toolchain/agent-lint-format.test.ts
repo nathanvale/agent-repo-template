@@ -395,6 +395,8 @@ test(
       "scripts/check-file-size.ts",
       "scripts/refusal-entry.ts",
       "generated-repository/scripts/refusal-entry.ts",
+      "scripts/prose-gate.ts",
+      "generated-repository/scripts/prose-gate.ts",
       "scripts/glossary.ts",
       "scripts/glossary-additions.ts",
       "scripts/glossary-map.ts",

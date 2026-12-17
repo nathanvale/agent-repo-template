@@ -1,0 +1,7 @@
+{
+  "id": "476-ruleset-candidate-check-live",
+  "patch": "tests/planted-faults/patches/476-ruleset-candidate-check-live.patch",
+  "testFile": "tests/template/repository-settings/candidate-ruleset.test.ts",
+  "title": "a malformed candidate ruleset detail is refused as unreadable-field via checkLiveRuleset",
+  "source": "#476 run checkLiveRuleset on candidate ruleset details"
+}

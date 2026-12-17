@@ -217,6 +217,14 @@ export function moveRefusalRows<const Identity extends string>(
       causeCode: "DOMAIN_PIN_REPOSITORY_PIN_UNCHANGED",
     }),
     station(cliCauses, {
+      ...refusalFields(identity, "DOMAIN_PIN_POINTER_SKILL_UNREADABLE"),
+      causeCode: "DOMAIN_PIN_POINTER_SKILL_UNREADABLE",
+    }),
+    station(cliCauses, {
+      ...refusalFields(identity, "DOMAIN_PIN_POINTER_SKILL_PATCH_UNREADABLE"),
+      causeCode: "DOMAIN_PIN_POINTER_SKILL_PATCH_UNREADABLE",
+    }),
+    station(cliCauses, {
       ...restoredFailureFields(identity, "DOMAIN_PIN_CHANGESET_ADD_FAILED"),
       causeCode: "DOMAIN_PIN_CHANGESET_ADD_FAILED",
     }),

@@ -1,0 +1,7 @@
+{
+  "id": "mise-adapter-blank-stdout",
+  "patch": "tests/planted-faults/patches/mise-adapter-blank-stdout.patch",
+  "testFile": "tests/template/toolchain/mise-adapter-boundary.test.ts",
+  "title": "whichBun and bunVersionAt reject exit-0 blank stdout with empty-output",
+  "source": "issue #473: reject exit-0 blank stdout in mise-adapter probes"
+}

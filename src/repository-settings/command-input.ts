@@ -4,6 +4,7 @@ import { checkoutRoot } from "../shared/programs.ts";
 import { fileFixtureSeam } from "./fixture-file-seam.ts";
 import {
   commandSeam,
+  type RepositoryTarget,
   resolveRepositoryTarget,
   type SettingsSeam,
 } from "./github-seam.ts";
@@ -21,6 +22,7 @@ export const inspectRefusalCause = {
   "candidate-ruleset": "DOMAIN_REPOSITORY_SETTINGS_CANDIDATE_RULESET",
   "unreadable-field": "DOMAIN_REPOSITORY_SETTINGS_UNREADABLE_FIELD",
   "merge-method-conflict": "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
+  "unmanaged-rules": "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES",
   "readback-mismatch": "DOMAIN_REPOSITORY_SETTINGS_API_FAILED",
   "rule-suites-forbidden": "DOMAIN_REPOSITORY_SETTINGS_RULE_SUITES_FORBIDDEN",
   "invalid-definition": "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
@@ -75,7 +77,19 @@ export function resolveCommandInput(
   seamOverride?: SettingsSeam,
 ): ResolvedCommandInput {
   const root = resolve(input["--root"] ?? checkoutRoot);
-  const slug = resolveRepositoryTarget(root, input["--repo"]);
+  let slug: RepositoryTarget | undefined;
+  try {
+    slug = resolveRepositoryTarget(root, input["--repo"]);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
+      message: detail.includes("Repair:")
+        ? detail
+        : `Cannot read repository.json: ${detail}. Repair: fix repository.json or pass --repo owner/name.`,
+    };
+  }
   if (slug === undefined)
     return {
       ok: false,

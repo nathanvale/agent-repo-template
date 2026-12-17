@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/settings-read.ts b/src/repository-settings/settings-read.ts
+--- a/src/repository-settings/settings-read.ts
++++ b/src/repository-settings/settings-read.ts
+@@ -44,8 +44,7 @@ function checkRunNames(res: SeamResult): CheckRunNamesResult {
+   const names: string[] = [];
+   for (const run of unknownList(runs)) {
+     const name = ownField(run, "name");
+-    if (typeof name !== "string" || name.trim() === "")
+-      return { ok: false, field: "check_runs" };
++    if (typeof name !== "string") continue;
+     names.push(name);
+   }
+   return { ok: true, names };

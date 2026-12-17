@@ -36,6 +36,16 @@ import {
   kernelTrials,
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
+import {
+  installPointerVerificationFiles,
+  pointerFaultPatches,
+  pointerPatchBreakCases,
+  pointerSkillBreakCases,
+  rootPointerSkills,
+  templateBytesSnapshot,
+  templateWithPointers,
+  verifyMovedTemplatePointers,
+} from "../../support/pin-move-pointer-fixture.ts";
 import { spawnBounded } from "../../support/process.ts";
 import { callInCopy, templateCopy } from "../../support/template-copy.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -44,6 +54,15 @@ const { carryOutIdentity } = readKernelPin(ROOT);
 const folder = ownedFolders();
 const { trialOf, trialEnv } = kernelTrials();
 const pinFile = kernelPinFile;
+const expectedWritten = [
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+  "bun.lock",
+  "package.json",
+  ...rootPointerSkills,
+  ...pointerFaultPatches,
+  pinFile,
+];
 let work = "";
 let changed = "";
 let notOnMain = "";
@@ -205,13 +224,7 @@ describe("the pin move", () => {
       );
       movePin(await trialAt(changed), template, branchCommit);
       const before = bytesOf(template);
-      for (const path of [
-        KERNEL_LOCKFILE,
-        WORKSPACE_KERNEL_LOCKFILE,
-        "bun.lock",
-        "package.json",
-        pinFile,
-      ])
+      for (const path of expectedWritten)
         chmodSync(join(template, path), 0o444);
       expect(
         movePin(await trialAt(changed), template, branchCommit).written,
@@ -234,13 +247,7 @@ describe("the pin move", () => {
         template,
         branchCommit,
       );
-      expect(written).toEqual([
-        KERNEL_LOCKFILE,
-        WORKSPACE_KERNEL_LOCKFILE,
-        "bun.lock",
-        "package.json",
-        pinFile,
-      ]);
+      expect(written).toEqual(expectedWritten);
       expect(bytesOf(template)).toMatchObject(
         trialBytes(await trialAt(changed)),
       );
@@ -388,13 +395,7 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
       });
       expect(moved).toMatchObject({
         exit: 0,
-        stdout: JSON.stringify([
-          KERNEL_LOCKFILE,
-          WORKSPACE_KERNEL_LOCKFILE,
-          "bun.lock",
-          "package.json",
-          pinFile,
-        ]),
+        stdout: JSON.stringify(expectedWritten),
       });
       git(copy, "add", "--all");
       expect(
@@ -402,16 +403,7 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
           .split("\n")
           .filter((line) => line !== "")
           .sort(),
-      ).toEqual(
-        [
-          KERNEL_LOCKFILE,
-          WORKSPACE_KERNEL_LOCKFILE,
-          "bun.lock",
-          "package.json",
-          pinFile,
-          "src/kernel/kernel.ts",
-        ].sort(),
-      );
+      ).toEqual([...expectedWritten, "src/kernel/kernel.ts"].sort());
       expect(
         await callInCopy(
           copy,
@@ -426,6 +418,72 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
         ),
       ).toMatchObject({ returned: { status: "created" } });
     },
+    trialTimeout(1),
+  );
+
+  test(
+    "updates root pointer skills and pointer-skill fault patches so independent pointer checks and git apply --check pass with no manual edits, and is idempotent",
+    async () => {
+      const template = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      installPointerVerificationFiles(template, repository, changed);
+      const kernelWork = join(template, ".agents/skills/kernel-work/SKILL.md");
+      const kernelWorkBefore = readFileSync(kernelWork, "utf8");
+      const trial = await trialAt(changed);
+      const { written } = movePin(trial, template, branchCommit);
+      expect(written).toEqual(expectedWritten);
+      expect(readFileSync(kernelWork, "utf8")).toBe(kernelWorkBefore);
+      const verified = await verifyMovedTemplatePointers(template, repository);
+      expect(verified.patchChecks).toEqual(
+        pointerFaultPatches.map((patchPath) => ({
+          patchPath,
+          exitCode: 0,
+          stderr: "",
+        })),
+      );
+      expect(verified.pointerSuiteExit, verified.pointerSuiteStderr).toBe(0);
+      expect(
+        verified.pointerSkillsAtPinExit,
+        verified.pointerSkillsAtPinStderr,
+      ).toBe(0);
+      expect(movePin(trial, template, branchCommit).written).toEqual([]);
+    },
+    trialTimeout(1),
+  );
+
+  const expectPointerRefusals = async (
+    cases: typeof pointerSkillBreakCases,
+  ) => {
+    const trial = await trialAt(changed);
+    for (const entry of cases) {
+      const template = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      entry.mutate(template);
+      const before = templateBytesSnapshot(template);
+      const refusal = refusalOf(trial, template);
+      expect(refusal).toMatchObject({ code: entry.code });
+      const message = String(Reflect.get(Object(refusal), "message"));
+      expect(message).toContain(entry.detail);
+      expect(message).toContain("Repair:");
+      expect(templateBytesSnapshot(template)).toEqual(before);
+    }
+  };
+
+  test(
+    "refuses with pointer_skill_unreadable and writes nothing when a root pointer skill is missing, lacks a Pinned commit line, or traverses parent folders",
+    () => expectPointerRefusals(pointerSkillBreakCases),
+    trialTimeout(1),
+  );
+
+  test(
+    "refuses with pointer_skill_patch_unreadable and writes nothing when a pointer-skill fault patch is missing or unmatched",
+    () => expectPointerRefusals(pointerPatchBreakCases),
     trialTimeout(1),
   );
 });

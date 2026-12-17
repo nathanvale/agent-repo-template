@@ -1,0 +1,7 @@
+{
+  "id": "476-git-config-env-stripping",
+  "patch": "tests/planted-faults/patches/476-git-config-env-stripping.patch",
+  "testFile": "tests/template/repository-settings/settings-seam.test.ts",
+  "title": "gitEnvironment matches scripts/git-environment\\.ts and strips GIT_CONFIG_\\* and GIT_SHALLOW_FILE against a real poisoned git call",
+  "source": "#476 strip GIT_CONFIG_* and GIT_SHALLOW_FILE in github-seam"
+}

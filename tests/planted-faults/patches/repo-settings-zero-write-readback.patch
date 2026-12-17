@@ -1,8 +1,9 @@
+diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repository/scripts/repo-settings.ts
 --- a/generated-repository/scripts/repo-settings.ts
 +++ b/generated-repository/scripts/repo-settings.ts
-@@ -53,6 +53,9 @@
-       repair: `sign in as an account with admin on ${slug.repositoryOwner}/${slug.name}, then rerun ${applyCommand}.`,
-     };
+@@ -66,6 +66,9 @@ export async function applyRepositorySettings(
+       applyCommand,
+     );
    }
 +
 +  if (plan.differences.length === 0)

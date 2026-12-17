@@ -1,6 +1,6 @@
 import { afterAll } from "bun:test";
-import { rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
   type KernelTrial,
   kernelTrial,
@@ -12,11 +12,17 @@ import {
   readKernelPin,
 } from "../../src/pin/pin.ts";
 import type { KernelSeam } from "../../src/kernel/kernel.ts";
+import { regeneratePointerSkill } from "../../src/shared/pointer-skill.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
-import { gitEnv } from "./git-fixture.ts";
+import { gitEnv, gitResult } from "./git-fixture.ts";
 import { withEnvironment } from "./recipe-fixture.ts";
 import { testFolder } from "./test-folder.ts";
-import { commitOn, fileAt, moveBranch } from "./kernel-sibling.ts";
+import {
+  commitOn,
+  fileAt,
+  moveBranch,
+  siblingKernel,
+} from "./kernel-sibling.ts";
 
 const trialInstallMilliseconds = 120_000;
 const trialCheckMilliseconds = 240_000;
@@ -83,6 +89,35 @@ export function foldersRenamed(root: string, base: string) {
   };
 }
 
+const templatePointerSkills = [
+  {
+    path: ".agents/skills/agent-cli-kernel/SKILL.md",
+    kernelPath: "skills/agent-cli-kernel/SKILL.md",
+  },
+  {
+    path: ".agents/skills/verify-cli/SKILL.md",
+    kernelPath: "skills/verify-cli/SKILL.md",
+  },
+] as const;
+
+const templatePointerPatches = [
+  "tests/planted-faults/patches/a7f7872-verify-cli-pointer.patch",
+  "tests/planted-faults/patches/front-door-pointer-commit.patch",
+  "tests/planted-faults/patches/front-door-pointer-full-skill.patch",
+] as const;
+
+function fullSkillAtCommit(
+  commit: string,
+  kernelPath: string,
+): string | undefined {
+  try {
+    const shown = gitResult(siblingKernel(), "show", `${commit}:${kernelPath}`);
+    return shown.exitCode === 0 ? shown.stdout.toString("utf8") : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function pinnedTemplate(
   folder: string,
   commit: string,
@@ -103,5 +138,29 @@ export function pinnedTemplate(
     join(folder, "bun.lock"),
     `{\n  "workspaces": {\n    "": {\n      "dependencies": {\n        "agent-cli-kernel": "${spec}",\n      },\n    },\n  },\n  "packages": {\n    "agent-cli-kernel": ["agent-cli-kernel@${spec.slice(0, -40)}${shortCommit}", {}, "nathanvale-agent-cli-kernel-${shortCommit}", "sha512-fixture"],\n  },\n}\n`,
   );
+  for (const skill of templatePointerSkills) {
+    const destination = join(folder, skill.path);
+    mkdirSync(dirname(destination), { recursive: true });
+    const base = readFileSync(join(ROOT, skill.path), "utf8");
+    writeFileSync(
+      destination,
+      regeneratePointerSkill(
+        base,
+        commit,
+        fullSkillAtCommit(commit, skill.kernelPath),
+      ),
+    );
+  }
+  for (const relativePath of templatePointerPatches) {
+    const destination = join(folder, relativePath);
+    mkdirSync(dirname(destination), { recursive: true });
+    writeFileSync(
+      destination,
+      readFileSync(join(ROOT, relativePath), "utf8").replaceAll(
+        pin.commit,
+        commit,
+      ),
+    );
+  }
   return folder;
 }

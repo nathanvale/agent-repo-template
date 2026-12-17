@@ -27,6 +27,7 @@ import {
   formatRepairCommand,
   formatRepairTargetFlags,
   type RepairTargetFlags,
+  unknownRulesetRulesRefusal,
 } from "./settings-refusal.ts";
 
 export type ApplyEffect = "repository-settings.apply";
@@ -199,6 +200,7 @@ export async function prepareApply(
     readonly "--root"?: string | undefined;
     readonly "--repo"?: string | undefined;
     readonly "--fixtures"?: string | undefined;
+    readonly "--allow-remove-unmanaged-rules"?: boolean | undefined;
   },
   seamOverride: SettingsSeam | undefined,
 ) {
@@ -234,6 +236,22 @@ export async function prepareApply(
       ok: false as const,
       causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN" as const,
       message: `Account lacks admin permission on ${repoKey}; no settings were changed. Repair: sign in as an account with admin on ${repoKey}, then rerun ${applyCommand}.`,
+      bindings: targetBindings,
+    };
+  }
+  if (
+    planned.plan.unmanagedRuleTypes.length > 0 &&
+    input["--allow-remove-unmanaged-rules"] !== true
+  ) {
+    const unmanaged = unknownRulesetRulesRefusal(
+      slug,
+      planned.plan.unmanagedRuleTypes,
+      applyCommand,
+    );
+    return {
+      ok: false as const,
+      causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES" as const,
+      message: formatRefusalMessage(unmanaged, repairFlags),
       bindings: targetBindings,
     };
   }

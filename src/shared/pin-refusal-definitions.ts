@@ -175,6 +175,18 @@ export const pinRefusalDefinitions = {
     repair:
       "Inspect the repository with git status and resolve the error reported in the message, then run this again.",
   },
+  DOMAIN_PIN_POINTER_SKILL_UNREADABLE: {
+    trigger:
+      "A root pointer skill is missing or malformed and cannot be updated for the new Pin.",
+    repair:
+      "Restore each root pointer skill in .agents/skills/ with its Full skill and Pinned commit lines, then run bun run pin:move again.",
+  },
+  DOMAIN_PIN_POINTER_SKILL_PATCH_UNREADABLE: {
+    trigger:
+      "A pointer-skill planted-fault patch is missing or does not match the expected pinned commit line.",
+    repair:
+      "Restore or refresh the pointer-skill planted-fault patch under tests/planted-faults/patches/ so its pinned commit line matches the template, then run bun run pin:move again.",
+  },
 } as const;
 
 export type PinRefusalCause = keyof typeof pinRefusalDefinitions;

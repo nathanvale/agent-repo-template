@@ -1,0 +1,7 @@
+{
+  "id": "toolchain-upper-bound-bypass",
+  "patch": "tests/planted-faults/patches/toolchain-upper-bound-bypass.patch",
+  "testFile": "tests/template/toolchain/toolchain-boundary.test.ts",
+  "title": "active Bun upper major prerelease 2.0.0-rc.1 fails D4 against >=1.4.5 <2.0.0",
+  "source": "issue #473: enforce SemVer 2.0.0 upper major bound in Support floor range"
+}

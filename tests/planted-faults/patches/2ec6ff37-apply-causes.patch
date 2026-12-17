@@ -1,8 +1,7 @@
 diff --git a/src/repository-settings/apply-causes.ts b/src/repository-settings/apply-causes.ts
-index f4a5dbb9..f82566a9 100644
 --- a/src/repository-settings/apply-causes.ts
 +++ b/src/repository-settings/apply-causes.ts
-@@ -277,9 +277,9 @@ export const applyStations = [
+@@ -297,9 +297,9 @@ export const applyStations = [
      causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_AUTHENTICATED",
    }),
    station(cliCauses, {
@@ -15,14 +14,13 @@ index f4a5dbb9..f82566a9 100644
      ),
      causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN",
 diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
-index a7ceebbd..2ef0bd9b 100644
 --- a/src/repository-settings/apply-run.ts
 +++ b/src/repository-settings/apply-run.ts
-@@ -238,7 +238,6 @@ async function prepareApply(
+@@ -236,7 +236,6 @@ export async function prepareApply(
        ok: false as const,
        causeCode: "DOMAIN_REPOSITORY_SETTINGS_NOT_ADMIN" as const,
        message: `Account lacks admin permission on ${repoKey}; no settings were changed. Repair: sign in as an account with admin on ${repoKey}, then rerun ${applyCommand}.`,
 -      bindings: targetBindings,
      };
    }
-   return {
+   if (

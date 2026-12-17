@@ -203,7 +203,7 @@ describe("mise version gate", () => {
     let seenProbeEnv: Record<string, string | undefined> | undefined;
     const mise = {
       version: (options: {
-        readonly env: Record<string, string | undefined>;
+        readonly env?: Record<string, string | undefined> | undefined;
       }) => {
         seenProbeEnv = { ...options.env };
         return {

@@ -1,0 +1,11 @@
+diff --git a/src/repository-settings/workflow-checks.ts b/src/repository-settings/workflow-checks.ts
+--- a/src/repository-settings/workflow-checks.ts
++++ b/src/repository-settings/workflow-checks.ts
+@@ -274,7 +274,6 @@ function validateWorkflowTriggers(parsed: unknown): void {
+ 
+ function workflowChecks(workflowText: string): readonly string[] {
+   const parsed: unknown = Bun.YAML.parse(workflowText);
+-  validateWorkflowTriggers(parsed);
+   const jobs = ownField(parsed, "jobs");
+   if (!isPlainRecord(jobs))
+     throw workflowError("has no jobs map", "define jobs");

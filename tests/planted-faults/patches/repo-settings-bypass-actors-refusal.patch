@@ -1,11 +1,16 @@
+diff --git a/src/repository-settings/ruleset-record.ts b/src/repository-settings/ruleset-record.ts
 --- a/src/repository-settings/ruleset-record.ts
 +++ b/src/repository-settings/ruleset-record.ts
-@@ -109,8 +109,6 @@
+@@ -349,12 +349,6 @@ function validateConditions(
  export function checkLiveRuleset(raw: unknown): readonly string[] {
    const unreadable: string[] = [];
    if (!isPlainRecord(raw)) return ["ruleset"];
--  if (!Array.isArray(ownField(raw, "bypass_actors")))
+-  const bypassActors = ownField(raw, "bypass_actors");
+-  if (
+-    !Array.isArray(bypassActors) ||
+-    bypassActors.some((entry) => !isValidEntry(entry, parseBypassActor))
+-  )
 -    unreadable.push("ruleset.bypass_actors");
+   validateConditions(raw, unreadable);
    const rules = ownField(raw, "rules");
    if (!Array.isArray(rules)) {
-     unreadable.push("ruleset.rules");

@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import {
   type BunSupportFloor,
+  isAboveRangeMajor,
   isBunVersion,
   readBunSupportFloor,
 } from "../../scripts/toolchain-diagnostics.ts";
@@ -90,7 +91,13 @@ function checkBunSupportFloor(
   | { readonly ok: true; readonly supportFloor: BunSupportFloor }
   | {
       readonly ok: false;
-      readonly reason: "missing" | "not-range" | "malformed" | "below-floor";
+      readonly reason:
+        | "missing"
+        | "not-range"
+        | "malformed"
+        | "unreadable"
+        | "below-floor"
+        | "above-range";
       readonly supportFloor?: BunSupportFloor | undefined;
       readonly detail: string;
     } {
@@ -98,7 +105,7 @@ function checkBunSupportFloor(
   if (!floorResult.ok) return floorResult;
   if (
     !isBunVersion(activeVersion) ||
-    Bun.semver.order(activeVersion, floorResult.minBun) < 0
+    Bun.semver.order(activeVersion, floorResult.range.minVersion) < 0
   )
     return {
       ok: false,
@@ -106,23 +113,34 @@ function checkBunSupportFloor(
       supportFloor: floorResult.supportFloor,
       detail: `found Bun ${activeVersion}, below Support floor ${floorResult.supportFloor}.`,
     };
+  if (isAboveRangeMajor(activeVersion, floorResult.range))
+    return {
+      ok: false,
+      reason: "above-range",
+      supportFloor: floorResult.supportFloor,
+      detail: `found Bun ${activeVersion}, above upper bound of Support floor ${floorResult.supportFloor}.`,
+    };
   return { ok: true, supportFloor: floorResult.supportFloor };
 }
 
-async function printSupportFloor(argv: readonly string[]): Promise<number> {
-  if (argv[0] === "--check") {
-    const checked = checkBunSupportFloor(
-      await Bun.file(argv[1] ?? "package.json").json(),
-      argv[2] ?? Bun.version,
-    );
-    if (checked.ok) {
-      process.stdout.write(`${checked.supportFloor}\n`);
-      return 0;
-    }
-    if (checked.reason !== "below-floor") return 1;
-    process.stdout.write(`${checked.supportFloor ?? ""}\n`);
-    return 2;
+async function checkSupportFloorCli(argv: readonly string[]): Promise<number> {
+  const checked = checkBunSupportFloor(
+    await Bun.file(argv[1] ?? "package.json").json(),
+    argv[2] ?? Bun.version,
+  );
+  if (checked.ok) {
+    process.stdout.write(`${checked.supportFloor}\n`);
+    return 0;
   }
+  if (checked.reason === "below-floor" || checked.reason === "above-range") {
+    process.stdout.write(`${checked.supportFloor ?? ""}\n`);
+    return checked.reason === "below-floor" ? 2 : 3;
+  }
+  return 1;
+}
+
+async function printSupportFloor(argv: readonly string[]): Promise<number> {
+  if (argv[0] === "--check") return await checkSupportFloorCli(argv);
   const floorResult = readBunSupportFloor(
     await Bun.file(argv[0] ?? "package.json").json(),
   );

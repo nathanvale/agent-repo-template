@@ -236,7 +236,7 @@ describe("the hosted check", () => {
       {
         name: "Report mise lock mismatch (D15)",
         if: "failure() && steps.mise-install.outcome == 'failure'",
-        run: 'echo "D15: mise install --locked failed. Renovate did not refresh the lock: see open choice 3\'s fallback. Repair: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2\nexit 1\n',
+        run: 'echo "D15: mise setup failed. Check the mise-install step output above; if mise.lock is out of date, run: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2\nexit 1\n',
       },
       { run: "bun install --frozen-lockfile" },
       { uses: sibling },

@@ -7,6 +7,10 @@
     "repository/no-whole-body-text": {
       "count": 1,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 4
     }
   },
   "packages/test-support/src/git-environment.ts": {
@@ -35,6 +39,10 @@
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
     }
   },
   "packages/test-support/src/test-run-report.ts": {
@@ -48,6 +56,10 @@
     },
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 2
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
       "count": 2
     }
   },

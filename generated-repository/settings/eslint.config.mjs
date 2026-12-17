@@ -49,6 +49,18 @@ const moduleMockingExemptions = [
       "The template's test API wrapper replaces bun:test once, in the test preload, so every test file sees the wrapped test and afterEach; no test file mocks a module.",
   },
 ];
+const rootedFileReadOwners = [
+  {
+    path: "scripts/test-run.ts",
+    reason:
+      "Opens the test run process mark with O_NOFOLLOW | O_NONBLOCK and verifies the open descriptor with fstatSync, and writes the temp mark with O_CREAT | O_EXCL | O_NOFOLLOW.",
+  },
+  {
+    path: "scripts/root-file.ts",
+    reason:
+      "Generated-repository rooted file helper that opens with O_NOFOLLOW and verifies the open descriptor with fstatSync.",
+  },
+];
 
 export default tseslint.config(
   {
@@ -224,6 +236,12 @@ export default tseslint.config(
       "repository/no-lossy-buffer-text": "error",
       "repository/git-path-list-owner": "error",
     },
+  },
+  {
+    files: ["src/**/*.ts", "scripts/**/*.ts"],
+    ignores: rootedFileReadOwners.map(({ path }) => path),
+    plugins: { repository },
+    rules: { "repository/rooted-file-reads": "error" },
   },
   {
     files: [

@@ -1,4 +1,114 @@
 import { withRuleDocs } from "./rule-docs.mjs";
+import {
+  importedName,
+  origin,
+  propertyName,
+  scopeEntry,
+} from "./value-origin.mjs";
+
+const fsOpeners = new Set([
+  "readFileSync",
+  "writeFileSync",
+  "openSync",
+  "copyFileSync",
+  "createReadStream",
+  "createWriteStream",
+  "appendFileSync",
+  "readFile",
+  "writeFile",
+  "appendFile",
+]);
+
+const fsPromisesOpeners = new Set([
+  "readFile",
+  "writeFile",
+  "appendFile",
+  "open",
+]);
+
+const bunOpeners = new Set(["file", "write"]);
+
+const openerSets = new Map([
+  ["fs", fsOpeners],
+  ["fs/promises", fsPromisesOpeners],
+  ["bun", bunOpeners],
+]);
+
+function normalizeModule(source) {
+  return typeof source === "string" ? source.replace(/^node:/, "") : undefined;
+}
+
+function restrictedOpener(target) {
+  if (!target?.module || typeof target.name !== "string") return undefined;
+  const set = openerSets.get(target.module);
+  if (!set?.has(target.name)) return undefined;
+  return target.module === "bun"
+    ? `Bun.${target.name}`
+    : `${target.module}.${target.name}`;
+}
+
+function hasDirectCallReference(context, identifier) {
+  const variable = scopeEntry(context, identifier);
+  if (!variable) return false;
+  return variable.references.some((ref) => {
+    const id = ref.identifier;
+    if (id === identifier) return false;
+    let current = id;
+    while (current.parent && current.parent.type.startsWith("TS")) {
+      current = current.parent;
+    }
+    return (
+      current.parent?.type === "CallExpression" &&
+      current.parent.callee === current
+    );
+  });
+}
+
+function patternKey(property, context) {
+  if (property.computed) return propertyName(property, context);
+  if (property.key.type === "Identifier") return property.key.name;
+  if (property.key.type === "Literal" && typeof property.key.value === "string")
+    return property.key.value;
+  return undefined;
+}
+
+function bindingIdentifier(node) {
+  if (node?.type === "Identifier") return node;
+  if (node?.type === "AssignmentPattern" && node.left.type === "Identifier")
+    return node.left;
+  return undefined;
+}
+
+function reportDirectAccess(context, node, opener) {
+  if (opener !== undefined) {
+    context.report({
+      node,
+      messageId: "directAccess",
+      data: { opener },
+    });
+  }
+}
+
+function reportPatternProperty(context, moduleName, property) {
+  if (property.type !== "Property") return;
+  const opener = restrictedOpener({
+    module: moduleName,
+    name: patternKey(property, context),
+  });
+  if (opener === undefined) return;
+  const local = bindingIdentifier(property.value);
+  if (local && hasDirectCallReference(context, local)) return;
+  reportDirectAccess(context, property, opener);
+}
+
+function reportExportSpecifier(context, moduleName, specifier) {
+  const name = specifier.local?.name ?? specifier.local?.value;
+  reportDirectAccess(
+    context,
+    specifier,
+    restrictedOpener({ module: moduleName, name }),
+  );
+}
 
 const hostRoots =
   /^\/(?:private|usr|var|tmp|etc|opt|Users|home|Library|System)(?:\/|$)/;
@@ -49,6 +159,63 @@ export default {
               node,
               node.quasis[0].value.cooked ?? node.quasis[0].value.raw,
             );
+          },
+        };
+      },
+    },
+    "rooted-file-reads": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          directAccess:
+            "Direct file access with {{opener}} bypasses the rooted file reader. Repair: read text with readRootedText from strict-text.ts, or bytes with readRootedFile from agent-cli-kernel/rooted-file; write with writeRootedFile, whose unconfirmed result every caller must handle.",
+        },
+      },
+      create(context) {
+        return {
+          CallExpression(node) {
+            const opener = restrictedOpener(origin(context, node.callee));
+            if (opener !== undefined) {
+              context.report({
+                node,
+                messageId: "directAccess",
+                data: { opener },
+              });
+            }
+          },
+          ImportSpecifier(node) {
+            if (
+              node.importKind === "type" ||
+              node.parent?.importKind === "type"
+            )
+              return;
+            const mod = normalizeModule(node.parent?.source?.value);
+            const name = importedName(node);
+            const opener = restrictedOpener({ module: mod, name });
+            if (opener === undefined) return;
+            if (hasDirectCallReference(context, node.local)) return;
+            context.report({
+              node,
+              messageId: "directAccess",
+              data: { opener },
+            });
+          },
+          ExportNamedDeclaration(node) {
+            if (node.exportKind === "type") return;
+            const mod = normalizeModule(node.source?.value);
+            if (!mod) return;
+            for (const specifier of node.specifiers) {
+              reportExportSpecifier(context, mod, specifier);
+            }
+          },
+          VariableDeclarator(node) {
+            if (node.id.type !== "ObjectPattern" || !node.init) return;
+            const base = origin(context, node.init);
+            if (!base?.module || base.name !== undefined) return;
+            for (const property of node.id.properties) {
+              reportPatternProperty(context, base.module, property);
+            }
           },
         };
       },

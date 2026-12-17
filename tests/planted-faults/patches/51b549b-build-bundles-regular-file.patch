@@ -1,5 +1,4 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index ec4b117f..bb04886a 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
 @@ -89,23 +89,14 @@ function openConfinedReadOnly(
@@ -27,3 +26,18 @@ index ec4b117f..bb04886a 100644
      if (stats.nlink !== 1)
        throw new Error(
          `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
+@@ -395,13 +386,7 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+       };
+   }
+   if (kind === "refused") {
+-    const reason = String(Reflect.get(raw, "reason"));
+-    const message = String(Reflect.get(raw, "message"));
+-    throw new Error(
+-      reason === "hard-link"
+-        ? `${output} has hard links. ${message}`
+-        : `${output} is not a regular file. ${message}`,
+-    );
++    return undefined;
+   }
+   throw new Error("readRootedFile returned an unexpected result shape.");
+ }

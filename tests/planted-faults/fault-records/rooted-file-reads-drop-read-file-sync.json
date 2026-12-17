@@ -1,0 +1,7 @@
+{
+  "id": "rooted-file-reads-drop-read-file-sync",
+  "patch": "tests/planted-faults/patches/rooted-file-reads-drop-read-file-sync.patch",
+  "testFile": "tests/template/lint/rooted-file-reads.test.ts",
+  "title": "^rooted-file-reads refuses every path-based opener in src/ and scripts/ and names the rooted reader and writer$",
+  "source": "issue #514 feat(lint): rooted file reads"
+}

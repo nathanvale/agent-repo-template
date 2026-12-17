@@ -54,6 +54,7 @@ const SOURCE = [
   "repository/no-lossy-text-encoding",
   "repository/no-swallowed-catch",
   "repository/no-whole-body-text",
+  "repository/rooted-file-reads",
 ];
 const TEST = [
   ...EVERY_FILE,

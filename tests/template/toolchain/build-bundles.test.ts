@@ -8,7 +8,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { boundedWait } from "../../support/bounded-wait.ts";
 import {
   bundleEntry,
   bundleOutput,
@@ -380,6 +381,27 @@ describe("build-bundles refusals", () => {
       expect(existsSync(join(root, bundleOutput))).toBe(false);
     },
     processWatchdog(3),
+  );
+
+  test(
+    "refuses a named pipe at the output path without blocking",
+    async () => {
+      const root = bundleRepository(folder("bundles-fifo-"), { bundles });
+      const output = join(root, bundleOutput);
+      mkdirSync(dirname(output), { recursive: true });
+      const mkfifo = Bun.spawnSync(["mkfifo", output], {
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 5_000,
+      });
+      expect(mkfifo.exitCode, mkfifo.stderr.toString()).toBe(0);
+      const run = await boundedWait([runScript(root, "check:bundles")], {
+        limitMilliseconds: 3_000,
+        what: "check:bundles on a named pipe",
+      });
+      expectFailure(run, `${bundleOutput} is not a regular file.`);
+    },
+    processWatchdog(2),
   );
 
   test(

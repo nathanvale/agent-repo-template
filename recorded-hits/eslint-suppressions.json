@@ -1,7 +1,7 @@
 {
   "scripts/check-file-size.ts": {
     "repository/git-path-list-owner": {
-      "count": 2,
+      "count": 3,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
     },
     "repository/no-lossy-buffer-text": {
@@ -351,6 +351,10 @@
     "repository/no-lossy-buffer-text": {
       "count": 8,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
     }
   },
   "src/pin/command.ts": {
@@ -391,6 +395,10 @@
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
     },
     "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/git-path-list-owner": {
       "count": 1,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
     }
@@ -1257,8 +1265,7 @@
   },
   "tests/template/toolchain/toolchain-resolution.test.ts": {
     "repository/tests-use-test-folder": {
-      "count": 2,
-      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+      "count": 2
     }
   },
   "tests/template/turbo/agents-routes.test.ts": {

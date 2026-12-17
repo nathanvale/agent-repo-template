@@ -63,6 +63,7 @@ test("no-whole-body-text refuses Bun.file().text(), Response.json() and Bun.stdi
     "export const read = (p: string) => Bun.file(p).json();",
     "export const read = (r: Response) => r.text();",
     "export const read = (r: Response) => r.json();",
+    "export const read = (r: Response | undefined) => r?.text();",
     "export const read = () => Bun.stdin.text();",
   ];
   const admitted = [
@@ -90,6 +91,8 @@ test("no-lossy-buffer-text refuses no-arg .toString() on Buffer and Uint8Array a
   const refused = [
     "export const read = (b: Buffer) => b.toString();",
     "export const read = (b: Uint8Array) => b.toString();",
+    "export const read = (b: Buffer | string) => b.toString();",
+    "export const read = <T extends Buffer>(b: T) => b.toString();",
   ];
   const admitted = [
     'export const read = (b: Buffer) => b.toString("hex");',
@@ -117,6 +120,7 @@ test("git-path-list-owner refuses ls-files, ls-tree, and --name-only outside bra
     'export const a = ["ls-files"];',
     'export const b = ["ls-tree", "HEAD"];',
     'export const c = ["diff", "--name-only"];',
+    'export const d = (git: (...args: string[]) => string) => git("ls-files");',
   ];
   for (const filePath of sourceAndScriptPaths) {
     for (const code of refused) {
@@ -130,7 +134,7 @@ test("git-path-list-owner refuses ls-files, ls-tree, and --name-only outside bra
       await hits(
         "git-path-list-owner",
         filePath,
-        'export const listed = (gitPathList: (fn: () => string, args: string[]) => string[], fn: () => string) => gitPathList(fn, ["diff"]);',
+        'export const listed = (gitPathList: (fn: () => string, args: string[]) => string[], fn: () => string) => gitPathList(fn, ["ls-files"]);',
       ),
     ).toEqual([]);
   }

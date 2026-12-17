@@ -6,7 +6,11 @@ import { gitEnvironment } from "../../../scripts/git-environment.ts";
 import {
   decodeStrict,
   encodeStrict,
+  type RootedTextRefusal,
+  type RootedTextResult,
   readRootedText,
+  type StrictDecodeResult,
+  type StrictEncodeResult,
 } from "../../../scripts/strict-text.ts";
 import { parseJsonValue } from "../../../generated-repository/scripts/recorded-hits-json.ts";
 import { CliError, decodeUtf8Strict } from "../../../src/shared/cli-error.ts";
@@ -18,7 +22,9 @@ test("decodeStrict decodes valid UTF-8, returns not-utf8 with TypeError cause on
     text: "hi",
   });
 
-  const invalid = decodeStrict(new Uint8Array([0x61, 0xff, 0x62]));
+  const invalid: StrictDecodeResult = decodeStrict(
+    new Uint8Array([0x61, 0xff, 0x62]),
+  );
   expect(invalid.kind).toBe("not-utf8");
   if (invalid.kind === "not-utf8") {
     expect(invalid.cause).toBeInstanceOf(TypeError);
@@ -46,7 +52,7 @@ test("BOM consequence is pinned: JSON.parse rejects U+FEFF, Bun.JSONC.parse acce
 });
 
 test("encodeStrict encodes well-formed strings and refuses lone surrogates", () => {
-  const ok = encodeStrict("hello");
+  const ok: StrictEncodeResult = encodeStrict("hello");
   expect(ok.kind).toBe("ok");
   if (ok.kind === "ok") {
     expect([...ok.bytes]).toEqual([0x68, 0x65, 0x6c, 0x6c, 0x6f]);
@@ -65,7 +71,7 @@ test("readRootedText returns read on valid UTF-8, missing on absent file, and re
       new Uint8Array([0x61, 0xff, 0x62]),
     );
 
-    const valid = readRootedText(root, "valid.txt", 1024);
+    const valid: RootedTextResult = readRootedText(root, "valid.txt", 1024);
     expect(valid.kind).toBe("read");
     if (valid.kind === "read") {
       expect(valid.text).toBe("hello\n");
@@ -78,9 +84,10 @@ test("readRootedText returns read on valid UTF-8, missing on absent file, and re
     const invalid = readRootedText(root, "invalid.bin", 1024);
     expect(invalid.kind).toBe("refused");
     if (invalid.kind === "refused") {
-      expect(invalid.reason).toBe("not-utf8");
-      if (invalid.reason === "not-utf8") {
-        expect(invalid.cause).toBeInstanceOf(TypeError);
+      const refusal: RootedTextRefusal = invalid;
+      expect(refusal.reason).toBe("not-utf8");
+      if (refusal.reason === "not-utf8") {
+        expect(refusal.cause).toBeInstanceOf(TypeError);
       }
     }
   } finally {
@@ -159,4 +166,14 @@ test("gitPathList preserves a leading space and a newline in Git filenames", () 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("gitPathList injects -z before -- even when -z appears as a pathspec after --", () => {
+  const seen: string[][] = [];
+  const fakeGit = (...args: readonly string[]): string => {
+    seen.push([...args]);
+    return "-z\0";
+  };
+  expect(gitPathList(fakeGit, ["ls-files", "--", "-z"])).toEqual(["-z"]);
+  expect(seen).toEqual([["ls-files", "-z", "--", "-z"]]);
 });

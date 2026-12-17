@@ -114,11 +114,12 @@ export function gitPathList(
   git: (...args: readonly string[]) => string,
   args: readonly string[],
 ): string[] {
+  const separator = args.indexOf("--");
+  const options = separator === -1 ? args : args.slice(0, separator);
   let withZero: readonly string[];
-  if (args.includes("-z")) {
+  if (options.includes("-z")) {
     withZero = args;
   } else {
-    const separator = args.indexOf("--");
     withZero =
       separator === -1
         ? [...args, "-z"]

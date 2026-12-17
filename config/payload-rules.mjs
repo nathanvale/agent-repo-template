@@ -291,21 +291,35 @@ export default {
       },
       create(context) {
         if (isOwnerFile(context.filename, "branch-changes.ts")) return {};
+        const reportFlags = (nodes) => {
+          for (const element of nodes) {
+            if (
+              element?.type === "Literal" &&
+              typeof element.value === "string" &&
+              gitPathListFlags.has(element.value)
+            ) {
+              context.report({
+                node: element,
+                messageId: "gitPathList",
+                data: { flag: JSON.stringify(element.value) },
+              });
+            }
+          }
+        };
         return {
           ArrayExpression(node) {
-            for (const element of node.elements) {
-              if (
-                element?.type === "Literal" &&
-                typeof element.value === "string" &&
-                gitPathListFlags.has(element.value)
-              ) {
-                context.report({
-                  node: element,
-                  messageId: "gitPathList",
-                  data: { flag: JSON.stringify(element.value) },
-                });
-              }
+            if (
+              node.parent?.type === "CallExpression" &&
+              callName(node.parent.callee) === "gitPathList" &&
+              node.parent.arguments[1] === node
+            ) {
+              return;
             }
+            reportFlags(node.elements);
+          },
+          CallExpression(node) {
+            if (callName(node.callee) === "gitPathList") return;
+            reportFlags(node.arguments);
           },
         };
       },

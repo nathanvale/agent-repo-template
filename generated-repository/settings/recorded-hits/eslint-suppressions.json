@@ -1,10 +1,4 @@
 {
-  "scripts/check-fallow-gate.ts": {
-    "repository/no-swallowed-catch": {
-      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
-      "count": 2
-    }
-  },
   "scripts/check-file-size.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
@@ -42,6 +36,12 @@
     }
   },
   "scripts/fallow-process.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "scripts/fallow-upgrade-allowance.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1

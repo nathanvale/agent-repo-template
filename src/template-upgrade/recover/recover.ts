@@ -502,6 +502,7 @@ async function ensureRecoveryPatchFile(options: {
         `check permissions on ${formatCommandPath(dirname(committed.patchPath))} in ${quotedRepo}, then rerun ${recoverCmd}`,
         1,
         false,
+        { cause: error },
       );
     }
     return;
@@ -526,6 +527,7 @@ async function ensureRecoveryPatchFile(options: {
       `inspect or move ${quotedPatch} in ${quotedRepo}, then rerun ${recoverCmd}`,
       1,
       false,
+      { cause: error },
     );
   }
   if (Buffer.compare(existingBytes, expectedBytes) !== 0) {
@@ -572,6 +574,7 @@ async function unlockAndRemoveWorktree(
       `fix permissions on ${formatCommandPath(targetWorktree)} and ${formatCommandPath(dirname(targetWorktree))}, then rerun ${recoverCmd}`,
       1,
       false,
+      { cause: error },
     );
   }
   const statePath = join(worktreeGitDir, RECOVER_RECORD_FILE);

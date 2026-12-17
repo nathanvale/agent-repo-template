@@ -1,0 +1,17 @@
+diff --git a/generated-repository/settings/eslint.config.mjs b/generated-repository/settings/eslint.config.mjs
+--- a/generated-repository/settings/eslint.config.mjs
++++ b/generated-repository/settings/eslint.config.mjs
+@@ -136,13 +136,6 @@
+     files: ["**/*.{ts,mts,cts,mjs}"],
+     plugins: { repository },
+     rules: {
+-      "preserve-caught-error": [
+-        "error",
+-        {
+-          requireCatchParameter: true,
+-          errorClassNames: [{ name: "CliError", argumentPosition: 6 }],
+-        },
+-      ],
+       "repository/no-comments": "error",
+       "repository/no-host-path-literal": "error",
+     },

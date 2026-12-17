@@ -19,13 +19,14 @@ function resolveRealGitPath(
 ): string {
   try {
     return realpathSync(candidate);
-  } catch {
+  } catch (error) {
     throw new CliError(
       "repository_git_unreadable",
       `cannot resolve ${label} (${candidate}) for ${repository}`,
       `check git rev-parse --git-dir in ${formatCommandPath(repository)}, then rerun`,
       1,
       false,
+      { cause: error },
     );
   }
 }

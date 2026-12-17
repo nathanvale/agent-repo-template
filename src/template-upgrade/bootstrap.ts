@@ -85,18 +85,20 @@ async function readBootstrappedStampRevision(
       `verify the template commit's bootstrap writes ${stampFile}`,
       1,
       false,
+      { cause: error },
     );
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
-  } catch {
+  } catch (error) {
     throw new CliError(
       "regeneration_stamp_invalid",
       `${label} regeneration wrote invalid JSON to ${stampFile}`,
       "inspect bootstrap at that template commit",
       1,
       false,
+      { cause: error },
     );
   }
   const revision: unknown =
@@ -145,6 +147,7 @@ function pinTemplateCloneToRepositoryPin(
       `restore a valid ${kernelPinFile} at template commit ${commit.slice(0, 7)}`,
       1,
       false,
+      { cause: error },
     );
   }
   if (currentPin.commit === repositoryPinnedCommit) {

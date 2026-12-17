@@ -1,0 +1,7 @@
+{
+  "id": "preserve-caught-error-drop-cli-error",
+  "patch": "tests/planted-faults/patches/preserve-caught-error-drop-cli-error.patch",
+  "testFile": "tests/template/lint/lint-rule-bypasses.test.ts",
+  "title": "^preserve-caught-error refuses CliError rethrows without \\{ cause \\} and admits \\{ cause \\}$",
+  "source": "issue #518 feat(lint): check CliError in preserve-caught-error"
+}

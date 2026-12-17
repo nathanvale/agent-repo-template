@@ -48,6 +48,7 @@ const SOURCE = [
   ...EVERY_FILE,
   "repository/no-in-operator",
   "repository/no-locale-compare",
+  "repository/no-swallowed-catch",
 ];
 const TEST = [
   ...EVERY_FILE,

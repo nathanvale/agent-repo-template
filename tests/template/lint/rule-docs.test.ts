@@ -27,6 +27,7 @@ const expectedCustomRules = [
   "no-loose-source-with-subjects",
   "no-module-mocking",
   "no-reduce-accumulator-copy",
+  "no-swallowed-catch",
   "no-unknown-type-aliases",
   "no-widen-then-assert",
   "process-runner-only",

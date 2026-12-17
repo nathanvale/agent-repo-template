@@ -511,8 +511,8 @@ function kernelRootsOf(
 function utf8TextOf(bytes: Uint8Array | undefined): string {
   try {
     return strictText.decode(bytes ?? new Uint8Array());
-  } catch {
-    throw new Error("it is not UTF-8 text.");
+  } catch (error) {
+    throw new Error("it is not UTF-8 text.", { cause: error });
   }
 }
 

@@ -131,6 +131,7 @@ function parseChangesetFrontmatter(
       `fix ${path} so it has valid Changesets frontmatter, then rerun`,
       1,
       false,
+      { cause: error },
     );
   }
 }

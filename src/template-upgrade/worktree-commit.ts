@@ -124,6 +124,7 @@ export async function stageAndCommitWorktree(options: {
       await options.commitRepair(),
       error.exitCode,
       error.retrySafe,
+      { cause: error },
     );
   }
   return runGitText(

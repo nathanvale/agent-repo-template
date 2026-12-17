@@ -1,0 +1,7 @@
+{
+  "id": "cli-error-failure-of-drop-cause",
+  "patch": "tests/planted-faults/patches/cli-error-failure-of-drop-cause.patch",
+  "testFile": "tests/template/refusal-entry/cli-error-refusal.test.ts",
+  "title": "^writeCliError preserves the cause chain when wrapping a non-CliError error$",
+  "source": "issue #518 feat(cli-error): preserve cause chain in CliError and writeCliError"
+}

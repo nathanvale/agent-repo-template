@@ -65,8 +65,10 @@ function parseJsonObject(
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
-  } catch {
-    throw new CliError(code, `${label} is not valid JSON`, repair, 1, false);
+  } catch (error) {
+    throw new CliError(code, `${label} is not valid JSON`, repair, 1, false, {
+      cause: error,
+    });
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new CliError(
@@ -223,6 +225,7 @@ function readTemplatePinnedCommit(
       `restore a valid ${kernelPinFile} at template commit ${targetCommit.slice(0, 7)}`,
       1,
       false,
+      { cause: error },
     );
   }
 }

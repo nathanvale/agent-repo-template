@@ -7,6 +7,52 @@ import { knownString } from "./value-origin.mjs";
 const localeNames = new Set(["localeCompare", "Collator"]);
 const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
 const repositoryRoot = resolve(import.meta.dirname, "..");
+const nestedScopeTypes = new Set([
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression",
+  "ClassDeclaration",
+  "ClassExpression",
+]);
+const swallowedCatchMessage =
+  "This catch turns a failure into an ordinary value. Repair: bind the error and return a tagged failure the caller must handle, or check the error's code before falling back.";
+
+function childNodesOf(node, visitorKeys) {
+  const keys = visitorKeys[node.type] ?? [];
+  return keys.flatMap((key) => {
+    const child = node[key];
+    return Array.isArray(child) ? child : [child];
+  });
+}
+
+function containsThrow(node, visitorKeys) {
+  if (!node || typeof node !== "object") return false;
+  if (node.type === "ThrowStatement") return true;
+  if (nestedScopeTypes.has(node.type)) return false;
+  return childNodesOf(node, visitorKeys).some((child) =>
+    containsThrow(child, visitorKeys),
+  );
+}
+
+function isCatchMember(callee) {
+  if (callee?.type !== "MemberExpression") return false;
+  if (!callee.computed) {
+    return (
+      callee.property.type === "Identifier" && callee.property.name === "catch"
+    );
+  }
+  return (
+    callee.property.type === "Literal" && callee.property.value === "catch"
+  );
+}
+
+function isZeroParamCallback(node) {
+  return (
+    (node?.type === "ArrowFunctionExpression" ||
+      node?.type === "FunctionExpression") &&
+    node.params.length === 0
+  );
+}
 
 function looseSourceFolder(context) {
   const file = context.filename;
@@ -102,6 +148,33 @@ export default {
               messageId: "looseSource",
               data: { name, exempt },
             });
+          },
+        };
+      },
+    },
+    "no-swallowed-catch": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          swallowed: swallowedCatchMessage,
+        },
+      },
+      create(context) {
+        const visitorKeys = context.sourceCode.visitorKeys;
+        return {
+          CatchClause(node) {
+            if (node.param === null && !containsThrow(node.body, visitorKeys)) {
+              context.report({ node, messageId: "swallowed" });
+            }
+          },
+          CallExpression(node) {
+            if (
+              isCatchMember(node.callee) &&
+              isZeroParamCallback(node.arguments[0])
+            ) {
+              context.report({ node, messageId: "swallowed" });
+            }
           },
         };
       },

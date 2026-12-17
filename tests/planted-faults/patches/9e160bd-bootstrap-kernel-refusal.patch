@@ -1,13 +1,14 @@
 diff --git a/src/shared/cli-error.ts b/src/shared/cli-error.ts
-index 879d57ea..62b25b9b 100644
 --- a/src/shared/cli-error.ts
 +++ b/src/shared/cli-error.ts
-@@ -27,8 +27,6 @@ export class CliError extends Error {
+@@ -106,10 +106,6 @@
  
  function failureOf(error: unknown): CliError {
    if (error instanceof CliError) return error;
 -  if (error instanceof KernelRefusal)
--    return new CliError(error.code, error.reason, error.repair, 1, false);
+-    return new CliError(error.code, error.reason, error.repair, 1, false, {
+-      cause: error,
+-    });
    const message = error instanceof Error ? error.message : "";
    return new CliError(
      "runtime_failure",

@@ -74,13 +74,14 @@ function readTemplateRecordedHitsObject(
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
-  } catch {
+  } catch (error) {
     throw new CliError(
       errorCode,
       `${label} is not valid JSON`,
       repair,
       1,
       false,
+      { cause: error },
     );
   }
   const record = asRecord(parsed);

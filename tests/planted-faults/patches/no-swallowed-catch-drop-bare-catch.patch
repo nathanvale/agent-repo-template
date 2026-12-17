@@ -1,0 +1,15 @@
+diff --git a/config/template-rules.mjs b/config/template-rules.mjs
+--- a/config/template-rules.mjs
++++ b/config/template-rules.mjs
+@@ -162,11 +162,6 @@
+       create(context) {
+         const visitorKeys = context.sourceCode.visitorKeys;
+         return {
+-          CatchClause(node) {
+-            if (node.param === null && !containsThrow(node.body, visitorKeys)) {
+-              context.report({ node, messageId: "swallowed" });
+-            }
+-          },
+           CallExpression(node) {
+             if (
+               isCatchMember(node.callee) &&

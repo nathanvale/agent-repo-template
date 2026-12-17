@@ -28,7 +28,15 @@ require_pinned_bun() {
   fi
   if [ "$status" -eq 2 ] && [ -n "$floor" ]; then
     min=${floor#>=}
-    fail "session: found Bun $found, below Support floor $floor. Repair: run mise install --locked, then run this helper as mise exec bun@$min -- $0 ..., or from a login shell whose PATH puts Bun $min or newer first. Done when bun --version meets $floor."
+    min=${min%% *}
+    min=${min%%+*}
+    fail "session: found Bun $found, below Support floor $floor. Repair: run mise install --locked, then run this helper as mise exec bun@$min -- $0 ..., or from a login shell whose PATH puts a Bun matching $floor first. Done when bun --version meets $floor."
+  fi
+  if [ "$status" -eq 3 ] && [ -n "$floor" ]; then
+    min=${floor#>=}
+    min=${min%% *}
+    min=${min%%+*}
+    fail "session: found Bun $found, above upper bound of Support floor $floor. Repair: run mise install --locked, then run this helper as mise exec bun@$min -- $0 ..., or from a login shell whose PATH puts a Bun matching $floor first. Done when bun --version meets $floor."
   fi
   fail "session: $1/package.json has no Bun Support floor. Repair: add \"devEngines\": { \"packageManager\": { \"name\": \"bun\", \"version\": \">=<version>\", \"onFail\": \"error\" } } to package.json."
 }

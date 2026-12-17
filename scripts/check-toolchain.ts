@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   compareVersions,
@@ -7,26 +6,32 @@ import {
   lockPlatformsWithUrl,
   type MiseAdapter,
   type MiseLockCheckResult,
+  type MisePathResult,
   type MiseProbeOptions,
   type MiseVersion,
   type MiseVersionResult,
 } from "./mise-adapter.ts";
 import {
   type BunSupportFloor,
+  type BunSupportRange,
   type BunVersion,
   isBunSupportFloor,
   isBunVersion,
   judgeBunSupportFloor,
   judgeLockEntries,
+  parseBunSupportRange,
   type ReadBunSupportFloorResult,
   readBunSupportFloor,
+  readPackageJsonSupportFloor,
   supportFloorVersion,
   TOOLCHAIN_DIAGNOSTICS,
   type ToolchainDiagnosticId,
   type ToolchainFinding,
   type ToolchainSeverity,
   toolchainFinding,
+  unreadableFileFinding,
 } from "./toolchain-diagnostics.ts";
+import { readOptionalFile } from "./toolchain-files.ts";
 import {
   type BunVersionDriftOptions,
   checkBunfigs,
@@ -41,14 +46,17 @@ import { runEntry } from "./refusal-entry.ts";
 
 export {
   type BunSupportFloor,
+  type BunSupportRange,
   type BunVersion,
   type BunVersionDriftOptions,
   checkWorkflowFiles,
   isBunSupportFloor,
   isBunVersion,
   judgeBunSupportFloor,
+  parseBunSupportRange,
   type ReadBunSupportFloorResult,
   readBunSupportFloor,
+  readPackageJsonSupportFloor,
   supportFloorVersion,
   TOOLCHAIN_DIAGNOSTICS,
   type ToolchainDiagnosticId,
@@ -87,6 +95,7 @@ export type ToolchainInput = {
   readonly activeBunVersion?: string | undefined;
   readonly activeBunPath?: string | undefined;
   readonly miseBunPath?: string | undefined;
+  readonly miseBun?: MisePathResult | null | undefined;
   readonly untrustedSeverity?: ToolchainSeverity | undefined;
 };
 
@@ -330,6 +339,8 @@ export function verifyToolchain(
           activeVersion: facts.activeBunVersion,
           activePath: facts.activeBunPath,
           miseBunPath: facts.miseBunPath,
+          miseBun: facts.miseBun,
+          untrustedSeverity: facts.untrustedSeverity,
         })
       : [];
   return [
@@ -337,10 +348,6 @@ export function verifyToolchain(
     ...checkWorkflowFiles(facts.workflows, minVersion),
     ...judgeMiseAndLock(facts, pin, minVersion),
   ];
-}
-
-function readOptionalFile(path: string): string | null {
-  return existsSync(path) ? readFileSync(path, "utf8") : null;
 }
 
 export type CheckToolchainOptions = {
@@ -381,11 +388,17 @@ function probeLockCheck(
   mise: MiseAdapter,
   probeOptions: MiseProbeOptions,
 ): MiseLockCheckResult | null {
-  const canCheckLock =
-    lockfileExists &&
+  return lockfileExists &&
     miseVersion.kind === "ok" &&
-    compareVersions(miseVersion.version, minVersion) >= 0;
-  return canCheckLock ? mise.checkLock(probeOptions) : null;
+    compareVersions(miseVersion.version, minVersion) >= 0
+    ? mise.checkLock(probeOptions)
+    : null;
+}
+
+function isToolchainFinding(
+  value: ReadToolchainResult | ToolchainFinding,
+): value is ToolchainFinding {
+  return Object.hasOwn(value, "id");
 }
 
 function probeSupportFloor(
@@ -403,19 +416,31 @@ function probeSupportFloor(
     ),
     activeBunVersion: options.activeBunVersion ?? Bun.version,
     activeBunPath: options.activeBunPath ?? process.execPath,
+    miseBun,
     miseBunPath: miseBun?.kind === "ok" ? miseBun.path : undefined,
   };
+}
+
+function readMiseConfigFromRoot(
+  root: string,
+): ReadToolchainResult | ToolchainFinding {
+  const miseTomlRead = readOptionalFile(join(root, "mise.toml"));
+  if (miseTomlRead.kind === "unreadable")
+    return unreadableFileFinding("D23", "mise.toml", miseTomlRead.reason);
+  const localRead = readOptionalFile(join(root, ".config/mise.toml"));
+  if (localRead.kind === "unreadable")
+    return unreadableFileFinding("D23", ".config/mise.toml", localRead.reason);
+  return readToolchain({
+    miseToml: miseTomlRead.kind === "ok" ? miseTomlRead.content : null,
+    localMiseToml: localRead.kind === "ok" ? localRead.content : null,
+  });
 }
 
 async function checkMise(
   options: CheckToolchainOptions,
 ): Promise<readonly ToolchainFinding[]> {
-  const env = options.env ?? process.env;
-  const mise = options.mise ?? createMiseAdapter();
-  const config = readToolchain({
-    miseToml: readOptionalFile(join(options.root, "mise.toml")),
-    localMiseToml: readOptionalFile(join(options.root, ".config/mise.toml")),
-  });
+  const config = readMiseConfigFromRoot(options.root);
+  if (isToolchainFinding(config)) return [config];
   if (!config.ok)
     return verifyToolchain({
       config,
@@ -425,25 +450,28 @@ async function checkMise(
       workflows: [],
       untrustedSeverity: options.untrustedSeverity,
     });
+  const mise = options.mise ?? createMiseAdapter();
   const probeOptions = {
     cwd: options.root,
-    env,
+    env: options.env ?? process.env,
     timeoutMilliseconds: options.timeoutMilliseconds,
   };
   const miseVersion = mise.version(probeOptions);
-  const lockfileContent = readOptionalFile(join(options.root, "mise.lock"));
-  const lockfileExists = lockfileContent !== null;
+  const lockRead = readOptionalFile(join(options.root, "mise.lock"));
+  if (lockRead.kind === "unreadable")
+    return [unreadableFileFinding("D7", "mise.lock", lockRead.reason)];
+  const lockfileContent = lockRead.kind === "ok" ? lockRead.content : null;
   const workflows =
     options.includeWorkflows === false
       ? []
       : await loadWorkflowFiles(options.root);
   return verifyToolchain({
     config,
-    lockfileExists,
+    lockfileExists: lockfileContent !== null,
     lockfileContent,
     miseVersion,
     lockCheck: probeLockCheck(
-      lockfileExists,
+      lockfileContent !== null,
       miseVersion,
       config.minVersion,
       mise,
@@ -453,30 +481,6 @@ async function checkMise(
     ...probeSupportFloor(options, miseVersion, mise, probeOptions),
     untrustedSeverity: options.untrustedSeverity,
   });
-}
-
-export function readPackageJsonSupportFloor(
-  text: string | null,
-): ReadBunSupportFloorResult {
-  if (text === null)
-    return {
-      ok: false,
-      reason: "missing",
-      detail:
-        "package.json is missing, so devEngines.packageManager.version has no Bun Support floor.",
-    };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return {
-      ok: false,
-      reason: "malformed",
-      detail:
-        "package.json is not valid JSON, so devEngines.packageManager.version cannot be read.",
-    };
-  }
-  return readBunSupportFloor(parsed);
 }
 
 async function main(root: string): Promise<number> {

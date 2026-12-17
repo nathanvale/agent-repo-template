@@ -18,7 +18,11 @@ function checkoutPinning(devEngines: unknown): string {
     "src/toolchain/toolchain.ts",
     "scripts/refusal-entry.ts",
     "generated-repository/scripts/refusal-entry.ts",
+    "scripts/toolchain-catalog.ts",
+    "generated-repository/scripts/toolchain-catalog.ts",
     "scripts/toolchain-diagnostics.ts",
+    "scripts/toolchain-files.ts",
+    "generated-repository/scripts/toolchain-files.ts",
     "scripts/toolchain-workflows.ts",
     "scripts/mise-adapter.ts",
     "scripts/process-runner.ts",
@@ -79,6 +83,41 @@ test("the session helper accepts a running Bun above the Support floor", () => {
     `${checked.stderr.toString()}${checked.stdout.toString()}`,
   ).toBe(0);
   expect(checked.stdout.toString()).toBe(">=0.0.1\n");
+});
+
+test("the session helper enforces upper bounds and formats two-bound ranges cleanly", () => {
+  const aboveCheckout = checkoutPinning({
+    packageManager: {
+      name: "bun",
+      version: ">=0.0.1 <1.0.0",
+      onFail: "error",
+    },
+  });
+  const prerelease = Bun.spawnSync(
+    [
+      process.execPath,
+      join(aboveCheckout, "src/toolchain/toolchain.ts"),
+      "--check",
+      join(aboveCheckout, "package.json"),
+      "1.0.0-rc.1",
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  expect(
+    prerelease.exitCode,
+    `${prerelease.stderr.toString()}${prerelease.stdout.toString()}`,
+  ).toBe(3);
+  expect(prerelease.stdout.toString()).toBe(">=0.0.1 <1.0.0\n");
+
+  const launched = launch(aboveCheckout);
+  expect(
+    launched.exitCode,
+    `${launched.stderr.toString()}${launched.stdout.toString()}`,
+  ).toBe(1);
+  expect(launched.stderr.toString()).toContain(
+    `session: found Bun ${Bun.version}, above upper bound of Support floor >=0.0.1 <1.0.0.`,
+  );
+  expect(launched.stderr.toString()).toContain("mise exec bun@0.0.1 --");
 });
 
 test("the session helper refuses a Bun entry with no version as having no Bun Support floor", () => {

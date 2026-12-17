@@ -10,7 +10,9 @@ import {
 import {
   createMiseAdapter,
   type MiseAdapter,
+  type MisePathResult,
 } from "../../scripts/mise-adapter.ts";
+import { readOptionalFile } from "../../scripts/toolchain-files.ts";
 import {
   type BunRun,
   dependencyAdvisoryChecks,
@@ -42,19 +44,14 @@ export type DoctorReport = {
 const install = "bun install --frozen-lockfile";
 const installedKernelFolder = "node_modules/agent-cli-kernel";
 
-function readOptionalText(path: string): string | null {
-  return existsSync(path) ? readFileSync(path, "utf8") : null;
-}
-
-function resolveMiseBunPath(
+function resolveMiseBun(
   root: string,
   environment: Readonly<Record<string, string | undefined>>,
   mise: MiseAdapter,
-): string | undefined {
+): MisePathResult | undefined {
   if (mise.version({ cwd: root, env: environment }).kind !== "ok")
     return undefined;
-  const which = mise.whichBun({ cwd: root, env: environment });
-  return which.kind === "ok" ? which.path : undefined;
+  return mise.whichBun({ cwd: root, env: environment });
 }
 
 function bunVersion(
@@ -67,22 +64,25 @@ function bunVersion(
   },
 ): readonly CheckResult[] {
   const floorResult = readPackageJsonSupportFloor(
-    readOptionalText(join(root, "package.json")),
+    readOptionalFile(join(root, "package.json")),
   );
+  const miseTomlRead = readOptionalFile(join(root, "mise.toml"));
+  const localMiseRead = readOptionalFile(join(root, ".config/mise.toml"));
   const config = readToolchain({
-    miseToml: readOptionalText(join(root, "mise.toml")),
-    localMiseToml: readOptionalText(join(root, ".config/mise.toml")),
+    miseToml: miseTomlRead.kind === "ok" ? miseTomlRead.content : null,
+    localMiseToml: localMiseRead.kind === "ok" ? localMiseRead.content : null,
   });
   const pin = config.ok ? config.pin : undefined;
-  const miseBunPath = config.ok
-    ? resolveMiseBunPath(root, environment, options.mise ?? createMiseAdapter())
+  const miseBun = config.ok
+    ? resolveMiseBun(root, environment, options.mise ?? createMiseAdapter())
     : undefined;
   const findings = judgeBunSupportFloor({
     floorResult,
     pin,
     activeVersion: options.activeBunVersion,
     activePath: options.activeBunPath,
-    miseBunPath,
+    miseBun,
+    untrustedSeverity: "WARN",
   });
   if (findings.length === 0 && floorResult.ok)
     return [

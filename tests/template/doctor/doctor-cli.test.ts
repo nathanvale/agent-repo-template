@@ -124,6 +124,8 @@ function copyCliCheckout(
     "src",
     "scripts",
     "generated-repository/scripts/refusal-entry.ts",
+    "generated-repository/scripts/toolchain-catalog.ts",
+    "generated-repository/scripts/toolchain-files.ts",
     "tests/support/test-run-report.ts",
   ].forEach((path) =>
     cpSync(join(repository, path), join(root, path), { recursive: true }),

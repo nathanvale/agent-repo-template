@@ -1,0 +1,11 @@
+diff --git a/scripts/toolchain-workflows.ts b/scripts/toolchain-workflows.ts
+--- a/scripts/toolchain-workflows.ts
++++ b/scripts/toolchain-workflows.ts
+@@ -234,7 +234,6 @@ export function checkWorkflowFiles(
+     }
+     const parsed = parseWorkflowYaml(content);
+     if (!parsed.ok) {
+-      findings.push(toolchainFinding("D27", `${file} ${parsed.reason}.`));
+       continue;
+     }
+     validWorkflowCount += 1;

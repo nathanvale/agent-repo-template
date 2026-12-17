@@ -48,7 +48,7 @@ const VALID_WORKFLOW: WorkflowFile = {
     "      - name: Report mise lock mismatch (D15)",
     "        if: failure() && steps.mise-install.outcome == 'failure'",
     "        run: |",
-    '          echo "D15: mise install --locked failed. Renovate did not refresh the lock: see open choice 3\'s fallback. Repair: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2',
+    '          echo "D15: mise setup failed. Check the mise-install step output above; if mise.lock is out of date, run: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2',
     "          exit 1",
     "",
   ].join("\n"),
@@ -198,6 +198,17 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
         }),
       ),
     D26: () => checkBunfigFiles([{ file: "bunfig.toml", content: "[test]\n" }]),
+    D27: () =>
+      verifyToolchain(
+        baseFacts({
+          workflows: [
+            {
+              file: ".github/workflows/ci.yml",
+              content: "jobs:\n  check: [unterminated\n",
+            },
+          ],
+        }),
+      ),
     D25: () =>
       verifyToolchain(
         baseFacts({
@@ -230,6 +241,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
     D24: 'mise --version output "garbage output" cannot be read as a version',
     D25: "mise --version timed out after 100 ms",
     D26: "bunfig.toml does not set top-level env = false",
+    D27: ".github/workflows/ci.yml is not valid YAML",
   };
 
   test("every row in TOOLCHAIN_DIAGNOSTICS has a case asserting id, cause, severity, and Repair", () => {
@@ -247,6 +259,7 @@ describe("M-AC-09 diagnostics table coverage (ticket 01 rows)", () => {
       "D24",
       "D25",
       "D26",
+      "D27",
       "D3",
       "D4",
       "D5",
@@ -378,31 +391,31 @@ describe("one case per condition (D10, D12, D15, D21, D22)", () => {
   test.each([
     [
       "setup-bun step",
-      "jobs:\n  check:\n    steps:\n      - uses: oven-sh/setup-bun@v2\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.12.4\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - uses: oven-sh/setup-bun@v2\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.12.4\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "bun-version input",
-      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.12.4\"\n          cache: false\n          bun-version: 1.4.5\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.12.4\"\n          cache: false\n          bun-version: 1.4.5\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "bun-version-file input",
-      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.12.4\"\n          cache: false\n          bun-version-file: .bun-version\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - uses: jdx/mise-action@v5\n        id: mise-install\n        with:\n          version: \"2026.12.4\"\n          cache: false\n          bun-version-file: .bun-version\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "wrong mise-action major tag",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v4\n        with:\n          version: \"2026.12.4\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v4\n        with:\n          version: \"2026.12.4\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "unpinned mise-action version",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "mise-action version unequal to min_version",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.9\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.11.9\"\n          cache: false\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "cache not false",
-      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.12.4\"\n          cache: true\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 Renovate did not refresh the lock'\n",
+      "jobs:\n  check:\n    steps:\n      - id: mise-install\n        uses: jdx/mise-action@v5\n        with:\n          version: \"2026.12.4\"\n          cache: true\n      - if: failure() && steps.mise-install.outcome == 'failure'\n        run: echo 'D15 mise lock bun --platform linux-x64,linux-arm64,macos-arm64'\n",
     ],
     [
       "no mise-action step at all",

@@ -57,7 +57,11 @@ type ProseGateOptions = {
   readonly includeWarnings?: boolean;
 };
 
-type ScopedWord = { readonly source: string; readonly term: string };
+type ScopedWord = {
+  readonly word: string;
+  readonly source: string;
+  readonly term: string;
+};
 
 function blankPreservingNewlines(text: string): string {
   return text.replace(/[^\r\n]/g, blankChar);
@@ -221,8 +225,8 @@ function blankInlineLinkTargets(chars: string[]): void {
   }
 }
 
-export function proseTextOf(text: string): string {
-  const chars = [...stripBlockLines(text)];
+function proseTextOf(text: string): string {
+  const chars = stripBlockLines(text).split("");
   blankInlineCodeSpans(chars);
   blankPatternMatches(chars, /<!--\s*(?:BEGIN:|END:|fallow:)[\s\S]*?-->/g);
   blankInlineLinkTargets(chars);
@@ -245,27 +249,31 @@ export function isProsePath(
   );
 }
 
+function plainEntries(
+  value: unknown,
+  allowed: ReadonlySet<string>,
+  fail: () => never,
+): Map<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return fail();
+  const own = new Map<string, unknown>(Object.entries(value));
+  if ([...own.keys()].some((k) => !allowed.has(k))) return fail();
+  return own;
+}
+
 function proseListEntries(file: string, text: string) {
-  const shape = '{ "hits": [{ path, word, reason, approved? }] }';
   const fail = (): never => {
     throw new Error(
-      `${file} is not ${shape}, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
+      `${file} is not { "hits": [{ path, word, reason, approved? }] }, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
     );
   };
-  const parsed: unknown = JSON.parse(text);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-    return fail();
-  const top = new Map<string, unknown>(Object.entries(parsed));
-  if ([...top.keys()].some((k) => k !== "about" && k !== "hits")) return fail();
+  const top = plainEntries(JSON.parse(text), new Set(["about", "hits"]), fail);
   const entries = top.get("hits");
   if (!Array.isArray(entries)) return fail();
   const allowed = new Set(["path", "word", "reason", "approved"]);
   return entries.map((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null || Array.isArray(entry))
-      return fail();
-    const own = new Map<string, unknown>(Object.entries(entry));
+    const own = plainEntries(entry, allowed, fail);
     const approved = own.get("approved");
-    if ([...own.keys()].some((k) => !allowed.has(k))) return fail();
     if (approved !== undefined && typeof approved !== "string") return fail();
     const path = own.get("path");
     const word = own.get("word");
@@ -273,7 +281,7 @@ function proseListEntries(file: string, text: string) {
       identity: JSON.stringify([path, word]),
       label: `a recorded prose hit for "${String(word)}" in ${String(path)}`,
       size: 1,
-      approved: approved?.trim() === "" ? undefined : approved?.trim(),
+      approved: approved?.trim() || undefined,
       ...(typeof path === "string" && path !== "" ? { path } : {}),
       ...(typeof word === "string" && word !== "" ? { word } : {}),
     };
@@ -300,11 +308,7 @@ export function workingProseFiles(
 }
 
 function lineNumberAt(text: string, offset: number): number {
-  let line = 1;
-  for (let index = 0; index < offset; index += 1) {
-    if (text[index] === "\n") line += 1;
-  }
-  return line;
+  return text.slice(0, offset).split("\n").length;
 }
 
 function normalizePhrase(phrase: string): string {
@@ -329,7 +333,7 @@ function maskPreferredTerms(
   termNames: readonly string[],
   patternOf: (word: string) => RegExp,
 ): string {
-  const chars = [...text];
+  const chars = text.split("");
   const sorted = [...new Set(termNames)].sort(
     (one, other) => other.length - one.length,
   );
@@ -351,12 +355,14 @@ function collectScopedWords(
   for (const term of glossary.terms) {
     if (term.folder !== "" && term.folder !== nearest) continue;
     for (const word of term.avoid) {
-      if (!bare.has(word))
-        bare.set(word, { source: term.source, term: term.name });
+      const key = normalizePhrase(word);
+      if (!bare.has(key))
+        bare.set(key, { word, source: term.source, term: term.name });
     }
     for (const word of term.noteAvoid) {
-      if (!noted.has(word))
-        noted.set(word, { source: term.source, term: term.name });
+      const key = normalizePhrase(word);
+      if (!noted.has(key))
+        noted.set(key, { word, source: term.source, term: term.name });
     }
   }
   return { bare, noted };
@@ -383,7 +389,7 @@ function scanBareWords(
   options: ProseGateOptions,
 ): string[] {
   const found: string[] = [];
-  for (const [word, { source, term }] of bare) {
+  for (const { word, source, term } of bare.values()) {
     const global = new RegExp(options.patternOf(word).source, "giu");
     const terms = termsForAvoidWord(word, term, glossary.avoidTerms);
     for (const match of stripped.matchAll(global)) {
@@ -404,21 +410,25 @@ function scanBareWords(
 function scanNotedWords(
   path: string,
   stripped: string,
-  bare: ReadonlyMap<string, ScopedWord>,
-  noted: ReadonlyMap<string, ScopedWord>,
+  scoped: {
+    readonly bare: ReadonlyMap<string, ScopedWord>;
+    readonly noted: ReadonlyMap<string, ScopedWord>;
+  },
   glossary: ProseGlossary,
-  preferredSet: ReadonlySet<string>,
-  preferredNames: readonly string[],
+  preferred: {
+    readonly names: readonly string[];
+    readonly set: ReadonlySet<string>;
+  },
   patternOf: (word: string) => RegExp,
 ): string[] {
-  if (noted.size === 0) return [];
-  const masked = maskPreferredTerms(stripped, preferredNames, patternOf);
+  if (scoped.noted.size === 0) return [];
+  const masked = maskPreferredTerms(stripped, preferred.names, patternOf);
   const found: string[] = [];
-  for (const [word, { source, term }] of noted) {
-    if (bare.has(word) || preferredSet.has(normalizePhrase(word))) continue;
+  for (const [key, { word, source, term }] of scoped.noted) {
+    if (scoped.bare.has(key) || preferred.set.has(key)) continue;
     const global = new RegExp(patternOf(word).source, "giu");
     const terms = termsForAvoidWord(word, term, glossary.avoidTerms);
-    for (const match of masked.matchAll(global)) {
+    for (const match of masked.matchAll(global))
       found.push(
         warningLine(
           path,
@@ -428,7 +438,6 @@ function scanNotedWords(
           terms,
         ),
       );
-    }
   }
   return found;
 }
@@ -441,54 +450,45 @@ export function proseProblemsIn(
 ): ProseGateResult {
   const refusals: string[] = [];
   const warnings: string[] = [];
-  const matchedRecorded = new Set<string>();
+  const matched = new Set<string>();
   const recordedKeys = new Set(
     recorded.map(({ path, word }) => `${path}\u0000${word}`),
   );
-  const preferredNames = glossary.terms.map(({ name }) => name);
-  const preferredSet = new Set(preferredNames.map(normalizePhrase));
+  const names = glossary.terms.map(({ name }) => name);
+  const preferred = { names, set: new Set(names.map(normalizePhrase)) };
   const contentPaths = options.contentPaths ?? [];
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
     const stripped = proseTextOf(text);
-    const { bare, noted } = collectScopedWords(
-      glossary,
-      options.nearestFolderOf(path),
-    );
+    const scoped = collectScopedWords(glossary, options.nearestFolderOf(path));
     refusals.push(
       ...scanBareWords(
         path,
         stripped,
-        bare,
+        scoped.bare,
         glossary,
         recordedKeys,
-        matchedRecorded,
+        matched,
         options,
       ),
     );
-    if (options.includeWarnings === true) {
+    if (options.includeWarnings === true)
       warnings.push(
         ...scanNotedWords(
           path,
           stripped,
-          bare,
-          noted,
+          scoped,
           glossary,
-          preferredSet,
-          preferredNames,
+          preferred,
           options.patternOf,
         ),
       );
-    }
   }
-  if (options.includeStale === true) {
-    for (const { path, word } of recorded) {
-      if (!matchedRecorded.has(`${path}\u0000${word}`)) {
+  if (options.includeStale === true)
+    for (const { path, word } of recorded)
+      if (!matched.has(`${path}\u0000${word}`))
         refusals.push(
           `${options.recordedFile} records "${word}" in ${path}, which no longer occurs. Repair: remove the recorded hit.`,
         );
-      }
-    }
-  }
   return { refusals, warnings };
 }

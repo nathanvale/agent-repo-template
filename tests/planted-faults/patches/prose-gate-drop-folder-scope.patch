@@ -1,11 +1,11 @@
 diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
 --- a/generated-repository/scripts/prose-gate.ts
 +++ b/generated-repository/scripts/prose-gate.ts
-@@ -348,7 +348,6 @@
+@@ -353,7 +353,6 @@
    const bare = new Map<string, ScopedWord>();
    const noted = new Map<string, ScopedWord>();
    for (const term of glossary.terms) {
 -    if (term.folder !== "" && term.folder !== nearest) continue;
      for (const word of term.avoid) {
-       if (!bare.has(word))
-         bare.set(word, { source: term.source, term: term.name });
+       const key = normalizePhrase(word);
+       if (!bare.has(key))

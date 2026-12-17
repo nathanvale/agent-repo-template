@@ -407,3 +407,45 @@ test("--against refuses a new prose hit, refuses recorded-list growth, and flags
     `${recordedProseHitsFile} records "allowlist" in docs/pattern.md, which no longer occurs.`,
   );
 });
+
+test("non-BMP emoji before autolinks, marker comments, and preferred terms preserves UTF-16 blanking offsets", async () => {
+  const root = proseFixture();
+  put(
+    root,
+    "docs/pattern.md",
+    [
+      "Ship 🚀🚀 <https://example.com/allowlist> cleanly.",
+      "Ship 🚀🚀 <!-- BEGIN:demo allowlist --> cleanly.",
+      "Ship 🚀🚀 Names check cleanly.",
+    ].join("\n"),
+  );
+  const result = await check(root, ["docs/pattern.md"]);
+  expect(result).toEqual({ code: 0, stderr: "" });
+});
+
+test("bare and noted Avoid entries differing only in casing or punctuation emit only a refusal, not a duplicate warning", () => {
+  const glossary = readGlossary(`# Fixture glossary
+
+**Recorded hit**:
+A known violation.
+_Avoid_: allow-list (for a recorded hit)
+
+**Recorded-hit approval**:
+An approval on a recorded hit.
+_Avoid_: Allow List
+`);
+  const result = proseProblemsIn(
+    [{ path: "docs/note.md", text: "Uses allow list here.\n" }],
+    glossary,
+    [],
+    {
+      patternOf: usePattern,
+      nearestFolderOf: (path) => nearestFolder(path, glossary),
+      formatAvoid: (source, terms) => avoidProblem(source, terms, "replace"),
+      recordedFile: recordedProseHitsFile,
+      includeWarnings: true,
+    },
+  );
+  expect(result.refusals).toHaveLength(1);
+  expect(result.warnings).toEqual([]);
+});

@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
 --- a/generated-repository/scripts/prose-gate.ts
 +++ b/generated-repository/scripts/prose-gate.ts
-@@ -385,17 +385,18 @@
-   for (const [word, { source, term }] of bare) {
+@@ -390,17 +390,18 @@
+   for (const { word, source, term } of bare.values()) {
      const global = new RegExp(options.patternOf(word).source, "giu");
      const terms = termsForAvoidWord(word, term, glossary.avoidTerms);
 -    for (const match of stripped.matchAll(global)) {

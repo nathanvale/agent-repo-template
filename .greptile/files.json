@@ -2,7 +2,7 @@
   "files": [
     {
       "path": "CODING_STANDARDS.md",
-      "description": "Repository coding standards, rule IDs T1 to T6, and smell-baseline overrides."
+      "description": "Repository coding standards, rule IDs T1, T5 and T6, and smell-baseline overrides."
     },
     {
       "path": "GLOSSARY.md",

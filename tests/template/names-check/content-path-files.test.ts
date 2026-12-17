@@ -131,6 +131,7 @@ test(
   async () => {
     const root = repositoryWith();
     put(root, "wiki/fender/jazz.md", "# A note\n");
+    mkdirSync(join(root, "Wiki/fender"), { recursive: true });
     const call = JSON.stringify({
       tool_name: "Write",
       tool_input: { file_path: join(root, "Wiki/fender/apply.ts") },

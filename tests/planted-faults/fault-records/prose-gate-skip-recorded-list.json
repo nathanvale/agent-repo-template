@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-skip-recorded-list",
+  "patch": "tests/planted-faults/patches/prose-gate-skip-recorded-list.patch",
+  "testFile": "tests/template/names-check/prose-vocabulary.test.ts",
+  "title": "^--against refuses a new prose hit, refuses recorded-list growth, and flags stale recorded hits$",
+  "source": "feat(names-check): add prose gate for Markdown vocabulary (#510)"
+}

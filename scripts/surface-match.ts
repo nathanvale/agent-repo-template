@@ -200,3 +200,62 @@ export function contentPathApprovals(
   }
   return approvals;
 }
+
+export function noteAvoidWords(line: string, label: string): string[] {
+  if (!line.startsWith(label)) return [];
+  const marked = line.slice(label.length).replace(/\([^()]*\)/g, "\u0000");
+  return marked.split(";").flatMap((run) => {
+    const words = run.split(",");
+    const lastNoted = words.findLastIndex((w) => w.includes("\u0000"));
+    if (lastNoted < 0) return [];
+    return words
+      .slice(0, lastNoted + 1)
+      .join(",")
+      .replaceAll("\u0000", "")
+      .split(",")
+      .map((w) => w.trim())
+      .filter((w) => /[a-zA-Z0-9]/.test(w));
+  });
+}
+
+export function avoidTermKeys(line: string, label: string): string[] {
+  if (!line.startsWith(label)) return [];
+  const keys = new Set<string>();
+  for (const part of line
+    .slice(label.length)
+    .replace(/\([^()]*\)/g, "")
+    .split(/[;,]/)) {
+    const words = splitWords(part);
+    if (words.length === 0) continue;
+    keys.add(words.join(" "));
+    for (const word of words) keys.add(word);
+  }
+  return [...keys];
+}
+
+export function avoidProblem(
+  source: string,
+  terms: readonly string[],
+  action: "rename" | "replace" = "rename",
+): string {
+  const listed = terms.map((term) => `"${term}"`).join(", ");
+  if (action === "rename")
+    return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; rename it with ${listed}.`;
+  return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; replace it with ${listed}. Docs: ${source}#language`;
+}
+
+function pluralOf(word: string): string {
+  return /[^aeiou]y$/.test(word)
+    ? `(?:${word}|${word.slice(0, -1)}ies)`
+    : `${word}(?:e?s)?`;
+}
+
+export function usePattern(term: string): RegExp {
+  const words = splitWords(term);
+  const last = pluralOf(words.pop() ?? "");
+  const edge = "[\\p{L}\\p{N}]";
+  return new RegExp(
+    `(?<!${edge})${[...words, last].join("[\\s_-]*")}(?!${edge})`,
+    "iu",
+  );
+}

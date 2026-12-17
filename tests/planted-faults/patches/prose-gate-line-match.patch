@@ -1,0 +1,33 @@
+diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
+--- a/generated-repository/scripts/prose-gate.ts
++++ b/generated-repository/scripts/prose-gate.ts
+@@ -385,17 +385,18 @@
+   for (const [word, { source, term }] of bare) {
+     const global = new RegExp(options.patternOf(word).source, "giu");
+     const terms = termsForAvoidWord(word, term, glossary.avoidTerms);
+-    for (const match of stripped.matchAll(global)) {
+-      const key = `${path}\u0000${word}`;
+-      if (recordedKeys.has(key)) {
+-        matchedRecorded.add(key);
+-        continue;
+-      }
+-      const line = lineNumberAt(stripped, match.index);
+-      found.push(
+-        `${path}:${line} uses "${word}"${options.formatAvoid(source, terms)}`,
+-      );
+-    }
++    stripped.split("\n").forEach((lineText, idx) => {
++      for (const _match of lineText.matchAll(global)) {
++        const key = `${path}\u0000${word}`;
++        if (recordedKeys.has(key)) {
++          matchedRecorded.add(key);
++          continue;
++        }
++        found.push(
++          `${path}:${idx + 1} uses "${word}"${options.formatAvoid(source, terms)}`,
++        );
++      }
++    });
+   }
+   return found;
+ }

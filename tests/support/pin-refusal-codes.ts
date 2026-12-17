@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { KernelRefusal } from "../../src/kernel/kernel.ts";
+import type { TrialRefusal } from "../../src/kernel-trial/kernel-trial.ts";
 import {
   moveRefusalRows,
   moveStateRows,
@@ -63,6 +65,26 @@ const afterWriteOnlyRepositoryCodes = new Set<string>([
 export const preWriteRepositoryCodes = repositoryPinRefusalCodes.filter(
   (code) => !afterWriteOnlyRepositoryCodes.has(code),
 );
+
+export const moveOnlyPinRefusalCodes = new Set<string>([
+  "pointer_skill_unreadable",
+  "pointer_skill_patch_unreadable",
+]);
+
+export const kernelRefusalCodes = everyCode<KernelRefusal["code"]>({
+  kernel_repository_missing: true,
+  kernel_commit_abbreviated: true,
+  kernel_commit_missing: true,
+  kernel_object_format_unsupported: true,
+  kernel_declaration_missing: true,
+  kernel_declaration_invalid: true,
+  kernel_entry_unsupported: true,
+});
+
+export const trialRefusalCodes = everyCode<TrialRefusal["code"]>({
+  trial_failed: true,
+  trial_stopped: true,
+});
 
 export function codesInSource(relativePath: string, refusal: string): string[] {
   const source = readFileSync(join(ROOT, relativePath), "utf8");

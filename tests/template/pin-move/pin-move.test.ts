@@ -36,6 +36,13 @@ import {
   kernelTrials,
   trialTimeout,
 } from "../../support/kernel-trial-fixture.ts";
+import {
+  installPointerVerificationFiles,
+  pointerFaultPatches,
+  rootPointerSkills,
+  templateWithPointers,
+  verifyMovedTemplatePointers,
+} from "../../support/pin-move-pointer-fixture.ts";
 import { spawnBounded } from "../../support/process.ts";
 import { callInCopy, templateCopy } from "../../support/template-copy.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -425,6 +432,175 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
           },
         ),
       ).toMatchObject({ returned: { status: "created" } });
+    },
+    trialTimeout(1),
+  );
+
+  test(
+    "updates root pointer skills and pointer-skill fault patches so independent pointer checks and git apply --check pass with no manual edits, and is idempotent",
+    async () => {
+      const template = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      installPointerVerificationFiles(template, repository, changed);
+      const kernelWorkBefore = readFileSync(
+        join(template, ".agents/skills/kernel-work/SKILL.md"),
+        "utf8",
+      );
+      const { written } = movePin(
+        await trialAt(changed),
+        template,
+        branchCommit,
+      );
+      expect(written).toEqual([
+        KERNEL_LOCKFILE,
+        WORKSPACE_KERNEL_LOCKFILE,
+        "bun.lock",
+        "package.json",
+        ...rootPointerSkills,
+        ...pointerFaultPatches,
+        pinFile,
+      ]);
+      expect(
+        readFileSync(
+          join(template, ".agents/skills/kernel-work/SKILL.md"),
+          "utf8",
+        ),
+      ).toBe(kernelWorkBefore);
+      const verified = await verifyMovedTemplatePointers(
+        template,
+        repository,
+        changed,
+      );
+      expect(verified.patchChecks).toEqual(
+        pointerFaultPatches.map((patchPath) => ({
+          patchPath,
+          exitCode: 0,
+          stderr: "",
+        })),
+      );
+      expect(verified.pointerSuiteExit, verified.pointerSuiteStderr).toBe(0);
+      expect(verified.listedExit, verified.listedStderr).toBe(0);
+      expect(verified.templateSkills).toEqual(verified.expectedSkills);
+      expect(verified.rootSkillChecks).toEqual(
+        verified.expectedSkills.map((name) => ({
+          name,
+          sameName: true,
+          sameDescription: true,
+          hasCommit: true,
+        })),
+      );
+      expect(
+        movePin(await trialAt(changed), template, branchCommit).written,
+      ).toEqual([]);
+    },
+    trialTimeout(1),
+  );
+
+  test(
+    "refuses with pointer_skill_unreadable and writes nothing when a root pointer skill is missing or lacks a Pinned commit line",
+    async () => {
+      const missingTemplate = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      rmSync(join(missingTemplate, ".agents/skills/verify-cli/SKILL.md"));
+      const missingBefore = bytesOf(missingTemplate);
+      const missingRefusal = refusalOf(await trialAt(changed), missingTemplate);
+      expect(missingRefusal).toMatchObject({
+        code: "pointer_skill_unreadable",
+      });
+      expect(String(Reflect.get(Object(missingRefusal), "message"))).toContain(
+        ".agents/skills/verify-cli/SKILL.md",
+      );
+      expect(String(Reflect.get(Object(missingRefusal), "message"))).toContain(
+        "Repair:",
+      );
+      expect(bytesOf(missingTemplate)).toEqual(missingBefore);
+
+      const malformedTemplate = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      const skillPath = join(
+        malformedTemplate,
+        ".agents/skills/agent-cli-kernel/SKILL.md",
+      );
+      writeFileSync(
+        skillPath,
+        readFileSync(skillPath, "utf8").replace(/^Pinned commit: .*$/m, ""),
+      );
+      const malformedBefore = bytesOf(malformedTemplate);
+      const malformedRefusal = refusalOf(
+        await trialAt(changed),
+        malformedTemplate,
+      );
+      expect(malformedRefusal).toMatchObject({
+        code: "pointer_skill_unreadable",
+      });
+      expect(
+        String(Reflect.get(Object(malformedRefusal), "message")),
+      ).toContain("Pinned commit");
+      expect(bytesOf(malformedTemplate)).toEqual(malformedBefore);
+    },
+    trialTimeout(1),
+  );
+
+  test(
+    "refuses with pointer_skill_patch_unreadable and writes nothing when a pointer-skill fault patch is missing or unmatched",
+    async () => {
+      const unmatchedTemplate = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      writeFileSync(
+        join(
+          unmatchedTemplate,
+          "tests/planted-faults/patches/front-door-pointer-commit.patch",
+        ),
+        "diff --git a/x b/x\n--- a/x\n+++ b/x\n",
+      );
+      const unmatchedBefore = bytesOf(unmatchedTemplate);
+      const unmatchedRefusal = refusalOf(
+        await trialAt(changed),
+        unmatchedTemplate,
+      );
+      expect(unmatchedRefusal).toMatchObject({
+        code: "pointer_skill_patch_unreadable",
+      });
+      expect(
+        String(Reflect.get(Object(unmatchedRefusal), "message")),
+      ).toContain("front-door-pointer-commit.patch");
+      expect(
+        String(Reflect.get(Object(unmatchedRefusal), "message")),
+      ).toContain("Repair:");
+      expect(bytesOf(unmatchedTemplate)).toEqual(unmatchedBefore);
+
+      const missingTemplate = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      rmSync(
+        join(
+          missingTemplate,
+          "tests/planted-faults/patches/a7f7872-verify-cli-pointer.patch",
+        ),
+      );
+      const missingBefore = bytesOf(missingTemplate);
+      const missingRefusal = refusalOf(await trialAt(changed), missingTemplate);
+      expect(missingRefusal).toMatchObject({
+        code: "pointer_skill_patch_unreadable",
+      });
+      expect(String(Reflect.get(Object(missingRefusal), "message"))).toContain(
+        "a7f7872-verify-cli-pointer.patch",
+      );
+      expect(bytesOf(missingTemplate)).toEqual(missingBefore);
     },
     trialTimeout(1),
   );

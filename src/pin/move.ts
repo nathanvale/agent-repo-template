@@ -8,6 +8,12 @@ import { withStopSignals } from "../shared/stop-signals.ts";
 export { withStopSignals };
 import { type PinMoveReport, pinMoveReport } from "./move-report.ts";
 import {
+  type PinMoveFile,
+  planPointerSkillPatches,
+  planTemplatePointerSkills,
+  type PointerMoveOutcome,
+} from "./move-pointer-skills.ts";
+import {
   generatedPin,
   type KernelPin,
   kernelPinFile,
@@ -35,7 +41,9 @@ export type PinRefusalCode =
   | "kernel_commit_unreachable"
   | "kernel_commit_before_carry_out"
   | "kernel_history_unreadable"
-  | "kernel_branch_unreadable";
+  | "kernel_branch_unreadable"
+  | "pointer_skill_unreadable"
+  | "pointer_skill_patch_unreadable";
 
 const repairs: { readonly [Code in PinRefusalCode]: string } = {
   pin_places_disagree:
@@ -48,6 +56,10 @@ const repairs: { readonly [Code in PinRefusalCode]: string } = {
     "Give a full clone of the kernel repository that holds both commits: run git fetch --unshallow origin, or git fetch origin <branch>, there, then run this again.",
   kernel_branch_unreadable:
     "Check that the network reaches the pin's remote and that it serves branch <branch>, then run this again.",
+  pointer_skill_unreadable:
+    "Restore each root pointer skill in .agents/skills/ with its Full skill and Pinned commit lines, then run bun run pin:move again.",
+  pointer_skill_patch_unreadable:
+    "Restore or refresh the pointer-skill planted-fault patch under tests/planted-faults/patches/ so its pinned commit line matches the template, then run bun run pin:move again.",
 };
 
 export class PinRefusal extends Error {
@@ -81,6 +93,7 @@ function pinBranchCommit(
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
+      maxBuffer: 1024 * 1024,
       timeout: limitMilliseconds,
       killSignal: "SIGKILL",
     },
@@ -95,6 +108,8 @@ function pinBranchCommit(
     throw unreadable(
       `git ls-remote did not finish within ${limitMilliseconds} ms.`,
     );
+  if (run.signalCode !== null && run.signalCode !== undefined)
+    throw unreadable(`git ls-remote was stopped by signal ${run.signalCode}.`);
   if (run.exitCode !== 0)
     throw unreadable(
       `git ls-remote exited ${run.exitCode} and says "${run.stderr.toString().trim().split("\n")[0] ?? ""}".`,
@@ -296,6 +311,31 @@ function writeKernelLockfile(
   return false;
 }
 
+function collectPlannedUpdates(
+  outcomes: readonly PointerMoveOutcome[],
+  code: "pointer_skill_unreadable" | "pointer_skill_patch_unreadable",
+): readonly PinMoveFile[] {
+  const updates: PinMoveFile[] = [];
+  for (const outcome of outcomes) {
+    if (outcome.status === "missing") {
+      throw new PinRefusal(
+        code,
+        `${outcome.path} is missing and could not be updated for the new Pin.`,
+      );
+    }
+    if (outcome.status === "unmatched") {
+      throw new PinRefusal(
+        code,
+        `${outcome.path} could not be updated for the new Pin: ${outcome.reason}.`,
+      );
+    }
+    if (outcome.status === "updated") {
+      updates.push({ path: outcome.path, text: outcome.text });
+    }
+  }
+  return updates;
+}
+
 export function movePin(
   trial: TrialPassed,
   template: string,
@@ -306,6 +346,19 @@ export function movePin(
   const repository = verifyPin(qualified.kernel, pin, branchCommit);
   openCommit({ repository, commit: pin.commit });
   const report = pinMoveReport(repository, pin.commit, qualified.kernel.commit);
+  const pointerSkillUpdates = collectPlannedUpdates(
+    planTemplatePointerSkills(
+      template,
+      repository,
+      qualified.kernel.commit,
+      pin.repository,
+    ),
+    "pointer_skill_unreadable",
+  );
+  const pointerPatchUpdates = collectPlannedUpdates(
+    planPointerSkillPatches(template, qualified.kernel.commit),
+    "pointer_skill_patch_unreadable",
+  );
   const written: string[] = [];
   if (writeKernelLockfile(template, KERNEL_LOCKFILE, qualified.lockfile))
     written.push(KERNEL_LOCKFILE);
@@ -328,6 +381,10 @@ export function movePin(
     written.push("bun.lock");
   if (writeTemplatePackagePin(template, pin, qualified.kernel.commit))
     written.push("package.json");
+  for (const update of [...pointerSkillUpdates, ...pointerPatchUpdates]) {
+    writeFileSync(join(template, update.path), update.text);
+    written.push(update.path);
+  }
   if (writeKernelPin(template, { ...pin, commit: qualified.kernel.commit }))
     written.push(kernelPinFile);
   return { report, written };

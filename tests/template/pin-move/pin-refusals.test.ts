@@ -53,6 +53,8 @@ import {
 import {
   codesInSource,
   everyCode,
+  kernelRefusalCodes,
+  moveOnlyPinRefusalCodes,
   moveStationCodes,
   planRepositoryCodes,
   planStationCodes,
@@ -60,6 +62,7 @@ import {
   repositoryChangesetPlanErrorCodes,
   repositoryChangesetWriteErrorCodes,
   repositoryPinRefusalCodes,
+  trialRefusalCodes,
   verifyStationCodes,
 } from "../../support/pin-refusal-codes.ts";
 import { templateCopy } from "../../support/template-copy.ts";
@@ -74,22 +77,12 @@ const pinRefusalCodes = everyCode<PinRefusal["code"]>({
   kernel_commit_before_carry_out: true,
   kernel_history_unreadable: true,
   kernel_branch_unreadable: true,
+  pointer_skill_unreadable: true,
+  pointer_skill_patch_unreadable: true,
 });
-
-const kernelRefusalCodes = everyCode<KernelRefusal["code"]>({
-  kernel_repository_missing: true,
-  kernel_commit_abbreviated: true,
-  kernel_commit_missing: true,
-  kernel_object_format_unsupported: true,
-  kernel_declaration_missing: true,
-  kernel_declaration_invalid: true,
-  kernel_entry_unsupported: true,
-});
-
-const trialRefusalCodes = everyCode<TrialRefusal["code"]>({
-  trial_failed: true,
-  trial_stopped: true,
-});
+const verifyPinRefusalCodes = pinRefusalCodes.filter(
+  (code) => !moveOnlyPinRefusalCodes.has(code),
+);
 
 type PinEnvelope = {
   readonly message: string;
@@ -172,7 +165,7 @@ describe("pin refusal classification across phases", () => {
 
   test("every PinRefusal and KernelRefusal code in pin verify yields a declared refused unchanged DOMAIN_PIN_* cause", () => {
     const verifyCases = [
-      ...pinRefusalCodes.map((code) => ({
+      ...verifyPinRefusalCodes.map((code) => ({
         code,
         error: new PinRefusal(code, `cause ${code}`, "main"),
       })),
@@ -196,7 +189,7 @@ describe("pin refusal classification across phases", () => {
 
   test("every PinRefusal, KernelRefusal, RepositoryPinRefusal, and shared-helper CliError code in pin plan yields a declared refused unchanged DOMAIN_PIN_* cause", () => {
     const planCases = [
-      ...pinRefusalCodes.map((code) => ({
+      ...verifyPinRefusalCodes.map((code) => ({
         code,
         error: new PinRefusal(code, `cause ${code}`, "main"),
       })),

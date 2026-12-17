@@ -1,7 +1,7 @@
 diff --git a/src/repository-settings/settings-definition.ts b/src/repository-settings/settings-definition.ts
 --- a/src/repository-settings/settings-definition.ts
 +++ b/src/repository-settings/settings-definition.ts
-@@ -318,11 +318,10 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
+@@ -318,11 +318,9 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
        name: ruleset.str("name"),
        target: ruleset.str("target"),
        enforcement: ruleset.str("enforcement"),

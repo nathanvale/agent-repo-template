@@ -1,7 +1,7 @@
 diff --git a/src/repository-settings/settings-drift.ts b/src/repository-settings/settings-drift.ts
 --- a/src/repository-settings/settings-drift.ts
 +++ b/src/repository-settings/settings-drift.ts
-@@ -232,12 +232,11 @@ function compareExistingRuleset(
+@@ -232,8 +232,7 @@ function compareExistingRuleset(
    liveRuleset: Record<string, unknown>,
    normalisedWanted: Record<string, unknown>,
    differences: SettingsDrift[],
@@ -10,7 +10,7 @@ diff --git a/src/repository-settings/settings-drift.ts b/src/repository-settings
  ): SettingsPlan["rulesetAction"] {
    const normalisedLive = rulesetRecord(liveRuleset);
    const before = differences.length;
-@@ -279,10 +278,6 @@ function compareExistingRuleset(
+@@ -279,9 +278,6 @@ function compareExistingRuleset(
      );
      if (liveByType.has(type) && !wantedByType.has(type)) {
        unmanagedRuleTypes.push(type);
@@ -20,7 +20,7 @@ diff --git a/src/repository-settings/settings-drift.ts b/src/repository-settings
      }
    }
    return differences.length > before ? "update" : "none";
-@@ -349,7 +344,6 @@ export function compareSettings(
+@@ -348,7 +344,6 @@ export function compareSettings(
        live.liveRuleset,
        normalisedWanted,
        differences,

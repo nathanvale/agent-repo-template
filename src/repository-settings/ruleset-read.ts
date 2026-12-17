@@ -188,6 +188,7 @@ function parseRulesetSummary(entry: unknown): ListedRulesetSummary | undefined {
   if (
     typeof id !== "number" ||
     !Number.isSafeInteger(id) ||
+    id <= 0 ||
     typeof name !== "string" ||
     (sourceType !== undefined && typeof sourceType !== "string")
   )

@@ -413,7 +413,6 @@ export function commandSeam(
           stderr: "pipe",
         });
       } catch (error) {
-        await Promise.resolve();
         return {
           status: 0,
           body: null,
@@ -448,31 +447,38 @@ export function commandSeam(
         }, killGraceMs);
       }, timeoutMs);
 
+      let stdoutRead: { readonly text: string; readonly exceeded: boolean };
+      let stderrRead: { readonly text: string; readonly exceeded: boolean };
       try {
         await child.exited;
+        const aborted = abortReason(method, endpoint, {
+          timedOut,
+          overflowed,
+          signalCode: child.signalCode,
+          timeoutMs,
+          maxOutputBytes,
+        });
+        if (aborted !== undefined) {
+          stdoutReader.cancel();
+          stderrReader.cancel();
+          return { status: 0, body: null, message: aborted };
+        }
+        [stdoutRead, stderrRead] = await Promise.all([
+          stdoutReader.done,
+          stderrReader.done,
+        ]);
       } finally {
         clearTimeout(timeoutTimer);
         if (graceTimer !== undefined) clearTimeout(graceTimer);
       }
 
-      const aborted = abortReason(method, endpoint, {
-        timedOut,
-        overflowed,
-        signalCode: child.signalCode,
-        timeoutMs,
-        maxOutputBytes,
-      });
-      if (aborted !== undefined) {
-        stdoutReader.cancel();
-        stderrReader.cancel();
-        return { status: 0, body: null, message: aborted };
-      }
-
-      const [stdoutRead, stderrRead] = await Promise.all([
-        stdoutReader.done,
-        stderrReader.done,
-      ]);
-      if (stdoutRead.exceeded || stderrRead.exceeded)
+      if (timedOut)
+        return {
+          status: 0,
+          body: null,
+          message: `gh api ${method} ${endpoint} timed out after ${String(timeoutMs)} ms`,
+        };
+      if (overflowed || stdoutRead.exceeded || stderrRead.exceeded)
         return {
           status: 0,
           body: null,

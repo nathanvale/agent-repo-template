@@ -1,7 +1,7 @@
 diff --git a/src/repository-settings/github-seam.ts b/src/repository-settings/github-seam.ts
 --- a/src/repository-settings/github-seam.ts
 +++ b/src/repository-settings/github-seam.ts
-@@ -402,26 +402,15 @@ export function commandSeam(
+@@ -400,25 +400,16 @@ export function commandSeam(
            executable,
          ),
        ];
@@ -18,7 +18,6 @@ diff --git a/src/repository-settings/github-seam.ts b/src/repository-settings/gi
 -          stderr: "pipe",
 -        });
 -      } catch (error) {
--        await Promise.resolve();
 -        return {
 -          status: 0,
 -          body: null,

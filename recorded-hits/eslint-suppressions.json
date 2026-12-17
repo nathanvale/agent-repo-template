@@ -170,6 +170,10 @@
     }
   },
   "scripts/test-run.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: scripts/test-run.ts must match packages/test-support/src/test-run.ts per overlay contract"
+    },
     "repository/no-lossy-buffer-text": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
       "count": 2

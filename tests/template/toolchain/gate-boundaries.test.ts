@@ -35,22 +35,20 @@ const folder = ownedFolders();
 function stageGeneratedScripts(root: string): string {
   const scriptsDir = join(root, "scripts");
   mkdirSync(scriptsDir, { recursive: true });
+  const generatedScripts = [
+    "branch-changes.ts",
+    "strict-text.ts",
+    "skip-branch-gates.ts",
+    "check-template-owned-paths.ts",
+    "root-file.ts",
+    "pointer-skill-pin.ts",
+    "refusal-entry.ts",
+  ];
   const pairs: ReadonlyArray<readonly [string, string]> = [
-    ["generated-repository/scripts/branch-changes.ts", "branch-changes.ts"],
-    [
-      "generated-repository/scripts/skip-branch-gates.ts",
-      "skip-branch-gates.ts",
-    ],
-    [
-      "generated-repository/scripts/check-template-owned-paths.ts",
-      "check-template-owned-paths.ts",
-    ],
-    ["generated-repository/scripts/root-file.ts", "root-file.ts"],
-    [
-      "generated-repository/scripts/pointer-skill-pin.ts",
-      "pointer-skill-pin.ts",
-    ],
-    ["generated-repository/scripts/refusal-entry.ts", "refusal-entry.ts"],
+    ...generatedScripts.map((file): readonly [string, string] => [
+      `generated-repository/scripts/${file}`,
+      file,
+    ]),
     ["scripts/git-environment.ts", "git-environment.ts"],
     ["scripts/kernel-pin.ts", "kernel-pin.ts"],
     ["src/shared/pointer-skill.ts", "pointer-skill.ts"],
@@ -426,21 +424,18 @@ describe("Part 4: manifest, public-surface, template-owned-paths, and gated-path
     initRepository(repo);
     mkdirSync(join(repo, "scripts"), { recursive: true });
     for (const [from, into] of [
-      [
-        "generated-repository/scripts/check-gated-paths.ts",
-        "scripts/check-gated-paths.ts",
-      ],
-      [
-        "generated-repository/scripts/branch-changes.ts",
-        "scripts/branch-changes.ts",
-      ],
-      [
-        "generated-repository/scripts/refusal-entry.ts",
-        "scripts/refusal-entry.ts",
-      ],
+      ...[
+        "check-gated-paths.ts",
+        "branch-changes.ts",
+        "strict-text.ts",
+        "refusal-entry.ts",
+      ].map((file): readonly [string, string] => [
+        `generated-repository/scripts/${file}`,
+        `scripts/${file}`,
+      ]),
       ["scripts/git-environment.ts", "scripts/git-environment.ts"],
       ["scripts/package-lister.ts", "scripts/package-lister.ts"],
-    ] as const)
+    ])
       cpSync(join(ROOT, from), join(repo, into));
     symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"));
     commitIn(repo, "chore: base", {

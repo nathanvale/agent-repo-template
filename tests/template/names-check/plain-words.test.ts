@@ -72,6 +72,7 @@ test("NW.e leading calendar date prefixes on filenames are stripped while an inv
       { path: "notes-2026-11-22.json", isFile: true },
       { path: "change-notes/2026-02-29-template-upgrade.json", isFile: true },
       { path: "change-notes/2026-11-22.json", isFile: true },
+      { path: "change-notes/2026-11-22-.json", isFile: true },
       { path: "change-notes/2026-11-22-template-upgrade", isFile: false },
     ]),
   ).toEqual([]);
@@ -434,7 +435,8 @@ test("NW.k sibilant -es plurals match across matchesWord and avoidTerms without 
 test("NW.l a word made only of digits is never judged in any file or folder name, while a word that mixes digits and letters still is", async () => {
   const parsed = readGlossary(glossary);
   const words = readNameWords(glossary, samplePlainWords);
-  const adr = "docs/adr/0007-where-a-skill-lives-with-a-tools-home.md";
+  const adrOutsideAdrFolder =
+    "notes/0007-where-a-skill-lives-with-a-tools-home.md";
   const refusedWords = (path: string, isFile: boolean): string[] =>
     unknownPathProblems(words, parsed, [{ path, isFile }]).map(
       (line) => /uses "([^"]+)"/.exec(line)?.[1] ?? line,
@@ -445,7 +447,9 @@ test("NW.l a word made only of digits is never judged in any file or folder name
   expect(refusedWords("src/110", false)).toEqual([]);
   expect(refusedWords("src/0001-apply.ts", true)).toEqual([]);
   expect(refusedWords("notes-2026-11-22.json", true)).toEqual(["notes"]);
-  expect(refusedWords(adr, true)).not.toContain("0007");
+  expect(refusedWords(adrOutsideAdrFolder, true)).not.toContain("0007");
+  expect(refusedWords("src/3d.ts", true)).toEqual(["3d"]);
+  expect(refusedWords("src/１２３.ts", true)).toEqual(["１２３"]);
   expect(refusedWords("src/001-gizmo.json", true)).toEqual(["gizmo"]);
   expect(refusedWords("src/v2.ts", true)).toEqual(["v2"]);
 

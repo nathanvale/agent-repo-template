@@ -64,6 +64,17 @@ export function check(
   return runNamesCheck(args, environmentFor(root, stdin, cwd));
 }
 
+export async function givenStagedAndAgainst(
+  root: string,
+  given: string,
+): Promise<NamesCheckResult[]> {
+  return [
+    await check(root, [given]),
+    await check(root, ["--staged"]),
+    await check(root, ["--against", "HEAD"]),
+  ];
+}
+
 export function thrownBy(run: () => unknown): string {
   try {
     run();

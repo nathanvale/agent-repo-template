@@ -122,7 +122,7 @@ function foldersAbove(path: string): string[] {
   return parts.slice(1).map((_, end) => parts.slice(0, end + 1).join("/"));
 }
 
-const regularModes = new Set(["100644", "100755"]);
+const noteMode = "100644";
 
 function indexModes(root: string): ReadonlyMap<string, string> {
   const listed = gitInNamesCheck(root, ["ls-files", "--stage", "-z"]);
@@ -146,12 +146,14 @@ export function regularFileTest(
   staged: boolean,
 ): (path: string) => boolean {
   if (!staged)
-    return (path) =>
-      lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() ?? true;
+    return (path) => {
+      const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
+      return stat === undefined || (stat.isFile() && (stat.mode & 0o111) === 0);
+    };
   let modes: ReadonlyMap<string, string> | undefined;
   return (path) => {
     modes ??= indexModes(root);
-    return regularModes.has(modes.get(path) ?? "");
+    return modes.get(path) === noteMode;
   };
 }
 

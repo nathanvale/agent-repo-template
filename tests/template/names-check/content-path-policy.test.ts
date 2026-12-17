@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { NamesCheckResult } from "../../../scripts/check-names.ts";
 import { publicSurfaceFile } from "../../../scripts/public-surface.ts";
 import { git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
   check,
+  givenStagedAndAgainst,
   namesCheckFixture,
   put,
   unknownPathLine,
@@ -34,17 +34,6 @@ function repositoryWithNote(notes = ["wiki/fender.md"]): string {
 
 function hostLine(path: string): string {
   return `${path} uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n`;
-}
-
-async function givenStagedAndAgainst(
-  root: string,
-  given: string,
-): Promise<NamesCheckResult[]> {
-  return [
-    await check(root, [given]),
-    await check(root, ["--staged"]),
-    await check(root, ["--against", "HEAD"]),
-  ];
 }
 
 async function stagedAndAgainst(root: string): Promise<string[]> {
@@ -179,4 +168,27 @@ test(
     ]);
   },
   processWatchdog(2),
+);
+
+test(
+  "a content path the extension rule now refuses can be removed in --staged, --against and a tool call",
+  async () => {
+    const root = plainWordsRepository();
+    put(root, publicSurfaceFile, surface({ contentPaths: ["wiki/**/*.yaml"] }));
+    git(root, "add", "--", publicSurfaceFile);
+    git(root, "commit", "--quiet", "-m", "a content path an older rule kept");
+    put(root, publicSurfaceFile, surface({}));
+    git(root, "add", "--", publicSurfaceFile);
+    const call = JSON.stringify({
+      tool_name: "Write",
+      tool_input: { file_path: join(root, "src/apply.ts") },
+    });
+    const passed = { code: 0, stderr: "" };
+    expect([
+      await check(root, ["--staged"]),
+      await check(root, ["--against", "HEAD"]),
+      await check(root, ["--tool-call"], () => Promise.resolve(call)),
+    ]).toEqual([passed, passed, passed]);
+  },
+  processWatchdog(3),
 );

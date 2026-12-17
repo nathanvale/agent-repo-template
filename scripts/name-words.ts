@@ -46,6 +46,7 @@ import {
   basePathWords,
   droppedContentFiles,
   publicSurfaceFile,
+  readEarlierSurface,
   readPublicSurface,
   repositoryNamePaths,
   repositoryPathItems,
@@ -193,7 +194,7 @@ async function revisionDeclarations(
   }
   const hasSurface = committedFileExists(root, revision, publicSurfaceFile);
   if (!hasSurface && !existsSync(join(root, publicSurfaceFile))) return [];
-  const surface = readPublicSurface(
+  const surface = readEarlierSurface(
     hasSurface
       ? gitOrThrow(root, ["show", `${revision}:${publicSurfaceFile}`])
       : readFileSync(join(root, publicSurfaceFile), "utf8"),

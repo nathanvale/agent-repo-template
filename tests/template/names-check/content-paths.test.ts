@@ -262,13 +262,14 @@ const contentPathRefusals: readonly (readonly [
     "wiki/*.yaml",
     "wiki/*.mdx",
     "wiki/*.html",
+    "wiki/requirements.txt",
   ].map(
     (pattern) =>
       [
         "not a content extension",
         [pattern],
         {},
-        `public-surface.json: contentPaths[0] "${pattern}" does not end in a content file extension (.md, .markdown, .txt, .gitkeep, .png, .jpg, .jpeg, .gif, .webp, .avif, .svg or .pdf), so it could match code, scripts or config. Repair: end it with the content's file extension, such as "wiki/**/*.md".`,
+        `public-surface.json: contentPaths[0] "${pattern}" does not end in a content file extension (.md, .markdown, .gitkeep, .png, .jpg, .jpeg, .gif, .webp, .avif, .svg or .pdf), so it could match code, scripts or config. Repair: end it with the content's file extension, such as "wiki/**/*.md".`,
       ] as const,
   ),
   ...(
@@ -305,7 +306,7 @@ for (const [kind, contentPaths, fields, message] of contentPathRefusals)
 test("readPublicSurface keeps content paths no code surface pattern can share a file with", () => {
   const contentPaths = [
     "wiki/**/*.md",
-    "notes/2026/*-?.txt",
+    "notes/2026/*-?.md",
     "wiki/a.MD",
     "wiki/**/.gitkeep",
     "wiki/images/*.png",

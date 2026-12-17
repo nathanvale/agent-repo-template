@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, symlinkSync } from "node:fs";
+import { chmodSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import type { NamesCheckResult } from "../../../scripts/check-names.ts";
 import { publicSurfaceFile } from "../../../scripts/public-surface.ts";
@@ -7,6 +7,7 @@ import { git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
   check,
+  givenStagedAndAgainst,
   namesCheckFixture,
   put,
   unknownPathLine,
@@ -32,40 +33,40 @@ function repositoryWith(files: readonly string[] = []): string {
   return root;
 }
 
+function refused(lines: readonly string[]): NamesCheckResult {
+  return { code: 1, stderr: lines.map((line) => `${line}\n`).join("") };
+}
+
 function linkNote(root: string, note: string): void {
   mkdirSync(join(root, "wiki"), { recursive: true });
   symlinkSync("../src/apply.ts", join(root, note));
 }
 
-async function givenStagedAndAgainst(
-  root: string,
-  given: string,
-): Promise<NamesCheckResult[]> {
-  return [
-    await check(root, [given]),
-    await check(root, ["--staged"]),
-    await check(root, ["--against", "HEAD"]),
-  ];
+function toolCall(root: string, tool: string, input: object) {
+  const call = JSON.stringify({
+    tool_name: tool,
+    cwd: root,
+    tool_input: input,
+  });
+  return () => Promise.resolve(call);
 }
 
-function expectJudged(
-  results: readonly NamesCheckResult[],
-  line: string,
-): void {
-  for (const [index, result] of results.entries()) {
-    expect(result.code, `run ${index}`).toBe(1);
-    expect(result.stderr, `run ${index}`).toContain(`${line}\n`);
-  }
-}
+const fenderNote = refused([
+  unknownPathLine("wiki", "wiki"),
+  unknownPathLine("wiki/fender.md", "fender"),
+]);
 
 test(
   "a folder named like a note that holds code is judged when given as a path",
   async () => {
     const root = repositoryWith();
     put(root, "wiki/gizmo.md/apply.ts", "export {};\n");
-    expectJudged(
-      [await check(root, ["wiki/gizmo.md"])],
-      unknownPathLine("wiki/gizmo.md", "gizmo"),
+    expect(await check(root, ["wiki/gizmo.md"])).toEqual(
+      refused([
+        unknownPathLine("wiki", "wiki"),
+        unknownPathLine("wiki/gizmo.md", "gizmo"),
+        unknownPathLine("wiki/gizmo.md", "md"),
+      ]),
     );
   },
   processWatchdog(1),
@@ -77,10 +78,27 @@ test(
     const root = repositoryWith(["src/apply.ts"]);
     linkNote(root, "wiki/fender.md");
     git(root, "add", "--", "wiki/fender.md");
-    expectJudged(
-      await givenStagedAndAgainst(root, "wiki/fender.md"),
-      unknownPathLine("wiki/fender.md", "fender"),
-    );
+    expect(await givenStagedAndAgainst(root, "wiki/fender.md")).toEqual([
+      fenderNote,
+      fenderNote,
+      fenderNote,
+    ]);
+  },
+  processWatchdog(3),
+);
+
+test(
+  "an executable file named like a note is judged in every mode",
+  async () => {
+    const root = repositoryWith();
+    put(root, "wiki/fender.md", "#!/bin/sh\n");
+    chmodSync(join(root, "wiki/fender.md"), 0o755);
+    git(root, "add", "--", "wiki/fender.md");
+    expect(await givenStagedAndAgainst(root, "wiki/fender.md")).toEqual([
+      fenderNote,
+      fenderNote,
+      fenderNote,
+    ]);
   },
   processWatchdog(3),
 );
@@ -92,13 +110,10 @@ test(
     git(root, "rm", "--quiet", "--", "wiki/fender.md");
     linkNote(root, "wiki/fender.md");
     git(root, "add", "--", "wiki/fender.md");
-    expectJudged(
-      [
-        await check(root, ["--staged"]),
-        await check(root, ["--against", "HEAD"]),
-      ],
-      unknownPathLine("wiki/fender.md", "fender"),
-    );
+    expect([
+      await check(root, ["--staged"]),
+      await check(root, ["--against", "HEAD"]),
+    ]).toEqual([fenderNote, fenderNote]);
   },
   processWatchdog(2),
 );
@@ -118,13 +133,27 @@ test(
       other,
       "wiki/gizmo.md",
     );
-    expectJudged(
-      await givenStagedAndAgainst(root, "wiki/gizmo.md"),
+    const gizmo = [
+      unknownPathLine("wiki", "wiki"),
       unknownPathLine("wiki/gizmo.md", "gizmo"),
-    );
+    ];
+    const withModules = refused([
+      unknownPathLine(".gitmodules", "gitmodules"),
+      ...gizmo,
+    ]);
+    expect(await givenStagedAndAgainst(root, "wiki/gizmo.md")).toEqual([
+      refused([...gizmo, unknownPathLine("wiki/gizmo.md", "md")]),
+      withModules,
+      withModules,
+    ]);
   },
   processWatchdog(3),
 );
+
+const otherCase = refused([
+  unknownPathLine("Wiki", "wiki"),
+  unknownPathLine("Wiki/fender", "fender"),
+]);
 
 test(
   "a tool call that writes code under a content folder spelt in another case judges the folders above it",
@@ -132,13 +161,40 @@ test(
     const root = repositoryWith();
     put(root, "wiki/fender/jazz.md", "# A note\n");
     mkdirSync(join(root, "Wiki/fender"), { recursive: true });
-    const call = JSON.stringify({
-      tool_name: "Write",
-      tool_input: { file_path: join(root, "Wiki/fender/apply.ts") },
-    });
-    expectJudged(
-      [await check(root, ["--tool-call"], () => Promise.resolve(call))],
-      unknownPathLine("Wiki/fender", "fender"),
+    expect(
+      await check(
+        root,
+        ["--tool-call"],
+        toolCall(root, "Write", {
+          file_path: join(root, "Wiki/fender/apply.ts"),
+        }),
+      ),
+    ).toEqual(otherCase);
+  },
+  processWatchdog(1),
+);
+
+test(
+  "a tool call that moves a note spelt in another case out of its content folder keeps no rename exemption",
+  async () => {
+    const root = repositoryWith(["wiki/fender/jazz.md"]);
+    const patch = [
+      "*** Begin Patch",
+      "*** Update File: Wiki/fender/jazz.md",
+      "*** Move to: src/fender/jazz.md",
+      "*** End Patch",
+    ].join("\n");
+    expect(
+      await check(
+        root,
+        ["--tool-call"],
+        toolCall(root, "apply_patch", { command: patch }),
+      ),
+    ).toEqual(
+      refused([
+        unknownPathLine("src/fender", "fender"),
+        unknownPathLine("src/fender/jazz.md", "jazz"),
+      ]),
     );
   },
   processWatchdog(1),

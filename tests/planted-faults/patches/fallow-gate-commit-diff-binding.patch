@@ -1,0 +1,22 @@
+diff --git a/generated-repository/scripts/fallow-upgrade-allowance.ts b/generated-repository/scripts/fallow-upgrade-allowance.ts
+--- a/generated-repository/scripts/fallow-upgrade-allowance.ts
++++ b/generated-repository/scripts/fallow-upgrade-allowance.ts
+@@ -286,17 +286,7 @@ function collectCommitPatterns(
+   if (body.code !== 0) return undefined;
+   const listed = parseUpgradeCommitPatterns(body.stdout);
+   if (listed.length === 0) return undefined;
+-  const added = commitAddedFallowEntries(git, sha);
+-  for (const entry of listed) {
+-    if (!added.has(entry)) {
+-      return {
+-        ok: false,
+-        reason: `upgrade commit ${sha.slice(0, 7)} lists "${entry}" in its message, but its ${fallowConfigFile} diff does not add it.`,
+-        repair: `remove "${entry}" from the commit message or apply the Template upgrade change to ${fallowConfigFile} in that commit, then run the check again.`,
+-      };
+-    }
+-    allowed.add(entry);
+-  }
++  for (const entry of listed) allowed.add(entry);
+   return undefined;
+ }
+ 

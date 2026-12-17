@@ -82,7 +82,7 @@ function isRedundantWrapper(
   if (current instanceof KernelRefusal && current.reason === outerMessage) {
     return true;
   }
-  return formatted === "" || formatted === outerMessage;
+  return formatted === "" || formatted === outerMessage.trim();
 }
 
 function causesOf(failure: CliError): readonly string[] {

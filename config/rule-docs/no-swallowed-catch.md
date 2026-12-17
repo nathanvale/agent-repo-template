@@ -24,7 +24,11 @@ await cleanup().catch(() => {});
 try {
   return readFileSync(path, "utf8");
 } catch (error) {
-  if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+  if (
+    error instanceof Error &&
+    Object.hasOwn(error, "code") &&
+    Reflect.get(error, "code") === "ENOENT"
+  ) {
     return undefined;
   }
   throw error;

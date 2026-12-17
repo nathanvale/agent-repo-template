@@ -14,6 +14,7 @@ const refusedBareCatches = [
   "export function run() { try { work(); } catch {} }",
   "export function run(list: string[]) { for (const x of list) { try { work(x); } catch { continue; } } }",
   "export function run() {\n  try {\n    return work();\n  } catch {\n    return ([]);\n  }\n}",
+  'export function run() { try { work(); } catch { return () => { throw new Error("x"); }; } }',
 ] as const;
 
 const refusedPromiseCatches = [

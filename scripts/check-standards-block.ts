@@ -92,8 +92,6 @@ const recordedBlocks: readonly RecordedBlock[] = [
   glossaryBlock,
 ];
 
-// The template's Marked blocks that a generated repository's stamp records,
-// by file; with no stamp (the template itself) there are none.
 export function recordedBlocksByFile(
   stampText: string | undefined,
 ): ReadonlyMap<string, readonly string[]> {

@@ -1,0 +1,7 @@
+{
+  "id": "476-workflow-checks-triggers",
+  "patch": "tests/planted-faults/patches/476-workflow-checks-triggers.patch",
+  "testFile": "tests/template/repository-settings/workflow-checks.test.ts",
+  "title": "pull_request\\.paths, pull_request\\.paths-ignore, and pull_request_target triggers are refused with Repair lines",
+  "source": "#476 harden repository-settings workflow trigger validation"
+}

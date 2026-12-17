@@ -26,6 +26,7 @@ type ShippedApply = (
   seam: SettingsSeam,
   slug: RepositoryTarget,
   applyCommand?: string,
+  options?: { readonly allowRemoveUnmanagedRules?: boolean },
 ) => Promise<ShippedApplyOutcome>;
 
 const copies: string[] = [];
@@ -74,7 +75,8 @@ export async function applyRepositorySettings(
   seam: SettingsSeam,
   slug: RepositoryTarget,
   applyCommand?: string,
+  options?: { readonly allowRemoveUnmanagedRules?: boolean },
 ): Promise<ShippedApplyOutcome> {
   shipped ??= loadShippedApply();
-  return (await shipped)(root, seam, slug, applyCommand);
+  return (await shipped)(root, seam, slug, applyCommand, options);
 }

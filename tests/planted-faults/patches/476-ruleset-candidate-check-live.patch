@@ -1,0 +1,12 @@
+diff --git a/src/repository-settings/ruleset-read.ts b/src/repository-settings/ruleset-read.ts
+--- a/src/repository-settings/ruleset-read.ts
++++ b/src/repository-settings/ruleset-read.ts
+@@ -177,8 +177,6 @@ async function findCandidateRulesets(
+     if (typeof target !== "string" || !knownRulesetTargets.has(target))
+       return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}.target`]);
+     if (target !== definition.ruleset.target) continue;
+-    const unreadable = checkLiveRuleset(detail.body);
+-    if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
+     if (sameTargetAndConditions({ ...detail.body }, definition))
+       candidates.push({ id, name });
+   }

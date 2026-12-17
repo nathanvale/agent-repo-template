@@ -55,3 +55,99 @@ test("W3 for every shard count up to four, excluding every row refuses and leavi
       ).toEqual([`test (${String(kept)})`]);
   }
 });
+
+test("matrix expansion allows up to 256 combinations and refuses 257 with a Repair line", () => {
+  const sixteen = Array.from({ length: 16 }, (_, index) => index + 1);
+  const atCap = [
+    "on: [pull_request]",
+    "jobs:",
+    "  test:",
+    "    strategy:",
+    "      matrix:",
+    `        a: [${sixteen.join(", ")}]`,
+    `        b: [${sixteen.join(", ")}]`,
+    "    steps: []",
+  ].join("\n");
+  expect(workflowChecks(atCap)).toHaveLength(256);
+
+  const overCapAxis = [
+    "on: [pull_request]",
+    "jobs:",
+    "  test:",
+    "    strategy:",
+    "      matrix:",
+    `        a: [${Array.from({ length: 257 }, (_, index) => index + 1).join(", ")}]`,
+    "    steps: []",
+  ].join("\n");
+  expect(() => workflowChecks(overCapAxis)).toThrow(/256.*Repair:/);
+
+  const overCapInclude = [atCap]
+    .join("\n")
+    .replace(
+      "    steps: []",
+      [
+        "        include:",
+        "          - a: 99",
+        "            b: 99",
+        "    steps: []",
+      ].join("\n"),
+    );
+  expect(() => workflowChecks(overCapInclude)).toThrow(/256.*Repair:/);
+});
+
+test("colliding duplicate matrix include contexts are refused with a Repair line instead of silently deduplicated", () => {
+  const duplicateInclude = [
+    "on: [pull_request]",
+    "jobs:",
+    "  test:",
+    "    strategy:",
+    "      matrix:",
+    "        os: [ubuntu]",
+    "        include:",
+    "          - os: macos",
+    "          - os: macos",
+    "    steps: []",
+  ].join("\n");
+  expect(() => workflowChecks(duplicateInclude)).toThrow(
+    /duplicate required check context "test \(macos\)".*Repair:/,
+  );
+});
+
+test("pull_request.paths, pull_request.paths-ignore, and pull_request_target triggers are refused with Repair lines", () => {
+  const withPaths = [
+    "on:",
+    "  pull_request:",
+    "    paths:",
+    "      - 'src/**'",
+    "jobs:",
+    "  check:",
+    "    steps: []",
+  ].join("\n");
+  expect(() => workflowChecks(withPaths)).toThrow(
+    /pull_request\.paths.*Repair:/,
+  );
+
+  const withPathsIgnore = [
+    "on:",
+    "  pull_request:",
+    "    paths-ignore:",
+    "      - 'docs/**'",
+    "jobs:",
+    "  check:",
+    "    steps: []",
+  ].join("\n");
+  expect(() => workflowChecks(withPathsIgnore)).toThrow(
+    /pull_request\.paths-ignore.*Repair:/,
+  );
+
+  for (const trigger of [
+    "on: pull_request_target",
+    "on: [pull_request, pull_request_target]",
+    "on:\n  pull_request_target:\n    types: [opened]",
+  ]) {
+    const workflow = `${trigger}\njobs:\n  check:\n    steps: []\n`;
+    expect(() => workflowChecks(workflow)).toThrow(
+      /pull_request_target.*Repair:/,
+    );
+  }
+});

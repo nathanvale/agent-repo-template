@@ -1,9 +1,11 @@
+diff --git a/src/repository-settings/ruleset-record.ts b/src/repository-settings/ruleset-record.ts
 --- a/src/repository-settings/ruleset-record.ts
 +++ b/src/repository-settings/ruleset-record.ts
-@@ -92,7 +92,6 @@
+@@ -316,7 +316,6 @@ function validateRequiredChecksRule(
  function validateCopilotRule(parameters: unknown, unreadable: string[]): void {
+   const prefix = "ruleset.rules.copilot_code_review.parameters";
    if (!isPlainRecord(parameters)) {
--    unreadable.push("ruleset.rules.copilot_code_review.parameters");
+-    unreadable.push(prefix);
      return;
    }
-   if (typeof ownField(parameters, "review_draft_pull_requests") !== "boolean") {
+   for (const key of ["review_draft_pull_requests", "review_on_push"]) {

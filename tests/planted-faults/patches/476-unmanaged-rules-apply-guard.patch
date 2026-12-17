@@ -1,0 +1,26 @@
+diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
+--- a/src/repository-settings/apply-run.ts
++++ b/src/repository-settings/apply-run.ts
+@@ -239,22 +239,6 @@ export async function prepareApply(
+       bindings: targetBindings,
+     };
+   }
+-  if (
+-    planned.plan.unmanagedRuleTypes.length > 0 &&
+-    input["--allow-remove-unmanaged-rules"] !== true
+-  ) {
+-    const unmanaged = unknownRulesetRulesRefusal(
+-      slug,
+-      planned.plan.unmanagedRuleTypes,
+-      applyCommand,
+-    );
+-    return {
+-      ok: false as const,
+-      causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES" as const,
+-      message: formatRefusalMessage(unmanaged, repairFlags),
+-      bindings: targetBindings,
+-    };
+-  }
+   return {
+     ok: true as const,
+     root,

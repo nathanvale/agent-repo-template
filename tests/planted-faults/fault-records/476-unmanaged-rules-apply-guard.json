@@ -1,0 +1,7 @@
+{
+  "id": "476-unmanaged-rules-apply-guard",
+  "patch": "tests/planted-faults/patches/476-unmanaged-rules-apply-guard.patch",
+  "testFile": "tests/template/repository-settings/settings-hardening.test.ts",
+  "title": "direct apply refuses unmanaged ruleset rules without --allow-remove-unmanaged-rules and applies when acknowledged",
+  "source": "#476 guard direct apply against removing unmanaged ruleset rules"
+}

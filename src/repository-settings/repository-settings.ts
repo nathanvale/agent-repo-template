@@ -367,6 +367,7 @@ export async function executeRepoSettingsApply(
     readonly "--root"?: string | undefined;
     readonly "--repo"?: string | undefined;
     readonly "--fixtures"?: string | undefined;
+    readonly "--allow-remove-unmanaged-rules"?: boolean | undefined;
   },
   seamOverride?: SettingsSeam,
 ): Promise<RepoSettingsApplyOutcome> {

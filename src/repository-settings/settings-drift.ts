@@ -49,6 +49,7 @@ export type LiveRepositoryState = {
 export type SettingsPlan = {
   readonly differences: readonly SettingsDrift[];
   readonly warnings: readonly string[];
+  readonly unmanagedRuleTypes: readonly string[];
   readonly rulesetAction: "none" | "create" | "update";
   readonly matchedRulesetId: number | undefined;
   readonly wantedRuleset: RulesetRecord;
@@ -235,6 +236,7 @@ function compareExistingRuleset(
   normalisedWanted: Record<string, unknown>,
   differences: SettingsDrift[],
   warnings: string[],
+  unmanagedRuleTypes: string[],
 ): SettingsPlan["rulesetAction"] {
   const normalisedLive = rulesetRecord(liveRuleset);
   const before = differences.length;
@@ -277,6 +279,7 @@ function compareExistingRuleset(
       wantedByType.get(type) ?? null,
     );
     if (liveByType.has(type) && !wantedByType.has(type)) {
+      unmanagedRuleTypes.push(type);
       warnings.push(
         `Unknown ruleset rule type ${JSON.stringify(type)} is not managed by the template; repo-settings apply would remove it.`,
       );
@@ -311,6 +314,7 @@ export function compareSettings(
 ): SettingsPlan {
   const differences: SettingsDrift[] = [];
   const warnings: string[] = [];
+  const unmanagedRuleTypes: string[] = [];
   const securityAnalysisAvailable = isSecurityAnalysisAvailable(
     live.repository,
   );
@@ -348,6 +352,7 @@ export function compareSettings(
       normalisedWanted,
       differences,
       warnings,
+      unmanagedRuleTypes,
     );
   }
 
@@ -363,6 +368,7 @@ export function compareSettings(
   return {
     differences,
     warnings,
+    unmanagedRuleTypes,
     rulesetAction,
     matchedRulesetId: live.matchedRulesetId,
     wantedRuleset,

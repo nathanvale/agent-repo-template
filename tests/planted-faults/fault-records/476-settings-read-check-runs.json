@@ -1,0 +1,7 @@
+{
+  "id": "476-settings-read-check-runs",
+  "patch": "tests/planted-faults/patches/476-settings-read-check-runs.patch",
+  "testFile": "tests/template/repository-settings/settings-hardening.test.ts",
+  "title": "readLiveSettings refuses invalid fork_pr_contributor_approval, retention <= 0, and malformed check_runs",
+  "source": "#476 fail closed on malformed check_runs entries"
+}

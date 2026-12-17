@@ -113,12 +113,10 @@ function finishRecord(
 ): string | undefined {
   if (current.sf === undefined)
     return `line ${lineNumber}: end_of_record without SF`;
-  if (current.fnf === undefined && current.fnh !== undefined)
-    return `line ${lineNumber}: FNH without FNF for ${current.sf}`;
-  if (current.fnf !== undefined && current.fnh === undefined)
-    return `line ${lineNumber}: FNF without FNH for ${current.sf}`;
-  const found = current.fnf ?? 0;
-  const hit = current.fnh ?? 0;
+  if (current.fnf === undefined || current.fnh === undefined)
+    return `line ${lineNumber}: missing FNF or FNH for ${current.sf}`;
+  const found = current.fnf;
+  const hit = current.fnh;
   if (hit > found)
     return `line ${lineNumber}: FNH (${hit}) exceeds FNF (${found}) for ${current.sf}`;
   const path = normalizePath(current.sf, prefix);
@@ -148,8 +146,15 @@ function applyLcovLine(
     const parsed = parseNonNegativeInt(value.trim());
     if (parsed === undefined)
       return `line ${lineNumber}: invalid ${tag} value ${JSON.stringify(value)}`;
-    if (tag === "FNF") current.fnf = parsed;
-    else current.fnh = parsed;
+    if (tag === "FNF") {
+      if (current.fnf !== undefined)
+        return `line ${lineNumber}: duplicate FNF before end_of_record`;
+      current.fnf = parsed;
+    } else {
+      if (current.fnh !== undefined)
+        return `line ${lineNumber}: duplicate FNH before end_of_record`;
+      current.fnh = parsed;
+    }
   }
   return undefined;
 }

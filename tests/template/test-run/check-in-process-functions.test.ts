@@ -81,7 +81,11 @@ describe("lcov completeness under bun test --parallel=2", () => {
         ].join("\n"),
       );
       write(root, "src/alpha.ts", "export function alpha() { return 1; }\n");
-      write(root, "src/beta.ts", "export function beta() { return 2; }\n");
+      write(
+        root,
+        "src/beta.ts",
+        "export function beta() { return 2; }\nexport function betaUnused() { return 3; }\n",
+      );
       write(
         root,
         "tests/alpha.test.ts",
@@ -111,7 +115,13 @@ describe("lcov completeness under bun test --parallel=2", () => {
           "src/beta.ts",
         ]);
         expect(parsed.records.get("src/alpha.ts")?.unhit).toBe(0);
-        expect(parsed.records.get("src/beta.ts")?.unhit).toBe(0);
+        const beta = parsed.records.get("src/beta.ts");
+        expect(beta).toBeDefined();
+        if (beta !== undefined) {
+          expect(beta.found).toBeGreaterThanOrEqual(2);
+          expect(beta.hit).toBeLessThan(beta.found);
+          expect(beta.unhit).toBe(beta.found - beta.hit);
+        }
       }
     },
     processWatchdog(2),
@@ -130,15 +140,27 @@ describe("lcov and recorded-list trust-boundary parsing", () => {
         unhit: 1,
       });
     }
+    const zero = parseCoverageReport(lcovRecord("src/empty.ts", 0, 0));
+    expect(zero.kind).toBe("ok");
+    if (zero.kind === "ok")
+      expect(zero.records.get("src/empty.ts")).toEqual({
+        path: "src/empty.ts",
+        found: 0,
+        hit: 0,
+        unhit: 0,
+      });
     const malformedCases = [
       "",
       "end_of_record\n",
+      "SF:src/a.ts\nend_of_record\n",
       "SF:src/a.ts\nFNF:1\nFNH:1\n",
       "SF:\nend_of_record\n",
       "SF:src/a.ts\nSF:src/b.ts\nend_of_record\n",
       "SF:src/a.ts\nFNF:2\nFNH:3\nend_of_record\n",
       "SF:src/a.ts\nFNF:2\nend_of_record\n",
       "SF:src/a.ts\nFNH:1\nend_of_record\n",
+      "SF:src/a.ts\nFNF:1\nFNF:2\nFNH:1\nend_of_record\n",
+      "SF:src/a.ts\nFNF:2\nFNH:1\nFNH:2\nend_of_record\n",
       "SF:src/a.ts\nFNF:-1\nFNH:0\nend_of_record\n",
       "SF:src/a.ts\nBADTAG:1\nend_of_record\n",
       "not-a-tag-line\n",

@@ -246,10 +246,7 @@ function blankMarkedBlockBodies(
   return lines.join("\n");
 }
 
-function proseTextOf(
-  text: string,
-  skips: (name: string) => boolean,
-): string {
+function proseTextOf(text: string, skips: (name: string) => boolean): string {
   const chars = stripBlockLines(blankMarkedBlockBodies(text, skips)).split("");
   blankInlineCodeSpans(chars);
   blankPatternMatches(chars, /<!--\s*(?:BEGIN:|END:|fallow:)[\s\S]*?-->/g);

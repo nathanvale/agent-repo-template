@@ -53,7 +53,7 @@ export function missingStateHomeRow<const Identity extends string>(
     guidance: {
       next: {
         kind: "instruction",
-        text: `Set ${stateHomeVariable} to an absolute folder (or unset ${stateHomeVariable} and set XDG_STATE_HOME or HOME to an absolute folder), then run the command again.`,
+        text: `Repair: ${missingStateHomeRepair}`,
       },
     },
     repairAction: `Repair: ${missingStateHomeRepair}`,

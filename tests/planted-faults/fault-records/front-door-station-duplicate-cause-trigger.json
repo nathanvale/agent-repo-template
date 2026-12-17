@@ -1,0 +1,7 @@
+{
+  "id": "front-door-station-duplicate-cause-trigger",
+  "patch": "tests/planted-faults/patches/front-door-station-duplicate-cause-trigger.patch",
+  "testFile": "tests/template/front-door/station-repairs.test.ts",
+  "title": "no command declares one cause code twice with different triggers",
+  "source": "a hand-planted fault for ticket 516, one repair per cause in front-door stations"
+}

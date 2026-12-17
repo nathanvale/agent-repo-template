@@ -76,7 +76,7 @@ export function detectionFailureStations<const Identity extends string>(
       guidance: {
         next: {
           kind: "instruction",
-          text: "Pass --all or --package, then run the command again.",
+          text: scopeMissingRepair,
         },
       },
       repairAction: scopeMissingRepair,
@@ -90,7 +90,7 @@ export function detectionFailureStations<const Identity extends string>(
       guidance: {
         next: {
           kind: "instruction",
-          text: "Repair the test run the message names, then run the command again.",
+          text: runFailedRepair,
         },
       },
       repairAction: runFailedRepair,
@@ -106,7 +106,7 @@ export function detectionFailureStations<const Identity extends string>(
       guidance: {
         next: {
           kind: "instruction",
-          text: "Pass the repository's package name from package.json, or --all, then run the command again.",
+          text: packageUnknownRepair,
         },
       },
       repairAction: packageUnknownRepair,
@@ -121,7 +121,7 @@ export function detectionFailureStations<const Identity extends string>(
       guidance: {
         next: {
           kind: "instruction",
-          text: `Restore ${flakyTestsFile}, then run the command again.`,
+          text: fileUnreadableRepair,
         },
       },
       repairAction: fileUnreadableRepair,

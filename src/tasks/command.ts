@@ -118,7 +118,7 @@ export function tasksRunCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Read each failed task's log file the message names (or the turbo output it holds when it names no log file), fix the failure, then run the same tasks again.",
+            text: "Repair: read each failed task's log file the message names (or the turbo output it holds when it names no log file), fix the failure, then run the same tasks again.",
           },
         },
         repairAction:
@@ -134,7 +134,7 @@ export function tasksRunCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Install the repository's dependencies (turbo), or the system env program, then run the same tasks again.",
+            text: `Repair: for a missing turbo binary, ${installRepair} For a missing env program, ${envRepair}`,
           },
         },
         repairAction: `Repair: for a missing turbo binary, ${installRepair} For a missing env program, ${envRepair}`,

@@ -210,7 +210,9 @@ export function bootstrapCommand(
         causeCode: "DOMAIN_BOOTSTRAP_REFUSED",
         trigger:
           "The destination, source packet, name, kernel repository or kernel lockfile failed validation.",
-        guidance: { next: { kind: "instruction", text: refusalRepair } },
+        guidance: {
+          next: { kind: "instruction", text: `Repair: ${refusalRepair}` },
+        },
         repairAction: `Repair: ${refusalRepair}`,
         independentObservable:
           "Bootstrap refused the input or could not read the kernel pin or lockfile.",

@@ -1,0 +1,12 @@
+diff --git a/src/cli-inventory/command.ts b/src/cli-inventory/command.ts
+--- a/src/cli-inventory/command.ts
++++ b/src/cli-inventory/command.ts
+@@ -59,7 +59,7 @@ export function cliInventoryCheckCommand() {
+         trigger:
+           "The repository holds zero or more than one application CLI entry.",
+         guidance: {
+-          next: { kind: "instruction", text: `Repair: ${refusedRepair}` },
++          next: { kind: "instruction", text: refusedRepair },
+         },
+         repairAction: `Repair: ${refusedRepair}`,
+         independentObservable:

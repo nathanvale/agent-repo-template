@@ -56,7 +56,7 @@ export function pendingCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Repair the state folder the message names, then run pending again.",
+            text: "Repair: check the permissions of the state folder the message names (TEMPLATE_STATE_HOME), then run pending again.",
           },
         },
         repairAction:

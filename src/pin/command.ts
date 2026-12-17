@@ -61,13 +61,13 @@ import { verifyKernelPin } from "./verification.ts";
 const succeeded = "SUCCESS_UNCHANGED" satisfies keyof typeof commonCauses;
 const identity = "bun-typescript-template.pin.report";
 const reportRepair =
-  "give a kernel repository that holds both commits, then run pin report again.";
+  "Repair: give a kernel repository that holds both commits, then run pin report again.";
 
 function formatReportError(error: unknown): string {
   if (error instanceof CliError)
     return `${error.message}. Repair: ${error.repair}`;
   const raw = error instanceof Error ? error.message : String(error);
-  return raw.includes("Repair:") ? raw : `${raw} Repair: ${reportRepair}`;
+  return raw.includes("Repair:") ? raw : `${raw} ${reportRepair}`;
 }
 
 export function pinVerifyCommand(root: string) {
@@ -516,7 +516,7 @@ export function pinReportCommand() {
         trigger:
           "The kernel repository could not be found or does not hold both commits.",
         guidance: { next: { kind: "instruction", text: reportRepair } },
-        repairAction: `Repair: ${reportRepair}`,
+        repairAction: reportRepair,
         independentObservable:
           "Reading kernel-pin.json or running git ls-tree / git log failed.",
       }),

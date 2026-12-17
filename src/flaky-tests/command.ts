@@ -32,6 +32,7 @@ const effect = "flaky-tests.write";
 const newRepair = `fix the root cause of each new flaky test (shared state, test order, time, randomness or a race: tests wait on events, never on sleeps), then run bun src/cli.ts tests flaky again. Only when a test cannot be fixed now, acknowledge it with ${recordWords} --all --reason, which adds it to ${flakyTestsFile}.`;
 const reasonRepair = `fix each named test's root cause and run ${recordWords} again; only if it cannot be fixed now, run ${recordWords} with the same --package or --all and --reason "why it flakes and who will fix it" to list it as known-flaky.`;
 const unresolvedRepair = `Repair: run bun run pending to see the operation id, then check ${flakyTestsFile} by hand. It stays blocked until a qualified close exists.`;
+const unconfirmedRepair = `Repair: run bun run pending to see the unconfirmed operation id, verify ${flakyTestsFile} on disk against git diff, and wait for a qualified close before rerunning.`;
 const unavailableRepair = `Repair: check that the state folder (${stateHomeVariable}) is a writable folder, then run tests flaky record again.`;
 const heldRepair =
   "Repair: wait for the other tests flaky record to end, then run it again.";
@@ -118,7 +119,7 @@ function outcomeToResult<Result>(
     );
   if (outcome.proof.transactionState !== "completed")
     return finish.unconfirmed(
-      `${flakyTestsFile} did not read back as written. ${unresolvedRepair}`,
+      `${flakyTestsFile} did not read back as written. ${unconfirmedRepair}`,
       outcome.proof,
     );
   return finish.done(
@@ -166,7 +167,7 @@ export function flakyTestsCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Fix each new flaky test's root cause, then run tests flaky again.",
+            text: newRepair,
           },
         },
         repairAction: newRepair,
@@ -257,7 +258,7 @@ export function flakyTestsRecordCommand(
         guidance: {
           next: {
             kind: "instruction",
-            text: "Fix the named tests, or run tests flaky record again with --reason.",
+            text: reasonRepair,
           },
         },
         repairAction: reasonRepair,
@@ -271,7 +272,7 @@ export function flakyTestsRecordCommand(
         causeCode: "DOMAIN_FLAKY_TESTS_UNCONFIRMED",
         trigger: `The rewritten ${flakyTestsFile} did not read back as written.`,
         guidance: handoff(`The ${flakyTestsFile} rewrite is not confirmed.`),
-        repairAction: unresolvedRepair,
+        repairAction: unconfirmedRepair,
         independentObservable: `The ${effect} read-back returned false.`,
       }),
       station(cliCauses, {

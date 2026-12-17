@@ -1,1 +1,7 @@
-{}
+{
+  "recorded-hits/eslint-suppressions.json": {
+    "lifetime": "standing",
+    "reason": "ESLint writes this list, one entry per suppressed file with its approval, and the file shrinks as recorded hits are fixed.",
+    "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recording existing repository/rooted-file-reads hits took the generated workspace suppressions list over 5000 tokens."
+  }
+}

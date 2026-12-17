@@ -2,7 +2,16 @@ import { expect, test } from "bun:test";
 import { chmodSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { contractFor, runInProcess } from "agent-cli-kernel";
+import { stateAddon } from "agent-cli-kernel/addons/state";
 import { doctor } from "../../../src/doctor/doctor.ts";
+import { pendingCommand } from "../../../src/pending/command.ts";
+import {
+  repoSettingsApplyCommand,
+  repoSettingsCommand,
+} from "../../../src/repository-settings/command.ts";
+import { cliCauses } from "../../../src/shared/causes.ts";
+import { pendingIdentity } from "../../../src/shared/state-home.ts";
 import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
 import { repositorySettingsDriftChecks } from "../../../src/repository-settings/repository-settings.ts";
 import {
@@ -272,12 +281,78 @@ test("gitEnvironment matches scripts/git-environment.ts and strips GIT_CONFIG_* 
   });
 });
 
-test("resolveRepositoryTarget surfaces malformed repository.json cleanly", () => {
+test("resolveRepositoryTarget, template CLI, and shipped repo-settings surface malformed repository.json cleanly", async () => {
   const dir = folder("malformed-repo-json-");
   writeFileSync(join(dir, "repository.json"), "{ not json\n");
   expect(() => resolveRepositoryTarget(dir)).toThrow(
     /repository\.json is not valid JSON.*Repair:/,
   );
+
+  const stateRoot = join(folder("malformed-repo-state-"), "state");
+  const state = stateAddon({ root: stateRoot, report: pendingIdentity });
+  const contract = contractFor({
+    cli: "bun-typescript-template",
+    commands: [
+      pendingCommand(state, stateRoot),
+      repoSettingsCommand(),
+      repoSettingsApplyCommand(state),
+    ] as const,
+    causes: cliCauses,
+    state: state.descriptor,
+    installedAddons: ["state"],
+  });
+  const run = runInProcess(contract, {
+    emergencyRecord: state.emergencyRecord,
+  });
+  const cliOutcome = await run(["repo-settings", "--plan", "--root", dir]);
+  expect(cliOutcome.kind).toBe("envelope");
+  if (cliOutcome.kind !== "envelope") return;
+  expect(cliOutcome.exitCode, cliOutcome.envelope.message).toBe(3);
+  expect(cliOutcome.envelope.result.causeCode).toBe(
+    "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
+  );
+  expect(cliOutcome.envelope.message).toContain("repository.json");
+  expect(cliOutcome.envelope.message).toContain("Repair:");
+
+  const genTemp = folder("gen-malformed-repo-json-");
+  mkdirSync(join(genTemp, "scripts", "repository-settings"), {
+    recursive: true,
+  });
+  cpSync(
+    join(ROOT, "generated-repository", "scripts", "repo-settings.ts"),
+    join(genTemp, "scripts", "repo-settings.ts"),
+  );
+  cpSync(
+    join(ROOT, "generated-repository", "scripts", "refusal-entry.ts"),
+    join(genTemp, "scripts", "refusal-entry.ts"),
+  );
+  for (const name of REPOSITORY_SETTINGS_FILES) {
+    cpSync(
+      join(ROOT, "src", "repository-settings", name),
+      join(genTemp, "scripts", "repository-settings", name),
+    );
+  }
+  // SAFETY: generated repo-settings.ts exports runRepositorySettings with this signature.
+  const generatedScript = (await import(
+    pathToFileURL(join(genTemp, "scripts", "repo-settings.ts")).href
+  )) as {
+    readonly runRepositorySettings: (
+      args?: readonly string[],
+      seamOverride?: SettingsSeam,
+      writeStderr?: (text: string) => void,
+    ) => Promise<number>;
+  };
+  let stderr = "";
+  const exitCode = await generatedScript.runRepositorySettings(
+    ["--plan", "--root", dir],
+    undefined,
+    (chunk) => {
+      stderr += chunk;
+    },
+  );
+  expect(exitCode, stderr).toBe(3);
+  expect(stderr).toContain("repository.json");
+  expect(stderr).toContain("Repair:");
 });
 
 test("async commandSeam enforces timeout with SIGTERM/SIGKILL teardown, output cap, and signalCode checks", async () => {

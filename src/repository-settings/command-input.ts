@@ -84,7 +84,7 @@ export function resolveCommandInput(
     const detail = error instanceof Error ? error.message : String(error);
     return {
       ok: false,
-      causeCode: "DOMAIN_REPOSITORY_SETTINGS_INVALID_DEFINITION",
+      causeCode: "DOMAIN_REPOSITORY_SETTINGS_REPOSITORY_UNKNOWN",
       message: detail.includes("Repair:")
         ? detail
         : `Cannot read repository.json: ${detail}. Repair: fix repository.json or pass --repo owner/name.`,

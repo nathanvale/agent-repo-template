@@ -162,12 +162,20 @@ export const inspectStations = [
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_MERGE_CONFLICT",
   }),
   station(cliCauses, {
-    ...inspectRerunRefusalFields(
+    ...readOnlyDefaults,
+    commandIdentity: inspectIdentity,
+    trigger:
       "The live ruleset contains unmanaged rule types that apply would remove without --allow-remove-unmanaged-rules.",
-      "preserve them in GitHub or rerun apply with --allow-remove-unmanaged-rules and the target --repo and --root flags shown in next.",
-      `${inspectIdentity}:unmanaged-rules`,
-      applyIdentity,
-    ),
+    guidance: {
+      next: {
+        kind: "command",
+        command: applyIdentity,
+        args: [...targetBindingArgs, "--allow-remove-unmanaged-rules"],
+      },
+    },
+    repairAction:
+      "Repair: preserve them in GitHub or rerun apply with --allow-remove-unmanaged-rules and the target --repo and --root flags shown in next.",
+    independentObservable: `${inspectIdentity}:unmanaged-rules`,
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_UNMANAGED_RULES",
   }),
   station(cliCauses, {

@@ -1,13 +1,12 @@
 diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
 --- a/src/template-upgrade/worktree-commit.ts
 +++ b/src/template-upgrade/worktree-commit.ts
-@@ -73,7 +73,8 @@ function stageWorktreePaths(
-         "--force",
-         "--ignore-unmatch",
-         "--quiet",
--        ...pathsOnStdin,
-+        "--",
-+        ...deletedPaths,
-       ],
+@@ -69,7 +69,7 @@ function stageWorktreePaths(
+   if (deletedPaths.length > 0) {
+     runGitText(
+       worktree,
+-      ["update-index", "--force-remove", "-z", "--stdin"],
++      ["update-index", "--force-remove", "--", ...deletedPaths],
        {
          code: "worktree_stage_failed",
+         message: `cannot stage deleted files in ${worktree}`,

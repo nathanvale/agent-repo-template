@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
 --- a/src/template-upgrade/worktree-commit.ts
 +++ b/src/template-upgrade/worktree-commit.ts
-@@ -107,7 +107,8 @@ export async function stageAndCommitWorktree(options: {
+@@ -102,7 +102,8 @@ export async function stageAndCommitWorktree(options: {
      "--quiet",
      ...(noVerify ? ["--no-verify"] : []),
      ...(changedPaths.length === 0 ? ["--allow-empty"] : []),

@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
 --- a/src/template-upgrade/worktree-commit.ts
 +++ b/src/template-upgrade/worktree-commit.ts
-@@ -54,7 +54,7 @@ function stageWorktreePaths(
+@@ -57,7 +57,7 @@ function stageWorktreePaths(
    if (presentPaths.length > 0) {
      runGitText(
        worktree,

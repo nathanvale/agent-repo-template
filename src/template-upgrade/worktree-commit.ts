@@ -44,6 +44,9 @@ function nulTerminated(paths: readonly string[]): string {
   return paths.map((path) => `${path}\0`).join("");
 }
 
+// Platform: git rm matches every pathspec against every index entry, so its
+// time grows with the square of the paths (over 10 s for 10,000), while
+// update-index removes each path by name.
 function stageWorktreePaths(
   worktree: string,
   presentPaths: readonly string[],
@@ -66,15 +69,7 @@ function stageWorktreePaths(
   if (deletedPaths.length > 0) {
     runGitText(
       worktree,
-      [
-        "--literal-pathspecs",
-        "rm",
-        "--cached",
-        "--force",
-        "--ignore-unmatch",
-        "--quiet",
-        ...pathsOnStdin,
-      ],
+      ["update-index", "--force-remove", "-z", "--stdin"],
       {
         code: "worktree_stage_failed",
         message: `cannot stage deleted files in ${worktree}`,

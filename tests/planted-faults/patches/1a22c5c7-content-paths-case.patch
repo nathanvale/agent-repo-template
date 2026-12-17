@@ -1,0 +1,13 @@
+diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
+index ca5e6855..4b8663c7 100644
+--- a/scripts/name-moves.ts
++++ b/scripts/name-moves.ts
+@@ -181,7 +181,7 @@ function withoutContentNames(
+ }
+ 
+ function contentRoot(path: string): string {
+-  return (path.split("/")[0] ?? "").toLowerCase();
++  return path.split("/")[0] ?? "";
+ }
+ 
+ export function judgedNames(

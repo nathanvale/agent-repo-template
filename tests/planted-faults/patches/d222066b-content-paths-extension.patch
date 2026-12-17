@@ -1,13 +1,13 @@
 diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
-index 1be6ad38..a3aefd89 100644
+index fd28207a..c27dd62b 100644
 --- a/scripts/surface-match.ts
 +++ b/scripts/surface-match.ts
-@@ -83,7 +83,7 @@ const contentPathRules: readonly (readonly [
+@@ -91,7 +91,7 @@ const contentPathRules: readonly (readonly [
      (segments) => {
        const tail = literalTail(segments.at(-1) ?? "");
        const extension = /\.([\p{L}\p{N}]+)$/u.exec(tail)?.[1];
--      return extension === undefined || codeExtensions.has(extension);
+-      return extension === undefined || !contentExtensions.includes(extension);
 +      return extension === undefined;
      },
-     `does not end in a literal non-code file extension, so it could match a .ts, .tsx, .js, .mjs or .cjs file. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
+     `does not end in a content file extension (${listedExtensions}), so it could match code, scripts or config. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
    ],

@@ -46,16 +46,24 @@ const reservedFolders = new Set([
   "packages",
   "recorded-hits",
 ]);
-const codeExtensions = new Set([
-  "ts",
-  "tsx",
-  "js",
-  "jsx",
-  "mjs",
-  "cjs",
-  "mts",
-  "cts",
-]);
+const contentExtensions = [
+  "md",
+  "markdown",
+  "txt",
+  "gitkeep",
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "avif",
+  "svg",
+  "pdf",
+];
+const listedExtensions = `${contentExtensions
+  .slice(0, -1)
+  .map((extension) => `.${extension}`)
+  .join(", ")} or .${contentExtensions.at(-1) ?? ""}`;
 
 function literalTail(segment: string): string {
   return (segment.split(notLiteral).at(-1) ?? "").toLowerCase();
@@ -83,9 +91,9 @@ const contentPathRules: readonly (readonly [
     (segments) => {
       const tail = literalTail(segments.at(-1) ?? "");
       const extension = /\.([\p{L}\p{N}]+)$/u.exec(tail)?.[1];
-      return extension === undefined || codeExtensions.has(extension);
+      return extension === undefined || !contentExtensions.includes(extension);
     },
-    `does not end in a literal non-code file extension, so it could match a .ts, .tsx, .js, .mjs or .cjs file. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
+    `does not end in a content file extension (${listedExtensions}), so it could match code, scripts or config. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
   ],
 ];
 

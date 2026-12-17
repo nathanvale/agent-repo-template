@@ -12,11 +12,16 @@ import {
 
 const folder = ownedFolders();
 
-// Platform: macOS refuses a spawn whose arguments and environment pass 1 MiB,
-// and Linux refuses one argument over 128 KiB or all of them over 2 MiB, with
-// E2BIG. Each size below passes every one of those limits.
-const overOneArgumentList = 2_400_000;
-const folderName = "f".repeat(200);
+// Platform: a spawn whose arguments outgrow the system limit fails with E2BIG.
+// macOS allows 1 MiB of arguments and environment. Linux allows 128 KiB in
+// one argument, and a quarter of the stack limit in all of them, never more
+// than 6 MiB, so a runner with a large stack accepts a few MiB of paths.
+const overOneArgument = 2_400_000;
+const overEveryArgumentList = 7 * 1024 * 1024;
+// Platform: macOS refuses a whole path over 1024 bytes, so two folder levels
+// make each path long while it stays under that with the test folder in front.
+const folderName = "f".repeat(250);
+const pathFolder = `${folderName}/${"g".repeat(250)}`;
 
 function upgradedRepository(prefix: string): string {
   const root = folder(prefix);
@@ -27,8 +32,8 @@ function upgradedRepository(prefix: string): string {
 
 function longPaths(): string[] {
   const paths: string[] = [];
-  for (let index = 0, size = 0; size <= overOneArgumentList; index += 1) {
-    const path = `${folderName}/${String(index).padStart(6, "0")}${"n".repeat(240)}.md`;
+  for (let index = 0, size = 0; size <= overEveryArgumentList; index += 1) {
+    const path = `${pathFolder}/${String(index).padStart(6, "0")}${"n".repeat(240)}.md`;
     paths.push(path);
     size += path.length + 1;
   }
@@ -36,7 +41,7 @@ function longPaths(): string[] {
 }
 
 function writeFiles(root: string, paths: readonly string[]): void {
-  mkdirSync(join(root, folderName));
+  mkdirSync(join(root, pathFolder), { recursive: true });
   for (const path of paths) writeFileSync(join(root, path), "upgraded\n");
 }
 
@@ -45,7 +50,7 @@ const env = { ...inherited(), ...gitEnv };
 test("an upgrade commit message longer than one argument list is committed whole", async () => {
   const root = upgradedRepository("argument-limit-message-");
   writeFileSync(join(root, "README.md"), "upgraded\n");
-  const message = `Upgrade template\n\n${"- changeset line\n".repeat(overOneArgumentList / 17)}`;
+  const message = `Upgrade template\n\n${"- changeset line\n".repeat(overOneArgument / 17)}`;
 
   const commit = await commitTemplateUpgradeWorktree({
     worktree: root,

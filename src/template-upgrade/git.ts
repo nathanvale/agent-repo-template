@@ -48,10 +48,7 @@ export function runGitCommand(
     options.timeoutMilliseconds ?? DEFAULT_GIT_TIMEOUT_MS;
   const child = Bun.spawnSync(["git", "-C", cwd, ...args], {
     env: gitEnvironment(options.env ?? process.env),
-    stdin:
-      options.stdin === undefined
-        ? null
-        : new TextEncoder().encode(options.stdin),
+    stdin: options.stdin === undefined ? null : Buffer.from(options.stdin),
     stdout: "pipe",
     stderr: "pipe",
     timeout: timeoutMilliseconds,
@@ -69,11 +66,8 @@ export function runGitText(
   cwd: string,
   args: readonly string[],
   refusal: GitRefusal,
-  options: {
-    readonly env?: ProcessEnvMap;
-    readonly timeoutMilliseconds?: number;
+  options: NonNullable<Parameters<typeof runGitCommand>[2]> & {
     readonly access?: "read" | "read and write";
-    readonly stdin?: string;
   } = {},
 ): string {
   const timeoutMilliseconds =

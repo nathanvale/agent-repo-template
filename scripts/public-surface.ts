@@ -11,7 +11,12 @@ import {
   type PublicSurface,
   publicSurfaceFile,
 } from "./surface-match.ts";
-import { keptByRenames, type PathItem, type RenamePair } from "./name-moves.ts";
+import {
+  judgedNames,
+  keptByRenames,
+  type PathItem,
+  type RenamePair,
+} from "./name-moves.ts";
 import { segmentWords } from "./plain-words.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import {
@@ -185,42 +190,6 @@ function readOptionalFile(
 
 const templateNamedFiles = ["AGENTS.md"];
 
-function foldersAbove(path: string): string[] {
-  const parts = path.split("/");
-  return parts.slice(1).map((_, end) => parts.slice(0, end + 1).join("/"));
-}
-
-function withoutContentNames(
-  paths: readonly string[],
-  contentPaths: readonly ContentPath[],
-): string[] {
-  if (contentPaths.length === 0) return [...paths];
-  const folders = new Set(paths.flatMap(foldersAbove));
-  const skipped = new Set(
-    paths
-      .filter(
-        (path) => !folders.has(path) && matchesSurface(path, contentPaths),
-      )
-      .flatMap((path) => [path, ...foldersAbove(path)]),
-  );
-  return paths.filter((path) => !skipped.has(path));
-}
-
-function judgedNames(
-  paths: readonly string[],
-  contentPaths: readonly ContentPath[],
-  renamed: ReadonlySet<string>,
-): string[] {
-  const judged = withoutContentNames(paths, contentPaths);
-  const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
-  const above = judged.flatMap((path) =>
-    roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
-  );
-  return [...new Set([...judged, ...above])].filter(
-    (path) => !renamed.has(path),
-  );
-}
-
 function surfaceAt(root: string, staged: boolean): PublicSurface | undefined {
   const text = readOptionalFile(root, publicSurfaceFile, staged);
   return text === undefined ? undefined : readPublicSurface(text);
@@ -267,18 +236,32 @@ export function repositoryPathItems(
   ];
 }
 
+const contentPathsByCommit = new Map<string, readonly ContentPath[]>();
+
+function contentPathsAt(
+  root: string,
+  revision: string,
+): readonly ContentPath[] {
+  const key = /^[0-9a-f]{40,64}$/.test(revision) ? `${root}\0${revision}` : "";
+  const known = contentPathsByCommit.get(key);
+  if (known !== undefined) return known;
+  const shown = gitInNamesCheck(root, [
+    "show",
+    `${revision}:${publicSurfaceFile}`,
+  ]);
+  const found =
+    shown.exitCode === 0
+      ? (readPublicSurface(shown.stdout.toString()).contentPaths ?? [])
+      : [];
+  if (key !== "") contentPathsByCommit.set(key, found);
+  return found;
+}
+
 function baseContentPaths(
   root: string,
   base: string | readonly string[],
 ): ContentPath[] {
-  return [base].flat().flatMap((revision) => {
-    const shown = gitInNamesCheck(root, [
-      "show",
-      `${revision}:${publicSurfaceFile}`,
-    ]);
-    if (shown.exitCode !== 0) return [];
-    return readPublicSurface(shown.stdout.toString()).contentPaths ?? [];
-  });
+  return [base].flat().flatMap((revision) => contentPathsAt(root, revision));
 }
 
 export function droppedContentFiles(

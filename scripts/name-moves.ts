@@ -1,4 +1,5 @@
 import { relative, resolve } from "node:path";
+import { type ContentPath, matchesSurface } from "./surface-match.ts";
 
 export type PathItem = {
   readonly path: string;
@@ -112,4 +113,40 @@ export function patchMoves(
     if (line.startsWith("*** ")) updated = undefined;
   }
   return moves;
+}
+
+function foldersAbove(path: string): string[] {
+  const parts = path.split("/");
+  return parts.slice(1).map((_, end) => parts.slice(0, end + 1).join("/"));
+}
+
+function withoutContentNames(
+  paths: readonly string[],
+  contentPaths: readonly ContentPath[],
+): string[] {
+  if (contentPaths.length === 0) return [...paths];
+  const folders = new Set(paths.flatMap(foldersAbove));
+  const skipped = new Set(
+    paths
+      .filter(
+        (path) => !folders.has(path) && matchesSurface(path, contentPaths),
+      )
+      .flatMap((path) => [path, ...foldersAbove(path)]),
+  );
+  return paths.filter((path) => !skipped.has(path));
+}
+
+export function judgedNames(
+  paths: readonly string[],
+  contentPaths: readonly ContentPath[],
+  renamed: ReadonlySet<string>,
+): string[] {
+  const judged = withoutContentNames(paths, contentPaths);
+  const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
+  const above = judged.flatMap((path) =>
+    roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
+  );
+  return [...new Set([...judged, ...above])].filter(
+    (path) => !renamed.has(path),
+  );
 }

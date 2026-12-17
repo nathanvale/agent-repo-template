@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/fallow-upgrade-allowance.ts b/generated-repository/scripts/fallow-upgrade-allowance.ts
+--- a/generated-repository/scripts/fallow-upgrade-allowance.ts
++++ b/generated-repository/scripts/fallow-upgrade-allowance.ts
+@@ -276,6 +276,7 @@ export function allowedUpgradePatterns(
+ ): ParsedValue<ReadonlySet<string>> {
+   const fromEnv = parseUpgradeIgnoreEnv(options.env);
+   if (!fromEnv.ok) return fromEnv;
++  if (fromEnv.value.size > 0) return fromEnv;
+   const uncommitted = isUncommittedUpgrade(
+     options.root,
+     options.git,

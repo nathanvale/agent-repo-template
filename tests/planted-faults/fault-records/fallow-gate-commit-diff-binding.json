@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-commit-diff-binding",
+  "patch": "tests/planted-faults/patches/fallow-gate-commit-diff-binding.patch",
+  "testFile": "tests/template/fallow/fallow-gate-allowance-parity.test.ts",
+  "title": "^Fallow gate upgrade allowance parity a commit message listing an entry its own \\.fallowrc\\.json diff does not add is refused and names the entry$",
+  "source": "issue 509: each upgrade allowance entry in a commit message must also be added to .fallowrc.json by that same commit"
+}

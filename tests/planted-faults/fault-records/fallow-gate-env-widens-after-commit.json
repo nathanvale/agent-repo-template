@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-env-widens-after-commit",
+  "patch": "tests/planted-faults/patches/fallow-gate-env-widens-after-commit.patch",
+  "testFile": "tests/template/fallow/fallow-gate-allowance-parity.test.ts",
+  "title": "^Fallow gate upgrade allowance parity after an upgrade commit exists, the environment variable cannot widen the allowance on any path$",
+  "source": "issue 509: TEMPLATE_UPGRADE_FALLOW_IGNORE_PATTERNS must not widen the allowance after an upgrade commit exists"
+}

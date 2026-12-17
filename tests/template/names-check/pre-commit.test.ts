@@ -230,6 +230,7 @@ async function treeForCommitIndex(
       "fallow-audit-report.ts",
       "fallow-entry-moves.ts",
       "fallow-process.ts",
+      "fallow-upgrade-allowance.ts",
     ]) {
       write(
         tree,

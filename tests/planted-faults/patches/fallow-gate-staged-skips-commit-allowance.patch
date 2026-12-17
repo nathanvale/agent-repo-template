@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -264,7 +264,7 @@ async function gateStagedTree(
+   }
+   const commit = stagedCommit(root, staged);
+   const audit = planGate(root, commit, env);
+-  const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
++  const allowed: Allowance = { upgrade: new Set(), moved: new Map() };
+   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
+   const tree = join(scratch, "tree");
+   try {

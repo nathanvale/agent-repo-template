@@ -1,17 +1,16 @@
 diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
 --- a/scripts/plain-words.ts
 +++ b/scripts/plain-words.ts
-@@ -276,12 +276,8 @@ export function unknownPathProblems(
+@@ -328,11 +328,7 @@ export function unknownPathProblems(
    return items.flatMap(({ path, isFile }) =>
-     isPlantedFaultPatch(path, isFile)
+     isPlantedFaultPatch(path, isFile) || isPlantedFaultRecord(path, isFile)
        ? []
 -      : unknownWordsOf(
 -          words,
 -          coveredByGlossaryRule(path, glossary),
--          segmentWords(path, isFile),
+-          segmentWords(path, isFile).filter((word) => !/^[0-9]+$/.test(word)),
 -        ).map(
 +      : [].map(
            (word) =>
-             `${path} uses "${word}", ${unknownReason(words, word)}. ${unknownWordRepair(path)}`,
+             `${path} uses "${word}", ${unknownReason(words, word)}. ${unknownWordRepair(words, word, path)}`,
          ),
-   );

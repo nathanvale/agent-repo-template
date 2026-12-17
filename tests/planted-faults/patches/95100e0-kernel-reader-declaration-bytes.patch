@@ -1,13 +1,15 @@
 diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
-index 3479ea42..dd63c592 100644
 --- a/src/kernel/kernel.ts
 +++ b/src/kernel/kernel.ts
-@@ -510,7 +510,7 @@ function kernelRootsOf(
+@@ -509,9 +509,6 @@
+ }
  
  function utf8TextOf(bytes: Uint8Array | undefined): string {
-   try {
--    return strictText.decode(bytes ?? new Uint8Array());
-+    return new TextDecoder().decode(bytes);
-   } catch {
-     throw new Error("it is not UTF-8 text.");
-   }
+-  const decoded = decodeStrictBytes(bytes ?? new Uint8Array());
+-  if (decoded.kind === "not-utf8")
+-    throw new Error("it is not UTF-8 text.", { cause: decoded.cause });
+-  return decoded.text;
++  return new TextDecoder().decode(bytes);
+ }
+ 
+ export function openCommit(seam: KernelSeam): string {

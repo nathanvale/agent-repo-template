@@ -1,5 +1,13 @@
 {
   "scripts/check-file-size.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -10,30 +18,62 @@
     }
   },
   "scripts/check-names.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-whole-body-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 4
     }
   },
   "scripts/check-standards-block.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 2
     }
   },
   "scripts/git-environment.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 5
     }
   },
   "scripts/glossary-additions.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
     }
   },
   "scripts/glossary-map.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -50,6 +90,18 @@
     }
   },
   "scripts/glossary.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 5
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 5
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 12
@@ -62,18 +114,42 @@
     }
   },
   "scripts/mise-adapter.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 2
     }
   },
   "scripts/name-moves.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "scripts/name-words.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 5
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 7
@@ -92,6 +168,10 @@
     }
   },
   "scripts/process-runner.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 3
@@ -102,30 +182,66 @@
     }
   },
   "scripts/public-declarations.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "scripts/public-surface.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 4
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 7
     }
   },
   "scripts/repository-glossary.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
     }
   },
   "scripts/repository.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 10
     }
   },
   "scripts/staged-texts.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
@@ -138,6 +254,10 @@
     }
   },
   "scripts/template-upgrade-gate-git.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 2
@@ -150,6 +270,14 @@
     }
   },
   "scripts/test-run.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: scripts/test-run.ts must match packages/test-support/src/test-run.ts per overlay contract",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 5
@@ -181,6 +309,16 @@
       "count": 2
     }
   },
+  "src/bootstrap/bootstrap.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
   "src/bootstrap/command.ts": {
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
@@ -194,6 +332,10 @@
     }
   },
   "src/changesets/changesets.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -201,6 +343,12 @@
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 6
+    }
+  },
+  "src/cli-inventory/cli-inventory.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 5
     }
   },
   "src/cli-inventory/command.ts": {
@@ -222,6 +370,14 @@
     }
   },
   "src/commits/check.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
@@ -240,6 +396,18 @@
     }
   },
   "src/commits/labels.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 4
@@ -256,6 +424,10 @@
     }
   },
   "src/doctor/agent.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 3
@@ -266,6 +438,14 @@
     }
   },
   "src/doctor/doctor.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -286,12 +466,24 @@
     }
   },
   "src/doctor/main-branch.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 7
     }
   },
   "src/doctor/push.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 2
@@ -312,24 +504,46 @@
     }
   },
   "src/flaky-tests/flaky-tests.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
     }
   },
   "src/flaky-tests/report.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 4
     }
   },
+  "src/flaky-tests/rerun.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    }
+  },
   "src/kernel-trial/install-arguments.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 2
     }
   },
   "src/kernel-trial/kernel-trial.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
@@ -342,6 +556,14 @@
     }
   },
   "src/kernel/kernel.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 8
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 2
@@ -364,6 +586,14 @@
     }
   },
   "src/pin/move-branch.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -383,25 +613,71 @@
       "count": 1
     }
   },
+  "src/pin/move-pointer-skills.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    }
+  },
   "src/pin/move-report.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "src/pin/move-repository.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/subject-interface-imports": {
       "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket; Issue #375: blocked by a cycle. Defining planRepositoryChangeset and writeRepositoryChangeset in src/template-upgrade/template-upgrade.ts makes changeset-write.ts import the interface that imports it; owner: the template-upgrade split proposed in #375",
       "count": 1
     }
   },
   "src/pin/move.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "src/pin/pin.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -417,7 +693,17 @@
       "count": 1
     }
   },
+  "src/pin/verification.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    }
+  },
   "src/planted-faults/changes.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 3
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -433,7 +719,17 @@
       "count": 4
     }
   },
+  "src/planted-faults/fault-key.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
   "src/planted-faults/fault-result-store.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 2
@@ -444,24 +740,40 @@
     }
   },
   "src/planted-faults/git.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 4
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
     }
   },
   "src/planted-faults/patch.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "src/planted-faults/planted-faults.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 12
     }
   },
   "src/planted-faults/records.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 9
@@ -473,9 +785,21 @@
       "count": 3
     }
   },
+  "src/planted-faults/replay.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
   "src/planted-faults/step-limit.ts": {
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "src/planted-faults/verdict.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
       "count": 1
     }
   },
@@ -486,9 +810,23 @@
     }
   },
   "src/release-age-wait/release-age-wait.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 6
+    }
+  },
+  "src/release-age-wait/seam.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-whole-body-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
     }
   },
   "src/repository-settings/apply-causes.ts": {
@@ -516,12 +854,24 @@
     }
   },
   "src/repository-settings/fixture-file-seam.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "src/repository-settings/github-seam.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 4
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 4
@@ -566,6 +916,10 @@
     }
   },
   "src/setup/setup.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 7
@@ -578,8 +932,14 @@
     }
   },
   "src/shared/git-identities.ts": {
-    "repository/no-swallowed-catch": {
-      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: git-identities.ts must import only node:crypto per kernel-reader contract",
+      "count": 1
+    }
+  },
+  "src/shared/permission-refusal.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
       "count": 1
     }
   },
@@ -595,6 +955,12 @@
       "count": 3
     }
   },
+  "src/shared/token-substitution.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
   "src/source-layout/command.ts": {
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
@@ -602,6 +968,18 @@
     }
   },
   "src/source-layout/source-layout.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-whole-body-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 2
@@ -614,6 +992,10 @@
     }
   },
   "src/stop-hook/stop-hook.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 2
@@ -638,8 +1020,38 @@
     }
   },
   "src/template-upgrade/bootstrap.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/changesets/changeset-write.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/changesets/changesets.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/conflict-stop.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
       "count": 1
     }
   },
@@ -668,6 +1080,10 @@
     }
   },
   "src/template-upgrade/gates/gate-check.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -685,6 +1101,12 @@
       "count": 1
     }
   },
+  "src/template-upgrade/git.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 7
+    }
+  },
   "src/template-upgrade/hosted-check.ts": {
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
@@ -692,6 +1114,10 @@
     }
   },
   "src/template-upgrade/inputs.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 4
@@ -718,6 +1144,10 @@
     }
   },
   "src/template-upgrade/merge/json-format.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 2
@@ -726,10 +1156,14 @@
   "src/template-upgrade/merge/json-keys.ts": {
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
-      "count": 2
+      "count": 1
     }
   },
   "src/template-upgrade/merge/json-merge.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
@@ -742,15 +1176,39 @@
     }
   },
   "src/template-upgrade/merge/mise-lock.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 3
     }
   },
   "src/template-upgrade/moved-paths.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
+    }
+  },
+  "src/template-upgrade/plan.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/recorded-hits/file-size.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
     }
   },
   "src/template-upgrade/recorded-hits/growth.ts": {
@@ -760,6 +1218,10 @@
     }
   },
   "src/template-upgrade/recorded-hits/move.ts": {
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 3
@@ -772,15 +1234,39 @@
     }
   },
   "src/template-upgrade/recorded-hits/pending.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
+  "src/template-upgrade/recorded-hits/recorded-hits.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    }
+  },
   "src/template-upgrade/recover/recover-record.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 4
+    }
+  },
+  "src/template-upgrade/recover/recover.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
     }
   },
   "src/template-upgrade/report.ts": {
@@ -796,18 +1282,42 @@
     }
   },
   "src/template-upgrade/workspace-packages.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/git-path-list-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 1
     }
   },
   "src/template-upgrade/worktree-lock.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1
     }
   },
   "src/template-upgrade/worktree.ts": {
+    "repository/decoder-owner": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 3
@@ -819,7 +1329,21 @@
       "count": 8
     }
   },
+  "src/toolchain/toolchain.ts": {
+    "repository/no-lossy-buffer-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    },
+    "repository/no-whole-body-text": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 2
+    }
+  },
   "src/turbo/turbo.ts": {
+    "repository/no-lossy-text-encoding": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed",
+      "count": 1
+    },
     "repository/no-swallowed-catch": {
       "approved": "Issue #517: recorded when no-swallowed-catch landed",
       "count": 1

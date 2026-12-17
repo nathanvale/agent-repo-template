@@ -1,0 +1,7 @@
+{
+  "id": "git-path-list-drop-zero",
+  "patch": "tests/planted-faults/patches/git-path-list-drop-zero.patch",
+  "testFile": "tests/template/refusal-entry/strict-text.test.ts",
+  "title": "^gitPathList preserves a leading space and a newline in Git filenames$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

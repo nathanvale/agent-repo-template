@@ -1,3 +1,5 @@
+import { decodeStrict } from "../../../scripts/strict-text.ts";
+
 const JSON_TOKEN =
   /("(?:[^"\\]|\\.)*")((?:\s|\/\/[^\r\n]*(?=[\r\n])|\/\*(?:[^*]|\*(?!\/))*\*\/)*:)?|\/\/.*|\/\*[\s\S]*?\*\/|[[\]{}]/g;
 const CONFLICT_HUNK =
@@ -11,14 +13,9 @@ export function keyPath(objectPath: string, key: string): string {
     : `${objectPath}[${JSON.stringify(key)}]`;
 }
 
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
 export function decodeUtf8IfValid(bytes: Uint8Array): string | undefined {
-  try {
-    return STRICT_UTF8.decode(bytes);
-  } catch {
-    return undefined;
-  }
+  const decoded = decodeStrict(bytes);
+  return decoded.kind === "ok" ? decoded.text : undefined;
 }
 
 function decodedMemberName(quotedName: string): string {

@@ -2,7 +2,9 @@ import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
 import { stagedEnvironment } from "./git-environment.ts";
+import { gitPathList } from "./branch-changes.ts";
 import type { RefusalLine } from "./refusal-entry.ts";
+import { decodeStrict } from "./strict-text.ts";
 import {
   avoidProblem,
   avoidTermKeys,
@@ -439,19 +441,14 @@ export function nameProblems(
 
 const gitMilliseconds = 10_000;
 
-// Platform: a decoder drops a leading byte-order mark unless told to keep it,
-// and in a git path name it is a character.
-const nameReader = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
 export function gitNames(bytes: Uint8Array, where: string): string {
-  try {
-    return nameReader.decode(bytes);
-  } catch (error) {
+  const decoded = decodeStrict(bytes);
+  if (decoded.kind === "not-utf8")
     throw new Error(
       `names check: ${where} returned a path that is not valid UTF-8. Repair: rename the path to valid UTF-8 and run the check again.`,
-      { cause: error },
+      { cause: decoded.cause },
     );
-  }
+  return decoded.text;
 }
 
 // Platform: Bun starts a child with the environment the process started with
@@ -477,14 +474,14 @@ function gitPaths(
   command: readonly string[],
   env = process.env,
 ): string[] {
-  const listed = git(root, [...command, "-z"], env);
-  if (listed.exitCode !== 0)
-    throw new Error(
-      `git ${command.join(" ")} failed: ${listed.stderr.toString().trim()}`,
-    );
-  return gitNames(listed.stdout, `git ${command.join(" ")}`)
-    .split("\0")
-    .filter((path) => path !== "");
+  return gitPathList((...args) => {
+    const listed = git(root, args, env);
+    if (listed.exitCode !== 0)
+      throw new Error(
+        `git ${command.join(" ")} failed: ${listed.stderr.toString().trim()}`,
+      );
+    return gitNames(listed.stdout, `git ${command.join(" ")}`);
+  }, command);
 }
 
 // Platform: existsSync follows a symlink, so it drops a tracked link whose

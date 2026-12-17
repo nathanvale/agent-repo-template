@@ -311,6 +311,11 @@ export default defineConfig(
       "repository/no-in-operator": "error",
       "repository/no-swallowed-catch": "error",
       "repository/repair-through-refusal-line": "error",
+      "repository/no-lossy-text-encoding": "error",
+      "repository/decoder-owner": "error",
+      "repository/no-whole-body-text": "error",
+      "repository/no-lossy-buffer-text": "error",
+      "repository/git-path-list-owner": "error",
     },
   },
   {

@@ -1,0 +1,7 @@
+{
+  "id": "no-lossy-text-encoding-off",
+  "patch": "tests/planted-faults/patches/no-lossy-text-encoding-off.patch",
+  "testFile": "tests/template/lint/strict-text-rules.test.ts",
+  "title": "^no-lossy-text-encoding refuses utf8 decoding calls in src/ and scripts/ and admits writes$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

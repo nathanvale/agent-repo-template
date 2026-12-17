@@ -46,9 +46,14 @@ const EVERY_FILE = [
 ];
 const SOURCE = [
   ...EVERY_FILE,
+  "repository/decoder-owner",
+  "repository/git-path-list-owner",
   "repository/no-in-operator",
   "repository/no-locale-compare",
+  "repository/no-lossy-buffer-text",
+  "repository/no-lossy-text-encoding",
   "repository/no-swallowed-catch",
+  "repository/no-whole-body-text",
 ];
 const TEST = [
   ...EVERY_FILE,

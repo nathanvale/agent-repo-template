@@ -13,12 +13,12 @@ import {
   refusalOf,
   runEntry,
 } from "./refusal-entry.ts";
+import { strictUtf8Decoder as decoder } from "./strict-text.ts";
 
 export const fileSizeLimit = 5_000;
 const limit = fileSizeLimit;
 const check = "check:file-size";
 const gitTimeout = 4_000;
-const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export const fileSizeRecordedHitsFile = "recorded-hits/file-size.json";
 const recordedHitsFile = fileSizeRecordedHitsFile;

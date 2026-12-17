@@ -6,12 +6,12 @@ import {
   refusalLine,
 } from "../../scripts/refusal-entry.ts";
 import { CHANGESET_FOLDER, OLD_RECORDED_HITS_FILES } from "../shared/recipe.ts";
+import { strictUtf8Decoder as STRICT_UTF8 } from "../../scripts/strict-text.ts";
 import { lstatIfPresent, type ProcessEnvMap, runGitText } from "./git.ts";
 import type { TemplateUpgradeRow } from "./merge/merge.ts";
 import { compareCodeUnits } from "./worktree.ts";
 
 const MAX_SCANNED_FILE_BYTES = 10 * 1024 * 1024;
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export interface TemplateUpgradeMovedPathReader {
   readonly path: string;

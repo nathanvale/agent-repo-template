@@ -1,0 +1,11 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -308,7 +308,6 @@
+       "repository/no-swallowed-catch": "error",
+       "repository/no-lossy-text-encoding": "error",
+       "repository/decoder-owner": "error",
+-      "repository/no-whole-body-text": "error",
+       "repository/no-lossy-buffer-text": "error",
+       "repository/git-path-list-owner": "error",
+     },

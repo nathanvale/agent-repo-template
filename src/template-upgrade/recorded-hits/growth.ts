@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { strictUtf8Decoder as UTF8_STRICT } from "../../../scripts/strict-text.ts";
 import { isOptionalHealthKey, keyJsonValue } from "./health.ts";
 import {
   createWorktreeSourceReader,
@@ -7,7 +8,6 @@ import {
   type WorktreeSourceReader,
 } from "./move.ts";
 
-const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true });
 const SYMBOL_FIELDS = ["export", "name", "symbol", "type", "function"] as const;
 const METADATA_KEYS = new Set([
   "kind",

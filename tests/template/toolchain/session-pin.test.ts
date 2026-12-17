@@ -18,6 +18,8 @@ function checkoutPinning(devEngines: unknown): string {
     "src/toolchain/toolchain.ts",
     "scripts/refusal-entry.ts",
     "generated-repository/scripts/refusal-entry.ts",
+    "scripts/strict-text.ts",
+    "generated-repository/scripts/strict-text.ts",
     "scripts/toolchain-catalog.ts",
     "generated-repository/scripts/toolchain-catalog.ts",
     "scripts/toolchain-diagnostics.ts",

@@ -1,0 +1,4 @@
+{
+  "about": "Source files with unhit functions or absent from .coverage/lcov.info when the in-process functions gate landed. This list may only shrink: lower unhit or remove an entry as tests call its functions in-process.",
+  "files": {}
+}

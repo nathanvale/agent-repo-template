@@ -35,6 +35,8 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
     "config/value-origin.mjs",
     "scripts/rewrites/expect-messages.ts",
     "scripts/root-file.ts",
+    "scripts/check-in-process-functions.ts",
+    "scripts/in-process-functions-report.ts",
     "scripts/check-recorded-health-sizes.ts",
     "scripts/recorded-health-growth.ts",
     "scripts/recorded-hit-keys.ts",

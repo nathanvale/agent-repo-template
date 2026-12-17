@@ -77,6 +77,7 @@ const ownFiles = [
   "package.json",
   "repository-settings.json",
   "recorded-hits/fallow-test-only-exports.json",
+  "recorded-hits/in-process-functions.json",
   ...publicSurfaceCopies(ROOT),
   "tsconfig.base.json",
   "tsconfig.json",

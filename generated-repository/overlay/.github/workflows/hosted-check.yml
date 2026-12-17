@@ -103,6 +103,11 @@ jobs:
           fi
           gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
           bun run check:test-counts
+      - name: Check that changed source files run in-process
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: bun run check:in-process-functions
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4

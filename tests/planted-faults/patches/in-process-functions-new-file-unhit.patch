@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -86,7 +86,7 @@ function judgeChangedFile(
+     };
+   }
+   if (isNew) {
+-    if (covered.unhit > 0)
++    if (covered.unhit < 0)
+       return {
+         kind: "new-file-unhit",
+         message: `new file ${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; new files allow 0; Bun lcov reports counts, not function names). Repair: add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`,

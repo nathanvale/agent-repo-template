@@ -62,6 +62,11 @@ const sharedEntries = [
   ["scripts/check-gated-paths.ts", "check:changesets", "ENOENT"],
   ["scripts/check-test-counts.ts", "check:test-counts", "ENOENT"],
   [
+    "scripts/check-in-process-functions.ts",
+    "check:in-process-functions",
+    "ENOENT",
+  ],
+  [
     "scripts/check-template-owned-paths.ts",
     "check:template-owned-paths",
     "ENOENT",

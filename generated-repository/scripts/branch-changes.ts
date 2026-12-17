@@ -1,4 +1,35 @@
-import { gitEnvironment } from "./git-environment.ts";
+// Platform: Bun and TypeScript resolve static relative imports from the file's
+// folder, so this module mirrors scripts/git-environment.ts while running at
+// generated-repository/scripts/ and scripts/.
+const gitLocationVariables = new Set([
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_PREFIX",
+  "GIT_SUPER_PREFIX",
+  "GIT_QUARANTINE_PATH",
+]);
+
+const gitHardening: Readonly<Record<string, string>> = {
+  GIT_OPTIONAL_LOCKS: "0",
+  GIT_NO_LAZY_FETCH: "1",
+  GIT_TERMINAL_PROMPT: "0",
+  GIT_NO_REPLACE_OBJECTS: "1",
+};
+
+function gitEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  return {
+    ...Object.fromEntries(
+      Object.entries(env).filter(([name]) => !gitLocationVariables.has(name)),
+    ),
+    ...gitHardening,
+  };
+}
 
 type BranchChanges = {
   readonly mergeBase: string;

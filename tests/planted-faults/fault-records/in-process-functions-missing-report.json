@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-missing-report",
+  "patch": "tests/planted-faults/patches/in-process-functions-missing-report.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "refuses a missing or unreadable report, never reading it as nothing changed$",
+  "source": "#513 feat(coverage): refuse changed source files not exercised in-process"
+}

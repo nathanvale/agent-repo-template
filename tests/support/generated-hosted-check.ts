@@ -205,6 +205,7 @@ function concurrencyProblems(document: PlainObject, where: string): string[] {
 const D15_CHECK = "the D15 mise lock failure report";
 const GROWTH_CHECK = "the Fallow recorded-hits growth check";
 const TEST_COUNTS_CHECK = "the dropped-tests check against main's reports";
+const IN_PROCESS_FUNCTIONS_CHECK = "bun run check:in-process-functions";
 const TEST_COUNTS_BASE = "${{ github.event.pull_request.base.sha }}";
 const JOB_PERMISSIONS = { actions: "read", contents: "read" };
 const GROWTH_BASE =
@@ -358,6 +359,12 @@ const EXPECTED_STEP_SUMMARY = [
     run: TEST_COUNTS_CHECK,
     base: TEST_COUNTS_BASE,
   },
+  {
+    ...NO_STEP_FIELDS,
+    if: "github.event_name == 'pull_request'",
+    run: IN_PROCESS_FUNCTIONS_CHECK,
+    base: TEST_COUNTS_BASE,
+  },
   { ...NO_STEP_FIELDS, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
 ];
 
@@ -405,7 +412,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

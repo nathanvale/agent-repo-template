@@ -1,0 +1,15 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -80,10 +80,7 @@ function judgeChangedFile(
+   const recorded = input.recorded.get(path);
+   if (covered === undefined) {
+     if (!isNew && recorded?.kind === "absent") return undefined;
+-    return {
+-      kind: "absent-changed",
+-      message: `${path} is absent from the coverage report (0 of its functions ran in-process). Repair: add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`,
+-    };
++    return undefined;
+   }
+   if (isNew) {
+     if (covered.unhit > 0)

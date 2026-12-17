@@ -290,6 +290,31 @@ describe("Part 3: D27 YAML boundary and unreadable optional files", () => {
       minVersion,
     );
     expect(valid).toEqual([]);
+
+    const missingLockCommand = checkWorkflowFiles(
+      [
+        {
+          file: ".github/workflows/ci.yml",
+          content: [
+            "jobs:",
+            "  check:",
+            "    steps:",
+            "      - id: mise-install",
+            "        uses: jdx/mise-action@v5",
+            "        with:",
+            '          version: "2026.12.4"',
+            "          cache: false",
+            "      - if: failure() && steps.mise-install.outcome == 'failure'",
+            "        run: |",
+            '          echo "D15: mise setup failed without lock command"',
+          ].join("\n"),
+        },
+      ],
+      minVersion,
+    );
+    expect(
+      missingLockCommand.map((finding) => [finding.id, finding.severity]),
+    ).toEqual([["D15", "FAIL"]]);
   });
 
   test("EISDIR on package.json and mise.toml reports permission/file-type Repair without D6 devEngines text", async () => {

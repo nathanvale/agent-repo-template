@@ -127,12 +127,10 @@ function copyCliCheckout(
     "generated-repository/scripts/toolchain-catalog.ts",
     "generated-repository/scripts/toolchain-files.ts",
     "tests/support/test-run-report.ts",
+    "kernel-pin.json",
+    "mise.lock",
   ].forEach((path) =>
     cpSync(join(repository, path), join(root, path), { recursive: true }),
-  );
-  copyFileSync(
-    join(repository, "kernel-pin.json"),
-    join(root, "kernel-pin.json"),
   );
   if (options.bunVersion !== undefined && options.pinMiseToml === true)
     write(
@@ -141,7 +139,6 @@ function copyCliCheckout(
       `min_version = "2026.11.13"\n\n[tools]\nbun = "${options.bunVersion}"\n`,
     );
   else copyFileSync(join(repository, "mise.toml"), join(root, "mise.toml"));
-  copyFileSync(join(repository, "mise.lock"), join(root, "mise.lock"));
   const manifest = {
     name: "bun-typescript-template",
     private: true,

@@ -169,7 +169,7 @@ export function decodeBoundedText(
 function resolveProbeEnv(
   env: ProcessEnvironment | undefined,
 ): ProcessEnvironment {
-  return env === undefined ? { ...process.env } : { ...env };
+  return { ...process.env, ...env };
 }
 
 function isMissingBinaryError(error: unknown): boolean {

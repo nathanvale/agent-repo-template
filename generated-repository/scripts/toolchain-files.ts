@@ -7,6 +7,7 @@ import {
   readSync,
   statSync,
 } from "node:fs";
+import { join } from "node:path";
 
 const CHUNK_BYTES = 16_384;
 
@@ -153,7 +154,7 @@ export async function loadBoundedFiles(
         ? files.filter((path) => !path.split("/").includes("node_modules"))
         : files;
     for (const file of filtered.toSorted()) {
-      const read = readBoundedUtf8(joinPath(root, file), maxBytes);
+      const read = readBoundedUtf8(join(root, file), maxBytes);
       if (read.kind === "directory") continue;
       loaded.push(
         read.kind === "text"
@@ -163,8 +164,4 @@ export async function loadBoundedFiles(
     }
   }
   return loaded;
-}
-
-function joinPath(root: string, relative: string): string {
-  return root.endsWith("/") ? `${root}${relative}` : `${root}/${relative}`;
 }

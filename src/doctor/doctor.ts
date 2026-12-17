@@ -8,10 +8,12 @@ import {
   readToolchain,
 } from "../../scripts/check-toolchain.ts";
 import {
+  compareVersions,
   createMiseAdapter,
   type MiseAdapter,
   type MisePathResult,
 } from "../../scripts/mise-adapter.ts";
+import { unreadableFileFinding } from "../../scripts/toolchain-diagnostics.ts";
 import { readOptionalFile } from "../../scripts/toolchain-files.ts";
 import {
   type BunRun,
@@ -47,11 +49,59 @@ const installedKernelFolder = "node_modules/agent-cli-kernel";
 function resolveMiseBun(
   root: string,
   environment: Readonly<Record<string, string | undefined>>,
+  minVersion: string,
   mise: MiseAdapter,
 ): MisePathResult | undefined {
-  if (mise.version({ cwd: root, env: environment }).kind !== "ok")
+  const version = mise.version({ cwd: root, env: environment });
+  if (version.kind !== "ok" || compareVersions(version.version, minVersion) < 0)
     return undefined;
   return mise.whichBun({ cwd: root, env: environment });
+}
+
+function readDoctorMiseConfig(
+  root: string,
+):
+  | { readonly kind: "ok"; readonly config: ReturnType<typeof readToolchain> }
+  | { readonly kind: "unreadable"; readonly result: CheckResult } {
+  const miseTomlRead = readOptionalFile(join(root, "mise.toml"));
+  if (miseTomlRead.kind === "unreadable") {
+    const finding = unreadableFileFinding(
+      "D23",
+      "mise.toml",
+      miseTomlRead.reason,
+    );
+    return {
+      kind: "unreadable",
+      result: {
+        status: finding.severity,
+        check: finding.check,
+        detail: finding.detail,
+      },
+    };
+  }
+  const localMiseRead = readOptionalFile(join(root, ".config/mise.toml"));
+  if (localMiseRead.kind === "unreadable") {
+    const finding = unreadableFileFinding(
+      "D23",
+      ".config/mise.toml",
+      localMiseRead.reason,
+    );
+    return {
+      kind: "unreadable",
+      result: {
+        status: finding.severity,
+        check: finding.check,
+        detail: finding.detail,
+      },
+    };
+  }
+  return {
+    kind: "ok",
+    config: readToolchain({
+      miseToml: miseTomlRead.kind === "ok" ? miseTomlRead.content : null,
+      localMiseToml: localMiseRead.kind === "ok" ? localMiseRead.content : null,
+    }),
+  };
 }
 
 function bunVersion(
@@ -66,15 +116,17 @@ function bunVersion(
   const floorResult = readPackageJsonSupportFloor(
     readOptionalFile(join(root, "package.json")),
   );
-  const miseTomlRead = readOptionalFile(join(root, "mise.toml"));
-  const localMiseRead = readOptionalFile(join(root, ".config/mise.toml"));
-  const config = readToolchain({
-    miseToml: miseTomlRead.kind === "ok" ? miseTomlRead.content : null,
-    localMiseToml: localMiseRead.kind === "ok" ? localMiseRead.content : null,
-  });
+  const loaded = readDoctorMiseConfig(root);
+  if (loaded.kind === "unreadable") return [loaded.result];
+  const { config } = loaded;
   const pin = config.ok ? config.pin : undefined;
   const miseBun = config.ok
-    ? resolveMiseBun(root, environment, options.mise ?? createMiseAdapter())
+    ? resolveMiseBun(
+        root,
+        environment,
+        config.minVersion,
+        options.mise ?? createMiseAdapter(),
+      )
     : undefined;
   const findings = judgeBunSupportFloor({
     floorResult,

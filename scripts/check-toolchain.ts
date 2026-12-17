@@ -381,20 +381,6 @@ export async function checkToolchain(
   ];
 }
 
-function probeLockCheck(
-  lockfileExists: boolean,
-  miseVersion: MiseVersionResult,
-  minVersion: string,
-  mise: MiseAdapter,
-  probeOptions: MiseProbeOptions,
-): MiseLockCheckResult | null {
-  return lockfileExists &&
-    miseVersion.kind === "ok" &&
-    compareVersions(miseVersion.version, minVersion) >= 0
-    ? mise.checkLock(probeOptions)
-    : null;
-}
-
 function isToolchainFinding(
   value: ReadToolchainResult | ToolchainFinding,
 ): value is ToolchainFinding {
@@ -403,13 +389,12 @@ function isToolchainFinding(
 
 function probeSupportFloor(
   options: CheckToolchainOptions,
-  miseVersion: MiseVersionResult,
+  miseReady: boolean,
   mise: MiseAdapter,
   probeOptions: MiseProbeOptions,
 ) {
   if (options.includeSupportFloor === false) return {};
-  const miseBun =
-    miseVersion.kind === "ok" ? mise.whichBun(probeOptions) : null;
+  const miseBun = miseReady ? mise.whichBun(probeOptions) : null;
   return {
     supportFloor: readPackageJsonSupportFloor(
       readOptionalFile(join(options.root, "package.json")),
@@ -436,6 +421,21 @@ function readMiseConfigFromRoot(
   });
 }
 
+function isMiseReady(version: MiseVersionResult, minVersion: string): boolean {
+  return (
+    version.kind === "ok" && compareVersions(version.version, minVersion) >= 0
+  );
+}
+
+function probeLockIfReady(
+  hasLock: boolean,
+  miseReady: boolean,
+  mise: MiseAdapter,
+  probeOptions: MiseProbeOptions,
+): MiseLockCheckResult | null {
+  return hasLock && miseReady ? mise.checkLock(probeOptions) : null;
+}
+
 async function checkMise(
   options: CheckToolchainOptions,
 ): Promise<readonly ToolchainFinding[]> {
@@ -457,28 +457,24 @@ async function checkMise(
     timeoutMilliseconds: options.timeoutMilliseconds,
   };
   const miseVersion = mise.version(probeOptions);
+  const miseReady = isMiseReady(miseVersion, config.minVersion);
   const lockRead = readOptionalFile(join(options.root, "mise.lock"));
   if (lockRead.kind === "unreadable")
     return [unreadableFileFinding("D7", "mise.lock", lockRead.reason)];
   const lockfileContent = lockRead.kind === "ok" ? lockRead.content : null;
+  const hasLock = lockfileContent !== null;
   const workflows =
     options.includeWorkflows === false
       ? []
       : await loadWorkflowFiles(options.root);
   return verifyToolchain({
     config,
-    lockfileExists: lockfileContent !== null,
+    lockfileExists: hasLock,
     lockfileContent,
     miseVersion,
-    lockCheck: probeLockCheck(
-      lockfileContent !== null,
-      miseVersion,
-      config.minVersion,
-      mise,
-      probeOptions,
-    ),
+    lockCheck: probeLockIfReady(hasLock, miseReady, mise, probeOptions),
     workflows,
-    ...probeSupportFloor(options, miseVersion, mise, probeOptions),
+    ...probeSupportFloor(options, miseReady, mise, probeOptions),
     untrustedSeverity: options.untrustedSeverity,
   });
 }

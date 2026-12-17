@@ -8,6 +8,7 @@ import {
 import {
   toolchainFinding,
   type ToolchainFinding,
+  unreadableFileFinding,
 } from "./toolchain-diagnostics.ts";
 import {
   isFolder,
@@ -258,9 +259,7 @@ export function checkWorkflowFiles(
   let miseStepCount = 0;
   for (const { file, content, readError } of workflows) {
     if (readError !== undefined) {
-      findings.push(
-        toolchainFinding("D27", `${file} could not be read (${readError}).`),
-      );
+      findings.push(unreadableFileFinding("D27", file, readError));
       continue;
     }
     const parsed = parseWorkflowYaml(content);
@@ -327,12 +326,7 @@ export function checkBunfigFiles(
 ): readonly ToolchainFinding[] {
   return files.flatMap((bunfig) => {
     if (bunfig.readError !== undefined)
-      return [
-        toolchainFinding(
-          "D26",
-          `${bunfig.file} could not be read (${bunfig.readError}).`,
-        ),
-      ];
+      return [unreadableFileFinding("D26", bunfig.file, bunfig.readError)];
     const cause = bunfigEnvCause(bunfig.content);
     return cause === undefined
       ? []

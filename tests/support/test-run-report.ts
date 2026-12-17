@@ -97,7 +97,7 @@ class ReportReader {
     if (this.detail) return this.endDetail(c, n);
     if (c) return this.closeTag(n);
     if (n === "testsuite") return this.openSuite(a, alone);
-    if (n === "testcase") return this.openTest(a, alone);
+    if (n === "testcase") return this.test(a, alone);
     this.detailTag(n, a, alone);
   }
   endDetail(c: boolean, n: string) {
@@ -137,7 +137,7 @@ class ReportReader {
     if (p) p.actual += s.actual;
     else this.total += s.actual;
   }
-  openTest(a: string, alone: boolean) {
+  test(a: string, alone: boolean) {
     if (!this.suites.length || this.open) return this.fail();
     this.open = { name: this.attr(a, "name") ?? "", skip: undefined };
     if (alone) this.closeTest();

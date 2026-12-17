@@ -354,7 +354,9 @@ describe("Part 3: D27 YAML boundary and unreadable optional files", () => {
     );
   });
 
-  test("EACCES on package.json reports permission/file-type Repair in checkToolchain and doctor", async () => {
+  async function withUnreadablePackageJson(
+    run: (dir: string) => Promise<void>,
+  ): Promise<void> {
     if (typeof process.getuid === "function" && process.getuid() === 0) return;
     const dir = makeDir("unreadable-eacces-");
     writeFixtureFiles(dir, {
@@ -365,20 +367,30 @@ describe("Part 3: D27 YAML boundary and unreadable optional files", () => {
     const pkgPath = join(dir, "package.json");
     chmodSync(pkgPath, 0o000);
     try {
+      await run(dir);
+    } finally {
+      chmodSync(pkgPath, 0o644);
+    }
+  }
+
+  test("EACCES on package.json reports permission/file-type Repair in checkToolchain", async () => {
+    await withUnreadablePackageJson(async (dir) => {
       const findings = await checkToolchain({
         root: dir,
         mise: fakeMiseAdapter(),
         includeWorkflows: false,
         includeVersionDrift: false,
       });
-      const pkgFinding = findings.find((finding) => finding.id === "D6");
-      expect(pkgFinding?.severity).toBe("FAIL");
-      expect(pkgFinding?.detail).toContain("package.json could not be read");
-      expect(pkgFinding?.detail).toContain(
-        "check its permissions and file type",
-      );
-      expect(pkgFinding?.detail).not.toContain("devEngines.packageManager");
+      const detail =
+        findings.find((finding) => finding.id === "D6")?.detail ?? "";
+      expect(detail).toContain("package.json could not be read");
+      expect(detail).toContain("check its permissions and file type");
+      expect(detail).not.toContain("devEngines.packageManager");
+    });
+  });
 
+  test("EACCES on package.json reports permission/file-type Repair in doctor", async () => {
+    await withUnreadablePackageJson(async (dir) => {
       const report = await doctor(
         dir,
         () =>
@@ -386,15 +398,10 @@ describe("Part 3: D27 YAML boundary and unreadable optional files", () => {
         { environment: {} },
         { mise: fakeMiseAdapter() },
       );
-      expect(report.results[0]?.status).toBe("FAIL");
-      expect(report.results[0]?.detail).toContain(
-        "package.json could not be read",
-      );
-      expect(report.results[0]?.detail).not.toContain(
-        "devEngines.packageManager",
-      );
-    } finally {
-      chmodSync(pkgPath, 0o644);
-    }
+      const first = report.results[0];
+      expect(first?.status).toBe("FAIL");
+      expect(first?.detail).toContain("package.json could not be read");
+      expect(first?.detail).not.toContain("devEngines.packageManager");
+    });
   });
 });

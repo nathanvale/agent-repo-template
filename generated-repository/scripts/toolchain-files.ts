@@ -159,7 +159,11 @@ export async function loadBoundedFiles(
       loaded.push(
         read.kind === "text"
           ? { file, content: read.content }
-          : { file, content: "", readError: readFailureMessage(read, maxBytes) },
+          : {
+              file,
+              content: "",
+              readError: readFailureMessage(read, maxBytes),
+            },
       );
     }
   }

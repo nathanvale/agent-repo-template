@@ -100,6 +100,10 @@ export default tseslint.config(
       "no-console": "error",
       "repository/no-locale-compare": "error",
       "repository/no-in-operator": "error",
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
     },
   },
   {
@@ -162,7 +166,9 @@ export default tseslint.config(
     rules: { "repository/no-comments": "error" },
   },
   {
-    files: ["packages/__FRONT_DOOR_PACKAGE__/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+    files: [
+      "packages/__FRONT_DOOR_PACKAGE__/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
     plugins: { repository },
     rules: {
       "repository/no-loose-source-with-subjects": "error",

@@ -92,6 +92,10 @@ export default tseslint.config(
       "no-console": "error",
       "repository/no-locale-compare": "error",
       "repository/no-in-operator": "error",
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
     },
   },
   {

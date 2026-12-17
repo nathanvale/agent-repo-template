@@ -5,6 +5,7 @@ import {
   decodeUtf8IfValid,
   keyPath,
   mergeDuplicatesMember,
+  toJsonValue,
 } from "./json-keys.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
 import { isTurboConfigPath, mergeTurboExtendsArray } from "./turbo-extends.ts";
@@ -78,9 +79,7 @@ function equalJson(
 
 function formatJsonIndented(value: JsonValue, indent: number): string {
   const serialized = JSON.stringify(value, null, 2);
-  if (indent === 0) {
-    return serialized;
-  }
+  if (indent === 0) return serialized;
   const prefix = " ".repeat(indent);
   return serialized.replaceAll("\n", `\n${prefix}`);
 }
@@ -316,7 +315,7 @@ function parseJsonValue(
   text: string,
 ): { readonly ok: true; readonly value: JsonValue } | { readonly ok: false } {
   try {
-    return { ok: true, value: JSON.parse(text) as JsonValue };
+    return { ok: true, value: toJsonValue(JSON.parse(text)) };
   } catch {
     return { ok: false };
   }

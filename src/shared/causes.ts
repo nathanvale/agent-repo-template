@@ -272,10 +272,12 @@ export const cliCauses = {
   ...sourceLayoutCauses,
 } as const satisfies CauseTable;
 
+function isPinCauseCode(value: string): value is PinCauseCode {
+  return Object.hasOwn(pinCauses, value);
+}
+
 export function pinCauseCode(rawCode: string): PinCauseCode | undefined {
   const normalized = rawCode.replace(/^pin_/, "").toUpperCase();
   const candidate = `DOMAIN_PIN_${normalized}`;
-  return Object.hasOwn(pinCauses, candidate)
-    ? (candidate as PinCauseCode)
-    : undefined;
+  return isPinCauseCode(candidate) ? candidate : undefined;
 }

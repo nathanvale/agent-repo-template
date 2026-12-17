@@ -98,18 +98,15 @@ export function readPublicSurface(
   const fields = new Map<string, unknown>(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
   );
+  const nonEmpty = (item: unknown): item is string =>
+    typeof item === "string" && item.trim() !== "";
   function patterns(key: string): string[] {
     const list: unknown = fields.get(key);
-    if (
-      !Array.isArray(list) ||
-      !list.every(
-        (item: unknown) => typeof item === "string" && item.trim() !== "",
-      )
-    )
+    if (!Array.isArray(list) || !list.every(nonEmpty))
       throw new Error(
         `${publicSurfaceFile} needs a "${key}" array of non-empty glob patterns. Repair: list the public surface's files.`,
       );
-    return list as string[];
+    return list;
   }
   const ownedPaths = ownedPathKeys(fields.get("templateOwnedPaths"));
   const listedTemplatePaths = fields.has("templatePaths")

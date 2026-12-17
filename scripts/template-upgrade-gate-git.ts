@@ -364,3 +364,69 @@ export async function verifyPublishedBranchCheck(
     `Independent bun run check failed on ${branch}: ${(checkRun.stderr || checkRun.stdout).slice(-400)}`,
   );
 }
+
+export type UpgradeAnswer = {
+  readonly status?: string;
+  readonly branch?: string;
+  readonly conflicts?: unknown;
+  readonly pinMoveNotice?: string;
+  readonly error?: {
+    readonly code?: string;
+    readonly message?: string;
+    readonly repair?: string;
+  };
+};
+
+function recordOrUndefined(
+  value: unknown,
+): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : undefined;
+}
+
+function optionalString(key: string, value: unknown): Record<string, string> {
+  return typeof value === "string" ? { [key]: value } : {};
+}
+
+export function parseJsonObject(
+  text: string,
+  label: string,
+): Record<string, unknown> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${label} did not print valid JSON (${reason}): ${text.slice(0, 300)}`,
+      { cause: error },
+    );
+  }
+  const record = recordOrUndefined(parsed);
+  if (record === undefined)
+    throw new Error(
+      `${label} did not print a JSON object: ${text.slice(0, 300)}`,
+    );
+  return record;
+}
+
+export function parseJsonAnswer(text: string, label: string): UpgradeAnswer {
+  const record = parseJsonObject(text, label);
+  const errorRecord = recordOrUndefined(record.error);
+  return {
+    ...optionalString("status", record.status),
+    ...optionalString("branch", record.branch),
+    ...(record.conflicts === undefined ? {} : { conflicts: record.conflicts }),
+    ...optionalString("pinMoveNotice", record.pinMoveNotice),
+    ...(errorRecord === undefined
+      ? {}
+      : {
+          error: {
+            ...optionalString("code", errorRecord.code),
+            ...optionalString("message", errorRecord.message),
+            ...optionalString("repair", errorRecord.repair),
+          },
+        }),
+  };
+}

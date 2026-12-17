@@ -397,6 +397,34 @@ test(
 );
 
 test(
+  "a repository Bootstrap generates refuses type assertions in scripts/ and admits as const",
+  async () => {
+    const root = await generatedRepository();
+    const lint = generatedLint(root);
+    const script = "scripts/probe.ts";
+    const rules = new Set(["@typescript-eslint/consistent-type-assertions"]);
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    const refusedCode =
+      "type Foo = { readonly name: string };\nexport const read = (value: unknown) => value as Foo;\n";
+    writeFileSync(join(root, script), refusedCode);
+    const refused = (await lint(script, refusedCode, rules)).map(
+      (hit) => hit.ruleId,
+    );
+    const admittedCode = "export const status = { ok: true } as const;\n";
+    writeFileSync(join(root, script), admittedCode);
+    const admitted = (await lint(script, admittedCode, rules)).map(
+      (hit) => hit.ruleId,
+    );
+    rmSync(join(root, "scripts"), { recursive: true });
+    expect({ refused, admitted }).toEqual({
+      refused: ["@typescript-eslint/consistent-type-assertions"],
+      admitted: [],
+    });
+  },
+  generationTimeout,
+);
+
+test(
   "a generated AGENTS.md ends with the comment guidance its lint backs",
   async () => {
     const text = readFileSync(

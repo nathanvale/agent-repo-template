@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import {
+  gitInNamesCheck,
   namesOnPaths,
   newNameProblems,
   readRecordedHits,
@@ -18,7 +19,12 @@ import {
   givenNameWordProblems,
   stagedNameWordProblems,
 } from "./name-words.ts";
-import { holdsTestFile, readRepository, testFilePlaces } from "./repository.ts";
+import {
+  holdsTestFile,
+  parseRepository,
+  readRepository,
+  testFilePlaces,
+} from "./repository.ts";
 import { isWorkspaceRepository } from "./package-lister.ts";
 import {
   droppedContentFiles,
@@ -129,8 +135,15 @@ function placementProblems(
   const packages = repositoryWorkspacePackages(tree, staged);
   if (isWorkspaceRepository(packages))
     return workspacePlacementProblems(packages, names);
-  if (!existsSync(join(tree, "repository.json"))) return [];
-  const { testAreas } = readRepository(tree);
+  const hasStagedRepository =
+    staged &&
+    gitInNamesCheck(tree, ["cat-file", "-e", ":repository.json"]).exitCode ===
+      0;
+  if (!hasStagedRepository && !existsSync(join(tree, "repository.json")))
+    return [];
+  const { testAreas } = hasStagedRepository
+    ? parseRepository(stagedText(tree, "repository.json"))
+    : readRepository(tree);
   const places = testFilePlaces(testAreas).join(", ");
   return names
     .filter(
@@ -204,7 +217,8 @@ function givenPaths(
   args: readonly string[],
 ): string[] {
   const option = args.find((arg) => arg.startsWith("--"));
-  if (option !== undefined) throw new UsageError(`Unknown option "${option}".`);
+  if (option !== undefined)
+    throw new Error(`Unknown option "${option}". Repair: ${usage}.`);
   return args.map((arg) => givenPath(root, cwd, arg));
 }
 

@@ -1,12 +1,16 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index c85a7228..14e3c2cc 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -150,8 +150,6 @@ function ownedEntries(text: string | undefined): OwnedRead {
+@@ -205,10 +205,7 @@ export function ownedEntries(text: string | undefined): OwnedRead {
    const entries = new Map<string, string>();
    for (const [path, entry] of Object.entries(field))
      if (typeof entry === "string") entries.set(path, entry);
 -  const invalid = invalidEntries(field);
--  if (invalid.length > 0) return { kind: "invalid", entries: invalid };
-   return { kind: "read", entries };
+-  return invalid.length > 0
+-    ? { kind: "invalid", entries: invalid }
+-    : { kind: "read", entries };
++  return { kind: "read", entries };
  }
  
+ function invalidOwnedLines(

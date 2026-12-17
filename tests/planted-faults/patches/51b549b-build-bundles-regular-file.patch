@@ -1,15 +1,29 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 1c4edfa..35cc011 100644
+index ec4b117f..bb04886a 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -137,10 +137,6 @@ function readOutput(root: string, output: string): Buffer | undefined {
-   const path = join(root, output);
-   const found = lstatSync(path, { throwIfNoEntry: false });
-   if (found === undefined) return undefined;
--  if (!found.isFile())
--    throw new Error(
--      `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
--    );
-   return readFileSync(path);
- }
- 
+@@ -89,23 +89,14 @@ function openConfinedReadOnly(
+   const full = join(root, relPath);
+   let fd: number;
+   try {
+-    fd = openSync(full, constants.O_RDONLY | constants.O_NOFOLLOW);
++    fd = openSync(full, constants.O_RDONLY);
+   } catch (error) {
+     const code = errorCode(error);
+     if (allowMissing && code === "ENOENT") return undefined;
+-    if (code === "ELOOP" || code === "EISDIR")
+-      throw new Error(
+-        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+-        { cause: error },
+-      );
+     throw error;
+   }
+   try {
+     const stats = fstatSync(fd);
+-    if (!stats.isFile())
+-      throw new Error(
+-        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+-      );
+     if (stats.nlink !== 1)
+       throw new Error(
+         `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,

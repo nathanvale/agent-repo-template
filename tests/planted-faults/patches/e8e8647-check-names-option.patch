@@ -1,12 +1,12 @@
 diff --git a/scripts/check-names.ts b/scripts/check-names.ts
-index c909f49..bc342be 100644
 --- a/scripts/check-names.ts
 +++ b/scripts/check-names.ts
-@@ -63,7 +63,6 @@ function givenPaths(
+@@ -216,8 +216,6 @@ function givenPaths(
    args: readonly string[],
  ): string[] {
    const option = args.find((arg) => arg.startsWith("--"));
--  if (option !== undefined) throw new UsageError(`Unknown option "${option}".`);
+-  if (option !== undefined)
+-    throw new Error(`Unknown option "${option}". Repair: ${usage}.`);
    return args.map((arg) => givenPath(root, cwd, arg));
  }
  

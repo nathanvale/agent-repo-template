@@ -1,18 +1,22 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index c85a7228..219722a3 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -207,9 +207,11 @@ function shown(
+@@ -264,10 +264,13 @@ const shown = (
+   git: (...args: readonly string[]) => string,
    tree: string,
    path: string,
- ): string | undefined {
--  return git("ls-tree", "-z", tree, "--", path) === ""
+-): string | undefined =>
+-  git("ls-tree", "-z", tree, "--", path) === ""
 -    ? undefined
 -    : git("show", `${tree}:${path}`);
++): string | undefined => {
 +  try {
 +    return git("show", `${tree}:${path}`);
 +  } catch {
 +    return undefined;
 +  }
- }
++};
  
  function judgeOwnedEdits(input: {
+   readonly changedPaths: readonly string[];

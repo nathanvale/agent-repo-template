@@ -1,14 +1,13 @@
 diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
-index 46a95ebc..a2020535 100644
 --- a/generated-repository/scripts/check-fallow.ts
 +++ b/generated-repository/scripts/check-fallow.ts
-@@ -70,8 +70,8 @@ if (import.meta.main)
-     },
-     async () => {
-       const run = await runFallow(process.cwd(), process.env);
-+      await Bun.write(Bun.stdout, run.report);
-       if (run.code !== 0) {
--        await Bun.write(Bun.stdout, run.report);
-         if (run.truncated)
-           await Bun.write(
-             Bun.stderr,
+@@ -118,8 +118,8 @@ export async function runFallowCheck(
+       await Bun.write(Bun.stderr, text);
+     });
+   const run = await runFallow(root, env, maxBytes);
++  await writeStdout(run.report);
+   if (run.code !== 0 || run.truncated) {
+-    await writeStdout(run.report);
+     if (run.truncated)
+       await writeStderr(
+         `${check}: the report passed ${maxBytes} bytes and was cut. Repair: run bun run ${check} for the whole report.\n`,

@@ -1,20 +1,98 @@
 {
+  "scripts/branch-changes.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/build-bundles.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 10
+    }
+  },
+  "scripts/check-commit-labels.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/check-fallow-gate.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/check-fallow.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
   "scripts/check-file-size.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    }
+  },
+  "scripts/check-gated-paths.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    }
+  },
+  "scripts/check-names.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    }
+  },
+  "scripts/check-recorded-health-sizes.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    }
+  },
+  "scripts/check-standards-block.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    }
+  },
+  "scripts/check-template-owned-paths.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
     }
   },
   "scripts/check-test-counts.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
     }
   },
   "scripts/check-test-only-exports.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 3
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 10
+    }
+  },
+  "scripts/commit-labels/labels.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
     }
   },
   "scripts/fallow-audit-report.ts": {
@@ -33,6 +111,10 @@
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 18
     }
   },
   "scripts/fallow-process.ts": {
@@ -45,12 +127,50 @@
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/git-environment.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/glossary-additions.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
     }
   },
   "scripts/glossary-map.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 17
+    }
+  },
+  "scripts/glossary-ownership.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/glossary.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 12
+    }
+  },
+  "scripts/marked-block.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
     }
   },
   "scripts/mise-adapter.ts": {
@@ -59,15 +179,95 @@
       "count": 2
     }
   },
+  "scripts/name-moves.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/name-words.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    }
+  },
+  "scripts/package-lister.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    }
+  },
+  "scripts/plain-words.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 8
+    }
+  },
   "scripts/process-runner.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 3
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/prose-gate.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    }
+  },
+  "scripts/public-declarations.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/public-surface.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    }
+  },
+  "scripts/recorded-health-growth.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    }
+  },
+  "scripts/recorded-hits-git.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/repo-settings.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    }
+  },
+  "scripts/repository-glossary.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/repository-settings/fixture-file-seam.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
     }
   },
   "scripts/repository-settings/github-seam.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 4
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 4
     }
   },
@@ -75,18 +275,72 @@
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/repository-settings/settings-definition.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    }
+  },
+  "scripts/repository-settings/workflow-checks.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    }
+  },
+  "scripts/repository.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 10
+    }
+  },
+  "scripts/rewrites/expect-messages.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    }
+  },
+  "scripts/root-file.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/staged-texts.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/surface-match.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 12
     }
   },
   "scripts/test-run.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 5
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
     }
   },
   "scripts/toolchain-diagnostics.ts": {
     "repository/no-swallowed-catch": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
       "count": 2
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
     }
   },
   "scripts/toolchain-files.ts": {

@@ -330,7 +330,7 @@ test(
     put(root, publicSurfaceFile, surface({ contentPaths: ["**/*"] }));
     expect(await check(root, [note])).toEqual({
       code: 2,
-      stderr: `public-surface.json: contentPaths[0] "**/*" does not start in a content folder, so it could match code, config or repository docs. Repair: start it with the literal name of the folder that holds the content, not src, scripts, tests, config, docs, packages, recorded-hits or a dot folder, such as "wiki/**/*.md".\n`,
+      stderr: `public-surface.json: contentPaths[0] "**/*" does not start in a content folder, so it could match code, config or repository docs. Repair: start it with the literal name of the folder that holds the content, not src, scripts, tests, config, docs, packages, recorded-hits or a dot folder, such as "wiki/**/*.md". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
     });
   },
   processWatchdog(1),
@@ -399,7 +399,7 @@ for (const [kind, approved, message] of approvalRefusals)
       );
       expect(await check(root, ["--against", "HEAD"])).toEqual({
         code: 2,
-        stderr: `${message}\n`,
+        stderr: `${message} (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
       });
     },
     processWatchdog(1),

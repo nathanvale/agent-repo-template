@@ -1,4 +1,83 @@
+import {
+  type RefusalDocsUrl,
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine,
+} from "./refusal-entry.ts";
+
 export const publicSurfaceFile = "public-surface.json";
+
+const namesDocs: {
+  readonly avoid: RefusalDocsUrl;
+  readonly qualify: RefusalDocsUrl;
+  readonly staleHit: RefusalDocsUrl;
+  readonly unusedTerm: RefusalDocsUrl;
+  readonly staleUnused: RefusalDocsUrl;
+} = {
+  avoid: refusalDocsUrl({ page: "check-names", fragment: "avoid-word" }),
+  qualify: refusalDocsUrl({ page: "check-names", fragment: "qualify-word" }),
+  staleHit: refusalDocsUrl({
+    page: "check-names",
+    fragment: "stale-recorded-hit",
+  }),
+  unusedTerm: refusalDocsUrl({ page: "check-names", fragment: "unused-term" }),
+  staleUnused: refusalDocsUrl({
+    page: "check-names",
+    fragment: "stale-unused-term",
+  }),
+};
+
+export function formatNameHit(
+  subject: string,
+  hit: { readonly problem: string; readonly rule: "Avoid" | "Qualify" },
+): RefusalLine {
+  const full = `${subject}${hit.problem}`;
+  const at = full.lastIndexOf("Repair: ");
+  return refusalLine({
+    cause: at > 0 ? full.slice(0, at).trim() : full,
+    repair:
+      at > 0
+        ? full.slice(at + "Repair: ".length).trim()
+        : "Look in the glossary first and rename it.",
+    docs: hit.rule === "Avoid" ? namesDocs.avoid : namesDocs.qualify,
+  });
+}
+
+export function formatStaleHit(
+  recordedFile: string,
+  word: string,
+  path: string,
+): RefusalLine {
+  return refusalLine({
+    cause: `${recordedFile} records "${word}" in ${path}, which no longer occurs`,
+    repair: "remove the recorded hit",
+    docs: namesDocs.staleHit,
+  });
+}
+
+export function formatUnusedTerm(
+  name: string,
+  source: string,
+  recordedFile: string,
+): RefusalLine {
+  return refusalLine({
+    cause: `"${name}" appears in no tracked file outside the glossary files`,
+    repair: `use it, remove it from ${source}, or record it in ${recordedFile} with the ticket that will use it`,
+    docs: namesDocs.unusedTerm,
+  });
+}
+
+export function formatStaleUnusedTerm(
+  recordedFile: string,
+  term: string,
+  detail: string,
+): RefusalLine {
+  return refusalLine({
+    cause: `${recordedFile} records "${term}", ${detail}`,
+    repair: "remove the entry",
+    docs: namesDocs.staleUnused,
+  });
+}
 
 export type ContentPath = string & { readonly __brand: "ContentPath" };
 
@@ -239,9 +318,7 @@ export function avoidProblem(
   action: "rename" | "replace" = "rename",
 ): string {
   const listed = terms.map((term) => `"${term}"`).join(", ");
-  if (action === "rename")
-    return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; rename it with ${listed}.`;
-  return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; replace it with ${listed}. Docs: ${source}#language`;
+  return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; ${action} it with ${listed}.`;
 }
 
 function pluralOf(word: string): string {

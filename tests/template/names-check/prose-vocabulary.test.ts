@@ -123,7 +123,7 @@ test("prose gate refuses bare Avoid words with file, line, word, every listing t
   const result = await check(root, ["docs/pattern.md"]);
   expect(result.code, result.stderr).toBe(1);
   expect(result.stderr).toBe(
-    'docs/pattern.md:1 uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit", "Recorded-hit approval". Repair: Look in the glossary first; replace it with "Recorded hit", "Recorded-hit approval". Docs: GLOSSARY.md#language\n',
+    'docs/pattern.md:1 uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit", "Recorded-hit approval". Repair: Look in the glossary first; replace it with "Recorded hit", "Recorded-hit approval". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#prose-avoid-word)\n',
   );
 });
 
@@ -143,7 +143,9 @@ test("a refusal of waiver names both Recorded-hit approval and No-fault line fro
   expect(result.refusals).toHaveLength(1);
   expect(result.refusals[0]).toContain('"Recorded-hit approval"');
   expect(result.refusals[0]).toContain('"No-fault line"');
-  expect(result.refusals[0]).toContain("Docs: GLOSSARY.md#language");
+  expect(result.refusals[0]).toContain(
+    "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#prose-avoid-word",
+  );
 });
 
 test("a phrase Avoid word wrapped across two lines is refused at its starting line", async () => {

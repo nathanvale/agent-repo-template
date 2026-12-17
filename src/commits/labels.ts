@@ -3,6 +3,11 @@ import {
   gitEnvironment,
   stagedEnvironment,
 } from "../../scripts/git-environment.ts";
+import {
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine,
+} from "../../scripts/refusal-entry.ts";
 
 const testPathRules = {
   folders: ["tests", "test", "__tests__", "fixtures", "test-support"],
@@ -56,8 +61,17 @@ export function labelRefusals(
 export const labelRepair =
   "reword the commit or pull request title to the type that describes what it changes (for example `fix:`, `feat:` or `refactor:`), or move its non-test paths into their own commit, then run the commit label gate again";
 
-export function formatLabelRefusal(refusal: LabelRefusal): string {
-  return `${refusal.short} "${refusal.subject}" is labelled \`${refusal.label}\` but changes non-test paths: ${refusal.nonTestPaths.join(", ")}.`;
+const labelRefusalDocs = refusalDocsUrl({
+  page: "check-commit-labels",
+  fragment: "test-label-non-test-paths",
+});
+
+export function formatLabelRefusal(refusal: LabelRefusal): RefusalLine {
+  return refusalLine({
+    cause: `${refusal.short} "${refusal.subject}" is labelled \`${refusal.label}\` but changes non-test paths: ${refusal.nonTestPaths.join(", ")}.`,
+    repair: labelRepair,
+    docs: labelRefusalDocs,
+  });
 }
 
 const rangeGitRepair =

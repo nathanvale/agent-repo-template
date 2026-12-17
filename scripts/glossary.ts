@@ -2,9 +2,14 @@ import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
 import { stagedEnvironment } from "./git-environment.ts";
+import type { RefusalLine } from "./refusal-entry.ts";
 import {
   avoidProblem,
   avoidTermKeys,
+  formatNameHit,
+  formatStaleHit,
+  formatStaleUnusedTerm,
+  formatUnusedTerm,
   noteAvoidWords,
   splitWords,
   usePattern,
@@ -399,7 +404,7 @@ function problemsByKind(
   paths: readonly string[],
   glossary: Glossary,
   recorded: readonly RecordedHit[],
-): { fresh: string[]; stale: string[] } {
+): { fresh: RefusalLine[]; stale: RefusalLine[] } {
   recorded = recorded.filter((entry) => entry.declaration === undefined);
   const hits = paths.flatMap((path) => hitsIn(path, glossary));
   const same = (one: NameHit | RecordedHit, other: NameHit | RecordedHit) =>
@@ -407,14 +412,12 @@ function problemsByKind(
   const fresh = hits.flatMap((hit) =>
     recorded.some((entry) => same(entry, hit))
       ? []
-      : [`${hit.path} uses "${hit.word}"${hit.problem}`],
+      : [formatNameHit(`${hit.path} uses "${hit.word}"`, hit)],
   );
   const stale = recorded.flatMap((entry) =>
     hits.some((hit) => same(hit, entry))
       ? []
-      : [
-          `${recordedHitsFile} records "${entry.word}" in ${entry.path}, which no longer occurs. Repair: remove the recorded hit.`,
-        ],
+      : [formatStaleHit(recordedHitsFile, entry.word, entry.path)],
   );
   return { fresh, stale };
 }
@@ -423,7 +426,7 @@ export function newNameProblems(
   paths: readonly string[],
   glossary: Glossary,
   recorded: readonly RecordedHit[],
-): string[] {
+): RefusalLine[] {
   return problemsByKind(paths, glossary, recorded).fresh;
 }
 
@@ -431,7 +434,7 @@ export function nameProblems(
   paths: readonly string[],
   glossary: Glossary,
   recorded: readonly RecordedHit[],
-): string[] {
+): RefusalLine[] {
   const { fresh, stale } = problemsByKind(paths, glossary, recorded);
   return [...fresh, ...stale];
 }
@@ -596,26 +599,23 @@ export function termUseProblems(
   glossary: Glossary,
   texts: readonly string[],
   recorded: readonly RecordedUnusedTerm[],
-): string[] {
+): RefusalLine[] {
   const defined = glossary.terms.map(({ name }) => name);
   const awaited = new Set(recorded.map(({ term }) => term));
   const unused = glossary.terms.flatMap(({ name, source }) =>
     awaited.has(name) || isUsed(name, texts)
       ? []
-      : [
-          `"${name}" appears in no tracked file outside the glossary files. Repair: use it, remove it from ${source}, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
-        ],
+      : [formatUnusedTerm(name, source, recordedUnusedTermsFile)],
   );
   const stale = recorded.flatMap(({ term }) => {
-    if (!defined.includes(term))
-      return [
-        `${recordedUnusedTermsFile} records "${term}", which GLOSSARY.md does not define. Repair: remove the entry.`,
-      ];
-    return isUsed(term, texts)
-      ? [
-          `${recordedUnusedTermsFile} records "${term}", which a tracked file now uses. Repair: remove the entry.`,
-        ]
-      : [];
+    const detail = !defined.includes(term)
+      ? "which GLOSSARY.md does not define"
+      : isUsed(term, texts)
+        ? "which a tracked file now uses"
+        : undefined;
+    return detail === undefined
+      ? []
+      : [formatStaleUnusedTerm(recordedUnusedTermsFile, term, detail)];
   });
   return [...unused, ...stale];
 }

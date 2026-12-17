@@ -229,7 +229,10 @@ export default tseslint.config(
   {
     files: ["packages/*/src/**/*.ts", "scripts/**/*.ts"],
     plugins: { repository },
-    rules: { "repository/no-swallowed-catch": "error" },
+    rules: {
+      "repository/no-swallowed-catch": "error",
+      "repository/repair-through-refusal-line": "error",
+    },
   },
   {
     files: [

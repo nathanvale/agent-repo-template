@@ -1,6 +1,6 @@
 {
   "about": "The last recorded Marked block of CODING_STANDARDS.md: its hash, rule IDs and the checks it names. Record the new hash here when the block changes on purpose; a recorded rule ID must stay. Add a check to the block's list and to this record in the change that builds it, with its evidence file.",
-  "sha256": "610181b05821eb8fc682996f88046c5a3f10ccac6bc0056608cdf472db31e2b0",
+  "sha256": "73c198f477a75ff2f532b1d49122dd84f25f05c65fc17f121ebac216dad61c33",
   "ruleIds": ["T1", "T5", "T6"],
   "checks": [
     {

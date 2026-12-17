@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { readRepository } from "../../scripts/repository.ts";
+import type { RefusalLine } from "../../scripts/refusal-entry.ts";
 import { refusalsWithoutPlantedFault } from "../planted-faults/planted-faults.ts";
 import { withStopSignals } from "../shared/stop-signals.ts";
 import { checkoutRoot } from "../shared/programs.ts";
@@ -42,7 +43,7 @@ type CommitLabelsOutcome =
       readonly ok: true;
       readonly checked: number;
       readonly refusals: readonly CommitLabelRefusalSummary[];
-      readonly formatted: readonly string[];
+      readonly formatted: readonly RefusalLine[];
     }
   | { readonly ok: false; readonly reason: string };
 

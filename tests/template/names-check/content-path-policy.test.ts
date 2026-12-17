@@ -33,7 +33,7 @@ function repositoryWithNote(notes = ["wiki/fender.md"]): string {
 }
 
 function hostLine(path: string): string {
-  return `${path} uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n`;
+  return `${path} uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)\n`;
 }
 
 async function stagedAndAgainst(root: string): Promise<string[]> {

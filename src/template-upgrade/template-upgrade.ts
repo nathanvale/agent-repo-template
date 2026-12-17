@@ -42,7 +42,11 @@ import { spawnRefusalOf } from "../shared/permission-refusal.ts";
 import { assertMainCheckoutWorktree } from "./main-checkout.ts";
 import type { TemplateUpgradePlanResult } from "./report.ts";
 import { templateUpgradeRecover } from "./recover/recover.ts";
-import { runEntry } from "../../scripts/refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "../../scripts/refusal-entry.ts";
+import {
+  formatMovedPathReadersSection as formatMovedPaths,
+  type TemplateUpgradeMovedPathReader,
+} from "./moved-paths.ts";
 import { commitTemplateUpgradeWorktree as commitWorktree } from "./worktree-commit.ts";
 
 const TEMPLATE_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -173,6 +177,12 @@ export function formatCommandPath(value: string): string {
   return commandPath(value);
 }
 
+export function formatMovedPathReadersSection(
+  movedPathReaders: readonly TemplateUpgradeMovedPathReader[] | undefined,
+): string[] {
+  return formatMovedPaths(movedPathReaders);
+}
+
 export async function templateUpgradePlan(
   inputs: TemplateUpgradeInputs,
   env: ProcessEnvMap = process.env,
@@ -251,6 +261,11 @@ export async function main(
 }
 
 if (import.meta.main)
-  await runEntry({ check: "upgrade", repair: RUNTIME_FAILURE_REPAIR }, () =>
-    main(process.argv.slice(2)),
+  await runEntry(
+    {
+      check: "upgrade",
+      repair: RUNTIME_FAILURE_REPAIR,
+      docs: refusalDocsUrl({ page: "template-upgrade" }),
+    },
+    () => main(process.argv.slice(2)),
   );

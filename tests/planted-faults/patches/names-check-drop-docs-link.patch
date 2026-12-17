@@ -1,0 +1,20 @@
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -34,15 +34,7 @@ export function formatNameHit(
+   hit: { readonly problem: string; readonly rule: "Avoid" | "Qualify" },
+ ): RefusalLine {
+   const full = `${subject}${hit.problem}`;
+-  const at = full.lastIndexOf("Repair: ");
+-  return refusalLine({
+-    cause: at > 0 ? full.slice(0, at).trim() : full,
+-    repair:
+-      at > 0
+-        ? full.slice(at + "Repair: ".length).trim()
+-        : "Look in the glossary first and rename it.",
+-    docs: hit.rule === "Avoid" ? namesDocs.avoid : namesDocs.qualify,
+-  });
++  return full as unknown as RefusalLine;
+ }
+ 
+ export function formatStaleHit(

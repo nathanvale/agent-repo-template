@@ -32,6 +32,33 @@ describe("a beforeEach failure after a passing test", () => {
     console.log(["never-reached", "log-line"].join("-"));
   });
 });
+describe("describe A without afterEach", () => {
+  test.concurrent("concurrent pass in A without afterEach", () => {
+    console.log(["describe-a-no-hook", "log-line"].join("-"));
+  });
+});
+describe("describe B with failing afterEach", () => {
+  afterEach(() => {
+    throw new Error("planted describe B afterEach failure");
+  });
+  test.concurrent("concurrent test in B whose afterEach fails", () => {
+    console.log(["describe-b-failing-hook", "log-line"].join("-"));
+  });
+});
+describe("nested afterEach where first passes and second fails", () => {
+  afterEach(() => {
+    throw new Error("planted outer second afterEach failure");
+  });
+  describe("inner scope with passing first afterEach", () => {
+    afterEach(() => {});
+    test("serial test with two afterEach hooks", () => {
+      console.log(["nested-serial-second-hook", "log-line"].join("-"));
+    });
+    test.concurrent("concurrent test with two afterEach hooks", () => {
+      console.log(["nested-concurrent-second-hook", "log-line"].join("-"));
+    });
+  });
+});
 `;
 
 test("timed-out afterEach recovers its test logs once, and a later beforeEach failure never leaks a prior passing test's logs", () => {
@@ -57,4 +84,8 @@ test("timed-out afterEach recovers its test logs once, and a later beforeEach fa
   expect(output).toContain("timed-out-after-each-body-log-line");
   expect(output.split("timed-out-after-each-body-log-line")).toHaveLength(2);
   expect(output).not.toContain("prior-passing-before-each-log-line");
+  expect(output).not.toContain("describe-a-no-hook-log-line");
+  expect(output).toContain("describe-b-failing-hook-log-line");
+  expect(output).toContain("nested-serial-second-hook-log-line");
+  expect(output).toContain("nested-concurrent-second-hook-log-line");
 });

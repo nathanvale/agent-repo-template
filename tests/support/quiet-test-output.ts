@@ -36,17 +36,48 @@ type HeldTest = {
   finished: boolean;
   replayed: boolean;
 };
+type HookScope = {
+  readonly parent: HookScope | undefined;
+  afterEachCount: number;
+};
+type ConcurrentEntry = {
+  readonly held: HeldTest | undefined;
+  remainingHooks: number;
+};
+type AfterEachClaim = {
+  readonly held: HeldTest | undefined;
+  readonly concurrent: ConcurrentEntry | undefined;
+};
 type TestBodyKind = "test" | "each";
 
 const testApiTargets = new WeakMap<object, object>();
 const heldTests = new AsyncLocalStorage<HeldTest>();
 const testsWithoutFinishHook = new Set<HeldTest>();
 const hangingAfterEach = new Set<HeldTest>();
-const concurrentAwaitingAfterEach: (HeldTest | undefined)[] = [];
-let serialAwaitingAfterEach: HeldTest | undefined;
+const rootScope: HookScope = { parent: undefined, afterEachCount: 0 };
+const scopeStack: HookScope[] = [rootScope];
+const hookState: {
+  serialAwaitingAfterEach: HeldTest | undefined;
+  readonly concurrentAwaitingAfterEach: ConcurrentEntry[];
+} = {
+  serialAwaitingAfterEach: undefined,
+  concurrentAwaitingAfterEach: [],
+};
+const bunDescribe = bunTest.describe;
 const bunBeforeEach = bunTest.beforeEach;
 const bunAfterEach = bunTest.afterEach;
 const bunTestFunction = bunTest.test;
+
+function currentScope(): HookScope {
+  return scopeStack.at(-1) ?? rootScope;
+}
+
+function afterEachCountFor(scope: HookScope): number {
+  let total = 0;
+  for (let node: HookScope | undefined = scope; node; node = node.parent)
+    total += node.afterEachCount;
+  return total;
+}
 
 const consoleObjectDepth = 2;
 
@@ -135,14 +166,15 @@ function replayTestsThatNeverFinished(): void {
   }
   testsWithoutFinishHook.clear();
   hangingAfterEach.clear();
-  concurrentAwaitingAfterEach.length = 0;
-  serialAwaitingAfterEach = undefined;
+  hookState.concurrentAwaitingAfterEach.length = 0;
+  hookState.serialAwaitingAfterEach = undefined;
 }
 
 function heldTestBody(
   body: unknown,
   kind: TestBodyKind,
   name: string,
+  scope: HookScope,
 ): AnyFunction {
   const bodyLength = typeof body === "function" ? body.length : 0;
   function heldBody(this: unknown, ...args: unknown[]): unknown {
@@ -160,17 +192,26 @@ function heldTestBody(
       if (held.finished) return;
       held.finished = true;
       testsWithoutFinishHook.delete(held);
-      if (runsAlone) serialAwaitingAfterEach = passed ? held : undefined;
-      else concurrentAwaitingAfterEach.push(passed ? held : undefined);
+      if (runsAlone)
+        hookState.serialAwaitingAfterEach = passed ? held : undefined;
+      else {
+        const remainingHooks = afterEachCountFor(scope);
+        if (remainingHooks > 0)
+          hookState.concurrentAwaitingAfterEach.push({
+            held: passed ? held : undefined,
+            remainingHooks,
+          });
+      }
       if (!passed) replayOnce(held);
     };
     runsAlone = finishOnTimeout(held, () => {
       finish(false);
-      if (serialAwaitingAfterEach === held) serialAwaitingAfterEach = undefined;
+      if (hookState.serialAwaitingAfterEach === held)
+        hookState.serialAwaitingAfterEach = undefined;
     });
     if (runsAlone) {
-      serialAwaitingAfterEach = undefined;
-      concurrentAwaitingAfterEach.length = 0;
+      hookState.serialAwaitingAfterEach = undefined;
+      hookState.concurrentAwaitingAfterEach.length = 0;
     }
     if (lastArgumentIsFunction) {
       const done = args.at(-1);
@@ -207,37 +248,49 @@ function heldTestBody(
   return heldBody;
 }
 
-function claimAfterEachTarget(): HeldTest | undefined {
-  if (serialAwaitingAfterEach !== undefined) return serialAwaitingAfterEach;
-  return concurrentAwaitingAfterEach.shift();
+function claimAfterEachTarget(): AfterEachClaim {
+  if (hookState.serialAwaitingAfterEach !== undefined)
+    return { held: hookState.serialAwaitingAfterEach, concurrent: undefined };
+  const entry = hookState.concurrentAwaitingAfterEach[0];
+  return { held: entry?.held, concurrent: entry };
 }
 
-function failAfterEachTarget(target: HeldTest | undefined): void {
-  if (target === undefined) return;
-  hangingAfterEach.delete(target);
-  if (serialAwaitingAfterEach === target) serialAwaitingAfterEach = undefined;
-  replayOnce(target);
+function dropConcurrentEntry(entry: ConcurrentEntry): void {
+  const at = hookState.concurrentAwaitingAfterEach.indexOf(entry);
+  if (at >= 0) hookState.concurrentAwaitingAfterEach.splice(at, 1);
 }
 
-function settleAfterEachTarget(target: HeldTest | undefined): void {
-  if (target !== undefined) hangingAfterEach.delete(target);
+function failAfterEachTarget({ held, concurrent }: AfterEachClaim): void {
+  if (concurrent !== undefined) dropConcurrentEntry(concurrent);
+  if (held === undefined) return;
+  hangingAfterEach.delete(held);
+  if (hookState.serialAwaitingAfterEach === held)
+    hookState.serialAwaitingAfterEach = undefined;
+  replayOnce(held);
+}
+
+function settleAfterEachTarget({ held, concurrent }: AfterEachClaim): void {
+  if (held !== undefined) hangingAfterEach.delete(held);
+  if (concurrent === undefined) return;
+  concurrent.remainingHooks -= 1;
+  if (concurrent.remainingHooks <= 0) dropConcurrentEntry(concurrent);
 }
 
 function heldCallbackHook(hook: AnyFunction): AnyFunction {
   return function heldCallback(this: unknown, done: unknown): unknown {
-    const target = claimAfterEachTarget();
-    if (target !== undefined) hangingAfterEach.add(target);
+    const claim = claimAfterEachTarget();
+    if (claim.held !== undefined) hangingAfterEach.add(claim.held);
     let returned = false;
     try {
       const result = hook.call(this, (error?: unknown) => {
-        if (error !== undefined && error !== null) failAfterEachTarget(target);
-        else settleAfterEachTarget(target);
+        if (error !== undefined && error !== null) failAfterEachTarget(claim);
+        else settleAfterEachTarget(claim);
         return applyFunction(done, undefined, [error]);
       });
       returned = true;
       return result;
     } finally {
-      if (!returned) failAfterEachTarget(target);
+      if (!returned) failAfterEachTarget(claim);
     }
   };
 }
@@ -245,27 +298,27 @@ function heldCallbackHook(hook: AnyFunction): AnyFunction {
 function heldAfterEachHook(hook: AnyFunction): AnyFunction {
   if (hook.length > 0) return heldCallbackHook(hook);
   return function heldHook(this: unknown): unknown {
-    const target = claimAfterEachTarget();
-    if (target !== undefined) hangingAfterEach.add(target);
+    const claim = claimAfterEachTarget();
+    if (claim.held !== undefined) hangingAfterEach.add(claim.held);
     let returned = false;
     let result: unknown;
     try {
       result = hook.call(this);
       returned = true;
     } finally {
-      if (!returned) failAfterEachTarget(target);
+      if (!returned) failAfterEachTarget(claim);
     }
     if (!isThenable(result)) {
-      settleAfterEachTarget(target);
+      settleAfterEachTarget(claim);
       return result;
     }
     return Promise.resolve(result).then(
       (value) => {
-        settleAfterEachTarget(target);
+        settleAfterEachTarget(claim);
         return value;
       },
       (error: unknown) => {
-        failAfterEachTarget(target);
+        failAfterEachTarget(claim);
         throw error;
       },
     );
@@ -274,7 +327,7 @@ function heldAfterEachHook(hook: AnyFunction): AnyFunction {
 
 function heldBeforeEachHook(hook: AnyFunction): AnyFunction {
   const clearPrior = () => {
-    serialAwaitingAfterEach = undefined;
+    hookState.serialAwaitingAfterEach = undefined;
   };
   if (hook.length > 0)
     return function heldBeforeCallback(this: unknown, done: unknown): unknown {
@@ -298,7 +351,43 @@ function afterEachThatReplaysOnFailure(
   hook: AnyFunction,
   options?: Parameters<typeof bunAfterEach>[1],
 ): void {
+  currentScope().afterEachCount += 1;
   bunAfterEach(heldAfterEachHook(hook), options);
+}
+
+function scopedDescribeBody(body: unknown): AnyFunction {
+  return function scopedSuite(this: unknown, ...args: unknown[]): unknown {
+    const child: HookScope = { parent: currentScope(), afterEachCount: 0 };
+    scopeStack.push(child);
+    try {
+      return applyFunction(body, this, args);
+    } finally {
+      scopeStack.pop();
+    }
+  };
+}
+
+function scopedDescribeApi<Api extends object>(api: Api): Api {
+  const wrapped = new Proxy(api, {
+    apply(target, thisArgument, args: unknown[]) {
+      const result = applyFunction(
+        target,
+        unwrappedReceiver(thisArgument),
+        args.map((arg) =>
+          typeof arg === "function" ? scopedDescribeBody(arg) : arg,
+        ),
+      );
+      return typeof result === "function" ? scopedDescribeApi(result) : result;
+    },
+    get(target, key) {
+      const value: unknown = Reflect.get(target, key);
+      if (!heldTestApiKeys.has(key) || typeof value !== "function")
+        return value;
+      return scopedDescribeApi(value);
+    },
+  });
+  testApiTargets.set(wrapped, api);
+  return wrapped;
 }
 
 function unwrappedReceiver(receiver: unknown): unknown {
@@ -311,11 +400,14 @@ function heldTestApi<Api extends object>(api: Api, kind: TestBodyKind): Api {
   const held = new Proxy(api, {
     apply(target, thisArgument, args: unknown[]) {
       const name = typeof args[0] === "string" ? args[0] : "unnamed test";
+      const scope = currentScope();
       const result = applyFunction(
         target,
         unwrappedReceiver(thisArgument),
         args.map((arg) =>
-          typeof arg === "function" ? heldTestBody(arg, kind, name) : arg,
+          typeof arg === "function"
+            ? heldTestBody(arg, kind, name, scope)
+            : arg,
         ),
       );
       return typeof result === "function" ? heldTestApi(result, kind) : result;
@@ -340,10 +432,12 @@ export function holdTestOutput(): void {
     };
   afterAll(replayTestsThatNeverFinished);
   const test = heldTestApi(bunTestFunction, "test");
+  const describe = scopedDescribeApi(bunDescribe);
   void mock.module("bun:test", () => ({
     ...bunTest,
     test,
     it: test,
+    describe,
     beforeEach: beforeEachClearingPrior,
     afterEach: afterEachThatReplaysOnFailure,
   }));

@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { expectRules } from "./expect-rules.mjs";
 import { withRuleDocs } from "./rule-docs.mjs";
-import { knownString } from "./value-origin.mjs";
+import { knownString, propertyName, scopeEntry } from "./value-origin.mjs";
 
 const localeNames = new Set(["localeCompare", "Collator"]);
 const folding = new Set(["TemplateLiteral", "BinaryExpression"]);
@@ -34,24 +34,31 @@ function containsThrow(node, visitorKeys) {
   );
 }
 
-function isCatchMember(callee) {
-  if (callee?.type !== "MemberExpression") return false;
-  if (!callee.computed) {
-    return (
-      callee.property.type === "Identifier" && callee.property.name === "catch"
-    );
-  }
+function isCatchMember(context, callee) {
   return (
-    callee.property.type === "Literal" && callee.property.value === "catch"
+    callee?.type === "MemberExpression" &&
+    propertyName(callee, context) === "catch"
   );
 }
 
-function isZeroParamCallback(node) {
-  return (
-    (node?.type === "ArrowFunctionExpression" ||
-      node?.type === "FunctionExpression") &&
-    node.params.length === 0
-  );
+const callbackTypes = new Set([
+  "ArrowFunctionExpression",
+  "FunctionExpression",
+]);
+
+function constInitializer(context, node) {
+  if (node?.type !== "Identifier") return undefined;
+  const def = scopeEntry(context, node)?.defs[0];
+  return def?.type === "Variable" &&
+    def.parent?.kind === "const" &&
+    def.node.id === def.name
+    ? def.node.init
+    : undefined;
+}
+
+function isZeroParamCallback(context, node) {
+  const target = constInitializer(context, node) ?? node;
+  return callbackTypes.has(target?.type) && target.params.length === 0;
 }
 
 function looseSourceFolder(context) {
@@ -170,8 +177,8 @@ export default {
           },
           CallExpression(node) {
             if (
-              isCatchMember(node.callee) &&
-              isZeroParamCallback(node.arguments[0])
+              isCatchMember(context, node.callee) &&
+              isZeroParamCallback(context, node.arguments[0])
             ) {
               context.report({ node, messageId: "swallowed" });
             }

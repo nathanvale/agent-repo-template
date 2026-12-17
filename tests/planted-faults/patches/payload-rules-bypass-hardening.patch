@@ -1,0 +1,17 @@
+diff --git a/config/payload-rules.mjs b/config/payload-rules.mjs
+--- a/config/payload-rules.mjs
++++ b/config/payload-rules.mjs
+@@ -95,8 +95,11 @@
+ }
+ 
+ function utf8EncodingValue(context, node) {
+-  const value = knownString(context, node);
+-  return value !== undefined && /^utf-?8$/i.test(value) ? value : undefined;
++  return node?.type === "Literal" &&
++    typeof node.value === "string" &&
++    /^utf-?8$/i.test(node.value)
++    ? node.value
++    : undefined;
+ }
+ 
+ function callName(context, callee) {

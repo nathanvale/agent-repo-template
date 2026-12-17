@@ -1,5 +1,6 @@
 import ts from "typescript";
 import { withRuleDocs } from "./rule-docs.mjs";
+import { knownString, origin, propertyName } from "./value-origin.mjs";
 
 const prototypeOwners = new Set([
   "Object",
@@ -93,37 +94,40 @@ function isOwnerFile(filename, name) {
   return normalized === name || normalized.endsWith(`/${name}`);
 }
 
-function isUtf8Literal(node) {
-  return (
-    node?.type === "Literal" &&
-    typeof node.value === "string" &&
-    /^utf-?8$/i.test(node.value)
-  );
+function utf8EncodingValue(context, node) {
+  const value = knownString(context, node);
+  return value !== undefined && /^utf-?8$/i.test(value) ? value : undefined;
 }
 
-function callName(callee) {
+function callName(context, callee) {
+  const resolved = origin(context, callee);
+  if (resolved?.name !== undefined) {
+    if (resolved.name === "native" && callee.type === "MemberExpression") {
+      return callName(context, callee.object);
+    }
+    return resolved.name;
+  }
   if (callee.type === "Identifier") return callee.name;
   if (callee.type !== "MemberExpression") return undefined;
-  const prop = callee.computed
-    ? callee.property.type === "Literal"
-      ? String(callee.property.value)
-      : undefined
-    : callee.property.name;
+  const prop = propertyName(callee, context);
   if (prop === "native" && callee.object.type === "MemberExpression") {
-    return callName(callee.object);
+    return callName(context, callee.object);
   }
   return prop;
 }
 
-function encodingPropertyValue(objectNode) {
+function encodingPropertyValue(context, objectNode) {
   for (const prop of objectNode.properties) {
     if (prop.type !== "Property") continue;
     const key = prop.computed
-      ? prop.key.type === "Literal"
-        ? String(prop.key.value)
-        : undefined
-      : prop.key.name;
-    if (key === "encoding" && isUtf8Literal(prop.value)) return prop.value;
+      ? knownString(context, prop.key)
+      : prop.key.type === "Literal" && typeof prop.key.value === "string"
+        ? prop.key.value
+        : prop.key.name;
+    if (key === "encoding") {
+      const encoding = utf8EncodingValue(context, prop.value);
+      if (encoding !== undefined) return { node: prop.value, encoding };
+    }
   }
   return undefined;
 }
@@ -174,24 +178,25 @@ export default {
       create(context) {
         return {
           CallExpression(node) {
-            const name = callName(node.callee);
+            const name = callName(context, node.callee);
             if (name === undefined || !decodingCalls.has(name)) return;
             for (const arg of node.arguments) {
-              if (isUtf8Literal(arg)) {
+              const encoding = utf8EncodingValue(context, arg);
+              if (encoding !== undefined) {
                 context.report({
                   node: arg,
                   messageId: "lossyEncoding",
-                  data: { encoding: JSON.stringify(arg.value) },
+                  data: { encoding: JSON.stringify(encoding) },
                 });
                 continue;
               }
               if (arg.type === "ObjectExpression") {
-                const value = encodingPropertyValue(arg);
-                if (value !== undefined) {
+                const found = encodingPropertyValue(context, arg);
+                if (found !== undefined) {
                   context.report({
-                    node: value,
+                    node: found.node,
                     messageId: "lossyEncoding",
-                    data: { encoding: JSON.stringify(value.value) },
+                    data: { encoding: JSON.stringify(found.encoding) },
                   });
                 }
               }
@@ -212,11 +217,13 @@ export default {
         if (isOwnerFile(context.filename, "strict-text.ts")) return {};
         return {
           NewExpression(node) {
+            const resolved = origin(context, node.callee);
             const isTextDecoder =
+              resolved?.name === "TextDecoder" ||
               (node.callee.type === "Identifier" &&
                 node.callee.name === "TextDecoder") ||
               (node.callee.type === "MemberExpression" &&
-                named(node.callee, "TextDecoder"));
+                propertyName(node.callee, context) === "TextDecoder");
             if (isTextDecoder) {
               context.report({ node, messageId: "decoderOwner" });
             }
@@ -293,15 +300,12 @@ export default {
         if (isOwnerFile(context.filename, "branch-changes.ts")) return {};
         const reportFlags = (nodes) => {
           for (const element of nodes) {
-            if (
-              element?.type === "Literal" &&
-              typeof element.value === "string" &&
-              gitPathListFlags.has(element.value)
-            ) {
+            const flag = knownString(context, element);
+            if (flag !== undefined && gitPathListFlags.has(flag)) {
               context.report({
                 node: element,
                 messageId: "gitPathList",
-                data: { flag: JSON.stringify(element.value) },
+                data: { flag: JSON.stringify(flag) },
               });
             }
           }
@@ -310,7 +314,7 @@ export default {
           ArrayExpression(node) {
             if (
               node.parent?.type === "CallExpression" &&
-              callName(node.parent.callee) === "gitPathList" &&
+              callName(context, node.parent.callee) === "gitPathList" &&
               node.parent.arguments[1] === node
             ) {
               return;
@@ -318,7 +322,7 @@ export default {
             reportFlags(node.elements);
           },
           CallExpression(node) {
-            if (callName(node.callee) === "gitPathList") return;
+            if (callName(context, node.callee) === "gitPathList") return;
             reportFlags(node.arguments);
           },
         };

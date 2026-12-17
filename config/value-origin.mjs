@@ -39,6 +39,7 @@ export const importedName = (specifier) =>
     : undefined;
 const globalModules = new Map([
   ["globalThis", { module: "global" }],
+  ["global", { module: "global" }],
   ["Bun", { module: "bun" }],
   ["process", { module: "process" }],
 ]);

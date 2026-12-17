@@ -1,11 +1,11 @@
 diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
 --- a/config/git-environment-rules.mjs
 +++ b/config/git-environment-rules.mjs
-@@ -95,7 +95,7 @@ const strippedBy = {
+@@ -110,7 +110,7 @@
      node.properties.every((property) =>
        property.type === "SpreadElement"
          ? next(property.argument)
--        : !readsInheritedGitVariable(property.value),
+-        : !readsInheritedGitVariable(property.value, context),
 +        : true,
      ),
    LogicalExpression: (node, next) => next(node.left) && next(node.right),

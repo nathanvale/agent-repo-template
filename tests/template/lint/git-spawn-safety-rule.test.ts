@@ -63,6 +63,22 @@ const refused = [
     [unhardened],
   ],
   [
+    'Bun.spawnSync(["git", "status"], { env: Object.fromEntries(Object.entries(gitEnvironment(process.env)).filter(() => false)), timeout: 5_000 });',
+    [unhardened],
+  ],
+  [
+    'Bun.spawnSync(["git", "status"], { env: Object.fromEntries(Object.entries(gitEnvironment(process.env)).filter(([name]) => name !== "X")), timeout: 5_000 });',
+    [unhardened],
+  ],
+  [
+    'Bun.spawnSync(["git", "status"], { env: { PATH: process.env.PATH ?? "", GIT_OPTIONAL_LOCKS: "1", GIT_NO_LAZY_FETCH: "0" }, timeout: 5_000 });',
+    [unhardened],
+  ],
+  [
+    'Bun.spawnSync(["git", "status"], { env: { ...gitEnvironment(process.env), GIT_OPTIONAL_LOCKS: "1" }, timeout: 5_000 });',
+    [unhardened],
+  ],
+  [
     'runProcess(["git", "status"], root, withoutRepositoryLocation(process.env), 5_000);',
     [unhardened],
   ],
@@ -93,7 +109,9 @@ const admitted = [
   'Bun.spawnSync(["git", "status"], { env: { PATH: process.env.PATH ?? "", GIT_OPTIONAL_LOCKS: "0", GIT_NO_LAZY_FETCH: "1" }, timeout: 5_000 });',
   'const options = { env: stagedEnvironment(root, process.env), timeout: 5_000 };\nBun.spawnSync(["git", "status"], options);',
   'function git(root, env = stagedEnvironment(root, process.env)) {\n  Bun.spawnSync(["git", "status"], { env: { ...env, GIT_TERMINAL_PROMPT: "0" }, timeout: 5_000 });\n}',
-  'Bun.spawnSync(["git", "status"], { env: Object.fromEntries(Object.entries(gitEnvironment(process.env)).filter(([name]) => name !== "X")), timeout: 5_000 });',
+  'Bun.spawnSync(["git", "status"], { env: { PATH: process.env.PATH ?? "", "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1" }, "timeout": 5_000 });',
+  'Bun.spawnSync(["git", "status"], { env: Object.fromEntries(Object.entries(gitEnvironment(process.env))), timeout: 5_000 });',
+  'Bun.spawnSync(["git", "status"], { env: { ...Object.fromEntries(Object.entries(gitEnvironment(process.env)).filter(([name]) => name !== "X")), ...gitHardening }, timeout: 5_000 });',
   'runProcess(["git", "status"], root, gitEnvironment(process.env), 5_000);',
   'function gateEnv(extra) {\n  const base = gitEnvironment(process.env);\n  return extra === undefined ? base : { ...base, EXTRA: extra };\n}\nrunProcess(["git", "status"], root, gateEnv(), 5_000);',
   'const hardened = () => gitEnvironment(process.env);\nBun.spawnSync(["git", "status"], { env: hardened(), timeout: 5_000 });',

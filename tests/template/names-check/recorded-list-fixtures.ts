@@ -49,6 +49,14 @@ const otherFlaky = {
   name: "new flaky case",
   reason: "r",
 };
+const landedPendingRule = {
+  rule: "repository/no-comments",
+  reason: "Pending follow-up slice.",
+};
+const otherPendingRule = {
+  rule: "repository/tests-no-only",
+  reason: "Pending follow-up slice.",
+};
 
 const landedSurface = {
   exports: ["src/**/*.ts"],
@@ -228,6 +236,17 @@ export const plants = new Map<string, Plant>([
       shrunk: { tests: [] },
       approved: {
         tests: [landedFlaky, { ...otherFlaky, approved: "MAG-1" }],
+      },
+    },
+  ],
+  [
+    "recorded-hits/bypass-rows-pending.json",
+    {
+      landed: { rules: [landedPendingRule] },
+      grown: [{ rules: [landedPendingRule, otherPendingRule] }],
+      shrunk: { rules: [] },
+      approved: {
+        rules: [landedPendingRule, { ...otherPendingRule, approved: "MAG-1" }],
       },
     },
   ],

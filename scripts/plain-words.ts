@@ -11,6 +11,51 @@ import type { PathItem } from "./name-moves.ts";
 import { splitWords } from "./surface-match.ts";
 
 export const plainWordsFile = "names-plain-words.json";
+const bypassRowsPendingFile = "recorded-hits/bypass-rows-pending.json";
+
+function parseBypassPendingEntries(file: string, text: string) {
+  const shape = `{ "rules": [{ rule, reason, approved? }] }`;
+  const refuse = (): never => {
+    throw new Error(
+      `${file} is not ${shape}, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
+    );
+  };
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    return refuse();
+  const top = new Map<string, unknown>(Object.entries(parsed));
+  if ([...top.keys()].some((key) => key !== "about" && key !== "rules"))
+    return refuse();
+  const listed = top.get("rules");
+  if (!Array.isArray(listed)) return refuse();
+  return listed.map((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+      return refuse();
+    const own = new Map<string, unknown>(Object.entries(entry));
+    if (
+      [...own.keys()].some(
+        (key) => key !== "rule" && key !== "reason" && key !== "approved",
+      )
+    )
+      return refuse();
+    const approved = own.get("approved");
+    if (approved !== undefined && typeof approved !== "string") return refuse();
+    return {
+      identity: JSON.stringify([own.get("rule")]),
+      label: `a pending bypass-spelling row for ${String(own.get("rule"))}`,
+      size: 1,
+      approved: approved?.trim() === "" ? undefined : approved?.trim(),
+    };
+  });
+}
+
+export const bypassRowsPendingList = {
+  file: bypassRowsPendingFile,
+  gate: "the bypass spelling coverage check",
+  repair:
+    "add a full row for the rule in tests/template/lint/bypass-spellings.ts and drop it from this list",
+  entries: parseBypassPendingEntries,
+};
 
 export const designWords: readonly string[] = [
   "module",

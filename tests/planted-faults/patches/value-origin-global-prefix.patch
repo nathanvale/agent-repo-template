@@ -1,0 +1,11 @@
+diff --git a/config/value-origin.mjs b/config/value-origin.mjs
+--- a/config/value-origin.mjs
++++ b/config/value-origin.mjs
+@@ -39,7 +39,6 @@
+     : undefined;
+ const globalModules = new Map([
+   ["globalThis", { module: "global" }],
+-  ["global", { module: "global" }],
+   ["Bun", { module: "bun" }],
+   ["process", { module: "process" }],
+ ]);

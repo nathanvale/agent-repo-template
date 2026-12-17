@@ -27,7 +27,7 @@ import {
   recordedUnusedTermsFile,
   textAt,
 } from "./glossary.ts";
-import { plainWordsFile } from "./plain-words.ts";
+import { bypassRowsPendingList, plainWordsFile } from "./plain-words.ts";
 import { proseVocabularyList } from "./prose-gate.ts";
 type RecordedEntry = {
   readonly identity: string;
@@ -53,7 +53,6 @@ type RecordedList = {
   readonly movable?: true;
   readonly movedFrom?: string;
 };
-
 const namesRepair = "rename the path, or use or remove the term";
 function refuse(file: string, shape: string): never {
   throw new Error(
@@ -407,6 +406,7 @@ const recordedLists: readonly RecordedList[] = [
         `a recorded flaky test ${String(own.get("package"))} ${String(own.get("file"))} > ${String(own.get("name"))}`,
     ),
   },
+  bypassRowsPendingList,
 ];
 
 export const recordedListFiles: readonly string[] = recordedLists.map(

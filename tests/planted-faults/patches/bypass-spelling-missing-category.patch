@@ -1,0 +1,17 @@
+diff --git a/tests/template/lint/bypass-spellings-rows.ts b/tests/template/lint/bypass-spellings-rows.ts
+--- a/tests/template/lint/bypass-spellings-rows.ts
++++ b/tests/template/lint/bypass-spellings-rows.ts
+@@ -20,13 +20,6 @@
+         notApplicable:
+           "expect() returns a fresh matcher object whose toThrow methods are bound to the assertion receiver, not destructured from an imported module",
+       },
+-      bracketAccess: {
+-        samples: [
+-          'expect(fn)["toThrow"]();',
+-          'expect(fn)["toThrowError"]("");',
+-          'await expect(work)["rejects"]["toThrow"]();',
+-        ],
+-      },
+       templateLiteralKey: {
+         samples: ["expect(fn)[`toThrow`]();"],
+       },

@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-safety-quoted-keys",
+  "patch": "tests/planted-faults/patches/git-spawn-safety-quoted-keys.patch",
+  "testFile": "tests/template/lint/git-spawn-safety-rule.test.ts",
+  "title": "^git-spawn-safety admits .*\\\\\"GIT_OPTIONAL_LOCKS\\\\\"",
+  "source": "issue #511 git-spawn-safety quoted string literal property name fix (agent-wiki-core#491)"
+}

@@ -1,0 +1,21 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -224,11 +224,12 @@
+     if (hardenedHelpers.has(calleeName(node.callee, context)))
+       return new Set(safetyKeys);
+     if (isObjectCall(node, "fromEntries", context)) {
+-      const entries = node.arguments[0];
+-      return isObjectCall(entries, "entries", context) &&
+-        entries.arguments[0] !== undefined
+-        ? next(entries.arguments[0])
+-        : new Set();
++      let found = new Set();
++      keptEntries(node.arguments[0], (source) => {
++        found = next(source);
++        return true;
++      }, context);
++      return found;
+     }
+     const fn = localFunction(context, node.callee);
+     return fn === undefined

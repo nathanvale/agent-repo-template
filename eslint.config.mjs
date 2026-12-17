@@ -13,6 +13,7 @@ import subjectInterfaceRules from "./config/subject-interface-imports.mjs";
 import templateRules from "./config/template-rules.mjs";
 import testApiRules from "./config/test-api-rules.mjs";
 import testRules from "./config/test-rules.mjs";
+import { origin } from "./config/value-origin.mjs";
 import tseslint from "typescript-eslint";
 
 const glueDocs = ruleDocsUrl("scripts-are-glue");
@@ -74,6 +75,17 @@ const glueRecordedPaths = JSON.parse(
   readFileSync(new URL("./glue-recorded.json", import.meta.url), "utf8"),
 ).hits.map((hit) => hit.path);
 
+const glueExitMembers = new Set(["exit", "exitCode"]);
+const reportGlueExit = (context, node, target) => {
+  const resolved = origin(context, target);
+  if (resolved?.module === "process" && glueExitMembers.has(resolved.name))
+    context.report({
+      node,
+      messageId: "exit",
+      data: { member: resolved.name },
+    });
+};
+
 const scriptsAreGlue = {
   meta: {
     type: "problem",
@@ -112,9 +124,11 @@ const scriptsAreGlue = {
         context.report({ node, messageId: "throw" });
       },
       MemberExpression(node) {
-        const member = node.computed ? node.property.value : node.property.name;
-        if (node.object.name === "process" && /^exit(Code)?$/.test(member))
-          context.report({ node, messageId: "exit", data: { member } });
+        reportGlueExit(context, node, node);
+      },
+      CallExpression(node) {
+        if (node.callee.type === "Identifier")
+          reportGlueExit(context, node, node.callee);
       },
     };
   },

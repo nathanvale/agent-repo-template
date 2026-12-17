@@ -1,0 +1,7 @@
+{
+  "id": "payload-rules-bypass-hardening",
+  "patch": "tests/planted-faults/patches/payload-rules-bypass-hardening.patch",
+  "testFile": "tests/template/lint/bypass-spelling-coverage.test.ts",
+  "title": "^every invalid sample in the bypass-spelling table is refused by its own rule id$",
+  "source": "issue #511 payload-rules template-literal and alias bypass fix"
+}

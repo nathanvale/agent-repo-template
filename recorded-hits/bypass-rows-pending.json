@@ -1,0 +1,105 @@
+{
+  "about": "Registered custom ESLint rules waiting for a full bypass-spelling row in tests/template/lint/bypass-spellings.ts. This list may only shrink as follow-up tickets add rows (#511, Decision 14).",
+  "rules": [
+    {
+      "rule": "anti-slop/no-accumulating-spread",
+      "reason": "Pending follow-up slice for config/anti-slop-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "anti-slop/no-chained-type-assertions",
+      "reason": "Pending follow-up slice for config/anti-slop-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "anti-slop/no-module-mocking",
+      "reason": "Pending follow-up slice for config/anti-slop-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "anti-slop/no-reduce-accumulator-copy",
+      "reason": "Pending follow-up slice for config/anti-slop-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "anti-slop/no-unknown-type-aliases",
+      "reason": "Pending follow-up slice for config/anti-slop-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "anti-slop/no-widen-then-assert",
+      "reason": "Pending follow-up slice for config/anti-slop-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/entry-names-repair",
+      "reason": "Pending follow-up slice for config/entry-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/no-collapsed-boolean-expect",
+      "reason": "Pending follow-up slice for config/expect-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/no-comments",
+      "reason": "Pending follow-up slice for config/comment-markers.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/no-locale-compare",
+      "reason": "Pending follow-up slice for config/template-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/no-loose-source-with-subjects",
+      "reason": "Pending follow-up slice for config/template-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/process-runner-only",
+      "reason": "Pending follow-up slice for config/process-runner-only.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/require-awaited-async-expect",
+      "reason": "Pending follow-up slice for config/expect-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/require-exit-code-message",
+      "reason": "Pending follow-up slice for config/expect-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/subject-interface-imports",
+      "reason": "Pending follow-up slice for config/subject-interface-imports.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/tests-no-only",
+      "reason": "Pending follow-up slice for config/test-api-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/tests-skip-reason",
+      "reason": "Pending follow-up slice for config/test-api-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/tests-stub-tools",
+      "reason": "Pending follow-up slice for config/test-api-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/tests-use-bounded-runner",
+      "reason": "Pending follow-up slice for config/kernel-test-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
+      "rule": "repository/tests-use-bounded-wait",
+      "reason": "Pending follow-up slice for config/test-api-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    }
+  ]
+}

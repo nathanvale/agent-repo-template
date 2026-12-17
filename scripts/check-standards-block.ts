@@ -92,11 +92,14 @@ const recordedBlocks: readonly RecordedBlock[] = [
   glossaryBlock,
 ];
 
-export function recordedBlocksByFile(
+// Interface: a Marked block is the repository's own text only when the
+// template owns it and the stamp does not record it; with no stamp (the
+// template itself) every template block is its own text.
+export function skipsMarkedBlock(
   stampText: string | undefined,
-): ReadonlyMap<string, readonly string[]> {
-  const byFile = new Map<string, string[]>();
-  if (stampText === undefined) return byFile;
+): (path: string, name: string) => boolean {
+  if (stampText === undefined)
+    return (_path, name) => !recordedBlocks.some(({ block }) => block === name);
   let stamp: unknown;
   try {
     stamp = JSON.parse(stampText);
@@ -109,10 +112,16 @@ export function recordedBlocksByFile(
   const fields = new Map<string, unknown>(
     typeof stamp === "object" && stamp !== null ? Object.entries(stamp) : [],
   );
-  for (const { file, block, field } of recordedBlocks)
-    if (typeof fields.get(field) === "string")
-      byFile.set(file, [...(byFile.get(file) ?? []), block]);
-  return byFile;
+  return (path, name) => {
+    const owned = recordedBlocks.filter(({ block }) => block === name);
+    return (
+      owned.length === 0 ||
+      owned.some(
+        ({ file, field }) =>
+          file === path && typeof fields.get(field) === "string",
+      )
+    );
+  };
 }
 
 function recordedSha256(root: string, field: string): string {

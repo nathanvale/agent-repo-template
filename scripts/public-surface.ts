@@ -132,6 +132,7 @@ export function readPublicSurface(
     ...(combinedTemplatePaths !== undefined
       ? { templatePaths: combinedTemplatePaths }
       : {}),
+    ...(ownedPaths.length > 0 ? { templateOwnedPaths: ownedPaths } : {}),
     ...(fields.has("contentPaths")
       ? { contentPaths: readContentPaths(fields.get("contentPaths"), code) }
       : {}),

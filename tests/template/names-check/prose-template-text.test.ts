@@ -11,7 +11,15 @@ import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
 const { emptyRepository } = namesCheckFixture();
 
 const plainWords = JSON.stringify({
-  words: ["agents", "docs", "issue", "owned", "tracker"].map((word) => ({
+  words: [
+    "agents",
+    "docs",
+    "elsewhere",
+    "issue",
+    "owned",
+    "tracker",
+    "turbo",
+  ].map((word) => ({
     word,
     reason: "File name word in this fixture.",
   })),
@@ -37,9 +45,35 @@ Our own line names a blocker.
 A second blocker of our own.
 `;
 
-const ownRefusals =
-  'docs/agents/issue-tracker.md:3 uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n' +
-  'docs/agents/issue-tracker.md:11 uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n';
+const otherToolBlock = `# Notes
+
+<!-- BEGIN:turborepo-agent-rules -->
+
+A blocker line another tool writes and rewrites.
+
+<!-- END:turborepo-agent-rules -->
+`;
+
+const blockInOtherFile = `# Elsewhere
+
+<!-- BEGIN:agent-repo-template-issue-tracker -->
+
+A blocker in a block the stamp records for another file.
+
+<!-- END:agent-repo-template-issue-tracker -->
+`;
+
+function refusal(at: string): string {
+  return `${at} uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n`;
+}
+
+const stagedFiles: Readonly<Record<string, string>> = {
+  "README.md": "Our README names a blocker.\n",
+  "docs/agents/issue-tracker.md": trackerWithBlock,
+  "docs/elsewhere.md": blockInOtherFile,
+  "docs/owned.md": "The template's blocker line.\n",
+  "docs/turbo.md": otherToolBlock,
+};
 
 function generatedRepository(stamped: boolean): string {
   const root = emptyRepository();
@@ -54,7 +88,10 @@ function generatedRepository(stamped: boolean): string {
       consumedExports: [],
       importers: [],
       ...(stamped
-        ? { templateOwnedPaths: { "docs/owned.md": "100644 0123abcd" } }
+        ? {
+            templatePaths: ["README.md"],
+            templateOwnedPaths: { "docs/owned.md": "100644 0123abcd" },
+          }
         : {}),
     }),
     ...(stamped
@@ -69,25 +106,32 @@ function generatedRepository(stamped: boolean): string {
   for (const [path, content] of Object.entries(files)) put(root, path, content);
   git(root, "add", "--", ...Object.keys(files));
   git(root, "commit", "--quiet", "-m", "fixture");
-  put(root, "docs/agents/issue-tracker.md", trackerWithBlock);
-  put(root, "docs/owned.md", "The template's blocker line.\n");
-  git(root, "add", "--", "docs/agents/issue-tracker.md", "docs/owned.md");
+  for (const [path, content] of Object.entries(stagedFiles))
+    put(root, path, content);
+  git(root, "add", "--", ...Object.keys(stagedFiles));
   return root;
 }
 
-test("a generated repository's prose gate skips its recorded Marked blocks and template-owned files, and still refuses its own lines", async () => {
+test("a generated repository's prose gate skips its recorded Marked blocks, other tools' blocks and template-owned files, and still refuses its own lines", async () => {
   const result = await check(generatedRepository(true), ["--staged"]);
   expect(result.code, result.stderr).toBe(1);
-  expect(result.stderr).toBe(ownRefusals);
+  expect(result.stderr).toBe(
+    refusal("README.md:1") +
+      refusal("docs/agents/issue-tracker.md:3") +
+      refusal("docs/agents/issue-tracker.md:11") +
+      refusal("docs/elsewhere.md:5"),
+  );
 });
 
-test("without a template stamp the prose gate still reads Marked block text and every Markdown file", async () => {
+test("without a template stamp the prose gate reads template Marked blocks and every Markdown file, and skips only other tools' blocks", async () => {
   const result = await check(generatedRepository(false), ["--staged"]);
   expect(result.code, result.stderr).toBe(1);
   expect(result.stderr).toBe(
-    'docs/agents/issue-tracker.md:3 uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n' +
-      'docs/agents/issue-tracker.md:7 uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n' +
-      'docs/agents/issue-tracker.md:11 uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n' +
-      'docs/owned.md:1 uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n',
+    refusal("README.md:1") +
+      refusal("docs/agents/issue-tracker.md:3") +
+      refusal("docs/agents/issue-tracker.md:7") +
+      refusal("docs/agents/issue-tracker.md:11") +
+      refusal("docs/elsewhere.md:5") +
+      refusal("docs/owned.md:1"),
   );
 });

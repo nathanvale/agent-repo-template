@@ -87,7 +87,10 @@ function skippedProsePathsAt(root: string, staged: boolean): readonly string[] {
     : readOptionalUtf8(join(root, publicSurfaceFile));
   if (raw === undefined) return [];
   const surface = readPublicSurface(raw);
-  return [...(surface.contentPaths ?? []), ...(surface.templatePaths ?? [])];
+  return [
+    ...(surface.contentPaths ?? []),
+    ...(surface.templateOwnedPaths ?? []),
+  ];
 }
 
 function proseResultFor(

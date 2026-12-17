@@ -55,7 +55,7 @@ type ProseGateOptions = {
   ) => boolean;
   readonly includeStale?: boolean;
   readonly includeWarnings?: boolean;
-  readonly markedBlocksOf?: (path: string) => readonly string[];
+  readonly skipsMarkedBlock?: (path: string, name: string) => boolean;
 };
 
 type ScopedWord = {
@@ -228,24 +228,29 @@ function blankInlineLinkTargets(chars: string[]): void {
 
 function blankMarkedBlockBodies(
   text: string,
-  blocks: readonly string[],
+  skips: (name: string) => boolean,
 ): string {
   const lines = text.split("\n");
   const plain = lines.map((line) =>
     line.endsWith("\r") ? line.slice(0, -1) : line,
   );
-  for (const name of blocks) {
-    const begin = plain.indexOf(`<!-- BEGIN:${name} -->`);
-    const end = plain.indexOf(`<!-- END:${name} -->`);
-    if (begin === -1 || end <= begin) continue;
+  for (let begin = 0; begin < plain.length; begin += 1) {
+    const name = /^<!-- BEGIN:(\S+) -->$/.exec(plain[begin] ?? "")?.[1];
+    if (name === undefined || !skips(name)) continue;
+    const end = plain.indexOf(`<!-- END:${name} -->`, begin + 1);
+    if (end === -1) continue;
     for (let index = begin + 1; index < end; index += 1)
       lines[index] = blankPreservingNewlines(lines[index] ?? "");
+    begin = end;
   }
   return lines.join("\n");
 }
 
-function proseTextOf(text: string, blocks: readonly string[]): string {
-  const chars = stripBlockLines(blankMarkedBlockBodies(text, blocks)).split("");
+function proseTextOf(
+  text: string,
+  skips: (name: string) => boolean,
+): string {
+  const chars = stripBlockLines(blankMarkedBlockBodies(text, skips)).split("");
   blankInlineCodeSpans(chars);
   blankPatternMatches(chars, /<!--\s*(?:BEGIN:|END:|fallow:)[\s\S]*?-->/g);
   blankInlineLinkTargets(chars);
@@ -478,7 +483,10 @@ export function proseProblemsIn(
   const contentPaths = options.contentPaths ?? [];
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
-    const stripped = proseTextOf(text, options.markedBlocksOf?.(path) ?? []);
+    const stripped = proseTextOf(
+      text,
+      (name) => options.skipsMarkedBlock?.(path, name) ?? false,
+    );
     const scoped = collectScopedWords(glossary, options.nearestFolderOf(path));
     refusals.push(
       ...scanBareWords(

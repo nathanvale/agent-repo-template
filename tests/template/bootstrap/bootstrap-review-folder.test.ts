@@ -103,10 +103,20 @@ test(
     expect(await eslint.isPathIgnored(".review/probe.ts")).toBe(true);
     expect(await eslint.isPathIgnored("docs/.review/probe.ts")).toBe(false);
 
-    const lint = await spawnBounded([eslintBin, ".", "--max-warnings", "0"], {
-      cwd: destination,
-      processGroup: true,
-    });
+    const lint = await spawnBounded(
+      [
+        eslintBin,
+        ".",
+        "--max-warnings",
+        "0",
+        "--suppressions-location",
+        "recorded-hits/eslint-suppressions.json",
+      ],
+      {
+        cwd: destination,
+        processGroup: true,
+      },
+    );
     expect({ exit: lint.exit, stderr: lint.stderr }).toEqual({
       exit: 0,
       stderr: "",

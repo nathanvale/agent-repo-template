@@ -1,0 +1,7 @@
+{
+  "id": "no-swallowed-catch-drop-bare-catch",
+  "patch": "tests/planted-faults/patches/no-swallowed-catch-drop-bare-catch.patch",
+  "testFile": "tests/template/lint/catch-error-rules.test.ts",
+  "title": "^no-swallowed-catch refuses bare catches without throw in src/ and scripts/$",
+  "source": "issue #517 feat(lint): add repository/no-swallowed-catch rule"
+}

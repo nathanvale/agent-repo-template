@@ -92,7 +92,7 @@ function parseChangesetConfig(
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
-  } catch {
+  } catch (error) {
     if (allowConflictFallback && CONFLICT_MARKER.test(text)) {
       return CONFLICTED_CONFIG;
     }
@@ -102,6 +102,7 @@ function parseChangesetConfig(
       `fix ${configPath} so it is a valid JSON object, then rerun`,
       1,
       false,
+      { cause: error },
     );
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {

@@ -495,13 +495,13 @@ async function ensureRecoveryPatchFile(options: {
     try {
       await writePlainFile(committed.patchPath, expectedBytes);
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
       throw new CliError(
         "worktree_patch_failed",
-        `cannot write recovery patch ${committed.patchPath} (${saved}): ${detail}`,
+        `cannot write recovery patch ${committed.patchPath} (${saved}): ${error instanceof Error ? error.message : String(error)}`,
         `check permissions on ${formatCommandPath(dirname(committed.patchPath))} in ${quotedRepo}, then rerun ${recoverCmd}`,
         1,
         false,
+        { cause: error },
       );
     }
     return;
@@ -519,13 +519,13 @@ async function ensureRecoveryPatchFile(options: {
   try {
     existingBytes = await readPlainFileBytes(committed.patchPath);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
     throw new CliError(
       "worktree_patch_failed",
-      `cannot read existing recovery patch ${committed.patchPath} (${saved}): ${detail}`,
+      `cannot read existing recovery patch ${committed.patchPath} (${saved}): ${error instanceof Error ? error.message : String(error)}`,
       `inspect or move ${quotedPatch} in ${quotedRepo}, then rerun ${recoverCmd}`,
       1,
       false,
+      { cause: error },
     );
   }
   if (Buffer.compare(existingBytes, expectedBytes) !== 0) {
@@ -562,16 +562,16 @@ async function unlockAndRemoveWorktree(
   try {
     await verifyWorktreeRemoveTree(targetWorktree);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
     const untouched = worktreeLocked
       ? "worktree left locked and untouched"
       : "worktree left untouched";
     throw new CliError(
       "worktree_remove_failed",
-      `cannot remove worktree at ${targetWorktree} (${savedEffects}; ${untouched}): ${detail}`,
+      `cannot remove worktree at ${targetWorktree} (${savedEffects}; ${untouched}): ${error instanceof Error ? error.message : String(error)}`,
       `fix permissions on ${formatCommandPath(targetWorktree)} and ${formatCommandPath(dirname(targetWorktree))}, then rerun ${recoverCmd}`,
       1,
       false,
+      { cause: error },
     );
   }
   const statePath = join(worktreeGitDir, RECOVER_RECORD_FILE);

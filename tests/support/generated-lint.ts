@@ -33,6 +33,7 @@ const TEMPLATE_OPTIONS_RULES = new Set([
   "repository/process-runner-only",
 ]);
 const TEMPLATE_RULE = /^(?:repository|anti-slop)\//;
+const REQUIRED_CORE_RULES = new Set(["preserve-caught-error"]);
 const REPAIR =
   "Repair: copy the lint rule's entry, with its files, from the template's eslint.config.mjs into the eslint.config.mjs this recipe copies.";
 
@@ -43,20 +44,30 @@ function isOn(setting: unknown): boolean {
   return level === 2 || level === "error";
 }
 
-async function settingsFor(eslint: ESLint, file: string): Promise<Settings> {
+async function settingsFor(
+  eslint: ESLint,
+  file: string,
+  includeCore = false,
+): Promise<Settings> {
   const config = (await eslint.calculateConfigForFile(file)) as
     | { rules?: Record<string, unknown> }
     | undefined;
   return new Map(
-    Object.entries(config?.rules ?? {}).filter(([rule]) =>
-      TEMPLATE_RULE.test(rule),
+    Object.entries(config?.rules ?? {}).filter(
+      ([rule]) =>
+        TEMPLATE_RULE.test(rule) ||
+        (includeCore && REQUIRED_CORE_RULES.has(rule)),
     ),
   );
 }
 
-async function turnedOn(eslint: ESLint, file: string): Promise<Settings> {
+async function turnedOn(
+  eslint: ESLint,
+  file: string,
+  includeCore = false,
+): Promise<Settings> {
   return new Map(
-    [...(await settingsFor(eslint, file))].filter(([, setting]) =>
+    [...(await settingsFor(eslint, file, includeCore))].filter(([, setting]) =>
       isOn(setting),
     ),
   );
@@ -106,8 +117,8 @@ async function ruleSettingProblems(
   const files = new Set([...(await lintedFiles(generated)), ...PROBES]);
   const problems: string[] = [];
   for (const file of [...files].sort()) {
-    const given = await settingsFor(theirs, file);
-    for (const [rule, setting] of await turnedOn(ours, file)) {
+    const given = await settingsFor(theirs, file, true);
+    for (const [rule, setting] of await turnedOn(ours, file, true)) {
       if (TEMPLATE_ONLY_RULES.has(rule)) continue;
       const matches = TEMPLATE_OPTIONS_RULES.has(rule)
         ? isOn(given.get(rule))

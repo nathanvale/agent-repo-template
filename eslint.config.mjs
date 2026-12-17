@@ -183,6 +183,13 @@ export default defineConfig(
     files: ["**/*.{ts,mts,cts,mjs}"],
     plugins: { repository: localRules },
     rules: {
+      "preserve-caught-error": [
+        "error",
+        {
+          requireCatchParameter: true,
+          errorClassNames: [{ name: "CliError", argumentPosition: 6 }],
+        },
+      ],
       "repository/no-comments": "error",
       "repository/no-host-path-literal": "error",
     },
@@ -298,6 +305,7 @@ export default defineConfig(
     rules: {
       "repository/no-locale-compare": "error",
       "repository/no-in-operator": "error",
+      "repository/no-swallowed-catch": "error",
     },
   },
   {

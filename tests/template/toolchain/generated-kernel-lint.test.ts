@@ -35,6 +35,13 @@ const TEMPLATE_UNUSED_PARAMETERS: Rules = {
     2,
     { args: "all", argsIgnorePattern: "^_" },
   ],
+  "preserve-caught-error": [
+    2,
+    {
+      requireCatchParameter: true,
+      errorClassNames: [{ name: "CliError", argumentPosition: 6 }],
+    },
+  ],
 };
 
 async function kernelLintAlone(root: string): Promise<ESLint> {

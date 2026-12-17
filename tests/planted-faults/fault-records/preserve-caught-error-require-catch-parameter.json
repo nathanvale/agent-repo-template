@@ -1,0 +1,7 @@
+{
+  "id": "preserve-caught-error-require-catch-parameter",
+  "patch": "tests/planted-faults/patches/preserve-caught-error-require-catch-parameter.patch",
+  "testFile": "tests/template/lint/lint-rule-bypasses.test.ts",
+  "title": "^preserve-caught-error refuses catch blocks that drop the caught error in src/ and config/\\*\\.mjs$",
+  "source": "issue #507 feat(lint): enforce preserve-caught-error with requireCatchParameter"
+}

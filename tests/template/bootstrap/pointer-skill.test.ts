@@ -200,6 +200,7 @@ describe("the kernel row's pointer skills", () => {
             message: `${pointer} is not valid UTF-8 text`,
             repair: `fix or replace ${pointer} with valid UTF-8 text, then rerun`,
             retrySafe: false,
+            causes: ["The encoded data was not valid for encoding utf-8"],
           },
         },
         leftBehind: [],

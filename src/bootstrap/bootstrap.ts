@@ -259,13 +259,14 @@ async function readGeneratedPackageName(staging: string): Promise<string> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
-  } catch {
+  } catch (error) {
     throw new CliError(
       "repository_name_missing",
       "generated package.json is not valid JSON",
       "restore generated-repository/settings/package.json in the template repository",
       1,
       false,
+      { cause: error },
     );
   }
   const packageName =

@@ -136,6 +136,13 @@ export default tseslint.config(
     files: ["**/*.{ts,mts,cts,mjs}"],
     plugins: { repository },
     rules: {
+      "preserve-caught-error": [
+        "error",
+        {
+          requireCatchParameter: true,
+          errorClassNames: [{ name: "CliError", argumentPosition: 6 }],
+        },
+      ],
       "repository/no-comments": "error",
       "repository/no-host-path-literal": "error",
     },
@@ -201,6 +208,11 @@ export default tseslint.config(
     ignores: signalEntries.map(({ path }) => path),
     plugins: { repository },
     rules: { "repository/entry-names-repair": "error" },
+  },
+  {
+    files: ["src/**/*.ts", "scripts/**/*.ts"],
+    plugins: { repository },
+    rules: { "repository/no-swallowed-catch": "error" },
   },
   {
     files: [

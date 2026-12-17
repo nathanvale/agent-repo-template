@@ -153,6 +153,13 @@ for (const item of fixes)
 
 const refused = [
   {
+    rule: "no-swallowed-catch",
+    witness: "issue-517",
+    filePath: templateSourceFile,
+    code: ["export function read() { try { return 1; } catch { return 0; } }"],
+    lines: [1],
+  },
+  {
     rule: "no-loose-source-with-subjects",
     witness: "issue-362",
     filePath: "src/planted-loose.ts",
@@ -165,8 +172,7 @@ const refused = [
     witness: "b456208",
     filePath: "src/test-area/test-area.ts",
     code: [
-      "export const keys = (value: Record<string, unknown>) =>",
-      "  Object.entries(value).sort(([left], [right]) => left.localeCompare(right));",
+      "export const keys = (value: Record<string, unknown>) =>\n  Object.entries(value).sort(([left], [right]) => left.localeCompare(right));",
     ],
     lines: [2],
   },
@@ -175,8 +181,7 @@ const refused = [
     witness: "57c8c8b",
     filePath: templateSourceFile,
     code: [
-      'const collator = new Intl.Collator("sv");',
-      'export const names = ["a", "b"].sort(collator.compare);',
+      'const collator = new Intl.Collator("sv");\nexport const names = ["a", "b"].sort(collator.compare);',
     ],
     lines: [1],
   },
@@ -204,9 +209,7 @@ const refused = [
     witness: "8e4ec47",
     filePath: "tests/template/doctor/doctor.test.ts",
     code: [
-      "export const roots = (first: (root: string, depth: number) => string) => ({",
-      '  foreignFile: first("/usr/share", 2),',
-      "});",
+      'export const roots = (first: (root: string, depth: number) => string) => ({\n  foreignFile: first("/usr/share", 2),\n});',
     ],
     lines: [2],
   },

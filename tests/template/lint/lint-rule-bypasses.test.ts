@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { hits, templateSourceFile } from "../../support/template-lint.ts";
+import {
+  hits,
+  ruleHits,
+  templateSourceFile,
+} from "../../support/template-lint.ts";
 
 test("require-to-throw-message refuses a bare rejects.toThrow()", async () => {
   const found = await hits(
@@ -399,4 +403,50 @@ test("tests-no-sleep refuses a promise delay and admits a watchdog", async () =>
   expect(found.map(({ line }) => line)).toEqual(
     sleeps.flatMap(([, refused], index) => (refused ? [index + 1] : [])),
   );
+});
+
+const preserveCaughtErrorCases = [
+  [templateSourceFile, 'try { work(); } catch { throw new Error("x"); }', true],
+  [
+    templateSourceFile,
+    'try { work(); } catch (error) { throw new Error("x"); }',
+    true,
+  ],
+  [
+    "config/rule-docs.mjs",
+    'try { work(); } catch { throw new Error("x"); }',
+    true,
+  ],
+  [
+    "config/rule-docs.mjs",
+    'try { work(); } catch (error) { throw new Error("x"); }',
+    true,
+  ],
+  [
+    templateSourceFile,
+    'try { work(); } catch (error) { throw new Error("x", { cause: error }); }',
+    false,
+  ],
+] as const;
+
+test("preserve-caught-error refuses catch blocks that drop the caught error in src/ and config/*.mjs", async () => {
+  for (const [filePath, code, refused] of preserveCaughtErrorCases) {
+    const found = await ruleHits("preserve-caught-error", filePath, code);
+    expect(found.length > 0, `${filePath}: ${code}`).toBe(refused);
+  }
+});
+
+test("preserve-caught-error refuses CliError rethrows without { cause } and admits { cause }", async () => {
+  const refused = await ruleHits(
+    "preserve-caught-error",
+    templateSourceFile,
+    'try { work(); } catch (error) { throw new CliError("code", "msg", "repair", 1, false); }',
+  );
+  const admitted = await ruleHits(
+    "preserve-caught-error",
+    templateSourceFile,
+    'try { work(); } catch (error) { throw new CliError("code", "msg", "repair", 1, false, { cause: error }); }',
+  );
+  expect(refused.map(({ line }) => line)).toEqual([1]);
+  expect(admitted).toEqual([]);
 });

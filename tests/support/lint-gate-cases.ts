@@ -99,6 +99,26 @@ export const names = 1;
 `,
   },
   {
+    ruleId: "repository/no-swallowed-catch",
+    kind: "source",
+    refused: `export function read(): string[] {
+  try {
+    return [];
+  } catch {
+    return [];
+  }
+}
+`,
+    admitted: `export function read(): string[] {
+  try {
+    return [];
+  } catch (error) {
+    throw new Error("read failed", { cause: error });
+  }
+}
+`,
+  },
+  {
     ruleId: "repository/require-to-throw-message",
     kind: "test",
     refused: `import { expect } from "bun:test";

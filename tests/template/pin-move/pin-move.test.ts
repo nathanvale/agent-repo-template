@@ -454,29 +454,36 @@ process.stdout.write(JSON.stringify(movePin(trial, ${JSON.stringify(copy)}, ${JS
     trialTimeout(1),
   );
 
+  const expectPointerRefusals = async (
+    cases: typeof pointerSkillBreakCases,
+  ) => {
+    const trial = await trialAt(changed);
+    for (const entry of cases) {
+      const template = templateWithPointers(
+        folder("pin-move-pointers-"),
+        trialBase,
+        carryOutIdentity,
+      );
+      entry.mutate(template);
+      const before = templateBytesSnapshot(template);
+      const refusal = refusalOf(trial, template);
+      expect(refusal).toMatchObject({ code: entry.code });
+      const message = String(Reflect.get(Object(refusal), "message"));
+      expect(message).toContain(entry.detail);
+      expect(message).toContain("Repair:");
+      expect(templateBytesSnapshot(template)).toEqual(before);
+    }
+  };
+
   test(
-    "refuses with pointer_skill_unreadable or pointer_skill_patch_unreadable and writes nothing when a root pointer skill or fault patch is missing or invalid",
-    async () => {
-      const trial = await trialAt(changed);
-      for (const entry of [
-        ...pointerSkillBreakCases,
-        ...pointerPatchBreakCases,
-      ]) {
-        const template = templateWithPointers(
-          folder("pin-move-pointers-"),
-          trialBase,
-          carryOutIdentity,
-        );
-        entry.mutate(template);
-        const before = templateBytesSnapshot(template);
-        const refusal = refusalOf(trial, template);
-        expect(refusal).toMatchObject({ code: entry.code });
-        const message = String(Reflect.get(Object(refusal), "message"));
-        expect(message).toContain(entry.detail);
-        expect(message).toContain("Repair:");
-        expect(templateBytesSnapshot(template)).toEqual(before);
-      }
-    },
+    "refuses with pointer_skill_unreadable and writes nothing when a root pointer skill is missing, lacks a Pinned commit line, or traverses parent folders",
+    () => expectPointerRefusals(pointerSkillBreakCases),
+    trialTimeout(1),
+  );
+
+  test(
+    "refuses with pointer_skill_patch_unreadable and writes nothing when a pointer-skill fault patch is missing or unmatched",
+    () => expectPointerRefusals(pointerPatchBreakCases),
     trialTimeout(1),
   );
 });

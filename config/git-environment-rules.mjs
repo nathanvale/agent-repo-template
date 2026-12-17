@@ -99,6 +99,33 @@ const environmentProperty = (options, context) =>
       property.type === "Property" && keyName(property, context) === "env",
   );
 
+function callBindings(fn, args) {
+  const bound = new Map();
+  for (let index = 0; index < fn.params.length; index += 1) {
+    const param = fn.params[index];
+    const arg = args[index];
+    if (param.type === "Identifier") bound.set(param, arg);
+    else if (
+      param.type === "AssignmentPattern" &&
+      param.left.type === "Identifier"
+    )
+      bound.set(param.left, arg ?? param.right);
+  }
+  return bound;
+}
+
+function judgeParameter(def, next, bindings) {
+  if (bindings !== undefined) {
+    if (!bindings.has(def.name)) return false;
+    const bound = bindings.get(def.name);
+    return bound !== undefined && next(bound, undefined);
+  }
+  const pattern = def.name.parent;
+  return pattern?.type === "AssignmentPattern" && pattern.left === def.name
+    ? next(pattern.right)
+    : true;
+}
+
 const strippedBy = {
   CallExpression: (node, next, { context, helpers }) => {
     if (
@@ -110,9 +137,12 @@ const strippedBy = {
     const fn = localFunction(context, node.callee);
     if (fn === undefined) return false;
     const returned = returnedValues(context, fn);
+    const calleeBindings = callBindings(fn, node.arguments);
     return (
       returned.length > 0 &&
-      returned.every((value) => value !== undefined && next(value))
+      returned.every(
+        (value) => value !== undefined && next(value, calleeBindings),
+      )
     );
   },
   ObjectExpression: (node, next, { context }) =>
@@ -124,16 +154,13 @@ const strippedBy = {
   LogicalExpression: (node, next) => next(node.left) && next(node.right),
   ConditionalExpression: (node, next) =>
     next(node.consequent) && next(node.alternate),
-  Identifier: (node, next, { context }) => {
+  Identifier: (node, next, { context, bindings }) => {
     const def = scopeEntry(context, node)?.defs[0];
     if (def === undefined) return node.name !== "undefined";
     if (def.type === "Variable" && def.node.id === def.name)
       return def.node.init ? next(def.node.init) : false;
-    const pattern = def.name.parent;
-    return def.type === "Parameter" &&
-      pattern?.type === "AssignmentPattern" &&
-      pattern.left === def.name
-      ? next(pattern.right)
+    return def.type === "Parameter"
+      ? judgeParameter(def, next, bindings)
       : true;
   },
 };
@@ -148,13 +175,16 @@ function spawnOptions(context, node) {
   return init?.type === "ObjectExpression" ? init : node;
 }
 
-function judge(context, helpers, node, depth) {
+function judge(context, helpers, node, depth, bindings = undefined) {
   if (depth > 8) return true;
-  const next = (inner) => judge(context, helpers, inner, depth + 1);
+  const next = (inner, nextBindings = bindings) =>
+    judge(context, helpers, inner, depth + 1, nextBindings);
   if (typeWrappers.has(node.type)) return next(node.expression);
   if (isProcessEnv(node, context)) return false;
   const rule = strippedBy[node.type];
-  return rule === undefined ? true : rule(node, next, { context, helpers });
+  return rule === undefined
+    ? true
+    : rule(node, next, { context, helpers, bindings });
 }
 
 const hardenedHelpers = new Set(["gitEnvironment", "stagedEnvironment"]);

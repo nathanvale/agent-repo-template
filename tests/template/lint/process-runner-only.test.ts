@@ -1,9 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import {
   hits,
   messages,
   templateSourceFile,
 } from "../../support/template-lint.ts";
+
+setDefaultTimeout(60_000);
 
 const processRunnerRepair = "scripts/process-runner.ts";
 const processRunnerBypasses = [

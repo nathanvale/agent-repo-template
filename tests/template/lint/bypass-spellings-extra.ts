@@ -97,6 +97,7 @@ export const extraRuleBypassRows: readonly BypassRow[] = [
         samples: [
           'const b = Bun;\nb.spawnSync(["git", "status"]);',
           'const p = process;\nBun.spawnSync(["git", "status"], { env: p.env });',
+          'function pass(env: NodeJS.ProcessEnv) { return { ...env, ...gitHardening }; }\nBun.spawnSync(["git", "status"], { env: pass(process.env), timeout: 1 });',
         ],
       },
       importAlias: {

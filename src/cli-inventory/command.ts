@@ -58,7 +58,9 @@ export function cliInventoryCheckCommand() {
         causeCode: "DOMAIN_CLI_INVENTORY_REFUSED",
         trigger:
           "The repository holds zero or more than one application CLI entry.",
-        guidance: { next: { kind: "instruction", text: refusedRepair } },
+        guidance: {
+          next: { kind: "instruction", text: `Repair: ${refusedRepair}` },
+        },
         repairAction: `Repair: ${refusedRepair}`,
         independentObservable:
           "inventoryApplicationClis returned an array whose length is not 1.",
@@ -69,7 +71,9 @@ export function cliInventoryCheckCommand() {
         causeCode: "DOMAIN_CLI_INVENTORY_UNREADABLE",
         trigger:
           "The repository path cannot be read or contains a disallowed link, escape or macro.",
-        guidance: { next: { kind: "instruction", text: unreadableRepair } },
+        guidance: {
+          next: { kind: "instruction", text: `Repair: ${unreadableRepair}` },
+        },
         repairAction: `Repair: ${unreadableRepair}`,
         independentObservable: "inventoryApplicationClis threw an error.",
       }),

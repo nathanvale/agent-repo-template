@@ -77,20 +77,30 @@ const repairFor = {
   DOMAIN_COMMITS_STOPPED: "run commits check again and let it finish.",
 } as const;
 
+function repairFields(
+  trigger: string,
+  repair: string,
+  independentObservable: string,
+) {
+  const repairAction = `Repair: ${repair}`;
+  return {
+    ...readOnlyDefaults,
+    trigger,
+    guidance: { next: { kind: "instruction", text: repairAction } },
+    repairAction,
+    independentObservable,
+  } as const;
+}
+
 function refusalStation(
   causeCode: keyof typeof repairFor,
   trigger: string,
   observable: string,
 ) {
-  const repair: string = repairFor[causeCode];
   return station(cliCauses, {
-    ...readOnlyDefaults,
+    ...repairFields(trigger, repairFor[causeCode], observable),
     commandIdentity: identity,
     causeCode,
-    trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
-    independentObservable: observable,
   });
 }
 
@@ -201,26 +211,6 @@ const messageRedRepair =
 const refusalFaultGitRepair =
   "set PR_BASE to the branch the pull request merges into, such as origin/main, fetch it with full history (git fetch origin main), and fix any planted fault record the message names, then run commits message again.";
 
-function messageStation(
-  causeCode:
-    | "DOMAIN_COMMITS_MESSAGE_RED"
-    | "DOMAIN_COMMITS_GIT_FAILED"
-    | "DOMAIN_COMMITS_MESSAGE_MISSING",
-  trigger: string,
-  repair: string,
-  independentObservable: string,
-) {
-  return station(cliCauses, {
-    ...readOnlyDefaults,
-    commandIdentity: messageIdentity,
-    causeCode,
-    trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
-    independentObservable,
-  });
-}
-
 function messageFieldsOf(
   environment: Readonly<Record<string, string | undefined>>,
   flags: {
@@ -271,24 +261,33 @@ export function commitsMessageCommand(
         independentObservable:
           "The subject starts with a conventional commit type and neither subject nor body contains an em or en dash outside backticks; with --from-env the body also holds a ticket line and a Decisions in this change heading, and no closing keyword sits before an issue reference inside a line.",
       }),
-      messageStation(
-        "DOMAIN_COMMITS_MESSAGE_RED",
-        "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks), or with --from-env a pull request body rule (ticket line, stray closing keyword, Decisions in this change heading, no-fault line, or with PR_BASE a new refusal with no planted fault).",
-        messageRedRepair,
-        "The subject lacked a conventional commit type, the subject or body contained an em or en dash outside backticks, or with --from-env the body lacked a ticket line or a Decisions in this change heading, put a closing keyword before an issue reference inside a line, held an unfilled no-fault line, or the branch added a Repair: line in a file no planted fault patches.",
-      ),
-      messageStation(
-        "DOMAIN_COMMITS_GIT_FAILED",
-        "With --from-env and PR_BASE set, git could not compare the branch with PR_BASE or read the planted faults at HEAD.",
-        refusalFaultGitRepair,
-        "git rev-parse, merge-base, diff, ls-tree or cat-file exited non-zero, or a planted fault record at HEAD did not parse.",
-      ),
-      messageStation(
-        "DOMAIN_COMMITS_MESSAGE_MISSING",
-        "No subject was supplied via --subject or via PR_TITLE with --from-env.",
-        missingMessageRepair,
-        "Neither --subject nor PR_TITLE with --from-env was provided.",
-      ),
+      station(cliCauses, {
+        ...repairFields(
+          "The subject or body broke a commit message rule (conventional commit type or em/en dash outside backticks), or with --from-env a pull request body rule (ticket line, stray closing keyword, Decisions in this change heading, no-fault line, or with PR_BASE a new refusal with no planted fault).",
+          messageRedRepair,
+          "The subject lacked a conventional commit type, the subject or body contained an em or en dash outside backticks, or with --from-env the body lacked a ticket line or a Decisions in this change heading, put a closing keyword before an issue reference inside a line, held an unfilled no-fault line, or the branch added a Repair: line in a file no planted fault patches.",
+        ),
+        commandIdentity: messageIdentity,
+        causeCode: "DOMAIN_COMMITS_MESSAGE_RED",
+      }),
+      station(cliCauses, {
+        ...repairFields(
+          "With --from-env and PR_BASE set, git could not compare the branch with PR_BASE or read the planted faults at HEAD.",
+          refusalFaultGitRepair,
+          "git rev-parse, merge-base, diff, ls-tree or cat-file exited non-zero, or a planted fault record at HEAD did not parse.",
+        ),
+        commandIdentity: messageIdentity,
+        causeCode: "DOMAIN_COMMITS_GIT_FAILED",
+      }),
+      station(cliCauses, {
+        ...repairFields(
+          "No subject was supplied via --subject or via PR_TITLE with --from-env.",
+          missingMessageRepair,
+          "Neither --subject nor PR_TITLE with --from-env was provided.",
+        ),
+        commandIdentity: messageIdentity,
+        causeCode: "DOMAIN_COMMITS_MESSAGE_MISSING",
+      }),
     ],
     run: async (input, context) => {
       const fromEnv = input["--from-env"] === true;
@@ -429,37 +428,31 @@ export function commitsLabelsCommand(
           "git diff-tree lists only test paths for each commit whose subject starts with test: or test(scope):.",
       }),
       station(cliCauses, {
-        ...readOnlyDefaults,
+        ...repairFields(
+          "A test-labelled commit in the range changes at least one non-test path.",
+          `${repair}.`,
+          "git diff-tree lists a non-test path for a commit whose subject starts with test: or test(scope):.",
+        ),
         commandIdentity: labelsIdentity,
         causeCode: "DOMAIN_COMMIT_LABELS_BROKEN",
-        trigger:
-          "A test-labelled commit in the range changes at least one non-test path.",
-        guidance: { next: { kind: "instruction", text: `${repair}.` } },
-        repairAction: `Repair: ${repair}.`,
-        independentObservable:
-          "git diff-tree lists a non-test path for a commit whose subject starts with test: or test(scope):.",
       }),
       station(cliCauses, {
-        ...readOnlyDefaults,
+        ...repairFields(
+          "git could not list the range or a commit's paths.",
+          commitLabelsGitRepair,
+          "A git command the gate runs exited non-zero.",
+        ),
         commandIdentity: labelsIdentity,
         causeCode: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
-        trigger: "git could not list the range or a commit's paths.",
-        guidance: {
-          next: { kind: "instruction", text: commitLabelsGitRepair },
-        },
-        repairAction: `Repair: ${commitLabelsGitRepair}`,
-        independentObservable: "A git command the gate runs exited non-zero.",
       }),
       station(cliCauses, {
-        ...readOnlyDefaults,
+        ...repairFields(
+          "The message file or the staged paths could not be read.",
+          `${stagedCommitLabelReadRepair}.`,
+          "The file read or git diff --cached failed.",
+        ),
         commandIdentity: labelsIdentity,
         causeCode: "DOMAIN_COMMIT_LABELS_STAGED_UNREADABLE",
-        trigger: "The message file or the staged paths could not be read.",
-        guidance: {
-          next: { kind: "instruction", text: stagedCommitLabelReadRepair },
-        },
-        repairAction: `Repair: ${stagedCommitLabelReadRepair}.`,
-        independentObservable: "The file read or git diff --cached failed.",
       }),
     ],
     run: (input, context) => {

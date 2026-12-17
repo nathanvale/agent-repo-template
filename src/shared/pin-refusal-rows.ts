@@ -277,7 +277,7 @@ export function moveStateRows() {
       trigger:
         "The pin move failed after starting writes and restored the starting branch and installed kernel.",
       repairAction:
-        "Fix the failure reported in the message, then run bun run pin:move again.",
+        "Verify the restored branch and installed kernel with git status and bun run pin:verify, fix the failure reported in the message, then run bun run pin:move again.",
       guidance: { handoff: inspectPinState },
       independentObservable: `${pinMoveIdentity}:failed-restored`,
     }),
@@ -287,7 +287,7 @@ export function moveStateRows() {
       causeCode: "DOMAIN_PIN_MOVE_FAILED_UNCHANGED",
       trigger: "The pin move failed before changing any tracked pin file.",
       repairAction:
-        "Fix the failure reported in the message, then run bun run pin:move again.",
+        "Fix the failure reported in the message (no tracked pin file was changed), then run bun run pin:move again.",
       guidance: { handoff: inspectPinState },
       independentObservable: `${pinMoveIdentity}:failed-unchanged`,
     }),

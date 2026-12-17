@@ -48,12 +48,13 @@ function inspectRefusalFields(
   repair: string,
   observable: string,
 ) {
+  const repairAction = `Repair: ${repair}`;
   return {
     ...readOnlyDefaults,
     commandIdentity: inspectIdentity,
     trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
+    guidance: { next: { kind: "instruction", text: repairAction } },
+    repairAction,
     independentObservable: observable,
   } as const;
 }
@@ -219,12 +220,13 @@ function applyRefusalFields(
   repair: string,
   observable: string,
 ) {
+  const repairAction = `Repair: ${repair}`;
   return {
     ...readOnlyDefaults,
     commandIdentity: applyIdentity,
     trigger,
-    guidance: { next: { kind: "instruction", text: repair } },
-    repairAction: `Repair: ${repair}`,
+    guidance: { next: { kind: "instruction", text: repairAction } },
+    repairAction,
     independentObservable: observable,
   } as const;
 }
@@ -423,7 +425,7 @@ export const applyStations = [
     ...handoffFields(
       "The state coordination store could not be opened for repo-settings apply.",
       "The state journal is unavailable or unreadable.",
-      unresolvedRepair,
+      "Check permissions and integrity of the state folder (TEMPLATE_STATE_HOME, or XDG_STATE_HOME) and run bun run pending before reapplying.",
       `${applyIdentity}:state-unavailable`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_STATE_UNAVAILABLE",
@@ -441,7 +443,7 @@ export const applyStations = [
     ...handoffFields(
       "Some repository settings writes confirmed while others did not start.",
       "Repository settings apply stopped with partial changes.",
-      unresolvedRepair,
+      "Run bun run pending to see which settings writes confirmed, compare live GitHub settings with bun run repo-settings --plan, and wait for a qualified close before reapplying the remaining changes.",
       `${applyIdentity}:partial`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_APPLY_FAILED_PARTIAL",
@@ -450,7 +452,7 @@ export const applyStations = [
     ...handoffFields(
       "Repository settings apply started writing and could not confirm the final state.",
       "Repository settings apply ended with unconfirmed remote state.",
-      unresolvedRepair,
+      "Run bun run pending to see the unconfirmed operation id, inspect the live repository settings on GitHub with bun run repo-settings --plan, and wait for a qualified close before reapplying.",
       `${applyIdentity}:unknown`,
     ),
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_APPLY_FAILED_UNKNOWN",

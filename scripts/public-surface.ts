@@ -222,7 +222,44 @@ export function repositoryPathItems(
   ];
 }
 
+const maxCachedCommits = 64;
 const contentPathsByCommit = new Map<string, readonly ContentPath[]>();
+
+function cacheContentPaths(key: string, found: readonly ContentPath[]): void {
+  if (key === "") return;
+  if (contentPathsByCommit.size >= maxCachedCommits) {
+    const oldest = contentPathsByCommit.keys().next().value;
+    if (oldest !== undefined) contentPathsByCommit.delete(oldest);
+  }
+  contentPathsByCommit.set(key, found);
+}
+
+function readSurfaceAtRevision(
+  root: string,
+  revision: string,
+): readonly ContentPath[] {
+  const listed = gitInNamesCheck(root, [
+    "ls-tree",
+    "-z",
+    revision,
+    "--",
+    publicSurfaceFile,
+  ]);
+  if (listed.exitCode !== 0)
+    throw new Error(
+      `git ls-tree ${revision} -- ${publicSurfaceFile} exited ${String(listed.exitCode)}: ${listed.stderr.toString().trim()}. Repair: fetch ${revision} with full history, then run bun run check:names again.`,
+    );
+  if (listed.stdout.toString() === "") return [];
+  const shown = gitInNamesCheck(root, [
+    "show",
+    `${revision}:${publicSurfaceFile}`,
+  ]);
+  if (shown.exitCode !== 0)
+    throw new Error(
+      `git show ${revision}:${publicSurfaceFile} exited ${String(shown.exitCode)}: ${shown.stderr.toString().trim()}. Repair: verify the Git object store for ${revision}, then run bun run check:names again.`,
+    );
+  return readEarlierSurface(shown.stdout.toString()).contentPaths ?? [];
+}
 
 function contentPathsAt(
   root: string,
@@ -231,15 +268,15 @@ function contentPathsAt(
   const key = /^[0-9a-f]{40,64}$/.test(revision) ? `${root}\0${revision}` : "";
   const known = contentPathsByCommit.get(key);
   if (known !== undefined) return known;
-  const shown = gitInNamesCheck(root, [
-    "show",
-    `${revision}:${publicSurfaceFile}`,
-  ]);
-  const found =
-    shown.exitCode === 0
-      ? (readEarlierSurface(shown.stdout.toString()).contentPaths ?? [])
-      : [];
-  if (key !== "") contentPathsByCommit.set(key, found);
+  if (!existsSync(join(root, ".git"))) return [];
+  if (
+    revision === "HEAD" &&
+    gitInNamesCheck(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
+      .exitCode === 1
+  )
+    return [];
+  const found = readSurfaceAtRevision(root, revision);
+  cacheContentPaths(key, found);
   return found;
 }
 

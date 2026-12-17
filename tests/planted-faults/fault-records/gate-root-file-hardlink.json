@@ -1,0 +1,7 @@
+{
+  "id": "gate-root-file-hardlink",
+  "patch": "tests/planted-faults/patches/gate-root-file-hardlink.patch",
+  "testFile": "tests/template/toolchain/gate-boundaries.test.ts",
+  "title": "expect-messages refuses symlinks and hard links, retains file mode, and fails closed on tsconfig/syntax errors$",
+  "source": "issue #474: reject hard links (nlink !== 1) in O_NOFOLLOW root-file I/O"
+}

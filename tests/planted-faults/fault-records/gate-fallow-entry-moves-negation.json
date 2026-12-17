@@ -1,0 +1,7 @@
+{
+  "id": "gate-fallow-entry-moves-negation",
+  "patch": "tests/planted-faults/patches/gate-fallow-entry-moves-negation.patch",
+  "testFile": "tests/template/fallow/fallow-entry-moves.test.ts",
+  "title": "leaving a negation \\(!old/a\\.ts\\) behind when moving old/\\*\\.ts to new/\\*\\.ts is refused$",
+  "source": "issue #474: verify effective ignore coverage before waiving a moved Fallow entry"
+}

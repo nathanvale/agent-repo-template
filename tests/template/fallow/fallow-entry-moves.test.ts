@@ -327,4 +327,38 @@ describe("readMovedEntries over generated moves", () => {
     };
     expect(movedEntryPairs(move.before, after, move.renames).length).toBe(0);
   });
+
+  test("leaving a negation (!old/a.ts) behind when moving old/*.ts to new/*.ts is refused", () => {
+    const renames = new Map([
+      ["old/a.ts", "new/a.ts"],
+      ["old/b.ts", "new/b.ts"],
+    ]);
+    const before: RevisionTree = {
+      config: configWith("ignorePatterns", ["old/*.ts", "!old/a.ts"]),
+      files: ["old/a.ts", "old/b.ts"],
+    };
+    const after: RevisionTree = {
+      config: configWith("ignorePatterns", ["new/*.ts", "!old/a.ts"]),
+      files: ["new/a.ts", "new/b.ts"],
+    };
+    expect(movedEntryPairs(before, after, renames)).toEqual([]);
+  });
+
+  test("moving old/*.ts and its negation !old/a.ts together to new/*.ts and !new/a.ts is allowed", () => {
+    const renames = new Map([
+      ["old/a.ts", "new/a.ts"],
+      ["old/b.ts", "new/b.ts"],
+    ]);
+    const before: RevisionTree = {
+      config: configWith("ignorePatterns", ["old/*.ts", "!old/a.ts"]),
+      files: ["old/a.ts", "old/b.ts"],
+    };
+    const after: RevisionTree = {
+      config: configWith("ignorePatterns", ["new/*.ts", "!new/a.ts"]),
+      files: ["new/a.ts", "new/b.ts"],
+    };
+    expect(movedEntryPairs(before, after, renames)).toEqual([
+      ["ignorePatterns", "new/*.ts"],
+    ]);
+  });
 });

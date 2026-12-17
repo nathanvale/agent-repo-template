@@ -1,0 +1,22 @@
+diff --git a/generated-repository/scripts/fallow-entry-moves.ts b/generated-repository/scripts/fallow-entry-moves.ts
+--- a/generated-repository/scripts/fallow-entry-moves.ts
++++ b/generated-repository/scripts/fallow-entry-moves.ts
+@@ -100,14 +100,12 @@ function isMove(
+   renames: ReadonlyMap<string, string>,
+ ): boolean {
+   if (from.startsWith("!") || to.startsWith("!")) return false;
+-  const moves = matching(from, before.files)
+-    .filter((file) => effectiveBefore.has(file))
+-    .map((file) => [file, renames.get(file)] as const);
++  const moves = matching(from, before.files).map(
++    (file) => [file, renames.get(file)] as const,
++  );
+   const destinations = new Set(moves.map(([, destination]) => destination));
+-  const matched = matching(to, after.files).filter((file) =>
+-    effectiveAfter.has(file),
+-  );
++  const matched = matching(to, after.files);
+   return (
+     keepsShape(from, to, moves) &&
+     matched.length === destinations.size &&
+     matched.every((file) => destinations.has(file))

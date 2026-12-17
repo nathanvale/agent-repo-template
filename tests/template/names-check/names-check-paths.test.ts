@@ -124,12 +124,6 @@ test("in process: a relative path is resolved from the folder the check runs in,
 
 test.each([
   ["no path", [], "Give at least one path, --staged or --tool-call."],
-  ["an option it does not know", ["--stagd"], 'Unknown option "--stagd".'],
-  [
-    "an unknown option after a path",
-    ["docs/host.md", "--x"],
-    'Unknown option "--x".',
-  ],
   [
     "a path beside --staged",
     ["--staged", "docs/host.md"],
@@ -160,6 +154,24 @@ test.each([
         ? { stderr: "", code: 0 }
         : { stderr: `${usage}. ${reason}\n`, code: 2 },
     );
+  },
+);
+
+test.each([
+  ["an option it does not know", ["--stagd"], 'Unknown option "--stagd".'],
+  [
+    "an unknown option after a path",
+    ["docs/host.md", "--x"],
+    'Unknown option "--x".',
+  ],
+])(
+  "in process: %s is routed through refusalOf with a Repair line",
+  async (_kind, args, cause) => {
+    const outcome = await check(namesRepository(), args);
+    expect(outcome).toEqual({
+      stderr: `${cause} Repair: ${usage}.\n`,
+      code: 2,
+    });
   },
 );
 

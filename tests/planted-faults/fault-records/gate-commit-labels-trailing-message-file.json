@@ -1,0 +1,7 @@
+{
+  "id": "gate-commit-labels-trailing-message-file",
+  "patch": "tests/planted-faults/patches/gate-commit-labels-trailing-message-file.patch",
+  "testFile": "tests/template/toolchain/gate-boundaries.test.ts",
+  "title": "check-commit-labels refuses a trailing --message-file with no value with cause and Repair$",
+  "source": "issue #474: refuse trailing --message-file with no value"
+}

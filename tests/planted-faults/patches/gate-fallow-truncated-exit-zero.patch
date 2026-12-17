@@ -1,0 +1,18 @@
+diff --git a/generated-repository/scripts/check-fallow.ts b/generated-repository/scripts/check-fallow.ts
+--- a/generated-repository/scripts/check-fallow.ts
++++ b/generated-repository/scripts/check-fallow.ts
+@@ -118,12 +118,12 @@ export async function runFallowCheck(
+       await Bun.write(Bun.stderr, text);
+     });
+   const run = await runFallow(root, env, maxBytes);
+-  if (run.code !== 0 || run.truncated) {
++  if (run.code !== 0) {
+     await writeStdout(run.report);
+     if (run.truncated)
+       await writeStderr(
+         `${check}: the report passed ${maxBytes} bytes and was cut. Repair: run bun run ${check} for the whole report.\n`,
+       );
+   }
+-  return run.code !== 0 ? run.code : run.truncated ? 1 : 0;
++  return run.code;
+ }

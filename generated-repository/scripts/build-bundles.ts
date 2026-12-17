@@ -1,11 +1,17 @@
 import {
-  chmodSync,
+  closeSync,
+  constants,
+  fchmodSync,
+  fstatSync,
+  ftruncateSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 
@@ -46,9 +52,128 @@ function field(value: unknown, key: string): unknown {
   return new Map(Object.entries(value)).get(key);
 }
 
+function errorCode(error: unknown): unknown {
+  return Reflect.get(Object(error), "code");
+}
+
+function assertParentConfined(root: string, relPath: string): void {
+  const realRoot = realpathSync(root);
+  let ancestor = dirname(join(root, relPath));
+  while (true) {
+    try {
+      const realAncestor = realpathSync(ancestor);
+      if (
+        realAncestor !== realRoot &&
+        !realAncestor.startsWith(`${realRoot}${sep}`)
+      )
+        throw new Error(
+          `${relPath} resolves outside ${root}. Repair: remove the symbolic link in its parent folder, then run bun run build:bundles.`,
+        );
+      return;
+    } catch (error) {
+      if (errorCode(error) !== "ENOENT") throw error;
+      const up = dirname(ancestor);
+      if (up === ancestor) return;
+      ancestor = up;
+    }
+  }
+}
+
+function readConfinedBytes(
+  root: string,
+  relPath: string,
+): { readonly bytes: Buffer; readonly mode: number } | undefined {
+  assertParentConfined(root, relPath);
+  const full = join(root, relPath);
+  let fd: number;
+  try {
+    fd = openSync(full, constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === "ENOENT") return undefined;
+    if (code === "ELOOP" || code === "EISDIR")
+      throw new Error(
+        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+        { cause: error },
+      );
+    throw error;
+  }
+  try {
+    const stats = fstatSync(fd);
+    if (!stats.isFile())
+      throw new Error(
+        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+      );
+    if (stats.nlink !== 1)
+      throw new Error(
+        `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
+      );
+    return { bytes: readFileSync(fd), mode: stats.mode };
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function writeConfinedOutput(
+  root: string,
+  output: string,
+  rendered: Buffer,
+  options: { readonly writeBytes: boolean; readonly executable: boolean },
+): void {
+  const full = join(root, output);
+  assertParentConfined(root, output);
+  mkdirSync(dirname(full), { recursive: true });
+  assertParentConfined(root, output);
+  const flags = options.writeBytes
+    ? constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW
+    : constants.O_RDONLY | constants.O_NOFOLLOW;
+  let fd: number;
+  try {
+    fd = openSync(full, flags, 0o666);
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === "ELOOP" || code === "EISDIR")
+      throw new Error(
+        `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+        { cause: error },
+      );
+    throw error;
+  }
+  try {
+    const stats = fstatSync(fd);
+    if (!stats.isFile())
+      throw new Error(
+        `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+      );
+    if (stats.nlink !== 1)
+      throw new Error(
+        `${output} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
+      );
+    if (options.writeBytes) {
+      ftruncateSync(fd, 0);
+      writeFileSync(fd, rendered);
+    }
+    if (options.executable) {
+      fchmodSync(fd, EXECUTABLE_MODE);
+      const after = fstatSync(fd);
+      if ((after.mode & OWNER_EXECUTE) === 0)
+        throw new Error(
+          `${output} did not keep its executable bit after chmod. Repair: check filesystem permissions on ${output}, then run bun run build:bundles.`,
+        );
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function readJson(root: string, file: string): unknown {
   try {
-    return Bun.JSONC.parse(readFileSync(join(root, file), "utf8"));
+    const read = readConfinedBytes(root, file);
+    if (read === undefined)
+      throw Object.assign(new Error(`ENOENT: no such file ${file}`), {
+        code: "ENOENT",
+      });
+    return Bun.JSONC.parse(read.bytes.toString("utf8"));
   } catch (error) {
     throw new Error(
       `${file} cannot be read as JSON: ${error instanceof Error ? error.message : String(error)}. Repair: restore ${file}, then run this script again.`,
@@ -199,15 +324,10 @@ async function render(
 }
 
 function readOutput(root: string, output: string): CurrentOutput | undefined {
-  const path = join(root, output);
-  const found = lstatSync(path, { throwIfNoEntry: false });
+  const found = readConfinedBytes(root, output);
   if (found === undefined) return undefined;
-  if (!found.isFile())
-    throw new Error(
-      `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-    );
   return {
-    bytes: readFileSync(path),
+    bytes: found.bytes,
     ownerExecutes: (found.mode & OWNER_EXECUTE) !== 0,
   };
 }
@@ -253,10 +373,10 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
     if (stale === "fresh") continue;
     changed.push(staleName(bundle.output, stale));
     if (check) continue;
-    const path = join(root, bundle.output);
-    mkdirSync(dirname(path), { recursive: true });
-    if (stale !== "mode-lost") writeFileSync(path, rendered);
-    if (bundle.kind === "executable") chmodSync(path, EXECUTABLE_MODE);
+    writeConfinedOutput(root, bundle.output, rendered, {
+      writeBytes: stale !== "mode-lost",
+      executable: bundle.kind === "executable",
+    });
   }
   if (check && changed.length > 0)
     throw new Refusal(

@@ -1,10 +1,10 @@
 diff --git a/src/repository-settings/ruleset-read.ts b/src/repository-settings/ruleset-read.ts
 --- a/src/repository-settings/ruleset-read.ts
 +++ b/src/repository-settings/ruleset-read.ts
-@@ -172,8 +172,6 @@ async function findCandidateRulesets(
-       );
-     if (!isPlainRecord(detail.body))
-       return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}`]);
+@@ -177,8 +177,6 @@ async function findCandidateRulesets(
+     if (typeof target !== "string" || !knownRulesetTargets.has(target))
+       return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}.target`]);
+     if (target !== definition.ruleset.target) continue;
 -    const unreadable = checkLiveRuleset(detail.body);
 -    if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
      if (sameTargetAndConditions({ ...detail.body }, definition))

@@ -162,3 +162,49 @@ test("a malformed candidate ruleset detail is refused as unreadable-field via ch
   expect(planned.repair.length).toBeGreaterThan(0);
   expect(writes).toEqual([]);
 });
+
+test("an unrelated push ruleset without conditions.ref_name is skipped while malformed branch candidates still refuse", async () => {
+  const state = loadFixture("settings-drift.json");
+  state.rulesets = [
+    {
+      id: 28216368,
+      name: "block-large-files",
+      target: "push",
+      source_type: "Repository",
+      enforcement: "active",
+      bypass_actors: [],
+      conditions: {
+        repository_name: { include: ["~ALL"], exclude: [] },
+      },
+      rules: [{ type: "max_file_size", parameters: { max_file_size: 5 } }],
+    },
+  ];
+  const { seam } = trackingSeam(state);
+
+  const planned = await planRepositorySettings(ROOT, seam, throwawaySlug);
+  expect(planned.ok).toBe(true);
+  if (!planned.ok) return;
+  expect(planned.plan.rulesetAction).toBe("create");
+
+  const missingTarget = loadFixture("settings-drift.json");
+  missingTarget.rulesets = [
+    {
+      id: 28216369,
+      name: "missing-target",
+      source_type: "Repository",
+      enforcement: "active",
+      bypass_actors: [],
+      conditions: {},
+      rules: [],
+    },
+  ];
+  const refused = await planRepositorySettings(
+    ROOT,
+    createFixtureSeam(missingTarget),
+    throwawaySlug,
+  );
+  expect(refused.ok).toBe(false);
+  if (refused.ok) return;
+  expect(refused.kind).toBe("unreadable-field");
+  expect(refused.message).toContain("rulesets.28216369.target");
+});

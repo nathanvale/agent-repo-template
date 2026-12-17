@@ -147,6 +147,8 @@ type ListedRulesetSummary = RulesetSummary & {
   readonly sourceType?: string;
 };
 
+const knownRulesetTargets = new Set(["branch", "tag", "push"]);
+
 async function findCandidateRulesets(
   seam: SettingsSeam,
   slug: RepositoryTarget,
@@ -172,6 +174,10 @@ async function findCandidateRulesets(
       );
     if (!isPlainRecord(detail.body))
       return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}`]);
+    const target = ownField(detail.body, "target");
+    if (typeof target !== "string" || !knownRulesetTargets.has(target))
+      return unreadableFieldsRefusal(slug, [`rulesets.${String(id)}.target`]);
+    if (target !== definition.ruleset.target) continue;
     const unreadable = checkLiveRuleset(detail.body);
     if (unreadable.length > 0) return unreadableFieldsRefusal(slug, unreadable);
     if (sameTargetAndConditions({ ...detail.body }, definition))

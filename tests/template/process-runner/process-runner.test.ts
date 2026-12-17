@@ -302,6 +302,7 @@ test(
         expect(run.kind).toBe("exited");
         if (run.kind !== "exited") throw new Error("expected exited");
         expect(run.timedOut).toBe(false);
+        expect(run.incompleteStreams).toBe(true);
       } finally {
         session.stop();
         if (grandchild !== undefined && Number.isInteger(grandchild))
@@ -342,6 +343,7 @@ test(
         if (run.kind !== "exited") throw new Error("expected exited");
         expect(run.timedOut).toBe(false);
         expect(run.signalCode).toBe("SIGKILL");
+        expect(run.incompleteStreams).toBe(true);
       } finally {
         child.stop();
         if (grandchild !== undefined && Number.isInteger(grandchild))
@@ -435,3 +437,26 @@ test("the process runner and git environment modules import only Node's own modu
   expect(gitEnvImports.length).toBeGreaterThan(0);
   expect(gitEnvImports.filter((name) => !name.startsWith("node:"))).toEqual([]);
 });
+
+test(
+  "startChild runs a pinned-Bun child as the leader of its own process group (pgid === pid)",
+  async () => {
+    const child = startChild(
+      [
+        process.execPath,
+        "-e",
+        "const g = Bun.spawnSync(['ps', '-o', 'pgid=', '-p', String(process.pid)]); process.stdout.write(process.pid + ' ' + g.stdout.toString().trim());",
+      ],
+      { limitMilliseconds: finishBound },
+    );
+    const run = await finishedWithin(child);
+    expect(run.kind).toBe("exited");
+    if (run.kind !== "exited") throw new Error("expected exited");
+    const [pid, pgid] = run.stdout.trim().split(" ");
+    expect({ pid, pgid }).toEqual({
+      pid: String(child.pid),
+      pgid: String(child.pid),
+    });
+  },
+  testTimeout,
+);

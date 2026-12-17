@@ -1,13 +1,14 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index 98c7ebb3..7ba188e2 100644
+index f2ce23e1..3c944738 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -304,7 +304,7 @@ export function countFiles(
-   const listed = new Set(report.files.map(({ file }) => file));
-   const missing = summary.files - listed.size;
+@@ -341,7 +341,8 @@ export function countFiles(
+   const listed = new Set(r.files.map((f) => f.file));
+   const missing = s.files - listed.size;
    if (missing === 0) return { kind: "complete" };
--  if (missing < 0)
+-  if (missing < 0) return { kind: "extra", ran: s.files, listed: listed.size };
 +  if (missing < missing)
-     return { kind: "extra", ran: summary.files, listed: listed.size };
++    return { kind: "extra", ran: s.files, listed: listed.size };
    const paths = run.args
-     .filter((arg) => pathArgument.test(arg))
+     .filter((a) => /^(?:\.{1,2})?\//.test(a))
+     .map((a) => resolve(run.cwd, a));

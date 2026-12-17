@@ -1,0 +1,60 @@
+import { expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+
+const folder = ownedFolders();
+const preload = join(ROOT, "tests", "support", "test-run-folder.ts");
+
+const hookFixture = `import { afterEach, beforeEach, describe, test } from "bun:test";
+describe("a timed-out afterEach hook", () => {
+  afterEach(async () => {
+    await new Promise(() => {});
+  }, 50);
+  test("body passes, then afterEach times out", () => {
+    console.log(["timed-out-after-each", "body-log-line"].join("-"));
+  });
+});
+describe("a beforeEach failure after a passing test", () => {
+  let runs = 0;
+  beforeEach(() => {
+    runs += 1;
+    if (runs === 2) throw new Error("planted beforeEach failure");
+  });
+  afterEach(() => {
+    if (runs === 2) throw new Error("planted afterEach after beforeEach failure");
+  });
+  test("first test passes and logs", () => {
+    console.log(["prior-passing-before-each", "log-line"].join("-"));
+  });
+  test("second test fails in beforeEach", () => {
+    console.log(["never-reached", "log-line"].join("-"));
+  });
+});
+`;
+
+test("timed-out afterEach recovers its test logs once, and a later beforeEach failure never leaks a prior passing test's logs", () => {
+  const dir = folder("quiet-test-output-hooks-");
+  writeFileSync(
+    join(dir, "bunfig.toml"),
+    readFileSync(join(ROOT, "bunfig.toml"), "utf8").replace(
+      "./tests/support/test-run-folder.ts",
+      preload,
+    ),
+  );
+  writeFileSync(join(dir, "hooks.test.ts"), hookFixture);
+  const child = Bun.spawnSync([process.execPath, "test", "hooks.test.ts"], {
+    cwd: dir,
+    env: process.env,
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: 20_000,
+    killSignal: "SIGKILL",
+  });
+  const output = `${child.stdout.toString()}${child.stderr.toString()}`;
+  expect(child.exitCode, output).toBe(1);
+  expect(output).toContain("timed-out-after-each-body-log-line");
+  expect(output.split("timed-out-after-each-body-log-line")).toHaveLength(2);
+  expect(output).not.toContain("prior-passing-before-each-log-line");
+});

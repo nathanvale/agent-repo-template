@@ -242,6 +242,7 @@ test("a passing test prints no pass line and no console output, and a failing te
   expect(output).toContain("failing-body-then-hook-log-line");
   expect(output).not.toContain("earlier-passing-log-line");
   expect(output).toContain("callback-hook-failure-log-line");
+  expect(output).toContain("concurrent-first-passing-log-line");
   expect(output).not.toContain("concurrent-last-passing-log-line");
   expect(output).toMatch(/^ 8 pass\n 9 fail\n 1 error$/m);
 });

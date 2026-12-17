@@ -408,10 +408,13 @@ test(
 );
 
 function bunReport(tests: string, failures: string): string {
+  const cases =
+    tests === "0"
+      ? ""
+      : '\n    <testcase name="passes" classname="" time="0.001" file="tests/forged.test.ts" line="2" assertions="1" />';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="bun test" tests="${tests}" assertions="1" failures="${failures}" skipped="0" time="0.01">
-  <testsuite name="tests/forged.test.ts" file="tests/forged.test.ts" tests="${tests}" assertions="1" failures="${failures}" skipped="0" time="0.01">
-    <testcase name="passes" classname="" time="0.001" file="tests/forged.test.ts" line="2" assertions="1" />
+  <testsuite name="tests/forged.test.ts" file="tests/forged.test.ts" tests="${tests}" assertions="1" failures="${failures}" skipped="0" time="0.01">${cases}
   </testsuite>
 </testsuites>
 `;

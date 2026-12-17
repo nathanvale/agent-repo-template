@@ -1,12 +1,12 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index de5c4a90..18df96b6 100644
+index f2ce23e1..c3f80e62 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -411,7 +411,6 @@ function testRunSection(cwd: string): {
-     const section: unknown = Reflect.get(Object(manifest), "testRun");
-     const fields =
-       typeof section === "object" &&
--      section !== null &&
-       !Array.isArray(section);
-     const value: unknown = fields
-       ? Reflect.get(section, "testTimeoutMilliseconds")
+@@ -452,7 +452,6 @@ export function testTimeoutArgs(args: readonly string[], cwd: string) {
+   if (section === undefined) return none;
+   if (
+     typeof section === "object" &&
+-    section !== null &&
+     !Array.isArray(section)
+   ) {
+     const v: unknown = Reflect.get(section, "testTimeoutMilliseconds");

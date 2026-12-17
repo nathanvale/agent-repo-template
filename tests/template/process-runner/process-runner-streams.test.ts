@@ -257,6 +257,7 @@ test("a stream that never closes after stop does not hang the runner past stream
     exitCode: 143,
     signalCode: "SIGTERM",
     timedOut: false,
+    incompleteStreams: true,
   });
   expect(elapsed).toBeGreaterThanOrEqual(streamCloseMilliseconds - 10);
   expect(elapsed).toBeLessThan(1_000);
@@ -434,3 +435,53 @@ test("a real child stopped after its ready line keeps every line it writes befor
     await child.finished;
   }
 }, 10_000);
+
+test("a reader.read() error invokes onStop so the child is terminated", async () => {
+  const signals: (NodeJS.Signals | number | undefined)[] = [];
+  const fake = createFakeChild((signal, control) => {
+    signals.push(signal);
+    control.exit(143, "SIGTERM");
+  });
+  const failure = new Error("read failure");
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    spawn: fake.spawn,
+  });
+  fake.stdout.error(failure);
+  fake.stderr.close();
+  const result = await child.finished;
+  expect({ result, signals }).toEqual({
+    result: {
+      kind: "stream-error",
+      stream: "stdout",
+      error: failure,
+      stdout: "",
+      stderr: "",
+    },
+    signals: ["SIGTERM"],
+  });
+});
+
+test("onOutput does not fire on chunks that exceed outputLimitBytes", async () => {
+  const seen: number[] = [];
+  const fake = createFakeChild((_signal, control) => {
+    control.exit(143, "SIGTERM");
+    control.stdout.close();
+    control.stderr.close();
+  });
+  const child = startChild(["fake"], {
+    ownGroup: false,
+    outputLimitBytes: 5,
+    onOutput: (_stream, chunk) => {
+      seen.push(chunk.byteLength);
+    },
+    spawn: fake.spawn,
+  });
+  fake.stdout.push("1234");
+  fake.stdout.push("5678");
+  const result = await child.finished;
+  expect({ kind: result.kind, seen }).toEqual({
+    kind: "stream-error",
+    seen: [4],
+  });
+});

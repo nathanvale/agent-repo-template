@@ -1,13 +1,16 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index 13e80e8e..c43ebd8c 100644
+index 71b62ee6..1e4b99d5 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -236,7 +236,7 @@ function collectStream(
+@@ -220,10 +220,7 @@ function collectStream(
+       await Promise.all(watching);
        if (status.kind === "open") status = { kind: "closed" };
      } catch (error) {
-       if (status.kind === "open")
--        status = cancelled ? { kind: "closed" } : { kind: "error", error };
-+        status = { kind: "closed" };
+-      if (status.kind === "open") {
+-        if (cancelled) status = { kind: "closed" };
+-        else fail(error);
+-      }
++      if (status.kind === "open") status = { kind: "closed" };
      } finally {
+       reading = false;
        reader.releaseLock();
-     }

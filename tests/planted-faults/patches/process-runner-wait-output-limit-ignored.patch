@@ -1,12 +1,13 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
+index 71b62ee6..a22120ad 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -329,7 +329,7 @@ export function runChildAndWait(
+@@ -338,7 +338,7 @@ export function runChildAndWait(
    });
    if (ownGroup) signalGroup(run.pid, "SIGKILL");
-   const stdout = run.stdout.subarray(0, outputLimitBytes).toString();
--  const stderr = run.stderr.subarray(0, outputLimitBytes).toString();
+   const stdout = decodeWithinBytes(run.stdout, outputLimitBytes);
+-  const stderr = decodeWithinBytes(run.stderr, outputLimitBytes);
 +  const stderr = run.stderr.toString();
    const error = overLimit(outputLimitBytes);
-   if (run.exitedDueToMaxBuffer === true)
-     return run.stdout.length > outputLimitBytes
+   if (run.stdout.length > outputLimitBytes)
+     return { kind: "stream-error", stream: "stdout", error, stdout, stderr };

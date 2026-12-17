@@ -185,7 +185,7 @@ function permissionProblems(document: PlainObject, where: string): string[] {
 }
 
 const CONCURRENCY_GROUP =
-  "${{ github.workflow }}-${{ github.head_ref || github.run_id }}";
+  "${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}";
 const NIGHTLY_OPT_IN_CONDITION =
   "github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'";
 

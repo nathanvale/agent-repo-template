@@ -1,13 +1,22 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index e66b9559..0ad5715f 100644
+index 71b62ee6..0618caf7 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -229,7 +229,7 @@ function collectStream(
-     if (bytes > limitBytes) fail(overLimit(limitBytes));
-     if (status.kind === "open") chunks.push(chunk);
+@@ -208,7 +208,7 @@ function collectStream(
+     if (status.kind !== "open") return;
+     chunks.push(chunk);
      if (onOutput === undefined) return;
 -    const held: Promise<unknown> = Promise.try(() => onOutput(name, chunk))
 +    const held: Promise<unknown> = Promise.resolve(onOutput(name, chunk))
        .catch(fail)
        .finally(() => watching.delete(held));
      watching.add(held);
+@@ -222,7 +222,7 @@ function collectStream(
+     } catch (error) {
+       if (status.kind === "open") {
+         if (cancelled) status = { kind: "closed" };
+-        else fail(error);
++        else status = { kind: "error", error };
+       }
+     } finally {
+       reading = false;

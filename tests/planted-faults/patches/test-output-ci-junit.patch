@@ -1,16 +1,16 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
+index f2ce23e1..b7dc635a 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -390,11 +390,5 @@ export function hostedCheckReportArgs(
+@@ -420,10 +420,7 @@ export function hostedCheckReportArgs(
    cwd: string,
-   existingArgs: readonly string[] = [],
+   args: readonly string[] = [],
  ): string[] {
--  if (env.CI !== "true" || outfileOf(existingArgs) !== undefined) return [];
--  const folder = join(cwd, hostedCheckTestResultsFolder);
--  mkdirSync(folder, { recursive: true });
--  return [
--    "--reporter=junit",
--    `--reporter-outfile=${join(folder, "junit.xml")}`,
--  ];
+-  if (env.CI !== "true" || outfileOf(args) !== undefined) return [];
+-  const f = join(cwd, hostedCheckTestResultsFolder);
+-  mkdirSync(f, { recursive: true });
+-  return ["--reporter=junit", `--reporter-outfile=${join(f, "junit.xml")}`];
 +  return [];
  }
+ const testRunWhy = `${cant}read its testRun setting${repair}`;
+ export function testTimeoutArgs(args: readonly string[], cwd: string) {

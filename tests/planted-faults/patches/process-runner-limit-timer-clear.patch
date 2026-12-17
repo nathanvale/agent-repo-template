@@ -1,8 +1,16 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index 13e80e8e..79c5fb9d 100644
+index 71b62ee6..f15b61c0 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -429,7 +429,6 @@ async function settle(
+@@ -387,7 +387,6 @@ function stopLadder(
+   const stop = () => {
+     if (state.stopped || state.settled) return;
+     state.stopped = true;
+-    clearTimeout(limit);
+     requested.resolve();
+     const grace = clampTimer(graceMilliseconds);
+     if (grace <= 0) return send("SIGKILL");
+@@ -429,7 +428,6 @@ async function settle(
        Promise.all([closed, child.exited]),
        ladder.requested.then(() => child.exited),
      ]);

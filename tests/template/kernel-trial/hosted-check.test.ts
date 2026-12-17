@@ -119,7 +119,8 @@ describe("the hosted check", () => {
 
   test("ci.yml cancels stale pull request runs without cancelling pushes to the default branch", () => {
     expect(workflowOf("ci.yml").concurrency).toEqual({
-      group: "${{ github.workflow }}-${{ github.head_ref || github.run_id }}",
+      group:
+        "${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}",
       "cancel-in-progress": true,
     });
   });

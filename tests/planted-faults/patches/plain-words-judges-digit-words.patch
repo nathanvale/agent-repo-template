@@ -1,0 +1,11 @@
+diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
+--- a/scripts/plain-words.ts
++++ b/scripts/plain-words.ts
+@@ -299,7 +299,6 @@ function unknownWordsOf(
+ ): string[] {
+   return [...new Set(candidates)].filter(
+     (word) =>
+-      !digitsOnly.test(word) &&
+       !allowed(words, word) &&
+       !coveredWord(covered, word),
+   );

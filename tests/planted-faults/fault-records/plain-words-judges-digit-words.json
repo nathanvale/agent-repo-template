@@ -1,0 +1,7 @@
+{
+  "id": "plain-words-judges-digit-words",
+  "patch": "tests/planted-faults/patches/plain-words-judges-digit-words.patch",
+  "testFile": "tests/template/names-check/plain-words.test.ts",
+  "title": "^NW\\.l a word made only of digits is never judged in any file or folder name, while a word that mixes digits and letters still is$",
+  "source": "names check refused 001.json case files (hyperflow) and numbered ADR files (agent-engineering)"
+}

@@ -409,6 +409,8 @@ test(
       "scripts/public-declarations.ts",
       "scripts/public-surface.ts",
       "scripts/repository-glossary.ts",
+      "scripts/check-standards-block.ts",
+      "scripts/marked-block.ts",
       "scripts/repository.ts",
       "scripts/staged-texts.ts",
       "scripts/surface-match.ts",

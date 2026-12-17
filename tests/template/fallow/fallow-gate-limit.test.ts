@@ -145,6 +145,21 @@ function hangingFallowScript(pidFile: string, ignoreTerm: boolean): string {
   ].join("\n")}\n`;
 }
 
+// Platform: an orphan is reaped by init or launchd, not by this process, so
+// it can answer signal 0 for a while after it was killed.
+function waitForExit(pid: number, boundMs = 2_000): Promise<boolean> {
+  if (!processAlive(pid)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const poll = setInterval(() => {
+      const gone = !processAlive(pid);
+      if (!gone && Date.now() - started < boundMs) return;
+      clearInterval(poll);
+      resolve(gone);
+    }, 5);
+  });
+}
+
 describe("the Fallow subprocess limit and cleanup", () => {
   test.each([
     ["exits on SIGTERM", false],
@@ -350,27 +365,29 @@ describe("the Fallow subprocess limit and cleanup", () => {
       new Error(`${reason} Repair: ${repair}`);
     let caught: unknown;
     try {
-      await runFallowProcess(
-        fallowBin,
-        root,
-        [],
-        { ...process.env, FALLOW_GATE_TIMEOUT_MS: "1000" },
-        makeFailure,
-      );
-    } catch (error) {
-      caught = error;
+      try {
+        await runFallowProcess(
+          fallowBin,
+          root,
+          [],
+          { ...process.env, FALLOW_GATE_TIMEOUT_MS: "1000" },
+          makeFailure,
+        );
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      if (caught instanceof Error)
+        expect(caught.message).toContain("did not finish within 1000 ms");
+      const parts = readFileSync(pidFile, "utf8").trim().split(/\s+/);
+      const fallowPid = Number(parts[0]);
+      const grandchildPid = Number(parts[1]);
+      const pgid = Number(parts[2]);
+      expect(pgid).toBe(fallowPid);
+      expect(await waitForExit(grandchildPid)).toBe(true);
     } finally {
       forceKillRecordedGroup(pidFile);
     }
-    expect(caught).toBeInstanceOf(Error);
-    if (caught instanceof Error)
-      expect(caught.message).toContain("did not finish within 1000 ms");
-    const parts = readFileSync(pidFile, "utf8").trim().split(/\s+/);
-    const fallowPid = Number(parts[0]);
-    const grandchildPid = Number(parts[1]);
-    const pgid = Number(parts[2]);
-    expect(pgid).toBe(fallowPid);
-    expect(processAlive(grandchildPid)).toBe(false);
   });
 
   test("surfaces truncated Fallow output through makeFailure with a Repair line", async () => {

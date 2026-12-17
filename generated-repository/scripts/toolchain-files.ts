@@ -8,6 +8,7 @@ import {
   statSync,
 } from "node:fs";
 import { join } from "node:path";
+import { decodeStrict } from "./strict-text.ts";
 
 const CHUNK_BYTES = 16_384;
 
@@ -72,9 +73,13 @@ export function readBoundedUtf8(
     const result = readChunksBounded(fd, maxBytes);
     if (result.kind === "too-large") return result;
     if (result.bytes.includes(0)) return { kind: "binary" };
+    const decoded = decodeStrict(result.bytes);
+    if (decoded.kind === "not-utf8") {
+      return { kind: "unreadable", reason: decoded.cause.message };
+    }
     return {
       kind: "text",
-      content: new TextDecoder("utf-8", { fatal: true }).decode(result.bytes),
+      content: decoded.text,
     };
   } catch (error) {
     return { kind: "unreadable", reason: firstLine(error) };

@@ -17,6 +17,7 @@ const shipped: Readonly<Record<string, string>> = {
   "scripts/check-test-counts.ts":
     "generated-repository/scripts/check-test-counts.ts",
   "scripts/branch-changes.ts": "generated-repository/scripts/branch-changes.ts",
+  "scripts/strict-text.ts": "generated-repository/scripts/strict-text.ts",
   "scripts/git-environment.ts": "scripts/git-environment.ts",
   "scripts/refusal-entry.ts": "generated-repository/scripts/refusal-entry.ts",
   "tests/support/test-run-report.ts": "tests/support/test-run-report.ts",

@@ -1,0 +1,23 @@
+diff --git a/generated-repository/scripts/branch-changes.ts b/generated-repository/scripts/branch-changes.ts
+--- a/generated-repository/scripts/branch-changes.ts
++++ b/generated-repository/scripts/branch-changes.ts
+@@ -114,18 +114,7 @@
+   git: (...args: readonly string[]) => string,
+   args: readonly string[],
+ ): string[] {
+-  const separator = args.indexOf("--");
+-  const options = separator === -1 ? args : args.slice(0, separator);
+-  let withZero: readonly string[];
+-  if (options.includes("-z")) {
+-    withZero = args;
+-  } else {
+-    withZero =
+-      separator === -1
+-        ? [...args, "-z"]
+-        : [...args.slice(0, separator), "-z", ...args.slice(separator)];
+-  }
+-  return zeroSeparated(git(...withZero));
++  return git(...args).trim().split("\n").filter((path) => path !== "");
+ }
+ 
+ export function changedPathsIn(

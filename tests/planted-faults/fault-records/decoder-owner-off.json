@@ -1,0 +1,7 @@
+{
+  "id": "decoder-owner-off",
+  "patch": "tests/planted-faults/patches/decoder-owner-off.patch",
+  "testFile": "tests/template/lint/strict-text-rules.test.ts",
+  "title": "^decoder-owner refuses new TextDecoder outside strict-text\\.ts and admits it inside the owner$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

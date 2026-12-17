@@ -216,7 +216,14 @@ export default tseslint.config(
   {
     files: ["src/**/*.ts", "scripts/**/*.ts"],
     plugins: { repository },
-    rules: { "repository/no-swallowed-catch": "error" },
+    rules: {
+      "repository/no-swallowed-catch": "error",
+      "repository/no-lossy-text-encoding": "error",
+      "repository/decoder-owner": "error",
+      "repository/no-whole-body-text": "error",
+      "repository/no-lossy-buffer-text": "error",
+      "repository/git-path-list-owner": "error",
+    },
   },
   {
     files: [

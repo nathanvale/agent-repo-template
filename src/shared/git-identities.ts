@@ -49,12 +49,22 @@ export function fileModeOf(mode: unknown): FileMode | undefined {
 // and in a name it is a character.
 const strictName = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-export function nameText(bytes: Uint8Array): string | undefined {
+export function decodeStrictBytes(
+  bytes: Uint8Array,
+):
+  | { readonly kind: "ok"; readonly text: string }
+  | { readonly kind: "not-utf8"; readonly cause: TypeError } {
   try {
-    return strictName.decode(bytes);
-  } catch {
-    return undefined;
+    return { kind: "ok", text: strictName.decode(bytes) };
+  } catch (error) {
+    if (error instanceof TypeError) return { kind: "not-utf8", cause: error };
+    throw error;
   }
+}
+
+export function nameText(bytes: Uint8Array): string | undefined {
+  const decoded = decodeStrictBytes(bytes);
+  return decoded.kind === "ok" ? decoded.text : undefined;
 }
 
 export function plainPathFault(path: string): string | undefined {

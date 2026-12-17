@@ -44,19 +44,21 @@ function effectivelyMatched(
   patterns: readonly string[],
   files: readonly string[],
 ): ReadonlySet<string> {
-  const matched = new Set<string>();
+  const positive: Bun.Glob[] = [];
+  const negated: Bun.Glob[] = [];
   for (const pattern of patterns) {
-    const negated = pattern.startsWith("!");
-    const raw = negated ? pattern.slice(1) : pattern;
+    const isNegated = pattern.startsWith("!");
+    const raw = isNegated ? pattern.slice(1) : pattern;
     if (raw === "") continue;
-    const glob = new Bun.Glob(raw);
-    for (const file of files) {
-      if (!glob.match(file)) continue;
-      if (negated) matched.delete(file);
-      else matched.add(file);
-    }
+    (isNegated ? negated : positive).push(new Bun.Glob(raw));
   }
-  return matched;
+  return new Set(
+    files.filter(
+      (file) =>
+        positive.some((glob) => glob.match(file)) &&
+        !negated.some((glob) => glob.match(file)),
+    ),
+  );
 }
 
 function folderSwaps(source: string, destination: string): [string, string][] {

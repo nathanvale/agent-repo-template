@@ -1,12 +1,12 @@
 import { gitEnvironment } from "./git-environment.ts";
 
-export type BranchChanges = {
+type BranchChanges = {
   readonly mergeBase: string;
   readonly changedPaths: readonly string[];
   readonly git: (...args: readonly string[]) => string;
 };
 
-export type BranchRequest = {
+type BranchRequest = {
   readonly root: string;
   readonly base: string;
   readonly head?: string;

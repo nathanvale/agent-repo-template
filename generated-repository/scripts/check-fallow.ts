@@ -2,11 +2,11 @@ import { constants } from "node:os";
 import { runEntry } from "./refusal-entry.ts";
 
 const check = "quality:fallow";
-export const maxReportBytes = 64 * 1024 * 1024;
+const maxReportBytes = 64 * 1024 * 1024;
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-export type FallowRun = {
+type FallowRun = {
   readonly report: Uint8Array;
   readonly truncated: boolean;
   readonly code: number;

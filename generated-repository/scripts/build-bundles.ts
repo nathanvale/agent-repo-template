@@ -1,17 +1,19 @@
+import { randomBytes } from "node:crypto";
 import {
   closeSync,
   constants,
   fchmodSync,
   fstatSync,
-  ftruncateSync,
   lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
   realpathSync,
+  renameSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
 
@@ -79,18 +81,18 @@ function assertParentConfined(root: string, relPath: string): void {
   }
 }
 
-function readConfinedBytes(
+function openConfinedReadOnly(
   root: string,
   relPath: string,
-): { readonly bytes: Buffer; readonly mode: number } | undefined {
-  assertParentConfined(root, relPath);
+  allowMissing: boolean,
+): { readonly fd: number; readonly mode: number } | undefined {
   const full = join(root, relPath);
   let fd: number;
   try {
     fd = openSync(full, constants.O_RDONLY | constants.O_NOFOLLOW);
   } catch (error) {
     const code = errorCode(error);
-    if (code === "ENOENT") return undefined;
+    if (allowMissing && code === "ENOENT") return undefined;
     if (code === "ELOOP" || code === "EISDIR")
       throw new Error(
         `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
@@ -108,9 +110,45 @@ function readConfinedBytes(
       throw new Error(
         `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
       );
-    return { bytes: readFileSync(fd), mode: stats.mode };
-  } finally {
+    return { fd, mode: stats.mode };
+  } catch (error) {
     closeSync(fd);
+    throw error;
+  }
+}
+
+function readConfinedBytes(
+  root: string,
+  relPath: string,
+): { readonly bytes: Buffer; readonly mode: number } | undefined {
+  assertParentConfined(root, relPath);
+  const opened = openConfinedReadOnly(root, relPath, true);
+  if (opened === undefined) return undefined;
+  try {
+    return { bytes: readFileSync(opened.fd), mode: opened.mode };
+  } finally {
+    closeSync(opened.fd);
+  }
+}
+
+function verifyOutputTarget(root: string, output: string): number | undefined {
+  const opened = openConfinedReadOnly(root, output, true);
+  if (opened === undefined) return undefined;
+  closeSync(opened.fd);
+  return opened.mode & 0o777;
+}
+
+function chmodExistingOutput(root: string, output: string): void {
+  const opened = openConfinedReadOnly(root, output, false);
+  if (opened === undefined) return;
+  try {
+    fchmodSync(opened.fd, EXECUTABLE_MODE);
+    if ((fstatSync(opened.fd).mode & OWNER_EXECUTE) === 0)
+      throw new Error(
+        `${output} did not keep its executable bit after chmod. Repair: check filesystem permissions on ${output}, then run bun run build:bundles.`,
+      );
+  } finally {
+    closeSync(opened.fd);
   }
 }
 
@@ -124,45 +162,48 @@ function writeConfinedOutput(
   assertParentConfined(root, output);
   mkdirSync(dirname(full), { recursive: true });
   assertParentConfined(root, output);
-  const flags = options.writeBytes
-    ? constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW
-    : constants.O_RDONLY | constants.O_NOFOLLOW;
-  let fd: number;
-  try {
-    fd = openSync(full, flags, 0o666);
-  } catch (error) {
-    const code = errorCode(error);
-    if (code === "ELOOP" || code === "EISDIR")
-      throw new Error(
-        `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-        { cause: error },
-      );
-    throw error;
+  if (!options.writeBytes) {
+    if (options.executable) chmodExistingOutput(root, output);
+    return;
   }
+  const existingMode = verifyOutputTarget(root, output);
+  const desiredMode = options.executable
+    ? EXECUTABLE_MODE
+    : (existingMode ?? 0o644);
+  const parent = dirname(full);
+  const tempPath = join(
+    parent,
+    `.${basename(full)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
+  );
+  const tempFd = openSync(
+    tempPath,
+    constants.O_CREAT |
+      constants.O_EXCL |
+      constants.O_WRONLY |
+      constants.O_NOFOLLOW,
+    desiredMode,
+  );
   try {
-    const stats = fstatSync(fd);
-    if (!stats.isFile())
-      throw new Error(
-        `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-      );
-    if (stats.nlink !== 1)
-      throw new Error(
-        `${output} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
-      );
-    if (options.writeBytes) {
-      ftruncateSync(fd, 0);
-      writeFileSync(fd, rendered);
-    }
-    if (options.executable) {
-      fchmodSync(fd, EXECUTABLE_MODE);
-      const after = fstatSync(fd);
-      if ((after.mode & OWNER_EXECUTE) === 0)
+    try {
+      writeFileSync(tempFd, rendered);
+      fchmodSync(tempFd, desiredMode);
+      if (options.executable && (fstatSync(tempFd).mode & OWNER_EXECUTE) === 0)
         throw new Error(
           `${output} did not keep its executable bit after chmod. Repair: check filesystem permissions on ${output}, then run bun run build:bundles.`,
         );
+    } finally {
+      closeSync(tempFd);
     }
-  } finally {
-    closeSync(fd);
+    assertParentConfined(root, output);
+    verifyOutputTarget(root, output);
+    renameSync(tempPath, full);
+  } catch (error) {
+    try {
+      unlinkSync(tempPath);
+    } catch (unlinkError) {
+      if (errorCode(unlinkError) !== "ENOENT") throw unlinkError;
+    }
+    throw error;
   }
 }
 

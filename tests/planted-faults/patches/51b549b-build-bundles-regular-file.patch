@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index ad36f6ef..5f37e4db 100644
+index ec4b117f..bb04886a 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -87,23 +87,14 @@ function readConfinedBytes(
+@@ -89,23 +89,14 @@ function openConfinedReadOnly(
    const full = join(root, relPath);
    let fd: number;
    try {
@@ -10,7 +10,7 @@ index ad36f6ef..5f37e4db 100644
 +    fd = openSync(full, constants.O_RDONLY);
    } catch (error) {
      const code = errorCode(error);
-     if (code === "ENOENT") return undefined;
+     if (allowMissing && code === "ENOENT") return undefined;
 -    if (code === "ELOOP" || code === "EISDIR")
 -      throw new Error(
 -        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
@@ -27,32 +27,3 @@ index ad36f6ef..5f37e4db 100644
      if (stats.nlink !== 1)
        throw new Error(
          `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
-@@ -125,26 +116,16 @@ function writeConfinedOutput(
-   mkdirSync(dirname(full), { recursive: true });
-   assertParentConfined(root, output);
-   const flags = options.writeBytes
--    ? constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW
--    : constants.O_RDONLY | constants.O_NOFOLLOW;
-+    ? constants.O_WRONLY | constants.O_CREAT
-+    : constants.O_RDONLY;
-   let fd: number;
-   try {
-     fd = openSync(full, flags, 0o666);
-   } catch (error) {
--    const code = errorCode(error);
--    if (code === "ELOOP" || code === "EISDIR")
--      throw new Error(
--        `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
--        { cause: error },
--      );
-     throw error;
-   }
-   try {
-     const stats = fstatSync(fd);
--    if (!stats.isFile())
--      throw new Error(
--        `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
--      );
-     if (stats.nlink !== 1)
-       throw new Error(
-         `${output} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,

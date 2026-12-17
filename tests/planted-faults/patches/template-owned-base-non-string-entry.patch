@@ -1,18 +1,12 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+index c85a7228..abb59b4a 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -426,14 +426,6 @@ export function checkTemplateOwnedPaths(
-     return fail(
-       `${surfaceFile} at ${mergeBase} is malformed (${baseOwned.cause}). Repair: restore ${surfaceFile} on ${base}, then run ${rerun} again.\n`,
+@@ -351,6 +351,7 @@ function readSurface(
+     return surfaceFail(
+       `${source} is malformed (${parsed.cause}). Repair: ${repairTarget}, then run ${rerun} again.\n`,
      );
--  if (baseOwned.kind === "invalid")
--    return fail(
--      invalidOwnedLines(
--        `${surfaceFile} at ${mergeBase}`,
--        baseOwned.entries,
--        rerun,
--      ),
--    );
-   let newRevision: string | undefined;
-   for (const file of stampFiles) {
-     const headRev = revisionOf(workingText(root, file));
++  if (allowMissing) return surfaceOk(new Map());
+   return surfaceFail(invalidOwnedLines(source, parsed.entries, rerun));
+ }
+ 

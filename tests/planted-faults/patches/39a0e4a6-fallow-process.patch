@@ -1,7 +1,8 @@
 diff --git a/generated-repository/scripts/fallow-process.ts b/generated-repository/scripts/fallow-process.ts
+index d40b0491..f2269ded 100644
 --- a/generated-repository/scripts/fallow-process.ts
 +++ b/generated-repository/scripts/fallow-process.ts
-@@ -262,11 +262,6 @@ export async function runFallowProcess(
+@@ -295,11 +295,6 @@ export async function runFallowProcess(
      signalFallow("SIGTERM");
      escalation = setTimeout(() => signalFallow("SIGKILL"), graceMs);
    }
@@ -10,10 +11,10 @@ diff --git a/generated-repository/scripts/fallow-process.ts b/generated-reposito
 -    process.on(signal, listener);
 -    return [signal, listener] as const;
 -  });
-   let out: CollectedOutput | undefined;
-   let err: CollectedOutput | undefined;
    try {
-@@ -351,7 +346,5 @@ export async function runFallowProcess(
+     const child = Bun.spawn([fallow, "audit", ...args], {
+       cwd: tree,
+@@ -341,7 +336,5 @@ export async function runFallowProcess(
    } finally {
      clearTimeout(limitTimer);
      clearTimeout(escalation);

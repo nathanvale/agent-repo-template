@@ -361,4 +361,27 @@ describe("readMovedEntries over generated moves", () => {
       ["ignorePatterns", "new/*.ts"],
     ]);
   });
+
+  test("negated exceptions take precedence over positive patterns regardless of array order", () => {
+    const renames = new Map([
+      ["old/a.ts", "new/a.ts"],
+      ["old/b.ts", "new/b.ts"],
+    ]);
+    const before: RevisionTree = {
+      config: configWith("ignorePatterns", ["!old/a.ts", "old/*.ts"]),
+      files: ["old/a.ts", "old/b.ts"],
+    };
+    const staleNegation: RevisionTree = {
+      config: configWith("ignorePatterns", ["!old/a.ts", "new/*.ts"]),
+      files: ["new/a.ts", "new/b.ts"],
+    };
+    const movedNegation: RevisionTree = {
+      config: configWith("ignorePatterns", ["!new/a.ts", "new/*.ts"]),
+      files: ["new/a.ts", "new/b.ts"],
+    };
+    expect(movedEntryPairs(before, staleNegation, renames)).toEqual([]);
+    expect(movedEntryPairs(before, movedNegation, renames)).toEqual([
+      ["ignorePatterns", "new/*.ts"],
+    ]);
+  });
 });

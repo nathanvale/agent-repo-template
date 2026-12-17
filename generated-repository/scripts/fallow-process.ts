@@ -58,7 +58,7 @@ type StopReason =
   | { readonly kind: "timeout" }
   | { readonly kind: "signal"; readonly signal: TerminationSignal };
 
-export type FallowProcessOptions = {
+type FallowProcessOptions = {
   readonly maxOutputBytes?: number;
   readonly killProcess?: (
     pid: number,
@@ -177,6 +177,72 @@ function collectOutput(
   };
 }
 
+async function handleStopReason(input: {
+  readonly reason: Exclude<StopReason, { readonly kind: "none" }>;
+  readonly limitMs: Milliseconds;
+  readonly signalKill: () => void;
+  readonly getKillFailure: () => string | undefined;
+  readonly out: CollectedOutput;
+  readonly err: CollectedOutput;
+  readonly makeFailure: (reason: string, repair: string) => Error;
+}): Promise<ProcessResult> {
+  if (input.getKillFailure() === undefined) input.signalKill();
+  await Promise.all([input.out.cancel(), input.err.cancel()]);
+  const killFailure = input.getKillFailure();
+  if (killFailure !== undefined)
+    throw input.makeFailure(
+      killFailure,
+      "stop the lingering fallow audit process by hand, then run the check again.",
+    );
+  if (input.reason.kind === "timeout")
+    throw input.makeFailure(
+      `fallow audit did not finish within ${input.limitMs} ms.`,
+      "run fallow audit by hand to see where it waits, then run the check again.",
+    );
+  return {
+    stdout: "",
+    stderr: "",
+    code: signalExitCodes[input.reason.signal],
+  };
+}
+
+function finalizeFallowOutput(input: {
+  readonly exitCode: number;
+  readonly signalCode: NodeJS.Signals | number | null;
+  readonly out: CollectedOutput;
+  readonly err: CollectedOutput;
+  readonly maxOutputBytes: number;
+  readonly makeFailure: (reason: string, repair: string) => Error;
+}): ProcessResult {
+  const { exitCode, signalCode, out, err, maxOutputBytes, makeFailure } = input;
+  if (signalCode !== null)
+    throw makeFailure(
+      `fallow audit stopped on signal ${signalCode}.`,
+      "run fallow audit by hand, then run the check again.",
+    );
+  const streamErrors = [
+    ["standard output", out.readError()],
+    ["standard error", err.readError()],
+  ] as const;
+  for (const [label, error] of streamErrors)
+    if (error !== undefined)
+      throw makeFailure(
+        `could not read fallow audit ${label}: ${errorMessageOf(error)}.`,
+        "run fallow audit by hand, then run the check again.",
+      );
+  const truncatedStream = out.isTruncated()
+    ? "standard output"
+    : err.isTruncated()
+      ? "standard error"
+      : undefined;
+  if (truncatedStream !== undefined)
+    throw makeFailure(
+      `fallow audit ${truncatedStream} passed ${maxOutputBytes} bytes and was cut.`,
+      "run fallow audit by hand for the whole report, then run the check again.",
+    );
+  return { stdout: out.text(), stderr: err.text(), code: exitCode };
+}
+
 export async function runFallowProcess(
   fallow: string,
   tree: string,
@@ -234,8 +300,6 @@ export async function runFallowProcess(
     process.on(signal, listener);
     return [signal, listener] as const;
   });
-  let out: CollectedOutput | undefined;
-  let err: CollectedOutput | undefined;
   try {
     const child = Bun.spawn([fallow, "audit", ...args], {
       cwd: tree,
@@ -248,73 +312,32 @@ export async function runFallowProcess(
     groupLeader = child.pid;
     leaderExited = () => child.exitCode !== null || child.signalCode !== null;
     limitTimer = setTimeout(() => stopChildGroup({ kind: "timeout" }), limitMs);
-    out = collectOutput(child.stdout, maxOutputBytes);
-    err = collectOutput(child.stderr, maxOutputBytes);
+    const out = collectOutput(child.stdout, maxOutputBytes);
+    const err = collectOutput(child.stderr, maxOutputBytes);
     await Promise.race([
       Promise.all([out.closed, err.closed, child.exited]),
       stopRequested.then(() => Promise.race([child.exited, killFailed])),
     ]);
     const reason = stopState.current;
-    switch (reason.kind) {
-      case "timeout":
-        if (killFailure === undefined) signalFallow("SIGKILL");
-        await Promise.all([out.cancel(), err.cancel()]);
-        if (killFailure !== undefined)
-          throw makeFailure(
-            killFailure,
-            "stop the lingering fallow audit process by hand, then run the check again.",
-          );
-        throw makeFailure(
-          `fallow audit did not finish within ${limitMs} ms.`,
-          "run fallow audit by hand to see where it waits, then run the check again.",
-        );
-      case "signal":
-        if (killFailure === undefined) signalFallow("SIGKILL");
-        await Promise.all([out.cancel(), err.cancel()]);
-        if (killFailure !== undefined)
-          throw makeFailure(
-            killFailure,
-            "stop the lingering fallow audit process by hand, then run the check again.",
-          );
-        return {
-          stdout: "",
-          stderr: "",
-          code: signalExitCodes[reason.signal],
-        };
-      case "none":
-        break;
-      default: {
-        const unhandled: never = reason;
-        throw new Error(`Unexpected stop reason: ${String(unhandled)}`);
-      }
-    }
+    if (reason.kind !== "none")
+      return await handleStopReason({
+        reason,
+        limitMs,
+        signalKill: () => signalFallow("SIGKILL"),
+        getKillFailure: () => killFailure,
+        out,
+        err,
+        makeFailure,
+      });
     const exitCode = await child.exited;
-    if (child.signalCode !== null)
-      throw makeFailure(
-        `fallow audit stopped on signal ${child.signalCode}.`,
-        "run fallow audit by hand, then run the check again.",
-      );
-    if (out.readError() !== undefined)
-      throw makeFailure(
-        `could not read fallow audit standard output: ${errorMessageOf(out.readError())}.`,
-        "run fallow audit by hand, then run the check again.",
-      );
-    if (err.readError() !== undefined)
-      throw makeFailure(
-        `could not read fallow audit standard error: ${errorMessageOf(err.readError())}.`,
-        "run fallow audit by hand, then run the check again.",
-      );
-    if (out.isTruncated())
-      throw makeFailure(
-        `fallow audit standard output passed ${maxOutputBytes} bytes and was cut.`,
-        "run fallow audit by hand for the whole report, then run the check again.",
-      );
-    if (err.isTruncated())
-      throw makeFailure(
-        `fallow audit standard error passed ${maxOutputBytes} bytes and was cut.`,
-        "run fallow audit by hand for the whole report, then run the check again.",
-      );
-    return { stdout: out.text(), stderr: err.text(), code: exitCode };
+    return finalizeFallowOutput({
+      exitCode,
+      signalCode: child.signalCode,
+      out,
+      err,
+      maxOutputBytes,
+      makeFailure,
+    });
   } finally {
     clearTimeout(limitTimer);
     clearTimeout(escalation);

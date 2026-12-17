@@ -1,15 +1,17 @@
+import { randomBytes } from "node:crypto";
 import {
   closeSync,
   constants,
   fchmodSync,
   fstatSync,
-  ftruncateSync,
   openSync,
   readFileSync,
   realpathSync,
+  renameSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 
 export function errorCodeOf(error: unknown): unknown {
   return Reflect.get(Object(error), "code");
@@ -17,6 +19,29 @@ export function errorCodeOf(error: unknown): unknown {
 
 export function errorCauseOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+export function parseJsonObject(
+  text: string,
+):
+  | { readonly ok: true; readonly value: object }
+  | { readonly ok: false; readonly cause: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    return { ok: false, cause: `invalid JSON (${errorCauseOf(error)})` };
+  }
+  if (parsed === null)
+    return { ok: false, cause: "root is null instead of a JSON object" };
+  if (Array.isArray(parsed))
+    return { ok: false, cause: "root is an array instead of a JSON object" };
+  if (typeof parsed !== "object")
+    return {
+      ok: false,
+      cause: `root is ${typeof parsed} instead of a JSON object`,
+    };
+  return { ok: true, value: parsed };
 }
 
 export function assertInsideRoot(
@@ -114,6 +139,37 @@ export function readRootFile(
   }
 }
 
+function inspectTargetMode(options: {
+  readonly realRoot: string;
+  readonly full: string;
+  readonly label: string;
+  readonly create: boolean;
+  readonly rerun: string;
+}): number {
+  try {
+    const opened = openRootFile({
+      realRoot: options.realRoot,
+      full: options.full,
+      label: options.label,
+      flags: constants.O_RDONLY,
+      rerun: options.rerun,
+    });
+    closeSync(opened.fd);
+    return opened.mode & 0o777;
+  } catch (error) {
+    if (options.create && errorCodeOf(error) === "ENOENT") return 0o644;
+    throw error;
+  }
+}
+
+function unlinkQuiet(path: string): void {
+  try {
+    unlinkSync(path);
+  } catch (error) {
+    if (errorCodeOf(error) !== "ENOENT") throw error;
+  }
+}
+
 export function writeRootText(options: {
   readonly realRoot: string;
   readonly full: string;
@@ -123,27 +179,37 @@ export function writeRootText(options: {
   readonly rerun: string;
 }): void {
   const { realRoot, full, label, content, create = false, rerun } = options;
-  const flags = create
-    ? constants.O_WRONLY | constants.O_CREAT
-    : constants.O_WRONLY;
-  const opened = openRootFile({
-    realRoot,
-    full,
-    label,
-    flags,
-    rerun,
-    mode: create ? 0o666 : undefined,
-  });
+  const keptMode = inspectTargetMode({ realRoot, full, label, create, rerun });
+  const parent = dirname(full);
+  assertInsideRoot(realRoot, parent, label, rerun);
+  const tempPath = join(
+    parent,
+    `.${basename(full)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
+  );
+  const tempFd = openSync(
+    tempPath,
+    constants.O_CREAT |
+      constants.O_EXCL |
+      constants.O_WRONLY |
+      constants.O_NOFOLLOW,
+    keptMode,
+  );
   try {
-    const keptMode = opened.mode & 0o777;
-    ftruncateSync(opened.fd, 0);
-    writeFileSync(opened.fd, content);
-    fchmodSync(opened.fd, keptMode);
-    if ((fstatSync(opened.fd).mode & 0o777) !== keptMode)
-      throw new Error(
-        `${label} did not retain file mode ${keptMode.toString(8)} after rewrite. Repair: check permissions on ${label}, then run ${rerun} again.`,
-      );
-  } finally {
-    closeSync(opened.fd);
+    try {
+      writeFileSync(tempFd, content);
+      fchmodSync(tempFd, keptMode);
+      if ((fstatSync(tempFd).mode & 0o777) !== keptMode)
+        throw new Error(
+          `${label} did not retain file mode ${keptMode.toString(8)} after rewrite. Repair: check permissions on ${label}, then run ${rerun} again.`,
+        );
+    } finally {
+      closeSync(tempFd);
+    }
+    inspectTargetMode({ realRoot, full, label, create, rerun });
+    assertInsideRoot(realRoot, parent, label, rerun);
+    renameSync(tempPath, full);
+  } catch (error) {
+    unlinkQuiet(tempPath);
+    throw error;
   }
 }

@@ -381,4 +381,19 @@ describe("build-bundles refusals", () => {
     },
     processWatchdog(3),
   );
+
+  test(
+    "atomic replacement leaves no temporary files behind after writing a bundle",
+    async () => {
+      const root = bundleRepository(folder("bundles-atomic-"), { bundles });
+      const first = await runScript(root, "build:bundles");
+      expect({ exit: first.exit, stderr: first.stderr }).toEqual({
+        exit: 0,
+        stderr: "",
+      });
+      const distFiles = readdirSync(join(root, "tools/greeting/dist"));
+      expect(distFiles).toEqual(["cli.mjs"]);
+    },
+    processWatchdog(2),
+  );
 });

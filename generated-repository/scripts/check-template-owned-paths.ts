@@ -5,6 +5,7 @@ import { branchChanges } from "./branch-changes.ts";
 import {
   errorCauseOf,
   errorCodeOf,
+  parseJsonObject,
   readRootFile,
   writeRootText,
 } from "./root-file.ts";
@@ -13,13 +14,13 @@ import { kernelPinRefusalText, resolveKernelPin } from "./pointer-skill-pin.ts";
 import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 
 type OwnedEntries = ReadonlyMap<string, string>;
-
-type InvalidOwnedEntry = {
+type InvalidOwnedEntry = { readonly path: string; readonly type: string };
+type OwnedEdit = {
   readonly path: string;
-  readonly type: string;
+  readonly reason: "hand edit" | "beside the upgrade";
 };
 
-export type OwnedRead =
+type OwnedRead =
   | { readonly kind: "read"; readonly entries: OwnedEntries }
   | { readonly kind: "missing" }
   | { readonly kind: "malformed"; readonly cause: string }
@@ -33,11 +34,6 @@ type RevisionRead =
   | { readonly kind: "read"; readonly revision: string }
   | { readonly kind: "malformed"; readonly cause: string };
 
-type OwnedEdit = {
-  readonly path: string;
-  readonly reason: "hand edit" | "beside the upgrade";
-};
-
 const surfaceFile = "public-surface.json";
 const stampFile = ".template.json";
 const stampFiles: readonly string[] = [stampFile, ".cli-design-template.json"];
@@ -49,14 +45,7 @@ const pointerSkillPath = /^\.agents\/skills\/[^/]+\/SKILL\.md$/;
 
 const rerunCommand = "bun run check:template-owned-paths";
 
-function readOwnedFile(
-  root: string,
-  path: string,
-): { readonly bytes: Buffer; readonly mode: number } | undefined {
-  return readRootFile(root, path, rerunCommand);
-}
-
-function writeOwnedFile(root: string, path: string, content: string): void {
+const writeOwnedFile = (root: string, path: string, content: string): void =>
   writeRootText({
     realRoot: realpathSync(root),
     full: join(root, path),
@@ -65,64 +54,59 @@ function writeOwnedFile(root: string, path: string, content: string): void {
     create: true,
     rerun: rerunCommand,
   });
-}
 
 type KernelPin =
   | { readonly kind: "read"; readonly commit: string }
   | {
-      readonly kind: "unreadable";
-      readonly cause: string;
-      readonly repair: string;
-    }
-  | {
-      readonly kind: "malformed";
+      readonly kind: "unreadable" | "malformed";
       readonly cause: string;
       readonly repair: string;
     };
+
+const pinError = (
+  kind: "unreadable" | "malformed",
+  cause: string,
+  repair: string,
+): KernelPin => ({ kind, cause, repair });
+const malformedOwned = (cause: string): OwnedRead => ({
+  kind: "malformed",
+  cause,
+});
+const surfaceOk = (entries: OwnedEntries): SurfaceCheck => ({
+  ok: true,
+  entries,
+});
+const surfaceFail = (message: string): SurfaceCheck => ({ ok: false, message });
 
 function kernelPin(root: string): KernelPin {
   let raw: string | undefined;
   try {
     raw = workingText(root, "package.json");
   } catch (error) {
-    return {
-      kind: "unreadable",
-      cause: `package.json cannot be read: ${errorCauseOf(error)}`,
-      repair: "restore package.json as a readable regular file",
-    };
+    return pinError(
+      "unreadable",
+      `package.json cannot be read: ${errorCauseOf(error)}`,
+      "restore package.json as a readable regular file",
+    );
   }
   if (raw === undefined)
-    return {
-      kind: "unreadable",
-      cause: "package.json is missing",
-      repair: "restore package.json",
-    };
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(raw);
-  } catch (error) {
-    return {
-      kind: "malformed",
-      cause: `package.json is malformed JSON: ${errorCauseOf(error)}`,
-      repair: "fix the JSON syntax in package.json",
-    };
-  }
-  if (
-    typeof manifest !== "object" ||
-    manifest === null ||
-    Array.isArray(manifest)
-  )
-    return {
-      kind: "malformed",
-      cause: "package.json root is not a JSON object",
-      repair: "restore package.json as a JSON object",
-    };
-  const pin = resolveKernelPin(new Map(Object.entries(manifest)));
+    return pinError(
+      "unreadable",
+      "package.json is missing",
+      "restore package.json",
+    );
+  const parsed = parseJsonObject(raw);
+  if (!parsed.ok)
+    return pinError(
+      "malformed",
+      `package.json is malformed: ${parsed.cause}`,
+      "fix package.json as a valid JSON object",
+    );
+  const pin = resolveKernelPin(new Map(Object.entries(parsed.value)));
   if (pin.status === "resolved") return { kind: "read", commit: pin.commit };
-  const refusal = kernelPinRefusalText(pin);
   return {
     kind: pin.status === "missing" ? "unreadable" : "malformed",
-    ...refusal,
+    ...kernelPinRefusalText(pin),
   };
 }
 
@@ -204,27 +188,12 @@ function invalidEntries(field: object): InvalidOwnedEntry[] {
   return invalid;
 }
 
-const malformedOwned = (cause: string): OwnedRead => ({
-  kind: "malformed",
-  cause,
-});
-
 export function ownedEntries(text: string | undefined): OwnedRead {
   if (text === undefined) return { kind: "missing" };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    return malformedOwned(`invalid JSON (${errorCauseOf(error)})`);
-  }
-  if (parsed === null)
-    return malformedOwned("root is null instead of a JSON object");
-  if (Array.isArray(parsed))
-    return malformedOwned("root is an array instead of a JSON object");
-  if (typeof parsed !== "object")
-    return malformedOwned(`root is ${typeof parsed} instead of a JSON object`);
-  if (!Object.hasOwn(parsed, ownedField)) return { kind: "missing" };
-  const field: unknown = Reflect.get(parsed, ownedField);
+  const parsed = parseJsonObject(text);
+  if (!parsed.ok) return malformedOwned(parsed.cause);
+  if (!Object.hasOwn(parsed.value, ownedField)) return { kind: "missing" };
+  const field: unknown = Reflect.get(parsed.value, ownedField);
   if (field === null)
     return malformedOwned(`${ownedField} is null instead of a JSON object`);
   if (Array.isArray(field))
@@ -237,8 +206,9 @@ export function ownedEntries(text: string | undefined): OwnedRead {
   for (const [path, entry] of Object.entries(field))
     if (typeof entry === "string") entries.set(path, entry);
   const invalid = invalidEntries(field);
-  if (invalid.length > 0) return { kind: "invalid", entries: invalid };
-  return { kind: "read", entries };
+  return invalid.length > 0
+    ? { kind: "invalid", entries: invalid }
+    : { kind: "read", entries };
 }
 
 function invalidOwnedLines(
@@ -255,13 +225,12 @@ function invalidOwnedLines(
   return `${named}\nRepair: restore ${surfaceFile} or run the Template upgrade, which writes string mode-and-blob entries for every template-owned file, then run ${rerun} again.\n`;
 }
 
-function gitBlobId(bytes: Uint8Array): string {
-  return createHash("sha1")
+const gitBlobId = (bytes: Uint8Array): string =>
+  createHash("sha1")
     .update(`blob ${bytes.byteLength}\0`)
     .update(bytes)
     .digest("hex")
     .slice(0, 12);
-}
 
 function workingEntry(root: string, path: string): string | undefined {
   const full = join(root, path);
@@ -269,33 +238,20 @@ function workingEntry(root: string, path: string): string | undefined {
   if (stats === undefined) return undefined;
   if (stats.isSymbolicLink())
     return `120000 ${gitBlobId(new TextEncoder().encode(readlinkSync(full)))}`;
-  const read = readOwnedFile(root, path);
+  const read = readRootFile(root, path, rerunCommand);
   if (read === undefined) return undefined;
   const mode = (read.mode & 0o100) === 0 ? "100644" : "100755";
   return `${mode} ${gitBlobId(read.bytes)}`;
 }
 
-function workingText(root: string, path: string): string | undefined {
-  return readOwnedFile(root, path)?.bytes.toString("utf8");
-}
+const workingText = (root: string, path: string): string | undefined =>
+  readRootFile(root, path, rerunCommand)?.bytes.toString("utf8");
 
 function revisionOf(text: string | undefined): RevisionRead {
   if (text === undefined) return { kind: "missing" };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    return {
-      kind: "malformed",
-      cause: `invalid JSON (${errorCauseOf(error)})`,
-    };
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-    return {
-      kind: "malformed",
-      cause: "root is not a JSON object",
-    };
-  const value: unknown = Reflect.get(parsed, "templateRevision");
+  const parsed = parseJsonObject(text);
+  if (!parsed.ok) return { kind: "malformed", cause: parsed.cause };
+  const value: unknown = Reflect.get(parsed.value, "templateRevision");
   if (typeof value !== "string" || value.trim() === "")
     return {
       kind: "malformed",
@@ -304,15 +260,14 @@ function revisionOf(text: string | undefined): RevisionRead {
   return { kind: "read", revision: value };
 }
 
-function shown(
+const shown = (
   git: (...args: readonly string[]) => string,
   tree: string,
   path: string,
-): string | undefined {
-  return git("ls-tree", "-z", tree, "--", path) === ""
+): string | undefined =>
+  git("ls-tree", "-z", tree, "--", path) === ""
     ? undefined
     : git("show", `${tree}:${path}`);
-}
 
 function judgeOwnedEdits(input: {
   readonly changedPaths: readonly string[];
@@ -341,15 +296,14 @@ function judgeOwnedEdits(input: {
   });
 }
 
-function hatchTaken(root: string, changedPaths: readonly string[]): boolean {
-  return changedPaths
+const hatchTaken = (root: string, changedPaths: readonly string[]): boolean =>
+  changedPaths
     .filter((path) => /^\.changeset\/.+\.md$/.test(path))
-    .some((path) => {
-      const text = workingText(root, path);
-      if (text === undefined) return false;
-      return text.split("\n").some((line) => hatchPattern.test(line.trim()));
-    });
-}
+    .some((path) =>
+      (workingText(root, path) ?? "")
+        .split("\n")
+        .some((line) => hatchPattern.test(line.trim())),
+    );
 
 function editLine(edit: OwnedEdit): string {
   return edit.reason === "hand edit"
@@ -374,69 +328,58 @@ function editRepair(
   return repairs.join(" Then ");
 }
 
-export function checkTemplateOwnedPaths(
-  options: {
-    readonly root?: string;
-    readonly base?: string;
-    readonly argv?: readonly string[];
-    readonly env?: Readonly<Record<string, string | undefined>>;
-    readonly writeStderr?: (text: string) => void;
-  } = {},
-): number {
-  const root = options.root ?? process.cwd();
-  const env = options.env ?? process.env;
-  const base = options.base ?? env.BASE ?? "origin/main";
-  const argv = options.argv ?? process.argv;
-  const writeStderr =
-    options.writeStderr ??
-    ((text: string) => {
-      process.stderr.write(text);
-    });
-  const fail = (message: string): number => {
-    writeStderr(message);
-    return 1;
-  };
-  const rerun = rerunCommand;
-  const head = ownedEntries(workingText(root, surfaceFile));
-  if (head.kind === "missing")
-    return fail(
-      `${surfaceFile} records no ${ownedField}, so this check cannot tell which files the template owns; it never reads that as "no template-owned files". Repair: run the Template upgrade, which records them, then run ${rerun} again.\n`,
+type SurfaceCheck =
+  | { readonly ok: true; readonly entries: OwnedEntries }
+  | { readonly ok: false; readonly message: string };
+
+function readSurface(
+  text: string | undefined,
+  source: string,
+  repairTarget: string,
+  allowMissing: boolean,
+  rerun: string,
+): SurfaceCheck {
+  const parsed = ownedEntries(text);
+  if (parsed.kind === "read") return surfaceOk(parsed.entries);
+  if (parsed.kind === "missing")
+    return allowMissing
+      ? surfaceOk(new Map())
+      : surfaceFail(
+          `${surfaceFile} records no ${ownedField}, so this check cannot tell which files the template owns; it never reads that as "no template-owned files". Repair: run the Template upgrade, which records them, then run ${rerun} again.\n`,
+        );
+  if (parsed.kind === "malformed")
+    return surfaceFail(
+      `${source} is malformed (${parsed.cause}). Repair: ${repairTarget}, then run ${rerun} again.\n`,
     );
-  if (head.kind === "malformed")
-    return fail(
-      `${surfaceFile} is malformed (${head.cause}). Repair: restore ${surfaceFile} or run the Template upgrade, then run ${rerun} again.\n`,
-    );
-  if (head.kind === "invalid")
-    return fail(invalidOwnedLines(surfaceFile, head.entries, rerun));
-  const { mergeBase, changedPaths, git } = branchChanges({
-    root,
-    base,
-    rerun,
-    env,
-  });
-  const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
-  if (baseOwned.kind === "malformed")
-    return fail(
-      `${surfaceFile} at ${mergeBase} is malformed (${baseOwned.cause}). Repair: restore ${surfaceFile} on ${base}, then run ${rerun} again.\n`,
-    );
-  if (baseOwned.kind === "invalid")
-    return fail(
-      invalidOwnedLines(
-        `${surfaceFile} at ${mergeBase}`,
-        baseOwned.entries,
-        rerun,
-      ),
-    );
+  return surfaceFail(invalidOwnedLines(source, parsed.entries, rerun));
+}
+
+type UpgradeCheck =
+  | { readonly ok: true; readonly newRevision: string | undefined }
+  | { readonly ok: false; readonly message: string };
+
+const upgradeError = (message: string): UpgradeCheck => ({
+  ok: false,
+  message,
+});
+
+function readUpgradeRevision(
+  root: string,
+  git: (...args: readonly string[]) => string,
+  mergeBase: string,
+  base: string,
+  rerun: string,
+): UpgradeCheck {
   let newRevision: string | undefined;
   for (const file of stampFiles) {
     const headRev = revisionOf(workingText(root, file));
     if (headRev.kind === "malformed")
-      return fail(
+      return upgradeError(
         `${file} is malformed (${headRev.cause}). Repair: restore ${file} or run the Template upgrade, then run ${rerun} again.\n`,
       );
     const baseRev = revisionOf(shown(git, mergeBase, file));
     if (baseRev.kind === "malformed")
-      return fail(
+      return upgradeError(
         `${file} at ${mergeBase} is malformed (${baseRev.cause}). Repair: restore ${file} on ${base}, then run ${rerun} again.\n`,
       );
     if (
@@ -446,23 +389,18 @@ export function checkTemplateOwnedPaths(
     )
       newRevision = headRev.revision;
   }
-  const edits = judgeOwnedEdits({
-    changedPaths,
-    base: baseOwned.kind === "read" ? baseOwned.entries : new Map(),
-    head: head.entries,
-    upgraded: newRevision !== undefined,
-    entryAtHead: (path) => workingEntry(root, path),
-  });
-  const baseText = (path: string) => shown(git, mergeBase, path);
-  const pointers = edits.filter((edit) =>
-    isPointerSkill(edit.path, baseText(edit.path)),
-  );
-  const owned = edits.filter((edit) => !pointers.includes(edit));
-  const ownedCode = owned.length > 0 && !hatchTaken(root, changedPaths) ? 1 : 0;
-  if (ownedCode !== 0)
-    writeStderr(
-      `${owned.map(editLine).join("\n")}\nRepair: ${editRepair(owned, base, newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerun} again.\n`,
-    );
+  return { ok: true, newRevision };
+}
+
+function finishPointerSkills(
+  root: string,
+  base: string,
+  argv: readonly string[],
+  pointers: readonly OwnedEdit[],
+  baseText: (path: string) => string | undefined,
+  ownedCode: number,
+  writeStderr: (text: string) => void,
+): number {
   const pin = kernelPin(root);
   const refused =
     pin.kind === "read"
@@ -480,8 +418,76 @@ export function checkTemplateOwnedPaths(
     return ownedCode;
   }
   if (refused.length === 0) return ownedCode;
-  writeStderr(pointerLines(refused, base, pin, rerun));
+  writeStderr(pointerLines(refused, base, pin, rerunCommand));
   return 1;
+}
+
+export function checkTemplateOwnedPaths(
+  options: {
+    readonly root?: string;
+    readonly base?: string;
+    readonly argv?: readonly string[];
+    readonly env?: Readonly<Record<string, string | undefined>>;
+    readonly writeStderr?: (text: string) => void;
+  } = {},
+): number {
+  const root = options.root ?? process.cwd();
+  const env = options.env ?? process.env;
+  const base = options.base ?? env.BASE ?? "origin/main";
+  const argv = options.argv ?? process.argv;
+  const writeStderr =
+    options.writeStderr ?? ((text: string) => process.stderr.write(text));
+  const fail = (message: string): number => (writeStderr(message), 1);
+  const head = readSurface(
+    workingText(root, surfaceFile),
+    surfaceFile,
+    `restore ${surfaceFile} or run the Template upgrade`,
+    false,
+    rerunCommand,
+  );
+  if (!head.ok) return fail(head.message);
+  const { mergeBase, changedPaths, git } = branchChanges({
+    root,
+    base,
+    rerun: rerunCommand,
+    env,
+  });
+  const baseOwned = readSurface(
+    shown(git, mergeBase, surfaceFile),
+    `${surfaceFile} at ${mergeBase}`,
+    `restore ${surfaceFile} on ${base}`,
+    true,
+    rerunCommand,
+  );
+  if (!baseOwned.ok) return fail(baseOwned.message);
+  const upgrade = readUpgradeRevision(root, git, mergeBase, base, rerunCommand);
+  if (!upgrade.ok) return fail(upgrade.message);
+  const edits = judgeOwnedEdits({
+    changedPaths,
+    base: baseOwned.entries,
+    head: head.entries,
+    upgraded: upgrade.newRevision !== undefined,
+    entryAtHead: (path) => workingEntry(root, path),
+  });
+  const baseText = (path: string) => shown(git, mergeBase, path);
+  const pointers = edits.filter((e) =>
+    isPointerSkill(e.path, baseText(e.path)),
+  );
+  const owned = edits.filter((e) => !pointers.includes(e));
+  const ownedCode = owned.length > 0 && !hatchTaken(root, changedPaths) ? 1 : 0;
+  if (ownedCode !== 0)
+    writeStderr(
+      `${owned.map(editLine).join("\n")}\nRepair: ${editRepair(owned, base, upgrade.newRevision)} If the edit cannot wait, add a line "${hatchForm}" to this pull request's changeset (bun run --bun changeset add). Then run ${rerunCommand} again.\n`,
+    );
+  return finishPointerSkills(
+    root,
+    base,
+    argv,
+    pointers,
+    baseText,
+    ownedCode,
+    writeStderr,
+  );
 }
 
 if (import.meta.main)

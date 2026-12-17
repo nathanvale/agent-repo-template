@@ -404,18 +404,23 @@ test(
     const script = "scripts/probe.ts";
     const rules = new Set(["@typescript-eslint/consistent-type-assertions"]);
     mkdirSync(join(root, "scripts"), { recursive: true });
-    const refusedCode =
-      "type Foo = { readonly name: string };\nexport const read = (value: unknown) => value as Foo;\n";
-    writeFileSync(join(root, script), refusedCode);
-    const refused = (await lint(script, refusedCode, rules)).map(
-      (hit) => hit.ruleId,
-    );
-    const admittedCode = "export const status = { ok: true } as const;\n";
-    writeFileSync(join(root, script), admittedCode);
-    const admitted = (await lint(script, admittedCode, rules)).map(
-      (hit) => hit.ruleId,
-    );
-    rmSync(join(root, "scripts"), { recursive: true });
+    let refused: (string | null)[];
+    let admitted: (string | null)[];
+    try {
+      const refusedCode =
+        "type Foo = { readonly name: string };\nexport const read = (value: unknown) => value as Foo;\n";
+      writeFileSync(join(root, script), refusedCode);
+      refused = (await lint(script, refusedCode, rules)).map(
+        (hit) => hit.ruleId,
+      );
+      const admittedCode = "export const status = { ok: true } as const;\n";
+      writeFileSync(join(root, script), admittedCode);
+      admitted = (await lint(script, admittedCode, rules)).map(
+        (hit) => hit.ruleId,
+      );
+    } finally {
+      rmSync(join(root, "scripts"), { recursive: true, force: true });
+    }
     expect({ refused, admitted }).toEqual({
       refused: ["@typescript-eslint/consistent-type-assertions"],
       admitted: [],

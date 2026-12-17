@@ -385,8 +385,13 @@ function recordOrUndefined(
     : undefined;
 }
 
-function optionalString(key: string, value: unknown): Record<string, string> {
-  return typeof value === "string" ? { [key]: value } : {};
+function optionalString<K extends string>(
+  key: K,
+  value: unknown,
+): Partial<Record<K, string>> {
+  const result: Partial<Record<K, string>> = {};
+  if (typeof value === "string") result[key] = value;
+  return result;
 }
 
 export function parseJsonObject(

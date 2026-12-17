@@ -1,0 +1,7 @@
+{
+  "id": "check-standards-block-glossary-record",
+  "patch": "tests/planted-faults/patches/check-standards-block-glossary-record.patch",
+  "testFile": "tests/template/bootstrap/generated-glossary-block.test.ts",
+  "title": "refuses a hand edit inside the glossary's Marked block",
+  "source": "fix(bootstrap): define ADR in a template-owned Marked block of the generated glossary"
+}

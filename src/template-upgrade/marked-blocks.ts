@@ -4,6 +4,7 @@ import {
   agentDocBlocks,
   agentSkillsBlockName,
   checkRoutesBlockName,
+  glossaryBlock,
   namingRoutesBlockName,
   pullRequestsBlockName,
   upgradeRoutesBlockName,
@@ -33,10 +34,13 @@ const templateBlocks: ReadonlyMap<string, readonly string[]> = new Map([
       pullRequestsBlockName,
     ],
   ],
-  ...agentDocBlocks.map(({ file, block }): [string, readonly string[]] => [
-    file,
-    [block],
-  ]),
+  ...[...agentDocBlocks, glossaryBlock].map(
+    ({ file, block }): [string, readonly string[]] => [file, [block]],
+  ),
+]);
+
+const blockAddedToRepositoryOwnedFile: ReadonlySet<string> = new Set([
+  glossaryBlock.file,
 ]);
 
 const UNMARKED_TEMPLATE_UPGRADES_SECTION =
@@ -192,7 +196,12 @@ export async function mergeMarkedBlocks(
     ({ name }) =>
       blockIn(ours, name) === undefined && blockIn(old, name) === undefined,
   );
-  if (beforeBlocks && entries.oldEntry.kind !== "absent") return undefined;
+  if (
+    beforeBlocks &&
+    entries.oldEntry.kind !== "absent" &&
+    !blockAddedToRepositoryOwnedFile.has(relativePath)
+  )
+    return undefined;
   const { text, notices } = rewritten(
     withoutRetiredSourceLine(ours, old, next),
     blocks,

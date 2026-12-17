@@ -15,6 +15,8 @@ import {
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { glossaryBlock } from "../../../scripts/check-standards-block.ts";
+import { markedBlockOf } from "../../../scripts/marked-block.ts";
 import { readGlossaryFrom } from "../../../scripts/repository-glossary.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/merge/merge.ts";
 import { planGlossaryContractRefusals } from "../../../src/template-upgrade/recorded-hits/names.ts";
@@ -61,7 +63,7 @@ test.each([true, false])(
 );
 
 test.each([true, false])(
-  "upgrade apply checks a repository with pre-existing names and keeps its glossary: %p",
+  "upgrade apply checks a repository with pre-existing names, keeps its glossary and adds the glossary block: %p",
   async (present) => {
     const { templateClone, baseCommit: targetCommit } =
       cloneTemplateAtHead(folder);
@@ -118,13 +120,14 @@ test.each([true, false])(
       ),
       "upgrade names check admits existing names",
     );
+    const starter = readFileSync(
+      join(ROOT, "generated-repository/settings/GLOSSARY.md"),
+      "utf8",
+    );
     expect(gitOutput(repository, "show", `${result.branch}:GLOSSARY.md`)).toBe(
       present
-        ? owner
-        : readFileSync(
-            join(ROOT, "generated-repository/settings/GLOSSARY.md"),
-            "utf8",
-          ),
+        ? `${owner}\n${markedBlockOf(starter, glossaryBlock.block)}\n`
+        : starter,
     );
     expect(
       gitOutput(repository, "show", `${result.branch}:GLOSSARY-MAP.md`),

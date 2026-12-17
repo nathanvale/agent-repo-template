@@ -8,6 +8,7 @@ import {
 import {
   agentDocBlocks,
   domainDocsBlockName,
+  glossaryBlock,
   issueTrackerBlockName,
   pullRequestRulesBlockName,
   supportTrackerBlockName,
@@ -77,4 +78,12 @@ export async function writeAgentDocBlocks(
       agentDocText[block](),
     );
   return records;
+}
+
+export async function recordGlossaryBlock(
+  staging: string,
+): Promise<Readonly<Record<string, string>>> {
+  const { file, block, field } = glossaryBlock;
+  const text = decodeUtf8Strict(await readFile(join(staging, file)), file);
+  return { [field]: markedBlockRecord(markedBlockOf(text, block)) };
 }

@@ -114,6 +114,7 @@ describe("the kernel row", () => {
       "checkRoutesBlockSha256",
       "codingStandardsBlockSha256",
       "domainDocsBlockSha256",
+      "glossaryBlockSha256",
       "issueTrackerBlockSha256",
       "name",
       "namingRoutesBlockSha256",

@@ -1,0 +1,7 @@
+{
+  "id": "b91b375a-content-paths-rename-case",
+  "patch": "tests/planted-faults/patches/b91b375a-content-paths-rename-case.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "a tool call that moves a note spelt in another case out of its content folder keeps no rename exemption",
+  "source": "b91b375a fix(names): close the content path gaps an independent review found"
+}

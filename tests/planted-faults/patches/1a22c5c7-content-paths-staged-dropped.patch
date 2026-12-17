@@ -1,0 +1,12 @@
+diff --git a/scripts/check-names.ts b/scripts/check-names.ts
+index 69a381f9..3a84c05c 100644
+--- a/scripts/check-names.ts
++++ b/scripts/check-names.ts
+@@ -173,7 +173,6 @@ async function stagedProblems(root: string): Promise<string[]> {
+     true,
+     namesOnPaths([
+       ...stagedNewPaths(root),
+-      ...droppedContentFiles(root, true, "HEAD"),
+     ]),
+     "HEAD",
+   );

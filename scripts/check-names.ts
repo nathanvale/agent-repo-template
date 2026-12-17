@@ -21,6 +21,7 @@ import {
 import { holdsTestFile, readRepository, testFilePlaces } from "./repository.ts";
 import { isWorkspaceRepository } from "./package-lister.ts";
 import {
+  droppedContentFiles,
   publicNameProblems,
   repositoryNamePaths,
   repositoryWorkspacePackages,
@@ -153,7 +154,7 @@ async function problemsIn(
     ...problemsGiven(
       tree,
       (path) => readFileSync(join(tree, path), "utf8"),
-      repositoryNamePaths(tree, false, names),
+      repositoryNamePaths(tree, false, names, "HEAD"),
     ),
     ...placementProblems(tree, names),
     ...workspacePackageProblems(tree, false),
@@ -170,7 +171,11 @@ async function stagedProblems(root: string): Promise<string[]> {
   const names = repositoryNamePaths(
     root,
     true,
-    namesOnPaths(stagedNewPaths(root)),
+    namesOnPaths([
+      ...stagedNewPaths(root),
+      ...droppedContentFiles(root, true, "HEAD"),
+    ]),
+    "HEAD",
   );
   return [
     ...problemsGiven(root, (path) => stagedText(root, path), names, true),

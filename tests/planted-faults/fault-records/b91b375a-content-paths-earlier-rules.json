@@ -1,0 +1,7 @@
+{
+  "id": "b91b375a-content-paths-earlier-rules",
+  "patch": "tests/planted-faults/patches/b91b375a-content-paths-earlier-rules.patch",
+  "testFile": "tests/template/names-check/content-path-policy.test.ts",
+  "title": "a content path the extension rule now refuses can be removed in --staged, --against and a tool call",
+  "source": "b91b375a fix(names): close the content path gaps an independent review found"
+}

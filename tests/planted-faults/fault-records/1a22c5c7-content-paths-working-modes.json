@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-working-modes",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-working-modes.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "a folder named like a note that holds code is judged when given as a path",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

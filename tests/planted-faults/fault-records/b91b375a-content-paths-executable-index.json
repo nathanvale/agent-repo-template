@@ -1,0 +1,7 @@
+{
+  "id": "b91b375a-content-paths-executable-index",
+  "patch": "tests/planted-faults/patches/b91b375a-content-paths-executable-index.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "an executable file named like a note is judged in every mode",
+  "source": "b91b375a fix(names): close the content path gaps an independent review found"
+}

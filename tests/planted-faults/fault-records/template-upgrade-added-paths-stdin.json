@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-added-paths-stdin",
+  "patch": "tests/planted-faults/patches/template-upgrade-added-paths-stdin.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-argument-limit.test.ts",
+  "title": "^an upgrade that adds more paths than fit in one argument list stages and commits every one$",
+  "source": "92c9b546 fix(template-upgrade): hand the upgrade commit message and paths to git on stdin"
+}

@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index 6dc73ccf..d8f95dd6 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -299,7 +299,7 @@ export function droppedContentFiles(
+   return trackedFiles(root, staged).filter(
+     (file) =>
+       matchesSurface(file, earlierContentPaths) &&
+-      !(matchesSurface(file, contentPaths) && isRegularFile(file)),
++      !matchesSurface(file, contentPaths),
+   );
+ }
+ 

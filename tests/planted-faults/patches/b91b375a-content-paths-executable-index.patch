@@ -1,0 +1,13 @@
+diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
+index 362e741a..08634749 100644
+--- a/scripts/name-moves.ts
++++ b/scripts/name-moves.ts
+@@ -153,7 +153,7 @@ export function regularFileTest(
+   let modes: ReadonlyMap<string, string> | undefined;
+   return (path) => {
+     modes ??= indexModes(root);
+-    return modes.get(path) === noteMode;
++    return [noteMode, "100755"].includes(modes.get(path) ?? "");
+   };
+ }
+ 

@@ -1,0 +1,7 @@
+{
+  "id": "b91b375a-content-paths-text-extension",
+  "patch": "tests/planted-faults/patches/b91b375a-content-paths-text-extension.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path refusal, not a content extension: \\[\"wiki/requirements\\.txt\"\\]",
+  "source": "b91b375a fix(names): close the content path gaps an independent review found"
+}

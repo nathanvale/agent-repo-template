@@ -1,0 +1,12 @@
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+index 2c02b8c0..1285aef5 100644
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -49,6 +49,7 @@ const reservedFolders = new Set([
+ const contentExtensions = [
+   "md",
+   "markdown",
++  "txt",
+   "gitkeep",
+   "png",
+   "jpg",

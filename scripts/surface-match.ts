@@ -46,16 +46,23 @@ const reservedFolders = new Set([
   "packages",
   "recorded-hits",
 ]);
-const codeExtensions = new Set([
-  "ts",
-  "tsx",
-  "js",
-  "jsx",
-  "mjs",
-  "cjs",
-  "mts",
-  "cts",
-]);
+const contentExtensions = [
+  "md",
+  "markdown",
+  "gitkeep",
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "avif",
+  "svg",
+  "pdf",
+];
+const listedExtensions = `${contentExtensions
+  .slice(0, -1)
+  .map((extension) => `.${extension}`)
+  .join(", ")} or .${contentExtensions.at(-1) ?? ""}`;
 
 function literalTail(segment: string): string {
   return (segment.split(notLiteral).at(-1) ?? "").toLowerCase();
@@ -83,9 +90,9 @@ const contentPathRules: readonly (readonly [
     (segments) => {
       const tail = literalTail(segments.at(-1) ?? "");
       const extension = /\.([\p{L}\p{N}]+)$/u.exec(tail)?.[1];
-      return extension === undefined || codeExtensions.has(extension);
+      return extension === undefined || !contentExtensions.includes(extension);
     },
-    `does not end in a literal non-code file extension, so it could match a .ts, .tsx, .js, .mjs or .cjs file. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
+    `does not end in a content file extension (${listedExtensions}), so it could match code, scripts or config. Repair: end it with the content's file extension, such as ${contentPathExample}.`,
   ],
 ];
 
@@ -131,6 +138,12 @@ function contentPathOf(
   return entry;
 }
 
+export function earlierContentPathsOf(list: unknown): readonly ContentPath[] {
+  return Array.isArray(list)
+    ? list.filter((entry): entry is ContentPath => typeof entry === "string")
+    : [];
+}
+
 export function contentPathsOf(
   list: unknown,
   code: Pick<PublicSurface, "exports" | "consumedExports" | "importers">,
@@ -140,4 +153,50 @@ export function contentPathsOf(
       `${publicSurfaceFile}: "contentPaths" is not an array of glob patterns. Repair: write it as an array such as [${contentPathExample}], or remove it.`,
     );
   return list.map((entry: unknown, index) => contentPathOf(entry, index, code));
+}
+
+const approvalsShape = `{ "contentPaths": { "<content path>": "<ticket or pull request>" } }`;
+
+function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? new Map(Object.entries(value))
+    : undefined;
+}
+
+function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
+  const fields = plainObject(value);
+  const approved = fields?.has("approved")
+    ? plainObject(fields.get("approved"))
+    : new Map<string, unknown>();
+  const byPattern = approved?.has("contentPaths")
+    ? plainObject(approved.get("contentPaths"))
+    : new Map<string, unknown>();
+  if (
+    approved === undefined ||
+    byPattern === undefined ||
+    [...approved.keys()].some((key) => key !== "contentPaths")
+  )
+    throw new Error(
+      `${publicSurfaceFile}: "approved" is not ${approvalsShape}. Repair: write each approval as a string under approved.contentPaths, keyed by its content path.`,
+    );
+  return byPattern;
+}
+
+export function contentPathApprovals(
+  value: unknown,
+  contentPaths: readonly string[],
+): ReadonlyMap<string, string> {
+  const approvals = new Map<string, string>();
+  for (const [pattern, text] of approvalTexts(value)) {
+    if (!contentPaths.includes(pattern))
+      throw new Error(
+        `${publicSurfaceFile}: approved.contentPaths "${pattern}" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.`,
+      );
+    if (typeof text !== "string")
+      throw new Error(
+        `${publicSurfaceFile}: approved.contentPaths "${pattern}" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.`,
+      );
+    if (text.trim() !== "") approvals.set(pattern, text.trim());
+  }
+  return approvals;
 }

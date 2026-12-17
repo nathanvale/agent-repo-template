@@ -6,15 +6,19 @@ import {
 } from "./repository-glossary.ts";
 import {
   type ContentPath,
+  contentPathApprovals,
   contentPathsOf,
   matchesSurface,
+  earlierContentPathsOf,
   type PublicSurface,
   publicSurfaceFile,
 } from "./surface-match.ts";
 import {
+  type ContentPolicy,
   judgedNames,
   keptByRenames,
   type PathItem,
+  regularFileTest,
   type RenamePair,
 } from "./name-moves.ts";
 import { segmentWords } from "./plain-words.ts";
@@ -63,59 +67,13 @@ function ownedPathKeys(rawOwned: unknown): readonly string[] {
     : [];
 }
 
-const approvalsShape = `{ "contentPaths": { "<content path>": "<ticket or pull request>" } }`;
-
-function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? new Map(Object.entries(value))
-    : undefined;
-}
-
-function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
-  const fields = plainObject(value);
-  const approved = fields?.has("approved")
-    ? plainObject(fields.get("approved"))
-    : new Map<string, unknown>();
-  const byPattern = approved?.has("contentPaths")
-    ? plainObject(approved.get("contentPaths"))
-    : new Map<string, unknown>();
-  if (
-    approved === undefined ||
-    byPattern === undefined ||
-    [...approved.keys()].some((key) => key !== "contentPaths")
-  )
-    throw new Error(
-      `${publicSurfaceFile}: "approved" is not ${approvalsShape}. Repair: write each approval as a string under approved.contentPaths, keyed by its content path.`,
-    );
-  return byPattern;
-}
-
-function contentPathApprovals(
-  value: unknown,
-  contentPaths: readonly string[],
-): ReadonlyMap<string, string> {
-  const approvals = new Map<string, string>();
-  for (const [pattern, text] of approvalTexts(value)) {
-    if (!contentPaths.includes(pattern))
-      throw new Error(
-        `${publicSurfaceFile}: approved.contentPaths "${pattern}" approves no entry in contentPaths. Repair: remove the approval, or list its pattern in contentPaths in the same reviewed change.`,
-      );
-    if (typeof text !== "string")
-      throw new Error(
-        `${publicSurfaceFile}: approved.contentPaths "${pattern}" is not a string. Repair: write the approval as a string naming the ticket or pull request that agreed it.`,
-      );
-    if (text.trim() !== "") approvals.set(pattern, text.trim());
-  }
-  return approvals;
-}
-
 export const contentPathList = {
   file: publicSurfaceFile,
   gate: "the names check",
   repair:
     "name the content with glossary or plain words instead; a content path takes its approval in the top-level approved object, under contentPaths and keyed by the pattern",
   entries: (_file: string, text: string) => {
-    const contentPaths = readPublicSurface(text).contentPaths ?? [];
+    const contentPaths = readEarlierSurface(text).contentPaths ?? [];
     const approvals = contentPathApprovals(JSON.parse(text), contentPaths);
     return contentPaths.map((pattern) => ({
       identity: JSON.stringify(["contentPaths", pattern]),
@@ -126,7 +84,16 @@ export const contentPathList = {
   },
 };
 
-export function readPublicSurface(text: string): PublicSurface {
+// Interface: a base commit's surface, whose content paths an older rule may
+// have kept; they only ever widen what the names check judges.
+export function readEarlierSurface(text: string): PublicSurface {
+  return readPublicSurface(text, earlierContentPathsOf);
+}
+
+export function readPublicSurface(
+  text: string,
+  readContentPaths: typeof contentPathsOf = contentPathsOf,
+): PublicSurface {
   const value: unknown = JSON.parse(text);
   const fields = new Map<string, unknown>(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
@@ -169,7 +136,7 @@ export function readPublicSurface(text: string): PublicSurface {
       ? { templatePaths: combinedTemplatePaths }
       : {}),
     ...(fields.has("contentPaths")
-      ? { contentPaths: contentPathsOf(fields.get("contentPaths"), code) }
+      ? { contentPaths: readContentPaths(fields.get("contentPaths"), code) }
       : {}),
   };
 }
@@ -188,29 +155,46 @@ function readOptionalFile(
     : readFileSync(join(root, path), "utf8");
 }
 
-const templateNamedFiles = ["AGENTS.md"];
-
 function surfaceAt(root: string, staged: boolean): PublicSurface | undefined {
   const text = readOptionalFile(root, publicSurfaceFile, staged);
   return text === undefined ? undefined : readPublicSurface(text);
+}
+
+const templateNamedFiles = ["AGENTS.md"];
+
+function contentPolicy(
+  root: string,
+  staged: boolean,
+  base: string | readonly string[],
+  surface: PublicSurface | undefined,
+): ContentPolicy {
+  return {
+    contentPaths: surface?.contentPaths ?? [],
+    earlierContentPaths: baseContentPaths(root, base),
+    isRegularFile: regularFileTest(root, staged),
+  };
 }
 
 export function repositoryNamePaths(
   root: string,
   staged: boolean,
   paths: readonly string[],
+  base: string | readonly string[],
   renames: readonly RenamePair[] = [],
 ): string[] {
   const surface = surfaceAt(root, staged);
-  const contentPaths = surface?.contentPaths ?? [];
+  const policy = contentPolicy(root, staged, base, surface);
+  const exempted = [...policy.contentPaths, ...policy.earlierContentPaths];
+  const folded = exempted.map((pattern) => pattern.toLowerCase());
   const renamed = keptByRenames(
-    renames.filter(({ from }) => !matchesSurface(from, contentPaths)),
+    renames.filter(({ from }) => !matchesSurface(from.toLowerCase(), folded)),
   );
-  if (surface === undefined) return paths.filter((path) => !renamed.has(path));
   const copies = new Set(
-    namesOnPaths([...templateNamedFiles, ...(surface.templatePaths ?? [])]),
+    surface === undefined
+      ? []
+      : namesOnPaths([...templateNamedFiles, ...(surface.templatePaths ?? [])]),
   );
-  return judgedNames(paths, contentPaths, renamed).filter(
+  return judgedNames(paths, policy, renamed).filter(
     (path) => !copies.has(path),
   );
 }
@@ -219,12 +203,14 @@ export function repositoryPathItems(
   root: string,
   staged: boolean,
   items: readonly PathItem[],
+  base: string | readonly string[],
   renames: readonly RenamePair[],
 ): PathItem[] {
   const judged = repositoryNamePaths(
     root,
     staged,
     items.map(({ path }) => path),
+    base,
     renames,
   );
   const given = new Set(items.map(({ path }) => path));
@@ -251,7 +237,7 @@ function contentPathsAt(
   ]);
   const found =
     shown.exitCode === 0
-      ? (readPublicSurface(shown.stdout.toString()).contentPaths ?? [])
+      ? (readEarlierSurface(shown.stdout.toString()).contentPaths ?? [])
       : [];
   if (key !== "") contentPathsByCommit.set(key, found);
   return found;
@@ -269,13 +255,17 @@ export function droppedContentFiles(
   staged: boolean,
   base: string | readonly string[],
 ): string[] {
-  const current = surfaceAt(root, staged)?.contentPaths ?? [];
-  const lost = baseContentPaths(root, base).filter(
-    (pattern) => !current.includes(pattern),
+  const { contentPaths, earlierContentPaths, isRegularFile } = contentPolicy(
+    root,
+    staged,
+    base,
+    surfaceAt(root, staged),
   );
-  if (lost.length === 0) return [];
+  if (earlierContentPaths.length === 0) return [];
   return trackedFiles(root, staged).filter(
-    (file) => matchesSurface(file, lost) && !matchesSurface(file, current),
+    (file) =>
+      matchesSurface(file, earlierContentPaths) &&
+      !(matchesSurface(file, contentPaths) && isRegularFile(file)),
   );
 }
 
@@ -304,7 +294,6 @@ export function basePathWords(
   }
   return words;
 }
-
 function readJsonManifest(
   root: string,
   path: string,

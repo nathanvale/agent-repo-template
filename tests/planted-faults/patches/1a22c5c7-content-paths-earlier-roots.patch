@@ -1,0 +1,13 @@
+diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
+index ca5e6855..96a1b70a 100644
+--- a/scripts/name-moves.ts
++++ b/scripts/name-moves.ts
+@@ -191,7 +191,7 @@ export function judgedNames(
+ ): string[] {
+   const judged = withoutContentNames(paths, policy);
+   const roots = new Set(
+-    [...policy.contentPaths, ...policy.earlierContentPaths].map(contentRoot),
++    policy.contentPaths.map(contentRoot),
+   );
+   const above = judged.flatMap((path) =>
+     roots.has(contentRoot(path)) ? foldersAbove(path) : [],

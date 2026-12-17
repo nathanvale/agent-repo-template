@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-type-change",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-type-change.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "a note that becomes a symbolic link is judged in --staged and --against",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

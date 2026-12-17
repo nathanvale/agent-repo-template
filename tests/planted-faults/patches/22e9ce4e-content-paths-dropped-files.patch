@@ -1,13 +1,13 @@
 diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 00bfa8fd..1e28dafc 100644
+index 6dc73ccf..797f0012 100644
 --- a/scripts/public-surface.ts
 +++ b/scripts/public-surface.ts
-@@ -273,7 +273,7 @@ export function droppedContentFiles(
-   const lost = baseContentPaths(root, base).filter(
-     (pattern) => !current.includes(pattern),
+@@ -295,7 +295,7 @@ export function droppedContentFiles(
+     base,
+     surfaceAt(root, staged),
    );
--  if (lost.length === 0) return [];
-+  if (lost.length >= 0) return [];
+-  if (earlierContentPaths.length === 0) return [];
++  if (earlierContentPaths.length >= 0) return [];
    return trackedFiles(root, staged).filter(
-     (file) => matchesSurface(file, lost) && !matchesSurface(file, current),
-   );
+     (file) =>
+       matchesSurface(file, earlierContentPaths) &&

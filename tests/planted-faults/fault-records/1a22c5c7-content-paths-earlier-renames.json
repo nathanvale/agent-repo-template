@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-earlier-renames",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-earlier-renames.patch",
+  "testFile": "tests/template/names-check/content-path-policy.test.ts",
+  "title": "a note renamed to a code file in the change whose content path is removed is judged in every mode",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

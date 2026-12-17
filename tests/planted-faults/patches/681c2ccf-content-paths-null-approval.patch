@@ -1,8 +1,7 @@
-diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
-index 00bfa8fd..b513c6c1 100644
---- a/scripts/public-surface.ts
-+++ b/scripts/public-surface.ts
-@@ -73,12 +73,8 @@ function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
+diff --git a/scripts/surface-match.ts b/scripts/surface-match.ts
+--- a/scripts/surface-match.ts
++++ b/scripts/surface-match.ts
+@@ -165,12 +165,8 @@ function plainObject(value: unknown): ReadonlyMap<string, unknown> | undefined {
  
  function approvalTexts(value: unknown): ReadonlyMap<string, unknown> {
    const fields = plainObject(value);

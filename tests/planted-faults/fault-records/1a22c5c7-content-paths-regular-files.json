@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-regular-files",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-regular-files.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "a symbolic link named like a note is judged in every mode",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

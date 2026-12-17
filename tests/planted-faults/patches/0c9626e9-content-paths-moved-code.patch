@@ -1,16 +1,16 @@
 diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
-index 06606c20..cb1e1c35 100644
+index ca5e6855..a25db621 100644
 --- a/scripts/name-moves.ts
 +++ b/scripts/name-moves.ts
-@@ -141,7 +141,10 @@ export function judgedNames(
-   contentPaths: readonly ContentPath[],
+@@ -189,7 +189,10 @@ export function judgedNames(
+   policy: ContentPolicy,
    renamed: ReadonlySet<string>,
  ): string[] {
--  const judged = withoutContentNames(paths, contentPaths);
+-  const judged = withoutContentNames(paths, policy);
 +  const judged = withoutContentNames(
 +    paths.filter((path) => !renamed.has(path)),
-+    contentPaths,
++    policy,
 +  );
-   const roots = new Set(contentPaths.map((pattern) => pattern.split("/")[0]));
-   const above = judged.flatMap((path) =>
-     roots.has(path.split("/")[0]) ? foldersAbove(path) : [],
+   const roots = new Set(
+     [...policy.contentPaths, ...policy.earlierContentPaths].map(contentRoot),
+   );

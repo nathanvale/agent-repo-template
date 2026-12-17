@@ -1,0 +1,13 @@
+diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
+index 362e741a..31a65313 100644
+--- a/scripts/name-moves.ts
++++ b/scripts/name-moves.ts
+@@ -148,7 +148,7 @@ export function regularFileTest(
+   if (!staged)
+     return (path) => {
+       const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
+-      return stat === undefined || (stat.isFile() && (stat.mode & 0o111) === 0);
++      return stat === undefined || stat.isFile();
+     };
+   let modes: ReadonlyMap<string, string> | undefined;
+   return (path) => {

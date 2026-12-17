@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-index-modes",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-index-modes.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "a submodule named like a note is judged in every mode",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

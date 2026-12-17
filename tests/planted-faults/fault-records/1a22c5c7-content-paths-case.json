@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-case",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-case.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "a tool call that writes code under a content folder spelt in another case judges the folders above it",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

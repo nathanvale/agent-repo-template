@@ -2,6 +2,6 @@
   "id": "d222066b-content-paths-extension",
   "patch": "tests/planted-faults/patches/d222066b-content-paths-extension.patch",
   "testFile": "tests/template/names-check/content-paths.test.ts",
-  "title": "content path refusal, code extension:",
+  "title": "content path refusal, not a content extension:",
   "source": "d222066b feat(names): skip names under content paths listed in public-surface.json"
 }

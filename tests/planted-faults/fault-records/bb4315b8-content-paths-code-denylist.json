@@ -1,0 +1,7 @@
+{
+  "id": "bb4315b8-content-paths-code-denylist",
+  "patch": "tests/planted-faults/patches/bb4315b8-content-paths-code-denylist.patch",
+  "testFile": "tests/template/names-check/content-paths.test.ts",
+  "title": "content path refusal, not a content extension: \\[\"wiki/\\*\\.sh\"\\]",
+  "source": "bb4315b8 fix(names): accept only content file extensions in content paths"
+}

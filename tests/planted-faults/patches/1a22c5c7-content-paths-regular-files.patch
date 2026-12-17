@@ -1,0 +1,14 @@
+diff --git a/scripts/name-moves.ts b/scripts/name-moves.ts
+index ca5e6855..485af70f 100644
+--- a/scripts/name-moves.ts
++++ b/scripts/name-moves.ts
+@@ -172,8 +172,7 @@ function withoutContentNames(
+       .filter(
+         (path) =>
+           !folders.has(path) &&
+-          matchesSurface(path, contentPaths) &&
+-          isRegularFile(path),
++          matchesSurface(path, contentPaths),
+       )
+       .flatMap((path) => [path, ...foldersAbove(path)]),
+   );

@@ -1,0 +1,7 @@
+{
+  "id": "1a22c5c7-content-paths-earlier-roots",
+  "patch": "tests/planted-faults/patches/1a22c5c7-content-paths-earlier-roots.patch",
+  "testFile": "tests/template/names-check/content-path-policy.test.ts",
+  "title": "a code file added beside a deleted note in the change whose content path is removed is judged in every mode",
+  "source": "1a22c5c7 fix(names): judge names a content path no longer covers"
+}

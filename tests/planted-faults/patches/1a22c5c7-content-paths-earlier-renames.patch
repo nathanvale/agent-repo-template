@@ -1,0 +1,12 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -184,7 +184,7 @@ export function repositoryNamePaths(
+ ): string[] {
+   const surface = surfaceAt(root, staged);
+   const policy = contentPolicy(root, staged, base, surface);
+-  const exempted = [...policy.contentPaths, ...policy.earlierContentPaths];
++  const exempted = [...policy.contentPaths];
+   const folded = exempted.map((pattern) => pattern.toLowerCase());
+   const renamed = keptByRenames(
+     renames.filter(({ from }) => !matchesSurface(from.toLowerCase(), folded)),

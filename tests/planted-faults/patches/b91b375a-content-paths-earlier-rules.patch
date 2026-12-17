@@ -1,0 +1,13 @@
+diff --git a/scripts/public-surface.ts b/scripts/public-surface.ts
+index b34008c0..6bdb4c9f 100644
+--- a/scripts/public-surface.ts
++++ b/scripts/public-surface.ts
+@@ -87,7 +87,7 @@ export const contentPathList = {
+ // Interface: a base commit's surface, whose content paths an older rule may
+ // have kept; they only ever widen what the names check judges.
+ export function readEarlierSurface(text: string): PublicSurface {
+-  return readPublicSurface(text, earlierContentPathsOf);
++  return readPublicSurface(text);
+ }
+ 
+ export function readPublicSurface(

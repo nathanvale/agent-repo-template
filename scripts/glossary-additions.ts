@@ -14,6 +14,7 @@ import {
 import {
   contentPathList,
   publicSurfaceFile,
+  readEarlierSurface,
   readPublicSurface,
   recordedListSelection,
   repositoryNamePaths,
@@ -220,7 +221,7 @@ function isSelectedAtBase(
 ): boolean {
   const surface = baseSurfaceText(root, base);
   if (surface === undefined) return false;
-  const atBase = readPublicSurface(surface).recordedLists;
+  const atBase = readEarlierSurface(surface).recordedLists;
   return (
     atBase === undefined ||
     atBase.includes(file) ||
@@ -234,7 +235,7 @@ function baseDeclarationAdmitter(root: string, base: string): BaseAdmitter {
     : baseSurfaceText(root, base);
   if (surfaceText === undefined) return () => false;
   const byDeclaration = indexDeclarationsByKey(
-    publicDeclarationsAtCommit(root, base, readPublicSurface(surfaceText)),
+    publicDeclarationsAtCommit(root, base, readEarlierSurface(surfaceText)),
   );
   return (entry, before) => {
     if (
@@ -459,7 +460,7 @@ function baseText(
       ? undefined
       : readCommittedFileIfPresent(root, base, movedFrom));
   if (atBase !== undefined || movable !== true) return atBase;
-  const unnamed = repositoryNamePaths(root, false, [file]).length === 0;
+  const unnamed = repositoryNamePaths(root, false, [file], base).length === 0;
   return textAt(root, base, file, unnamed);
 }
 

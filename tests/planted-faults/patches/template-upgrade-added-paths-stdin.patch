@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
+--- a/src/template-upgrade/worktree-commit.ts
++++ b/src/template-upgrade/worktree-commit.ts
+@@ -57,7 +57,7 @@ function stageWorktreePaths(
+   if (presentPaths.length > 0) {
+     runGitText(
+       worktree,
+-      ["--literal-pathspecs", "add", ...pathsOnStdin],
++      ["--literal-pathspecs", "add", "--", ...presentPaths],
+       {
+         code: "worktree_stage_failed",
+         message: `cannot stage upgraded files in ${worktree}`,

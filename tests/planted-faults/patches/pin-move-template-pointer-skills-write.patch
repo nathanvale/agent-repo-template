@@ -1,11 +1,11 @@
 diff --git a/src/pin/move.ts b/src/pin/move.ts
 --- a/src/pin/move.ts
 +++ b/src/pin/move.ts
-@@ -381,10 +381,6 @@ export function movePin(
+@@ -391,10 +391,6 @@ export function movePin(
      written.push("bun.lock");
    if (writeTemplatePackagePin(template, pin, qualified.kernel.commit))
      written.push("package.json");
--  for (const update of [...pointerSkillUpdates, ...pointerPatchUpdates]) {
+-  for (const update of pointerMoves) {
 -    writeFileSync(join(template, update.path), update.text);
 -    written.push(update.path);
 -  }

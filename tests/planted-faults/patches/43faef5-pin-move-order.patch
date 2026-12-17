@@ -1,8 +1,9 @@
 diff --git a/src/pin/move.ts b/src/pin/move.ts
 --- a/src/pin/move.ts
 +++ b/src/pin/move.ts
-@@ -360,6 +360,8 @@ export function movePin(
-     "pointer_skill_patch_unreadable",
+@@ -370,7 +370,9 @@ export function movePin(
+     pin,
+     qualified.kernel.commit,
    );
    const written: string[] = [];
 +  if (writeKernelPin(template, { ...pin, commit: qualified.kernel.commit }))
@@ -10,7 +11,7 @@ diff --git a/src/pin/move.ts b/src/pin/move.ts
    if (writeKernelLockfile(template, KERNEL_LOCKFILE, qualified.lockfile))
      written.push(KERNEL_LOCKFILE);
    if (
-@@ -385,7 +387,5 @@ export function movePin(
+@@ -395,7 +397,5 @@ export function movePin(
      writeFileSync(join(template, update.path), update.text);
      written.push(update.path);
    }

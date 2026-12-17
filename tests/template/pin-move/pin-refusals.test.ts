@@ -2,13 +2,12 @@ import { describe, expect, test } from "bun:test";
 import {
   appendFileSync,
   existsSync,
-  mkdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { TrialRefusal } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import { pinCauses } from "../../../src/shared/causes.ts";
@@ -36,7 +35,6 @@ import {
   inherited,
   initRepository,
 } from "../../support/git-fixture.ts";
-import { gitReadingRemoteAs } from "../../support/hung-git.ts";
 import { trialBase } from "../../support/kernel-sibling.ts";
 import { pinnedTemplate } from "../../support/kernel-trial-fixture.ts";
 import {
@@ -56,12 +54,15 @@ import {
   kernelRefusalCodes,
   moveOnlyPinRefusalCodes,
   moveStationCodes,
+  type PinEnvelope,
   planRepositoryCodes,
   planStationCodes,
   preWriteRepositoryCodes,
+  remotePathEnvFor,
   repositoryChangesetPlanErrorCodes,
   repositoryChangesetWriteErrorCodes,
   repositoryPinRefusalCodes,
+  runPinRoute,
   trialRefusalCodes,
   verifyStationCodes,
 } from "../../support/pin-refusal-codes.ts";
@@ -84,52 +85,12 @@ const verifyPinRefusalCodes = pinRefusalCodes.filter(
   (code) => !moveOnlyPinRefusalCodes.has(code),
 );
 
-type PinEnvelope = {
-  readonly message: string;
-  readonly result: {
-    readonly commandIdentity: string;
-    readonly causeCode: string;
-    readonly outcome: string;
-    readonly transactionState: string;
-    readonly repairAction: string | null;
-  };
-};
-
-async function runPinRoute(
-  root: string,
-  args: readonly string[],
-  stateHome: string,
-  env: Readonly<Record<string, string | undefined>> = {},
-  boundMilliseconds = 30_000,
-) {
-  const result = await spawnBounded(
-    [process.execPath, join(root, "src/cli.ts"), ...args],
-    {
-      cwd: root,
-      env: {
-        ...inherited(),
-        ...gitEnv,
-        ...env,
-        XDG_STATE_HOME: stateHome,
-      },
-      boundMilliseconds,
-    },
+const remotePathEnv = (remoteRepository: string) =>
+  remotePathEnvFor(
+    folder("pin-refusals-remote-bin-"),
+    pin.remote,
+    remoteRepository,
   );
-  return {
-    exitCode: result.exit,
-    stdout: result.stdout,
-    stderr: result.stderr,
-  };
-}
-
-function remotePathEnv(remoteRepository: string): {
-  readonly PATH: string;
-} {
-  const remoteBin = folder("pin-refusals-remote-bin-");
-  mkdirSync(remoteBin, { recursive: true });
-  gitReadingRemoteAs(remoteBin, pin.remote, remoteRepository);
-  return { PATH: `${remoteBin}${delimiter}${process.env.PATH ?? ""}` };
-}
 
 describe("pin refusal classification across phases", () => {
   test("every CliError literal in the shared changeset helpers is covered by the helper error code lists", () => {
@@ -577,4 +538,41 @@ await new Promise<void>((resolve) => {
     const nextEnvelope = JSON.parse(nextRun.stdout) as PinEnvelope;
     expect(nextEnvelope.result.causeCode).toBe("SUCCESS_COMPLETED");
   }, 180_000);
+
+  test(
+    "pin move refuses DOMAIN_PIN_POINTER_SKILL_UNREADABLE unchanged before opening a state transaction when a root pointer skill is missing",
+    async () => {
+      const copy = templateCopy(folder("pin-refusals-pointer-"), []);
+      pinnedTemplate(copy, pin.commit, pin.carryOutIdentity);
+      rmSync(join(copy, ".agents/skills/verify-cli/SKILL.md"));
+      if (!existsSync(join(copy, "node_modules"))) {
+        symlinkSync(join(ROOT, "node_modules"), join(copy, "node_modules"));
+      }
+      const refused = await runPinRoute(
+        copy,
+        [
+          "pin",
+          "move",
+          fixture.targetCommit,
+          "--kernel",
+          fixture.kernelRepo,
+          "--json",
+        ],
+        folder("pin-refusals-pointer-state-"),
+        remotePathEnv(fixture.kernelRepo),
+      );
+      expect(refused.exitCode, `${refused.stderr}${refused.stdout}`).toBe(3);
+      expect(refused.stderr).toBe("");
+      const envelope = JSON.parse(refused.stdout) as PinEnvelope;
+      expect(envelope.result).toMatchObject({
+        commandIdentity: pinMoveIdentity,
+        causeCode: "DOMAIN_PIN_POINTER_SKILL_UNREADABLE",
+        outcome: "refused",
+        transactionState: "unchanged",
+      });
+      expect(envelope.message).toContain(".agents/skills/verify-cli/SKILL.md");
+      expect(envelope.message).toContain("Repair:");
+    },
+    processWatchdog(2),
+  );
 });

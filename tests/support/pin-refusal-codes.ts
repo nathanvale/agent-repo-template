@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import type { KernelRefusal } from "../../src/kernel/kernel.ts";
 import type { TrialRefusal } from "../../src/kernel-trial/kernel-trial.ts";
 import {
@@ -12,6 +12,57 @@ import {
   verifyRefusalRows,
 } from "../../src/shared/pin-refusal-rows.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
+import { gitEnv, inherited } from "./git-fixture.ts";
+import { gitReadingRemoteAs } from "./hung-git.ts";
+import { spawnBounded } from "./process.ts";
+
+export function remotePathEnvFor(
+  remoteBin: string,
+  remoteUrl: string,
+  remoteRepository: string,
+): { readonly PATH: string } {
+  mkdirSync(remoteBin, { recursive: true });
+  gitReadingRemoteAs(remoteBin, remoteUrl, remoteRepository);
+  return { PATH: `${remoteBin}${delimiter}${process.env.PATH ?? ""}` };
+}
+
+export type PinEnvelope = {
+  readonly message: string;
+  readonly result: {
+    readonly commandIdentity: string;
+    readonly causeCode: string;
+    readonly outcome: string;
+    readonly transactionState: string;
+    readonly repairAction: string | null;
+  };
+};
+
+export async function runPinRoute(
+  root: string,
+  args: readonly string[],
+  stateHome: string,
+  env: Readonly<Record<string, string | undefined>> = {},
+  boundMilliseconds = 30_000,
+) {
+  const result = await spawnBounded(
+    [process.execPath, join(root, "src/cli.ts"), ...args],
+    {
+      cwd: root,
+      env: {
+        ...inherited(),
+        ...gitEnv,
+        ...env,
+        XDG_STATE_HOME: stateHome,
+      },
+      boundMilliseconds,
+    },
+  );
+  return {
+    exitCode: result.exit,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
+}
 
 export function everyCode<Code extends string>(
   listed: {

@@ -33,6 +33,11 @@ const copied = [
   "tests/support/test-run-report.ts",
   "package.json",
   "bun.lock",
+  ".agents/skills/agent-cli-kernel/SKILL.md",
+  ".agents/skills/verify-cli/SKILL.md",
+  "tests/planted-faults/patches/a7f7872-verify-cli-pointer.patch",
+  "tests/planted-faults/patches/front-door-pointer-commit.patch",
+  "tests/planted-faults/patches/front-door-pointer-full-skill.patch",
   kernelPinFile,
 ];
 

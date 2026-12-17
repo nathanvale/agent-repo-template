@@ -336,6 +336,23 @@ function collectPlannedUpdates(
   return updates;
 }
 
+export function planTemplatePointerMove(
+  template: string,
+  repository: string,
+  pin: Pick<KernelPin, "repository">,
+  commit: string,
+): readonly PinMoveFile[] {
+  const pointerSkillUpdates = collectPlannedUpdates(
+    planTemplatePointerSkills(template, repository, commit, pin.repository),
+    "pointer_skill_unreadable",
+  );
+  const pointerPatchUpdates = collectPlannedUpdates(
+    planPointerSkillPatches(template, commit),
+    "pointer_skill_patch_unreadable",
+  );
+  return [...pointerSkillUpdates, ...pointerPatchUpdates];
+}
+
 export function movePin(
   trial: TrialPassed,
   template: string,
@@ -346,18 +363,11 @@ export function movePin(
   const repository = verifyPin(qualified.kernel, pin, branchCommit);
   openCommit({ repository, commit: pin.commit });
   const report = pinMoveReport(repository, pin.commit, qualified.kernel.commit);
-  const pointerSkillUpdates = collectPlannedUpdates(
-    planTemplatePointerSkills(
-      template,
-      repository,
-      qualified.kernel.commit,
-      pin.repository,
-    ),
-    "pointer_skill_unreadable",
-  );
-  const pointerPatchUpdates = collectPlannedUpdates(
-    planPointerSkillPatches(template, qualified.kernel.commit),
-    "pointer_skill_patch_unreadable",
+  const pointerMoves = planTemplatePointerMove(
+    template,
+    repository,
+    pin,
+    qualified.kernel.commit,
   );
   const written: string[] = [];
   if (writeKernelLockfile(template, KERNEL_LOCKFILE, qualified.lockfile))
@@ -381,7 +391,7 @@ export function movePin(
     written.push("bun.lock");
   if (writeTemplatePackagePin(template, pin, qualified.kernel.commit))
     written.push("package.json");
-  for (const update of [...pointerSkillUpdates, ...pointerPatchUpdates]) {
+  for (const update of pointerMoves) {
     writeFileSync(join(template, update.path), update.text);
     written.push(update.path);
   }

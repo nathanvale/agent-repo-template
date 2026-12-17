@@ -1,20 +1,19 @@
 import {
   cpSync,
+  existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { readKernelPin } from "../../src/pin/pin.ts";
-import { ROOT } from "./bootstrap-cli-fixture.ts";
+import { kernelPinFile, readKernelPin } from "../../src/pin/pin.ts";
+import { regeneratePointerSkill } from "../../src/shared/pointer-skill.ts";
 import {
-  git,
-  gitEnv,
-  gitResult,
-  inherited,
-  initRepository,
-} from "./git-fixture.ts";
+  KERNEL_LOCKFILE,
+  WORKSPACE_KERNEL_LOCKFILE,
+} from "../../src/shared/recipe.ts";
+import { ROOT } from "./bootstrap-cli-fixture.ts";
+import { gitEnv, gitResult, inherited, initRepository } from "./git-fixture.ts";
 import { pinnedTemplate } from "./kernel-trial-fixture.ts";
 import { spawnBounded } from "./process.ts";
 
@@ -29,6 +28,15 @@ export const pointerFaultPatches = [
   "tests/planted-faults/patches/a7f7872-verify-cli-pointer.patch",
   "tests/planted-faults/patches/front-door-pointer-commit.patch",
   "tests/planted-faults/patches/front-door-pointer-full-skill.patch",
+] as const;
+
+const pointerAtPinDependencies = [
+  "src",
+  "scripts",
+  "generated-repository/scripts",
+  "tests/support",
+  "tests/template/pointer-skills/pointer-skills.test.ts",
+  "tests/template/kernel-pin/pointer-skills-at-pin.test.ts",
 ] as const;
 
 function writeCopiedWithCommit(
@@ -51,14 +59,34 @@ export function templateWithPointers(
   carryOutIdentity: string,
 ): string {
   const template = pinnedTemplate(folder, commit, carryOutIdentity);
-  for (const relativePath of [
+  writeCopiedWithCommit(
+    template,
+    ".agents/skills/kernel-work/SKILL.md",
+    commit,
+  );
+  return template;
+}
+
+export function templateBytesSnapshot(
+  template: string,
+): Readonly<Record<string, string>> {
+  const tracked = [
+    KERNEL_LOCKFILE,
+    WORKSPACE_KERNEL_LOCKFILE,
+    "bun.lock",
+    "package.json",
+    kernelPinFile,
     ...rootPointerSkills,
     ...pointerFaultPatches,
-    ".agents/skills/kernel-work/SKILL.md",
-  ]) {
-    writeCopiedWithCommit(template, relativePath, commit);
+  ];
+  const snapshot: Record<string, string> = {};
+  for (const relativePath of tracked) {
+    const fullPath = join(template, relativePath);
+    snapshot[relativePath] = existsSync(fullPath)
+      ? readFileSync(fullPath, "utf8")
+      : "none";
   }
-  return template;
+  return snapshot;
 }
 
 export function installPointerVerificationFiles(
@@ -72,9 +100,11 @@ export function installPointerVerificationFiles(
     join(template, "generated-repository/skills"),
     { recursive: true },
   );
-  const pointerTest = "tests/template/pointer-skills/pointer-skills.test.ts";
-  mkdirSync(dirname(join(template, pointerTest)), { recursive: true });
-  cpSync(join(ROOT, pointerTest), join(template, pointerTest));
+  for (const relativePath of pointerAtPinDependencies) {
+    const destination = join(template, relativePath);
+    mkdirSync(dirname(destination), { recursive: true });
+    cpSync(join(ROOT, relativePath), destination, { recursive: true });
+  }
   const installedKernel = join(template, "node_modules/agent-cli-kernel");
   mkdirSync(installedKernel, { recursive: true });
   writeFileSync(
@@ -94,19 +124,29 @@ export function installPointerVerificationFiles(
         `Could not read ${commit}:skills/${name}/SKILL.md: ${shown.stderr.toString()}`,
       );
     }
+    const fullText = shown.stdout.toString("utf8");
     writeFileSync(skillDest, shown.stdout);
+    const generatedSkill = join(
+      template,
+      "generated-repository/skills",
+      name,
+      "SKILL.md",
+    );
+    writeFileSync(
+      generatedSkill,
+      regeneratePointerSkill(
+        readFileSync(generatedSkill, "utf8"),
+        "__KERNEL_COMMIT__",
+        fullText,
+      ),
+    );
   }
   initRepository(template);
-}
-
-function frontmatterLine(text: string, label: string): string | undefined {
-  return new RegExp(`^${label}: (.*)$`, "m").exec(text)?.[1];
 }
 
 export async function verifyMovedTemplatePointers(
   template: string,
   kernelRepository: string,
-  commit: string,
 ) {
   const patchChecks = pointerFaultPatches.map((patchPath) => {
     const check = gitResult(template, "apply", "--check", patchPath);
@@ -128,44 +168,27 @@ export async function verifyMovedTemplatePointers(
       boundMilliseconds: 30_000,
     },
   );
-  const listed = gitResult(
-    kernelRepository,
-    "ls-tree",
-    "--name-only",
-    `${commit}:skills`,
+  const pointerSkillsAtPinSuite = await spawnBounded(
+    [
+      process.execPath,
+      "test",
+      "tests/template/kernel-pin/pointer-skills-at-pin.test.ts",
+    ],
+    {
+      cwd: template,
+      env: {
+        ...inherited(),
+        ...gitEnv,
+        KERNEL_REPOSITORY: kernelRepository,
+      },
+      boundMilliseconds: 30_000,
+    },
   );
-  const expectedSkills = listed.stdout.toString().trim().split("\n").sort();
-  const templateSkills = readdirSync(
-    join(template, "generated-repository/skills"),
-  ).sort();
-  const rootSkillChecks = expectedSkills.map((name) => {
-    const pointer = readFileSync(
-      join(template, ".agents/skills", name, "SKILL.md"),
-      "utf8",
-    );
-    const full = git(
-      kernelRepository,
-      "show",
-      `${commit}:skills/${name}/SKILL.md`,
-    );
-    return {
-      name,
-      sameName:
-        frontmatterLine(pointer, "name") === frontmatterLine(full, "name"),
-      sameDescription:
-        frontmatterLine(pointer, "description") ===
-        frontmatterLine(full, "description"),
-      hasCommit: pointer.includes(`Pinned commit: \`${commit}\``),
-    };
-  });
   return {
     patchChecks,
     pointerSuiteExit: pointerSuite.exit,
-    pointerSuiteStderr: pointerSuite.stderr,
-    listedExit: listed.exitCode,
-    listedStderr: listed.stderr.toString(),
-    expectedSkills,
-    templateSkills,
-    rootSkillChecks,
+    pointerSuiteStderr: `${pointerSuite.stderr}${pointerSuite.stdout}`,
+    pointerSkillsAtPinExit: pointerSkillsAtPinSuite.exit,
+    pointerSkillsAtPinStderr: `${pointerSkillsAtPinSuite.stderr}${pointerSkillsAtPinSuite.stdout}`,
   };
 }

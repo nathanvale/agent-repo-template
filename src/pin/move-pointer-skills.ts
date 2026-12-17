@@ -107,6 +107,13 @@ function planSingleTemplatePointerSkill(
         }
       : undefined;
   }
+  if (fullSkill.split("/").includes("..")) {
+    return {
+      status: "unmatched",
+      path: relativePath,
+      reason: `Full skill path ${fullSkill} traverses parent folders`,
+    };
+  }
   if (!pinnedCommitLine.test(before)) {
     return {
       status: "unmatched",
@@ -131,8 +138,7 @@ export function planTemplatePointerSkills(
   kernelCommit: string,
   packageName: string,
 ): readonly PointerMoveOutcome[] {
-  const entries = listDirectoryIfPresent(join(template, SKILL_FOLDER));
-  if (entries === undefined) return [];
+  const entries = listDirectoryIfPresent(join(template, SKILL_FOLDER)) ?? [];
   const installedPrefix = `node_modules/${packageName}/`;
   const required = new Set<string>(templatePointerSkillNames);
   const candidateNames = [
@@ -157,10 +163,6 @@ export function planPointerSkillPatches(
   template: string,
   kernelCommit: string,
 ): readonly PointerMoveOutcome[] {
-  const entries = listDirectoryIfPresent(
-    join(template, pointerSkillPatchFolder),
-  );
-  if (entries === undefined) return [];
   const outcomes: PointerMoveOutcome[] = [];
   for (const patch of pointerSkillPatches) {
     const before = readUtf8IfPresent(join(template, patch.path));

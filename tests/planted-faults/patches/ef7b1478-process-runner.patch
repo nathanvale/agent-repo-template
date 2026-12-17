@@ -1,8 +1,8 @@
 diff --git a/scripts/process-runner.ts b/scripts/process-runner.ts
-index 71b62ee6..cffc3acf 100644
+index 6bbab51c..fbb1217d 100644
 --- a/scripts/process-runner.ts
 +++ b/scripts/process-runner.ts
-@@ -431,13 +431,6 @@ async function settle(
+@@ -421,13 +421,6 @@ async function settle(
      ]);
      ladder.clearLimit();
      if (ladder.state.stopped && ladder.ownGroup) ladder.send("SIGKILL");
@@ -13,6 +13,6 @@ index 71b62ee6..cffc3acf 100644
 -      incompleteStreams = true;
 -      for (const stream of streams) stream.cancel();
 -    }
-     const exitCode = await child.exited;
-     return finishFromStreams(out, err, {
-       exitCode,
+     const code = await child.exited;
+     return finishFromStreams(
+       out,

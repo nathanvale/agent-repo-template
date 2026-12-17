@@ -71,13 +71,10 @@ export type Child = {
   readonly finished: Promise<Finished>;
 };
 export function streamErrorMessage(
-  finished: Extract<Finished, { readonly kind: "stream-error" }>,
+  f: Extract<Finished, { readonly kind: "stream-error" }>,
 ): string {
-  const detail =
-    finished.error instanceof Error
-      ? finished.error.message
-      : String(finished.error);
-  return `failed while reading ${finished.stream}: ${detail}. Repair: rerun; if it repeats, check what holds or closes the child's pipes.`;
+  const d = f.error instanceof Error ? f.error.message : String(f.error);
+  return `failed while reading ${f.stream}: ${d}. Repair: rerun; if it repeats, check what holds or closes the child's pipes.`;
 }
 export type ChildProcess = {
   readonly pid: number;
@@ -136,12 +133,8 @@ export function startChild(
   const err = collectStream(child.stderr, "stderr", watch);
   const finished = settle(child, [out, err], ladder);
   if (ownGroup) holdGroup(child.pid, finished);
-  return {
-    pid: child.pid,
-    signal: (signal) => child.kill(signal),
-    stop: ladder.stop,
-    finished,
-  };
+  const signal: Child["signal"] = (s) => child.kill(s);
+  return { pid: child.pid, signal, stop: ladder.stop, finished };
 }
 export async function runWithOwnTools(
   argv: readonly string[],
@@ -154,12 +147,12 @@ export async function runWithOwnTools(
   } = {},
 ) {
   const { limitMilliseconds, without = [], overrides = {} } = options;
-  const baseEnv = Object.entries(ownTools(process.env)).filter(
-    ([name]) => !without.includes(name),
+  const env = Object.fromEntries(
+    Object.entries(ownTools(process.env)).filter(([k]) => !without.includes(k)),
   );
   const child = startChild(argv, {
     cwd,
-    env: { ...Object.fromEntries(baseEnv), ...overrides },
+    env: { ...env, ...overrides },
     limitMilliseconds,
   });
   tracker.stop = child.stop;
@@ -248,21 +241,17 @@ async function waitWithinBound(
   if (delay <= 0) return false;
   const bound = Promise.withResolvers<boolean>();
   const timer = setTimeout(bound.resolve, delay, false);
-  try {
-    return await Promise.race([work.then(() => true), bound.promise]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return await Promise.race([work.then(() => true), bound.promise]).finally(
+    () => clearTimeout(timer),
+  );
 }
 function finishFromStreams(
   out: CollectedStream | undefined,
   err: CollectedStream,
-  exit: {
-    readonly exitCode: number;
-    readonly signalCode: NodeJS.Signals | number | null;
-    readonly timedOut: boolean;
-    readonly incompleteStreams: boolean;
-  },
+  exitCode: number,
+  signalCode: NodeJS.Signals | number | null,
+  timedOut: boolean,
+  incompleteStreams: boolean,
 ): Finished {
   const stdout = out?.text() ?? "";
   const stderr = err.text();
@@ -274,7 +263,6 @@ function finishFromStreams(
       const { error } = status;
       return { kind: "stream-error", stream, error, stdout, stderr };
     }
-  const { exitCode, signalCode, timedOut, incompleteStreams } = exit;
   return {
     kind: "exited",
     stdout,
@@ -401,6 +389,10 @@ function stopLadder(
           state.timedOut = true;
           stop();
         }, clampTimer(limitMilliseconds));
+  const clearLimit = () => {
+    clearTimeout(limit);
+    clearTimeout(escalation);
+  };
   return {
     state,
     stop,
@@ -408,13 +400,9 @@ function stopLadder(
     ownGroup,
     streamCloseMilliseconds,
     requested: requested.promise,
-    clearLimit: () => {
-      clearTimeout(limit);
-      clearTimeout(escalation);
-    },
+    clearLimit,
     clear: () => {
-      clearTimeout(limit);
-      clearTimeout(escalation);
+      clearLimit();
       requested.resolve();
     },
   };
@@ -441,13 +429,15 @@ async function settle(
       incompleteStreams = true;
       for (const stream of streams) stream.cancel();
     }
-    const exitCode = await child.exited;
-    return finishFromStreams(out, err, {
-      exitCode,
-      signalCode: child.signalCode,
-      timedOut: ladder.state.timedOut,
+    const code = await child.exited;
+    return finishFromStreams(
+      out,
+      err,
+      code,
+      child.signalCode,
+      ladder.state.timedOut,
       incompleteStreams,
-    });
+    );
   } finally {
     ladder.state.settled = true;
     for (const stream of streams) stream.cancel();
@@ -462,11 +452,8 @@ export function startChildSession(
   options: ChildSessionOptions = {},
 ): ChildSession {
   const { cwd, env = ownTools(process.env), ownGroup = true } = options;
-  refuseLimit(
-    "startChildSession",
-    "outputLimitBytes",
-    options.outputLimitBytes,
-  );
+  const { outputLimitBytes } = options;
+  refuseLimit("startChildSession", "outputLimitBytes", outputLimitBytes);
   const child = Bun.spawn([...argv], {
     ...(cwd === undefined ? {} : { cwd }),
     env: { ...env },
@@ -477,7 +464,7 @@ export function startChildSession(
   });
   const ladder = stopLadder(child, options);
   const err = collectStream(child.stderr, "stderr", {
-    limitBytes: options.outputLimitBytes ?? defaultSessionStderrLimitBytes,
+    limitBytes: outputLimitBytes ?? defaultSessionStderrLimitBytes,
     onStop: ladder.stop,
   });
   const finished = settle(child, [undefined, err], ladder);

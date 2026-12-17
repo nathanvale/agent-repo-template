@@ -9,6 +9,7 @@ import {
 } from "../shared/changesets.ts";
 import { formatAddedFallowIgnorePatternLine } from "./gates/fallow-gate.ts";
 import { CliError } from "../shared/cli-error.ts";
+import { strictUtf8Decoder } from "../../scripts/strict-text.ts";
 import {
   formatCommandPath,
   lstatIfPresent,
@@ -361,12 +362,7 @@ export async function readWorktreeOwnHead(
 }
 
 function parseStatusPaths(stdout: Uint8Array): string[] {
-  const tokens = new TextDecoder("utf-8", {
-    fatal: true,
-    ignoreBOM: true,
-  })
-    .decode(stdout)
-    .split("\0");
+  const tokens = strictUtf8Decoder.decode(stdout).split("\0");
   const paths: string[] = [];
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];

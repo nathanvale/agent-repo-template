@@ -11,10 +11,10 @@ import { bootstrapEntryPath } from "../src/shared/recipe.ts";
 import { gitEnvironment } from "./git-environment.ts";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 import { startChild, streamErrorMessage } from "./process-runner.ts";
+import { strictUtf8Decoder as UTF8 } from "./strict-text.ts";
 
 export const GIT_MS = 30_000;
 const BOOTSTRAP_MS = 60_000;
-const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 export type EnvMap = Readonly<Record<string, string | undefined>>;
 

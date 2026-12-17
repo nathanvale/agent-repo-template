@@ -1,117 +1,1270 @@
 {
-  "scripts/check-file-size.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "scripts/glossary-map.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "scripts/mise-adapter.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "scripts/process-runner.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":3}},
-  "scripts/test-run.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":5}},
-  "scripts/toolchain-diagnostics.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "scripts/toolchain-workflows.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/bootstrap/arguments.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/bootstrap/overlay.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/changesets/changesets.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/dependency-advisory/report.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/doctor/agent.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":3}},
-  "src/doctor/doctor.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1},"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket; Issue #375: blocked, because runGitCommand holds a recorded G4 spawn in src/template-upgrade/git.ts and moving it into src/shared/ would split that call site into a new key","count":1}},
-  "src/doctor/push.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/flaky-tests/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: A13; owner #375; Issue #375: A12 blocked by a cycle. flakyTestsFile and rerunCount name the file and rerun count in this command's station text; defining them in ./flaky-tests.ts makes ./report.ts and ./rerun.ts import their own Subject interface, and report.ts reads flakyTestsFile while its module loads; owner: the flaky-tests split proposed in #375","count":2}},
-  "src/kernel-trial/install-arguments.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/pin/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #375: A12 blocked by a cycle. Moving the pin move operations behind ./pin.ts closes pin.ts to move-run.ts to kernel-trial.ts to bootstrap.ts to pin.ts, because the recorded G4 spawn keeps the kernel pin code in src/pin/pin.ts; owner: the pin Subject split proposed in #375","count":7}},
-  "src/pin/move-branch.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/pin/move-check-limit.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/pin/move-repository.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket; Issue #375: blocked by a cycle. Defining planRepositoryChangeset and writeRepositoryChangeset in src/template-upgrade/template-upgrade.ts makes changeset-write.ts import the interface that imports it; owner: the template-upgrade split proposed in #375","count":1}},
-  "src/pin/pin.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/planted-faults/changes.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/planted-faults/fault-result-store.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/repository-settings/command.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: A12; owner #375; Issue #375: blocked by a cycle and by the shipped recipe. applyIdentity, inspectIdentity, their station lists and completed are defined in ./apply-causes.ts (405 lines), which ./apply-run.ts reads and repository-settings.ts imports, so defining them in repository-settings.ts (445 lines) makes a cycle and passes 500 lines; SettingsSeam stays in ./github-seam.ts because generated repositories receive that file as scripts/repository-settings/github-seam.ts and never receive repository-settings.ts; owner: the repository-settings split proposed in #375","count":2}},
-  "src/repository-settings/github-seam.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":4}},
-  "src/repository-settings/ruleset-record.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/shared/git-identities.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/stop-hook/stop-hook.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/template-upgrade/apply.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/bootstrap-refusal.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/bootstrap.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/gates/compiler-gate.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":4}},
-  "src/template-upgrade/gates/fallow-gate.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/gates/fallow-ignore.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":3}},
-  "src/template-upgrade/gates/gate-check.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/gates/gate-output.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/template-upgrade/gates/gates.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/hosted-check.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/marked-blocks.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/template-upgrade/merge/bunfig-merge.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/merge/json-format.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/template-upgrade/merge/json-keys.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/template-upgrade/merge/json-merge.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/merge/merge.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/moved-paths.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/recorded-hits/growth.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":2}},
-  "src/template-upgrade/recorded-hits/move.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":3}},
-  "src/template-upgrade/recover/recover-record.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":4}},
-  "src/template-upgrade/source-packet.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/worktree-lock.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "src/template-upgrade/worktree.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":3}},
-  "src/turbo/turbo.ts": {"repository/no-swallowed-catch":{"approved":"Issue #517: recorded when no-swallowed-catch landed","count":1}},
-  "tests/support/check-commits-in-process-fixture.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/support/planted-fault-in-process-fixture.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/bootstrap/generated-agents-routes.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}},
-  "tests/template/changesets/changeset-action.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/changesets/check-gated-paths.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/changesets/kernel-pin-gate.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #375: G2 reach-through to the changeset gate rule, a new test for the P1-3 review finding; owner #370","count":1}},
-  "tests/template/check-commits/check-commits-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/check-commits/check-commits-main-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/dependency-advisory/dependency-advisory.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}},
-  "tests/template/doctor/doctor-agent.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}},
-  "tests/template/fallow/fallow-cache.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}},
-  "tests/template/fault-replay/planted-fault-changes-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/fault-replay/planted-fault-records-folder.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/fault-replay/planted-fault-records-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/fault-replay/planted-fault-replay-all-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/fault-replay/planted-fault-report-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/fault-replay/planted-faults-in-process.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/flaky-tests/flaky-tests.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/flaky-tests/report.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/lint/rule-docs.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-  "tests/template/pin-move/pin-move-branch.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/pin-move/pin-move-changeset.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/pin-move/pin-move-regenerate.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/pin-move/pin-move-report.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/pin-move/pin-move-stop.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/pin-move/pin-move.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/pin-move/pin-refusals.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":3}},
-  "tests/template/pin-move/pin-verification-command.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":2}},
-  "tests/template/pin-move/pin-verification.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #367: G2 reach-through to a pin internal; owner #370","count":1}},
-  "tests/template/release-age-wait/release-age-wait-rules.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":2}},
-  "tests/template/tasks/turbo-rules.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #363: G2 reach-through; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":3}},
-  "tests/template/template-upgrade/template-upgrade-check-command.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":2}},
-  "tests/template/template-upgrade/template-upgrade-conflicts.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":4}},
-  "tests/template/template-upgrade/template-upgrade-file-size.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-gate-check.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/template-upgrade/template-upgrade-gate-links.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-glossary.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/template-upgrade/template-upgrade-head-notice.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/template-upgrade/template-upgrade-inputs.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":6}},
-  "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":3}},
-  "tests/template/template-upgrade/template-upgrade-json-format.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/template-upgrade/template-upgrade-json-merge.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-  "tests/template/template-upgrade/template-upgrade-json.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":3}},
-  "tests/template/template-upgrade/template-upgrade-merge.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-  "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/template-upgrade/template-upgrade-recorded-hits-clone.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-  "tests/template/template-upgrade/template-upgrade-recorded-hits-move.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-  "tests/template/template-upgrade/template-upgrade-recorded-hits-retry.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-recorded-hits.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-recover-refusals.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-recover.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":3}},
-  "tests/template/template-upgrade/template-upgrade-standards-block.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)","count":1}},
-  "tests/template/template-upgrade/template-upgrade-worktree-lock.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":1}},
-  "tests/template/template-upgrade/template-upgrade-worktrees.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370","count":2}},
-  "tests/template/toolchain/agent-lint-format.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}},
-  "tests/template/toolchain/toolchain-resolution.test.ts": {"repository/tests-use-test-folder":{"count":2}},
-  "tests/template/turbo/agents-routes.test.ts": {"repository/subject-interface-imports":{"approved":"Issue #369: G2; owner #370","count":1}}
+  "scripts/check-file-size.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "scripts/check-names.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-whole-body-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/check-standards-block.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/git-environment.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/glossary-additions.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/glossary-map.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "scripts/glossary.ts": {
+    "repository/git-path-list-owner": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/mise-adapter.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "scripts/name-moves.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/name-words.ts": {
+    "repository/git-path-list-owner": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/process-runner.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 3
+    }
+  },
+  "scripts/public-declarations.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/public-surface.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/repository-glossary.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/repository.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/staged-texts.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/template-upgrade-gate-git.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "scripts/test-run.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 5
+    }
+  },
+  "scripts/toolchain-diagnostics.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "scripts/toolchain-workflows.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/bootstrap/arguments.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/bootstrap/bootstrap.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/bootstrap/overlay.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/changesets/changesets.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/cli-inventory/cli-inventory.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/commits/check.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/commits/labels.ts": {
+    "repository/git-path-list-owner": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/dependency-advisory/report.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/doctor/agent.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 3
+    }
+  },
+  "src/doctor/doctor.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket; Issue #375: blocked, because runGitCommand holds a recorded G4 spawn in src/template-upgrade/git.ts and moving it into src/shared/ would split that call site into a new key",
+      "count": 1
+    }
+  },
+  "src/doctor/main-branch.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/doctor/push.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/flaky-tests/command.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: A13; owner #375; Issue #375: A12 blocked by a cycle. flakyTestsFile and rerunCount name the file and rerun count in this command's station text; defining them in ./flaky-tests.ts makes ./report.ts and ./rerun.ts import their own Subject interface, and report.ts reads flakyTestsFile while its module loads; owner: the flaky-tests split proposed in #375",
+      "count": 2
+    }
+  },
+  "src/flaky-tests/flaky-tests.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/flaky-tests/report.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/flaky-tests/rerun.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/kernel-trial/install-arguments.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/kernel-trial/kernel-trial.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/kernel/kernel.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 8,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/pin/command.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #375: A12 blocked by a cycle. Moving the pin move operations behind ./pin.ts closes pin.ts to move-run.ts to kernel-trial.ts to bootstrap.ts to pin.ts, because the recorded G4 spawn keeps the kernel pin code in src/pin/pin.ts; owner: the pin Subject split proposed in #375",
+      "count": 7
+    }
+  },
+  "src/pin/move-branch.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/pin/move-check-limit.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/pin/move-pointer-skills.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/pin/move-report.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/pin/move-repository.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner: source clean-up ticket; Issue #375: blocked by a cycle. Defining planRepositoryChangeset and writeRepositoryChangeset in src/template-upgrade/template-upgrade.ts makes changeset-write.ts import the interface that imports it; owner: the template-upgrade split proposed in #375",
+      "count": 1
+    }
+  },
+  "src/pin/move.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/pin/pin.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/pin/verification.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/changes.ts": {
+    "repository/git-path-list-owner": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/planted-faults/fault-key.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/fault-result-store.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/planted-faults/git.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/patch.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/planted-faults.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/records.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/replay.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/planted-faults/verdict.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/release-age-wait/release-age-wait.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/release-age-wait/seam.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-whole-body-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/repository-settings/command.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: A12; owner #375; Issue #375: blocked by a cycle and by the shipped recipe. applyIdentity, inspectIdentity, their station lists and completed are defined in ./apply-causes.ts (405 lines), which ./apply-run.ts reads and repository-settings.ts imports, so defining them in repository-settings.ts (445 lines) makes a cycle and passes 500 lines; SettingsSeam stays in ./github-seam.ts because generated repositories receive that file as scripts/repository-settings/github-seam.ts and never receive repository-settings.ts; owner: the repository-settings split proposed in #375",
+      "count": 2
+    }
+  },
+  "src/repository-settings/fixture-file-seam.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/repository-settings/github-seam.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 4
+    }
+  },
+  "src/repository-settings/ruleset-record.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/setup/setup.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/shared/permission-refusal.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/shared/token-substitution.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/source-layout/source-layout.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-whole-body-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/stop-hook/stop-hook.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/template-upgrade/apply.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/bootstrap-refusal.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/bootstrap.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/changesets/changeset-write.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/changesets/changesets.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/conflict-stop.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/gates/compiler-gate.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 4
+    }
+  },
+  "src/template-upgrade/gates/fallow-gate.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/gates/fallow-ignore.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 3
+    }
+  },
+  "src/template-upgrade/gates/gate-check.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/gates/gate-output.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/template-upgrade/gates/gates.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/git.ts": {
+    "repository/decoder-owner": {
+      "count": 7,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/hosted-check.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/inputs.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/marked-blocks.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/template-upgrade/merge/bunfig-merge.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/merge/json-format.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/template-upgrade/merge/json-keys.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/merge/json-merge.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/merge/merge.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/merge/mise-lock.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/moved-paths.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/plan.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/recorded-hits/file-size.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/recorded-hits/growth.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "src/template-upgrade/recorded-hits/move.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 3
+    }
+  },
+  "src/template-upgrade/recorded-hits/pending.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/recorded-hits/recorded-hits.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/recover/recover-record.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 4
+    }
+  },
+  "src/template-upgrade/recover/recover.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/source-packet.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/workspace-packages.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/template-upgrade/worktree-lock.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "src/template-upgrade/worktree.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 3
+    }
+  },
+  "src/toolchain/toolchain.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-whole-body-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "src/turbo/turbo.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "Issue #517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "tests/support/check-commits-in-process-fixture.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/support/planted-fault-in-process-fixture.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/bootstrap/generated-agents-routes.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #369: G2; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/changesets/changeset-action.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/changesets/check-gated-paths.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/changesets/kernel-pin-gate.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #375: G2 reach-through to the changeset gate rule, a new test for the P1-3 review finding; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/check-commits/check-commits-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/check-commits/check-commits-main-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/dependency-advisory/dependency-advisory.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #369: G2; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/doctor/doctor-agent.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #369: G2; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/fallow/fallow-cache.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #369: G2; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/fault-replay/planted-fault-changes-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/fault-replay/planted-fault-records-folder.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/fault-replay/planted-fault-records-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/fault-replay/planted-fault-replay-all-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/fault-replay/planted-fault-report-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/fault-replay/planted-faults-in-process.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/flaky-tests/flaky-tests.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/flaky-tests/report.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/lint/rule-docs.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-move-branch.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-move-changeset.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-move-regenerate.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-move-report.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-move-stop.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-move.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/pin-move/pin-refusals.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 3
+    }
+  },
+  "tests/template/pin-move/pin-verification-command.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/pin-move/pin-verification.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #367: G2 reach-through to a pin internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/release-age-wait/release-age-wait-rules.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/tasks/turbo-rules.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #363: G2 reach-through; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-catalog-pin.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 3
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-check-command.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-compiler-gate.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-conflicts.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-fallow-ignore.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 4
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-file-size.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-gate-check.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-gate-links.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-glossary.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-head-notice.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-hosted-check-steps.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-inputs.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 6
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json-conflicts.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 3
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json-format.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json-merge.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-json.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 3
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-merge.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-moved-paths.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-clone.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-folder.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-move.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits-retry.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recorded-hits.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recover-refusals.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-recover.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 3
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-standards-block.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests)",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-worktree-lock.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/template-upgrade/template-upgrade-worktrees.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #365: G2 reach-through from the template-upgrade half-move; owner #366 (loose importers) or #370 (tests); Issue #366: G2 reach-through to a template-upgrade internal; owner #370",
+      "count": 2
+    }
+  },
+  "tests/template/toolchain/agent-lint-format.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #369: G2; owner #370",
+      "count": 1
+    }
+  },
+  "tests/template/toolchain/toolchain-resolution.test.ts": {
+    "repository/tests-use-test-folder": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
+  "tests/template/turbo/agents-routes.test.ts": {
+    "repository/subject-interface-imports": {
+      "approved": "Issue #369: G2; owner #370",
+      "count": 1
+    }
+  }
 }

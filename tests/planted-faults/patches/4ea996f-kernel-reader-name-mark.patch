@@ -1,13 +1,11 @@
-diff --git a/src/shared/git-identities.ts b/src/shared/git-identities.ts
-index 37a61fa..2d16160 100644
---- a/src/shared/git-identities.ts
-+++ b/src/shared/git-identities.ts
-@@ -63,7 +63,7 @@ export function fileModeOf(mode: unknown): FileMode | undefined {
+diff --git a/generated-repository/scripts/strict-text.ts b/generated-repository/scripts/strict-text.ts
+--- a/generated-repository/scripts/strict-text.ts
++++ b/generated-repository/scripts/strict-text.ts
+@@ -52,7 +52,6 @@
  
- // Platform: a decoder drops a leading byte-order mark unless told to keep it,
- // and in a name it is a character.
--const strictName = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-+const strictName = new TextDecoder("utf-8", { fatal: true });
+ export const strictUtf8Decoder = new TextDecoder("utf-8", {
+   fatal: true,
+-  ignoreBOM: true,
+ });
  
- // Interface: a name's text from its stored bytes, or undefined if not UTF-8.
- export function nameText(bytes: Uint8Array): string | undefined {
+ const utf8Encoder = new TextEncoder();

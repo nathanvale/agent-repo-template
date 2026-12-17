@@ -1,0 +1,7 @@
+{
+  "id": "git-path-list-owner-off",
+  "patch": "tests/planted-faults/patches/git-path-list-owner-off.patch",
+  "testFile": "tests/template/lint/strict-text-rules.test.ts",
+  "title": "^git-path-list-owner refuses ls-files, ls-tree, and --name-only outside branch-changes\\.ts and admits gitPathList$",
+  "source": "issue #512 feat(lint): strict decoding of untrusted bytes"
+}

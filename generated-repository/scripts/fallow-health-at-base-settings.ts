@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, resolve, sep } from "node:path";
+import { strictUtf8Decoder as UTF8 } from "./strict-text.ts";
 
 type MeasureOptions = { readonly root: string; readonly fallow: string };
 type GitResult = {
@@ -29,7 +30,6 @@ const FALLOW_HEALTH_ARGS =
     " ",
   );
 const MAX_EXTENDS_DEPTH = 16;
-const UTF8 = new TextDecoder("utf-8", { fatal: true });
 const FALLOW_SUPPRESSIONS_ARGS =
   "suppressions --no-type-aware --format json --quiet --no-cache".split(" ");
 // Platform: Fallow loads the first of these settings files that a folder holds.

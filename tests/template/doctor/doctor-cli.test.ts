@@ -123,9 +123,7 @@ function copyCliCheckout(
   [
     "src",
     "scripts",
-    "generated-repository/scripts/refusal-entry.ts",
-    "generated-repository/scripts/toolchain-catalog.ts",
-    "generated-repository/scripts/toolchain-files.ts",
+    "generated-repository/scripts",
     "tests/support/test-run-report.ts",
     "kernel-pin.json",
     "mise.lock",

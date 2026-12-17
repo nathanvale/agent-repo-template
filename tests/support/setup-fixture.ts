@@ -22,6 +22,8 @@ export function setupFixture(testScript: string): SetupFixture {
   const report = "tests/support/test-run-report.ts";
   const sinks = [
     "generated-repository/scripts/refusal-entry.ts",
+    "generated-repository/scripts/branch-changes.ts",
+    "generated-repository/scripts/strict-text.ts",
     "generated-repository/scripts/toolchain-catalog.ts",
     "generated-repository/scripts/toolchain-files.ts",
   ];

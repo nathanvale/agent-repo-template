@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { recordedHitsFile } from "../../../scripts/glossary.ts";
+import { strictUtf8Decoder as STRICT_UTF8 } from "../../../scripts/strict-text.ts";
 import { type Layout, ONE_PACKAGE_LAYOUT } from "../../shared/layout.ts";
 import {
   OLD_TEMPLATE_JSON_FILE,
@@ -30,8 +31,6 @@ import {
   writeTreeEntry,
 } from "../tree.ts";
 import { assertNoSymlinkAncestors, compareCodeUnits } from "../worktree.ts";
-
-const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export type TemplateUpgradeOutcome =
   | "untouched"

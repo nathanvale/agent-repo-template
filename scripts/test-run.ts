@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import * as junit from "../tests/support/test-run-report.ts";
 import { runEntry } from "./refusal-entry.ts";
+import { decodeStrict } from "./strict-text.ts";
 const { hostedCheckReportArgs, outfileOf, testTimeoutArgs } = junit;
 export const { hostedCheckTestResultsFolder } = junit;
 export { hostedCheckReportArgs };
@@ -140,11 +141,9 @@ function readProcessMark(folder: string): number | undefined {
     if (!stat.isFile() || stat.nlink !== 1) return undefined;
     const buffer = new Uint8Array(64);
     const bytes = readSync(fd, buffer, 0, 64, 0);
-    const text = new TextDecoder("utf-8", {
-      fatal: true,
-      ignoreBOM: true,
-    }).decode(buffer.subarray(0, bytes));
-    const pid = Number(liveMarkPattern.exec(text)?.[1]);
+    const decoded = decodeStrict(buffer.subarray(0, bytes));
+    if (decoded.kind === "not-utf8") return undefined;
+    const pid = Number(liveMarkPattern.exec(decoded.text)?.[1]);
     if (!Number.isSafeInteger(pid)) return undefined;
     return pid;
   } catch {

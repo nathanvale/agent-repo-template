@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { decodeStrict } from "../../scripts/strict-text.ts";
 
 export type FileMode = "100644" | "100755";
 
@@ -45,16 +46,13 @@ export function fileModeOf(mode: unknown): FileMode | undefined {
   return mode === "100644" || mode === "100755" ? mode : undefined;
 }
 
-// Platform: a decoder drops a leading byte-order mark unless told to keep it,
-// and in a name it is a character.
-const strictName = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+export function decodeStrictBytes(bytes: Uint8Array) {
+  return decodeStrict(bytes);
+}
 
 export function nameText(bytes: Uint8Array): string | undefined {
-  try {
-    return strictName.decode(bytes);
-  } catch {
-    return undefined;
-  }
+  const decoded = decodeStrict(bytes);
+  return decoded.kind === "ok" ? decoded.text : undefined;
 }
 
 export function plainPathFault(path: string): string | undefined {

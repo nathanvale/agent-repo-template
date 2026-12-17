@@ -25,7 +25,9 @@ const SHIPPED_SCRIPTS = [
   "fallow-health-at-base-settings.ts",
   "check-commit-labels.ts",
   "check-test-only-exports.ts",
+  "branch-changes.ts",
   "refusal-entry.ts",
+  "strict-text.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(

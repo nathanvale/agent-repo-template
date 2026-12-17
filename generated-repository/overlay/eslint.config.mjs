@@ -162,7 +162,9 @@ export default tseslint.config(
     rules: { "repository/no-comments": "error" },
   },
   {
-    files: ["packages/__FRONT_DOOR_PACKAGE__/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"],
+    files: [
+      "packages/__FRONT_DOOR_PACKAGE__/src/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}",
+    ],
     plugins: { repository },
     rules: {
       "repository/no-loose-source-with-subjects": "error",
@@ -225,7 +227,14 @@ export default tseslint.config(
   {
     files: ["packages/*/src/**/*.ts", "scripts/**/*.ts"],
     plugins: { repository },
-    rules: { "repository/no-swallowed-catch": "error" },
+    rules: {
+      "repository/no-swallowed-catch": "error",
+      "repository/no-lossy-text-encoding": "error",
+      "repository/decoder-owner": "error",
+      "repository/no-whole-body-text": "error",
+      "repository/no-lossy-buffer-text": "error",
+      "repository/git-path-list-owner": "error",
+    },
   },
   {
     files: [

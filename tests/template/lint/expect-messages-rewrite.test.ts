@@ -273,7 +273,7 @@ test("bun scripts/rewrites/expect-messages.ts writes the rewrite, prints each le
     `tests/run.test.ts:${first + 1} { exitCode: number; } has no stderr or message text\n`,
   );
   expect(ran.stderr.toString()).toBe(
-    "Rewrote 1 expect in 1 file; 1 left for a person to fix.\n",
+    "Rewrote 1 expect in 1 file; 1 left for a person to fix. Repair: add a diagnostic second argument to each listed expect() call, then run bun run lint:expect-messages again.\n",
   );
   expect(readFileSync(file, "utf8")).toContain(
     "expect(textRun.exitCode, textRun.stderr).toBe(0);",

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  runFallowCheck,
+  trimUtf8Boundary,
+} from "../../../generated-repository/scripts/check-fallow.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
@@ -91,6 +95,67 @@ describe("the check command's Fallow step", () => {
     },
     processWatchdog(1),
   );
+
+  test("a truncated report fails nonzero with a Repair line even when Fallow exits 0", async () => {
+    const root = folderWhoseFallowPrints("abcdef0123456789", 0);
+    const stdoutChunks: Uint8Array[] = [];
+    const stderrChunks: string[] = [];
+    const code = await runFallowCheck(root, process.env, {
+      maxBytes: 8,
+      writeStdout: (data) => {
+        stdoutChunks.push(data);
+      },
+      writeStderr: (text) => {
+        stderrChunks.push(text);
+      },
+    });
+    expect(code).toBe(1);
+    expect(Buffer.concat(stdoutChunks).toString("utf8")).toBe("abcdef01");
+    expect(stderrChunks.join("")).toContain("passed 8 bytes and was cut");
+    expect(stderrChunks.join("")).toContain("Repair:");
+  });
+
+  test("truncation backs up over split multibyte UTF-8 characters without producing U+FFFD", async () => {
+    const root = folderWhoseFallowPrints("ab日本cd", 1);
+    const stdoutChunks: Uint8Array[] = [];
+    const stderrChunks: string[] = [];
+    const code = await runFallowCheck(root, process.env, {
+      maxBytes: 4,
+      writeStdout: (data) => {
+        stdoutChunks.push(data);
+      },
+      writeStderr: (text) => {
+        stderrChunks.push(text);
+      },
+    });
+    const decoded = new TextDecoder().decode(Buffer.concat(stdoutChunks));
+    expect(code).toBe(1);
+    expect(decoded).toBe("ab");
+    expect(decoded).not.toContain("\uFFFD");
+    expect(stderrChunks.join("")).toContain("Repair:");
+  });
+
+  test("trimUtf8Boundary preserves complete multibyte sequences and drops incomplete tails", () => {
+    const encoded = new TextEncoder().encode("aé日😀");
+    for (let cut = 0; cut <= encoded.byteLength; cut += 1) {
+      const trimmed = trimUtf8Boundary(encoded.subarray(0, cut));
+      const decoded = new TextDecoder().decode(trimmed);
+      expect(decoded, `cut=${cut}`).not.toContain("\uFFFD");
+    }
+    expect(
+      new TextDecoder().decode(trimUtf8Boundary(encoded.subarray(0, 3))),
+    ).toBe("aé");
+    expect(
+      new TextDecoder().decode(trimUtf8Boundary(encoded.subarray(0, 5))),
+    ).toBe("aé");
+    expect(
+      new TextDecoder().decode(trimUtf8Boundary(encoded.subarray(0, 6))),
+    ).toBe("aé日");
+    expect(
+      new TextDecoder().decode(trimUtf8Boundary(encoded.subarray(0, 9))),
+    ).toBe("aé日");
+    expect(new TextDecoder().decode(trimUtf8Boundary(encoded))).toBe("aé日😀");
+  });
 
   test("the generated static check runs Fallow through this step", () => {
     const manifest = JSON.parse(

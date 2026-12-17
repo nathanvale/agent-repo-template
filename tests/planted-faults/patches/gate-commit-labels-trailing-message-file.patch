@@ -1,0 +1,16 @@
+diff --git a/generated-repository/scripts/check-commit-labels.ts b/generated-repository/scripts/check-commit-labels.ts
+--- a/generated-repository/scripts/check-commit-labels.ts
++++ b/generated-repository/scripts/check-commit-labels.ts
+@@ -40,12 +40,6 @@ function checkCommitLabels(): number {
+ function checkCommitLabels(): number {
+   const root = process.cwd();
+   const messageArg = messageFileArgument(process.argv.slice(2));
+-  if (messageArg.kind === "missing-value") {
+-    process.stderr.write(
+-      "check:commit-labels: --message-file requires a path argument. Repair: pass the commit message file path after --message-file (for example --message-file .git/COMMIT_EDITMSG), then run bun run check:commit-labels again.\n",
+-    );
+-    return 2;
+-  }
+   if (messageArg.kind === "file")
+     return checkStagedCommitLabel(root, messageArg.path);
+   const base = process.env.BASE ?? "origin/main";

@@ -1,0 +1,7 @@
+{
+  "id": "gate-fallow-truncated-exit-zero",
+  "patch": "tests/planted-faults/patches/gate-fallow-truncated-exit-zero.patch",
+  "testFile": "tests/template/fallow/check-fallow.test.ts",
+  "title": "a truncated report fails nonzero with a Repair line even when Fallow exits 0$",
+  "source": "issue #474: fail closed when check-fallow stdout truncates even on exit 0"
+}

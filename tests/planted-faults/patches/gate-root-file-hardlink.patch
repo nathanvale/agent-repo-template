@@ -1,0 +1,14 @@
+diff --git a/generated-repository/scripts/root-file.ts b/generated-repository/scripts/root-file.ts
+--- a/generated-repository/scripts/root-file.ts
++++ b/generated-repository/scripts/root-file.ts
+@@ -77,10 +77,6 @@ export function openRootFile(options: {
+       throw new Error(
+         `${label} is not a regular file. Repair: replace ${label} with a regular file, then run ${rerun} again.`,
+       );
+-    if (stats.nlink !== 1)
+-      throw new Error(
+-        `${label} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace ${label} with a single file, then run ${rerun} again.`,
+-      );
+     return { fd, mode: stats.mode };
+   } catch (error) {
+     closeSync(fd);

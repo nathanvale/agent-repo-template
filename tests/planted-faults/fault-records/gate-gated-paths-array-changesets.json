@@ -1,0 +1,7 @@
+{
+  "id": "gate-gated-paths-array-changesets",
+  "patch": "tests/planted-faults/patches/gate-gated-paths-array-changesets.patch",
+  "testFile": "tests/template/toolchain/gate-boundaries.test.ts",
+  "title": "check-gated-paths refuses array changesets field and checks major Action: even when no gated path changed$",
+  "source": "issue #474: validate changesets is a non-array object in check-gated-paths"
+}

@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 44b09919..afa3d579 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -251,7 +251,6 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
-     const path = join(root, bundle.output);
-     mkdirSync(dirname(path), { recursive: true });
-     if (stale !== "mode-lost") writeFileSync(path, rendered);
--    if (bundle.kind === "executable") chmodSync(path, EXECUTABLE_MODE);
+@@ -365,7 +365,7 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
+     if (check) continue;
+     writeConfinedOutput(root, bundle.output, rendered, {
+       writeBytes: stale !== "mode-lost",
+-      executable: bundle.kind === "executable",
++      executable: false,
+     });
    }
    if (check && changed.length > 0)
-     throw new Refusal(

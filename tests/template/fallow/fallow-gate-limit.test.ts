@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { runFallowGate } from "../../../generated-repository/scripts/check-fallow-gate.ts";
+import { runFallowProcess } from "../../../generated-repository/scripts/fallow-process.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
 
@@ -318,7 +319,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
     expect(after).toEqual(before);
   });
 
-  test.each(["0", "-5", "not-a-number", "1.5"] as const)(
+  test.each(["0", "-5", "not-a-number", "1.5", "2147483648"] as const)(
     "refuses invalid FALLOW_GATE_TIMEOUT_MS=%s with a Repair line",
     async (badLimit) => {
       const root = realFallowFixture();
@@ -331,4 +332,101 @@ describe("the Fallow subprocess limit and cleanup", () => {
       expect(done.stderr).toContain("Repair:");
     },
   );
+
+  test("detached: true gives Fallow its own process group (pgid === pid) and terminates its grandchild on timeout", async () => {
+    const pidFile = join(folder("fallow-pgid-"), "child.pid");
+    const script = `${[
+      "#!/bin/sh",
+      "sleep 300 &",
+      'grandchild="$!"',
+      'pgid="$(ps -o pgid= -p $$ | tr -d " ")"',
+      `printf '%s %s %s\\n' "$$" "$grandchild" "$pgid" > "${pidFile}.tmp"`,
+      `mv "${pidFile}.tmp" "${pidFile}"`,
+      "wait",
+    ].join("\n")}\n`;
+    const root = fakeFallowFixture(script);
+    const fallowBin = join(root, "node_modules/.bin/fallow");
+    const makeFailure = (reason: string, repair: string) =>
+      new Error(`${reason} Repair: ${repair}`);
+    let caught: unknown;
+    try {
+      await runFallowProcess(
+        fallowBin,
+        root,
+        [],
+        { ...process.env, FALLOW_GATE_TIMEOUT_MS: "1000" },
+        makeFailure,
+      );
+    } catch (error) {
+      caught = error;
+    } finally {
+      forceKillRecordedGroup(pidFile);
+    }
+    expect(caught).toBeInstanceOf(Error);
+    if (caught instanceof Error)
+      expect(caught.message).toContain("did not finish within 1000 ms");
+    const parts = readFileSync(pidFile, "utf8").trim().split(/\s+/);
+    const fallowPid = Number(parts[0]);
+    const grandchildPid = Number(parts[1]);
+    const pgid = Number(parts[2]);
+    expect(pgid).toBe(fallowPid);
+    expect(processAlive(grandchildPid)).toBe(false);
+  });
+
+  test("surfaces truncated Fallow output through makeFailure with a Repair line", async () => {
+    const script = '#!/bin/sh\nprintf "abcdefghij"\n';
+    const root = fakeFallowFixture(script);
+    const fallowBin = join(root, "node_modules/.bin/fallow");
+    const makeFailure = (reason: string, repair: string) =>
+      new Error(`${reason} Repair: ${repair}`);
+    let caught: unknown;
+    try {
+      await runFallowProcess(fallowBin, root, [], process.env, makeFailure, {
+        maxOutputBytes: 4,
+      });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    if (caught instanceof Error) {
+      expect(caught.message).toContain("passed 4 bytes and was cut");
+      expect(caught.message).toContain("Repair:");
+    }
+  });
+
+  test("surfaces genuine EPERM group-kill failure through makeFailure without throwing synchronously", async () => {
+    const pidFile = join(folder("fallow-eperm-"), "child.pid");
+    const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+    const fallowBin = join(root, "node_modules/.bin/fallow");
+    const makeFailure = (reason: string, repair: string) =>
+      new Error(`${reason} Repair: ${repair}`);
+    const eperm = Object.assign(new Error("Operation not permitted"), {
+      code: "EPERM",
+    });
+    let caught: unknown;
+    try {
+      await runFallowProcess(
+        fallowBin,
+        root,
+        [],
+        { ...process.env, FALLOW_GATE_TIMEOUT_MS: "200" },
+        makeFailure,
+        {
+          killProcess: (_pid, signal) => {
+            if (signal === 0) return;
+            throw eperm;
+          },
+        },
+      );
+    } catch (error) {
+      caught = error;
+    } finally {
+      forceKillRecordedGroup(pidFile);
+    }
+    expect(caught).toBeInstanceOf(Error);
+    if (caught instanceof Error) {
+      expect(caught.message).toContain("Operation not permitted");
+      expect(caught.message).toContain("Repair:");
+    }
+  });
 });

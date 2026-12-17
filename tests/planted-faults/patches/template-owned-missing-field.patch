@@ -1,13 +1,12 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
-index 10418898..bbf3297f 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -31,7 +31,7 @@ function ownedEntries(text: string | undefined): OwnedRead {
-   }
-   const field: unknown = Reflect.get(Object(parsed), ownedField);
-   if (typeof field !== "object" || field === null || Array.isArray(field))
--    return { kind: "missing" };
-+    return { kind: "read", entries: new Map() };
-   const entries = new Map<string, string>();
-   for (const [path, entry] of Object.entries(field))
-     if (typeof entry === "string") entries.set(path, entry);
+@@ -223,7 +223,7 @@ export function ownedEntries(text: string | undefined): OwnedRead {
+       kind: "malformed",
+       cause: `root is ${typeof parsed} instead of a JSON object`,
+     };
+-  if (!Object.hasOwn(parsed, ownedField)) return { kind: "missing" };
++  if (!Object.hasOwn(parsed, ownedField)) return { kind: "read", entries: new Map() };
+   const field: unknown = Reflect.get(parsed, ownedField);
+   if (field === null)
+     return {

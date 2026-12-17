@@ -265,7 +265,6 @@ test(
 
 test.each([
   ["no path", [], "Give at least one path, --staged or --tool-call."],
-  ["an option it does not know", ["--stagd"], 'Unknown option "--stagd".'],
   [
     "a path beside --staged",
     ["--staged", "src/host.ts"],
@@ -282,6 +281,18 @@ test.each([
     expect(await checkNames(fixtureTree(), args)).toEqual({
       stdout: "",
       stderr: `${usage}. ${reason}\n`,
+      exit: 2,
+    });
+  },
+  processWatchdog(1),
+);
+
+test(
+  "CN.d an option it does not know is routed through refusalOf with a Repair line",
+  async () => {
+    expect(await checkNames(fixtureTree(), ["--stagd"])).toEqual({
+      stdout: "",
+      stderr: `Unknown option "--stagd". Repair: ${usage}.\n`,
       exit: 2,
     });
   },

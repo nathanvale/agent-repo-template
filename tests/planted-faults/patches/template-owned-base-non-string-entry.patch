@@ -1,21 +1,18 @@
 diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
-index e07aea50..684c9e7b 100644
 --- a/generated-repository/scripts/check-template-owned-paths.ts
 +++ b/generated-repository/scripts/check-template-owned-paths.ts
-@@ -300,16 +300,6 @@ function checkMain(): number {
-     rerun,
-   });
-   const baseOwned = ownedEntries(shown(git, mergeBase, surfaceFile));
--  if (baseOwned.kind === "invalid") {
--    process.stderr.write(
+@@ -426,14 +426,6 @@ export function checkTemplateOwnedPaths(
+     return fail(
+       `${surfaceFile} at ${mergeBase} is malformed (${baseOwned.cause}). Repair: restore ${surfaceFile} on ${base}, then run ${rerun} again.\n`,
+     );
+-  if (baseOwned.kind === "invalid")
+-    return fail(
 -      invalidOwnedLines(
 -        `${surfaceFile} at ${mergeBase}`,
 -        baseOwned.entries,
 -        rerun,
 -      ),
 -    );
--    return 1;
--  }
-   const [newRevision] = stampFiles.flatMap((file) => {
-     const revision = revisionOf(workingText(root, file));
-     return revision !== undefined &&
+   let newRevision: string | undefined;
+   for (const file of stampFiles) {
+     const headRev = revisionOf(workingText(root, file));

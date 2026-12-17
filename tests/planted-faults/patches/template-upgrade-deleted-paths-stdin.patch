@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/worktree-commit.ts b/src/template-upgrade/worktree-commit.ts
+--- a/src/template-upgrade/worktree-commit.ts
++++ b/src/template-upgrade/worktree-commit.ts
+@@ -73,7 +73,8 @@ function stageWorktreePaths(
+         "--force",
+         "--ignore-unmatch",
+         "--quiet",
+-        ...pathsOnStdin,
++        "--",
++        ...deletedPaths,
+       ],
+       {
+         code: "worktree_stage_failed",

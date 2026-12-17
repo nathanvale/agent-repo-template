@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-deleted-paths-stdin",
+  "patch": "tests/planted-faults/patches/template-upgrade-deleted-paths-stdin.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-argument-limit.test.ts",
+  "title": "^an upgrade that deletes more paths than fit in one argument list stages and commits every deletion$",
+  "source": "92c9b546 fix(template-upgrade): hand the upgrade commit message and paths to git on stdin"
+}

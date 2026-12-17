@@ -1,0 +1,7 @@
+{
+  "id": "template-upgrade-commit-message-stdin",
+  "patch": "tests/planted-faults/patches/template-upgrade-commit-message-stdin.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-argument-limit.test.ts",
+  "title": "^an upgrade commit message longer than one argument list is committed whole$",
+  "source": "92c9b546 fix(template-upgrade): hand the upgrade commit message and paths to git on stdin"
+}

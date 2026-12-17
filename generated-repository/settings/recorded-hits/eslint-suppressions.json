@@ -33,6 +33,12 @@
       "count": 1
     }
   },
+  "scripts/check-gated-paths.ts": {
+    "repository/git-path-list-owner": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    }
+  },
   "scripts/check-names.ts": {
     "repository/no-lossy-text-encoding": {
       "count": 2,
@@ -50,6 +56,10 @@
     }
   },
   "scripts/check-template-owned-paths.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
     "repository/no-lossy-text-encoding": {
       "count": 2,
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"

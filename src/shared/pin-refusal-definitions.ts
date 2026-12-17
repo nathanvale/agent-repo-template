@@ -191,12 +191,14 @@ export const pinRefusalDefinitions = {
 
 export type PinRefusalCause = keyof typeof pinRefusalDefinitions;
 
+function isPinRefusalCause(value: string): value is PinRefusalCause {
+  return Object.hasOwn(pinRefusalDefinitions, value);
+}
+
 export function pinRefusalCauseCode(
   rawCode: string,
 ): PinRefusalCause | undefined {
   const normalized = rawCode.replace(/^pin_/, "").toUpperCase();
   const candidate = `DOMAIN_PIN_${normalized}`;
-  return Object.hasOwn(pinRefusalDefinitions, candidate)
-    ? (candidate as PinRefusalCause)
-    : undefined;
+  return isPinRefusalCause(candidate) ? candidate : undefined;
 }

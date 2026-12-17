@@ -24,6 +24,7 @@ import {
   proseProblemsIn,
   proseVocabularyList,
 } from "./prose-gate.ts";
+import { recordedBlocksByFile, templateFile } from "./check-standards-block.ts";
 import { avoidProblem, matchesSurface, usePattern } from "./surface-match.ts";
 
 export const recordedProseHitsFile = proseVocabularyList.file;
@@ -183,6 +184,11 @@ export function proseCheckFor(
   const glossary = staged
     ? readStagedGlossary(root)
     : readRepositoryGlossary(root);
+  const blocks = recordedBlocksByFile(
+    staged
+      ? optionalStagedText(root, templateFile)
+      : readOptionalUtf8(join(root, templateFile)),
+  );
   const rawRecorded = staged
     ? optionalStagedText(root, recordedProseHitsFile)
     : readOptionalUtf8(join(root, recordedProseHitsFile));
@@ -199,6 +205,7 @@ export function proseCheckFor(
       matchesContentPath: matchesSurface,
       includeStale,
       includeWarnings,
+      markedBlocksOf: (path) => blocks.get(path) ?? [],
     },
   );
 }

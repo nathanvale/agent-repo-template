@@ -15,7 +15,7 @@ export const issueTrackerBlockName = "agent-repo-template-issue-tracker";
 export const supportTrackerBlockName = "agent-repo-template-support-tracker";
 export const triageLabelsBlockName = "agent-repo-template-triage-labels";
 export const domainDocsBlockName = "agent-repo-template-domain-docs";
-const templateFile = ".template.json";
+export const templateFile = ".template.json";
 
 type RecordedBlock = {
   readonly file: string;
@@ -91,6 +91,31 @@ const recordedBlocks: readonly RecordedBlock[] = [
   ...agentDocBlocks,
   glossaryBlock,
 ];
+
+// The template's Marked blocks that a generated repository's stamp records,
+// by file; with no stamp (the template itself) there are none.
+export function recordedBlocksByFile(
+  stampText: string | undefined,
+): ReadonlyMap<string, readonly string[]> {
+  const byFile = new Map<string, string[]>();
+  if (stampText === undefined) return byFile;
+  let stamp: unknown;
+  try {
+    stamp = JSON.parse(stampText);
+  } catch (error) {
+    throw new Error(
+      `${templateFile} is not valid JSON, so the prose gate cannot tell which Marked blocks the template owns. Repair: restore ${templateFile}, or run the Template upgrade.`,
+      { cause: error },
+    );
+  }
+  const fields = new Map<string, unknown>(
+    typeof stamp === "object" && stamp !== null ? Object.entries(stamp) : [],
+  );
+  for (const { file, block, field } of recordedBlocks)
+    if (typeof fields.get(field) === "string")
+      byFile.set(file, [...(byFile.get(file) ?? []), block]);
+  return byFile;
+}
 
 function recordedSha256(root: string, field: string): string {
   const parsed: unknown = JSON.parse(

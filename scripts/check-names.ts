@@ -78,14 +78,16 @@ type CheckOutcome = {
   readonly warnings: string[];
 };
 
-function contentPathsAt(root: string, staged: boolean): readonly string[] {
+function skippedProsePathsAt(root: string, staged: boolean): readonly string[] {
   const raw = staged
     ? gitInNamesCheck(root, ["cat-file", "-e", `:${publicSurfaceFile}`])
         .exitCode === 0
       ? stagedText(root, publicSurfaceFile)
       : undefined
     : readOptionalUtf8(join(root, publicSurfaceFile));
-  return raw === undefined ? [] : (readPublicSurface(raw).contentPaths ?? []);
+  if (raw === undefined) return [];
+  const surface = readPublicSurface(raw);
+  return [...(surface.contentPaths ?? []), ...(surface.templatePaths ?? [])];
 }
 
 function proseResultFor(
@@ -101,7 +103,7 @@ function proseResultFor(
     root,
     files,
     staged,
-    contentPathsAt(root, staged),
+    skippedProsePathsAt(root, staged),
     includeStale,
     includeWarnings,
   );
@@ -388,7 +390,7 @@ async function toolCallProblems(
     from,
     owningTree,
     hasNamesCheck,
-    contentPathsAt,
+    skippedProsePathsAt,
   );
   return {
     problems: [...outcomes.flatMap((o) => o.problems), ...prose.refusals],

@@ -1,0 +1,7 @@
+---
+"bun-typescript-template": patch
+---
+
+The names check (`bun run check:names`) closes six routes by which a name skipped it under `contentPaths` in `public-surface.json`. A content path now exempts only a regular file: a symbolic link, a submodule or a folder named like a note is judged, and so is a note that becomes one. Rename exemptions, and the folders judged above a file under a content folder, read the base's content paths as well as the current ones, so removing or moving a content path in the change that adds code to a content folder, renames a note to code or moves a note with its name kept no longer leaves those names unjudged. Content folders compare without case, so a tool call that spells `wiki` as `Wiki` on a case-insensitive file system still judges the folders above its code. `--staged` runs the Avoid and Qualify checks on notes that leave the exempt set, as `--against` already did. A content path must end in a content file extension: `.md`, `.markdown`, `.txt`, `.gitkeep`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.svg` or `.pdf`; a script or config extension such as `.sh`, `.py`, `.json` or `.yaml` is refused, with its Repair.
+
+Action: Nothing to do for a content path that ends in one of those extensions. A repository whose content path ends in another extension sees `bun run check:names` refuse it after the Template upgrade: name those files with glossary or plain words instead, and remove the pattern.

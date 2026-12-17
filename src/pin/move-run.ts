@@ -12,6 +12,7 @@ import type { FrontDoorState } from "../shared/state-home.ts";
 import {
   movePin,
   pinBranchCommitHeld,
+  planTemplatePointerMove,
   verifyPin,
   withStopSignals,
 } from "./move.ts";
@@ -239,7 +240,8 @@ export async function executeTemplateMove(
   readonly capturedError: Error | undefined;
 }> {
   const branchCommit = pinBranchCommitHeld(pin, kernel.repository);
-  verifyPin(kernel, pin, branchCommit);
+  const repository = verifyPin(kernel, pin, branchCommit);
+  planTemplatePointerMove(root, repository, pin, kernel.commit);
   const scopeKey = existsSync(root) ? realpathSync(root) : resolve(root);
   let moved: ReturnType<typeof movePin> | undefined;
   let capturedError: Error | undefined;

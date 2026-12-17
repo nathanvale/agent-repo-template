@@ -1,0 +1,7 @@
+{
+  "id": "pin-move-template-pointer-skills-write",
+  "patch": "tests/planted-faults/patches/pin-move-template-pointer-skills-write.patch",
+  "testFile": "tests/template/pin-move/pin-move.test.ts",
+  "title": "^the pin move updates root pointer skills and pointer-skill fault patches so independent pointer checks and git apply --check pass with no manual edits, and is idempotent$",
+  "source": "issue #526: template pin:move updates root pointer skills and pointer-skill planted-fault patches"
+}

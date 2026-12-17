@@ -1,13 +1,12 @@
 diff --git a/src/shared/git-identities.ts b/src/shared/git-identities.ts
 --- a/src/shared/git-identities.ts
 +++ b/src/shared/git-identities.ts
-@@ -50,8 +50,7 @@
- }
+@@ -47,7 +47,7 @@
  
- export function nameText(bytes: Uint8Array): string | undefined {
--  const decoded = decodeStrict(bytes);
--  return decoded.kind === "ok" ? decoded.text : undefined;
-+  return new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
- }
+ // Platform: a decoder drops a leading byte-order mark unless told to keep it,
+ // and in a name it is a character.
+-const strictName = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
++const strictName = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true });
  
- export function plainPathFault(path: string): string | undefined {
+ export function decodeStrictBytes(
+   bytes: Uint8Array,

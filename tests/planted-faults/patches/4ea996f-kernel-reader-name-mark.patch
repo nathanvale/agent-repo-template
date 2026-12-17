@@ -1,11 +1,12 @@
-diff --git a/generated-repository/scripts/strict-text.ts b/generated-repository/scripts/strict-text.ts
---- a/generated-repository/scripts/strict-text.ts
-+++ b/generated-repository/scripts/strict-text.ts
-@@ -60,7 +60,6 @@
+diff --git a/src/shared/git-identities.ts b/src/shared/git-identities.ts
+--- a/src/shared/git-identities.ts
++++ b/src/shared/git-identities.ts
+@@ -47,7 +47,7 @@
  
- export const strictUtf8Decoder = new TextDecoder("utf-8", {
-   fatal: true,
--  ignoreBOM: true,
- });
+ // Platform: a decoder drops a leading byte-order mark unless told to keep it,
+ // and in a name it is a character.
+-const strictName = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
++const strictName = new TextDecoder("utf-8", { fatal: true });
  
- const utf8Encoder = new TextEncoder();
+ export function decodeStrictBytes(
+   bytes: Uint8Array,

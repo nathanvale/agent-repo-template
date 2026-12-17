@@ -42,6 +42,8 @@ type HookScope = {
 };
 type ConcurrentEntry = {
   readonly held: HeldTest | undefined;
+  readonly scope: HookScope;
+  readonly claimedHooks: Set<number>;
   remainingHooks: number;
 };
 type AfterEachClaim = {
@@ -59,9 +61,11 @@ const scopeStack: HookScope[] = [rootScope];
 const hookState: {
   serialAwaitingAfterEach: HeldTest | undefined;
   readonly concurrentAwaitingAfterEach: ConcurrentEntry[];
+  nextHookId: number;
 } = {
   serialAwaitingAfterEach: undefined,
   concurrentAwaitingAfterEach: [],
+  nextHookId: 0,
 };
 const bunDescribe = bunTest.describe;
 const bunBeforeEach = bunTest.beforeEach;
@@ -77,6 +81,12 @@ function afterEachCountFor(scope: HookScope): number {
   for (let node: HookScope | undefined = scope; node; node = node.parent)
     total += node.afterEachCount;
   return total;
+}
+
+function isWithinScope(scope: HookScope, ancestor: HookScope): boolean {
+  for (let node: HookScope | undefined = scope; node; node = node.parent)
+    if (node === ancestor) return true;
+  return false;
 }
 
 const consoleObjectDepth = 2;
@@ -199,6 +209,8 @@ function heldTestBody(
         if (remainingHooks > 0)
           hookState.concurrentAwaitingAfterEach.push({
             held: passed ? held : undefined,
+            scope,
+            claimedHooks: new Set<number>(),
             remainingHooks,
           });
       }
@@ -248,10 +260,18 @@ function heldTestBody(
   return heldBody;
 }
 
-function claimAfterEachTarget(): AfterEachClaim {
+function claimAfterEachTarget(
+  hookId: number,
+  hookScope: HookScope,
+): AfterEachClaim {
   if (hookState.serialAwaitingAfterEach !== undefined)
     return { held: hookState.serialAwaitingAfterEach, concurrent: undefined };
-  const entry = hookState.concurrentAwaitingAfterEach[0];
+  const entry = hookState.concurrentAwaitingAfterEach.find(
+    (candidate) =>
+      !candidate.claimedHooks.has(hookId) &&
+      isWithinScope(candidate.scope, hookScope),
+  );
+  if (entry !== undefined) entry.claimedHooks.add(hookId);
   return { held: entry?.held, concurrent: entry };
 }
 
@@ -276,9 +296,13 @@ function settleAfterEachTarget({ held, concurrent }: AfterEachClaim): void {
   if (concurrent.remainingHooks <= 0) dropConcurrentEntry(concurrent);
 }
 
-function heldCallbackHook(hook: AnyFunction): AnyFunction {
+function heldCallbackHook(
+  hook: AnyFunction,
+  hookId: number,
+  hookScope: HookScope,
+): AnyFunction {
   return function heldCallback(this: unknown, done: unknown): unknown {
-    const claim = claimAfterEachTarget();
+    const claim = claimAfterEachTarget(hookId, hookScope);
     if (claim.held !== undefined) hangingAfterEach.add(claim.held);
     let returned = false;
     try {
@@ -295,10 +319,14 @@ function heldCallbackHook(hook: AnyFunction): AnyFunction {
   };
 }
 
-function heldAfterEachHook(hook: AnyFunction): AnyFunction {
-  if (hook.length > 0) return heldCallbackHook(hook);
+function heldAfterEachHook(
+  hook: AnyFunction,
+  hookId: number,
+  hookScope: HookScope,
+): AnyFunction {
+  if (hook.length > 0) return heldCallbackHook(hook, hookId, hookScope);
   return function heldHook(this: unknown): unknown {
-    const claim = claimAfterEachTarget();
+    const claim = claimAfterEachTarget(hookId, hookScope);
     if (claim.held !== undefined) hangingAfterEach.add(claim.held);
     let returned = false;
     let result: unknown;
@@ -351,14 +379,18 @@ function afterEachThatReplaysOnFailure(
   hook: AnyFunction,
   options?: Parameters<typeof bunAfterEach>[1],
 ): void {
-  currentScope().afterEachCount += 1;
-  bunAfterEach(heldAfterEachHook(hook), options);
+  const hookScope = currentScope();
+  hookScope.afterEachCount += 1;
+  hookState.nextHookId += 1;
+  bunAfterEach(
+    heldAfterEachHook(hook, hookState.nextHookId, hookScope),
+    options,
+  );
 }
 
-function scopedDescribeBody(body: unknown): AnyFunction {
+function scopedDescribeBody(body: unknown, scope: HookScope): AnyFunction {
   return function scopedSuite(this: unknown, ...args: unknown[]): unknown {
-    const child: HookScope = { parent: currentScope(), afterEachCount: 0 };
-    scopeStack.push(child);
+    scopeStack.push(scope);
     try {
       return applyFunction(body, this, args);
     } finally {
@@ -370,11 +402,14 @@ function scopedDescribeBody(body: unknown): AnyFunction {
 function scopedDescribeApi<Api extends object>(api: Api): Api {
   const wrapped = new Proxy(api, {
     apply(target, thisArgument, args: unknown[]) {
+      const parent = currentScope();
       const result = applyFunction(
         target,
         unwrappedReceiver(thisArgument),
         args.map((arg) =>
-          typeof arg === "function" ? scopedDescribeBody(arg) : arg,
+          typeof arg === "function"
+            ? scopedDescribeBody(arg, { parent, afterEachCount: 0 })
+            : arg,
         ),
       );
       return typeof result === "function" ? scopedDescribeApi(result) : result;

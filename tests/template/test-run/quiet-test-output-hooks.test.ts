@@ -59,6 +59,30 @@ describe("nested afterEach where first passes and second fails", () => {
     });
   });
 });
+describe("overlapping async afterEach hooks on test.concurrent", () => {
+  let hookCalls = 0;
+  let markFirstFinished = () => {};
+  const firstFinished = new Promise<void>((resolve) => {
+    markFirstFinished = resolve;
+  });
+  afterEach(async () => {
+    hookCalls += 1;
+    if (hookCalls === 1) {
+      await new Promise((r) => setTimeout(r, 100));
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 20));
+    throw new Error("planted overlapping second afterEach failure");
+  });
+  test.concurrent("overlapping test 1 finishes first and passes hook", () => {
+    console.log(["overlap-passing-first", "log-line"].join("-"));
+    markFirstFinished();
+  });
+  test.concurrent("overlapping test 2 finishes second and fails hook", async () => {
+    await firstFinished;
+    console.log(["overlap-failing-second", "log-line"].join("-"));
+  });
+});
 `;
 
 test("timed-out afterEach recovers its test logs once, and a later beforeEach failure never leaks a prior passing test's logs", () => {
@@ -88,4 +112,6 @@ test("timed-out afterEach recovers its test logs once, and a later beforeEach fa
   expect(output).toContain("describe-b-failing-hook-log-line");
   expect(output).toContain("nested-serial-second-hook-log-line");
   expect(output).toContain("nested-concurrent-second-hook-log-line");
+  expect(output).not.toContain("overlap-passing-first-log-line");
+  expect(output).toContain("overlap-failing-second-log-line");
 });

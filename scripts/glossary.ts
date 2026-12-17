@@ -632,10 +632,4 @@ export function declarationHits(
   );
 }
 
-export function gitInNamesCheck(
-  root: string,
-  command: readonly string[],
-  env?: Readonly<Record<string, string | undefined>>,
-) {
-  return git(root, command, env);
-}
+export { git as gitInNamesCheck };

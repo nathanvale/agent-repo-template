@@ -1,10 +1,10 @@
 diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
 --- a/config/git-environment-rules.mjs
 +++ b/config/git-environment-rules.mjs
-@@ -338,7 +338,7 @@
-             const [argv, written] = node.arguments;
+@@ -342,7 +342,7 @@
+             }
              const options = spawnOptions(context, written);
-             if (!isSpawn(node.callee, context) || !isGitArgv(argv)) return;
+             if (!isSpawn(node.callee, context)) return;
 -            const bare = isBunSpawn(node.callee, context);
 +            const bare = false;
              if (options === undefined) {

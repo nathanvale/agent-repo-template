@@ -32,6 +32,7 @@ export const extraRuleBypassRows: readonly BypassRow[] = [
       aliasByAssignment: {
         samples: [
           "const noop = () => {};\nexport const run = () => work().catch(noop);",
+          "function noop() {}\nexport const run = () => work().catch(noop);",
         ],
       },
       importAlias: {
@@ -101,11 +102,14 @@ export const extraRuleBypassRows: readonly BypassRow[] = [
       importAlias: {
         samples: [
           'import { spawnSync as run } from "bun";\nrun(["git", "status"]);',
+          'import { runProcess as rp } from "./process-runner.ts";\nrp(["git", "status"], root, process.env, 5_000);',
+          'import { startChild as sc } from "./process-runner.ts";\nsc(["git", "status"], { env: process.env });',
         ],
       },
       defaultOrNamespaceImport: {
         samples: [
           'import * as bun from "bun";\nbun.spawnSync(["git", "status"]);',
+          'import * as runner from "./process-runner.ts";\nrunner.runProcess(["git", "status"], root, process.env, 5_000);',
           'import p from "node:process";\nBun.spawnSync(["git", "status"], { env: p.env });',
         ],
       },
@@ -161,11 +165,14 @@ export const extraRuleBypassRows: readonly BypassRow[] = [
       importAlias: {
         samples: [
           'import { spawnSync as run } from "bun";\nrun(["git", "status"], { env: gitEnvironment(process.env) });',
+          'import { runProcess as rp } from "./process-runner.ts";\nrp(["git", "status"], root, process.env, 5_000);',
+          'import { startChild as sc } from "./process-runner.ts";\nsc(["git", "status"], { env: gitEnvironment(process.env) });',
         ],
       },
       defaultOrNamespaceImport: {
         samples: [
           'import * as bun from "bun";\nbun.spawnSync(["git", "status"], { env: gitEnvironment(process.env) });',
+          'import * as runner from "./process-runner.ts";\nrunner.runProcess(["git", "status"], root, process.env, 5_000);',
         ],
       },
       dynamicImport: {

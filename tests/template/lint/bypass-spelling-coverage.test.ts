@@ -257,6 +257,30 @@ test("every invalid sample in the bypass-spelling table is refused by its own ru
   expect(failures).toEqual([]);
 });
 
+async function rowClosedKnownGaps(row: BypassRow): Promise<string[]> {
+  const closed: string[] = [];
+  for (const category of bypassCategories) {
+    if (category === "configExemption") continue;
+    const cell = row.cells[category];
+    if (!("knownGap" in cell)) continue;
+    const found = row.syntaxOnly
+      ? await syntaxLintRuleHits(row.ruleId, row.filePath, cell.knownGap.sample)
+      : await ruleHits(row.ruleId, row.filePath, cell.knownGap.sample);
+    if (found.length > 0)
+      closed.push(
+        `${row.ruleId} [${category}] now refuses its knownGap sample; promote it to samples.`,
+      );
+  }
+  return closed;
+}
+
+test("every non-config knownGap sample still produces zero hits so closed gaps are promoted to samples", async () => {
+  const closed: string[] = [];
+  for (const row of allRuleBypassRows)
+    closed.push(...(await rowClosedKnownGaps(row)));
+  expect(closed).toEqual([]);
+});
+
 function unexpectedOffInEntry(
   entry: unknown,
   gated: ReadonlySet<string>,

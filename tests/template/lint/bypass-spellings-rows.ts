@@ -381,12 +381,9 @@ export const coreRuleBypassRows: readonly BypassRow[] = [
         },
       },
       defaultOrNamespaceImport: {
-        knownGap: {
-          sample:
-            'import * as mod from "../shared/cli-error.ts";\ntry { work(); } catch (error) { throw new mod.CliError("c", "m", "r", 1, false); }',
-          owner:
-            "ticket #518 (core ESLint preserve-caught-error matches bare identifier callees)",
-        },
+        samples: [
+          'import * as mod from "../shared/cli-error.ts";\ntry { work(); } catch (error) { throw new mod.CliError("c", "m", "r", 1, false); }',
+        ],
       },
       dynamicImport: {
         knownGap: {

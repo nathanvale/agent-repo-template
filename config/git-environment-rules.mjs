@@ -34,9 +34,8 @@ const isGitArgv = (node) =>
 const memberName = (node, context) => propertyName(node, context);
 
 const calleeName = (callee, context) => {
-  const resolved = origin(context, callee);
-  if (resolved?.module === "bun" && bunSpawns.has(resolved.name))
-    return resolved.name;
+  const name = origin(context, callee)?.name;
+  if (name !== undefined) return name;
   if (callee.type === "Identifier") return callee.name;
   return callee.type === "MemberExpression"
     ? memberName(callee, context)
@@ -57,8 +56,7 @@ const isBunSpawn = (callee, context) => {
 };
 
 const isSpawn = (callee, context) =>
-  isBunSpawn(callee, context) ||
-  (callee.type === "Identifier" && runnerSpawns.has(callee.name));
+  isBunSpawn(callee, context) || runnerSpawns.has(calleeName(callee, context));
 
 const isObjectCall = (node, name, context) =>
   node?.type === "CallExpression" &&
@@ -102,10 +100,21 @@ const environmentProperty = (options, context) =>
   );
 
 const strippedBy = {
-  CallExpression: (node, next, { context, helpers }) =>
-    helpers.has(calleeName(node.callee, context)) ||
-    (isObjectCall(node, "fromEntries", context) &&
-      keptEntries(node.arguments[0], next, context)),
+  CallExpression: (node, next, { context, helpers }) => {
+    if (
+      helpers.has(calleeName(node.callee, context)) ||
+      (isObjectCall(node, "fromEntries", context) &&
+        keptEntries(node.arguments[0], next, context))
+    )
+      return true;
+    const fn = localFunction(context, node.callee);
+    if (fn === undefined) return false;
+    const returned = returnedValues(context, fn);
+    return (
+      returned.length > 0 &&
+      returned.every((value) => value !== undefined && next(value))
+    );
+  },
   ObjectExpression: (node, next, { context }) =>
     node.properties.every((property) =>
       property.type === "SpreadElement"
@@ -170,8 +179,8 @@ const boundedByDefault = new Set(["spawnBounded"]);
 const safetyRepair =
   "Repair: pass env: gitEnvironment(process.env) from scripts/git-environment.ts (or spread gitHardening, or write GIT_OPTIONAL_LOCKS and GIT_NO_LAZY_FETCH) and a bound (timeout for Bun.spawn and Bun.spawnSync, limitMilliseconds for startChild and startChildSession, the fourth argument of runProcess), in an options object literal at the call.";
 
-const isRunProcess = (callee) =>
-  callee.type === "Identifier" && callee.name === "runProcess";
+const isRunProcess = (callee, context) =>
+  calleeName(callee, context) === "runProcess";
 
 const shared = (left, right) =>
   new Set([...left].filter((key) => right.has(key)));
@@ -298,7 +307,7 @@ function optionParts(context, name, options) {
 function gitSpawnParts(context, node) {
   const [argv, written, env, limit] = node.arguments;
   if (!isGitArgv(argv)) return undefined;
-  if (isRunProcess(node.callee))
+  if (isRunProcess(node.callee, context))
     return { kind: "read", env, bounded: !isUndefined(limit) };
   return isSpawn(node.callee, context)
     ? optionParts(
@@ -307,6 +316,21 @@ function gitSpawnParts(context, node) {
         readableOptions(context, written),
       )
     : undefined;
+}
+
+function checkRunProcessEnv(context, helpers, runEnv) {
+  if (runEnv !== undefined && !judge(context, helpers, runEnv, 0))
+    context.report({ node: runEnv, messageId: "unstripped" });
+}
+
+function checkSpawnEnv(context, helpers, node, options, bare) {
+  const env = environmentProperty(options, context);
+  if (env === undefined) {
+    if (bare) context.report({ node, messageId: "inherited" });
+    return;
+  }
+  if (!judge(context, helpers, env.value, 0))
+    context.report({ node: env, messageId: "unstripped" });
 }
 
 export default {
@@ -335,20 +359,21 @@ export default {
         ]);
         return {
           CallExpression(node) {
-            const [argv, written] = node.arguments;
+            const [argv, written, runEnv] = node.arguments;
+            if (!isGitArgv(argv)) return;
+            if (isRunProcess(node.callee, context)) {
+              checkRunProcessEnv(context, helpers, runEnv);
+              return;
+            }
             const options = spawnOptions(context, written);
-            if (!isSpawn(node.callee, context) || !isGitArgv(argv)) return;
+            if (!isSpawn(node.callee, context)) return;
             const bare = isBunSpawn(node.callee, context);
             if (options === undefined) {
               if (bare) context.report({ node, messageId: "inherited" });
               return;
             }
             if (options.type !== "ObjectExpression") return;
-            const env = environmentProperty(options, context);
-            if (env === undefined) {
-              if (bare) context.report({ node, messageId: "inherited" });
-            } else if (!judge(context, helpers, env.value, 0))
-              context.report({ node: env, messageId: "unstripped" });
+            checkSpawnEnv(context, helpers, node, options, bare);
           },
         };
       },

@@ -13,6 +13,41 @@ import { splitWords } from "./surface-match.ts";
 export const plainWordsFile = "names-plain-words.json";
 const bypassRowsPendingFile = "recorded-hits/bypass-rows-pending.json";
 
+function nonEmptyText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
+}
+
+function optionalApproval(
+  value: unknown,
+  refuse: () => never,
+): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") return refuse();
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
+function parseBypassPendingEntry(entry: unknown, refuse: () => never) {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+    return refuse();
+  const own = new Map<string, unknown>(Object.entries(entry));
+  if (
+    [...own.keys()].some(
+      (key) => key !== "rule" && key !== "reason" && key !== "approved",
+    )
+  )
+    return refuse();
+  const rule = nonEmptyText(own.get("rule"));
+  const reason = nonEmptyText(own.get("reason"));
+  if (rule === undefined || reason === undefined) return refuse();
+  return {
+    identity: JSON.stringify([rule]),
+    label: `a pending bypass-spelling row for ${rule}`,
+    size: 1,
+    approved: optionalApproval(own.get("approved"), refuse),
+  };
+}
+
 function parseBypassPendingEntries(file: string, text: string) {
   const shape = `{ "rules": [{ rule, reason, approved? }] }`;
   const refuse = (): never => {
@@ -28,25 +63,7 @@ function parseBypassPendingEntries(file: string, text: string) {
     return refuse();
   const listed = top.get("rules");
   if (!Array.isArray(listed)) return refuse();
-  return listed.map((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null || Array.isArray(entry))
-      return refuse();
-    const own = new Map<string, unknown>(Object.entries(entry));
-    if (
-      [...own.keys()].some(
-        (key) => key !== "rule" && key !== "reason" && key !== "approved",
-      )
-    )
-      return refuse();
-    const approved = own.get("approved");
-    if (approved !== undefined && typeof approved !== "string") return refuse();
-    return {
-      identity: JSON.stringify([own.get("rule")]),
-      label: `a pending bypass-spelling row for ${String(own.get("rule"))}`,
-      size: 1,
-      approved: approved?.trim() === "" ? undefined : approved?.trim(),
-    };
-  });
+  return listed.map((entry: unknown) => parseBypassPendingEntry(entry, refuse));
 }
 
 export const bypassRowsPendingList = {

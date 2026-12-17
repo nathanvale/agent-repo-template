@@ -44,20 +44,26 @@ function isCatchMember(context, callee) {
 const callbackTypes = new Set([
   "ArrowFunctionExpression",
   "FunctionExpression",
+  "FunctionDeclaration",
 ]);
 
-function constInitializer(context, node) {
-  if (node?.type !== "Identifier") return undefined;
-  const def = scopeEntry(context, node)?.defs[0];
-  return def?.type === "Variable" &&
+function isConstDeclarator(def) {
+  return (
+    def?.type === "Variable" &&
     def.parent?.kind === "const" &&
     def.node.id === def.name
-    ? def.node.init
-    : undefined;
+  );
+}
+
+function resolvedCallback(context, node) {
+  if (node?.type !== "Identifier") return node;
+  const def = scopeEntry(context, node)?.defs[0];
+  if (def?.type === "FunctionName") return def.node;
+  return isConstDeclarator(def) ? def.node.init : node;
 }
 
 function isZeroParamCallback(context, node) {
-  const target = constInitializer(context, node) ?? node;
+  const target = resolvedCallback(context, node);
   return callbackTypes.has(target?.type) && target.params.length === 0;
 }
 

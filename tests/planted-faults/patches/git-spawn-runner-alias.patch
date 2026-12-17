@@ -1,0 +1,14 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -169,8 +169,8 @@
+ const safetyRepair =
+   "Repair: pass env: gitEnvironment(process.env) from scripts/git-environment.ts (or spread gitHardening, or write GIT_OPTIONAL_LOCKS and GIT_NO_LAZY_FETCH) and a bound (timeout for Bun.spawn and Bun.spawnSync, limitMilliseconds for startChild and startChildSession, the fourth argument of runProcess), in an options object literal at the call.";
+ 
+-const isRunProcess = (callee, context) =>
+-  calleeName(callee, context) === "runProcess";
++const isRunProcess = (callee) =>
++  callee.type === "Identifier" && callee.name === "runProcess";
+ 
+ const shared = (left, right) =>
+   new Set([...left].filter((key) => right.has(key)));

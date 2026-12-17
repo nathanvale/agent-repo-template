@@ -459,7 +459,7 @@ function baseText(
       ? undefined
       : readCommittedFileIfPresent(root, base, movedFrom));
   if (atBase !== undefined || movable !== true) return atBase;
-  const unnamed = repositoryNamePaths(root, false, [file]).length === 0;
+  const unnamed = repositoryNamePaths(root, false, [file], base).length === 0;
   return textAt(root, base, file, unnamed);
 }
 

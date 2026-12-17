@@ -477,6 +477,7 @@ export async function givenNameWordProblems(
           !names.some((other) => other.startsWith(`${name}/`)) &&
           !isDirectoryAt(tree, name),
       })),
+    parents,
     [...moves, ...renames],
   );
   const existingFiles = names.filter((path) => isFileAt(tree, path));
@@ -605,7 +606,7 @@ export async function stagedNameWordProblems(root: string): Promise<string[]> {
     ...unknownPathProblems(
       words,
       glossary,
-      repositoryPathItems(root, true, allNew, renames),
+      repositoryPathItems(root, true, allNew, parents, renames),
     ),
     ...(await newDeclarationGlossaryProblems(declarations, glossary, recorded)),
     ...unknownDeclarationProblems(words, glossary, declarations),
@@ -671,6 +672,7 @@ export async function againstNameWordProblems(
         root,
         false,
         allNew.map(({ path }) => path),
+        base,
       ),
       loaded.glossary,
       recorded,
@@ -678,7 +680,7 @@ export async function againstNameWordProblems(
     ...unknownPathProblems(
       words,
       loaded.glossary,
-      repositoryPathItems(root, false, allNew, renames),
+      repositoryPathItems(root, false, allNew, base, renames),
     ),
     ...(await newDeclarationGlossaryProblems(
       declarations,

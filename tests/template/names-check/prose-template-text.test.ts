@@ -17,6 +17,7 @@ const plainWords = JSON.stringify({
     "elsewhere",
     "issue",
     "owned",
+    "readme",
     "tracker",
     "turbo",
   ].map((word) => ({

@@ -186,7 +186,7 @@ jobs:
             exit 0
           fi
           rm -rf .coverage
-          bun scripts/test-run.ts --parallel=4
+          bun scripts/test-run.ts --parallel=2
           bun run check:in-process-functions
   fault-replay:
     if: github.event_name == 'pull_request'

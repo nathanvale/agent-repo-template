@@ -1,12 +1,11 @@
 diff --git a/scripts/check-names.ts b/scripts/check-names.ts
 --- a/scripts/check-names.ts
 +++ b/scripts/check-names.ts
-@@ -87,7 +87,7 @@ function skippedProsePathsAt(root: string, staged: boolean): readonly string[] {
-     : readOptionalUtf8(join(root, publicSurfaceFile));
-   if (raw === undefined) return [];
+@@ -89,7 +89,6 @@ function skippedProsePathsAt(root: string, staged: boolean): readonly string[] {
    const surface = readPublicSurface(raw);
--  return [...(surface.contentPaths ?? []), ...(surface.templatePaths ?? [])];
-+  return [...(surface.contentPaths ?? [])];
+   return [
+     ...(surface.contentPaths ?? []),
+-    ...(surface.templateOwnedPaths ?? []),
+   ];
  }
  
- function proseResultFor(

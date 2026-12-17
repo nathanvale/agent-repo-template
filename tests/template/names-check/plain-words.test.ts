@@ -24,7 +24,7 @@ import {
 
 const { plainWordsRepository } = namesCheckFixture();
 
-test("NW.e leading calendar date prefixes on filenames are not judged while the slug and non-prefix dates are", async () => {
+test("NW.e leading calendar date prefixes on filenames are stripped while an invalid date stays in the words and the slug is judged", async () => {
   const datedGlossary = `${glossary}\n**Change note**:\nA dated record.\n\n**Template upgrade**:\nA planned move.\n`;
   const parsed = readGlossary(datedGlossary);
   const words = readNameWords(datedGlossary, samplePlainWords);
@@ -56,73 +56,25 @@ test("NW.e leading calendar date prefixes on filenames are not judged while the 
     ]),
   ).toEqual([unknownPathLine("change-notes/2026-11-22-gizmo.json", "gizmo")]);
   expect(
-    unknownPathProblems(words, parsed, [
-      {
-        path: "notes-2026-11-22.json",
-        isFile: true,
-      },
-    ]),
-  ).toEqual([
-    unknownPathLine("notes-2026-11-22.json", "2026"),
-    unknownPathLine("notes-2026-11-22.json", "11"),
-    unknownPathLine("notes-2026-11-22.json", "22"),
-  ]);
+    segmentWords("change-notes/2026-02-29-template-upgrade.json", true),
+  ).toEqual(["2026", "02", "29", "template", "upgrade"]);
+  expect(
+    segmentWords("change-notes/2026-13-01-template-upgrade.json", true),
+  ).toEqual(["2026", "13", "01", "template", "upgrade"]);
+  expect(
+    segmentWords(
+      "change-notes/2026-11-22-2026-11-23-template-upgrade.json",
+      true,
+    ),
+  ).toEqual(["2026", "11", "23", "template", "upgrade"]);
   expect(
     unknownPathProblems(words, parsed, [
-      {
-        path: "change-notes/2026-02-29-template-upgrade.json",
-        isFile: true,
-      },
-      {
-        path: "change-notes/2026-13-01-template-upgrade.json",
-        isFile: true,
-      },
-      {
-        path: "change-notes/2026-11-22.json",
-        isFile: true,
-      },
-      {
-        path: "change-notes/2026-11-22-template-upgrade",
-        isFile: false,
-      },
-      {
-        path: "change-notes/2026-11-22-.json",
-        isFile: true,
-      },
-      {
-        path: "change-notes/2026-11-22-2026-11-23-template-upgrade.json",
-        isFile: true,
-      },
+      { path: "notes-2026-11-22.json", isFile: true },
+      { path: "change-notes/2026-02-29-template-upgrade.json", isFile: true },
+      { path: "change-notes/2026-11-22.json", isFile: true },
+      { path: "change-notes/2026-11-22-template-upgrade", isFile: false },
     ]),
-  ).toEqual([
-    unknownPathLine("change-notes/2026-02-29-template-upgrade.json", "2026"),
-    unknownPathLine("change-notes/2026-02-29-template-upgrade.json", "02"),
-    unknownPathLine("change-notes/2026-02-29-template-upgrade.json", "29"),
-    unknownPathLine("change-notes/2026-13-01-template-upgrade.json", "2026"),
-    unknownPathLine("change-notes/2026-13-01-template-upgrade.json", "13"),
-    unknownPathLine("change-notes/2026-13-01-template-upgrade.json", "01"),
-    unknownPathLine("change-notes/2026-11-22.json", "2026"),
-    unknownPathLine("change-notes/2026-11-22.json", "11"),
-    unknownPathLine("change-notes/2026-11-22.json", "22"),
-    unknownPathLine("change-notes/2026-11-22-template-upgrade", "2026"),
-    unknownPathLine("change-notes/2026-11-22-template-upgrade", "11"),
-    unknownPathLine("change-notes/2026-11-22-template-upgrade", "22"),
-    unknownPathLine("change-notes/2026-11-22-.json", "2026"),
-    unknownPathLine("change-notes/2026-11-22-.json", "11"),
-    unknownPathLine("change-notes/2026-11-22-.json", "22"),
-    unknownPathLine(
-      "change-notes/2026-11-22-2026-11-23-template-upgrade.json",
-      "2026",
-    ),
-    unknownPathLine(
-      "change-notes/2026-11-22-2026-11-23-template-upgrade.json",
-      "11",
-    ),
-    unknownPathLine(
-      "change-notes/2026-11-22-2026-11-23-template-upgrade.json",
-      "23",
-    ),
-  ]);
+  ).toEqual([]);
 
   const root = plainWordsRepository();
   put(root, "GLOSSARY.md", datedGlossary);
@@ -136,13 +88,8 @@ test("NW.e leading calendar date prefixes on filenames are not judged while the 
     stderr: `${unknownPathLine("change-notes/2026-11-22-gizmo.json", "gizmo")}\n`,
   });
   expect(await check(root, ["notes-2026-11-22.json"])).toEqual({
-    code: 1,
-    stderr: [
-      unknownPathLine("notes-2026-11-22.json", "2026"),
-      unknownPathLine("notes-2026-11-22.json", "11"),
-      unknownPathLine("notes-2026-11-22.json", "22"),
-      "",
-    ].join("\n"),
+    code: 0,
+    stderr: "",
   });
 });
 
@@ -482,4 +429,30 @@ test("NW.k sibilant -es plurals match across matchesWord and avoidTerms without 
     { path: "src/caches.ts", isFile: true },
   ]);
   expect(cacheProblems).toEqual([]);
+});
+
+test("NW.l a word made only of digits is never judged in any file or folder name, while a word that mixes digits and letters still is", async () => {
+  const parsed = readGlossary(glossary);
+  const words = readNameWords(glossary, samplePlainWords);
+  const adr = "docs/adr/0007-where-a-skill-lives-with-a-tools-home.md";
+  const refusedWords = (path: string, isFile: boolean): string[] =>
+    unknownPathProblems(words, parsed, [{ path, isFile }]).map(
+      (line) => /uses "([^"]+)"/.exec(line)?.[1] ?? line,
+    );
+
+  expect(refusedWords("src/001.json", true)).toEqual([]);
+  expect(refusedWords("src/110.json", true)).toEqual([]);
+  expect(refusedWords("src/110", false)).toEqual([]);
+  expect(refusedWords("src/0001-apply.ts", true)).toEqual([]);
+  expect(refusedWords("notes-2026-11-22.json", true)).toEqual(["notes"]);
+  expect(refusedWords(adr, true)).not.toContain("0007");
+  expect(refusedWords("src/001-gizmo.json", true)).toEqual(["gizmo"]);
+  expect(refusedWords("src/v2.ts", true)).toEqual(["v2"]);
+
+  const root = plainWordsRepository();
+  expect(await check(root, ["src/001.json"])).toEqual({ code: 0, stderr: "" });
+  expect(await check(root, ["src/v2.ts"])).toEqual({
+    code: 1,
+    stderr: `${unknownPathLine("src/v2.ts", "v2")}\n`,
+  });
 });

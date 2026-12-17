@@ -290,13 +290,18 @@ function unknownWordRepair(
   return `Repair: Look in the glossary first; if it has a word for this, use it. Otherwise propose the word for the names table in your pull request (the plain-words list or a new glossary entry), for the repository owner's decision. Done when bun run check:names ${target} passes.`;
 }
 
+const digitsOnly = /^\p{N}+$/u;
+
 function unknownWordsOf(
   words: NameWords,
   covered: ReadonlySet<string>,
   candidates: readonly string[],
 ): string[] {
   return [...new Set(candidates)].filter(
-    (word) => !allowed(words, word) && !coveredWord(covered, word),
+    (word) =>
+      !digitsOnly.test(word) &&
+      !allowed(words, word) &&
+      !coveredWord(covered, word),
   );
 }
 

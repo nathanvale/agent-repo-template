@@ -28,6 +28,7 @@ import {
 } from "./glossary.ts";
 import { inProcessFunctionsRecordedList } from "./check-in-process-functions.ts";
 import { plainWordsFile } from "./plain-words.ts";
+import { proseVocabularyList } from "./prose-gate.ts";
 type RecordedEntry = {
   readonly identity: string;
   readonly label: string;
@@ -280,6 +281,7 @@ const recordedLists: readonly RecordedList[] = [
     ),
     admittedAtBase: baseDeclarationAdmitter,
   },
+  proseVocabularyList,
   {
     file: recordedUnusedTermsFile,
     movedFrom: "tests/template/names-check/recorded-unused-terms.json",

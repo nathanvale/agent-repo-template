@@ -52,6 +52,7 @@ const ownFiles = [
   "recorded-hits/file-size.json",
   "public-surface.json",
   "recorded-hits/names-check.json",
+  "recorded-hits/prose-vocabulary.json",
   "recorded-hits/unused-terms.json",
   ".github/ISSUE_TEMPLATE/issue.md",
   ".github/copilot-instructions.md",

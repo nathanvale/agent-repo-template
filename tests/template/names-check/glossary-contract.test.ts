@@ -100,6 +100,7 @@ test("GC.d the nearest glossary and the root judge a path, and a farther context
     ],
     qualify: [],
     qualifyTerms: new Map(),
+    avoidTerms: new Map(),
   };
   const words = (path: string) => hitsIn(path, merged).map(({ word }) => word);
   expect(words("packages/c/inner/outerword.ts")).toEqual([]);

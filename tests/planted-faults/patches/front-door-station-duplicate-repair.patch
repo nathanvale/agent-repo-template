@@ -1,0 +1,16 @@
+diff --git a/src/cli-inventory/command.ts b/src/cli-inventory/command.ts
+--- a/src/cli-inventory/command.ts
++++ b/src/cli-inventory/command.ts
+@@ -71,9 +71,9 @@ export function cliInventoryCheckCommand() {
+         causeCode: "DOMAIN_CLI_INVENTORY_UNREADABLE",
+         trigger:
+           "The repository path cannot be read or contains a disallowed link, escape or macro.",
+         guidance: {
+-          next: { kind: "instruction", text: `Repair: ${unreadableRepair}` },
++          next: { kind: "instruction", text: `Repair: ${refusedRepair}` },
+         },
+-        repairAction: `Repair: ${unreadableRepair}`,
++        repairAction: `Repair: ${refusedRepair}`,
+         independentObservable: "inventoryApplicationClis threw an error.",
+       }),
+     ],

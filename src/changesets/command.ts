@@ -70,7 +70,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Add a changeset (an empty one for a change with no consumer effect), then run changesets gate again.",
+            text: addRepair,
           },
         },
         repairAction: addRepair,
@@ -86,7 +86,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Add a line after the summary of the named changeset that starts with Action: and tells the reader what to do, then run changesets gate again.",
+            text: actionRepair,
           },
         },
         repairAction: actionRepair,
@@ -151,7 +151,7 @@ export function changesetsGateCommand(parsePath: PathBoundary) {
         guidance: {
           next: {
             kind: "instruction",
-            text: "Install the missing program (git or env) so it is on PATH, then run changesets gate again.",
+            text: stationMissingRepair,
           },
         },
         repairAction: stationMissingRepair,

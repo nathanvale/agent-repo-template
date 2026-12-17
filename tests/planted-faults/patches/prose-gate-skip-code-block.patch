@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
+--- a/generated-repository/scripts/prose-gate.ts
++++ b/generated-repository/scripts/prose-gate.ts
+@@ -132,7 +132,7 @@
+       allowIndentedCode = false;
+       return `${blankPreservingNewlines(plain)}${ending}`;
+     }
+-    const opened = isFenceOpen(plain);
++    const opened = undefined;
+     if (opened !== undefined) {
+       fence = opened;
+       allowIndentedCode = false;

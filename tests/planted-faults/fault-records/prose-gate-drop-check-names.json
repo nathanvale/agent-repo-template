@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-drop-check-names",
+  "patch": "tests/planted-faults/patches/prose-gate-drop-check-names.patch",
+  "testFile": "tests/template/names-check/prose-vocabulary.test.ts",
+  "title": "^prose gate refuses bare Avoid words with file, line, word, every listing term, and a docs link$",
+  "source": "feat(names-check): add prose gate for Markdown vocabulary (#510)"
+}

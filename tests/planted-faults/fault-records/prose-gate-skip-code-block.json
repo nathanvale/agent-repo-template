@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-skip-code-block",
+  "patch": "tests/planted-faults/patches/prose-gate-skip-code-block.patch",
+  "testFile": "tests/template/names-check/prose-vocabulary.test.ts",
+  "title": "^fenced code, indented code, inline code, link targets, marker comments, and block quotes are admitted$",
+  "source": "feat(names-check): add prose gate for Markdown vocabulary (#510)"
+}

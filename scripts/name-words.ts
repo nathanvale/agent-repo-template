@@ -666,14 +666,10 @@ export async function againstNameWordProblems(
     renames,
     earlierDecls,
   );
+  const newPaths = allNew.map(({ path }) => path);
   return [
     ...newNameProblems(
-      repositoryNamePaths(
-        root,
-        false,
-        allNew.map(({ path }) => path),
-        base,
-      ),
+      repositoryNamePaths(root, false, newPaths, base),
       loaded.glossary,
       recorded,
     ),

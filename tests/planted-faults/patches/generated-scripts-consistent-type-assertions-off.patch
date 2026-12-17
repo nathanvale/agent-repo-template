@@ -1,0 +1,14 @@
+diff --git a/generated-repository/settings/eslint.config.mjs b/generated-repository/settings/eslint.config.mjs
+--- a/generated-repository/settings/eslint.config.mjs
++++ b/generated-repository/settings/eslint.config.mjs
+@@ -92,10 +92,6 @@
+       "no-console": "error",
+       "repository/no-locale-compare": "error",
+       "repository/no-in-operator": "error",
+-      "@typescript-eslint/consistent-type-assertions": [
+-        "error",
+-        { assertionStyle: "never" },
+-      ],
+     },
+   },
+   {

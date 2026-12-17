@@ -22,6 +22,8 @@ import {
   gitFileExists,
   isAncestor,
   linkGateNodeModules,
+  parseJsonAnswer,
+  parseJsonObject,
   readPackageKernelPin,
   readUtf8Strict,
   revParse,
@@ -84,18 +86,6 @@ export const UPGRADE_GATE_BASES: readonly UpgradeGateBase[] = [
   },
 ];
 
-type UpgradeAnswer = {
-  readonly status?: string;
-  readonly branch?: string;
-  readonly conflicts?: unknown;
-  readonly pinMoveNotice?: string;
-  readonly error?: {
-    readonly code?: string;
-    readonly message?: string;
-    readonly repair?: string;
-  };
-};
-
 export async function resolveUpgradeGateBases(
   root: string,
   targetRevision = "HEAD",
@@ -151,18 +141,6 @@ export async function resolveUpgradeGateBases(
   return { targetCommit, belowFloorCommit, bases };
 }
 
-function parseJsonAnswer(text: string, label: string): UpgradeAnswer {
-  try {
-    return JSON.parse(text) as UpgradeAnswer;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `${label} did not print valid JSON (${reason}): ${text.slice(0, 300)}`,
-      { cause: error },
-    );
-  }
-}
-
 async function assertUpgradedBranch(
   repositoryDir: string,
   branch: string,
@@ -187,18 +165,14 @@ async function assertUpgradedBranch(
     !(await gitFileExists(repositoryDir, branch, OLD_TEMPLATE_JSON_FILE, env)),
     `Expected ${OLD_TEMPLATE_JSON_FILE} absent on ${branch}.`,
   );
-  const record = JSON.parse(
+  const record = parseJsonObject(
     await runGit(
       repositoryDir,
       ["show", `${branch}:${TEMPLATE_JSON_FILE}`],
       env,
     ),
-  ) as {
-    readonly name?: string;
-    readonly templateRevision?: string;
-    readonly templateDirty?: boolean;
-    readonly sourcePacket?: string;
-  };
+    `${branch}:${TEMPLATE_JSON_FILE}`,
+  );
   check(
     record.templateRevision === targetCommit &&
       record.templateDirty === false &&
@@ -369,10 +343,7 @@ export async function runBelowFloorRefusalCheck(options: {
       env,
     );
     const stampPath = join(repositoryDir, OLD_TEMPLATE_JSON_FILE);
-    const stamp = JSON.parse(readUtf8Strict(stampPath)) as Record<
-      string,
-      unknown
-    >;
+    const stamp = parseJsonObject(readUtf8Strict(stampPath), stampPath);
     writeFileSync(
       stampPath,
       `${JSON.stringify({ ...stamp, templateRevision: options.belowFloorCommit }, null, 2)}\n`,

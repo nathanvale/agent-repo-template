@@ -1,0 +1,14 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -172,10 +172,6 @@
+     rules: {
+       "@typescript-eslint/no-explicit-any": "error",
+       "@typescript-eslint/no-non-null-assertion": "error",
+-      "@typescript-eslint/consistent-type-assertions": [
+-        "error",
+-        { assertionStyle: "never" },
+-      ],
+       "@typescript-eslint/switch-exhaustiveness-check": [
+         "error",
+         { considerDefaultExhaustiveForUnions: false },

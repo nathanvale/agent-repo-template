@@ -138,3 +138,27 @@ export function markedKeyConflicts<Conflict extends { readonly path: string }>(
     conflicts.filter((conflict) => paths.has(conflict.path)),
   );
 }
+
+export type ParsedJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly ParsedJsonValue[]
+  | { readonly [key: string]: ParsedJsonValue };
+
+export function toJsonValue(value: unknown): ParsedJsonValue {
+  if (
+    value === null ||
+    typeof value === "boolean" ||
+    typeof value === "number" ||
+    typeof value === "string"
+  )
+    return value;
+  if (Array.isArray(value)) return value.map((item) => toJsonValue(item));
+  if (typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, toJsonValue(entry)]),
+    );
+  throw new TypeError(`Unsupported JSON value type: ${typeof value}`);
+}

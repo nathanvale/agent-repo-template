@@ -1,11 +1,11 @@
 diff --git a/scripts/check-standards-block.ts b/scripts/check-standards-block.ts
 --- a/scripts/check-standards-block.ts
 +++ b/scripts/check-standards-block.ts
-@@ -82,7 +82,6 @@
+@@ -88,7 +88,6 @@
      block: pullRequestsBlockName,
      field: "pullRequestsBlockSha256",
    },
 -  ...agentDocBlocks,
+   glossaryBlock,
  ];
  
- function recordedSha256(root: string, field: string): string {

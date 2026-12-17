@@ -12,3 +12,15 @@ Use `_Avoid_:` for words a name must refuse.
 ### Domain words
 
 ## Words that need a qualifier
+
+<!-- BEGIN:agent-repo-template-glossary -->
+
+## Template words
+
+Bootstrap wrote these words, and the Template upgrade rewrites them; a check refuses a hand edit inside this Marked block. Write this repository's own words above it.
+
+**ADR**:
+An architecture decision record under `docs/adr/` capturing a hard-to-reverse
+design decision and its trade-offs.
+
+<!-- END:agent-repo-template-glossary -->

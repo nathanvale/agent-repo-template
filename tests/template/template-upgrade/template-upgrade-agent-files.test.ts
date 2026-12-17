@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { endMarker, startBlockMarker } from "../../../scripts/marked-block.ts";
-import { agentDocBlocks } from "../../../scripts/check-standards-block.ts";
+import {
+  agentDocBlocks,
+  glossaryBlock,
+} from "../../../scripts/check-standards-block.ts";
 import { mergeTemplateUpgradeTrees } from "../../../src/template-upgrade/template-upgrade.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 
@@ -95,3 +98,21 @@ test.each(docBlocks)(
     });
   },
 );
+
+test("an upgrade adds the glossary's Marked block after the repository's own words, and keeps them", async () => {
+  const old = "# Repository glossary\n\n### Domain words\n";
+  const ours = `${old}\n**Zorb**:\nA word this repository owns.\n`;
+  const added = block(glossaryBlock.block, "**ADR**:\nA decision record.");
+  expect(
+    await upgraded({
+      path: glossaryBlock.file,
+      old,
+      next: `${old}\n${added}\n`,
+      ours,
+    }),
+  ).toEqual({
+    outcome: "merge",
+    reason: `added the missing ${glossaryBlock.block} block after the repository's lines; delete any repository text it repeats`,
+    text: `${ours}\n${added}\n`,
+  });
+});

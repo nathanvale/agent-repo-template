@@ -1,0 +1,31 @@
+diff --git a/src/template-upgrade/merge/merge.ts b/src/template-upgrade/merge/merge.ts
+--- a/src/template-upgrade/merge/merge.ts
++++ b/src/template-upgrade/merge/merge.ts
+@@ -371,13 +371,6 @@
+   }
+   const { oldEntry, newEntry, oursEntry } = resolved;
+ 
+-  const rewritten = await mergeMarkedBlocks(targetFolder, relativePath, {
+-    oldEntry,
+-    newEntry,
+-    oursEntry,
+-  });
+-  if (rewritten !== undefined) return rewritten;
+-
+   if (
+     ["GLOSSARY.md", "GLOSSARY-MAP.md", recordedHitsFile].includes(
+       relativePath,
+@@ -385,6 +378,13 @@
+     oursEntry.kind !== "absent"
+   )
+     return { outcome: "untouched" };
++
++  const rewritten = await mergeMarkedBlocks(targetFolder, relativePath, {
++    oldEntry,
++    newEntry,
++    oursEntry,
++  });
++  if (rewritten !== undefined) return rewritten;
+ 
+   if (
+     relativePath === OLD_TEMPLATE_JSON_FILE &&

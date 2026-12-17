@@ -8,7 +8,11 @@ import {
 } from "./agents-routes.ts";
 import { agentsFileParts } from "./agents-file.ts";
 import { markedBlockRecord } from "../../scripts/marked-block.ts";
-import { writeAgentDocBlocks, writeStandardsBlock } from "./recorded-blocks.ts";
+import {
+  recordGlossaryBlock,
+  writeAgentDocBlocks,
+  writeStandardsBlock,
+} from "./recorded-blocks.ts";
 import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { publicSurfaceFile } from "../../scripts/surface-match.ts";
 import { existsSync } from "node:fs";
@@ -219,6 +223,7 @@ async function writeRepositoryContext(
     staging,
   );
   const agentDocRecords = await writeAgentDocBlocks(staging);
+  const glossaryRecord = await recordGlossaryBlock(staging);
   const metadata = {
     name: options.name,
     templateRevision: templateState.revision,
@@ -231,6 +236,7 @@ async function writeRepositoryContext(
     agentSkillsBlockSha256: markedBlockRecord(agentSkillsBlock()),
     pullRequestsBlockSha256: markedBlockRecord(pullRequestsBlock()),
     ...agentDocRecords,
+    ...glossaryRecord,
     ...(options.layout.kind === "workspace" ? { layout: options.layout } : {}),
   };
   await writeFile(

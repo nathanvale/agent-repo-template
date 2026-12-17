@@ -1,0 +1,13 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -198,8 +198,7 @@
+   );
+   if (
+     beforeBlocks &&
+-    entries.oldEntry.kind !== "absent" &&
+-    !blockAddedToRepositoryOwnedFile.has(relativePath)
++    entries.oldEntry.kind !== "absent"
+   )
+     return undefined;
+   const { text, notices } = rewritten(

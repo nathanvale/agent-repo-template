@@ -371,6 +371,13 @@ async function mergeSinglePath(options: {
   }
   const { oldEntry, newEntry, oursEntry } = resolved;
 
+  const rewritten = await mergeMarkedBlocks(targetFolder, relativePath, {
+    oldEntry,
+    newEntry,
+    oursEntry,
+  });
+  if (rewritten !== undefined) return rewritten;
+
   if (
     ["GLOSSARY.md", "GLOSSARY-MAP.md", recordedHitsFile].includes(
       relativePath,
@@ -378,13 +385,6 @@ async function mergeSinglePath(options: {
     oursEntry.kind !== "absent"
   )
     return { outcome: "untouched" };
-
-  const rewritten = await mergeMarkedBlocks(targetFolder, relativePath, {
-    oldEntry,
-    newEntry,
-    oursEntry,
-  });
-  if (rewritten !== undefined) return rewritten;
 
   if (
     relativePath === OLD_TEMPLATE_JSON_FILE &&

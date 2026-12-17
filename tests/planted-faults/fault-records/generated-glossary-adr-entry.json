@@ -1,0 +1,7 @@
+{
+  "id": "generated-glossary-adr-entry",
+  "patch": "tests/planted-faults/patches/generated-glossary-adr-entry.patch",
+  "testFile": "tests/template/bootstrap/generated-glossary-block.test.ts",
+  "title": "names check accepts names that use ADR",
+  "source": "fix(bootstrap): define ADR in a template-owned Marked block of the generated glossary"
+}

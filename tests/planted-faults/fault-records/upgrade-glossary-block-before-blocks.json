@@ -1,0 +1,7 @@
+{
+  "id": "upgrade-glossary-block-before-blocks",
+  "patch": "tests/planted-faults/patches/upgrade-glossary-block-before-blocks.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-agent-files.test.ts",
+  "title": "adds the glossary's Marked block after the repository's own words",
+  "source": "fix(bootstrap): define ADR in a template-owned Marked block of the generated glossary"
+}

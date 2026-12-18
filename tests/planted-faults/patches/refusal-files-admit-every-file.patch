@@ -1,7 +1,7 @@
 diff --git a/config/entry-rules.mjs b/config/entry-rules.mjs
 --- a/config/entry-rules.mjs
 +++ b/config/entry-rules.mjs
-@@ -47,7 +47,7 @@ const isRefusalFile = (filename) => {
+@@ -51,7 +51,7 @@ const isRefusalFile = (filename) => {
    if (root === undefined) return false;
    const path = relative(root, resolve(filename)).replaceAll("\\", "/");
    return refusalFilesOf(root).some(

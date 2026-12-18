@@ -9,7 +9,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, resolve, sep } from "node:path";
-import { parseStrictJsonText, strictUtf8Decoder as UTF8 } from "./strict-text.ts";
+import {
+  parseStrictJsonText,
+  strictUtf8Decoder as UTF8,
+} from "./strict-text.ts";
 
 type MeasureOptions = { readonly root: string; readonly fallow: string };
 type GitResult = {

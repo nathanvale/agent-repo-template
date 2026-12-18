@@ -1,0 +1,21 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -137,7 +137,7 @@ function removalStatements(
+   if (changesets.length === 0) return [];
+   const added = git(
+     "diff",
+-    "--unified=0",
++    "--unified=9999",
+     "--no-color",
+     "--no-ext-diff",
+     "--no-renames",
+@@ -147,7 +147,7 @@ function removalStatements(
+     ...changesets,
+   )
+     .split("\n")
+-    .filter((line) => line.startsWith("+") && !line.startsWith("+++"));
++    .filter((line) => !line.startsWith("+++") && !line.startsWith("---"));
+   return added.flatMap((line) => {
+     const found = statementPattern.exec(line.slice(1).trim());
+     return found === null

@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-old-statements-count",
+  "patch": "tests/planted-faults/patches/test-counts-old-statements-count.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a pull request that edits a changeset already on main counts only the statements it adds, so an old statement never covers a new drop$",
+  "source": "CodeRabbit hyperflow PR 47 item 3: editing an old changeset counted its past statements again"
+}

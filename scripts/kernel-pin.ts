@@ -265,7 +265,8 @@ export function resolveKernelPin(
     fields !== undefined && (fields.has("catalog") || fields.has("catalogs"));
   const scope: CatalogScope = holdsCatalogs(workspaces)
     ? { fields: workspaces, prefix: "workspaces." }
-    : packageFields.has("workspaces") && holdsCatalogs(packageFields)
+    : packageFields.has("workspaces") &&
+        (workspaces === undefined || holdsCatalogs(packageFields))
       ? { fields: packageFields, prefix: "" }
       : { fields: undefined, prefix: "workspaces." };
   const catalogName = value.slice(CATALOG_PREFIX.length).trim();

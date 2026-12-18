@@ -65,7 +65,7 @@ function fixture(): Fixture {
       "fi",
       'if [ "$1 $2" = "run download" ]; then',
       '  case " $ARTIFACT_RUNS " in *" $3 "*) ;; *) echo "no artifact matches any of the names or patterns provided" >&2; exit 1 ;; esac',
-      '  printf "counts from run %s\\n" "$3" > "$6/junit.xml"',
+      '  printf "counts from run %s\\n" "$3" > "$7/junit.xml"',
       "  exit 0",
       "fi",
       "exit 2",
@@ -74,7 +74,7 @@ function fixture(): Fixture {
   );
   writeFileSync(
     join(bin, "bun"),
-    '#!/bin/sh\ncat "$MAIN_TEST_RESULTS/junit.xml" >> "$BUN_LOG" 2>/dev/null || echo "no main reports" >> "$BUN_LOG"\n',
+    '#!/bin/sh\ncat "$MAIN_TEST_RESULTS/junit.xml" >> "$BUN_LOG" 2>/dev/null || echo "no main reports" >> "$BUN_LOG"; echo "counts commit: ${MAIN_COUNTS_COMMIT:-none}" >> "$BUN_LOG"\n',
   );
   chmodSync(join(bin, "gh"), 0o755);
   chmodSync(join(bin, "bun"), 0o755);
@@ -122,9 +122,11 @@ test.each(WORKFLOWS)(
     const at = fixture();
     const result = await runStep(workflow, at, ["400", "200", "100"]);
     expect(result.exit).toBe(0);
-    expect(result.counted).toBe("counts from run 200\n");
+    expect(result.counted).toBe(
+      `counts from run 200\ncounts commit: ${at.shas.passed}\n`,
+    );
     expect(result.stdout).toContain(
-      `::notice::Main's test counts come from ${at.shas.passed} (run 200), the newest main commit before ${at.shas.failed} with a test-results artifact.`,
+      `::notice::Main's test counts come from ${at.shas.passed} (run 200), the newest main commit before ${at.shas.failed} with a test-results artifact; test files main changed after it are not compared.`,
     );
   },
   processWatchdog(2),
@@ -136,7 +138,7 @@ test.each(WORKFLOWS)(
     const at = fixture();
     const result = await runStep(workflow, at, ["400"]);
     expect(result.exit).toBe(0);
-    expect(result.counted).toBe("no main reports\n");
+    expect(result.counted).toBe("no main reports\ncounts commit: none\n");
     expect(result.stdout).not.toContain("::notice::");
   },
   processWatchdog(2),

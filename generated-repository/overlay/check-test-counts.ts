@@ -213,10 +213,23 @@ function checkTestCounts(): number {
       ),
     ),
   );
+  const countsCommit = process.env.MAIN_COUNTS_COMMIT ?? "";
+  const changedOnMain = new Set(
+    countsCommit === ""
+      ? []
+      : zeroSeparated(
+          git("diff", "--name-only", "-z", "--no-relative", countsCommit, base),
+        ),
+  );
+  const skipped = changes.filter(({ mainPath }) => changedOnMain.has(mainPath));
+  if (skipped.length > 0)
+    process.stdout.write(
+      `${skipped.map(({ mainPath }) => `${mainPath} is not compared: main had no green run with test reports at ${base}, so its counts come from ${countsCommit}, and main changed this file after that commit.`).join("\n")}\n`,
+    );
   const result = judgeTestCounts({
     main: main.counts,
     head: head.kind === "read" ? head.counts : new Map(),
-    changes,
+    changes: changes.filter(({ mainPath }) => !changedOnMain.has(mainPath)),
     statements: removalStatements(root, changedPaths),
   });
   const unrun = changes.filter(
@@ -235,7 +248,7 @@ function checkTestCounts(): number {
     );
   if (result.dropped.length > 0)
     process.stderr.write(
-      `${result.dropped.map((file) => droppedLine(base, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
+      `${result.dropped.map((file) => droppedLine(countsCommit === "" ? base : countsCommit, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
     );
   return result.uncounted.length > 0 || result.dropped.length > 0 ? 1 : 0;
 }

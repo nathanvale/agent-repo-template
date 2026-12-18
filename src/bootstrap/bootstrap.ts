@@ -10,6 +10,7 @@ import { agentsFileParts } from "./agents-file.ts";
 import { markedBlockRecord } from "../../scripts/marked-block.ts";
 import {
   recordGlossaryBlock,
+  recordTemplateFiles,
   writeAgentDocBlocks,
   writeStandardsBlock,
 } from "./recorded-blocks.ts";
@@ -364,6 +365,7 @@ export async function stageBootstrapPlan(
       .map((entry) => relative(staging, join(entry.parentPath, entry.name)))
       .filter((path) => !links.some((link) => path.startsWith(`${link}/`)))
       .sort();
+    await recordTemplateFiles(staging, paths);
     const templatePaths = await templatePathFields(
       staging,
       paths.filter((path) => path !== AGENTS_FILE),

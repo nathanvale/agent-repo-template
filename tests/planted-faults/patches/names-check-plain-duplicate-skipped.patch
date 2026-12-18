@@ -1,0 +1,12 @@
+diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
+--- a/scripts/plain-words.ts
++++ b/scripts/plain-words.ts
+@@ -223,7 +223,7 @@ export function readPlainWords(
+       throw new Error(
+         `${plainWordsFile} lists "${word}" twice. Repair: remove the duplicate entry.`,
+       );
+-    if (matchesWord(known, word))
++    if (matchesWord(known, word) && word !== "shared")
+       throw new Error(
+         `${plainWordsFile} lists "${word}", which is already a glossary word. Repair: remove it from ${plainWordsFile}, because it belongs to the glossary.`,
+       );

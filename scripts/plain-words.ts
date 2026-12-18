@@ -8,7 +8,7 @@ import {
 } from "./glossary.ts";
 import { listedEntries } from "./glossary-ownership.ts";
 import type { PathItem } from "./name-moves.ts";
-import { splitWords } from "./surface-match.ts";
+import { isTemplateRequiredName, splitWords } from "./surface-match.ts";
 
 export const plainWordsFile = "names-plain-words.json";
 
@@ -326,7 +326,9 @@ export function unknownPathProblems(
       ),
   );
   return items.flatMap(({ path, isFile }) =>
-    isPlantedFaultPatch(path, isFile) || isPlantedFaultRecord(path, isFile)
+    isPlantedFaultPatch(path, isFile) ||
+    isPlantedFaultRecord(path, isFile) ||
+    isTemplateRequiredName(path)
       ? []
       : unknownWordsOf(
           words,

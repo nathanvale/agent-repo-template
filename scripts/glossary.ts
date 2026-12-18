@@ -12,11 +12,11 @@ import {
   formatStaleHit,
   formatStaleUnusedTerm,
   formatUnusedTerm,
+  isTemplateRequiredName,
   noteAvoidWords,
   splitWords,
   usePattern,
 } from "./surface-match.ts";
-
 export const recordedHitsFile = "recorded-hits/names-check.json";
 export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
 const notReadAsUse = new Set([
@@ -336,7 +336,6 @@ function qualifyRepair(word: string, terms: readonly string[]): string {
     return `Repair: Look in the glossary first; use ${terms.map((term) => `"${term}"`).join(", ")} or add a word that says which ${word} it is.`;
   return `Repair: Look in the glossary first; add a word that says which ${word} it is.`;
 }
-
 export function isChangesetMarkdownPath(path: string): boolean {
   const rest = path.endsWith(".md")
     ? path.replace(/^\.changeset\/(?:pre\/)?/, "")
@@ -364,6 +363,7 @@ export function hitsIn(
   if (
     declarationName === undefined &&
     (isChangesetMarkdownPath(path) ||
+      isTemplateRequiredName(path) ||
       /^config\/rule-docs\/[^/]+\.md$/.test(path))
   )
     return [];

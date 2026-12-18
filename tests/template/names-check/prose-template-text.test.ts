@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   recordedHitsFile,
   recordedUnusedTermsFile,
@@ -14,12 +15,15 @@ const plainWords = JSON.stringify({
   words: [
     "agents",
     "docs",
+    "edited",
     "elsewhere",
     "issue",
     "owned",
     "readme",
+    "shipped",
     "tracker",
     "turbo",
+    "unrecorded",
   ].map((word) => ({
     word,
     reason: "File name word in this fixture.",
@@ -135,4 +139,89 @@ test("without a template stamp the prose gate reads template Marked blocks and e
       refusal("docs/elsewhere.md:5") +
       refusal("docs/owned.md:1"),
   );
+});
+
+const shippedTemplate =
+  "## Review\n\nName each blocker the reviewer should know.\n";
+
+function sha256(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+test("a file Bootstrap wrote whole is skipped while its text still matches the hash the stamp records, and judged again once the repository edits it", async () => {
+  const root = emptyRepository();
+  const files: Record<string, string> = {
+    "GLOSSARY.md": glossaryAvoidingBlocker,
+    [recordedHitsFile]: JSON.stringify({ hits: [] }),
+    [recordedProseHitsFile]: JSON.stringify({ hits: [] }),
+    [recordedUnusedTermsFile]: JSON.stringify({ terms: [] }),
+    "names-plain-words.json": plainWords,
+    [publicSurfaceFile]: JSON.stringify({
+      exports: [],
+      consumedExports: [],
+      importers: [],
+    }),
+    ".template.json": JSON.stringify({
+      templateRevision: "0".repeat(40),
+      templateFilesSha256: {
+        "docs/shipped.md": sha256(shippedTemplate),
+        "docs/edited.md": sha256(shippedTemplate),
+      },
+    }),
+  };
+  for (const [path, content] of Object.entries(files)) put(root, path, content);
+  git(root, "add", "--", ...Object.keys(files));
+  git(root, "commit", "--quiet", "-m", "fixture");
+  const staged: Record<string, string> = {
+    "docs/shipped.md": shippedTemplate,
+    "docs/edited.md": `${shippedTemplate}Our own blocker line.\n`,
+    "docs/unrecorded.md": shippedTemplate,
+  };
+  for (const [path, content] of Object.entries(staged))
+    put(root, path, content);
+  git(root, "add", "--", ...Object.keys(staged));
+  const result = await check(root, ["--staged"]);
+  expect(result.code, result.stderr).toBe(1);
+  expect(result.stderr).toBe(
+    refusal("docs/edited.md:3") +
+      refusal("docs/edited.md:4") +
+      refusal("docs/unrecorded.md:3"),
+  );
+});
+
+test("a names check against a revision keeps a recorded prose hit in an unchanged template file, which it skips, without calling the hit stale", async () => {
+  const root = emptyRepository();
+  const files: Record<string, string> = {
+    "GLOSSARY.md": glossaryAvoidingBlocker,
+    [recordedHitsFile]: JSON.stringify({ hits: [] }),
+    [recordedProseHitsFile]: JSON.stringify({
+      hits: [
+        {
+          path: "docs/shipped.md",
+          word: "blocker",
+          reason: "Recorded before the template file skip.",
+        },
+      ],
+    }),
+    [recordedUnusedTermsFile]: JSON.stringify({ terms: [] }),
+    "names-plain-words.json": plainWords,
+    [publicSurfaceFile]: JSON.stringify({
+      exports: [],
+      consumedExports: [],
+      importers: [],
+    }),
+    ".template.json": JSON.stringify({
+      templateRevision: "0".repeat(40),
+      templateFilesSha256: { "docs/shipped.md": sha256(shippedTemplate) },
+    }),
+    "docs/shipped.md": shippedTemplate,
+  };
+  for (const [path, content] of Object.entries(files)) put(root, path, content);
+  git(root, "add", "--", ...Object.keys(files));
+  git(root, "commit", "--quiet", "-m", "fixture");
+  const result = await check(root, ["--against", "HEAD"]);
+  expect({ code: result.code, stderr: result.stderr }).toEqual({
+    code: 0,
+    stderr: "",
+  });
 });

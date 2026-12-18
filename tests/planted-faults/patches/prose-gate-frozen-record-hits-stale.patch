@@ -1,11 +1,11 @@
 diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
 --- a/generated-repository/scripts/prose-gate.ts
 +++ b/generated-repository/scripts/prose-gate.ts
-@@ -529,7 +529,7 @@ export function proseProblemsIn(
+@@ -533,7 +533,7 @@ export function proseProblemsIn(
    }
    if (options.includeStale === true)
      for (const { path, word } of recorded)
--      if (!matched.has(`${path}\u0000${word}`) && !frozenRecords.has(path))
+-      if (!matched.has(`${path}\u0000${word}`) && !unjudgedFiles.has(path))
 +      if (!matched.has(`${path}\u0000${word}`))
          refusals.push(
            refusalLine({

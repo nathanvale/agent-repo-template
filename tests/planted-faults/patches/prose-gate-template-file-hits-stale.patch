@@ -1,0 +1,16 @@
+diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
+--- a/generated-repository/scripts/prose-gate.ts
++++ b/generated-repository/scripts/prose-gate.ts
+@@ -496,10 +496,8 @@ export function proseProblemsIn(
+   const unjudgedFiles = new Set<string>();
+   for (const { path, text } of files) {
+     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
+-    if (
+-      isFrozenDecisionRecord(path, text) ||
+-      (options.skipsTemplateFile?.(path, text) ?? false)
+-    ) {
++    if (options.skipsTemplateFile?.(path, text) ?? false) continue;
++    if (isFrozenDecisionRecord(path, text)) {
+       unjudgedFiles.add(path);
+       continue;
+     }

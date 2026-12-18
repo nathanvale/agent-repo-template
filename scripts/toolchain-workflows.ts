@@ -421,16 +421,16 @@ async function collectScanFiles(root: string): Promise<readonly string[]> {
 
 function symbolicLinkOf(root: string, file: string): string | undefined {
   const path = join(root, file);
-  if (!lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
-    return undefined;
   let target: string;
   try {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
+      return undefined;
     target = realpathSync(path);
   } catch (error) {
     const code = String(Reflect.get(Object(error), "code"));
-    if (code === "ENOENT" || code === "ELOOP")
-      return "a symbolic link whose target does not exist";
-    throw error;
+    if (code === "ENOENT") return "a symbolic link whose target does not exist";
+    if (code === "ELOOP") return "a symbolic link that loops";
+    return `a symbolic link that cannot be resolved (${code})`;
   }
   const top = realpathSync(root);
   return target === top || target.startsWith(`${top}${sep}`)

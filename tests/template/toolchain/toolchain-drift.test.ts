@@ -130,6 +130,11 @@ describe("Bun version drift scan (D11)", () => {
     expect(await checkBunVersionDrift({ root: dir })).toEqual([]);
     symlinkSync(outside, join(dir, ".agents/skills/elsewhere"));
     symlinkSync("missing", join(dir, ".agents/skills/gone"));
+    symlinkSync("loop", join(dir, ".agents/skills/loop"));
+    symlinkSync(
+      "../../packages/deck-kit/skills/deck-design/SKILL.md/sub",
+      join(dir, ".agents/skills/through-file"),
+    );
     const details = (await checkBunVersionDrift({ root: dir })).map(
       ({ id, severity, detail }) => [id, severity, detail],
     );
@@ -143,6 +148,16 @@ describe("Bun version drift scan (D11)", () => {
         "D11",
         "FAIL",
         "D11: .agents/skills/gone could not be read (a symbolic link whose target does not exist). Repair: make .agents/skills/gone a readable regular file (check its permissions and file type), then rerun.",
+      ],
+      [
+        "D11",
+        "FAIL",
+        "D11: .agents/skills/loop could not be read (a symbolic link that loops). Repair: make .agents/skills/loop a readable regular file (check its permissions and file type), then rerun.",
+      ],
+      [
+        "D11",
+        "FAIL",
+        "D11: .agents/skills/through-file could not be read (a symbolic link that cannot be resolved (ENOTDIR)). Repair: make .agents/skills/through-file a readable regular file (check its permissions and file type), then rerun.",
       ],
     ]);
   });

@@ -64,6 +64,7 @@ type ProseGateOptions = {
   readonly includeStale?: boolean;
   readonly includeWarnings?: boolean;
   readonly skipsMarkedBlock?: (path: string, name: string) => boolean;
+  readonly skipsTemplateFile?: (path: string, text: string) => boolean;
 };
 
 function blankPreservingNewlines(text: string): string {
@@ -492,11 +493,14 @@ export function proseProblemsIn(
   const names = glossary.terms.map(({ name }) => name);
   const preferred = { names, set: new Set(names.map(normalizePhrase)) };
   const contentPaths = options.contentPaths ?? [];
-  const frozenRecords = new Set<string>();
+  const unjudgedFiles = new Set<string>();
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
-    if (isFrozenDecisionRecord(path, text)) {
-      frozenRecords.add(path);
+    if (
+      isFrozenDecisionRecord(path, text) ||
+      (options.skipsTemplateFile?.(path, text) ?? false)
+    ) {
+      unjudgedFiles.add(path);
       continue;
     }
     const stripped = proseTextOf(
@@ -529,7 +533,7 @@ export function proseProblemsIn(
   }
   if (options.includeStale === true)
     for (const { path, word } of recorded)
-      if (!matched.has(`${path}\u0000${word}`) && !frozenRecords.has(path))
+      if (!matched.has(`${path}\u0000${word}`) && !unjudgedFiles.has(path))
         refusals.push(
           refusalLine({
             cause: `${options.recordedFile} records "${word}" in ${path}, which no longer occurs`,

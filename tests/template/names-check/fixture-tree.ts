@@ -79,6 +79,7 @@ const sources = [
   "scripts/surface-match.ts",
   "scripts/package-lister.ts",
   "scripts/glossary-map.ts",
+  "scripts/lint-rule-file-names.ts",
   "scripts/repository-glossary.ts",
   "scripts/check-standards-block.ts",
   "scripts/marked-block.ts",

@@ -3,11 +3,11 @@ import {
   glossaryLines,
   hitsIn,
   isChangesetMarkdownPath,
-  isTemplateRequiredName,
   type PublicDeclaration,
   readGlossary,
 } from "./glossary.ts";
 import { listedEntries } from "./glossary-ownership.ts";
+import { isTemplateRequiredName } from "./lint-rule-file-names.ts";
 import type { PathItem } from "./name-moves.ts";
 import { splitWords } from "./surface-match.ts";
 

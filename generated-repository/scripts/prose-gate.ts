@@ -253,6 +253,24 @@ function proseTextOf(text: string, skips: (name: string) => boolean): string {
   return chars.join("");
 }
 
+const decisionRecordPath = /(?:^|\/)docs\/adr\/[^/]+\.md$/;
+const frozenDecisionStatus = /^(?:accepted|superseded)\b/i;
+
+function decisionRecordStatus(text: string): string | undefined {
+  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1];
+  if (frontMatter !== undefined)
+    return /^status:[ \t]*["']?([^"'\r\n]*)/im.exec(frontMatter)?.[1]?.trim();
+  const opening = text.split(/^## /m)[0] ?? "";
+  return /^(?:\*\*)?Status(?::\*\*|\*\*:|:)[ \t]*(.*)$/im
+    .exec(opening)?.[1]
+    ?.trim();
+}
+
+function isFrozenDecisionRecord(path: string, text: string): boolean {
+  if (!decisionRecordPath.test(path)) return false;
+  return frozenDecisionStatus.test(decisionRecordStatus(text) ?? "");
+}
+
 export function isProsePath(
   path: string,
   contentPaths: readonly string[] = [],
@@ -476,6 +494,7 @@ export function proseProblemsIn(
   const contentPaths = options.contentPaths ?? [];
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
+    if (isFrozenDecisionRecord(path, text)) continue;
     const stripped = proseTextOf(
       text,
       (name) => options.skipsMarkedBlock?.(path, name) ?? false,

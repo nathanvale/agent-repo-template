@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { checkBunVersionDrift } from "../../../scripts/toolchain-workflows.ts";
 import { testFolder } from "../../support/test-folder.ts";
@@ -100,9 +106,44 @@ describe("Bun version drift scan (D11)", () => {
       expect(findings.map((finding) => [finding.id, finding.severity])).toEqual(
         [["D11", "FAIL"]],
       );
-      expect(findings[0]?.detail).toContain("docs/unreadable.md");
+      expect(findings[0]?.detail).toContain(
+        "Repair: make docs/unreadable.md a readable regular file",
+      );
     } finally {
       chmodSync(blocked, 0o644);
     }
+  });
+
+  test("a tracked symbolic link to a folder inside the repository is skipped, while a link out of the repository or to nothing is refused with its cause", async () => {
+    const dir = testFolder("toolchain-drift-links-");
+    folders.push(dir);
+    const outside = testFolder("toolchain-drift-outside-");
+    folders.push(outside);
+    writeFiles(dir, {
+      "packages/deck-kit/skills/deck-design/SKILL.md": "# Deck design\n",
+    });
+    mkdirSync(join(dir, ".agents/skills"), { recursive: true });
+    symlinkSync(
+      "../../packages/deck-kit/skills/deck-design",
+      join(dir, ".agents/skills/deck-design"),
+    );
+    expect(await checkBunVersionDrift({ root: dir })).toEqual([]);
+    symlinkSync(outside, join(dir, ".agents/skills/elsewhere"));
+    symlinkSync("missing", join(dir, ".agents/skills/gone"));
+    const details = (await checkBunVersionDrift({ root: dir })).map(
+      ({ id, severity, detail }) => [id, severity, detail],
+    );
+    expect(details).toEqual([
+      [
+        "D11",
+        "FAIL",
+        "D11: .agents/skills/elsewhere could not be read (a symbolic link to a path outside the repository). Repair: make .agents/skills/elsewhere a readable regular file (check its permissions and file type), then rerun.",
+      ],
+      [
+        "D11",
+        "FAIL",
+        "D11: .agents/skills/gone could not be read (a symbolic link whose target does not exist). Repair: make .agents/skills/gone a readable regular file (check its permissions and file type), then rerun.",
+      ],
+    ]);
   });
 });

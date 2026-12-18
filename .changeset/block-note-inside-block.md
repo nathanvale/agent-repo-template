@@ -9,3 +9,5 @@ Action: none. The next Template upgrade moves the note into each block and drops
 Fixed the template's glossary block naming `docs/adr/`, a folder a generated repository may not have yet, which failed a repository's own test that every path its glossary names exists. The ADR entry now names no path; `docs/agents/domain.md` already says where decision records live, when they exist.
 
 Fixed the prose gate refusing an accepted or superseded decision record under `docs/adr/` for a word the glossary now avoids. Such a record is frozen, so the gate skips its body, reading the status from the record's front matter `status:` or a `Status:` line above its first section. A proposed record and every other file stay checked.
+
+Fixed the toolchain check's Bun version scan (D11) refusing a tracked symbolic link to a folder inside the repository, such as a skill folder linked from `.agents/skills/`. The scan now skips a link that resolves inside the repository. It refuses a link out of the repository, a link to nothing, and any file it cannot read, with a repair that names that cause rather than a hardcoded Bun version.

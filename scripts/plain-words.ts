@@ -331,7 +331,7 @@ export function unknownPathProblems(
       : unknownWordsOf(
           words,
           coveredByGlossaryRule(path, glossary),
-          segmentWords(path, isFile),
+          segmentWords(path, isFile).filter((word) => !/^[0-9]+$/.test(word)),
         ).map(
           (word) =>
             `${path} uses "${word}", ${unknownReason(words, word)}. ${unknownWordRepair(words, word, path)}`,

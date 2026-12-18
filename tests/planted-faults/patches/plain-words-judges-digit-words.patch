@@ -1,0 +1,12 @@
+diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
+--- a/scripts/plain-words.ts
++++ b/scripts/plain-words.ts
+@@ -331,7 +331,7 @@ export function unknownPathProblems(
+       : unknownWordsOf(
+           words,
+           coveredByGlossaryRule(path, glossary),
+-          segmentWords(path, isFile).filter((word) => !/^[0-9]+$/.test(word)),
++          segmentWords(path, isFile),
+         ).map(
+           (word) =>
+             `${path} uses "${word}", ${unknownReason(words, word)}. ${unknownWordRepair(words, word, path)}`,

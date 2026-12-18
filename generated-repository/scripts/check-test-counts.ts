@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import {
   branchChanges,
@@ -37,6 +37,7 @@ type DroppedFile = {
 
 type TestCountResult = {
   readonly dropped: readonly DroppedFile[];
+  readonly uncountedAtHead: readonly string[];
   readonly uncounted: readonly string[];
 };
 
@@ -126,25 +127,33 @@ function fileChanges(nameStatus: readonly string[]): FileChange[] {
 }
 
 function removalStatements(
-  root: string,
+  git: (...args: readonly string[]) => string,
+  mergeBase: string,
   changedPaths: readonly string[],
 ): RemovalStatement[] {
-  return changedPaths
-    .filter((path) => /^\.changeset\/.+\.md$/.test(path))
-    .flatMap((path) => {
-      let text: string;
-      try {
-        text = readFileSync(join(root, path), "utf8");
-      } catch {
-        return [];
-      }
-      return text.split("\n").flatMap((line) => {
-        const found = statementPattern.exec(line.trim());
-        return found === null
-          ? []
-          : [{ path: found[1] ?? "", tests: Number(found[2]) }];
-      });
-    });
+  const changesets = changedPaths.filter((path) =>
+    /^\.changeset\/.+\.md$/.test(path),
+  );
+  if (changesets.length === 0) return [];
+  const added = git(
+    "diff",
+    "--unified=0",
+    "--no-color",
+    "--no-ext-diff",
+    "--no-renames",
+    "--no-relative",
+    mergeBase,
+    "--",
+    ...changesets,
+  )
+    .split("\n")
+    .filter((line) => line.startsWith("+") && !line.startsWith("+++"));
+  return added.flatMap((line) => {
+    const found = statementPattern.exec(line.slice(1).trim());
+    return found === null
+      ? []
+      : [{ path: found[1] ?? "", tests: Number(found[2]) }];
+  });
 }
 
 function judgeTestCounts(input: {
@@ -161,16 +170,25 @@ function judgeTestCounts(input: {
       ? [mainPath]
       : [],
   );
+  const uncountedAtHead = input.changes.flatMap(({ mainPath, headPath }) =>
+    headPath !== undefined &&
+    input.main.has(mainPath) &&
+    testFilePattern.test(headPath) &&
+    !input.head.has(headPath)
+      ? [headPath]
+      : [],
+  );
   const dropped = input.changes.flatMap(({ mainPath, headPath }) => {
     const main = input.main.get(mainPath);
     if (main === undefined) return [];
+    if (headPath !== undefined && uncountedAtHead.includes(headPath)) return [];
     const head = headPath === undefined ? 0 : (input.head.get(headPath) ?? 0);
     const stated = input.statements
       .filter((statement) => statement.path === mainPath)
       .reduce((total, statement) => total + statement.tests, 0);
     return main - head > stated ? [{ path: mainPath, main, head, stated }] : [];
   });
-  return { dropped, uncounted };
+  return { dropped, uncounted, uncountedAtHead };
 }
 
 function droppedLine(base: string, file: DroppedFile): string {
@@ -230,7 +248,7 @@ function checkTestCounts(): number {
     main: main.counts,
     head: head.kind === "read" ? head.counts : new Map(),
     changes: changes.filter(({ mainPath }) => !changedOnMain.has(mainPath)),
-    statements: removalStatements(root, changedPaths),
+    statements: removalStatements(git, mergeBase, changedPaths),
   });
   const unrun = changes.filter(
     ({ mainPath, headPath }) =>
@@ -246,11 +264,19 @@ function checkTestCounts(): number {
     process.stderr.write(
       `${result.uncounted.map((path) => uncountedLine(countsCommit === "" ? base : countsCommit, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
     );
+  if (result.uncountedAtHead.length > 0)
+    process.stderr.write(
+      `${result.uncountedAtHead.map((path) => `${path} is a test file at this branch's head, but its own test reports hold no count for it. A missing count is never read as zero, so this check cannot tell whether the branch removed tests from it.`).join("\n")}\nRepair: run the tests of every package this branch changes with their JUnit reports (CI=true bun run test), then run ${rerun} again.\n`,
+    );
   if (result.dropped.length > 0)
     process.stderr.write(
       `${result.dropped.map((file) => droppedLine(countsCommit === "" ? base : countsCommit, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
     );
-  return result.uncounted.length > 0 || result.dropped.length > 0 ? 1 : 0;
+  return result.uncounted.length > 0 ||
+    result.uncountedAtHead.length > 0 ||
+    result.dropped.length > 0
+    ? 1
+    : 0;
 }
 
 if (import.meta.main)

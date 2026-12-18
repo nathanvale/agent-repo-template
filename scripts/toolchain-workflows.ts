@@ -421,10 +421,14 @@ async function collectScanFiles(root: string): Promise<readonly string[]> {
 
 function symbolicLinkOf(root: string, file: string): string | undefined {
   const path = join(root, file);
-  let target: string;
   try {
     if (!lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
       return undefined;
+  } catch (error) {
+    return `its file type cannot be read (${String(Reflect.get(Object(error), "code"))})`;
+  }
+  let target: string;
+  try {
     target = realpathSync(path);
   } catch (error) {
     const code = String(Reflect.get(Object(error), "code"));

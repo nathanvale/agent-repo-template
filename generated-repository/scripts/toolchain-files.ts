@@ -65,7 +65,10 @@ export function readBoundedUtf8(
 ): BoundedUtf8Read {
   let fd: number | undefined;
   try {
-    fd = openSync(fullPath, constants.O_RDONLY | constants.O_NOFOLLOW);
+    fd = openSync(
+      fullPath,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
     const stats = fstatSync(fd);
     if (stats.isDirectory()) return { kind: "directory" };
     if (!stats.isFile())

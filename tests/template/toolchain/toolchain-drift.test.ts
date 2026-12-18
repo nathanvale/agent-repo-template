@@ -114,6 +114,29 @@ describe("Bun version drift scan (D11)", () => {
     }
   });
 
+  test("a file whose folder can be listed but not searched is refused as a file type that cannot be read, not as a symbolic link", async () => {
+    if (typeof process.getuid === "function" && process.getuid() === 0) return;
+    const dir = testFolder("toolchain-drift-unsearchable-");
+    folders.push(dir);
+    writeFiles(dir, { "docs/listed.md": "# Clean doc\n" });
+    chmodSync(join(dir, "docs"), 0o600);
+    try {
+      expect(
+        (await checkBunVersionDrift({ root: dir })).map(
+          ({ id, severity, detail }) => [id, severity, detail],
+        ),
+      ).toEqual([
+        [
+          "D11",
+          "FAIL",
+          "D11: docs/listed.md could not be read (its file type cannot be read (EACCES)). Repair: make docs/listed.md a readable regular file (check its permissions and file type), then rerun.",
+        ],
+      ]);
+    } finally {
+      chmodSync(join(dir, "docs"), 0o700);
+    }
+  });
+
   test("a tracked symbolic link to a folder inside the repository is skipped, while a link out of the repository or to nothing is refused with its cause", async () => {
     const dir = testFolder("toolchain-drift-links-");
     folders.push(dir);

@@ -60,7 +60,8 @@ function fixture(): Fixture {
     [
       "#!/bin/sh",
       'if [ "$1 $2" = "run list" ]; then',
-      '  case " $* " in *" --commit "*) echo 300 ;; *) printf "%s\\n" "$RUNS" ;; esac',
+      '  limit=""; previous=""; for arg in "$@"; do [ "$previous" = "--limit" ] && limit=$arg; previous=$arg; done',
+      '  case " $* " in *" --commit "*) echo 300 ;; *) printf "%s\\n" "$RUNS" | head -n "$limit" ;; esac',
       "  exit 0",
       "fi",
       'if [ "$1 $2" = "run download" ]; then',
@@ -91,6 +92,7 @@ async function runStep(
   workflow: string,
   at: Fixture,
   artifactRuns: readonly string[],
+  newerRuns: readonly string[] = [`400:${at.shas.later}`],
 ) {
   const env = inherited();
   const result = await spawnBounded(["bash", "-e", "-c", stepRun(workflow)], {
@@ -103,7 +105,7 @@ async function runStep(
       MAIN_TEST_RESULTS: at.results,
       WORKFLOW: "Hosted check",
       RUNS: [
-        `400:${at.shas.later}`,
+        ...newerRuns,
         `300:${at.shas.failed}`,
         `200:${at.shas.passed}`,
         `100:${at.shas.older}`,
@@ -140,6 +142,26 @@ test.each(WORKFLOWS)(
     expect(result.exit).toBe(0);
     expect(result.counted).toBe("no main reports\ncounts commit: none\n");
     expect(result.stdout).not.toContain("::notice::");
+    expect(result.stdout).toContain(
+      `::warning::Searched the 4 newest finished main push runs (at most 1000; the oldest is run 100 at ${at.shas.older}) and none before ${at.shas.failed} has a test-results artifact, so main's test counts stay unknown and the count check refuses them.`,
+    );
+  },
+  processWatchdog(2),
+);
+
+test.each(WORKFLOWS)(
+  "%s: the dropped-tests step reaches an earlier main run with reports behind more than 50 newer main runs",
+  async (workflow) => {
+    const at = fixture();
+    const newer = Array.from(
+      { length: 60 },
+      (_, index) => `${String(1000 + index)}:${at.shas.later}`,
+    );
+    const result = await runStep(workflow, at, ["200"], newer);
+    expect(result.exit).toBe(0);
+    expect(result.counted).toBe(
+      `counts from run 200\ncounts commit: ${at.shas.passed}\n`,
+    );
   },
   processWatchdog(2),
 );

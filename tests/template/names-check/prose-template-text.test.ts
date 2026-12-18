@@ -188,3 +188,40 @@ test("a file Bootstrap wrote whole is skipped while its text still matches the h
       refusal("docs/unrecorded.md:3"),
   );
 });
+
+test("a names check against a revision keeps a recorded prose hit in an unchanged template file, which it skips, without calling the hit stale", async () => {
+  const root = emptyRepository();
+  const files: Record<string, string> = {
+    "GLOSSARY.md": glossaryAvoidingBlocker,
+    [recordedHitsFile]: JSON.stringify({ hits: [] }),
+    [recordedProseHitsFile]: JSON.stringify({
+      hits: [
+        {
+          path: "docs/shipped.md",
+          word: "blocker",
+          reason: "Recorded before the template file skip.",
+        },
+      ],
+    }),
+    [recordedUnusedTermsFile]: JSON.stringify({ terms: [] }),
+    "names-plain-words.json": plainWords,
+    [publicSurfaceFile]: JSON.stringify({
+      exports: [],
+      consumedExports: [],
+      importers: [],
+    }),
+    ".template.json": JSON.stringify({
+      templateRevision: "0".repeat(40),
+      templateFilesSha256: { "docs/shipped.md": sha256(shippedTemplate) },
+    }),
+    "docs/shipped.md": shippedTemplate,
+  };
+  for (const [path, content] of Object.entries(files)) put(root, path, content);
+  git(root, "add", "--", ...Object.keys(files));
+  git(root, "commit", "--quiet", "-m", "fixture");
+  const result = await check(root, ["--against", "HEAD"]);
+  expect({ code: result.code, stderr: result.stderr }).toEqual({
+    code: 0,
+    stderr: "",
+  });
+});

@@ -50,7 +50,7 @@ export function upgradeRoutesBlock(): string {
     "",
     "## Template upgrades",
     "",
-    "`.template.json` is this repository's stamp: the template commit it was made from (`templateRevision`) and the records of the template's Marked blocks. A Template upgrade reads it from the committed HEAD and rewrites it, so never edit it by hand.",
+    "`.template.json` is this repository's stamp: the template commit it was made from (`templateRevision`) the records of the template's Marked blocks, and the hash of each Markdown file Bootstrap wrote (`templateFilesSha256`). A Template upgrade reads it from the committed HEAD and rewrites it, so never edit it by hand.",
     "",
     "Take a Template upgrade from a checkout of the template (nathanvale/agent-repo-template), not from here, with PATH set to this repository's folder. Preview first, then apply onto a branch:",
     "",

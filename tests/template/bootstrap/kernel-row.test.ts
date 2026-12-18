@@ -124,6 +124,7 @@ describe("the kernel row", () => {
       "sourcePacket",
       "supportTrackerBlockSha256",
       "templateDirty",
+      "templateFilesSha256",
       "templateRevision",
       "triageLabelsBlockSha256",
       "upgradeRoutesBlockSha256",

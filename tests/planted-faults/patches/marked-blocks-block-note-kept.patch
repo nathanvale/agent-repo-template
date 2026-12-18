@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/marked-blocks.ts b/src/template-upgrade/marked-blocks.ts
+--- a/src/template-upgrade/marked-blocks.ts
++++ b/src/template-upgrade/marked-blocks.ts
+@@ -129,7 +129,7 @@ function withoutRetiredBlockNote(
+   ours: string,
+   old: string | undefined,
+ ): string {
+-  if (old === undefined) return ours;
++  if (old !== undefined) return ours;
+   const paragraphs = ours.split(/(?<=\n)\r?\n(?=[^\r\n])/);
+   const kept = paragraphs.filter((paragraph) => {
+     const text = paragraph.trim().replaceAll("\r\n", "\n");

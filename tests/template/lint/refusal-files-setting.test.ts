@@ -100,6 +100,63 @@ test("a refusalFiles path that does not exist stops the lint run naming the path
     (error: unknown) => String(error),
   );
   expect(stopped).toContain(
-    'package.json "refusalFiles" names "src/shared/refusal-line.ts", which does not exist. A missing refusal file is never read as allowed. Repair: create the file, or remove it from "refusalFiles".',
+    `${join(root, "package.json")} "refusalFiles" names "src/shared/refusal-line.ts", which is not a file. A missing refusal file is never read as allowed. Repair: create the file, or remove it from "refusalFiles".`,
   );
+});
+
+test("a refusalFiles path that names a folder stops the lint run the same way, since a folder is not a refusal file", async () => {
+  const root = repository(
+    { name: "probe", refusalFiles: ["src/shared"] },
+    {
+      "src/shared/refusal-line.ts": handWritten,
+      "src/commands/other.ts": handWritten,
+    },
+  );
+  const stopped = await hits(root, "src/commands/other.ts").then(
+    () => "ran",
+    (error: unknown) => String(error),
+  );
+  expect(stopped).toContain('names "src/shared", which is not a file.');
+});
+
+test("a refusalFiles setting that is not a list of paths stops the lint run naming the package.json", async () => {
+  const root = repository(
+    { name: "probe", refusalFiles: "src/shared/refusal-line.ts" },
+    { "src/commands/other.ts": handWritten },
+  );
+  const stopped = await hits(root, "src/commands/other.ts").then(
+    () => "ran",
+    (error: unknown) => String(error),
+  );
+  expect(stopped).toContain(
+    `${join(root, "package.json")} "refusalFiles" must be a list of paths from the folder that holds it.`,
+  );
+});
+
+test("a listed path written with ./ is the same file, and an entry point may reach its runEntry through a dynamic import or an import with no extension", async () => {
+  const root = repository(
+    { name: "probe", refusalFiles: ["./src/shared/refusal-line.ts"] },
+    {
+      "src/shared/refusal-line.ts": handWritten,
+      "src/commands/dynamic.ts": [
+        "function main(): number {",
+        "  return 0;",
+        "}",
+        "",
+        "if (import.meta.main)",
+        '  await (await import("../shared/refusal-line.ts")).runEntry(',
+        '    { check: "probe", repair: "rerun it" },',
+        "    main,",
+        "  );",
+        "",
+      ].join("\n"),
+      "src/commands/bare.ts": entryPoint.replace(
+        '"../shared/refusal-line.ts"',
+        '"../shared/refusal-line"',
+      ),
+    },
+  );
+  expect(await hits(root, "src/shared/refusal-line.ts")).toEqual([]);
+  expect(await hits(root, "src/commands/dynamic.ts")).toEqual([]);
+  expect(await hits(root, "src/commands/bare.ts")).toEqual([]);
 });

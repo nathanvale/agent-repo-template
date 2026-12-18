@@ -105,23 +105,54 @@ test("refuses the kernel listed in both the default catalog and catalogs.default
       "catalog",
       "catalogs.default",
     ],
-    [
-      {
-        workspaces: {
-          packages: WORKSPACE_PACKAGES,
-          catalog: { [KERNEL]: pinOf(commitFrom(4)) },
-        },
-        catalogs: { default: { [KERNEL]: pinOf(commitFrom(4)) } },
-      },
-      "workspaces.catalog",
-      "catalogs.default",
-    ],
   ];
   for (const specifier of defaultSpecifiers)
     for (const [catalogs, first, second] of pairs)
       expect(
         resolveManifest({ ...catalogs, dependencies: { [KERNEL]: specifier } }),
       ).toEqual({ status: "duplicated", locations: [first, second] });
+});
+
+test("chooses one catalog scope as Bun 1.4.5 does: workspaces when it holds catalog or catalogs, else the top level only when a workspaces key exists", () => {
+  const read = (manifest: Record<string, unknown>) =>
+    resolveManifest({ ...manifest, dependencies: { [KERNEL]: "catalog:" } });
+  expect({
+    workspacesScopeHidesTopLevel: read({
+      workspaces: { packages: WORKSPACE_PACKAGES, catalogs: { tools: {} } },
+      catalog: { [KERNEL]: pinOf(commitFrom(7)) },
+    }),
+    noWorkspacesKey: read({ catalog: { [KERNEL]: pinOf(commitFrom(8)) } }),
+    otherScopeIsNotADuplicate: read({
+      workspaces: {
+        packages: WORKSPACE_PACKAGES,
+        catalog: { [KERNEL]: pinOf(commitFrom(4)) },
+      },
+      catalogs: { default: { [KERNEL]: pinOf(commitFrom(5)) } },
+    }),
+    arrayWorkspacesReadsTopLevel: read({
+      workspaces: WORKSPACE_PACKAGES,
+      catalog: { [KERNEL]: pinOf(commitFrom(9)) },
+    }),
+  }).toEqual({
+    workspacesScopeHidesTopLevel: {
+      status: "missing",
+      source: { kind: "catalog", location: "workspaces.catalog" },
+    },
+    noWorkspacesKey: {
+      status: "missing",
+      source: { kind: "catalog", location: "workspaces.catalog" },
+    },
+    otherScopeIsNotADuplicate: {
+      status: "resolved",
+      commit: commitFrom(4),
+      source: { kind: "catalog", location: "workspaces.catalog" },
+    },
+    arrayWorkspacesReadsTopLevel: {
+      status: "resolved",
+      commit: commitFrom(9),
+      source: { kind: "catalog", location: "catalog" },
+    },
+  });
 });
 
 test("a catalogs.default with no kernel entry beside a catalog that has one resolves through the catalog", () => {
@@ -173,7 +204,8 @@ test("refuses a default catalog Pin when catalogs or catalogs.default is not an 
 
 test("names the default catalog entry it read when the kernel is missing from it", () => {
   const cases: readonly [Record<string, unknown>, string][] = [
-    [{ workspaces: WORKSPACE_PACKAGES }, "workspaces.catalog"],
+    [{ workspaces: WORKSPACE_PACKAGES }, "catalog"],
+    [{ workspaces: { packages: WORKSPACE_PACKAGES } }, "workspaces.catalog"],
     [
       { workspaces: WORKSPACE_PACKAGES, catalog: { other: "1.0.0" } },
       "catalog",

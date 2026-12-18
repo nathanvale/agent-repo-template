@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-template-owned-paths.ts b/generated-repository/scripts/check-template-owned-paths.ts
+--- a/generated-repository/scripts/check-template-owned-paths.ts
++++ b/generated-repository/scripts/check-template-owned-paths.ts
+@@ -277,7 +277,7 @@ function judgeOwnedEdits(input: {
+   readonly entryAtHead: (path: string) => string | undefined;
+ }): OwnedEdit[] {
+   const judged = new Set(input.changedPaths);
+-  if (!input.upgraded)
++  if (true)
+     for (const path of input.base.keys())
+       if (!input.head.has(path)) judged.add(path);
+   return [...judged].flatMap((path): OwnedEdit[] => {

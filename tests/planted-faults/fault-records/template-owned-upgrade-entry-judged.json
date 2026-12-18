@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-upgrade-entry-judged",
+  "patch": "tests/planted-faults/patches/template-owned-upgrade-entry-judged.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "a Template upgrade that removes a file's entry from templateOwnedPaths, leaving the file unchanged, passes$",
+  "source": "blind review of the removed-entry check: a Template upgrade may still reclassify a file"
+}

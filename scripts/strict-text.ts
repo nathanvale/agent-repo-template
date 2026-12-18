@@ -2,6 +2,7 @@ export {
   decodeStrict,
   encodeStrict,
   parseStrictJson,
+  parseStrictJsonText,
   type RootedTextRefusal,
   type RootedTextResult,
   readRootedText,

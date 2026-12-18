@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, resolve, sep } from "node:path";
-import { parseStrictJson, strictUtf8Decoder as UTF8 } from "./strict-text.ts";
+import { parseStrictJsonText, strictUtf8Decoder as UTF8 } from "./strict-text.ts";
 
 type MeasureOptions = { readonly root: string; readonly fallow: string };
 type GitResult = {
@@ -201,7 +201,7 @@ function parseSettingsExtends(
     if (relPath.endsWith(".toml")) parsed = Bun.TOML.parse(text);
     else if (relPath.endsWith(".jsonc")) parsed = Bun.JSONC.parse(text);
     else {
-      const json = parseStrictJson(bytes);
+      const json = parseStrictJsonText(text);
       if (json.kind !== "ok") throw json.cause;
       parsed = json.value;
     }

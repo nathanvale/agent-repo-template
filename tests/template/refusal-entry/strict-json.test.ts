@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   parseStrictJson,
+  parseStrictJsonText,
   type StrictJsonResult,
 } from "../../../scripts/strict-text.ts";
 
@@ -43,4 +44,12 @@ test("parseStrictJson returns not-json on malformed JSON", () => {
   expect(result.kind).toBe("not-json");
   if (result.kind === "not-json")
     expect(result.cause).toBeInstanceOf(SyntaxError);
+});
+
+test("parseStrictJsonText drops one leading byte-order mark from decoded text and refuses a second", () => {
+  expect(parseStrictJsonText("\uFEFF{}")).toEqual({ kind: "ok", value: {} });
+  const twice = parseStrictJsonText("\uFEFF\uFEFF{}");
+  expect(twice.kind).toBe("not-json");
+  if (twice.kind === "not-json")
+    expect(twice.cause).toBeInstanceOf(SyntaxError);
 });

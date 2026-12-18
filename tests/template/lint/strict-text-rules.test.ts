@@ -7,7 +7,7 @@ import {
 } from "../../support/template-lint.ts";
 
 const strictTextRepair =
-  "Repair: read with readRootedText or decode with decodeStrict from strict-text.ts, and parse JSON with parseStrictJson, which drops one leading byte-order mark as .json() does.";
+  "Repair: read with readRootedText or decode with decodeStrict from strict-text.ts, and parse JSON with parseStrictJson (bytes) or parseStrictJsonText (text), which drop one leading byte-order mark as .json() does.";
 const gitPathListRepair =
   "Repair: list paths with gitPathList from branch-changes.ts.";
 

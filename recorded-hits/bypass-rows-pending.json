@@ -62,6 +62,11 @@
       "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
     },
     {
+      "rule": "repository/repair-through-refusal-line",
+      "reason": "Pending follow-up slice for config/entry-rules.mjs.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
       "rule": "repository/require-awaited-async-expect",
       "reason": "Pending follow-up slice for config/expect-rules.mjs.",
       "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."

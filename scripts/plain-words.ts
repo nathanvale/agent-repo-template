@@ -8,6 +8,7 @@ import {
 } from "./glossary.ts";
 import { listedEntries } from "./glossary-ownership.ts";
 import type { PathItem } from "./name-moves.ts";
+import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
 import { splitWords } from "./surface-match.ts";
 
 export const plainWordsFile = "names-plain-words.json";
@@ -52,7 +53,12 @@ function parseBypassPendingEntries(file: string, text: string) {
   const shape = `{ "rules": [{ rule, reason, approved? }] }`;
   const refuse = (): never => {
     throw new Error(
-      `${file} is not ${shape}, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
+      refusalLine({
+        cause: `${file} is not ${shape}, so the recorded lists check cannot read it.`,
+        repair:
+          "restore that shape, then run bun run check:names --against <base> again.",
+        docs: refusalDocsUrl({ page: "check-names" }),
+      }),
     );
   };
   const parsed: unknown = JSON.parse(text);

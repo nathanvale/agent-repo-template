@@ -1,7 +1,7 @@
 {
   "id": "names-check-misses-required-file-words",
   "patch": "tests/planted-faults/patches/names-check-misses-required-file-words.patch",
-  "testFile": "tests/template/bootstrap/lint-rule-file-names.test.ts",
-  "title": "^a generated repository's names check accepts a new file under every file name a template lint rule requires, in src/shared/, whatever words its glossary holds$",
+  "testFile": "tests/template/names-check/lint-rule-file-names.test.ts",
+  "title": "a names check against a base with none of their words accepts a new file under every file name a template lint rule requires, and a new src/shared/ folder, while still refusing an unknown word$",
   "source": "Wiki Core: decoder-owner requires strict-text.ts, and its names check refused \"strict\""
 }

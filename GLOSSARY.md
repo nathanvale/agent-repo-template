@@ -248,8 +248,7 @@ commands. See also Check routes, Naming routes.
 _Avoid_: upgrade guide (for upgrade routes)
 
 **ADR**:
-An architecture decision record under `docs/adr/` capturing a hard-to-reverse
-design decision and its trade-offs.
+A decision record: one hard-to-reverse design decision and its trade-offs.
 
 ### Agent features
 

@@ -7,6 +7,6 @@ diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/g
              done
 -            if [ -z "$counted" ]; then
 +            if false; then
-               echo "::warning::Searched the ${searched} newest finished main push runs (at most 1000; the oldest is ${oldest}) and none before ${BASE} has a test-results artifact, so main's test counts stay unknown and the count check refuses them."
+               echo "::warning::Searched the ${searched} newest finished main push runs (at most 1000; the oldest is ${oldest}) and none before ${BASE} has a test-results artifact, so main's test counts stay unknown and check:test-counts refuses them."
              fi
            fi

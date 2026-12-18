@@ -1,13 +1,12 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index df97e30..20f7843 100644
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -322,7 +322,7 @@ export function termUseProblems(
-         ],
+@@ -603,7 +603,7 @@ export function termUseProblems(
+       : [formatUnusedTerm({ name, source })],
    );
    const stale = recorded.flatMap(({ term }) => {
--    if (!defined.includes(term))
-+    if (!defined.includes(term) && false)
-       return [
-         `${recordedUnusedTermsFile} records "${term}", which GLOSSARY.md does not define. Repair: remove the entry.`,
-       ];
+-    const detail = !defined.includes(term)
++    const detail = !defined.includes(term) && false
+       ? "which GLOSSARY.md does not define"
+       : isUsed(term, texts)
+         ? "which a tracked file now uses"

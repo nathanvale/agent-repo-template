@@ -138,7 +138,10 @@ test("S1 both callers, the names check's git and the staged public surface, refu
         cwd: root,
         stdin: () => Promise.resolve(""),
       }),
-    ).toEqual({ stderr: `${refusal}\n`, code: 2 });
+    ).toEqual({
+      stderr: `${refusal} (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
+      code: 2,
+    });
   } finally {
     if (chosen === undefined) delete process.env.GIT_INDEX_FILE;
     else process.env.GIT_INDEX_FILE = chosen;

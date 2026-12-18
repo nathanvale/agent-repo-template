@@ -33,8 +33,9 @@ _Avoid_: known hit, allowlist
 
 _Qualify_: host, proof
 `;
-export const hostRefusal =
-  'docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n';
+export const namesDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md";
+export const hostRefusal = `docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${namesDocs}#qualify-word)\n`;
 
 export const hostHit: RecordedHit = {
   path: "docs/host.md",

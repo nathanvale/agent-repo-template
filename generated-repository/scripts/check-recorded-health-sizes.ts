@@ -21,7 +21,12 @@ import {
   listEntriesInOrder,
   parseJsonValue,
 } from "./recorded-hits-json.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 
 type Options = {
   readonly base: string;
@@ -400,6 +405,7 @@ const healthSizesRefusal: EntryRefusal = {
   check: "check-recorded-health-sizes",
   repair:
     "resolve the git or file error the message names, then run bun run check:recorded-health-sizes -- --base <revision> again from the repository root.",
+  docs: refusalDocsUrl({ page: "check-recorded-health-sizes" }),
   exitCode: 2,
 };
 

@@ -1,4 +1,88 @@
+import {
+  type RefusalDocsUrl,
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine,
+} from "./refusal-entry.ts";
+
 export const publicSurfaceFile = "public-surface.json";
+
+const namesDocs: {
+  readonly avoid: RefusalDocsUrl;
+  readonly qualify: RefusalDocsUrl;
+  readonly staleHit: RefusalDocsUrl;
+  readonly unusedTerm: RefusalDocsUrl;
+  readonly staleUnused: RefusalDocsUrl;
+} = {
+  avoid: refusalDocsUrl({ page: "check-names", fragment: "avoid-word" }),
+  qualify: refusalDocsUrl({ page: "check-names", fragment: "qualify-word" }),
+  staleHit: refusalDocsUrl({
+    page: "check-names",
+    fragment: "stale-recorded-hit",
+  }),
+  unusedTerm: refusalDocsUrl({ page: "check-names", fragment: "unused-term" }),
+  staleUnused: refusalDocsUrl({
+    page: "check-names",
+    fragment: "stale-unused-term",
+  }),
+};
+
+const repairDelimiter = /Repair:\s+/;
+
+export function formatNameHit(
+  subject: string,
+  hit: { readonly problem: string; readonly rule: "Avoid" | "Qualify" },
+): RefusalLine {
+  const full = `${subject}${hit.problem}`;
+  const match = repairDelimiter.exec(full);
+  return refusalLine({
+    cause: match === null ? full : full.slice(0, match.index).trim(),
+    repair:
+      match === null
+        ? "Look in the glossary first and rename it."
+        : full.slice(match.index + match[0].length).trim(),
+    docs: hit.rule === "Avoid" ? namesDocs.avoid : namesDocs.qualify,
+  });
+}
+
+export function formatStaleHit(options: {
+  readonly recordedFile?: string;
+  readonly word: string;
+  readonly path: string;
+}): RefusalLine {
+  const file = options.recordedFile ?? "recorded-hits/names-check.json";
+  return refusalLine({
+    cause: `${file} records "${options.word}" in ${options.path}, which no longer occurs`,
+    repair: "remove the recorded hit",
+    docs: namesDocs.staleHit,
+  });
+}
+
+export function formatUnusedTerm(options: {
+  readonly name: string;
+  readonly source: string;
+  readonly recordedFile?: string;
+}): RefusalLine {
+  const file = options.recordedFile ?? "recorded-hits/unused-terms.json";
+  return refusalLine({
+    cause: `"${options.name}" appears in no tracked file outside the glossary files`,
+    repair: `use it, remove it from ${options.source}, or record it in ${file} with the ticket that will use it`,
+    docs: namesDocs.unusedTerm,
+  });
+}
+
+export function formatStaleUnusedTerm(options: {
+  readonly recordedFile?: string;
+  readonly term: string;
+  readonly detail: string;
+}): RefusalLine {
+  const file = options.recordedFile ?? "recorded-hits/unused-terms.json";
+  return refusalLine({
+    cause: `${file} records "${options.term}", ${options.detail}`,
+    repair: "remove the entry",
+    docs: namesDocs.staleUnused,
+  });
+}
 
 export type ContentPath = string & { readonly __brand: "ContentPath" };
 
@@ -239,9 +323,7 @@ export function avoidProblem(
   action: "rename" | "replace" = "rename",
 ): string {
   const listed = terms.map((term) => `"${term}"`).join(", ");
-  if (action === "rename")
-    return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; rename it with ${listed}.`;
-  return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; replace it with ${listed}. Docs: ${source}#language`;
+  return `, which ${source} lists under Avoid for ${listed}. Repair: Look in the glossary first; ${action} it with ${listed}.`;
 }
 
 function pluralOf(word: string): string {

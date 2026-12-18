@@ -1,7 +1,12 @@
 import { constants } from "node:os";
-import { runEntry } from "./refusal-entry.ts";
+import {
+  type RefusalDocsUrl,
+  refusalDocsUrl,
+  runEntry,
+} from "./refusal-entry.ts";
 
 const check = "quality:fallow";
+const fallowDocs: RefusalDocsUrl = refusalDocsUrl({ page: "check-fallow" });
 const maxReportBytes = 64 * 1024 * 1024;
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -133,6 +138,7 @@ if (import.meta.main)
     {
       check,
       repair: `run bun run ${check} again from the repository root; if the same error returns, check what holds or closes Fallow's standard output pipe.`,
+      docs: fallowDocs,
     },
     async () => await runFallowCheck(process.cwd(), process.env),
   );

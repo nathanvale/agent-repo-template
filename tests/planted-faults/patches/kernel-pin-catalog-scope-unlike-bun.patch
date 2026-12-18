@@ -1,0 +1,12 @@
+diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
+--- a/scripts/kernel-pin.ts
++++ b/scripts/kernel-pin.ts
+@@ -265,7 +265,7 @@ export function resolveKernelPin(
+     fields !== undefined && (fields.has("catalog") || fields.has("catalogs"));
+   const scope: CatalogScope = holdsCatalogs(workspaces)
+     ? { fields: workspaces, prefix: "workspaces." }
+-    : packageFields.has("workspaces") && holdsCatalogs(packageFields)
++    : holdsCatalogs(packageFields)
+       ? { fields: packageFields, prefix: "" }
+       : { fields: undefined, prefix: "workspaces." };
+   const catalogName = value.slice(CATALOG_PREFIX.length).trim();

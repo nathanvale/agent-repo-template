@@ -16,6 +16,10 @@ import { write } from "../../support/fixture-files.ts";
 
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
+const namesDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md";
+const avoidDocs = `${namesDocs}#avoid-word`;
+const qualifyDocs = `${namesDocs}#qualify-word`;
 
 afterAll(removeFixtureTrees);
 
@@ -23,12 +27,12 @@ test.each([
   [
     "an Avoid word",
     "docs/mutation-notes.md",
-    'docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".',
+    `docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (${avoidDocs})`,
   ],
   [
     "a qualify word alone",
     "src/host.ts",
-    'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
+    `src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})`,
   ],
 ])(
   "CN.a a name that uses %s is refused with its word and its repair",
@@ -96,8 +100,8 @@ test(
     ).toEqual({
       stdout: "",
       stderr: [
-        'src/allowlist uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".',
-        'src/allowlist/proof uses "proof" with no qualifier. Repair: Look in the glossary first; add a word that says which proof it is.',
+        `src/allowlist uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (${avoidDocs})`,
+        `src/allowlist/proof uses "proof" with no qualifier. Repair: Look in the glossary first; add a word that says which proof it is. (${qualifyDocs})`,
         "",
       ].join("\n"),
       exit: 1,
@@ -133,8 +137,8 @@ test(
     expect(await checkNames(tree, ["--staged"])).toEqual({
       stdout: "",
       stderr: [
-        'docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
-        'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".',
+        `docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})`,
+        `src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (${avoidDocs})`,
         "",
       ].join("\n"),
       exit: 1,
@@ -144,8 +148,7 @@ test(
 );
 
 const hostHit = { path: "docs/host.md", word: "host", reason: "fixture" };
-const hostRefusal =
-  'docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n';
+const hostRefusal = `docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})\n`;
 
 async function repositoryWithStagedHost(): Promise<string> {
   const tree = await fixtureRepository();
@@ -205,8 +208,7 @@ test(
     write(tree, "GLOSSARY.md", glossary);
     expect(await checkNames(tree, ["--staged"])).toEqual({
       stdout: "",
-      stderr:
-        'docs/canary-notes.md uses "canary", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".\n',
+      stderr: `docs/canary-notes.md uses "canary", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (${avoidDocs})\n`,
       exit: 1,
     });
   },
@@ -220,7 +222,7 @@ test.each([["GLOSSARY.md"], [recordedHitsFile]])(
     await runFixtureGit(tree, "rm", "--cached", "--quiet", "--", path);
     expect(await checkNames(tree, ["--staged"])).toEqual({
       stdout: "",
-      stderr: `git has no staged ${path}, so the names check cannot judge a commit by the ${path} it will contain. Repair: stage it with git add ${path}, then run the names check again.\n`,
+      stderr: `git has no staged ${path}, so the names check cannot judge a commit by the ${path} it will contain. Repair: stage it with git add ${path}, then run the names check again. (${namesDocs})\n`,
       exit: 2,
     });
   },
@@ -233,8 +235,7 @@ test(
     const tree = fixtureTree();
     expect(await checkNames(tree, [join(tree, "src/host.ts")])).toEqual({
       stdout: "",
-      stderr:
-        'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n',
+      stderr: `src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})\n`,
       exit: 1,
     });
   },
@@ -249,14 +250,12 @@ test(
     mkdirSync(docs);
     expect(await checkNamesFrom(tree, docs, ["host.md"])).toEqual({
       stdout: "",
-      stderr:
-        'docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n',
+      stderr: `docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})\n`,
       exit: 1,
     });
     expect(await checkNamesFrom(tree, docs, ["../src/host.ts"])).toEqual({
       stdout: "",
-      stderr:
-        'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.\n',
+      stderr: `src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})\n`,
       exit: 1,
     });
   },
@@ -292,7 +291,7 @@ test(
   async () => {
     expect(await checkNames(fixtureTree(), ["--stagd"])).toEqual({
       stdout: "",
-      stderr: `Unknown option "--stagd". Repair: ${usage}.\n`,
+      stderr: `Unknown option "--stagd". Repair: ${usage}. (${namesDocs})\n`,
       exit: 2,
     });
   },
@@ -306,7 +305,7 @@ test(
     write(tree, recordedHitsFile, "{}");
     expect(await checkNames(tree, ["src/host.ts"])).toEqual({
       stdout: "",
-      stderr: `${recordedHitsFile} has no "hits" array. Repair: add "hits": [] at its top level.\n`,
+      stderr: `${recordedHitsFile} has no "hits" array. Repair: add "hits": [] at its top level. (${namesDocs})\n`,
       exit: 2,
     });
   },

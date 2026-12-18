@@ -24,7 +24,12 @@ import {
   allowedUpgradePatterns,
   ruleSeverityPrefix,
 } from "./fallow-upgrade-allowance.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 
 const check = "quality:fallow:gate";
 const remoteMain = "origin/main";
@@ -95,6 +100,7 @@ function hasHeadCommit(root: string, env: Env = process.env): boolean {
 const fallowGateRefusal: EntryRefusal = {
   check,
   repair: `resolve the git or Fallow error the message names, then run bun run ${check} again from the repository root.`,
+  docs: refusalDocsUrl({ page: "check-fallow-gate" }),
   exitCode: 2,
 };
 

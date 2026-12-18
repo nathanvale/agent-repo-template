@@ -15,7 +15,12 @@ import {
 } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 
 type Bundle = {
   readonly output: string;
@@ -434,6 +439,7 @@ const bundlesRefusal: EntryRefusal = {
   check: "build-bundles",
   repair:
     "resolve the file or kernel error the message names, then run bun run build:bundles again from the repository root.",
+  docs: refusalDocsUrl({ page: "build-bundles" }),
   exitCode: 2,
 };
 

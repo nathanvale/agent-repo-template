@@ -1,0 +1,7 @@
+{
+  "id": "commit-labels-drop-docs-link",
+  "patch": "tests/planted-faults/patches/commit-labels-drop-docs-link.patch",
+  "testFile": "tests/template/standards/refusal-docs-links.test.ts",
+  "title": "^formatLabelRefusal and reportCommitLabels formatted refusals carry Repair and a valid docs link$",
+  "source": "issue #515: dropping the docs link from formatLabelRefusal must fail the output test"
+}

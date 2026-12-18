@@ -65,7 +65,7 @@ A blocker in a block the stamp records for another file.
 `;
 
 function refusal(at: string): string {
-  return `${at} uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". Docs: GLOSSARY.md#language\n`;
+  return `${at} uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#prose-avoid-word)\n`;
 }
 
 const stagedFiles: Readonly<Record<string, string>> = {

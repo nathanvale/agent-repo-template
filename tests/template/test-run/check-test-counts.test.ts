@@ -103,15 +103,19 @@ async function checkTestCounts(
   run: { readonly repo: string; readonly base: string },
   env: Readonly<Record<string, string>>,
 ) {
-  const ran = await spawnBounded(
-    [process.execPath, "scripts/check-test-counts.ts"],
-    {
-      cwd: run.repo,
-      env: { ...inherited(), ...gitEnv, BASE: run.base, NO_COLOR: "1", ...env },
-      processGroup: true,
-    },
-  );
+  const ran = await countRun(run, env);
   return { exit: ran.exit, stderr: ran.stderr };
+}
+
+function countRun(
+  run: { readonly repo: string; readonly base: string },
+  env: Readonly<Record<string, string>>,
+) {
+  return spawnBounded([process.execPath, "scripts/check-test-counts.ts"], {
+    cwd: run.repo,
+    env: { ...inherited(), ...gitEnv, BASE: run.base, NO_COLOR: "1", ...env },
+    processGroup: true,
+  });
 }
 
 const mainFiles = {
@@ -328,6 +332,91 @@ describe("the Hosted check's test count gate on a pull request", () => {
       });
       expect(unrun.exit).toBe(1);
       expect(unrun.stderr).toContain("its own test reports are missing");
+    },
+    processWatchdog(8),
+  );
+});
+
+describe("the test count gate when main's counts come from an earlier main commit", () => {
+  async function brokenMain() {
+    const repo = folder("test-counts-earlier-");
+    initRepository(repo);
+    const { sha: earlier } = commitIn(repo, "chore: main with reports", {
+      ...Object.fromEntries(
+        Object.entries(shipped).map(([to, from]) => [
+          to,
+          readFileSync(join(ROOT, from), "utf8"),
+        ]),
+      ),
+      ".gitignore": ".test-results/\n",
+      "tests/touched.test.ts": testFile(["one", "two"]),
+      "tests/steady.test.ts": testFile(["one", "two", "three"]),
+      "tests/moved.test.ts": testFile(["one", "two", "three"]),
+    });
+    const earlierResults = folder("test-counts-earlier-main-");
+    await testReports(repo, earlierResults, [""]);
+    const { sha: base } = commitIn(repo, "feat: main that failed early", {
+      "tests/touched.test.ts": testFile(["one", "two", "three", "four"]),
+      "tests/added.test.ts": testFile(["one", "two"]),
+      "tests/moved.test.ts": null,
+      "tests/renamed.test.ts": testFile(["one", "two", "three"]),
+    });
+    const baseResults = folder("test-counts-base-main-");
+    await testReports(repo, baseResults, [""]);
+    commitIn(repo, "fix: repair main", {
+      "tests/touched.test.ts": testFile(["one", "two", "three"]),
+      "tests/added.test.ts": testFile(["one"]),
+      "tests/steady.test.ts": testFile(["one", "two"]),
+      "tests/moved.test.ts": testFile(["one"]),
+    });
+    await testReports(repo, repo, [""]);
+    return { repo, base, earlier, earlierResults, baseResults };
+  }
+
+  test(
+    "a test file main changed after the earlier commit is skipped and named, while a file main left alone is still compared against the earlier counts",
+    async () => {
+      const run = await brokenMain();
+      const checked = await countRun(run, {
+        MAIN_TEST_RESULTS: run.earlierResults,
+        MAIN_COUNTS_COMMIT: run.earlier,
+      });
+      expect(checked.stdout.split("\n").filter(Boolean)).toEqual(
+        [
+          "tests/added.test.ts",
+          "tests/moved.test.ts",
+          "tests/touched.test.ts",
+        ].map(
+          (path) =>
+            `${path} is not compared: main had no green run with test reports at ${run.base}, so its counts come from ${run.earlier}, and main changed this file after that commit.`,
+        ),
+      );
+      expect(checked.exit).toBe(1);
+      expect(checked.stderr).toContain(
+        `tests/steady.test.ts runs 2 test(s) where main ${run.earlier.slice(0, 12)} ran 3`,
+      );
+      expect(checked.stderr).not.toContain("tests/touched.test.ts");
+      expect(checked.stderr).not.toContain("tests/added.test.ts");
+      expect(checked.stderr).not.toContain("tests/moved.test.ts");
+    },
+    processWatchdog(8),
+  );
+
+  test(
+    "with main's own reports for the base, nothing is skipped and every changed test file is compared",
+    async () => {
+      const run = await brokenMain();
+      const checked = await countRun(run, {
+        MAIN_TEST_RESULTS: run.baseResults,
+      });
+      expect(checked.stdout).toBe("");
+      expect(checked.exit).toBe(1);
+      for (const path of [
+        "tests/touched.test.ts",
+        "tests/added.test.ts",
+        "tests/steady.test.ts",
+      ])
+        expect(checked.stderr).toContain(`${path} runs `);
     },
     processWatchdog(8),
   );

@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
-import { branchChanges, zeroSeparated } from "./branch-changes.ts";
+import {
+  branchChanges,
+  changedPathsIn,
+  zeroSeparated,
+} from "./branch-changes.ts";
 import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 import {
   readTestRunReportAt,
@@ -213,10 +217,19 @@ function checkTestCounts(): number {
       ),
     ),
   );
+  const countsCommit = process.env.MAIN_COUNTS_COMMIT ?? "";
+  const changedOnMain = new Set(
+    countsCommit === "" ? [] : changedPathsIn(git)(countsCommit, base),
+  );
+  const skipped = changes.filter(({ mainPath }) => changedOnMain.has(mainPath));
+  if (skipped.length > 0)
+    process.stdout.write(
+      `${skipped.map(({ mainPath }) => `${mainPath} is not compared: main had no green run with test reports at ${base}, so its counts come from ${countsCommit}, and main changed this file after that commit.`).join("\n")}\n`,
+    );
   const result = judgeTestCounts({
     main: main.counts,
     head: head.kind === "read" ? head.counts : new Map(),
-    changes,
+    changes: changes.filter(({ mainPath }) => !changedOnMain.has(mainPath)),
     statements: removalStatements(root, changedPaths),
   });
   const unrun = changes.filter(
@@ -231,11 +244,11 @@ function checkTestCounts(): number {
   }
   if (result.uncounted.length > 0)
     process.stderr.write(
-      `${result.uncounted.map((path) => uncountedLine(base, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
+      `${result.uncounted.map((path) => uncountedLine(countsCommit === "" ? base : countsCommit, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
     );
   if (result.dropped.length > 0)
     process.stderr.write(
-      `${result.dropped.map((file) => droppedLine(base, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
+      `${result.dropped.map((file) => droppedLine(countsCommit === "" ? base : countsCommit, file)).join("\n")}\nRepair: restore the removed tests, or state each removal in this pull request's changeset as a line "${statementForm}" (bun run --bun changeset add), then run ${rerun} again.\n`,
     );
   return result.uncounted.length > 0 || result.dropped.length > 0 ? 1 : 0;
 }

@@ -1,0 +1,16 @@
+diff --git a/generated-repository/scripts/fallow-health-at-base-settings.ts b/generated-repository/scripts/fallow-health-at-base-settings.ts
+--- a/generated-repository/scripts/fallow-health-at-base-settings.ts
++++ b/generated-repository/scripts/fallow-health-at-base-settings.ts
+@@ -200,11 +200,7 @@ function parseSettingsExtends(
+   try {
+     if (relPath.endsWith(".toml")) parsed = Bun.TOML.parse(text);
+     else if (relPath.endsWith(".jsonc")) parsed = Bun.JSONC.parse(text);
+-    else {
+-      const json = parseStrictJson(bytes);
+-      if (json.kind !== "ok") throw json.cause;
+-      parsed = json.value;
+-    }
++    else parsed = JSON.parse(text);
+   } catch (error) {
+     fail(
+       `${relPath} at ${baseSha} is not valid settings syntax: ${error instanceof Error ? error.message : String(error)}. Repair: fix ${relPath} in the base revision, then run this check again.`,

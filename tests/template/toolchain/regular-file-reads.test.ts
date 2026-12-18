@@ -22,12 +22,26 @@ async function writerlessFifo(path: string): Promise<void> {
   expect(made.exit, made.stderr).toBe(0);
 }
 
+async function stillWaiting(
+  run: Promise<{ stdout: string; stderr: string; exit: number }>,
+): Promise<{ stdout: string; stderr: string; exit: number }> {
+  try {
+    return await run;
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError")
+      return { exit: -1, stdout: "", stderr: "still waiting on the FIFO" };
+    throw error;
+  }
+}
+
 function readInChild(source: string, fifo: string) {
-  return spawnBounded([process.execPath, "-e", source], {
-    env: { ...process.env, READ_PATH: fifo },
-    boundMilliseconds: promptly,
-    processGroup: true,
-  });
+  return stillWaiting(
+    spawnBounded([process.execPath, "-e", source], {
+      env: { ...process.env, READ_PATH: fifo },
+      boundMilliseconds: promptly,
+      processGroup: true,
+    }),
+  );
 }
 
 describe.skipIf(withoutMkfifo)(
@@ -81,7 +95,7 @@ describe.skipIf(withoutMkfifo)(
         });
         mkdirSync(join(root, "tools/greeting/dist"), { recursive: true });
         await writerlessFifo(join(root, bundleOutput));
-        const run = await runScript(root, "build:bundles");
+        const run = await stillWaiting(runScript(root, "build:bundles"));
         expect(run.exit, run.stderr).toBe(2);
         expect(run.stderr).toContain(
           `${bundleOutput} is not a regular file. Repair: remove it, then run bun run build:bundles.`,

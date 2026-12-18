@@ -3,21 +3,21 @@ set -eu
 
 # This hook is template-owned. To add a pre-commit step of your own, put it in
 # .githooks/repository-pre-commit, an executable regular file this repository
-# owns. It runs first, from the repository root; a non-zero exit stops the
-# commit, and after a zero exit the template checks below still run.
-root=$(git rev-parse --show-toplevel)
+# owns. It runs first, from the repository root (git starts every hook there);
+# a non-zero exit stops the commit, and after a zero exit the template checks
+# below still run.
 repository_hook=.githooks/repository-pre-commit
-if [ -L "$root/$repository_hook" ] || { [ -e "$root/$repository_hook" ] && [ ! -f "$root/$repository_hook" ]; }; then
+if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
   echo "pre-commit: $repository_hook is not a regular file. Repair: replace it with an executable regular file, or remove it, then commit again." >&2
   exit 1
 fi
-if [ -f "$root/$repository_hook" ]; then
-  if [ ! -x "$root/$repository_hook" ]; then
+if [ -f "$repository_hook" ]; then
+  if [ ! -x "$repository_hook" ]; then
     echo "pre-commit: $repository_hook is not executable. Repair: run chmod +x $repository_hook and git add --chmod=+x $repository_hook, or remove it, then commit again." >&2
     exit 1
   fi
   status=0
-  (cd "$root" && "./$repository_hook") || status=$?
+  "./$repository_hook" || status=$?
   if [ "$status" -ne 0 ]; then
     echo "pre-commit: $repository_hook exited $status, so the commit stops (its output is above). Repair: fix what it reports, then commit again." >&2
     exit 1

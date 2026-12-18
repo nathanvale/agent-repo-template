@@ -6,7 +6,7 @@ diff --git a/generated-repository/scripts/fallow-health-at-base-settings.ts b/ge
      if (relPath.endsWith(".toml")) parsed = Bun.TOML.parse(text);
      else if (relPath.endsWith(".jsonc")) parsed = Bun.JSONC.parse(text);
 -    else {
--      const json = parseStrictJson(bytes);
+-      const json = parseStrictJsonText(text);
 -      if (json.kind !== "ok") throw json.cause;
 -      parsed = json.value;
 -    }

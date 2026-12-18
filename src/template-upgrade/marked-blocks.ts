@@ -115,6 +115,31 @@ function withoutRetiredSourceLine(
   );
 }
 
+const oldBlockNote =
+  "Write this repository's own lines above or below the Marked block. Bootstrap wrote the block, and the Template upgrade rewrites it; a check refuses a hand edit inside it.";
+
+const notesBootstrapOnceWroteAboveBlocks: ReadonlySet<string> = new Set([
+  "Write this repository's own rules in this file, above or below the Marked block.\nBootstrap wrote the block, and the Template upgrade rewrites it. Never edit\ninside it: a check refuses a hand edit and tells you to restore the block.",
+  oldBlockNote,
+  `${oldBlockNote} List any label of this repository's own outside it.`,
+  `${oldBlockNote} Who reviews, which review bots run and when to ask them belong outside it.`,
+]);
+
+function withoutRetiredBlockNote(
+  ours: string,
+  old: string | undefined,
+): string {
+  if (old === undefined) return ours;
+  const paragraphs = ours.split(/(?<=\n)\r?\n(?=[^\r\n])/);
+  const kept = paragraphs.filter((paragraph) => {
+    const text = paragraph.trim().replaceAll("\r\n", "\n");
+    return !(
+      notesBootstrapOnceWroteAboveBlocks.has(text) && old.includes(text)
+    );
+  });
+  return kept.length === paragraphs.length ? ours : kept.join("\n");
+}
+
 function appended(text: string, block: string): string {
   return `${text.replace(/\n*$/, "")}\n\n${block}\n`;
 }
@@ -203,7 +228,7 @@ export async function mergeMarkedBlocks(
   )
     return undefined;
   const { text, notices } = rewritten(
-    withoutRetiredSourceLine(ours, old, next),
+    withoutRetiredBlockNote(withoutRetiredSourceLine(ours, old, next), old),
     blocks,
     old,
   );

@@ -1,0 +1,7 @@
+---
+"bun-typescript-template": patch
+---
+
+Fixed the prose gate refusing template-written text in a generated repository whose glossary avoids a word the template uses, such as "upgrade". The note telling a reader who writes a Marked block, and where the repository's own lines go, now sits inside the block in `CODING_STANDARDS.md` and the five `docs/agents/` files, so the prose gate skips it with the rest of the block.
+
+Action: none. The next Template upgrade moves the note into each block and drops the old copy above it, unless the repository reworded that copy, which it then keeps as its own text.

@@ -1,7 +1,7 @@
 diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
 --- a/scripts/plain-words.ts
 +++ b/scripts/plain-words.ts
-@@ -137,7 +137,6 @@ export function knownGlossaryWords(
+@@ -141,7 +141,6 @@ export function knownGlossaryWords(
      ...glossary.terms.flatMap(({ name }) => splitWords(name)),
      ...kernelWords,
      ...designWords,

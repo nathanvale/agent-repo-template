@@ -15,11 +15,12 @@ import {
   type FileCoverage,
   mergeCoverageReports,
   parseCoverageReport,
+  parseInProcessCliArgs,
   parseRecordedInProcessFunctions,
   type RecordedFileEntry,
 } from "./in-process-functions-report.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
-import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
+import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
 
 const CHECK_NAME = "check:in-process-functions";
@@ -37,7 +38,8 @@ export type InProcessRefusal = {
     | "unhit-exceeded"
     | "new-file-unhit"
     | "stale-recorded";
-  readonly message: string;
+  readonly cause: string;
+  readonly repair: string;
 };
 
 export type JudgeInput = {
@@ -55,22 +57,12 @@ export type RunOptions = {
   readonly writeStderr?: (text: string) => void;
 };
 
-type ParsedArgs =
-  | {
-      readonly kind: "ok";
-      readonly base: string;
-      readonly head: string;
-      readonly root: string;
-      readonly reports: readonly string[];
-      readonly recorded: string;
-      readonly record: boolean;
-      readonly reason: string;
-      readonly approved: string | undefined;
-    }
-  | { readonly kind: "error"; readonly message: string };
-
 export function formatRefusalLine(refusal: InProcessRefusal): string {
-  return `${CHECK_NAME}: ${refusal.message} (${IN_PROCESS_DOCS_URL})`;
+  return refusalLine({
+    cause: `${CHECK_NAME}: ${refusal.cause}`,
+    repair: refusal.repair,
+    docs: IN_PROCESS_DOCS_URL,
+  });
 }
 
 function judgeChangedFile(
@@ -80,18 +72,21 @@ function judgeChangedFile(
   const isNew = !input.basePaths.has(path);
   const covered = input.coverage.get(path);
   const recorded = input.recorded.get(path);
+  const addTestRepair = `add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`;
   if (covered === undefined) {
     if (!isNew && recorded?.kind === "absent") return undefined;
     return {
       kind: "absent-changed",
-      message: `${path} is absent from the coverage report (0 of its functions ran in-process). Repair: add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`,
+      cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,
+      repair: addTestRepair,
     };
   }
   if (isNew) {
     if (covered.unhit > 0)
       return {
         kind: "new-file-unhit",
-        message: `new file ${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; new files allow 0; Bun lcov reports counts, not function names). Repair: add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`,
+        cause: `new file ${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; new files allow 0; Bun lcov reports counts, not function names).`,
+        repair: addTestRepair,
       };
     return undefined;
   }
@@ -100,7 +95,8 @@ function judgeChangedFile(
   if (covered.unhit > allowed)
     return {
       kind: "unhit-exceeded",
-      message: `${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; recorded ${allowed}; Bun lcov reports counts, not function names). Repair: add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`,
+      cause: `${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; recorded ${allowed}; Bun lcov reports counts, not function names).`,
+      repair: addTestRepair,
     };
   return undefined;
 }
@@ -114,7 +110,8 @@ function judgeRecordedEntry(
   if (!input.fileExists(path))
     return {
       kind: "stale-recorded",
-      message: `${recordedPath} records ${path}, which no longer exists (stale entry). Repair: remove ${path} from ${recordedPath}, then run bun run ${CHECK_NAME} again.`,
+      cause: `${recordedPath} records ${path}, which no longer exists (stale entry).`,
+      repair: `remove ${path} from ${recordedPath}, then run bun run ${CHECK_NAME} again.`,
     };
   const covered = input.coverage.get(path);
   if (covered === undefined) return undefined;
@@ -125,7 +122,8 @@ function judgeRecordedEntry(
         : `update ${path} in ${recordedPath} to unhit: ${covered.unhit}`;
     return {
       kind: "stale-recorded",
-      message: `${recordedPath} records ${path} as absent, but the coverage report now covers it with ${covered.unhit} unhit function(s) (stale entry). Repair: ${next}, then run bun run ${CHECK_NAME} again.`,
+      cause: `${recordedPath} records ${path} as absent, but the coverage report now covers it with ${covered.unhit} unhit function(s) (stale entry).`,
+      repair: `${next}, then run bun run ${CHECK_NAME} again.`,
     };
   }
   if (covered.unhit < entry.unhit) {
@@ -135,7 +133,8 @@ function judgeRecordedEntry(
         : `lower ${path} in ${recordedPath} to unhit: ${covered.unhit}`;
     return {
       kind: "stale-recorded",
-      message: `${recordedPath} records ${entry.unhit} unhit function(s) for ${path}, which now has ${covered.unhit} (stale entry). Repair: ${next}, then run bun run ${CHECK_NAME} again.`,
+      cause: `${recordedPath} records ${entry.unhit} unhit function(s) for ${path}, which now has ${covered.unhit} (stale entry).`,
+      repair: `${next}, then run bun run ${CHECK_NAME} again.`,
     };
   }
   return undefined;
@@ -189,7 +188,8 @@ function readOneReport(
       kind: "refusal",
       refusal: {
         kind: "incomplete-report",
-        message: `incomplete coverage report at ${reportSpec}: leftover temporary file(s) beside it (${leftovers.join(", ")}). Repair: remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+        cause: `incomplete coverage report at ${reportSpec}: leftover temporary file(s) beside it (${leftovers.join(", ")}).`,
+        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
       },
     };
   let bytes: Uint8Array;
@@ -201,7 +201,8 @@ function readOneReport(
       kind: "refusal",
       refusal: {
         kind: "missing-report",
-        message: `coverage report ${reportSpec} is missing or unreadable (${cause}). A missing report is never read as nothing changed. Repair: run bun run test to write ${DEFAULT_REPORT}, then run bun run ${CHECK_NAME} again.`,
+        cause: `coverage report ${reportSpec} is missing or unreadable (${cause}). A missing report is never read as nothing changed.`,
+        repair: `run bun run test to write ${DEFAULT_REPORT}, then run bun run ${CHECK_NAME} again.`,
       },
     };
   }
@@ -211,7 +212,8 @@ function readOneReport(
       kind: "refusal",
       refusal: {
         kind: "malformed-report",
-        message: `coverage report ${reportSpec} is not valid UTF-8 (${decoded.cause.message}). Repair: remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+        cause: `coverage report ${reportSpec} is not valid UTF-8 (${decoded.cause.message}).`,
+        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
       },
     };
   const parsed = parseCoverageReport(decoded.text, prefix);
@@ -220,7 +222,8 @@ function readOneReport(
       kind: "refusal",
       refusal: {
         kind: "malformed-report",
-        message: `coverage report ${reportSpec} is malformed (${parsed.cause}). Repair: remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+        cause: `coverage report ${reportSpec} is malformed (${parsed.cause}).`,
+        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
       },
     };
   return { kind: "ok", records: parsed.records };
@@ -255,66 +258,6 @@ function discoverReports(
     }
   }
   return targets;
-}
-
-function parseCliArgs(
-  rawArgs: readonly string[],
-  env: Readonly<Record<string, string | undefined>>,
-  cwd: string,
-): ParsedArgs {
-  let base = env.BASE ?? "origin/main";
-  let head = "HEAD";
-  let root = cwd;
-  const reports: string[] = [];
-  let recorded = IN_PROCESS_FUNCTIONS_FILE;
-  let record = false;
-  let reason = "Recorded on upgrade";
-  let approved: string | undefined;
-  const valueFlags = new Set([
-    "--base",
-    "--head",
-    "--root",
-    "--report",
-    "--recorded",
-    "--reason",
-    "--approved",
-  ]);
-  for (let index = 0; index < rawArgs.length; index += 1) {
-    const arg = rawArgs[index] ?? "";
-    if (arg === "--record") {
-      record = true;
-      continue;
-    }
-    if (!valueFlags.has(arg))
-      return {
-        kind: "error",
-        message: `unknown argument ${JSON.stringify(arg)}. Repair: run bun run ${CHECK_NAME} [--base <rev>] [--head <rev>] [--report <path>] [--record].`,
-      };
-    const value = rawArgs[++index];
-    if (value === undefined || value === "")
-      return {
-        kind: "error",
-        message: `missing value for ${arg}. Repair: pass a value after ${arg}, then run bun run ${CHECK_NAME} again.`,
-      };
-    if (arg === "--base") base = value;
-    else if (arg === "--head") head = value;
-    else if (arg === "--root") root = resolve(cwd, value);
-    else if (arg === "--report") reports.push(value);
-    else if (arg === "--recorded") recorded = value;
-    else if (arg === "--reason") reason = value;
-    else approved = value;
-  }
-  return {
-    kind: "ok",
-    base,
-    head,
-    root,
-    reports,
-    recorded,
-    record,
-    reason,
-    approved,
-  };
 }
 
 function recordHits(
@@ -379,10 +322,14 @@ export function runCheckInProcessFunctions(
   const cwd = options.cwd ?? process.cwd();
   const writeStderr =
     options.writeStderr ?? process.stderr.write.bind(process.stderr);
-  const args = parseCliArgs(rawArgs, env, cwd);
+  const args = parseInProcessCliArgs(rawArgs, env, cwd, CHECK_NAME);
   if (args.kind === "error") {
     writeStderr(
-      `${formatRefusalLine({ kind: "invalid-recorded", message: args.message })}\n`,
+      `${formatRefusalLine({
+        kind: "invalid-recorded",
+        cause: args.cause,
+        repair: args.repair,
+      })}\n`,
     );
     return 1;
   }
@@ -437,7 +384,8 @@ export function runCheckInProcessFunctions(
       writeStderr(
         `${formatRefusalLine({
           kind: "invalid-recorded",
-          message: `${args.recorded} is not valid UTF-8 (${decodedRecorded.cause.message}). Repair: restore valid UTF-8 JSON in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
+          cause: `${args.recorded} is not valid UTF-8 (${decodedRecorded.cause.message}).`,
+          repair: `restore valid UTF-8 JSON in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
         })}\n`,
       );
       return 1;
@@ -450,7 +398,8 @@ export function runCheckInProcessFunctions(
       writeStderr(
         `${formatRefusalLine({
           kind: "invalid-recorded",
-          message: `${parsedRecorded.cause}. Repair: restore the expected shape in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
+          cause: `${parsedRecorded.cause}.`,
+          repair: `restore the expected shape in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
         })}\n`,
       );
       return 1;
@@ -476,4 +425,7 @@ export function runCheckInProcessFunctions(
 export { inProcessFunctionsRecordedList } from "./in-process-functions-report.ts";
 
 if (import.meta.main)
-  await runEntry(entryRefusalOf(CHECK_NAME), runCheckInProcessFunctions);
+  await runEntry(
+    entryRefusalOf(CHECK_NAME, IN_PROCESS_DOCS_URL),
+    runCheckInProcessFunctions,
+  );

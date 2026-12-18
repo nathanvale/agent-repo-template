@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -194,13 +194,8 @@ function readOneReport(
+@@ -197,14 +197,8 @@ function readOneReport(
      bytes = readFileSync(fullPath);
    } catch (error) {
      const cause = error instanceof Error ? error.message : String(error);
@@ -9,7 +9,8 @@ diff --git a/generated-repository/scripts/check-in-process-functions.ts b/genera
 -      kind: "refusal",
 -      refusal: {
 -        kind: "missing-report",
--        message: `coverage report ${reportSpec} is missing or unreadable (${cause}). A missing report is never read as nothing changed. Repair: run bun run test to write ${DEFAULT_REPORT}, then run bun run ${CHECK_NAME} again.`,
+-        cause: `coverage report ${reportSpec} is missing or unreadable (${cause}). A missing report is never read as nothing changed.`,
+-        repair: `run bun run test to write ${DEFAULT_REPORT}, then run bun run ${CHECK_NAME} again.`,
 -      },
 -    };
 +    void cause;

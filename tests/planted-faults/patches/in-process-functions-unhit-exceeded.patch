@@ -1,8 +1,7 @@
 diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -95,8 +95,8 @@ function judgeChangedFile(
-     return undefined;
+@@ -92,8 +92,8 @@ function judgeChangedFile(
    }
    if (recorded?.kind === "absent") return undefined;
    const allowed = recorded?.kind === "unhit" ? recorded.unhit : 0;
@@ -10,4 +9,5 @@ diff --git a/generated-repository/scripts/check-in-process-functions.ts b/genera
 +  if (covered.unhit < 0 && allowed >= 0)
      return {
        kind: "unhit-exceeded",
-       message: `${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; recorded ${allowed}; Bun lcov reports counts, not function names). Repair: add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`,
+       cause: `${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; recorded ${allowed}; Bun lcov reports counts, not function names).`,
+       repair: addTestRepair,

@@ -1,10 +1,12 @@
-import { posix } from "node:path";
+import { posix, resolve } from "node:path";
 import { asPlainObject, parseJsonValue } from "./recorded-hits-json.ts";
+import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
 
 export const IN_PROCESS_FUNCTIONS_FILE =
   "recorded-hits/in-process-functions.json";
-export const IN_PROCESS_DOCS_URL =
-  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/in-process-functions.md";
+export const IN_PROCESS_DOCS_URL = refusalDocsUrl({
+  page: "check-in-process-functions",
+});
 
 const SOURCE_EXTENSION = /\.(?:[cm]?[jt]s|tsx)$/;
 const DECLARATION_EXTENSION = /\.d\.[cm]?ts$/;
@@ -288,6 +290,87 @@ export function parseRecordedInProcessFunctions(
   return { kind: "ok", files };
 }
 
+export type ParsedInProcessArgs =
+  | {
+      readonly kind: "ok";
+      readonly base: string;
+      readonly head: string;
+      readonly root: string;
+      readonly reports: readonly string[];
+      readonly recorded: string;
+      readonly record: boolean;
+      readonly reason: string;
+      readonly approved: string | undefined;
+    }
+  | {
+      readonly kind: "error";
+      readonly cause: string;
+      readonly repair: string;
+    };
+
+export function parseInProcessCliArgs(
+  rawArgs: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+  cwd: string,
+  checkName: string,
+): ParsedInProcessArgs {
+  let base = env.BASE ?? "origin/main";
+  let head = "HEAD";
+  let root = cwd;
+  const reports: string[] = [];
+  let recorded = IN_PROCESS_FUNCTIONS_FILE;
+  let record = false;
+  let reason = "Recorded on upgrade";
+  let approved: string | undefined;
+  const valueFlags = new Set([
+    "--base",
+    "--head",
+    "--root",
+    "--report",
+    "--recorded",
+    "--reason",
+    "--approved",
+  ]);
+  for (let index = 0; index < rawArgs.length; index += 1) {
+    const arg = rawArgs[index] ?? "";
+    if (arg === "--record") {
+      record = true;
+      continue;
+    }
+    if (!valueFlags.has(arg))
+      return {
+        kind: "error",
+        cause: `unknown argument ${JSON.stringify(arg)}.`,
+        repair: `run bun run ${checkName} [--base <rev>] [--head <rev>] [--report <path>] [--record].`,
+      };
+    const value = rawArgs[++index];
+    if (value === undefined || value === "")
+      return {
+        kind: "error",
+        cause: `missing value for ${arg}.`,
+        repair: `pass a value after ${arg}, then run bun run ${checkName} again.`,
+      };
+    if (arg === "--base") base = value;
+    else if (arg === "--head") head = value;
+    else if (arg === "--root") root = resolve(cwd, value);
+    else if (arg === "--report") reports.push(value);
+    else if (arg === "--recorded") recorded = value;
+    else if (arg === "--reason") reason = value;
+    else approved = value;
+  }
+  return {
+    kind: "ok",
+    base,
+    head,
+    root,
+    reports,
+    recorded,
+    record,
+    reason,
+    approved,
+  };
+}
+
 export const inProcessFunctionsRecordedList = {
   file: IN_PROCESS_FUNCTIONS_FILE,
   gate: "the in-process functions check",
@@ -296,7 +379,12 @@ export const inProcessFunctionsRecordedList = {
     const parsed = parseRecordedInProcessFunctions(text, file);
     if (parsed.kind === "invalid")
       throw new Error(
-        `${file} is not { "about"?: string, "files": { "<path>": { unhit, reason, approved? } | { absent: true, reason, approved? } } }, so the recorded lists check cannot read it. Repair: restore that shape, then run bun run check:names --against <base> again.`,
+        refusalLine({
+          cause: `${file} is not { "about"?: string, "files": { "<path>": { unhit, reason, approved? } | { absent: true, reason, approved? } } }, so the recorded lists check cannot read it.`,
+          repair:
+            "restore that shape, then run bun run check:names --against <base> again.",
+          docs: IN_PROCESS_DOCS_URL,
+        }),
       );
     return [...parsed.files].map(([path, entry]) => ({
       identity: JSON.stringify([path]),

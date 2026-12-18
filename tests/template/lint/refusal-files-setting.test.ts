@@ -79,6 +79,25 @@ test("a file listed in package.json refusalFiles may hold Repair: and export the
   expect(await hits(root, "src/commands/other.ts")).toEqual([[repairRule, 1]]);
 });
 
+test("refusalFiles may list two owners, such as a src helper beside scripts/refusal-entry.ts, and each holds Repair: while other src files are still refused", async () => {
+  const root = repository(
+    {
+      name: "probe",
+      refusalFiles: ["src/shared/refusal-line.ts", "src/cli/refusal-text.ts"],
+    },
+    {
+      "scripts/refusal-entry.ts": handWritten,
+      "src/shared/refusal-line.ts": handWritten,
+      "src/cli/refusal-text.ts": handWritten,
+      "src/cli/other.ts": handWritten,
+    },
+  );
+  expect(await hits(root, "scripts/refusal-entry.ts")).toEqual([]);
+  expect(await hits(root, "src/shared/refusal-line.ts")).toEqual([]);
+  expect(await hits(root, "src/cli/refusal-text.ts")).toEqual([]);
+  expect(await hits(root, "src/cli/other.ts")).toEqual([[repairRule, 1]]);
+});
+
 test("an entry point importing runEntry from a file refusalFiles does not list is still refused", async () => {
   const root = repository(
     { name: "probe" },

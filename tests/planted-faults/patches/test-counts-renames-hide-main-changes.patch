@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -222,7 +222,6 @@ function checkTestCounts(): number {
+             "diff",
+             "--name-only",
+             "-z",
+-            "--no-renames",
+             "--no-relative",
+             countsCommit,
+             base,

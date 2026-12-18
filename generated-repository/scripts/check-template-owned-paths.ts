@@ -17,7 +17,7 @@ type OwnedEntries = ReadonlyMap<string, string>;
 type InvalidOwnedEntry = { readonly path: string; readonly type: string };
 type OwnedEdit = {
   readonly path: string;
-  readonly reason: "hand edit" | "beside the upgrade" | "entry removed";
+  readonly reason: "hand edit" | "beside the upgrade";
 };
 
 type OwnedRead =
@@ -276,33 +276,28 @@ function judgeOwnedEdits(input: {
   readonly upgraded: boolean;
   readonly entryAtHead: (path: string) => string | undefined;
 }): OwnedEdit[] {
-  const changed = new Set(input.changedPaths);
-  const removed: OwnedEdit[] = input.upgraded
-    ? []
-    : [...input.base.keys()]
-        .filter((path) => !input.head.has(path) && !changed.has(path))
-        .map((path) => ({ path, reason: "entry removed" }));
-  return [
-    ...input.changedPaths.flatMap((path): OwnedEdit[] => {
-      const recorded = input.head.get(path);
-      if (recorded === undefined && !input.base.has(path)) return [];
-      const rendered =
-        input.upgraded &&
-        recorded !== input.base.get(path) &&
-        input.entryAtHead(path) === recorded;
-      if (rendered) return [];
-      return [
-        {
-          path,
-          reason:
-            input.upgraded && recorded !== input.base.get(path)
-              ? "beside the upgrade"
-              : "hand edit",
-        },
-      ];
-    }),
-    ...removed,
-  ];
+  const judged = new Set(input.changedPaths);
+  if (!input.upgraded)
+    for (const path of input.base.keys())
+      if (!input.head.has(path)) judged.add(path);
+  return [...judged].flatMap((path): OwnedEdit[] => {
+    const recorded = input.head.get(path);
+    if (recorded === undefined && !input.base.has(path)) return [];
+    const rendered =
+      input.upgraded &&
+      recorded !== input.base.get(path) &&
+      input.entryAtHead(path) === recorded;
+    if (rendered) return [];
+    return [
+      {
+        path,
+        reason:
+          input.upgraded && recorded !== input.base.get(path)
+            ? "beside the upgrade"
+            : "hand edit",
+      },
+    ];
+  });
 }
 
 const hatchTaken = (root: string, changedPaths: readonly string[]): boolean =>
@@ -315,10 +310,8 @@ const hatchTaken = (root: string, changedPaths: readonly string[]): boolean =>
     );
 
 function editLine(edit: OwnedEdit): string {
-  if (edit.reason === "entry removed")
-    return `${edit.path} is template-owned at the base, and this branch removes its entry from templateOwnedPaths in ${surfaceFile} by hand.`;
   return edit.reason === "hand edit"
-    ? `${edit.path} is template-owned and this branch changes, renames or deletes it by hand.`
+    ? `${edit.path} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.`
     : `${edit.path} is template-owned and this branch changes it to something other than what the template renders at its new ${stampFile} templateRevision.`;
 }
 
@@ -328,13 +321,9 @@ function editRepair(
   newRevision: unknown,
 ): string {
   const repairs: string[] = [];
-  if (edits.some((edit) => edit.reason === "entry removed"))
-    repairs.push(
-      `put back each removed entry with git checkout ${base} -- ${surfaceFile} (an entry leaves templateOwnedPaths only through a Template upgrade).`,
-    );
   if (edits.some((edit) => edit.reason === "hand edit"))
     repairs.push(
-      `make the fix upstream in the template (file a template issue or handoff) and take it with the next Template upgrade, and restore each file changed by hand with git checkout ${base} -- <path>.`,
+      `make the fix upstream in the template (file a template issue or handoff) and take it with the next Template upgrade, and restore each file changed by hand with git checkout ${base} -- <path> (for a removed templateOwnedPaths entry, the path is ${surfaceFile}).`,
     );
   if (edits.some((edit) => edit.reason === "beside the upgrade"))
     repairs.push(
@@ -486,8 +475,7 @@ export function checkTemplateOwnedPaths(
   });
   const baseText = (path: string) => shown(git, mergeBase, path);
   const pointers = edits.filter(
-    (e) =>
-      e.reason !== "entry removed" && isPointerSkill(e.path, baseText(e.path)),
+    (e) => head.entries.has(e.path) && isPointerSkill(e.path, baseText(e.path)),
   );
   const owned = edits.filter((e) => !pointers.includes(e));
   const ownedCode = owned.length > 0 && !hatchTaken(root, changedPaths) ? 1 : 0;

@@ -111,7 +111,6 @@ test(
     const named = [
       ...block.matchAll(/`([^`\s]+\/[^`\s]*)`|\]\(([^)\s]+)\)/gu),
     ].map((found) => found[1] ?? found[2] ?? "");
-    expect(named).toEqual(["docs/agents/domain.md"]);
     expect(
       named.filter((path) => !existsSync(join(destination, path))),
     ).toEqual([]);

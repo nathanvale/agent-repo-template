@@ -56,12 +56,8 @@ export async function writeStandardsBlock(
     STANDARDS_BLOCK,
   );
   const start = startBlockMarker(STANDARDS_BLOCK);
-  return writeBlock(
-    staging,
-    STANDARDS_FILE,
-    STANDARDS_BLOCK,
-    block.replace(`${start}\n`, `${start}\n\n${blockNote()}\n`),
-  );
+  const written = block.replace(`${start}\n`, `${start}\n\n${blockNote()}\n`);
+  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, written);
 }
 
 const agentDocText: Readonly<

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { appendFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { markedBlockOf } from "../../../scripts/marked-block.ts";
 import { proseCheckFor } from "../../../scripts/repository-glossary.ts";
 import {
   ROOT,
@@ -26,6 +28,22 @@ A move of the store to its next version.
 _Avoid_: upgrade, bootstrap, template, block
 `;
 
+async function bootstrapped(name: string): Promise<string> {
+  const destination = join(temporaryRoot(), name);
+  const result = await invokeIn(ROOT, process.env, [
+    "--destination",
+    destination,
+    "--source-packet",
+    "https://example.test/packets/x.md",
+    "--json",
+  ]);
+  expect({ exitCode: result.exitCode, stderr: result.stderr }).toEqual({
+    exitCode: 0,
+    stderr: "",
+  });
+  return destination;
+}
+
 async function proseCheck(destination: string) {
   const files = await Promise.all(
     blockFiles.map(async (path) => ({
@@ -47,18 +65,7 @@ async function proseCheck(destination: string) {
 test(
   "a generated repository whose glossary avoids the template's words passes the prose gate on every file Bootstrap gives a Marked block, and still refuses its own line there",
   async () => {
-    const destination = join(temporaryRoot(), "avoided-words");
-    const result = await invokeIn(ROOT, process.env, [
-      "--destination",
-      destination,
-      "--source-packet",
-      "https://example.test/packets/x.md",
-      "--json",
-    ]);
-    expect({ exitCode: result.exitCode, stderr: result.stderr }).toEqual({
-      exitCode: 0,
-      stderr: "",
-    });
+    const destination = await bootstrapped("avoided-words");
     await appendFile(join(destination, "GLOSSARY.md"), avoidingTerm);
     expect(await proseCheck(destination)).toEqual({
       refusals: [],
@@ -72,6 +79,26 @@ test(
     expect(refusals).toHaveLength(1);
     expect(refusals[0]).toStartWith("CODING_STANDARDS.md:");
     expect(refusals[0]).toContain('uses "upgrade"');
+  },
+  processWatchdog(2),
+);
+
+test(
+  "every repository path the template's glossary block names exists in a generated repository that has no decision records yet",
+  async () => {
+    const destination = await bootstrapped("no-decision-records");
+    expect(existsSync(join(destination, "docs/adr"))).toBe(false);
+    const block = markedBlockOf(
+      await readFile(join(destination, "GLOSSARY.md"), "utf8"),
+      "agent-repo-template-glossary",
+    );
+    const named = [
+      ...block.matchAll(/`([^`\s]+\/[^`\s]*)`|\]\(([^)\s]+)\)/gu),
+    ].map((found) => found[1] ?? found[2] ?? "");
+    expect(named).toEqual(["docs/agents/domain.md"]);
+    expect(
+      named.filter((path) => !existsSync(join(destination, path))),
+    ).toEqual([]);
   },
   processWatchdog(2),
 );

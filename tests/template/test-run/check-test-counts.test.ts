@@ -107,6 +107,14 @@ async function checkTestCounts(
   return { exit: ran.exit, stderr: ran.stderr };
 }
 
+function checkAgainstMain(run: {
+  readonly repo: string;
+  readonly base: string;
+  readonly mainResults: string;
+}) {
+  return checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults });
+}
+
 function countRun(
   run: { readonly repo: string; readonly base: string },
   env: Readonly<Record<string, string>>,
@@ -123,6 +131,9 @@ const mainFiles = {
   "tests/shrunk.test.ts": testFile(["one", "two", "three"]),
 };
 
+const oldChangeset =
+  "---\n---\n\nTests removed: tests/shrunk.test.ts 2: an earlier pull request moved them\n";
+
 describe("the Hosted check's test count gate on a pull request", () => {
   test(
     "a pull request whose changed test file runs fewer tests than main, with no statement, is refused naming that file",
@@ -130,9 +141,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
       const run = await pullRequest(onePackage, mainFiles, {
         "tests/shrunk.test.ts": testFile(["one"], ["two"]),
       });
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toContain(
         "tests/shrunk.test.ts runs 1 test(s) where main",
@@ -156,9 +165,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         ".changeset/drop.md":
           "---\n---\n\nTests removed: tests/shrunk.test.ts 2: two cases moved into kept\n",
       });
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toContain(
         "tests/shrunk.test.ts runs 0 test(s) where main",
@@ -269,9 +276,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         onePackage.packages,
         ["tests/kept.test.ts"],
       );
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toStartWith(
         `tests/shrunk.test.ts is a test file at main ${run.base.slice(0, 12)}, but main's test reports hold no count for it.`,
@@ -289,9 +294,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
       const run = await pullRequest(onePackage, mainFiles, {
         "tests/added.test.ts": testFile(["new"]),
       });
-      expect(
-        await checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults }),
-      ).toEqual({ exit: 0, stderr: "" });
+      expect(await checkAgainstMain(run)).toEqual({ exit: 0, stderr: "" });
     },
     processWatchdog(4),
   );
@@ -299,8 +302,6 @@ describe("the Hosted check's test count gate on a pull request", () => {
   test(
     "a pull request that edits a changeset already on main counts only the statements it adds, so an old statement never covers a new drop",
     async () => {
-      const oldChangeset =
-        "---\n---\n\nTests removed: tests/shrunk.test.ts 2: an earlier pull request moved them\n";
       const run = await pullRequest(
         onePackage,
         { ...mainFiles, ".changeset/old.md": oldChangeset },
@@ -309,9 +310,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
           ".changeset/old.md": `${oldChangeset}\nA line this pull request adds.\n`,
         },
       );
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toContain(
         "ran 3: 2 removed test(s) are not stated (0 stated).",
@@ -323,8 +322,6 @@ describe("the Hosted check's test count gate on a pull request", () => {
   test(
     "editing an old statement's reason or renaming its changeset adds no stated removal, and deleting an old changeset takes none away from an unchanged file",
     async () => {
-      const oldChangeset =
-        "---\n---\n\nTests removed: tests/shrunk.test.ts 2: an earlier pull request moved them\n";
       const main = { ...mainFiles, ".changeset/old.md": oldChangeset };
       const drop = { "tests/shrunk.test.ts": testFile(["one"]) };
       const edited = await pullRequest(onePackage, main, {
@@ -342,10 +339,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
       });
       const exits = [];
       for (const run of [edited, renamed, deleted])
-        exits.push(
-          (await checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults }))
-            .exit,
-        );
+        exits.push((await checkAgainstMain(run)).exit);
       expect(exits).toEqual([1, 1, 0]);
     },
     processWatchdog(8),
@@ -363,9 +357,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         { "packages/alpha/tests/alpha.test.ts": testFile(["a1", "a2", "a3"]) },
         ["packages/beta"],
       );
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toStartWith(
         "packages/alpha/tests/alpha.test.ts is a test file at this branch's head, but its own test reports hold no count for it.",
@@ -409,9 +401,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         );
       }
       rmSync(join(run.repo, ".test-results"), { recursive: true });
-      const unrun = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const unrun = await checkAgainstMain(run);
       expect(unrun.exit).toBe(1);
       expect(unrun.stderr).toContain("its own test reports are missing");
     },

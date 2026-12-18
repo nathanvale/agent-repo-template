@@ -275,11 +275,11 @@ function checkTestCounts(): number {
     process.stderr.write(
       `${result.uncounted.map((path) => uncountedLine(countsCommit === "" ? base : countsCommit, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
     );
-  if (result.uncountedAtHead.length > 0)
+  for (const path of result.uncountedAtHead)
     process.stderr.write(
       `${refusalLine({
-        cause: `${result.uncountedAtHead.map((path) => `${path} is a test file at this branch's head, but its own test reports hold no count for it.`).join("\n")}\nA missing count is never read as zero, so this check cannot tell whether the branch removed tests from each`,
-        repair: `run the tests of every package this branch changes with their JUnit reports (CI=true bun run test), then run ${rerun} again; if a file no longer holds tests, rename it to a name without .test or .spec`,
+        cause: `${path} is a test file at this branch's head, but its own test reports hold no count for it. A missing count is never read as zero, so this check cannot tell whether the branch removed tests from it`,
+        repair: `run the tests of every package this branch changes with their JUnit reports (CI=true bun run test), then run ${rerun} again; if the file no longer holds tests, rename it to a name without .test or .spec`,
         docs: refusalDocsUrl({ page: "check-test-counts" }),
       })}\n`,
     );

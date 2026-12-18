@@ -23,6 +23,19 @@ export const designWords: readonly string[] = [
   "locality",
 ];
 
+// Interface: the words of every file and folder name a template lint rule
+// requires (refusal-entry.ts, strict-text.ts, branch-changes.ts, src/shared/),
+// so a repository can follow the rule whatever its glossary holds.
+const templateRequiredWords: readonly string[] = [
+  "branch",
+  "changes",
+  "entry",
+  "refusal",
+  "shared",
+  "strict",
+  "text",
+];
+
 export type NameWords = {
   readonly known: ReadonlySet<string>;
   readonly plain: ReadonlyMap<string, string>;
@@ -124,6 +137,7 @@ export function knownGlossaryWords(
     ...glossary.terms.flatMap(({ name }) => splitWords(name)),
     ...kernelWords,
     ...designWords,
+    ...templateRequiredWords,
   ]);
 }
 

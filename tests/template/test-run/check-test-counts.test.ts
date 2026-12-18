@@ -337,6 +337,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         ".changeset/renamed.md": oldChangeset,
       });
       const deleted = await pullRequest(onePackage, main, {
+        "tests/shrunk.test.ts": testFile(["uno", "two", "three"]),
         ".changeset/old.md": null,
       });
       const exits = [];

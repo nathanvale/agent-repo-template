@@ -302,8 +302,8 @@ test("Avoid and Qualify refusals keep their own lines and suppress duplicate unk
   expect(await check(root, ["src/allowlist.ts", "src/host.ts"])).toEqual({
     code: 1,
     stderr: [
-      'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".',
-      'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
+      'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)',
+      'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)',
       "",
     ].join("\n"),
   });

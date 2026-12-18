@@ -188,9 +188,16 @@ const awaited = {
   ticket: "MAG-1",
 };
 
+const unusedTermDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#unused-term";
+const staleUnusedDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#stale-unused-term";
+
 test("GM.c a glossary term used nowhere fails", () => {
-  expect(termUseProblems(fixture, noSampleFolderYet, [])).toEqual([
-    `"Sample folder" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+  expect(
+    Array.from(termUseProblems(fixture, noSampleFolderYet, []), String),
+  ).toEqual([
+    `"Sample folder" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it. (${unusedTermDocs})`,
   ]);
 });
 
@@ -238,47 +245,59 @@ test("GM.g glossary terms with non-ASCII Unicode letters match at Unicode word b
   ).toEqual([]);
 
   expect(
-    termUseProblems(
-      unicodeGlossary,
-      ["cafébar", "acafé", "naïveté", "aüber"],
-      [],
+    Array.from(
+      termUseProblems(
+        unicodeGlossary,
+        ["cafébar", "acafé", "naïveté", "aüber"],
+        [],
+      ),
+      String,
     ),
   ).toEqual([
-    `"Café" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
-    `"Naïve" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
-    `"Über" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+    `"Café" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it. (${unusedTermDocs})`,
+    `"Naïve" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it. (${unusedTermDocs})`,
+    `"Über" appears in no tracked file outside the glossary files. Repair: use it, remove it from GLOSSARY.md, or record it in ${recordedUnusedTermsFile} with the ticket that will use it. (${unusedTermDocs})`,
   ]);
 });
 
 test("a recorded unused term that ends in y fails once a tracked file uses its plural", () => {
   expect(
-    termUseProblems(
-      endsInY,
-      ["two quiet galleries"],
-      [{ term: "Quiet gallery", reason: "Not built yet.", ticket: "MAG-1" }],
+    Array.from(
+      termUseProblems(
+        endsInY,
+        ["two quiet galleries"],
+        [{ term: "Quiet gallery", reason: "Not built yet.", ticket: "MAG-1" }],
+      ),
+      String,
     ),
   ).toEqual([
-    `${recordedUnusedTermsFile} records "Quiet gallery", which a tracked file now uses. Repair: remove the entry.`,
+    `${recordedUnusedTermsFile} records "Quiet gallery", which a tracked file now uses. Repair: remove the entry. (${staleUnusedDocs})`,
   ]);
 });
 
 test("GM.d a recorded unused term that a tracked file now uses fails", () => {
   expect(
-    termUseProblems(fixture, ["a test area", "a sample folder"], [awaited]),
+    Array.from(
+      termUseProblems(fixture, ["a test area", "a sample folder"], [awaited]),
+      String,
+    ),
   ).toEqual([
-    `${recordedUnusedTermsFile} records "Sample folder", which a tracked file now uses. Repair: remove the entry.`,
+    `${recordedUnusedTermsFile} records "Sample folder", which a tracked file now uses. Repair: remove the entry. (${staleUnusedDocs})`,
   ]);
 });
 
 test("GM.e a recorded unused term that GLOSSARY.md does not define fails", () => {
   expect(
-    termUseProblems(
-      fixture,
-      ["a test area", "a sample folder"],
-      [{ ...awaited, term: "Layout" }],
+    Array.from(
+      termUseProblems(
+        fixture,
+        ["a test area", "a sample folder"],
+        [{ ...awaited, term: "Layout" }],
+      ),
+      String,
     ),
   ).toEqual([
-    `${recordedUnusedTermsFile} records "Layout", which GLOSSARY.md does not define. Repair: remove the entry.`,
+    `${recordedUnusedTermsFile} records "Layout", which GLOSSARY.md does not define. Repair: remove the entry. (${staleUnusedDocs})`,
   ]);
 });
 

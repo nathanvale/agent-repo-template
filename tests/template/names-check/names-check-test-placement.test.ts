@@ -32,7 +32,7 @@ function describedRepository(): string {
 }
 
 function outsideRefusal(path: string): string {
-  return `${path} is a test file outside the folders repository.json gives test files. Repair: move it into one of tests/template/<area>/, tests/kernel/, tests/kernel/<area>/, or add its folder to testAreas. Done when bun run check:names ${path} passes.\n`;
+  return `${path} is a test file outside the folders repository.json gives test files. Repair: move it into one of tests/template/<area>/, tests/kernel/, tests/kernel/<area>/, or add its folder to testAreas. Done when bun run check:names ${path} passes. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#test-file-placement)\n`;
 }
 
 test.each(["tests/loose.test.ts", "tests/template/loose.test.ts"])(

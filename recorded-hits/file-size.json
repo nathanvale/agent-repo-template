@@ -5,6 +5,11 @@
     "tokens": 6775,
     "approved": "SPEC-1 r6, accepted by Nathan 6 December 2026 12:26 AEDT, adds the terms Workspace repository and Package lister (issue #322). Raised to 6342 for SPEC-MISE toolchain words (Nathan, 6 December 2026 14:14: \"yes update the glossary asap\", issue #333). Raised to 6456 for SPEC-SRC r2 source-layout words Subject folder, Subject interface and Subject command (accepted by Nathan 7 December 2026 08:00, issue #362). Raised to 6519 for Recorded-hit approval (accepted by Nathan 8 December 2026 23:26, issue #374 Amendment 2). Raised to 6657 for SPEC-2 Workspace Bootstrap words Front door package, Layout, Overlay and Path map (SPEC-2 accepted by Nathan 6 December 2026 12:26, r10 10 December 11:33; issue #326). Raised to 6775 for Prose gate, the bare-word test, and qualifying exception (issue #510, Decision 4 settled by Nathan 17 December 2026 13:26)."
   },
+  "generated-repository/settings/recorded-hits/eslint-suppressions.json": {
+    "lifetime": "standing",
+    "reason": "ESLint writes this list, one entry per suppressed file with its approval, and the file shrinks as recorded hits are fixed.",
+    "approved": "Issue #515: recording existing repository/repair-through-refusal-line hits alongside #512 and #517 took the generated suppressions list over 5000 tokens."
+  },
   "recorded-hits/eslint-suppressions.json": {
     "lifetime": "standing",
     "reason": "ESLint writes this list, one entry per suppressed file with its approval, and the file shrinks as recorded hits are fixed.",

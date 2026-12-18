@@ -6,6 +6,8 @@ import { processWatchdog } from "../../support/process.ts";
 import {
   checkTemplateOwned,
   generatedRepositories,
+  jsonAt,
+  ownedPathsOf,
   read,
 } from "../../support/template-owned-fixture.ts";
 
@@ -103,6 +105,33 @@ describe.each(["one-package", "workspace"])(
         });
       },
       processWatchdog(4),
+    );
+
+    test(
+      "refuses a hand edit to a pointer that also removes its templateOwnedPaths entry, even with the changeset escape line",
+      async () => {
+        const repo = repository(layout);
+        const surface = jsonAt(repo, "public-surface.json");
+        surface.templateOwnedPaths = Object.fromEntries(
+          Object.entries(ownedPathsOf(surface)).filter(
+            ([path]) => path !== pointer,
+          ),
+        );
+        commitIn(repo, "docs: tune the pointer and drop its entry", {
+          [pointer]: `${read(repo, pointer)}\nA local note.\n`,
+          "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+          ".changeset/tune.md":
+            "---\n---\n\nTemplate-owned edit: the pointer needs a note.\n",
+        });
+        const refused = await checkTemplateOwned(repo);
+        expect({
+          exit: refused.exit,
+          pointerRefused: refused.stderr.includes(
+            `${pointer} is a generated pointer skill and differs from what the Pin regenerates`,
+          ),
+        }).toEqual({ exit: 1, pointerRefused: true });
+      },
+      processWatchdog(2),
     );
   },
 );

@@ -204,7 +204,8 @@ test("refuses a default catalog Pin when catalogs or catalogs.default is not an 
 
 test("names the default catalog entry it read when the kernel is missing from it", () => {
   const cases: readonly [Record<string, unknown>, string][] = [
-    [{ workspaces: WORKSPACE_PACKAGES }, "workspaces.catalog"],
+    [{ workspaces: WORKSPACE_PACKAGES }, "catalog"],
+    [{ workspaces: { packages: WORKSPACE_PACKAGES } }, "workspaces.catalog"],
     [
       { workspaces: WORKSPACE_PACKAGES, catalog: { other: "1.0.0" } },
       "catalog",

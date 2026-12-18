@@ -140,9 +140,29 @@ describe("a generated repository's template-owned file check", () => {
         `${templateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.\n`,
       );
       expect(dropped.stderr).toContain(
-        "(for a removed templateOwnedPaths entry, the path is public-surface.json)",
+        "(for a removed templateOwnedPaths entry, put back only that entry, copied from git show origin/main:public-surface.json)",
       );
       expect(dropped.stderr).toContain(hatchLine);
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a Template upgrade that removes a file's entry from templateOwnedPaths, leaving the file unchanged, passes",
+    async () => {
+      const repo = repository();
+      const stamp = jsonAt(repo, ".template.json");
+      const surface = jsonAt(repo, "public-surface.json");
+      surface.templateOwnedPaths = Object.fromEntries(
+        Object.entries(ownedPathsOf(surface)).filter(
+          ([path]) => path !== templateOwned,
+        ),
+      );
+      commitIn(repo, "chore: upgrade the template", {
+        ".template.json": `${JSON.stringify({ ...stamp, templateRevision: "f".repeat(40) }, null, 2)}\n`,
+        "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+      });
+      expect(await checkTemplateOwned(repo)).toEqual({ exit: 0, stderr: "" });
     },
     processWatchdog(2),
   );

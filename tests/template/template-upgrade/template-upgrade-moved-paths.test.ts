@@ -252,7 +252,7 @@ test("findMovedPathReaders covers every moved path in OLD_RECORDED_HITS_FILES ac
     expect(section[1]).toBe("Moved paths still named by repository files:");
     for (const reader of readers) {
       expect(section).toContain(
-        `  - ${reader.path}:${reader.line} names ${reader.oldPath}. Repair: ${reader.repair}`,
+        `  - ${reader.path}:${reader.line} names ${reader.oldPath}. Repair: ${reader.repair}. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/template-upgrade.md#moved-path-reader)`,
       );
     }
   }

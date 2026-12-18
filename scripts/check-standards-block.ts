@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { markedBlockOf, markedBlockProblems } from "./marked-block.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { refusalDocsUrl, refusalLine, runEntry } from "./refusal-entry.ts";
 
 export const standardsBlockName = "agent-repo-template-coding-standards";
 export const checkRoutesBlockName = "agent-repo-template-check-routes";
@@ -105,7 +105,11 @@ export function skipsMarkedBlock(
     stamp = JSON.parse(stampText);
   } catch (error) {
     throw new Error(
-      `${templateFile} is not valid JSON, so the prose gate cannot tell which Marked blocks the template owns. Repair: restore ${templateFile}, or run the Template upgrade.`,
+      refusalLine({
+        cause: `${templateFile} is not valid JSON, so the prose gate cannot tell which Marked blocks the template owns`,
+        repair: `restore ${templateFile}, or run the Template upgrade`,
+        docs: refusalDocsUrl({ page: "check-names" }),
+      }),
       { cause: error },
     );
   }
@@ -192,6 +196,7 @@ if (import.meta.main)
       check: "check:standards-block",
       repair:
         "run it from a repository that holds package.json, .template.json, CODING_STANDARDS.md, AGENTS.md, GLOSSARY.md and the docs/agents/ pages it checks; restore a missing or unreadable one from the Template upgrade, then run bun run check:standards-block again.",
+      docs: refusalDocsUrl({ page: "check-standards-block" }),
       exitCode: 2,
     },
     () => {

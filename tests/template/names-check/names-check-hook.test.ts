@@ -16,13 +16,14 @@ import { write } from "../../support/fixture-files.ts";
 const claudeSettings = ".claude/settings.json";
 const codexSettings = ".codex/hooks.json";
 const silent = { stdout: "", stderr: "", exit: 0 };
+const namesDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md";
+const avoidDocs = `${namesDocs}#avoid-word`;
+const qualifyDocs = `${namesDocs}#qualify-word`;
 const fixtureGlossaryRefuses = {
-  mutationNotes:
-    'docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".',
-  hostFile:
-    'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
-  allowlistFolder:
-    'src/allowlist uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".',
+  mutationNotes: `docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (${avoidDocs})`,
+  hostFile: `src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})`,
+  allowlistFolder: `src/allowlist uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (${avoidDocs})`,
 };
 
 afterAll(removeFixtureTrees);
@@ -246,7 +247,7 @@ test(
     ).toEqual({
       stdout: "",
       stderr: [
-        "--tool-call reads a Write call's file_path and an apply_patch call's command, not a Bash call. Repair: wire the names check hook to those two tools.",
+        `--tool-call reads a Write call's file_path and an apply_patch call's command, not a Bash call. Repair: wire the names check hook to those two tools. (${namesDocs})`,
         "names check hook: check:names --tool-call exited 2 (cause above), so the names this tool call creates went unchecked and the call is stopped. Repair: fix the cause above, or run bun run check:names <path> for each path it creates. Done when that command passes.",
         "",
       ].join("\n"),
@@ -267,7 +268,7 @@ test(
     ).toEqual({
       stdout: "",
       stderr: [
-        "--tool-call got a Write call whose tool_input has no string file_path, so it cannot tell which names the call creates. Repair: pass the tool call as the hook receives it.",
+        `--tool-call got a Write call whose tool_input has no string file_path, so it cannot tell which names the call creates. Repair: pass the tool call as the hook receives it. (${namesDocs})`,
         "names check hook: check:names --tool-call exited 2 (cause above), so the names this tool call creates went unchecked and the call is stopped. Repair: fix the cause above, or run bun run check:names <path> for each path it creates. Done when that command passes.",
         "",
       ].join("\n"),
@@ -295,7 +296,7 @@ test(
       ),
     ).toEqual({
       stdout: "",
-      stderr: `names check: ${tree} has no GLOSSARY.md or no recorded-hits/names-check.json, so it cannot judge the names this call creates. Repair: restore both with git restore GLOSSARY.md recorded-hits/names-check.json.\n${brokenCheckNotice}\n`,
+      stderr: `names check: ${tree} has no GLOSSARY.md or no recorded-hits/names-check.json, so it cannot judge the names this call creates. Repair: restore both with git restore GLOSSARY.md recorded-hits/names-check.json. (${namesDocs})\n${brokenCheckNotice}\n`,
       exit: 2,
     });
     const elsewhere = emptyFolder();
@@ -358,8 +359,7 @@ test(
       ),
     ).toEqual({
       stdout: "",
-      stderr:
-        'docs/specimen.md uses "specimen", which GLOSSARY.md lists under Avoid for "Fixture". Repair: Look in the glossary first; rename it with "Fixture".\n',
+      stderr: `docs/specimen.md uses "specimen", which GLOSSARY.md lists under Avoid for "Fixture". Repair: Look in the glossary first; rename it with "Fixture". (${avoidDocs})\n`,
       exit: 2,
     });
     expect(

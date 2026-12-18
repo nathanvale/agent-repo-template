@@ -18,10 +18,12 @@ const { emptyRepository, folder, namesRepository, outsideRepository } =
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
 
-const allowlistRefusal =
-  'src/allowlist uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".\n';
-const proofRefusal =
-  'src/allowlist/proof uses "proof" with no qualifier. Repair: Look in the glossary first; add a word that says which proof it is.\n';
+const namesDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md";
+const avoidDocs = `${namesDocs}#avoid-word`;
+const qualifyDocs = `${namesDocs}#qualify-word`;
+const allowlistRefusal = `src/allowlist uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (${avoidDocs})\n`;
+const proofRefusal = `src/allowlist/proof uses "proof" with no qualifier. Repair: Look in the glossary first; add a word that says which proof it is. (${qualifyDocs})\n`;
 
 function hook(call: unknown): () => Promise<string> {
   return () => Promise.resolve(JSON.stringify(call));
@@ -57,7 +59,7 @@ test.each([
   [
     "an Avoid word",
     "docs/mutation-notes.md",
-    'docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".\n',
+    `docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (${avoidDocs})\n`,
   ],
   ["a qualify word alone", "docs/host.md", hostRefusal],
 ])(
@@ -169,7 +171,7 @@ test.each([
   async (_kind, args, cause) => {
     const outcome = await check(namesRepository(), args);
     expect(outcome).toEqual({
-      stderr: `${cause} Repair: ${usage}.\n`,
+      stderr: `${cause} Repair: ${usage}. (${namesDocs})\n`,
       code: 2,
     });
   },
@@ -179,7 +181,7 @@ test("in process: a check that cannot run exits 2 without the usage line", async
   const root = namesRepository();
   put(root, recordedHitsFile, "{}");
   expect(await check(root, ["docs/host.md"])).toEqual({
-    stderr: `${recordedHitsFile} has no "hits" array. Repair: add "hits": [] at its top level.\n`,
+    stderr: `${recordedHitsFile} has no "hits" array. Repair: add "hits": [] at its top level. (${namesDocs})\n`,
     code: 2,
   });
 });
@@ -348,7 +350,7 @@ test("in process: --tool-call reads each file an apply_patch adds or moves to, a
   ).toEqual({
     stderr: [
       hostRefusal,
-      'docs/allowlist-moved.md uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".\n',
+      `docs/allowlist-moved.md uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (${avoidDocs})\n`,
     ].join(""),
     code: 1,
   });
@@ -380,7 +382,7 @@ test("in process: a check that fails with something other than an Error reports 
       Promise.reject(failure),
     ),
   ).toEqual({
-    stderr: `check:names: input closed early. Repair: ${namesRepair}\n`,
+    stderr: `check:names: input closed early. Repair: ${namesRepair} (${namesDocs})\n`,
     code: 2,
   });
 });
@@ -404,7 +406,7 @@ test.each([
   async (_kind, call, tool) => {
     expect(await check(namesRepository(), ["--tool-call"], hook(call))).toEqual(
       {
-        stderr: `--tool-call reads a Write call's file_path and an apply_patch call's command, not a ${tool} call. Repair: wire the names check hook to those two tools.\n`,
+        stderr: `--tool-call reads a Write call's file_path and an apply_patch call's command, not a ${tool} call. Repair: wire the names check hook to those two tools. (${namesDocs})\n`,
         code: 2,
       },
     );
@@ -426,7 +428,7 @@ test.each([
         hook({ tool_name: tool, ...rest }),
       ),
     ).toEqual({
-      stderr: `--tool-call got a ${tool} call whose tool_input has no string ${field}, so it cannot tell which names the call creates. Repair: pass the tool call as the hook receives it.\n`,
+      stderr: `--tool-call got a ${tool} call whose tool_input has no string ${field}, so it cannot tell which names the call creates. Repair: pass the tool call as the hook receives it. (${namesDocs})\n`,
       code: 2,
     });
   },
@@ -439,7 +441,7 @@ test("in process: --tool-call given input that is not JSON exits 2 with the pars
       Promise.resolve("not json"),
     ),
   ).toEqual({
-    stderr: `check:names: ${reason}. Repair: ${namesRepair}\n`,
+    stderr: `check:names: ${reason}. Repair: ${namesRepair} (${namesDocs})\n`,
     code: 2,
   });
 });

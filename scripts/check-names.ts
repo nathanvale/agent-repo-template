@@ -21,6 +21,8 @@ import {
   readRepositoryGlossary,
   readStagedGlossary,
   stagedProseFiles,
+  testAreaPlacementRefusal,
+  workspacePlacementProblems,
   writeProseOutcome,
 } from "./repository-glossary.ts";
 import { patchMoves, type RenamePair } from "./name-moves.ts";
@@ -45,17 +47,24 @@ import {
   repositoryWorkspacePackages,
   workspacePackageProblems,
 } from "./public-surface.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  type RefusalDocsUrl,
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 
 const usage =
   "Usage: bun run check:names <path> [path ...] | --staged | --tool-call | --against <revision>";
-
 class UsageError extends Error {}
-
+const namesPageDocs: RefusalDocsUrl = refusalDocsUrl({ page: "check-names" });
 const namesRefusal: EntryRefusal = {
   check: "check:names",
   repair:
     "correct what the message names, then run bun run check:names again from the repository root.",
+  docs: namesPageDocs,
   exitCode: 2,
   causeWithRepair: "as-is",
 };
@@ -125,64 +134,11 @@ function problemsGiven(
   );
 }
 
-function workspaceTestDestination(
-  packages: readonly string[],
-  name: string,
-): string {
-  const owner = packages.find((pkg) => name.startsWith(`${pkg}/`));
-  if (owner !== undefined) return `${owner}/tests/`;
-  const [first] = packages;
-  return first !== undefined
-    ? `a Workspace package's tests/ folder (for example ${first}/tests/)`
-    : "a Workspace package's tests/ folder";
-}
-
-function rootFolderProblem(
-  name: string,
-  nameSet: ReadonlySet<string>,
-): string | undefined {
-  if (name === "src" || (name.startsWith("src/") && !nameSet.has("src")))
-    return `${name} is under a root src/ folder in a Workspace repository, where source files live inside Workspace packages. Repair: move it under a Workspace package's src/ folder. Done when bun run check:names --staged passes.`;
-  if (
-    name === "tests" ||
-    (name.startsWith("tests/") &&
-      !name.endsWith(".test.ts") &&
-      !nameSet.has("tests"))
-  )
-    return `${name} is under a root tests/ folder in a Workspace repository, where test files live inside Workspace packages. Repair: move it under a Workspace package's tests/ folder. Done when bun run check:names --staged passes.`;
-  return undefined;
-}
-
-function workspacePlacementProblem(
-  name: string,
-  packages: readonly string[],
-  nameSet: ReadonlySet<string>,
-): string | undefined {
-  const rootProblem = rootFolderProblem(name, nameSet);
-  if (rootProblem !== undefined) return rootProblem;
-  if (!name.endsWith(".test.ts")) return undefined;
-  if (packages.some((pkg) => name.startsWith(`${pkg}/tests/`)))
-    return undefined;
-  const destination = workspaceTestDestination(packages, name);
-  return `${name} is a test file outside every Workspace package's tests/ folder. Repair: move it into ${destination}. Done when bun run check:names --staged passes.`;
-}
-
-function workspacePlacementProblems(
-  packages: readonly string[],
-  names: readonly string[],
-): string[] {
-  const nameSet = new Set(names);
-  return names.flatMap((name) => {
-    const problem = workspacePlacementProblem(name, packages, nameSet);
-    return problem === undefined ? [] : [problem];
-  });
-}
-
 function placementProblems(
   tree: string,
   names: readonly string[],
   staged = false,
-): string[] {
+): RefusalLine[] {
   const packages = repositoryWorkspacePackages(tree, staged);
   if (isWorkspaceRepository(packages))
     return workspacePlacementProblems(packages, names);
@@ -203,10 +159,7 @@ function placementProblems(
         name.endsWith(".test.ts") &&
         !testAreas.some((area) => holdsTestFile(area, name)),
     )
-    .map(
-      (name) =>
-        `${name} is a test file outside the folders repository.json gives test files. Repair: move it into one of ${places}, or add its folder to testAreas. Done when bun run check:names ${name} passes.`,
-    );
+    .map((name) => testAreaPlacementRefusal({ name, places }));
 }
 
 async function problemsIn(

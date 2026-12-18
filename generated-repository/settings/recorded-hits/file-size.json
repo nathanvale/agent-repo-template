@@ -1,1 +1,7 @@
-{}
+{
+  "recorded-hits/eslint-suppressions.json": {
+    "lifetime": "standing",
+    "reason": "ESLint writes this list, one entry per suppressed file with its approval, and the file shrinks as recorded hits are fixed.",
+    "approved": "Issue #515: recording existing repository/repair-through-refusal-line hits alongside #512 and #517 took the generated suppressions list over 5000 tokens."
+  }
+}

@@ -32,7 +32,7 @@ function checkStagedCommitLabel(root: string, messageFile: string): number {
   }
   if (staged.refusals.length === 0) return 0;
   process.stderr.write(
-    `commit-msg: ${staged.refusals.map(formatLabelRefusal).join("\n")}\nRepair: ${stagedRepairs.label}.\n`,
+    `commit-msg: ${staged.refusals.map((refusal) => formatLabelRefusal(refusal, stagedRepairs.label)).join("\n")}\n`,
   );
   return 1;
 }
@@ -60,8 +60,9 @@ function checkCommitLabels(): number {
     }),
   ];
   if (refusals.length === 0) return 0;
+  const rangeRepair = `${labelRepair} (bun run check:commit-labels, or BASE=<commit> bun run check:commit-labels)`;
   process.stderr.write(
-    `${refusals.map(formatLabelRefusal).join("\n")}\nRepair: ${labelRepair} (bun run check:commit-labels, or BASE=<commit> bun run check:commit-labels).\n`,
+    `${refusals.map((refusal) => formatLabelRefusal(refusal, rangeRepair)).join("\n")}\n`,
   );
   return 1;
 }

@@ -244,7 +244,7 @@ _Avoid_: proof, admission, guard (for a gate), check (unqualified)
     expect(await check(root, ["src/proof.ts"])).toEqual({
       code: 1,
       stderr:
-        'src/proof.ts uses "proof" with no qualifier. Repair: Look in the glossary first; use "Gate" or add a word that says which proof it is.\n',
+        'src/proof.ts uses "proof" with no qualifier. Repair: Look in the glossary first; use "Gate" or add a word that says which proof it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)\n',
     });
 
     put(root, "src/recorded-approval.ts", "export const apply = 1;\n");
@@ -400,12 +400,12 @@ test.each<[string, string, string]>([
   [
     "an Avoid word",
     "src/mutant.ts",
-    'src/mutant.ts uses "mutant", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".\n',
+    'src/mutant.ts uses "mutant", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)\n',
   ],
   [
     "an Avoid word of a second term",
     "src/allowlist.ts",
-    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit".\n',
+    'src/allowlist.ts uses "allowlist", which GLOSSARY.md lists under Avoid for "Recorded hit". Repair: Look in the glossary first; rename it with "Recorded hit". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)\n',
   ],
   [
     "an Avoid word marked unqualified",
@@ -415,17 +415,17 @@ test.each<[string, string, string]>([
   [
     "a Qualify word whose glossary term is named",
     "src/proof.ts",
-    'src/proof.ts uses "proof" with no qualifier. Repair: Look in the glossary first; use "Refusing check" or add a word that says which proof it is.\n',
+    'src/proof.ts uses "proof" with no qualifier. Repair: Look in the glossary first; use "Refusing check" or add a word that says which proof it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)\n',
   ],
   [
     "a Qualify word whose unqualified use a term names",
     "src/host.ts",
-    'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; use "Made repository" or add a word that says which host it is.\n',
+    'src/host.ts uses "host" with no qualifier. Repair: Look in the glossary first; use "Made repository" or add a word that says which host it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)\n',
   ],
   [
     "a Qualify word with no glossary term",
     "src/starter.ts",
-    'src/starter.ts uses "starter" with no qualifier. Repair: Look in the glossary first; add a word that says which starter it is.\n',
+    'src/starter.ts uses "starter" with no qualifier. Repair: Look in the glossary first; add a word that says which starter it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)\n',
   ],
 ])(
   "NW.i %s is refused with a repair line that starts with Look in the glossary first and names the glossary term",

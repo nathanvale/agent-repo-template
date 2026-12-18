@@ -1,13 +1,12 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index df97e30..7b9711b 100644
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -189,7 +189,7 @@ function problemsByKind(
-       : [`${hit.path} uses "${hit.word}"${hit.problem}`],
+@@ -415,7 +415,7 @@ function problemsByKind(
+       : [formatNameHit(`${hit.path} uses "${hit.word}"`, hit)],
    );
    const stale = recorded.flatMap((entry) =>
--    hits.some((hit) => same(hit, entry))
-+    hits.some((hit) => same(hit, entry)) || true
-       ? []
-       : [
-           `${recordedHitsFile} records "${entry.word}" in ${entry.path}, which no longer occurs. Repair: remove the recorded hit.`,
+-    hits.some((hit) => same(hit, entry)) ? [] : [formatStaleHit(entry)],
++    hits.some((hit) => same(hit, entry)) || true ? [] : [formatStaleHit(entry)],
+   );
+   return { fresh, stale };
+ }

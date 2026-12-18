@@ -387,6 +387,12 @@ async function admitOneCli(argv: readonly string[]): Promise<number> {
 
 if (import.meta.main)
   await (await import("../../scripts/refusal-entry.ts")).runEntry(
-    { check: "cli-inventory", repair: inventoryRepair },
+    {
+      check: "cli-inventory",
+      repair: inventoryRepair,
+      docs: (await import("../../scripts/refusal-entry.ts")).refusalDocsUrl({
+        page: "cli-inventory",
+      }),
+    },
     () => admitOneCli(process.argv.slice(2)),
   );

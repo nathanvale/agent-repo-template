@@ -25,6 +25,11 @@ import {
   proseVocabularyList,
 } from "./prose-gate.ts";
 import { skipsMarkedBlock, templateFile } from "./check-standards-block.ts";
+import {
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine,
+} from "./refusal-entry.ts";
 import { avoidProblem, matchesSurface, usePattern } from "./surface-match.ts";
 
 export const recordedProseHitsFile = proseVocabularyList.file;
@@ -240,4 +245,85 @@ export function writeProseOutcome(
     false,
     true,
   );
+}
+
+const rootFolderDocs = refusalDocsUrl({
+  page: "check-names",
+  fragment: "workspace-root-folder",
+});
+const placementDocs = refusalDocsUrl({
+  page: "check-names",
+  fragment: "test-file-placement",
+});
+
+function workspaceTestDestination(
+  packages: readonly string[],
+  name: string,
+): string {
+  const owner = packages.find((pkg) => name.startsWith(`${pkg}/`));
+  if (owner !== undefined) return `${owner}/tests/`;
+  const [first] = packages;
+  return first !== undefined
+    ? `a Workspace package's tests/ folder (for example ${first}/tests/)`
+    : "a Workspace package's tests/ folder";
+}
+
+function rootFolderProblem(
+  name: string,
+  nameSet: ReadonlySet<string>,
+): RefusalLine | undefined {
+  if (name === "src" || (name.startsWith("src/") && !nameSet.has("src")))
+    return refusalLine({
+      cause: `${name} is under a root src/ folder in a Workspace repository, where source files live inside Workspace packages`,
+      repair:
+        "move it under a Workspace package's src/ folder. Done when bun run check:names --staged passes",
+      docs: rootFolderDocs,
+    });
+  if (
+    name === "tests" ||
+    (name.startsWith("tests/") &&
+      !name.endsWith(".test.ts") &&
+      !nameSet.has("tests"))
+  )
+    return refusalLine({
+      cause: `${name} is under a root tests/ folder in a Workspace repository, where test files live inside Workspace packages`,
+      repair:
+        "move it under a Workspace package's tests/ folder. Done when bun run check:names --staged passes",
+      docs: rootFolderDocs,
+    });
+  return undefined;
+}
+
+export function workspacePlacementProblems(
+  packages: readonly string[],
+  names: readonly string[],
+): RefusalLine[] {
+  const nameSet = new Set(names);
+  return names.flatMap((name) => {
+    const rootProblem = rootFolderProblem(name, nameSet);
+    if (rootProblem !== undefined) return [rootProblem];
+    if (
+      !name.endsWith(".test.ts") ||
+      packages.some((pkg) => name.startsWith(`${pkg}/tests/`))
+    )
+      return [];
+    return [
+      refusalLine({
+        cause: `${name} is a test file outside every Workspace package's tests/ folder`,
+        repair: `move it into ${workspaceTestDestination(packages, name)}. Done when bun run check:names --staged passes`,
+        docs: placementDocs,
+      }),
+    ];
+  });
+}
+
+export function testAreaPlacementRefusal(options: {
+  readonly name: string;
+  readonly places: string;
+}): RefusalLine {
+  return refusalLine({
+    cause: `${options.name} is a test file outside the folders repository.json gives test files`,
+    repair: `move it into one of ${options.places}, or add its folder to testAreas. Done when bun run check:names ${options.name} passes`,
+    docs: placementDocs,
+  });
 }

@@ -41,6 +41,7 @@ import {
   check,
   glossary,
   namesCheckFixture,
+  namesDocs,
   put,
   samplePlainWords,
   thrownBy,
@@ -178,7 +179,7 @@ test("deleting names-plain-words.json when HEAD has it exits 2 for given-path an
   rmSync(join(root, plainWordsFile));
   const expected = {
     code: 2,
-    stderr: `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.\n`,
+    stderr: `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}. (${namesDocs})\n`,
   };
   expect(await check(root, ["src/gizmo.ts"])).toEqual(expected);
   const call = JSON.stringify({
@@ -188,7 +189,6 @@ test("deleting names-plain-words.json when HEAD has it exits 2 for given-path an
   expect(
     await check(root, ["--tool-call"], () => Promise.resolve(call)),
   ).toEqual(expected);
-
   const withoutRule = namesRepository();
   expect(await check(withoutRule, ["src/gizmo.ts"])).toEqual({
     code: 0,
@@ -420,7 +420,7 @@ test("--staged reads staged names-plain-words.json and refuses when a tracked pl
   git(root, "rm", "--cached", "-f", "--quiet", "--", plainWordsFile);
   expect(await check(root, ["--staged"])).toEqual({
     code: 2,
-    stderr: `git has no staged ${plainWordsFile}, so the names check cannot judge a commit by the ${plainWordsFile} it will contain. Repair: stage it with git add ${plainWordsFile}, then run the names check again.\n`,
+    stderr: `git has no staged ${plainWordsFile}, so the names check cannot judge a commit by the ${plainWordsFile} it will contain. Repair: stage it with git add ${plainWordsFile}, then run the names check again. (${namesDocs})\n`,
   });
 });
 
@@ -429,7 +429,7 @@ test("--against exits 2 when names-plain-words.json existed at the base and is m
   rmSync(join(root, plainWordsFile));
   expect(await check(root, ["--against", "HEAD"])).toEqual({
     code: 2,
-    stderr: `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}.\n`,
+    stderr: `${plainWordsFile} exists at HEAD but is missing from this tree. Repair: restore it with git restore ${plainWordsFile}. (${namesDocs})\n`,
   });
 });
 

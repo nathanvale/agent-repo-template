@@ -97,8 +97,13 @@ test("a tracked symlink that points nowhere is a name the full-tree check judges
   symlinkSync("nowhere", join(root, "mutation-link.md"));
   git(root, "add", "--", "mutation-link.md");
   expect(trackedNames(root)).toContain("mutation-link.md");
-  expect(nameProblems(trackedNames(root), readGlossary(glossary), [])).toEqual([
-    'mutation-link.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".',
+  expect(
+    Array.from(
+      nameProblems(trackedNames(root), readGlossary(glossary), []),
+      String,
+    ),
+  ).toEqual([
+    'mutation-link.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)',
   ]);
 });
 
@@ -188,7 +193,7 @@ test("--tool-call in this repository with no GLOSSARY.md exits 2, and in a repos
       call(join(broken, "docs/mutation-notes.md")),
     ),
   ).toEqual({
-    stderr: `names check: ${broken} has no GLOSSARY.md or no ${recordedHitsFile}, so it cannot judge the names this call creates. Repair: restore both with git restore GLOSSARY.md ${recordedHitsFile}.\n`,
+    stderr: `names check: ${broken} has no GLOSSARY.md or no ${recordedHitsFile}, so it cannot judge the names this call creates. Repair: restore both with git restore GLOSSARY.md ${recordedHitsFile}. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
     code: 2,
   });
   expect(

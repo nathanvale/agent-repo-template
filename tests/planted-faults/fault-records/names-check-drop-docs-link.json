@@ -1,0 +1,7 @@
+{
+  "id": "names-check-drop-docs-link",
+  "patch": "tests/planted-faults/patches/names-check-drop-docs-link.patch",
+  "testFile": "tests/template/standards/refusal-docs-links.test.ts",
+  "title": "^Names check, prose gate, placement, and moved-paths formatters carry valid docs links$",
+  "source": "issue #515: dropping the docs link from Names check refusal must fail the output test"
+}

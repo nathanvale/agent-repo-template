@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-checks-frozen-records",
+  "patch": "tests/planted-faults/patches/prose-gate-checks-frozen-records.patch",
+  "testFile": "tests/template/names-check/prose-decision-records.test.ts",
+  "title": "^the prose gate skips an accepted or superseded decision record, read from its front matter or opening status line, and still refuses a proposed record and every other file$",
+  "source": "ef5c17cd: the prose gate skips the body of an accepted or superseded decision record; a proposed record stays checked"
+}

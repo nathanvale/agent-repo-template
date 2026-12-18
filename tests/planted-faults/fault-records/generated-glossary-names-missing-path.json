@@ -1,0 +1,7 @@
+{
+  "id": "generated-glossary-names-missing-path",
+  "patch": "tests/planted-faults/patches/generated-glossary-names-missing-path.patch",
+  "testFile": "tests/template/bootstrap/generated-block-notes.test.ts",
+  "title": "^every repository path the template's glossary block names exists in a generated repository that has no decision records yet$",
+  "source": "the template's glossary block names only paths every generated repository has, so a consumer with no docs/adr passes its own glossary path test"
+}

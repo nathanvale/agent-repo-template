@@ -24,13 +24,28 @@ const requiredPaths = [
 ];
 
 function ruleSources(): string[] {
-  const text = readFileSync(join(ROOT, eslintConfig), "utf8");
-  return [...text.matchAll(/from "\.\/(config\/[a-z-]+\.mjs)"/g)].map(
-    (found) => found[1] ?? "",
-  );
+  const seen = new Set<string>();
+  const pending = [eslintConfig];
+  while (pending.length > 0) {
+    const file = pending.pop() ?? "";
+    const text = readFileSync(join(ROOT, file), "utf8");
+    for (const found of text.matchAll(
+      /from "\.\/((?:config\/)?[a-z-]+\.mjs)"/g,
+    )) {
+      const source =
+        file === eslintConfig
+          ? (found[1] ?? "")
+          : `config/${(found[1] ?? "").replace(/^config\//, "")}`;
+      if (!seen.has(source)) {
+        seen.add(source);
+        pending.push(source);
+      }
+    }
+  }
+  return [...seen];
 }
 
-test("every owner file name and folder in the rule configs the generated eslint.config.mjs imports (isOwnerFile names, (?:^|/)name.ts patterns, owner path strings, src/shared/) has a path in the names check test below", () => {
+test("every owner file name and folder in the rule configs the generated eslint.config.mjs imports, directly or through another config (isOwnerFile names, (?:^|/)name.ts patterns, owner path strings, src/shared/) has a path in the names check test below", () => {
   const sources = ruleSources();
   const named = new Set<string>();
   let sharedFolder = false;
@@ -56,10 +71,15 @@ test("every owner file name and folder in the rule configs the generated eslint.
   expect(named.size).toBe(4);
 });
 
-function baseRepository(plainWords: readonly string[]): string {
+const gizmoGlossary = "# Glossary\n\n**Gizmo**:\nA thing this fixture names.\n";
+
+function baseRepository(
+  plainWords: readonly string[],
+  glossaryText = gizmoGlossary,
+): string {
   const root = emptyRepository();
   const base: Record<string, string> = {
-    "GLOSSARY.md": "# Glossary\n\n**Gizmo**:\nA thing this fixture names.\n",
+    "GLOSSARY.md": glossaryText,
     [recordedHitsFile]: JSON.stringify({ hits: [] }),
     [recordedProseHitsFile]: JSON.stringify({ hits: [] }),
     [recordedUnusedTermsFile]: JSON.stringify({ terms: [] }),
@@ -95,6 +115,31 @@ test("a repository that already lists a template file name word such as shared a
     code: 0,
     stderr: "",
   });
+});
+
+test("a template file name word stays refused outside the required name: with entry on a glossary term's Avoid line, src/gizmo/entry.ts is refused while src/gizmo/refusal-entry.ts passes", async () => {
+  const root = baseRepository(["src"], `${gizmoGlossary}_Avoid_: entry\n`);
+  commitFiles(root, ["src/gizmo/refusal-entry.ts"], "required name");
+  const required = await check(root, ["--against", "HEAD~1"]);
+  commitFiles(root, ["src/gizmo/entry.ts"], "avoided word");
+  const avoided = await check(root, ["--against", "HEAD~1"]);
+  expect({
+    required: required.code,
+    avoided: avoided.code,
+    avoidedPath: avoided.stderr.startsWith('src/gizmo/entry.ts uses "entry"'),
+  }).toEqual({ required: 0, avoided: 1, avoidedPath: true });
+});
+
+test("a plain word that a glossary term already uses is still refused as a duplicate, even when it is a template file name word", async () => {
+  const root = baseRepository(
+    ["shared", "src"],
+    "# Glossary\n\n**Shared gizmo**:\nA thing this fixture names.\n",
+  );
+  const checked = await check(root, ["--against", "HEAD"]);
+  expect(checked.code, checked.stderr).toBe(2);
+  expect(checked.stderr).toContain(
+    'lists "shared", which is already a glossary word.',
+  );
 });
 
 test("a names check against a base with none of their words accepts a new file under every file name a template lint rule requires, and a new src/shared/ folder, while still refusing an unknown word", async () => {

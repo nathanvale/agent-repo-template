@@ -5,8 +5,8 @@ diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
      fields !== undefined && (fields.has("catalog") || fields.has("catalogs"));
    const scope: CatalogScope = holdsCatalogs(workspaces)
      ? { fields: workspaces, prefix: "workspaces." }
--    : packageFields.has("workspaces") && holdsCatalogs(packageFields)
-+    : holdsCatalogs(packageFields)
+-    : packageFields.has("workspaces") &&
++    : true &&
+         (workspaces === undefined || holdsCatalogs(packageFields))
        ? { fields: packageFields, prefix: "" }
        : { fields: undefined, prefix: "workspaces." };
-   const catalogName = value.slice(CATALOG_PREFIX.length).trim();

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { markedBlockOf, markedBlockProblems } from "./marked-block.ts";
-import { refusalDocsUrl, runEntry } from "./refusal-entry.ts";
+import { refusalDocsUrl, refusalLine, runEntry } from "./refusal-entry.ts";
 
 export const standardsBlockName = "agent-repo-template-coding-standards";
 export const checkRoutesBlockName = "agent-repo-template-check-routes";
@@ -15,7 +15,7 @@ export const issueTrackerBlockName = "agent-repo-template-issue-tracker";
 export const supportTrackerBlockName = "agent-repo-template-support-tracker";
 export const triageLabelsBlockName = "agent-repo-template-triage-labels";
 export const domainDocsBlockName = "agent-repo-template-domain-docs";
-const templateFile = ".template.json";
+export const templateFile = ".template.json";
 
 type RecordedBlock = {
   readonly file: string;
@@ -91,6 +91,42 @@ const recordedBlocks: readonly RecordedBlock[] = [
   ...agentDocBlocks,
   glossaryBlock,
 ];
+
+// Interface: a Marked block is the repository's own text only when the
+// template owns it and the stamp does not record it; with no stamp (the
+// template itself) every template block is its own text.
+export function skipsMarkedBlock(
+  stampText: string | undefined,
+): (path: string, name: string) => boolean {
+  if (stampText === undefined)
+    return (_path, name) => !recordedBlocks.some(({ block }) => block === name);
+  let stamp: unknown;
+  try {
+    stamp = JSON.parse(stampText);
+  } catch (error) {
+    throw new Error(
+      refusalLine({
+        cause: `${templateFile} is not valid JSON, so the prose gate cannot tell which Marked blocks the template owns`,
+        repair: `restore ${templateFile}, or run the Template upgrade`,
+        docs: refusalDocsUrl({ page: "check-names" }),
+      }),
+      { cause: error },
+    );
+  }
+  const fields = new Map<string, unknown>(
+    typeof stamp === "object" && stamp !== null ? Object.entries(stamp) : [],
+  );
+  return (path, name) => {
+    const owned = recordedBlocks.filter(({ block }) => block === name);
+    return (
+      owned.length === 0 ||
+      owned.some(
+        ({ file, field }) =>
+          file === path && typeof fields.get(field) === "string",
+      )
+    );
+  };
+}
 
 function recordedSha256(root: string, field: string): string {
   const parsed: unknown = JSON.parse(

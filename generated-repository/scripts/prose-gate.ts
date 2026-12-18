@@ -63,6 +63,7 @@ type ProseGateOptions = {
   ) => boolean;
   readonly includeStale?: boolean;
   readonly includeWarnings?: boolean;
+  readonly skipsMarkedBlock?: (path: string, name: string) => boolean;
 };
 
 function blankPreservingNewlines(text: string): string {
@@ -223,8 +224,28 @@ function blankInlineLinkTargets(chars: string[]): void {
   }
 }
 
-function proseTextOf(text: string): string {
-  const chars = stripBlockLines(text).split("");
+function blankMarkedBlockBodies(
+  text: string,
+  skips: (name: string) => boolean,
+): string {
+  const lines = text.split("\n");
+  const plain = lines.map((line) =>
+    line.endsWith("\r") ? line.slice(0, -1) : line,
+  );
+  for (let begin = 0; begin < plain.length; begin += 1) {
+    const name = /^<!-- BEGIN:(\S+) -->$/.exec(plain[begin] ?? "")?.[1];
+    if (name === undefined || !skips(name)) continue;
+    const end = plain.indexOf(`<!-- END:${name} -->`, begin + 1);
+    if (end === -1) continue;
+    for (let index = begin + 1; index < end; index += 1)
+      lines[index] = blankPreservingNewlines(lines[index] ?? "");
+    begin = end;
+  }
+  return lines.join("\n");
+}
+
+function proseTextOf(text: string, skips: (name: string) => boolean): string {
+  const chars = stripBlockLines(blankMarkedBlockBodies(text, skips)).split("");
   blankInlineCodeSpans(chars);
   blankPatternMatches(chars, /<!--\s*(?:BEGIN:|END:|fallow:)[\s\S]*?-->/g);
   blankInlineLinkTargets(chars);
@@ -455,7 +476,10 @@ export function proseProblemsIn(
   const contentPaths = options.contentPaths ?? [];
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
-    const stripped = proseTextOf(text);
+    const stripped = proseTextOf(
+      text,
+      (name) => options.skipsMarkedBlock?.(path, name) ?? false,
+    );
     const scoped = collectScopedWords(glossary, options.nearestFolderOf(path));
     refusals.push(
       ...scanBareWords(

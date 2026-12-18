@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
+--- a/generated-repository/scripts/prose-gate.ts
++++ b/generated-repository/scripts/prose-gate.ts
+@@ -247,7 +247,7 @@ function blankMarkedBlockBodies(
+ }
+ 
+ function proseTextOf(text: string, skips: (name: string) => boolean): string {
+-  const chars = stripBlockLines(blankMarkedBlockBodies(text, skips)).split("");
++  const chars = stripBlockLines(text).split("");
+   blankInlineCodeSpans(chars);
+   blankPatternMatches(chars, /<!--\s*(?:BEGIN:|END:|fallow:)[\s\S]*?-->/g);
+   blankInlineLinkTargets(chars);

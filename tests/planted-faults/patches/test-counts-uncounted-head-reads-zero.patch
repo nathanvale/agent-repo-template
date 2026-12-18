@@ -1,0 +1,20 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -174,14 +174,14 @@ function judgeTestCounts(input: {
+     headPath !== undefined &&
+     input.main.has(mainPath) &&
+     testFilePattern.test(headPath) &&
+-    !input.head.has(headPath)
++    !input.head.has(headPath) &&
++    false
+       ? [headPath]
+       : [],
+   );
+   const dropped = input.changes.flatMap(({ mainPath, headPath }) => {
+     const main = input.main.get(mainPath);
+     if (main === undefined) return [];
+-    if (headPath !== undefined && uncountedAtHead.includes(headPath)) return [];
+     const head = headPath === undefined ? 0 : (input.head.get(headPath) ?? 0);
+     const stated = input.statements
+       .filter((statement) => statement.path === mainPath)

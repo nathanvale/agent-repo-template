@@ -297,6 +297,57 @@ describe("the Hosted check's test count gate on a pull request", () => {
   );
 
   test(
+    "a pull request that edits a changeset already on main counts only the statements it adds, so an old statement never covers a new drop",
+    async () => {
+      const oldChangeset =
+        "---\n---\n\nTests removed: tests/shrunk.test.ts 2: an earlier pull request moved them\n";
+      const run = await pullRequest(
+        onePackage,
+        { ...mainFiles, ".changeset/old.md": oldChangeset },
+        {
+          "tests/shrunk.test.ts": testFile(["one"]),
+          ".changeset/old.md": `${oldChangeset}\nA line this pull request adds.\n`,
+        },
+      );
+      const checked = await checkTestCounts(run, {
+        MAIN_TEST_RESULTS: run.mainResults,
+      });
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain(
+        "ran 3: 2 removed test(s) are not stated (0 stated).",
+      );
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "a changed test file that this branch's own reports do not count is refused as uncounted at head, never read as every test removed",
+    async () => {
+      const run = await pullRequest(
+        workspace,
+        {
+          "packages/alpha/tests/alpha.test.ts": testFile(["a1", "a2"]),
+          "packages/beta/tests/beta.test.ts": testFile(["b1", "b2"]),
+        },
+        { "packages/alpha/tests/alpha.test.ts": testFile(["a1", "a2", "a3"]) },
+        ["packages/beta"],
+      );
+      const checked = await checkTestCounts(run, {
+        MAIN_TEST_RESULTS: run.mainResults,
+      });
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toStartWith(
+        "packages/alpha/tests/alpha.test.ts is a test file at this branch's head, but its own test reports hold no count for it.",
+      );
+      expect(checked.stderr).toContain(
+        "Repair: run the tests of every package this branch changes with their JUnit reports (CI=true bun run test)",
+      );
+      expect(checked.stderr).not.toContain("runs 0 test(s)");
+    },
+    processWatchdog(6),
+  );
+
+  test(
     "main's reports missing, empty or unreadable refuse with a cause and a Repair, never reading as zero",
     async () => {
       const run = await pullRequest(onePackage, mainFiles, {

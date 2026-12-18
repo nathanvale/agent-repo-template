@@ -122,6 +122,32 @@ describe("a generated repository's template-owned file check", () => {
   );
 
   test(
+    "a branch that only removes a file's entry from templateOwnedPaths, leaving the file unchanged, is refused naming that file, so no later hand edit to it can go unjudged",
+    async () => {
+      const repo = repository();
+      const surface = jsonAt(repo, "public-surface.json");
+      surface.templateOwnedPaths = Object.fromEntries(
+        Object.entries(ownedPathsOf(surface)).filter(
+          ([path]) => path !== templateOwned,
+        ),
+      );
+      commitIn(repo, "chore: drop an owned entry", {
+        "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+      });
+      const dropped = await checkTemplateOwned(repo);
+      expect(dropped.exit, dropped.stderr).toBe(1);
+      expect(dropped.stderr).toStartWith(
+        `${templateOwned} is template-owned at the base, and this branch removes its entry from templateOwnedPaths in public-surface.json by hand.\n`,
+      );
+      expect(dropped.stderr).toContain(
+        "Repair: put back each removed entry with git checkout origin/main -- public-surface.json",
+      );
+      expect(dropped.stderr).toContain(hatchLine);
+    },
+    processWatchdog(2),
+  );
+
+  test(
     "a mode change alone to a template-owned file is refused",
     async () => {
       const repo = repository();

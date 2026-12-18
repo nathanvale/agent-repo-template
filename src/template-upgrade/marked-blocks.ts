@@ -125,19 +125,32 @@ const notesBootstrapOnceWroteAboveBlocks: ReadonlySet<string> = new Set([
   `${oldBlockNote} Who reviews, which review bots run and when to ask them belong outside it.`,
 ]);
 
+function isRetiredBlockNote(
+  paragraph: string,
+  old: string,
+  next: string,
+): boolean {
+  const text = paragraph.trim().replaceAll("\r\n", "\n");
+  return (
+    notesBootstrapOnceWroteAboveBlocks.has(text) &&
+    old.includes(text) &&
+    !next.includes(text)
+  );
+}
+
 function withoutRetiredBlockNote(
   ours: string,
   old: string | undefined,
+  next: string,
 ): string {
   if (old === undefined) return ours;
-  const paragraphs = ours.split(/(?<=\n)\r?\n(?=[^\r\n])/);
-  const kept = paragraphs.filter((paragraph) => {
-    const text = paragraph.trim().replaceAll("\r\n", "\n");
-    return !(
-      notesBootstrapOnceWroteAboveBlocks.has(text) && old.includes(text)
-    );
-  });
-  return kept.length === paragraphs.length ? ours : kept.join("\n");
+  const parts = ours.split(/((?<=\n)\r?\n(?=[^\r\n]))/);
+  const retired = parts.map(
+    (part, index) => index % 2 === 0 && isRetiredBlockNote(part, old, next),
+  );
+  return parts
+    .filter((_, index) => !retired[index] && !retired[index - 1])
+    .join("");
 }
 
 function appended(text: string, block: string): string {
@@ -228,7 +241,11 @@ export async function mergeMarkedBlocks(
   )
     return undefined;
   const { text, notices } = rewritten(
-    withoutRetiredBlockNote(withoutRetiredSourceLine(ours, old, next), old),
+    withoutRetiredBlockNote(
+      withoutRetiredSourceLine(ours, old, next),
+      old,
+      next,
+    ),
     blocks,
     old,
   );

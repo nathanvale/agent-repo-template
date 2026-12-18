@@ -34,6 +34,9 @@ const decisionRecords: Readonly<Record<string, string>> = {
     "---\nstatus: superseded\nsuperseded_by: 0001-gizmo.md\n---\n\n# Gizmo\n\nA blocker in this record.\n",
   "docs/adr/0004-gizmo.md":
     "# Gizmo\n\n**Status:** Accepted\n\nA blocker in this record.\n",
+  "docs/adr/0006-gizmo.md":
+    "# Gizmo\r\n\r\nStatus: superseded by 0001\r\n\r\nA blocker in this record.\r\n",
+  "docs/adr/0007-gizmo.md": withStatus('"accepted"'),
   "docs/adr/0005-gizmo.md":
     "# Gizmo\n\n## Context\n\nStatus: accepted\n\nA blocker in this record.\n",
   "docs/notes.md": withStatus("accepted"),
@@ -43,12 +46,12 @@ function refusal(at: string): string {
   return `${at} uses "blocker", which GLOSSARY.md lists under Avoid for "Waiting decision". Repair: Look in the glossary first; replace it with "Waiting decision". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#prose-avoid-word)\n`;
 }
 
-test("the prose gate skips an accepted or superseded decision record, read from its front matter or opening status line, and still refuses a proposed record and every other file", async () => {
+function fixtureRepository(recorded: unknown): string {
   const root = emptyRepository();
   const files: Record<string, string> = {
     "GLOSSARY.md": glossaryAvoidingBlocker,
     [recordedHitsFile]: JSON.stringify({ hits: [] }),
-    [recordedProseHitsFile]: JSON.stringify({ hits: [] }),
+    [recordedProseHitsFile]: JSON.stringify(recorded),
     [recordedUnusedTermsFile]: JSON.stringify({ terms: [] }),
     "names-plain-words.json": plainWords,
     [publicSurfaceFile]: JSON.stringify({
@@ -60,6 +63,11 @@ test("the prose gate skips an accepted or superseded decision record, read from 
   for (const [path, content] of Object.entries(files)) put(root, path, content);
   git(root, "add", "--", ...Object.keys(files));
   git(root, "commit", "--quiet", "-m", "fixture");
+  return root;
+}
+
+test("the prose gate skips an accepted or superseded decision record, read from its front matter or opening status line, and still refuses a proposed record and every other file", async () => {
+  const root = fixtureRepository({ hits: [] });
   for (const [path, content] of Object.entries(decisionRecords))
     put(root, path, content);
   git(root, "add", "--", ...Object.keys(decisionRecords));
@@ -70,4 +78,27 @@ test("the prose gate skips an accepted or superseded decision record, read from 
       refusal("docs/adr/0005-gizmo.md:7") +
       refusal("docs/notes.md:7"),
   );
+});
+
+test("a full names check keeps a recorded prose hit in an accepted decision record, which it skips, without calling the hit stale", async () => {
+  const records = {
+    "docs/adr/0001-gizmo.md": withStatus("accepted"),
+    "docs/adr/0002-gizmo.md": withStatus("proposed"),
+  };
+  const root = fixtureRepository({
+    hits: Object.keys(records).map((path) => ({
+      path,
+      word: "blocker",
+      reason: "Recorded in this fixture.",
+    })),
+  });
+  for (const [path, content] of Object.entries(records))
+    put(root, path, content);
+  git(root, "add", "--", ...Object.keys(records));
+  git(root, "commit", "--quiet", "-m", "records");
+  const result = await check(root, []);
+  expect({ code: result.code, stderr: result.stderr }).toEqual({
+    code: 0,
+    stderr: "",
+  });
 });

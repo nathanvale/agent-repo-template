@@ -2,6 +2,10 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { appendFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  agentDocBlocks,
+  standardsBlockName,
+} from "../../../scripts/check-standards-block.ts";
 import { markedBlockOf } from "../../../scripts/marked-block.ts";
 import { proseCheckFor } from "../../../scripts/repository-glossary.ts";
 import {
@@ -66,6 +70,18 @@ test(
   "a generated repository whose glossary avoids the template's words passes the prose gate on every file Bootstrap gives a Marked block, and still refuses its own line there",
   async () => {
     const destination = await bootstrapped("avoided-words");
+    const blocks = [
+      { file: "CODING_STANDARDS.md", block: standardsBlockName },
+      ...agentDocBlocks,
+    ];
+    expect(blocks.map(({ file }) => file).sort()).toEqual(blockFiles);
+    for (const { file, block } of blocks) {
+      const text = await readFile(join(destination, file), "utf8");
+      const note = markedBlockOf(text, block).includes(
+        "Bootstrap wrote this block, and the Template upgrade rewrites it; a check refuses a hand edit inside it. Write this repository's own lines above or below it.",
+      );
+      expect({ file, note }).toEqual({ file, note: true });
+    }
     await appendFile(join(destination, "GLOSSARY.md"), avoidingTerm);
     expect(await proseCheck(destination)).toEqual({
       refusals: [],

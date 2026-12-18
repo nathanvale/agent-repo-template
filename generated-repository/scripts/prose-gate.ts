@@ -492,9 +492,13 @@ export function proseProblemsIn(
   const names = glossary.terms.map(({ name }) => name);
   const preferred = { names, set: new Set(names.map(normalizePhrase)) };
   const contentPaths = options.contentPaths ?? [];
+  const frozenRecords = new Set<string>();
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
-    if (isFrozenDecisionRecord(path, text)) continue;
+    if (isFrozenDecisionRecord(path, text)) {
+      frozenRecords.add(path);
+      continue;
+    }
     const stripped = proseTextOf(
       text,
       (name) => options.skipsMarkedBlock?.(path, name) ?? false,
@@ -525,7 +529,7 @@ export function proseProblemsIn(
   }
   if (options.includeStale === true)
     for (const { path, word } of recorded)
-      if (!matched.has(`${path}\u0000${word}`))
+      if (!matched.has(`${path}\u0000${word}`) && !frozenRecords.has(path))
         refusals.push(
           refusalLine({
             cause: `${options.recordedFile} records "${word}" in ${path}, which no longer occurs`,

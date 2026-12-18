@@ -1,0 +1,11 @@
+diff --git a/scripts/toolchain-workflows.ts b/scripts/toolchain-workflows.ts
+--- a/scripts/toolchain-workflows.ts
++++ b/scripts/toolchain-workflows.ts
+@@ -444,7 +444,6 @@ function judgeDriftFile(
+   maxBytes: number,
+ ): readonly ToolchainFinding[] {
+   const link = symbolicLinkOf(root, file);
+-  if (link === "inside") return [];
+   if (link !== undefined) return [unreadableFileFinding("D11", file, link)];
+   const read = readBoundedUtf8(join(root, file), maxBytes);
+   if (read.kind === "binary" || read.kind === "directory") return [];

@@ -92,8 +92,12 @@ export function readBoundedUtf8(
 }
 
 export function readOptionalFile(path: string): OptionalFileRead {
+  let fd: number | undefined;
   try {
-    return { kind: "ok", content: readFileSync(path, "utf8") };
+    fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+    if (!fstatSync(fd).isFile())
+      return { kind: "unreadable", reason: "not a regular file" };
+    return { kind: "ok", content: readFileSync(fd, "utf8") };
   } catch (error) {
     if (
       typeof error === "object" &&
@@ -102,6 +106,8 @@ export function readOptionalFile(path: string): OptionalFileRead {
     )
       return { kind: "missing" };
     return { kind: "unreadable", reason: firstLine(error) };
+  } finally {
+    closeFdQuietly(fd);
   }
 }
 

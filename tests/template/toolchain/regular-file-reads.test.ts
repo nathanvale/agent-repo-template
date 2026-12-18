@@ -70,6 +70,28 @@ describe.skipIf(withoutMkfifo)(
     );
 
     test(
+      "readOptionalFile returns not a regular file for a FIFO with no writer at mise.toml",
+      async () => {
+        const fifo = join(folder("optional-fifo-"), "mise.toml");
+        await writerlessFifo(fifo);
+        const reader = join(
+          ROOT,
+          "generated-repository/scripts/toolchain-files.ts",
+        );
+        const run = await readInChild(
+          `const { readOptionalFile } = await import(${JSON.stringify(reader)}); console.log(JSON.stringify(readOptionalFile(process.env.READ_PATH)));`,
+          fifo,
+        );
+        expect(run.exit, run.stderr).toBe(0);
+        expect(JSON.parse(run.stdout)).toEqual({
+          kind: "unreadable",
+          reason: "not a regular file",
+        });
+      },
+      processWatchdog(2),
+    );
+
+    test(
       "readRootFile refuses a FIFO with no writer as not a regular file, with its Repair",
       async () => {
         const root = folder("root-file-fifo-");

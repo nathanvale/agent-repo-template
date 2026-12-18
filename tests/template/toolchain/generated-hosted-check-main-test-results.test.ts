@@ -143,7 +143,7 @@ test.each(WORKFLOWS)(
     expect(result.counted).toBe("no main reports\ncounts commit: none\n");
     expect(result.stdout).not.toContain("::notice::");
     expect(result.stdout).toContain(
-      `::warning::Searched the 4 newest finished main push runs (at most 1000; the oldest is run 100 at ${at.shas.older}) and none before ${at.shas.failed} has a test-results artifact, so main's test counts stay unknown and the count check refuses them.`,
+      `::warning::Searched the 4 newest finished main push runs (at most 1000; the oldest is run 100 at ${at.shas.older}) and none before ${at.shas.failed} has a test-results artifact, so main's test counts stay unknown and check:test-counts refuses them.`,
     );
   },
   processWatchdog(2),

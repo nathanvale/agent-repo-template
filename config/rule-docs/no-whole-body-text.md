@@ -4,7 +4,7 @@ Calling `.text()` or `.json()` on `Bun.file(...)`, `Response`, `Bun.stdin`, or a
 
 ## Why
 
-Whole-body `.text()` and `.json()` helpers decode untrusted bytes lossily, replacing invalid UTF-8 sequences with U+FFFD before JSON parsing or callers ever see them. Read bytes and decode through `strict-text.ts` so invalid UTF-8 is refused explicitly.
+Whole-body `.text()` and `.json()` helpers decode untrusted bytes lossily, replacing invalid UTF-8 sequences with U+FFFD before JSON parsing or callers ever see them. Read bytes and decode through `strict-text.ts` so invalid UTF-8 is refused explicitly. `decodeStrict` keeps a leading byte-order mark so text keeps its exact bytes; `.json()` drops one, so parse JSON with `parseStrictJson`, which does the same.
 
 ## Bad
 
@@ -16,8 +16,9 @@ const data = await response.json();
 ## Good
 
 ```ts
-import { decodeStrict, readRootedText } from "./strict-text.ts";
+import { decodeStrict, parseStrictJson, readRootedText } from "./strict-text.ts";
 
 const read = readRootedText(root, path, limitBytes);
-const decoded = decodeStrict(new Uint8Array(await response.arrayBuffer()));
+const decoded = decodeStrict(new Uint8Array(await textResponse.arrayBuffer()));
+const data = parseStrictJson(new Uint8Array(await jsonResponse.arrayBuffer()));
 ```

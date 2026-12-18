@@ -167,6 +167,26 @@ export function decodeStrict(bytes: Uint8Array): StrictDecodeResult {
   }
 }
 
+export type StrictJsonResult =
+  | { readonly kind: "ok"; readonly value: unknown }
+  | { readonly kind: "not-utf8"; readonly cause: TypeError }
+  | { readonly kind: "not-json"; readonly cause: SyntaxError };
+
+export function parseStrictJson(bytes: Uint8Array): StrictJsonResult {
+  const decoded = decodeStrict(bytes);
+  if (decoded.kind === "not-utf8") return decoded;
+  const text = decoded.text.startsWith("\uFEFF")
+    ? decoded.text.slice(1)
+    : decoded.text;
+  try {
+    const value: unknown = JSON.parse(text);
+    return { kind: "ok", value };
+  } catch (error) {
+    if (error instanceof SyntaxError) return { kind: "not-json", cause: error };
+    throw error;
+  }
+}
+
 export function encodeStrict(text: string): StrictEncodeResult {
   if (!text.isWellFormed()) {
     return { kind: "not-well-formed" };

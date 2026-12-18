@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, resolve, sep } from "node:path";
-import { strictUtf8Decoder as UTF8 } from "./strict-text.ts";
+import { parseStrictJson, strictUtf8Decoder as UTF8 } from "./strict-text.ts";
 
 type MeasureOptions = { readonly root: string; readonly fallow: string };
 type GitResult = {
@@ -200,7 +200,11 @@ function parseSettingsExtends(
   try {
     if (relPath.endsWith(".toml")) parsed = Bun.TOML.parse(text);
     else if (relPath.endsWith(".jsonc")) parsed = Bun.JSONC.parse(text);
-    else parsed = JSON.parse(text);
+    else {
+      const json = parseStrictJson(bytes);
+      if (json.kind !== "ok") throw json.cause;
+      parsed = json.value;
+    }
   } catch (error) {
     fail(
       `${relPath} at ${baseSha} is not valid settings syntax: ${error instanceof Error ? error.message : String(error)}. Repair: fix ${relPath} in the base revision, then run this check again.`,

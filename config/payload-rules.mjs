@@ -55,7 +55,7 @@ function fresh(names, base) {
 }
 
 const strictTextRepair =
-  "Repair: read with readRootedText or decode with decodeStrict from strict-text.ts.";
+  "Repair: read with readRootedText or decode with decodeStrict from strict-text.ts, and parse JSON with parseStrictJson, which drops one leading byte-order mark as .json() does.";
 const gitPathListRepair =
   "Repair: list paths with gitPathList from branch-changes.ts.";
 const decodingCalls = new Set([

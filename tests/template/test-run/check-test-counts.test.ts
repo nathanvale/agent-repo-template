@@ -321,6 +321,36 @@ describe("the Hosted check's test count gate on a pull request", () => {
   );
 
   test(
+    "editing an old statement's reason or renaming its changeset adds no stated removal, and deleting an old changeset takes none away from an unchanged file",
+    async () => {
+      const oldChangeset =
+        "---\n---\n\nTests removed: tests/shrunk.test.ts 2: an earlier pull request moved them\n";
+      const main = { ...mainFiles, ".changeset/old.md": oldChangeset };
+      const drop = { "tests/shrunk.test.ts": testFile(["one"]) };
+      const edited = await pullRequest(onePackage, main, {
+        ...drop,
+        ".changeset/old.md": oldChangeset.replace("moved them", "moved both"),
+      });
+      const renamed = await pullRequest(onePackage, main, {
+        ...drop,
+        ".changeset/old.md": null,
+        ".changeset/renamed.md": oldChangeset,
+      });
+      const deleted = await pullRequest(onePackage, main, {
+        ".changeset/old.md": null,
+      });
+      const exits = [];
+      for (const run of [edited, renamed, deleted])
+        exits.push(
+          (await checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults }))
+            .exit,
+        );
+      expect(exits).toEqual([1, 1, 0]);
+    },
+    processWatchdog(8),
+  );
+
+  test(
     "a changed test file that this branch's own reports do not count is refused as uncounted at head, never read as every test removed",
     async () => {
       const run = await pullRequest(

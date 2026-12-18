@@ -13,6 +13,9 @@ const DEAD_CODE_FILE = "recorded-hits/fallow-dead-code.json";
 const HEALTH_FILE = "recorded-hits/fallow-health.json";
 const APPROVALS_FILE = "recorded-hits/fallow-approvals.json";
 const ESLINT_FILE = "recorded-hits/eslint-suppressions.json";
+const DOCS_URL =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-recorded-health-sizes.md";
+const DOCS_PATTERN = DOCS_URL.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FALLOW_BIN = join(ROOT, "node_modules/.bin/fallow");
 
 function jsonText(value: unknown): string {
@@ -148,7 +151,7 @@ test(
     const shapeErrorResult = await runScriptDirect(repo, ["--base", baseSha]);
     expect(shapeErrorResult.exit).toBe(2);
     expect(shapeErrorResult.stderr).toBe(
-      `check-recorded-health-sizes: ${APPROVALS_FILE} (head): approval for "${newKey}" field "owner" must be a non-empty string. Repair: fix each reported JSON or field error above, then run this check again.\n`,
+      `check-recorded-health-sizes: ${APPROVALS_FILE} (head): approval for "${newKey}" field "owner" must be a non-empty string. Repair: fix each reported JSON or field error above, then run this check again. (${DOCS_URL})\n`,
     );
 
     git(repo, "checkout", "--quiet", "--detach", baseSha);
@@ -190,7 +193,9 @@ test(
     ]);
     expect(badBaseResult.exit).toBe(2);
     expect(badBaseResult.stderr).toMatch(
-      /^check-recorded-health-sizes: git cannot resolve commit no-such-revision-xyz: .+\. Repair: fetch no-such-revision-xyz with full history, then run this check again\.\n$/,
+      new RegExp(
+        `^check-recorded-health-sizes: git cannot resolve commit no-such-revision-xyz: .+\\. Repair: fetch no-such-revision-xyz with full history, then run this check again\\. \\(${DOCS_PATTERN}\\)\\n$`,
+      ),
     );
 
     git(repo, "checkout", "--quiet", "--detach", baseSha);
@@ -198,7 +203,9 @@ test(
     const badJsonResult = await runScriptDirect(repo, ["--base", baseSha]);
     expect(badJsonResult.exit).toBe(2);
     expect(badJsonResult.stderr).toMatch(
-      /^check-recorded-health-sizes: recorded-hits\/fallow-health\.json at HEAD is not valid JSON: .+\. Repair: restore valid JSON, then run this check again\.\n$/,
+      new RegExp(
+        `^check-recorded-health-sizes: recorded-hits/fallow-health\\.json at HEAD is not valid JSON: .+\\. Repair: restore valid JSON, then run this check again\\. \\(${DOCS_PATTERN}\\)\\n$`,
+      ),
     );
 
     git(repo, "checkout", "--quiet", "--detach", baseSha);
@@ -208,7 +215,7 @@ test(
     const badShapeResult = await runScriptDirect(repo, ["--base", baseSha]);
     expect(badShapeResult.exit).toBe(2);
     expect(badShapeResult.stderr).toBe(
-      `check-recorded-health-sizes: ${HEALTH_FILE} at HEAD is not { kind, finding_counts, identity_finding_counts, runtime_coverage_findings, target_keys, approved?, file_lines_categories? } as fallow health --baseline-mode identity --save-baseline writes it, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again.\n`,
+      `check-recorded-health-sizes: ${HEALTH_FILE} at HEAD is not { kind, finding_counts, identity_finding_counts, runtime_coverage_findings, target_keys, approved?, file_lines_categories? } as fallow health --baseline-mode identity --save-baseline writes it, so the recorded health sizes check cannot read it. Repair: restore that shape, then run this check again. (${DOCS_URL})\n`,
     );
 
     git(repo, "checkout", "--quiet", "--detach", baseSha);
@@ -225,7 +232,9 @@ test(
     const badUtf8Result = await runScriptDirect(repo, ["--base", baseSha]);
     expect(badUtf8Result.exit).toBe(2);
     expect(badUtf8Result.stderr).toMatch(
-      /^check-recorded-health-sizes: recorded-hits\/fallow-dead-code\.json at HEAD is not valid UTF-8: .+\. Repair: commit recorded-hits\/fallow-dead-code\.json as valid UTF-8, then run this check again\.\n$/,
+      new RegExp(
+        `^check-recorded-health-sizes: recorded-hits/fallow-dead-code\\.json at HEAD is not valid UTF-8: .+\\. Repair: commit recorded-hits/fallow-dead-code\\.json as valid UTF-8, then run this check again\\. \\(${DOCS_PATTERN}\\)\\n$`,
+      ),
     );
   },
   processWatchdog(10),

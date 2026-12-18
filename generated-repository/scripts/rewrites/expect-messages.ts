@@ -14,7 +14,12 @@ import {
   openRootFile,
   writeRootText,
 } from "../root-file.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "../refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "../refusal-entry.ts";
 
 export interface ExpectMessageRewrite {
   readonly file: string;
@@ -405,6 +410,7 @@ const expectMessagesRefusal: EntryRefusal = {
   check: "lint:expect-messages",
   repair:
     "pass test folders or files that exist and that TypeScript can read, then run bun run lint:expect-messages <folders> again from the repository root.",
+  docs: refusalDocsUrl({ page: "lint-expect-messages" }),
   exitCode: 2,
 };
 

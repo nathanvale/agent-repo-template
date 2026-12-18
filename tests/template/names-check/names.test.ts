@@ -56,6 +56,13 @@ test("names that use only glossary words have no problem", () => {
   ).toEqual([]);
 });
 
+const avoidDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word";
+const qualifyDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word";
+const staleHitDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#stale-recorded-hit";
+
 test.each([
   ["a file", "tests/known-hits.json", "known hit", "Recorded hit"],
   ["a folder", "src/allowlist", "allowlist", "Recorded hit"],
@@ -63,8 +70,8 @@ test.each([
 ])(
   "NM.a %s named with an Avoid word is a new hit",
   (_kind, path, word, term) => {
-    expect(nameProblems([path], fixture, [])).toEqual([
-      `${path} uses "${word}", which GLOSSARY.md lists under Avoid for "${term}". Repair: Look in the glossary first; rename it with "${term}".`,
+    expect(Array.from(nameProblems([path], fixture, []), String)).toEqual([
+      `${path} uses "${word}", which GLOSSARY.md lists under Avoid for "${term}". Repair: Look in the glossary first; rename it with "${term}". (${avoidDocs})`,
     ]);
   },
 );
@@ -75,8 +82,8 @@ test.each([
   ["a bare test file", "tests/host.test.ts"],
 ])("NM.b %s that uses a qualify word alone is a new hit", (_kind, path) => {
   const word = path.toLowerCase().includes("host") ? "host" : "proof";
-  expect(nameProblems([path], fixture, [])).toEqual([
-    `${path} uses "${word}" with no qualifier. Repair: Look in the glossary first; add a word that says which ${word} it is.`,
+  expect(Array.from(nameProblems([path], fixture, []), String)).toEqual([
+    `${path} uses "${word}" with no qualifier. Repair: Look in the glossary first; add a word that says which ${word} it is. (${qualifyDocs})`,
   ]);
 });
 
@@ -109,8 +116,8 @@ test.each([
 ])(
   "NM.d %s, an Avoid word with no note after it is a new hit",
   (_place, path, word) => {
-    expect(nameProblems([path], withNotes, [])).toEqual([
-      `${path} uses "${word}", which GLOSSARY.md lists under Avoid for "Layout". Repair: Look in the glossary first; rename it with "Layout".`,
+    expect(Array.from(nameProblems([path], withNotes, []), String)).toEqual([
+      `${path} uses "${word}", which GLOSSARY.md lists under Avoid for "Layout". Repair: Look in the glossary first; rename it with "Layout". (${avoidDocs})`,
     ]);
   },
 );
@@ -159,19 +166,24 @@ _Qualify_: kernel
       [],
     ),
   ).toEqual([]);
-  expect(nameProblems(["src/engine.ts", "src/widget.ts"], wrapped, [])).toEqual(
-    [
-      'src/engine.ts uses "engine", which GLOSSARY.md lists under Avoid for "Wiki core". Repair: Look in the glossary first; rename it with "Wiki core".',
-      'src/widget.ts uses "widget", which GLOSSARY.md lists under Avoid for "Wiki core". Repair: Look in the glossary first; rename it with "Wiki core".',
-    ],
-  );
+  expect(
+    Array.from(
+      nameProblems(["src/engine.ts", "src/widget.ts"], wrapped, []),
+      String,
+    ),
+  ).toEqual([
+    `src/engine.ts uses "engine", which GLOSSARY.md lists under Avoid for "Wiki core". Repair: Look in the glossary first; rename it with "Wiki core". (${avoidDocs})`,
+    `src/widget.ts uses "widget", which GLOSSARY.md lists under Avoid for "Wiki core". Repair: Look in the glossary first; rename it with "Wiki core". (${avoidDocs})`,
+  ]);
 });
 
 test("a recorded hit admits its name and no other", () => {
   const recorded = [{ path: "hosts", word: "host", reason: "fixture" }];
   expect(nameProblems(["hosts"], fixture, recorded)).toEqual([]);
-  expect(nameProblems(["hosts", "src/hosts"], fixture, recorded)).toEqual([
-    'src/hosts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
+  expect(
+    Array.from(nameProblems(["hosts", "src/hosts"], fixture, recorded), String),
+  ).toEqual([
+    `src/hosts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})`,
   ]);
 });
 
@@ -182,8 +194,8 @@ test.each([
   const recorded = [
     { path: "src/test-hosts", word: "host", reason: "fixture" },
   ];
-  expect(nameProblems(paths, fixture, recorded)).toEqual([
-    `${recordedHitsFile} records "host" in src/test-hosts, which no longer occurs. Repair: remove the recorded hit.`,
+  expect(Array.from(nameProblems(paths, fixture, recorded), String)).toEqual([
+    `${recordedHitsFile} records "host" in src/test-hosts, which no longer occurs. Repair: remove the recorded hit. (${staleHitDocs})`,
   ]);
 });
 
@@ -191,8 +203,10 @@ test("new name problems leave a stale recorded hit to the tracked names check", 
   const recorded = [
     { path: "src/test-hosts", word: "host", reason: "fixture" },
   ];
-  expect(newNameProblems(["src", "hosts"], fixture, recorded)).toEqual([
-    'hosts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
+  expect(
+    Array.from(newNameProblems(["src", "hosts"], fixture, recorded), String),
+  ).toEqual([
+    `hosts uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (${qualifyDocs})`,
   ]);
 });
 
@@ -219,8 +233,10 @@ _Avoid_: API, HTTP, CLI
     ["CLI", "Runner"],
   ] as const) {
     const path = `src/${acronym}${suffix}.ts`;
-    expect(nameProblems([path], acronymGlossary, [])).toEqual([
-      `${path} uses "${acronym}", which GLOSSARY.md lists under Avoid for "Interface". Repair: Look in the glossary first; rename it with "Interface".`,
+    expect(
+      Array.from(nameProblems([path], acronymGlossary, []), String),
+    ).toEqual([
+      `${path} uses "${acronym}", which GLOSSARY.md lists under Avoid for "Interface". Repair: Look in the glossary first; rename it with "Interface". (${avoidDocs})`,
     ]);
   }
   expect(

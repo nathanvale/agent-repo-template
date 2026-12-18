@@ -42,7 +42,7 @@ import {
   loadWorkflowFiles,
   type WorkflowFile,
 } from "./toolchain-workflows.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "./refusal-entry.ts";
 
 export {
   type BunSupportFloor,
@@ -491,6 +491,7 @@ if (import.meta.main)
       check: "check:toolchain",
       repair:
         "run mise install and then bun install from the repository root, then run bun run check:toolchain again.",
+      docs: refusalDocsUrl({ page: "check-toolchain" }),
     },
     () => main(process.cwd()),
   );

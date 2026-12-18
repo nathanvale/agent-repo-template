@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { runEntry } from "./refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "./refusal-entry.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -279,6 +279,7 @@ if (import.meta.main)
     {
       check,
       repair: `resolve the Fallow or file error the message names, then run bun run ${check} again from the repository root.`,
+      docs: refusalDocsUrl({ page: "check-test-only-exports" }),
       exitCode: 2,
     },
     () => {

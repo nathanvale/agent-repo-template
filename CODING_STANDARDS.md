@@ -21,13 +21,15 @@ Cite a rule as "CODING_STANDARDS.md" plus its ID. An ID stays the same across
 rewrites, so a citation keeps pointing at its rule. The template's IDs start
 with `T`, so they never clash with a repository's own rules.
 
-| ID | Rule                                                                                                                       | Mark      | Witness                                                                                | Gate                                    | Guide     |
-| -- | -------------------------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------- | --------- |
-| T1 | Copy a proven setup from its canonical source before writing your own                                                      | judgement | the repository owner asked for proven setups to be reused, not rewritten               | none                                    | [T1](#t1) |
-| T5 | Prove a change against the real artifact (the real command, the planted fault, a generated repository), never a proxy      | judgement | a change passed against a mock and failed in the real command                          | none                                    | [T5](#t5) |
-| T6 | Output written for agents prints failures only, one line per finding, with a docs link                                     | judgement | a success table in agent output buried the one failing line                            | none                                    | [T6](#t6) |
+| ID | Rule                                                                                                                  | Mark      | Witness                                                                  | Gate                                                                                        | Guide     |
+| -- | --------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------- |
+| T1 | Copy a proven setup from its canonical source before writing your own                                                 | judgement | the repository owner asked for proven setups to be reused, not rewritten | none                                                                                        | [T1](#t1) |
+| T5 | Prove a change against the real artifact (the real command, the planted fault, a generated repository), never a proxy | judgement | a change passed against a mock and failed in the real command            | none                                                                                        | [T5](#t5) |
+| T6 | Output written for agents prints failures only, one line per finding, with a docs link                                | Partial   | a success table in agent output buried the one failing line              | `RefusalLine` brand, `repository/repair-through-refusal-line`, `refusal-docs-links.test.ts` | [T6](#t6) |
 
-Mark: **judgement** means the reviewer weighs the change against the guide.
+Mark: **judgement** means the reviewer weighs the change against the guide;
+**Partial** means a gate enforces part of the rule and the reviewer weighs
+the rest.
 
 Rules a tool enforces are left out, and the reviewer skips them. The checks
 that enforce them: the suppression ratchet, the Names check, the glossary

@@ -56,7 +56,7 @@ test(
     expect(await commitNew(tree, "docs/mutation-notes.md")).toEqual({
       exit: 1,
       stderr: [
-        'docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault".',
+        'docs/mutation-notes.md uses "mutation", which GLOSSARY.md lists under Avoid for "Planted fault". Repair: Look in the glossary first; rename it with "Planted fault". (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#avoid-word)',
         "pre-commit: the names check failed on the staged names (above). Repair: rename each name it lists as its line says, using git mv so the old name leaves the commit too, and commit again. Done when bun run check:names --staged passes.",
         "",
       ].join("\n"),
@@ -76,7 +76,7 @@ test(
     expect(await commitNew(tree, "docs/host.md")).toEqual({
       exit: 1,
       stderr: [
-        'docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is.',
+        'docs/host.md uses "host" with no qualifier. Repair: Look in the glossary first; add a word that says which host it is. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#qualify-word)',
         "pre-commit: the names check failed on the staged names (above). Repair: rename each name it lists as its line says, using git mv so the old name leaves the commit too, and commit again. Done when bun run check:names --staged passes.",
         "",
       ].join("\n"),
@@ -436,7 +436,7 @@ test.each([
     const gitFolder = realpathSync(join(tree, ".git"));
     expect(committed.exit, committed.stderr).toBe(1);
     expect(committed.stderr).toContain(
-      `GIT_INDEX_FILE ${JSON.stringify(indexPath)} resolves to ${realpathSync(externalIndex)}, outside the git folder ${gitFolder}. Repair: point GIT_INDEX_FILE at an index file inside ${gitFolder}, or unset GIT_INDEX_FILE to check the default index.\n`,
+      `GIT_INDEX_FILE ${JSON.stringify(indexPath)} resolves to ${realpathSync(externalIndex)}, outside the git folder ${gitFolder}. Repair: point GIT_INDEX_FILE at an index file inside ${gitFolder}, or unset GIT_INDEX_FILE to check the default index. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
     );
     expect(await commitCount(tree)).toBe(before);
     expect(await gitOutcome(tree, "show", `:${sourcePath}`)).toMatchObject({

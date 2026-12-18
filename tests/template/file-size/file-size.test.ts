@@ -202,7 +202,7 @@ test(
       expect(checkInProcess(tree)).toEqual({
         code: 2,
         stdout: "",
-        stderr: `check:file-size: ${refusal} Repair: resolve the Git or filesystem error and run the gate again.\n`,
+        stderr: `check:file-size: ${refusal} Repair: resolve the Git or filesystem error and run the gate again. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-file-size.md)\n`,
       });
     }
   },
@@ -308,7 +308,7 @@ test(
       exit: 2,
       stdout: "",
       stderr:
-        "check:file-size: git ls-files --cached --deduplicate -z timed out after 4000 ms. Repair: resolve the Git or filesystem error and run the gate again.\n",
+        "check:file-size: git ls-files --cached --deduplicate -z timed out after 4000 ms. Repair: resolve the Git or filesystem error and run the gate again. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-file-size.md)\n",
     });
   },
   processWatchdog(14),
@@ -345,7 +345,7 @@ test(
     expect(await checkFileSize(tree, ["--staged"])).toEqual({
       exit: 2,
       stdout: "",
-      stderr: `check:file-size: git cat-file could not read staged blob ${object}. Repair: resolve the Git or filesystem error and run the gate again.\n`,
+      stderr: `check:file-size: git cat-file could not read staged blob ${object}. Repair: resolve the Git or filesystem error and run the gate again. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-file-size.md)\n`,
     });
   },
   processWatchdog(8),

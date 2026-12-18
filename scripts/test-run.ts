@@ -16,7 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import * as junit from "../tests/support/test-run-report.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "./refusal-entry.ts";
 const { hostedCheckReportArgs, outfileOf, testTimeoutArgs } = junit;
 export const { hostedCheckTestResultsFolder } = junit;
 export { hostedCheckReportArgs };
@@ -479,6 +479,7 @@ if (import.meta.main)
       check: "test-run",
       repair:
         "run bun run test again from the repository root; if the same error returns, run bun run check:toolchain and apply the repair it names.",
+      docs: refusalDocsUrl({ page: "test-run" }),
     },
     () => runTestEntry(process.argv.slice(2)),
   );

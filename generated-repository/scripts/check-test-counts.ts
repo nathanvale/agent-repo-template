@@ -5,7 +5,12 @@ import {
   changedPathsIn,
   zeroSeparated,
 } from "./branch-changes.ts";
-import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  entryRefusalOf,
+  refusalDocsUrl,
+  refusalLine,
+  runEntry,
+} from "./refusal-entry.ts";
 import {
   readTestRunReportAt,
   testCountOf,
@@ -135,25 +140,31 @@ function removalStatements(
     /^\.changeset\/.+\.md$/.test(path),
   );
   if (changesets.length === 0) return [];
-  const added = git(
+  const net = new Map<string, number>();
+  for (const line of git(
     "diff",
     "--unified=0",
     "--no-color",
     "--no-ext-diff",
+    "--no-textconv",
     "--no-renames",
     "--no-relative",
     mergeBase,
     "--",
-    ...changesets,
-  )
-    .split("\n")
-    .filter((line) => line.startsWith("+") && !line.startsWith("+++"));
-  return added.flatMap((line) => {
+    ...changesets.map((path) => `:(literal)${path}`),
+  ).split("\n")) {
+    const sign =
+      line.startsWith("+++") || line.startsWith("---") ? "" : line[0];
+    if (sign !== "+" && sign !== "-") continue;
     const found = statementPattern.exec(line.slice(1).trim());
-    return found === null
-      ? []
-      : [{ path: found[1] ?? "", tests: Number(found[2]) }];
-  });
+    if (found === null) continue;
+    const path = found[1] ?? "";
+    const tests = Number(found[2]);
+    net.set(path, (net.get(path) ?? 0) + (sign === "+" ? tests : -tests));
+  }
+  return [...net].flatMap(([path, tests]) =>
+    tests > 0 ? [{ path, tests }] : [],
+  );
 }
 
 function judgeTestCounts(input: {
@@ -266,7 +277,11 @@ function checkTestCounts(): number {
     );
   if (result.uncountedAtHead.length > 0)
     process.stderr.write(
-      `${result.uncountedAtHead.map((path) => `${path} is a test file at this branch's head, but its own test reports hold no count for it. A missing count is never read as zero, so this check cannot tell whether the branch removed tests from it.`).join("\n")}\nRepair: run the tests of every package this branch changes with their JUnit reports (CI=true bun run test), then run ${rerun} again.\n`,
+      `${refusalLine({
+        cause: `${result.uncountedAtHead.map((path) => `${path} is a test file at this branch's head, but its own test reports hold no count for it.`).join("\n")}\nA missing count is never read as zero, so this check cannot tell whether the branch removed tests from it`,
+        repair: `run the tests of every package this branch changes with their JUnit reports (CI=true bun run test), then run ${rerun} again; if a file no longer holds tests, rename it to a name without .test or .spec`,
+        docs: refusalDocsUrl({ page: "check-test-counts" }),
+      })}\n`,
     );
   if (result.dropped.length > 0)
     process.stderr.write(

@@ -6,6 +6,6 @@ Fixed the prose gate refusing template-written text in a generated repository wh
 
 Action: none. The next Template upgrade moves the note into each block and drops the old copy above it, unless the repository reworded that copy, which it then keeps as its own text.
 
-Fixed the template's glossary block naming `docs/adr/`, a folder a generated repository may not have yet, which failed a repository's own test that every path its glossary names exists. The ADR entry now points to `docs/agents/domain.md`, which says where the decision records live.
+Fixed the template's glossary block naming `docs/adr/`, a folder a generated repository may not have yet, which failed a repository's own test that every path its glossary names exists. The ADR entry now names no path; `docs/agents/domain.md` already says where decision records live, when they exist.
 
 Fixed the prose gate refusing an accepted or superseded decision record under `docs/adr/` for a word the glossary now avoids. Such a record is frozen, so the gate skips its body, reading the status from the record's front matter `status:` or a `Status:` line above its first section. A proposed record and every other file stay checked.

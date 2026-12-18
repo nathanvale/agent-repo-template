@@ -20,7 +20,6 @@ Use `_Avoid_:` for words a name and agent-doc prose must refuse.
 Bootstrap wrote these words, and the Template upgrade rewrites them; a check refuses a hand edit inside this Marked block. Write this repository's own words above it.
 
 **ADR**:
-An architecture decision record under `docs/adr/` capturing a hard-to-reverse
-design decision and its trade-offs.
+A decision record: one hard-to-reverse design decision and its trade-offs.
 
 <!-- END:agent-repo-template-glossary -->

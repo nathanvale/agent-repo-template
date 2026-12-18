@@ -253,6 +253,24 @@ function proseTextOf(text: string, skips: (name: string) => boolean): string {
   return chars.join("");
 }
 
+const decisionRecordPath = /(?:^|\/)docs\/adr\/[^/]+\.md$/;
+const frozenDecisionStatus = /^(?:accepted|superseded)\b/i;
+
+function decisionRecordStatus(text: string): string | undefined {
+  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1];
+  if (frontMatter !== undefined)
+    return /^status:[ \t]*["']?([^"'\r\n]*)/im.exec(frontMatter)?.[1]?.trim();
+  const opening = text.split(/^## /m)[0] ?? "";
+  return /^(?:\*\*)?Status(?::\*\*|\*\*:|:)[ \t]*(.*)$/im
+    .exec(opening)?.[1]
+    ?.trim();
+}
+
+function isFrozenDecisionRecord(path: string, text: string): boolean {
+  if (!decisionRecordPath.test(path)) return false;
+  return frozenDecisionStatus.test(decisionRecordStatus(text) ?? "");
+}
+
 export function isProsePath(
   path: string,
   contentPaths: readonly string[] = [],
@@ -474,8 +492,13 @@ export function proseProblemsIn(
   const names = glossary.terms.map(({ name }) => name);
   const preferred = { names, set: new Set(names.map(normalizePhrase)) };
   const contentPaths = options.contentPaths ?? [];
+  const frozenRecords = new Set<string>();
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
+    if (isFrozenDecisionRecord(path, text)) {
+      frozenRecords.add(path);
+      continue;
+    }
     const stripped = proseTextOf(
       text,
       (name) => options.skipsMarkedBlock?.(path, name) ?? false,
@@ -506,7 +529,7 @@ export function proseProblemsIn(
   }
   if (options.includeStale === true)
     for (const { path, word } of recorded)
-      if (!matched.has(`${path}\u0000${word}`))
+      if (!matched.has(`${path}\u0000${word}`) && !frozenRecords.has(path))
         refusals.push(
           refusalLine({
             cause: `${options.recordedFile} records "${word}" in ${path}, which no longer occurs`,

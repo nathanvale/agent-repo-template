@@ -4,6 +4,7 @@ import {
   markedBlockOf,
   markedBlockRecord,
   replaceMarkedBlock,
+  startBlockMarker,
 } from "../../scripts/marked-block.ts";
 import {
   agentDocBlocks,
@@ -17,6 +18,7 @@ import {
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
 import {
+  blockNote,
   domainDocsBlock,
   issueTrackerBlock,
   pullRequestRulesBlock,
@@ -53,7 +55,9 @@ export async function writeStandardsBlock(
     ),
     STANDARDS_BLOCK,
   );
-  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block);
+  const start = startBlockMarker(STANDARDS_BLOCK);
+  const written = block.replace(`${start}\n`, `${start}\n\n${blockNote()}\n`);
+  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, written);
 }
 
 const agentDocText: Readonly<

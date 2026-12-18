@@ -36,6 +36,7 @@ const expectedCustomRules = [
   "no-whole-body-text",
   "no-widen-then-assert",
   "process-runner-only",
+  "repair-through-refusal-line",
   "require-awaited-async-expect",
   "require-exit-code-message",
   "require-to-throw-message",

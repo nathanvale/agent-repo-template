@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { readRepository } from "../../scripts/repository.ts";
+import type { RefusalLine } from "../../scripts/refusal-entry.ts";
 import { refusalsWithoutPlantedFault } from "../planted-faults/planted-faults.ts";
 import { withStopSignals } from "../shared/stop-signals.ts";
 import { checkoutRoot } from "../shared/programs.ts";
@@ -42,7 +43,7 @@ type CommitLabelsOutcome =
       readonly ok: true;
       readonly checked: number;
       readonly refusals: readonly CommitLabelRefusalSummary[];
-      readonly formatted: readonly string[];
+      readonly formatted: readonly RefusalLine[];
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -187,7 +188,9 @@ function evaluateStagedCommitLabel(
         nonTestPaths,
       }),
     ),
-    formatted: staged.refusals.map(formatLabelRefusal),
+    formatted: staged.refusals.map((refusal) =>
+      formatLabelRefusal(refusal, stagedRepairs.label),
+    ),
   };
 }
 
@@ -217,7 +220,7 @@ function evaluateCommitLabels(
       label,
       nonTestPaths,
     })),
-    formatted: refusals.map(formatLabelRefusal),
+    formatted: refusals.map((refusal) => formatLabelRefusal(refusal)),
   };
 }
 
@@ -289,7 +292,6 @@ type LabelsMode = {
   readonly where: string;
   readonly unreadable: CommitLabelsReport["causeCode"];
   readonly unreadableSuffix: string;
-  readonly repair: string;
 };
 
 function labelsMode(request: CommitLabelsRequest): LabelsMode {
@@ -305,7 +307,6 @@ function labelsMode(request: CommitLabelsRequest): LabelsMode {
       where: "the commit being made",
       unreadable: "DOMAIN_COMMIT_LABELS_STAGED_UNREADABLE",
       unreadableSuffix: "",
-      repair: stagedRepairs.label,
     };
   return {
     outcome: evaluateCommitLabels(root, base, head, request.title),
@@ -313,7 +314,6 @@ function labelsMode(request: CommitLabelsRequest): LabelsMode {
     where: `${base}..${head}`,
     unreadable: "DOMAIN_COMMIT_LABELS_GIT_FAILED",
     unreadableSuffix: `\nRepair: ${commitLabelsGitRepair}`,
-    repair: labelRepair,
   };
 }
 
@@ -341,7 +341,7 @@ export function reportCommitLabels(
     };
   return {
     causeCode: "DOMAIN_COMMIT_LABELS_BROKEN",
-    message: `${outcome.formatted.join("\n")}\nRepair: ${mode.repair}.`,
+    message: outcome.formatted.join("\n"),
     data,
   };
 }

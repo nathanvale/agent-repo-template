@@ -114,8 +114,8 @@ test("CG.b a term defined only in a context glossary counts as defined, and cont
   const loaded = readRepositoryGlossary(root);
   const texts = trackedTexts(root);
   expect(texts).not.toContain(stateGlossary);
-  expect(termUseProblems(loaded, texts, [])).toEqual([
-    `"supersedeUnresolved" appears in no tracked file outside the glossary files. Repair: use it, remove it from ${stateGlossaryPath}, or record it in ${recordedUnusedTermsFile} with the ticket that will use it.`,
+  expect(Array.from(termUseProblems(loaded, texts, []), String)).toEqual([
+    `"supersedeUnresolved" appears in no tracked file outside the glossary files. Repair: use it, remove it from ${stateGlossaryPath}, or record it in ${recordedUnusedTermsFile} with the ticket that will use it. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md#unused-term)`,
   ]);
   expect(
     termUseProblems(loaded, texts, [
@@ -123,6 +123,10 @@ test("CG.b a term defined only in a context glossary counts as defined, and cont
     ]),
   ).toEqual([]);
 });
+
+const namesPageDocs =
+  "https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md";
+const avoidWordDocs = `${namesPageDocs}#avoid-word`;
 
 test("CG.c an Avoid word from a context glossary is refused under its folder, in a file name, in --staged mode and on the public surface, and passes outside it", async () => {
   const root = splitRepository(
@@ -134,7 +138,7 @@ test("CG.c an Avoid word from a context glossary is refused under its folder, in
     ["src/state/public.ts"],
   );
   expect(await check(root, ["src/state/reclaim-notes.md"])).toEqual({
-    stderr: `src/state/reclaim-notes.md uses "reclaim", which ${stateGlossaryPath} lists under Avoid for "supersedeUnresolved". Repair: Look in the glossary first; rename it with "supersedeUnresolved".\n`,
+    stderr: `src/state/reclaim-notes.md uses "reclaim", which ${stateGlossaryPath} lists under Avoid for "supersedeUnresolved". Repair: Look in the glossary first; rename it with "supersedeUnresolved". (${avoidWordDocs})\n`,
     code: 1,
   });
   expect(await check(root, ["docs/reclaim-notes.md"])).toEqual({
@@ -154,7 +158,7 @@ test("CG.c an Avoid word from a context glossary is refused under its folder, in
   git(root, "add", "--", stateGlossaryPath, "src/state/force-notes.md");
   put(root, stateGlossaryPath, stateGlossary);
   expect(await check(root, ["--staged"])).toEqual({
-    stderr: `src/state/force-notes.md uses "force", which ${stateGlossaryPath} lists under Avoid for "supersedeUnresolved". Repair: Look in the glossary first; rename it with "supersedeUnresolved".\n`,
+    stderr: `src/state/force-notes.md uses "force", which ${stateGlossaryPath} lists under Avoid for "supersedeUnresolved". Repair: Look in the glossary first; rename it with "supersedeUnresolved". (${avoidWordDocs})\n`,
     code: 1,
   });
 });
@@ -180,7 +184,7 @@ test("CG.d a heading defined in two glossaries is refused, while two entries wit
   const expected = `"Planted fault" is defined in both GLOSSARY.md and ${stateGlossaryPath}. Repair: keep its definition in the one glossary that owns it, and leave a pointer (a scope sentence and a link to the owner) in the other.`;
   expect(mapProblems(mapIn(duplicateRoot), duplicateRoot)).toEqual([expected]);
   expect(await check(duplicateRoot, ["docs/notes.md"])).toEqual({
-    stderr: `${expected}\n`,
+    stderr: `${expected} (${namesPageDocs})\n`,
     code: 2,
   });
 
@@ -227,11 +231,11 @@ test("CG.e a map link to a missing context glossary is refused in mapProblems, t
   const expected = `GLOSSARY-MAP.md points to ${missingPath}, which does not exist. Repair: correct the link, or remove its row.`;
   expect(mapProblems(mapIn(root), root)).toEqual([expected]);
   expect(await check(root, ["docs/notes.md"])).toEqual({
-    stderr: `${expected}\n`,
+    stderr: `${expected} (${namesPageDocs})\n`,
     code: 2,
   });
   expect(await check(root, ["--staged"])).toEqual({
-    stderr: `git has no staged ${missingPath}, so the names check cannot judge a commit by the ${missingPath} it will contain. Repair: stage it with git add ${missingPath}, then run the names check again.\n`,
+    stderr: `git has no staged ${missingPath}, so the names check cannot judge a commit by the ${missingPath} it will contain. Repair: stage it with git add ${missingPath}, then run the names check again. (${namesPageDocs})\n`,
     code: 2,
   });
 });
@@ -255,11 +259,11 @@ test.each([
     expect(thrownBy(() => readRepositoryGlossary(root))).toBe(expected);
     expect(thrownBy(() => trackedTexts(root))).toBe(expected);
     expect(await check(root, ["docs/notes.md"])).toEqual({
-      stderr: `${expected}\n`,
+      stderr: `${expected} (${namesPageDocs})\n`,
       code: 2,
     });
     expect(await check(root, ["--staged"])).toEqual({
-      stderr: `${expected}\n`,
+      stderr: `${expected} (${namesPageDocs})\n`,
       code: 2,
     });
   },
@@ -276,11 +280,11 @@ test("CG.h a tracked GLOSSARY.md that GLOSSARY-MAP.md does not link is refused, 
     expected,
   ]);
   expect(await check(root, ["docs/notes.md"])).toEqual({
-    stderr: `${expected}\n`,
+    stderr: `${expected} (${namesPageDocs})\n`,
     code: 2,
   });
   expect(await check(root, ["--staged"])).toEqual({
-    stderr: `${expected}\n`,
+    stderr: `${expected} (${namesPageDocs})\n`,
     code: 2,
   });
   put(
@@ -304,7 +308,7 @@ test("CG.i a glossary path written as code in a map row is refused, and the same
   const expected = `GLOSSARY-MAP.md writes ${stateGlossaryPath} as code, so no check reads it as a glossary. Repair: make it a Markdown link.`;
   expect(mapProblems(mapIn(root), root)).toContain(expected);
   expect(await check(root, ["docs/notes.md"])).toEqual({
-    stderr: `${expected}\n`,
+    stderr: `${expected} (${namesPageDocs})\n`,
     code: 2,
   });
   const linkedCode = `| State add-on | State words | [\`${stateGlossaryPath}\`](${stateGlossaryPath}) |`;
@@ -322,7 +326,7 @@ test("CG.j a term bolded in a map row with no heading is refused, and a row with
   const expected = `GLOSSARY-MAP.md bolds "Missing word" in the row of "State add-on", and no glossary defines it. Repair: add its entry, or unbold it.`;
   expect(mapProblems(mapIn(root), root)).toEqual([expected]);
   expect(await check(root, ["docs/notes.md"])).toEqual({
-    stderr: `${expected}\n`,
+    stderr: `${expected} (${namesPageDocs})\n`,
     code: 2,
   });
   const outside = splitRepository({ [stateGlossaryPath]: stateGlossary }, [
@@ -369,7 +373,7 @@ test("CG.l a staged glossary or package source that is staged and then deleted f
   git(unlinked, "add", "--", "tests/GLOSSARY.md");
   rmSync(join(unlinked, "tests/GLOSSARY.md"));
   expect(await check(unlinked, ["--staged"])).toEqual({
-    stderr: `tests/GLOSSARY.md is a glossary that GLOSSARY-MAP.md does not link. Repair: add a row to GLOSSARY-MAP.md that links tests/GLOSSARY.md and names the folder it governs.\n`,
+    stderr: `tests/GLOSSARY.md is a glossary that GLOSSARY-MAP.md does not link. Repair: add a row to GLOSSARY-MAP.md that links tests/GLOSSARY.md and names the folder it governs. (${namesPageDocs})\n`,
     code: 2,
   });
   const uncovered = splitRepository({

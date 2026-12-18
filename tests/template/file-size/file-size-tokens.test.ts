@@ -198,7 +198,7 @@ test(
     expect(checkInProcess(tree)).toEqual({
       code: 2,
       stdout: "",
-      stderr: `check:file-size: ${recordedHits} names excluded path "${namesRecordedHitsFile}". Remove its entry. Repair: resolve the Git or filesystem error and run the gate again.\n`,
+      stderr: `check:file-size: ${recordedHits} names excluded path "${namesRecordedHitsFile}". Remove its entry. Repair: resolve the Git or filesystem error and run the gate again. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-file-size.md)\n`,
     });
   },
   processWatchdog(5),

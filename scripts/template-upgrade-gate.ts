@@ -7,7 +7,12 @@ import {
   TEMPLATE_JSON_FILE,
   TEMPLATE_UPGRADE_FLOOR,
 } from "../src/shared/recipe.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 import {
   alignRepositoryKernelPin,
   applyEnvHooksOffWhenMergeOnly,
@@ -414,6 +419,7 @@ const upgradeGateRefusal: EntryRefusal = {
   check: "upgrade-gate",
   repair:
     "correct what the cause names, check that git worktree list shows no worktree the gate left and remove any with git worktree remove, then run bun run upgrade-gate again.",
+  docs: refusalDocsUrl({ page: "template-upgrade-gate" }),
 };
 
 export async function main(

@@ -170,6 +170,39 @@ const entryNamesRepair = {
   },
 };
 
+const refusalEntryFile = /(?:^|\/)refusal-entry\.ts$/;
+
+const repairThroughRefusalLine = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      raw: "Hand-written Repair: strings bypass refusalLine and drop the docs link. Repair: build the refusal with refusalLine({ cause, repair, docs }) from scripts/refusal-entry.ts.",
+    },
+  },
+  create(context) {
+    if (refusalEntryFile.test(context.filename.replaceAll("\\", "/")))
+      return {};
+    return {
+      Literal(node) {
+        if (typeof node.value === "string" && node.value.includes("Repair:"))
+          context.report({ node, messageId: "raw" });
+      },
+      TemplateLiteral(node) {
+        if (
+          node.quasis.some((quasi) =>
+            (quasi.value.cooked ?? quasi.value.raw).includes("Repair:"),
+          )
+        )
+          context.report({ node, messageId: "raw" });
+      },
+    };
+  },
+};
+
 export default {
-  rules: withRuleDocs({ "entry-names-repair": entryNamesRepair }),
+  rules: withRuleDocs({
+    "entry-names-repair": entryNamesRepair,
+    "repair-through-refusal-line": repairThroughRefusalLine,
+  }),
 };

@@ -16,7 +16,12 @@ import {
 } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
-import { type EntryRefusal, refusalOf, runEntry } from "./refusal-entry.ts";
+import {
+  type EntryRefusal,
+  refusalDocsUrl,
+  refusalOf,
+  runEntry,
+} from "./refusal-entry.ts";
 
 type Bundle = {
   readonly output: string;
@@ -121,11 +126,8 @@ function openConfinedReadOnly(
 
 function readConfinedJsonBytes(root: string, relPath: string): Buffer {
   assertParentConfined(root, relPath);
-  const opened = openConfinedReadOnly(root, relPath, true);
-  if (opened === undefined)
-    throw Object.assign(new Error(`ENOENT: no such file ${relPath}`), {
-      code: "ENOENT",
-    });
+  const opened = openConfinedReadOnly(root, relPath, false);
+  if (opened === undefined) throw new Error(`ENOENT: no such file ${relPath}`);
   try {
     return readFileSync(opened.fd);
   } finally {
@@ -362,17 +364,15 @@ async function render(
 }
 
 function callReadRootedFile(root: string, output: string): object {
-  const mod: unknown = createRequire(import.meta.url)(
-    "agent-cli-kernel/rooted-file",
+  const require = createRequire(import.meta.url);
+  const fn: unknown = Reflect.get(
+    Object(require("agent-cli-kernel/rooted-file")),
+    "readRootedFile",
   );
-  const fn: unknown = Reflect.get(Object(mod), "readRootedFile");
   if (typeof fn !== "function")
     throw new Error("rooted-file does not export readRootedFile.");
-  const raw: unknown = Reflect.apply(fn, undefined, [
-    root,
-    output,
-    MAX_BUNDLE_BYTES,
-  ]);
+  const args = [root, output, MAX_BUNDLE_BYTES];
+  const raw: unknown = Reflect.apply(fn, undefined, args);
   if (typeof raw !== "object" || raw === null)
     throw new Error("readRootedFile returned a non-object result.");
   return raw;
@@ -467,6 +467,7 @@ const bundlesRefusal: EntryRefusal = {
   check: "build-bundles",
   repair:
     "resolve the file or kernel error the message names, then run bun run build:bundles again from the repository root.",
+  docs: refusalDocsUrl({ page: "build-bundles" }),
   exitCode: 2,
 };
 

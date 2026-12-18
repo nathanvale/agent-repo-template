@@ -230,6 +230,7 @@ export default tseslint.config(
     plugins: { repository },
     rules: {
       "repository/no-swallowed-catch": "error",
+      "repository/repair-through-refusal-line": "error",
       "repository/no-lossy-text-encoding": "error",
       "repository/decoder-owner": "error",
       "repository/no-whole-body-text": "error",

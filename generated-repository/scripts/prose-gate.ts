@@ -1,5 +1,19 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import {
+  type RefusalLine,
+  refusalDocsUrl,
+  refusalLine,
+} from "./refusal-entry.ts";
+
+const proseDocs = {
+  avoid: refusalDocsUrl({ page: "check-names", fragment: "prose-avoid-word" }),
+  noted: refusalDocsUrl({ page: "check-names", fragment: "prose-noted-word" }),
+  stale: refusalDocsUrl({
+    page: "check-names",
+    fragment: "stale-recorded-hit",
+  }),
+} as const;
 
 const blankChar = "\u0000";
 
@@ -8,23 +22,17 @@ const skippedBaseNames = new Set([
   "GLOSSARY-MAP.md",
   "CHANGELOG.md",
 ]);
-
 const skippedPrefixes = [
   ".changeset/",
   ".agents/skills/fallow/",
   ".agents/skills/fallow-setup/",
 ];
 
-export type ProseFileText = {
-  readonly path: string;
-  readonly text: string;
-};
-
+export type ProseFileText = { readonly path: string; readonly text: string };
 export type ProseGateResult = {
-  readonly refusals: string[];
-  readonly warnings: string[];
+  readonly refusals: RefusalLine[];
+  readonly warnings: RefusalLine[];
 };
-
 type ProseTerm = {
   readonly name: string;
   readonly avoid: readonly string[];
@@ -32,15 +40,15 @@ type ProseTerm = {
   readonly source: string;
   readonly folder: string;
 };
-
 type ProseGlossary = {
   readonly terms: readonly ProseTerm[];
   readonly avoidTerms: ReadonlyMap<string, readonly string[]>;
 };
-
-type ProseHitRecord = {
-  readonly path: string;
+type ProseHitRecord = { readonly path: string; readonly word: string };
+type ScopedWord = {
   readonly word: string;
+  readonly source: string;
+  readonly term: string;
 };
 
 type ProseGateOptions = {
@@ -55,12 +63,6 @@ type ProseGateOptions = {
   ) => boolean;
   readonly includeStale?: boolean;
   readonly includeWarnings?: boolean;
-};
-
-type ScopedWord = {
-  readonly word: string;
-  readonly source: string;
-  readonly term: string;
 };
 
 function blankPreservingNewlines(text: string): string {
@@ -99,28 +101,24 @@ function stripNonFenceLine(
   ending: string,
   allowIndentedCode: boolean,
 ): { readonly line: string; readonly nextIndented: boolean } {
-  if (/^[ ]{0,3}>/.test(plain)) {
+  if (/^[ ]{0,3}>/.test(plain))
     return {
       line: `${blankPreservingNewlines(plain)}${ending}`,
       nextIndented: false,
     };
-  }
-  if (/^[ \t]*$/.test(plain)) {
+  if (/^[ \t]*$/.test(plain))
     return { line: `${plain}${ending}`, nextIndented: true };
-  }
-  if (allowIndentedCode && /^(?: {4}|\t)/.test(plain)) {
+  if (allowIndentedCode && /^(?: {4}|\t)/.test(plain))
     return {
       line: `${blankPreservingNewlines(plain)}${ending}`,
       nextIndented: true,
     };
-  }
   const refDef = /^([ ]{0,3}\[[^\]]+\]:)(.+)$/.exec(plain);
-  if (refDef?.[1] !== undefined && refDef[2] !== undefined) {
+  if (refDef?.[1] !== undefined && refDef[2] !== undefined)
     return {
       line: `${refDef[1]}${blankPreservingNewlines(refDef[2])}${ending}`,
       nextIndented: false,
     };
-  }
   return { line: `${plain}${ending}`, nextIndented: false };
 }
 
@@ -368,17 +366,6 @@ function collectScopedWords(
   return { bare, noted };
 }
 
-function warningLine(
-  path: string,
-  line: number,
-  word: string,
-  source: string,
-  terms: readonly string[],
-): string {
-  const listed = terms.map((term) => `"${term}"`).join(", ");
-  return `${path}:${line} warning: uses "${word}", which ${source} notes under Avoid for ${listed}. Repair: Look in the glossary first; if you mean ${listed}, use that term instead. Docs: ${source}#language`;
-}
-
 function scanBareWords(
   path: string,
   stripped: string,
@@ -387,11 +374,17 @@ function scanBareWords(
   recordedKeys: ReadonlySet<string>,
   matchedRecorded: Set<string>,
   options: ProseGateOptions,
-): string[] {
-  const found: string[] = [];
+): RefusalLine[] {
+  const found: RefusalLine[] = [];
   for (const { word, source, term } of bare.values()) {
     const global = new RegExp(options.patternOf(word).source, "giu");
     const terms = termsForAvoidWord(word, term, glossary.avoidTerms);
+    const [causePart = "", repairPart] = options
+      .formatAvoid(source, terms)
+      .split(/Repair:\s+/);
+    const repair =
+      repairPart?.trim() ??
+      `Look in the glossary first; replace it with ${terms.map((t) => `"${t}"`).join(", ")}`;
     for (const match of stripped.matchAll(global)) {
       const key = `${path}\u0000${word}`;
       if (recordedKeys.has(key)) {
@@ -400,7 +393,11 @@ function scanBareWords(
       }
       const line = lineNumberAt(stripped, match.index);
       found.push(
-        `${path}:${line} uses "${word}"${options.formatAvoid(source, terms)}`,
+        refusalLine({
+          cause: `${path}:${line} uses "${word}"${causePart.trimEnd()}`,
+          repair,
+          docs: proseDocs.avoid,
+        }),
       );
     }
   }
@@ -410,34 +407,33 @@ function scanBareWords(
 function scanNotedWords(
   path: string,
   stripped: string,
-  scoped: {
-    readonly bare: ReadonlyMap<string, ScopedWord>;
-    readonly noted: ReadonlyMap<string, ScopedWord>;
-  },
+  scoped: ReturnType<typeof collectScopedWords>,
   glossary: ProseGlossary,
   preferred: {
     readonly names: readonly string[];
     readonly set: ReadonlySet<string>;
   },
   patternOf: (word: string) => RegExp,
-): string[] {
+): RefusalLine[] {
   if (scoped.noted.size === 0) return [];
   const masked = maskPreferredTerms(stripped, preferred.names, patternOf);
-  const found: string[] = [];
+  const found: RefusalLine[] = [];
   for (const [key, { word, source, term }] of scoped.noted) {
     if (scoped.bare.has(key) || preferred.set.has(key)) continue;
     const global = new RegExp(patternOf(word).source, "giu");
-    const terms = termsForAvoidWord(word, term, glossary.avoidTerms);
-    for (const match of masked.matchAll(global))
+    const listed = termsForAvoidWord(word, term, glossary.avoidTerms)
+      .map((name) => `"${name}"`)
+      .join(", ");
+    for (const match of masked.matchAll(global)) {
+      const line = lineNumberAt(masked, match.index);
       found.push(
-        warningLine(
-          path,
-          lineNumberAt(masked, match.index),
-          word,
-          source,
-          terms,
-        ),
+        refusalLine({
+          cause: `${path}:${line} warning: uses "${word}", which ${source} notes under Avoid for ${listed}`,
+          repair: `Look in the glossary first; if you mean ${listed}, use that term instead`,
+          docs: proseDocs.noted,
+        }),
       );
+    }
   }
   return found;
 }
@@ -448,8 +444,8 @@ export function proseProblemsIn(
   recorded: readonly ProseHitRecord[],
   options: ProseGateOptions,
 ): ProseGateResult {
-  const refusals: string[] = [];
-  const warnings: string[] = [];
+  const refusals: RefusalLine[] = [];
+  const warnings: RefusalLine[] = [];
   const matched = new Set<string>();
   const recordedKeys = new Set(
     recorded.map(({ path, word }) => `${path}\u0000${word}`),
@@ -488,7 +484,11 @@ export function proseProblemsIn(
     for (const { path, word } of recorded)
       if (!matched.has(`${path}\u0000${word}`))
         refusals.push(
-          `${options.recordedFile} records "${word}" in ${path}, which no longer occurs. Repair: remove the recorded hit.`,
+          refusalLine({
+            cause: `${options.recordedFile} records "${word}" in ${path}, which no longer occurs`,
+            repair: "remove the recorded hit",
+            docs: proseDocs.stale,
+          }),
         );
   return { refusals, warnings };
 }

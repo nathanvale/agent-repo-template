@@ -6,7 +6,7 @@ import {
   isBunVersion,
   readBunSupportFloor,
 } from "../../scripts/toolchain-diagnostics.ts";
-import { runEntry } from "../../scripts/refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "../../scripts/refusal-entry.ts";
 
 function packageDocument(value: unknown): object {
   if (value === null || typeof value !== "object")
@@ -155,6 +155,7 @@ if (import.meta.main)
       check: "toolchain",
       repair:
         "pass the path of a readable package.json whose devEngines.packageManager.version holds the Bun Support floor, then run it again.",
+      docs: refusalDocsUrl({ page: "toolchain" }),
     },
     () => printSupportFloor(Bun.argv.slice(2)),
   );

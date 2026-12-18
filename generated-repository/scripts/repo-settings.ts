@@ -23,7 +23,7 @@ import {
   type RepairTargetFlags,
   unknownRulesetRulesRefusal,
 } from "./repository-settings/settings-refusal.ts";
-import { runEntry } from "./refusal-entry.ts";
+import { refusalDocsUrl, runEntry } from "./refusal-entry.ts";
 
 const generatedApplyCommand = "bun run repo-settings --apply";
 const defaultApplyCommand = "bun run repo-settings apply";
@@ -342,6 +342,7 @@ if (import.meta.main)
       check: "repo-settings",
       repair:
         "run bun run repo-settings again from the repository root; if the GitHub CLI failed, run gh auth status and repair what it names first.",
+      docs: refusalDocsUrl({ page: "repo-settings" }),
     },
     () => runRepositorySettings(),
   );

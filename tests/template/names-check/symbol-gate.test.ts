@@ -503,7 +503,7 @@ test(
     });
     expect(await check(root, ["--staged"])).toEqual({
       code: 2,
-      stderr: `${publicSurfaceFile}: "src/missing.ts" matches no file. Repair: restore its source files or update the public surface.\n`,
+      stderr: `${publicSurfaceFile}: "src/missing.ts" matches no file. Repair: restore its source files or update the public surface. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
     });
   },
   processWatchdog(4),

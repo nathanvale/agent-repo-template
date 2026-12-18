@@ -351,12 +351,15 @@ describe("the test count gate when main's counts come from an earlier main commi
       ".gitignore": ".test-results/\n",
       "tests/touched.test.ts": testFile(["one", "two"]),
       "tests/steady.test.ts": testFile(["one", "two", "three"]),
+      "tests/moved.test.ts": testFile(["one", "two", "three"]),
     });
     const earlierResults = folder("test-counts-earlier-main-");
     await testReports(repo, earlierResults, [""]);
     const { sha: base } = commitIn(repo, "feat: main that failed early", {
       "tests/touched.test.ts": testFile(["one", "two", "three", "four"]),
       "tests/added.test.ts": testFile(["one", "two"]),
+      "tests/moved.test.ts": null,
+      "tests/renamed.test.ts": testFile(["one", "two", "three"]),
     });
     const baseResults = folder("test-counts-base-main-");
     await testReports(repo, baseResults, [""]);
@@ -364,6 +367,7 @@ describe("the test count gate when main's counts come from an earlier main commi
       "tests/touched.test.ts": testFile(["one", "two", "three"]),
       "tests/added.test.ts": testFile(["one"]),
       "tests/steady.test.ts": testFile(["one", "two"]),
+      "tests/moved.test.ts": testFile(["one"]),
     });
     await testReports(repo, repo, [""]);
     return { repo, base, earlier, earlierResults, baseResults };
@@ -378,7 +382,11 @@ describe("the test count gate when main's counts come from an earlier main commi
         MAIN_COUNTS_COMMIT: run.earlier,
       });
       expect(checked.stdout.split("\n").filter(Boolean)).toEqual(
-        ["tests/added.test.ts", "tests/touched.test.ts"].map(
+        [
+          "tests/added.test.ts",
+          "tests/moved.test.ts",
+          "tests/touched.test.ts",
+        ].map(
           (path) =>
             `${path} is not compared: main had no green run with test reports at ${run.base}, so its counts come from ${run.earlier}, and main changed this file after that commit.`,
         ),
@@ -389,6 +397,7 @@ describe("the test count gate when main's counts come from an earlier main commi
       );
       expect(checked.stderr).not.toContain("tests/touched.test.ts");
       expect(checked.stderr).not.toContain("tests/added.test.ts");
+      expect(checked.stderr).not.toContain("tests/moved.test.ts");
     },
     processWatchdog(8),
   );

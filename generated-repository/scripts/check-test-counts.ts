@@ -218,7 +218,15 @@ function checkTestCounts(): number {
     countsCommit === ""
       ? []
       : zeroSeparated(
-          git("diff", "--name-only", "-z", "--no-relative", countsCommit, base),
+          git(
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            "--no-relative",
+            countsCommit,
+            base,
+          ),
         ),
   );
   const skipped = changes.filter(({ mainPath }) => changedOnMain.has(mainPath));
@@ -244,7 +252,7 @@ function checkTestCounts(): number {
   }
   if (result.uncounted.length > 0)
     process.stderr.write(
-      `${result.uncounted.map((path) => uncountedLine(base, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
+      `${result.uncounted.map((path) => uncountedLine(countsCommit === "" ? base : countsCommit, path)).join("\n")}\nRepair: rerun the Hosted check on main at ${base} so its test-results artifact holds every shard's report (gh run rerun <run>), then rerun this job; locally, download it with gh run download <run> -n test-results -D <folder> and run MAIN_TEST_RESULTS=<folder> BASE=${base} ${rerun}.\n`,
     );
   if (result.dropped.length > 0)
     process.stderr.write(

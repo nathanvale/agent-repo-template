@@ -13,28 +13,50 @@ import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { emptyRepository } = namesCheckFixture();
 
-const ruleSources = ["config/entry-rules.mjs", "config/payload-rules.mjs"];
+const eslintConfig = "generated-repository/overlay/eslint.config.mjs";
 
-const requiredFileNames = [
-  "branch-changes.ts",
-  "refusal-entry.ts",
-  "strict-text.ts",
+const requiredPaths = [
+  "src/gizmo/branch-changes.ts",
+  "src/gizmo/refusal-entry.ts",
+  "src/gizmo/strict-text.ts",
+  "src/shared/gizmo.ts",
+  "tests/support/test-folder.ts",
 ];
 
-test("every file name a template lint rule requires is listed here, so the names check test below covers each one", () => {
+function ruleSources(): string[] {
+  const text = readFileSync(join(ROOT, eslintConfig), "utf8");
+  return [...text.matchAll(/from "\.\/(config\/[a-z-]+\.mjs)"/g)].map(
+    (found) => found[1] ?? "",
+  );
+}
+
+test("every owner file name and folder in the rule configs the generated eslint.config.mjs imports (isOwnerFile names, (?:^|/)name.ts patterns, owner path strings, src/shared/) has a path in the names check test below", () => {
+  const sources = ruleSources();
   const named = new Set<string>();
-  for (const source of ruleSources) {
+  let sharedFolder = false;
+  for (const source of sources) {
     const text = readFileSync(join(ROOT, source), "utf8");
     for (const found of text.matchAll(/isOwnerFile\([^,]+,\s*"([^"]+)"\)/g))
       named.add(found[1] ?? "");
     for (const found of text.matchAll(/\(\?:\^\|\\\/\)([a-z-]+)\\\.ts\$/g))
       named.add(`${found[1] ?? ""}.ts`);
+    for (const found of text.matchAll(/"((?:\/[a-z-]+)+\.ts)"/g))
+      named.add((found[1] ?? "").slice(1));
+    sharedFolder ||= text.includes("src/shared/");
   }
-  named.delete("cli.ts");
-  expect([...named].toSorted()).toEqual(requiredFileNames);
+  expect({ sources: sources.length > 5, sharedFolder }).toEqual({
+    sources: true,
+    sharedFolder: true,
+  });
+  for (const name of named)
+    expect(
+      requiredPaths.some((path) => path.endsWith(name)),
+      name,
+    ).toBe(true);
+  expect(named.size).toBe(4);
 });
 
-test("a names check against a base with none of their words accepts a new file under every file name a template lint rule requires, and a new src/shared/ folder, while still refusing an unknown word", async () => {
+function baseRepository(plainWords: readonly string[]): string {
   const root = emptyRepository();
   const base: Record<string, string> = {
     "GLOSSARY.md": "# Glossary\n\n**Gizmo**:\nA thing this fixture names.\n",
@@ -42,7 +64,7 @@ test("a names check against a base with none of their words accepts a new file u
     [recordedProseHitsFile]: JSON.stringify({ hits: [] }),
     [recordedUnusedTermsFile]: JSON.stringify({ terms: [] }),
     "names-plain-words.json": JSON.stringify({
-      words: ["src"].map((word) => ({
+      words: plainWords.map((word) => ({
         word,
         reason: "File name word in this fixture.",
       })),
@@ -56,17 +78,30 @@ test("a names check against a base with none of their words accepts a new file u
   for (const [path, content] of Object.entries(base)) put(root, path, content);
   git(root, "add", "--", ...Object.keys(base));
   git(root, "commit", "--quiet", "-m", "base");
-  const added = [
-    "src/shared/gizmo.ts",
-    ...requiredFileNames.map((name) => `src/gizmo/${name}`),
-  ];
-  for (const path of added) put(root, path, "export const value = 1;\n");
-  git(root, "add", "--", ...added);
-  git(root, "commit", "--quiet", "-m", "required names");
+  return root;
+}
+
+function commitFiles(root: string, paths: readonly string[], message: string) {
+  for (const path of paths) put(root, path, "export const value = 1;\n");
+  git(root, "add", "--", ...paths);
+  git(root, "commit", "--quiet", "-m", message);
+}
+
+test("a repository that already lists a template file name word such as shared as a plain word still passes the names check", async () => {
+  const root = baseRepository(["shared", "src"]);
+  commitFiles(root, ["src/shared/gizmo.ts"], "shared folder");
+  const checked = await check(root, ["--against", "HEAD~1"]);
+  expect({ code: checked.code, stderr: checked.stderr }).toEqual({
+    code: 0,
+    stderr: "",
+  });
+});
+
+test("a names check against a base with none of their words accepts a new file under every file name a template lint rule requires, and a new src/shared/ folder, while still refusing an unknown word", async () => {
+  const root = baseRepository(["src"]);
+  commitFiles(root, requiredPaths, "required names");
   const accepted = await check(root, ["--against", "HEAD~1"]);
-  put(root, "src/gizmo/wobbly.ts", "export const value = 1;\n");
-  git(root, "add", "--", "src/gizmo/wobbly.ts");
-  git(root, "commit", "--quiet", "-m", "unknown word");
+  commitFiles(root, ["src/gizmo/wobbly.ts"], "unknown word");
   const refused = await check(root, ["--against", "HEAD~1"]);
   expect({
     accepted: { code: accepted.code, stderr: accepted.stderr },

@@ -24,7 +24,8 @@ function kernelLintOf(entry: string, module: unknown): KernelLint {
     const config: unknown = Reflect.apply(exported, undefined, [options]);
     if (!Array.isArray(config))
       throw new Error(`${entry} kernelLint returned no config list.`);
-    return config.map((block: unknown) => block);
+    const blocks: readonly unknown[] = config;
+    return blocks;
   };
 }
 
@@ -75,16 +76,16 @@ test("the kernel at the Pin declares add-ons to select", () => {
   expect(declaredAddons.length).toBeGreaterThan(0);
 });
 
-test("in a repository whose src folder holds no kernel source, no add-on list changes the kernelLint config at the Pin", () => {
+test("in a repository whose src folder holds no kernel source, no add-on selection changes the kernelLint config at the Pin", () => {
   const repository = folder("kernel-lint-addons-");
   mkdirSync(join(repository, "src"), { recursive: true });
   expect(
     listsThatChangeTheConfig(repository),
-    "kernelLint at the Pin now changes a generated repository's lint by its add-on list. The ESLint add-on seam question reopens: generated eslint.config.mjs passes addons: [], so give generated repositories a setting for the list (see .changeset/kernel-lint-addons-inert.md).",
+    'kernelLint at the Pin now changes a generated repository\'s lint by its add-on selection, but every generated eslint.config.mjs passes addons: []. The ESLint add-on seam question reopens. Repair: decide whether generated repositories get a package.json setting for their add-on selection, and ask compass, which kept addons: ["state", "programs"] by hand, to adopt it.',
   ).toEqual([]);
 });
 
-test("in the kernel's own source, each add-on list changes the kernelLint config (positive control)", () => {
+test("in the kernel's own source, each add-on selection changes the kernelLint config (positive control)", () => {
   expect(listsThatChangeTheConfig(join(kernelPackage, "kernel"))).toEqual(
     addonLists.map((addons) => JSON.stringify(addons)),
   );

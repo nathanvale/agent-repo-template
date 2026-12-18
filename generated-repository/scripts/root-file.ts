@@ -86,8 +86,12 @@ export function openRootFile(options: {
   try {
     fd =
       mode === undefined
-        ? openSync(full, flags | constants.O_NOFOLLOW)
-        : openSync(full, flags | constants.O_NOFOLLOW, mode);
+        ? openSync(full, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+        : openSync(
+            full,
+            flags | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+            mode,
+          );
   } catch (error) {
     if (errorCodeOf(error) === "ELOOP")
       throw new Error(

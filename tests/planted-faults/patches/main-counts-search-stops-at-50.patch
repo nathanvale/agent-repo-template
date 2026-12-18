@@ -1,0 +1,12 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -107,7 +107,7 @@ jobs:
+             searched=0
+             oldest=none
+             counted=""
+-            for candidate in $(gh run list --workflow "$WORKFLOW" --branch main --event push --status completed --limit 1000 --json databaseId,headSha --jq '.[] | "\(.databaseId):\(.headSha)"'); do
++            for candidate in $(gh run list --workflow "$WORKFLOW" --branch main --event push --status completed --limit 50 --json databaseId,headSha --jq '.[] | "\(.databaseId):\(.headSha)"'); do
+               searched=$((searched + 1))
+               oldest="run ${candidate%%:*} at ${candidate#*:}"
+               earlier_run=${candidate%%:*}

@@ -1,0 +1,12 @@
+diff --git a/scripts/toolchain-workflows.ts b/scripts/toolchain-workflows.ts
+--- a/scripts/toolchain-workflows.ts
++++ b/scripts/toolchain-workflows.ts
+@@ -425,7 +425,7 @@ function symbolicLinkOf(root: string, file: string): string | undefined {
+     if (!lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
+       return undefined;
+   } catch (error) {
+-    return `its file type cannot be read (${String(Reflect.get(Object(error), "code"))})`;
++    return `a symbolic link that cannot be resolved (${String(Reflect.get(Object(error), "code"))})`;
+   }
+   let target: string;
+   try {

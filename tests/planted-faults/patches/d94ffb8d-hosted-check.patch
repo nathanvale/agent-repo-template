@@ -36,8 +36,8 @@ diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/g
        - name: Build and test what this pull request can affect, or everything uncached on main and nightly
          env:
            TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
-@@ -118,6 +100,22 @@ jobs:
-             done
+@@ -127,6 +109,22 @@ jobs:
+             fi
            fi
            bun run check:test-counts
 +      - name: Check Fallow recorded hits did not grow

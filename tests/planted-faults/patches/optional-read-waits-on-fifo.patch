@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/toolchain-files.ts b/generated-repository/scripts/toolchain-files.ts
+--- a/generated-repository/scripts/toolchain-files.ts
++++ b/generated-repository/scripts/toolchain-files.ts
+@@ -94,7 +94,7 @@ export function readBoundedUtf8(
+ export function readOptionalFile(path: string): OptionalFileRead {
+   let fd: number | undefined;
+   try {
+-    fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
++    fd = openSync(path, constants.O_RDONLY);
+     if (!fstatSync(fd).isFile())
+       return { kind: "unreadable", reason: "not a regular file" };
+     return { kind: "ok", content: readFileSync(fd, "utf8") };

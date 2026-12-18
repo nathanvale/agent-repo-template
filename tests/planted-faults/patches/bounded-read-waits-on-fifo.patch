@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/toolchain-files.ts b/generated-repository/scripts/toolchain-files.ts
+--- a/generated-repository/scripts/toolchain-files.ts
++++ b/generated-repository/scripts/toolchain-files.ts
+@@ -67,7 +67,7 @@ export function readBoundedUtf8(
+   try {
+     fd = openSync(
+       fullPath,
+-      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
++      constants.O_RDONLY | constants.O_NOFOLLOW,
+     );
+     const stats = fstatSync(fd);
+     if (stats.isDirectory()) return { kind: "directory" };

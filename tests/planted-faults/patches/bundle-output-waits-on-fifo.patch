@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -96,7 +96,7 @@ function openConfinedReadOnly(
+   try {
+     fd = openSync(
+       full,
+-      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
++      constants.O_RDONLY | constants.O_NOFOLLOW,
+     );
+   } catch (error) {
+     const code = errorCode(error);

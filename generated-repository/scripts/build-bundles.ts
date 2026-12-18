@@ -94,7 +94,10 @@ function openConfinedReadOnly(
   const full = join(root, relPath);
   let fd: number;
   try {
-    fd = openSync(full, constants.O_RDONLY | constants.O_NOFOLLOW);
+    fd = openSync(
+      full,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
   } catch (error) {
     const code = errorCode(error);
     if (allowMissing && code === "ENOENT") return undefined;

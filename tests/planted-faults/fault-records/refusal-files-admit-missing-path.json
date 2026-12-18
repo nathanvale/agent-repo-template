@@ -1,0 +1,7 @@
+{
+  "id": "refusal-files-admit-missing-path",
+  "patch": "tests/planted-faults/patches/refusal-files-admit-missing-path.patch",
+  "testFile": "tests/template/lint/refusal-files-setting.test.ts",
+  "title": "^a refusalFiles path that does not exist stops the lint run naming the path and a repair, rather than admitting nothing silently$",
+  "source": "agent-wiki-cli #250 and #252: a repository whose glossary avoids \"entry\" could not keep refusal text in refusal-entry.ts; a listed refusal file that does not exist must stop the lint run"
+}

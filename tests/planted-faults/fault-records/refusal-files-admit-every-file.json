@@ -1,0 +1,7 @@
+{
+  "id": "refusal-files-admit-every-file",
+  "patch": "tests/planted-faults/patches/refusal-files-admit-every-file.patch",
+  "testFile": "tests/template/lint/refusal-files-setting.test.ts",
+  "title": "^a file listed in package\\.json refusalFiles may hold Repair: and export the runEntry an entry point imports, while every other file is still refused$",
+  "source": "agent-wiki-cli #250 and #252: the refusalFiles setting admits only the files it lists"
+}

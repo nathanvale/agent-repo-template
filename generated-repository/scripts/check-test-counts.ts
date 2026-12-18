@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
-import { branchChanges, zeroSeparated } from "./branch-changes.ts";
+import {
+  branchChanges,
+  changedPathsIn,
+  zeroSeparated,
+} from "./branch-changes.ts";
 import { entryRefusalOf, runEntry } from "./refusal-entry.ts";
 import {
   readTestRunReportAt,
@@ -215,19 +219,7 @@ function checkTestCounts(): number {
   );
   const countsCommit = process.env.MAIN_COUNTS_COMMIT ?? "";
   const changedOnMain = new Set(
-    countsCommit === ""
-      ? []
-      : zeroSeparated(
-          git(
-            "diff",
-            "--name-only",
-            "-z",
-            "--no-renames",
-            "--no-relative",
-            countsCommit,
-            base,
-          ),
-        ),
+    countsCommit === "" ? [] : changedPathsIn(git)(countsCommit, base),
   );
   const skipped = changes.filter(({ mainPath }) => changedOnMain.has(mainPath));
   if (skipped.length > 0)

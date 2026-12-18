@@ -3,6 +3,7 @@ import {
   glossaryLines,
   hitsIn,
   isChangesetMarkdownPath,
+  isTemplateRequiredName,
   type PublicDeclaration,
   readGlossary,
 } from "./glossary.ts";
@@ -22,23 +23,6 @@ export const designWords: readonly string[] = [
   "leverage",
   "locality",
 ];
-
-// Interface: the words of every file and folder name a template lint rule
-// requires (refusal-entry.ts, strict-text.ts, branch-changes.ts,
-// tests/support/test-folder.ts, src/shared/), so a repository can follow the
-// rule whatever its glossary holds, and may still list them as plain words.
-const templateRequiredWords: ReadonlySet<string> = new Set([
-  "branch",
-  "changes",
-  "entry",
-  "folder",
-  "refusal",
-  "shared",
-  "strict",
-  "support",
-  "test",
-  "text",
-]);
 
 export type NameWords = {
   readonly known: ReadonlySet<string>;
@@ -141,7 +125,6 @@ export function knownGlossaryWords(
     ...glossary.terms.flatMap(({ name }) => splitWords(name)),
     ...kernelWords,
     ...designWords,
-    ...templateRequiredWords,
   ]);
 }
 
@@ -240,7 +223,7 @@ export function readPlainWords(
       throw new Error(
         `${plainWordsFile} lists "${word}" twice. Repair: remove the duplicate entry.`,
       );
-    if (matchesWord(known, word) && !matchesWord(templateRequiredWords, word))
+    if (matchesWord(known, word))
       throw new Error(
         `${plainWordsFile} lists "${word}", which is already a glossary word. Repair: remove it from ${plainWordsFile}, because it belongs to the glossary.`,
       );
@@ -344,7 +327,9 @@ export function unknownPathProblems(
       ),
   );
   return items.flatMap(({ path, isFile }) =>
-    isPlantedFaultPatch(path, isFile) || isPlantedFaultRecord(path, isFile)
+    isPlantedFaultPatch(path, isFile) ||
+    isPlantedFaultRecord(path, isFile) ||
+    isTemplateRequiredName(path)
       ? []
       : unknownWordsOf(
           words,

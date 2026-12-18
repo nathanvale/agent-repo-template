@@ -1,11 +1,13 @@
 diff --git a/scripts/plain-words.ts b/scripts/plain-words.ts
 --- a/scripts/plain-words.ts
 +++ b/scripts/plain-words.ts
-@@ -141,7 +141,6 @@ export function knownGlossaryWords(
-     ...glossary.terms.flatMap(({ name }) => splitWords(name)),
-     ...kernelWords,
-     ...designWords,
--    ...templateRequiredWords,
-   ]);
- }
- 
+@@ -328,8 +328,7 @@ export function unknownPathProblems(
+   );
+   return items.flatMap(({ path, isFile }) =>
+     isPlantedFaultPatch(path, isFile) ||
+-    isPlantedFaultRecord(path, isFile) ||
+-    isTemplateRequiredName(path)
++    isPlantedFaultRecord(path, isFile)
+       ? []
+       : unknownWordsOf(
+           words,

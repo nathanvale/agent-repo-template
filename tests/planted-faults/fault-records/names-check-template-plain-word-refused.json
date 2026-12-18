@@ -1,7 +1,0 @@
-{
-  "id": "names-check-template-plain-word-refused",
-  "patch": "tests/planted-faults/patches/names-check-template-plain-word-refused.patch",
-  "testFile": "tests/template/names-check/lint-rule-file-names.test.ts",
-  "title": "^a repository that already lists a template file name word such as shared as a plain word still passes the names check$",
-  "source": "recheck of the template file name words: an upgrade would refuse a repository listing shared as a plain word"
-}

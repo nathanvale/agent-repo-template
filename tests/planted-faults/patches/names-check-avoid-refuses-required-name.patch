@@ -1,0 +1,11 @@
+diff --git a/scripts/glossary.ts b/scripts/glossary.ts
+--- a/scripts/glossary.ts
++++ b/scripts/glossary.ts
+@@ -370,7 +370,6 @@ export function hitsIn(
+   if (
+     declarationName === undefined &&
+     (isChangesetMarkdownPath(path) ||
+-      isTemplateRequiredName(path) ||
+       /^config\/rule-docs\/[^/]+\.md$/.test(path))
+   )
+     return [];

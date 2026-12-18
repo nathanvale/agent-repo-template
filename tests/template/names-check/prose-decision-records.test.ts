@@ -80,7 +80,7 @@ test("the prose gate skips an accepted or superseded decision record, read from 
   );
 });
 
-test("a full names check keeps a recorded prose hit in an accepted decision record, which it skips, without calling the hit stale", async () => {
+test("a names check against a revision keeps a recorded prose hit in an accepted decision record, which it skips, without calling the hit stale", async () => {
   const records = {
     "docs/adr/0001-gizmo.md": withStatus("accepted"),
     "docs/adr/0002-gizmo.md": withStatus("proposed"),
@@ -96,7 +96,7 @@ test("a full names check keeps a recorded prose hit in an accepted decision reco
     put(root, path, content);
   git(root, "add", "--", ...Object.keys(records));
   git(root, "commit", "--quiet", "-m", "records");
-  const result = await check(root, []);
+  const result = await check(root, ["--against", "HEAD"]);
   expect({ code: result.code, stderr: result.stderr }).toEqual({
     code: 0,
     stderr: "",

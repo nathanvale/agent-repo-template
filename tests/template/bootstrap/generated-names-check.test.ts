@@ -58,7 +58,6 @@ test(
       "marked-block.ts",
       "glossary.ts",
       "glossary-map.ts",
-      "lint-rule-file-names.ts",
       "repository-glossary.ts",
       "glossary-additions.ts",
       "glossary-ownership.ts",

@@ -397,7 +397,7 @@ test(
           `scripts/${name}.ts`,
           `generated-repository/scripts/${name}.ts`,
         ]),
-      ..."check-names check-file-size glossary glossary-additions glossary-map lint-rule-file-names glossary-ownership name-moves name-words plain-words git-environment process-runner public-declarations public-surface repository-glossary check-standards-block marked-block repository staged-texts surface-match package-lister"
+      ..."check-names check-file-size glossary glossary-additions glossary-map glossary-ownership name-moves name-words plain-words git-environment process-runner public-declarations public-surface repository-glossary check-standards-block marked-block repository staged-texts surface-match package-lister"
         .split(" ")
         .map((name) => `scripts/${name}.ts`),
     ]) {

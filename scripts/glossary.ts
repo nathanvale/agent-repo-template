@@ -5,7 +5,6 @@ import { stagedEnvironment } from "./git-environment.ts";
 import { gitPathList } from "./branch-changes.ts";
 import type { RefusalLine } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
-import { isTemplateRequiredName } from "./lint-rule-file-names.ts";
 import {
   avoidProblem,
   avoidTermKeys,
@@ -13,6 +12,7 @@ import {
   formatStaleHit,
   formatStaleUnusedTerm,
   formatUnusedTerm,
+  isTemplateRequiredName,
   noteAvoidWords,
   splitWords,
   usePattern,

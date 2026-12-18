@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   recordedHitsFile,
@@ -13,8 +13,6 @@ import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { emptyRepository } = namesCheckFixture();
 
-const eslintConfig = "generated-repository/overlay/eslint.config.mjs";
-
 const requiredPaths = [
   "src/gizmo/branch-changes.ts",
   "src/gizmo/refusal-entry.ts",
@@ -24,50 +22,37 @@ const requiredPaths = [
 ];
 
 function ruleSources(): string[] {
-  const seen = new Set<string>();
-  const pending = [eslintConfig];
-  while (pending.length > 0) {
-    const file = pending.pop() ?? "";
-    const text = readFileSync(join(ROOT, file), "utf8");
-    for (const found of text.matchAll(
-      /from "\.\/((?:config\/)?[a-z-]+\.mjs)"/g,
-    )) {
-      const source =
-        file === eslintConfig
-          ? (found[1] ?? "")
-          : `config/${(found[1] ?? "").replace(/^config\//, "")}`;
-      if (!seen.has(source)) {
-        seen.add(source);
-        pending.push(source);
-      }
-    }
-  }
-  return [...seen];
+  return readdirSync(join(ROOT, "config"))
+    .filter((name) => name.endsWith(".mjs"))
+    .map((name) => `config/${name}`);
 }
 
-test("every owner file name and folder in the rule configs the generated eslint.config.mjs imports, directly or through another config (isOwnerFile names, (?:^|/)name.ts patterns, owner path strings, src/shared/) has a path in the names check test below", () => {
-  const sources = ruleSources();
-  const named = new Set<string>();
-  let sharedFolder = false;
-  for (const source of sources) {
-    const text = readFileSync(join(ROOT, source), "utf8");
-    for (const found of text.matchAll(/isOwnerFile\([^,]+,\s*"([^"]+)"\)/g))
-      named.add(found[1] ?? "");
-    for (const found of text.matchAll(/\(\?:\^\|\\\/\)([a-z-]+)\\\.ts\$/g))
-      named.add(`${found[1] ?? ""}.ts`);
-    for (const found of text.matchAll(/"((?:\/[a-z-]+)+\.ts)"/g))
-      named.add((found[1] ?? "").slice(1));
-    sharedFolder ||= text.includes("src/shared/");
-  }
-  expect({ sources: sources.length > 5, sharedFolder }).toEqual({
-    sources: true,
-    sharedFolder: true,
-  });
-  for (const name of named)
-    expect(
-      requiredPaths.some((path) => path.endsWith(name)),
-      name,
-    ).toBe(true);
+const ownerPatterns = [
+  /isOwnerFile\([^,]+,\s*"([a-z-]+\.ts)"\)/g,
+  /\(\?:\^\|\\\/\)([a-z-]+\\\.ts)\$/g,
+  /"\/(?:[a-z-]+\/)*([a-z-]+\.ts)"/g,
+];
+
+function ownerNames(text: string): string[] {
+  return ownerPatterns.flatMap((pattern) =>
+    [...text.matchAll(pattern)].map((found) =>
+      String(found[1]).replace("\\.", "."),
+    ),
+  );
+}
+
+test("every owner file name and folder in the rule configs under config/ (isOwnerFile names, (?:^|/)name.ts patterns, owner path strings, src/shared/) has a path in the names check test below", () => {
+  const texts = ruleSources().map((source) =>
+    readFileSync(join(ROOT, source), "utf8"),
+  );
+  const named = new Set(texts.flatMap(ownerNames));
+  expect({
+    sources: texts.length > 5,
+    sharedFolder: texts.some((text) => text.includes("src/shared/")),
+    unlisted: [...named].filter(
+      (name) => !requiredPaths.some((path) => path.endsWith(`/${name}`)),
+    ),
+  }).toEqual({ sources: true, sharedFolder: true, unlisted: [] });
   expect(named.size).toBe(4);
 });
 

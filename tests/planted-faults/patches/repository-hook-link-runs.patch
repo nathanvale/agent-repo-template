@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+index 4b79bed8..9761bbe8 100755
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -7,7 +7,7 @@ set -eu
+ # a non-zero exit stops the commit, and after a zero exit the template checks
+ # below still run.
+ repository_hook=.githooks/repository-pre-commit
+-if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
++if { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
+   echo "pre-commit: $repository_hook is not a regular file. Repair: replace it with an executable regular file, or remove it, then commit again." >&2
+   exit 1
+ fi

@@ -22,4 +22,11 @@ Bootstrap wrote these words, and the Template upgrade rewrites them; a check ref
 **ADR**:
 A decision record: one hard-to-reverse design decision and its trade-offs.
 
+**Repository hook**:
+This repository's own pre-commit step: an executable file the repository owns
+and the template never writes, at the path the first comment in
+`.githooks/pre-commit` names. The template's commit hook runs it first; a
+non-zero exit stops the commit, and after a zero exit the template's checks
+still run.
+
 <!-- END:agent-repo-template-glossary -->

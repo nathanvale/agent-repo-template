@@ -5,43 +5,42 @@ import {
   mkdirSync,
   readFileSync,
   symlinkSync,
-  unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
-import { ownedFolders, write } from "../../support/fixture-files.ts";
+import {
+  ownedFolders,
+  write,
+  writeExecutable,
+} from "../../support/fixture-files.ts";
 import {
   git,
   gitEnv,
   inherited,
   initRepository,
 } from "../../support/git-fixture.ts";
-import { processWatchdog } from "../../support/process.ts";
+import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
-const hookText = readFileSync(
-  join(
-    import.meta.dir,
-    "../../../generated-repository/settings/.githooks/pre-commit",
-  ),
-  "utf8",
+const hookSource = join(
+  import.meta.dir,
+  "../../../generated-repository/settings/.githooks/pre-commit",
 );
 const repositoryHook = ".githooks/repository-pre-commit";
 const commitMilliseconds = 20_000;
 const folder = ownedFolders();
 
-type Tree = { readonly root: string; readonly steps: string };
+type HookFixture = { readonly root: string; readonly steps: string };
+type TemplateCheck = "names" | "file-size";
 
-function treeWithStubChecks(): Tree {
+function repositoryWithStubChecks(): HookFixture {
   const outer = folder("repository-hook-");
-  const root = join(outer, "tree");
+  const root = join(outer, "repository");
   const steps = join(outer, "steps.txt");
   initRepository(root);
-  write(root, ".githooks/pre-commit", hookText);
+  write(root, ".githooks/pre-commit", readFileSync(hookSource, "utf8"));
   chmodSync(join(root, ".githooks/pre-commit"), 0o755);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
-  for (const tool of ["biome", "eslint", "fallow"]) {
-    write(root, `node_modules/.bin/${tool}`, "#!/bin/sh\nexit 0\n");
-    chmodSync(join(root, "node_modules/.bin", tool), 0o755);
-  }
+  for (const tool of ["biome", "eslint", "fallow"])
+    writeExecutable(join(root, "node_modules/.bin"), tool, "exit 0");
   write(root, ".gitignore", "node_modules/\n");
   write(
     root,
@@ -73,13 +72,12 @@ function treeWithStubChecks(): Tree {
   return { root, steps };
 }
 
-function writeRepositoryHook(tree: Tree, exitCode: number): void {
-  write(
-    tree.root,
+function writeRepositoryHook(fixture: HookFixture, exitCode: number): void {
+  writeExecutable(
+    fixture.root,
     repositoryHook,
-    `#!/bin/sh\nprintf "repository hook in %s\\n" "$(pwd -P)" >> "$STEPS"\nexit ${exitCode}\n`,
+    `printf "repository hook in %s\\n" "$(pwd -P)" >> "$STEPS"\nexit ${exitCode}`,
   );
-  chmodSync(join(tree.root, repositoryHook), 0o755);
 }
 
 function withoutBunRunLines(stderr: string): string {
@@ -91,43 +89,43 @@ function withoutBunRunLines(stderr: string): string {
     .join("\n");
 }
 
-function commitNotes(
-  tree: Tree,
-  options: { readonly failStep?: string; readonly folder?: string } = {},
+async function commitNotes(
+  fixture: HookFixture,
+  options: {
+    readonly refusingCheck?: TemplateCheck;
+    readonly startFolder?: string;
+  } = {},
 ) {
-  write(tree.root, "docs/notes.md", "notes\n");
-  git(tree.root, "add", "--", "docs/notes.md");
-  const commit = Bun.spawnSync(["git", "commit", "--quiet", "-m", "notes"], {
-    cwd: join(tree.root, options.folder ?? ""),
-    env: {
-      ...inherited(),
-      ...gitEnv,
-      STEPS: tree.steps,
-      FAIL_STEP: options.failStep ?? "",
+  write(fixture.root, "docs/notes.md", "notes\n");
+  git(fixture.root, "add", "--", "docs/notes.md");
+  const commit = await spawnBounded(
+    ["git", "commit", "--quiet", "-m", "notes"],
+    {
+      cwd: join(fixture.root, options.startFolder ?? ""),
+      env: {
+        ...inherited(),
+        ...gitEnv,
+        STEPS: fixture.steps,
+        FAIL_STEP: options.refusingCheck ?? "",
+      },
+      boundMilliseconds: commitMilliseconds,
+      processGroup: true,
     },
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: commitMilliseconds,
-    killSignal: "SIGKILL",
-  });
-  if (commit.exitedDueToTimeout)
-    throw new Error(
-      `git commit did not exit within ${commitMilliseconds} ms, so the hook outcome is unknown.`,
-    );
+  );
   return {
-    exit: commit.exitCode,
-    stderr: withoutBunRunLines(commit.stderr.toString()),
-    steps: existsSync(tree.steps) ? readFileSync(tree.steps, "utf8") : "",
-    committed: git(tree.root, "rev-list", "--count", "HEAD") === "2",
+    exit: commit.exit,
+    stderr: withoutBunRunLines(commit.stderr),
+    steps: existsSync(fixture.steps) ? readFileSync(fixture.steps, "utf8") : "",
+    committed: git(fixture.root, "rev-list", "--count", "HEAD") === "2",
   };
 }
 
 describe("a generated repository's pre-commit hook runs the repository hook", () => {
   test(
     "with no repository hook, the template checks run and the commit passes",
-    () => {
-      const tree = treeWithStubChecks();
-      expect(commitNotes(tree)).toEqual({
+    async () => {
+      const fixture = repositoryWithStubChecks();
+      expect(await commitNotes(fixture)).toEqual({
         exit: 0,
         stderr: "",
         steps: "names\nfile-size\n",
@@ -138,14 +136,14 @@ describe("a generated repository's pre-commit hook runs the repository hook", ()
   );
 
   test(
-    "a repository hook that exits 0 runs first, from the repository root when git commit starts in a subfolder, and the template checks run after it",
-    () => {
-      const tree = treeWithStubChecks();
-      writeRepositoryHook(tree, 0);
-      expect(commitNotes(tree, { folder: "docs" })).toEqual({
+    "a repository hook that exits 0 runs first, and the template checks run after it",
+    async () => {
+      const fixture = repositoryWithStubChecks();
+      writeRepositoryHook(fixture, 0);
+      expect(await commitNotes(fixture)).toEqual({
         exit: 0,
         stderr: "",
-        steps: `repository hook in ${tree.root}\nnames\nfile-size\n`,
+        steps: `repository hook in ${fixture.root}\nnames\nfile-size\n`,
         committed: true,
       });
     },
@@ -153,14 +151,26 @@ describe("a generated repository's pre-commit hook runs the repository hook", ()
   );
 
   test(
+    "the repository hook runs from the repository root when git commit starts in a subfolder",
+    async () => {
+      const fixture = repositoryWithStubChecks();
+      writeRepositoryHook(fixture, 0);
+      expect(
+        (await commitNotes(fixture, { startFolder: "docs" })).steps,
+      ).toStartWith(`repository hook in ${fixture.root}\n`);
+    },
+    processWatchdog(4),
+  );
+
+  test(
     "a template check still refuses the commit after the repository hook exits 0",
-    () => {
-      const tree = treeWithStubChecks();
-      writeRepositoryHook(tree, 0);
-      expect(commitNotes(tree, { failStep: "names" })).toEqual({
+    async () => {
+      const fixture = repositoryWithStubChecks();
+      writeRepositoryHook(fixture, 0);
+      expect(await commitNotes(fixture, { refusingCheck: "names" })).toEqual({
         exit: 1,
         stderr: "names refused\n",
-        steps: `repository hook in ${tree.root}\nnames\n`,
+        steps: `repository hook in ${fixture.root}\nnames\n`,
         committed: false,
       });
     },
@@ -169,13 +179,13 @@ describe("a generated repository's pre-commit hook runs the repository hook", ()
 
   test(
     "a repository hook that exits non-zero stops the commit, naming the hook and its exit code, before any template check runs",
-    () => {
-      const tree = treeWithStubChecks();
-      writeRepositoryHook(tree, 3);
-      expect(commitNotes(tree)).toEqual({
+    async () => {
+      const fixture = repositoryWithStubChecks();
+      writeRepositoryHook(fixture, 3);
+      expect(await commitNotes(fixture)).toEqual({
         exit: 1,
         stderr: `pre-commit: ${repositoryHook} exited 3, so the commit stops (its output is above). Repair: fix what it reports, then commit again.\n`,
-        steps: `repository hook in ${tree.root}\n`,
+        steps: `repository hook in ${fixture.root}\n`,
         committed: false,
       });
     },
@@ -188,41 +198,33 @@ describe("a generated repository's pre-commit hook refuses a repository hook it 
   test.each([
     [
       "is not executable",
-      (tree: Tree) => {
-        writeRepositoryHook(tree, 0);
-        chmodSync(join(tree.root, repositoryHook), 0o644);
+      (fixture: HookFixture) => {
+        writeRepositoryHook(fixture, 0);
+        chmodSync(join(fixture.root, repositoryHook), 0o644);
       },
       `pre-commit: ${repositoryHook} is not executable. Repair: run chmod +x ${repositoryHook} and git add --chmod=+x ${repositoryHook}, or remove it, then commit again.\n`,
     ],
     [
       "is a folder",
-      (tree: Tree) => {
-        mkdirSync(join(tree.root, repositoryHook));
+      (fixture: HookFixture) => {
+        mkdirSync(join(fixture.root, repositoryHook));
       },
       notRegular,
     ],
     [
       "is a symbolic link to an executable file",
-      (tree: Tree) => {
-        writeRepositoryHook(tree, 0);
-        const target = join(tree.root, ".githooks/linked-target");
-        write(
-          tree.root,
-          ".githooks/linked-target",
-          readFileSync(join(tree.root, repositoryHook), "utf8"),
-        );
-        chmodSync(target, 0o755);
-        unlinkSync(join(tree.root, repositoryHook));
-        symlinkSync("linked-target", join(tree.root, repositoryHook));
+      (fixture: HookFixture) => {
+        writeExecutable(fixture.root, ".githooks/linked-target", "exit 0");
+        symlinkSync("linked-target", join(fixture.root, repositoryHook));
       },
       notRegular,
     ],
   ] as const)(
     "a repository hook that %s stops the commit with its cause and Repair, and runs nothing",
-    (_label, place, refusal) => {
-      const tree = treeWithStubChecks();
-      place(tree);
-      expect(commitNotes(tree)).toEqual({
+    async (_label, place, refusal) => {
+      const fixture = repositoryWithStubChecks();
+      place(fixture);
+      expect(await commitNotes(fixture)).toEqual({
         exit: 1,
         stderr: refusal,
         steps: "",

@@ -1,4 +1,67 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { withRuleDocs } from "./rule-docs.mjs";
+
+const refusalFilesKey = "refusalFiles";
+
+const refusalFilesByRoot = new Map();
+
+function readRefusalFiles(root) {
+  const manifest = join(root, "package.json");
+  if (!existsSync(manifest)) return [];
+  const listed = JSON.parse(readFileSync(manifest, "utf8"))[refusalFilesKey];
+  if (listed === undefined) return [];
+  if (
+    !Array.isArray(listed) ||
+    !listed.every((path) => typeof path === "string")
+  )
+    throw new Error(
+      `package.json "${refusalFilesKey}" must be a list of repository paths. Repair: set it to a list such as ["src/shared/refusal-line.ts"], or remove it.`,
+    );
+  const missing = listed.filter((path) => !existsSync(join(root, path)));
+  if (missing.length > 0)
+    throw new Error(
+      `package.json "${refusalFilesKey}" names ${missing.map((path) => JSON.stringify(path)).join(", ")}, which does not exist. A missing refusal file is never read as allowed. Repair: create the file, or remove it from "${refusalFilesKey}".`,
+    );
+  return listed.map((path) => path.replaceAll("\\", "/"));
+}
+
+const refusalFilesOf = (root) => {
+  if (!refusalFilesByRoot.has(root))
+    refusalFilesByRoot.set(root, readRefusalFiles(root));
+  return refusalFilesByRoot.get(root);
+};
+
+const manifestRootOf = (path) => {
+  let folder = dirname(path);
+  while (!existsSync(join(folder, "package.json"))) {
+    const parent = dirname(folder);
+    if (parent === folder) return undefined;
+    folder = parent;
+  }
+  return folder;
+};
+
+const isRefusalFile = (filename) => {
+  const root = manifestRootOf(resolve(filename));
+  if (root === undefined) return false;
+  const path = relative(root, resolve(filename)).replaceAll("\\", "/");
+  return refusalFilesOf(root).some(
+    (listed) => listed === path || listed === `${path}.ts`,
+  );
+};
+
+const withRefusalFileSources = (imports, context) =>
+  new Map(
+    [...imports].map(([local, binding]) => [
+      local,
+      typeof binding.source === "string" &&
+      binding.source.startsWith(".") &&
+      isRefusalFile(resolve(dirname(context.filename), binding.source))
+        ? { ...binding, source: "refusal-entry.ts" }
+        : binding,
+    ]),
+  );
 
 const importedSinks = [
   { name: "runEntry", from: /(?:^|\/)refusal-entry(?:\.ts)?$/ },
@@ -152,7 +215,7 @@ const entryNamesRepair = {
     let frontDoorDeclared = false;
     return {
       Program(program) {
-        imports = importsOf(program);
+        imports = withRefusalFileSources(importsOf(program), context);
         frontDoorDeclared = declaresFrontDoor(program, context.filename);
       },
       IfStatement(node) {
@@ -181,7 +244,10 @@ const repairThroughRefusalLine = {
     },
   },
   create(context) {
-    if (refusalEntryFile.test(context.filename.replaceAll("\\", "/")))
+    if (
+      refusalEntryFile.test(context.filename.replaceAll("\\", "/")) ||
+      isRefusalFile(context.filename)
+    )
       return {};
     return {
       Literal(node) {

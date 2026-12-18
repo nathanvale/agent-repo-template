@@ -359,12 +359,15 @@ describe("the Hosted check's test count gate on a pull request", () => {
       );
       const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
-      expect(checked.stderr).toStartWith(
-        "packages/alpha/tests/alpha.test.ts is a test file at this branch's head, but its own test reports hold no count for it.",
+      const [line, ...rest] = checked.stderr.trimEnd().split("\n");
+      expect(rest).toEqual([]);
+      expect(line).toStartWith(
+        "packages/alpha/tests/alpha.test.ts is a test file at this branch's head, but its own test reports hold no count for it. ",
       );
-      expect(checked.stderr).toContain(
+      expect(line).toContain(
         "Repair: run the tests of every package this branch changes with their JUnit reports (CI=true bun run test)",
       );
+      expect(line).toContain("check-test-counts");
       expect(checked.stderr).not.toContain("runs 0 test(s)");
     },
     processWatchdog(6),

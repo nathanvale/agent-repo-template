@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-compares-files-main-changed",
+  "patch": "tests/planted-faults/patches/test-counts-compares-files-main-changed.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a test file main changed after the earlier commit is skipped and named, while a file main left alone is still compared against the earlier counts$",
+  "source": "agent-wiki-cli run 50213948009 and PR 245: with counts from an earlier main commit, a test file main changed after it has no trustworthy count; the Super Coordinator ruled a named skip (option 1)"
+}

@@ -6,6 +6,6 @@ diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hos
                earlier_run=${candidate%%:*}
                earlier_sha=${candidate#*:}
 -              git merge-base --is-ancestor "$earlier_sha" "$BASE" 2>/dev/null || continue
+               rm -rf "$MAIN_TEST_RESULTS"
+               mkdir -p "$MAIN_TEST_RESULTS"
                if gh run download "$earlier_run" --name test-results --dir "$MAIN_TEST_RESULTS"; then
-                 echo "::notice::Main's test counts come from ${earlier_sha} (run ${earlier_run}), the newest main commit before ${BASE} with a test-results artifact."
-                 break

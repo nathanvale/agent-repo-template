@@ -24,17 +24,21 @@ export const designWords: readonly string[] = [
 ];
 
 // Interface: the words of every file and folder name a template lint rule
-// requires (refusal-entry.ts, strict-text.ts, branch-changes.ts, src/shared/),
-// so a repository can follow the rule whatever its glossary holds.
-const templateRequiredWords: readonly string[] = [
+// requires (refusal-entry.ts, strict-text.ts, branch-changes.ts,
+// tests/support/test-folder.ts, src/shared/), so a repository can follow the
+// rule whatever its glossary holds, and may still list them as plain words.
+const templateRequiredWords: ReadonlySet<string> = new Set([
   "branch",
   "changes",
   "entry",
+  "folder",
   "refusal",
   "shared",
   "strict",
+  "support",
+  "test",
   "text",
-];
+]);
 
 export type NameWords = {
   readonly known: ReadonlySet<string>;
@@ -236,7 +240,7 @@ export function readPlainWords(
       throw new Error(
         `${plainWordsFile} lists "${word}" twice. Repair: remove the duplicate entry.`,
       );
-    if (matchesWord(known, word))
+    if (matchesWord(known, word) && !matchesWord(templateRequiredWords, word))
       throw new Error(
         `${plainWordsFile} lists "${word}", which is already a glossary word. Repair: remove it from ${plainWordsFile}, because it belongs to the glossary.`,
       );

@@ -1,0 +1,16 @@
+diff --git a/generated-repository/scripts/bounded-git.ts b/generated-repository/scripts/bounded-git.ts
+--- a/generated-repository/scripts/bounded-git.ts
++++ b/generated-repository/scripts/bounded-git.ts
+@@ -53,12 +53,6 @@
+   });
+   if (run.exitedDueToTimeout === true)
+     return { kind: "timed-out", limitMilliseconds };
+-  if (run.signalCode !== null && run.signalCode !== undefined)
+-    return {
+-      kind: "stopped",
+-      signal: String(run.signalCode),
+-      limitMilliseconds,
+-    };
+   return {
+     kind: "exited",
+     exitCode: run.exitCode,

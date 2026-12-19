@@ -181,7 +181,10 @@ describe("the pin move command", () => {
         [trialBase, "--kernel", siblingKernel()],
         trialTimeout(1) - 10_000,
       );
-      expect(again.exit).toBe(0);
+      expect({ exit: again.exit, stderr: again.stderr }).toEqual({
+        exit: 0,
+        stderr: "",
+      });
       expect(again.stdout).toContain(
         `Pin move report: ${trialBase} to ${trialBase} Written in the template, kernel lockfile first and pin last (0):`,
       );

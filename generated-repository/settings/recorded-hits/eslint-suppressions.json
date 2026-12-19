@@ -280,7 +280,7 @@
     },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
-      "count": 12
+      "count": 11
     }
   },
   "scripts/marked-block.ts": {
@@ -412,7 +412,7 @@
     },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
-      "count": 5
+      "count": 4
     }
   },
   "scripts/repo-settings.ts": {

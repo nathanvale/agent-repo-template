@@ -391,7 +391,7 @@ test(
       "config/process-runner-only.mjs",
       "config/subject-command-declarations.mjs",
       "config/subject-interface-imports.mjs",
-      ..."refusal-entry branch-changes strict-text prose-gate"
+      ..."refusal-entry branch-changes bounded-git strict-text prose-gate"
         .split(" ")
         .flatMap((name) => [
           `scripts/${name}.ts`,

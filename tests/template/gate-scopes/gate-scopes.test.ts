@@ -99,9 +99,9 @@ test.each<[string, string, string, string, string]>([
   [
     "Fallow",
     "recorded-hits/fallow-approvals.json",
-    "boundary-call-violation:scripts/glossary.ts:",
-    "boundary-call-violation:scripts/retired-glossary.ts:",
-    "scripts/retired-glossary.ts",
+    "boundary-call-violation:scripts/check-file-size.ts:",
+    "boundary-call-violation:scripts/retired-file-size.ts:",
+    "scripts/retired-file-size.ts",
   ],
   [
     "Names check",

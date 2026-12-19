@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-negative-statement",
+  "patch": "tests/planted-faults/patches/test-counts-negative-statement.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "editing an old statement's reason or renaming its changeset adds no stated removal, and deleting an old changeset takes none away from an unchanged file$",
+  "source": "recheck of the statements fix: a deleted old changeset must not leave a negative stated count"
+}

@@ -1,0 +1,14 @@
+diff --git a/scripts/staged-texts.ts b/scripts/staged-texts.ts
+--- a/scripts/staged-texts.ts
++++ b/scripts/staged-texts.ts
+@@ -21,10 +21,6 @@
+     throw new Error(
+       `names check: ${unfinishedGitMessage(run, { root, args }, "the check", namesDocs)}`,
+     );
+-  if (run.exitCode !== 0)
+-    throw new Error(
+-      `names check: git ${args.join(" ")} could not read ${description}. Repair: resolve git's failure and run the check again. ${run.stderr.toString().trim()}`,
+-    );
+   return run.stdout;
+ }
+ 

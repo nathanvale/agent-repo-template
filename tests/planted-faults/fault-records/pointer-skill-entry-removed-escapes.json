@@ -1,0 +1,7 @@
+{
+  "id": "pointer-skill-entry-removed-escapes",
+  "patch": "tests/planted-faults/patches/pointer-skill-entry-removed-escapes.patch",
+  "testFile": "tests/template/pointer-skills/pointer-skill-gate.test.ts",
+  "title": "refuses a hand edit to a pointer that also removes its templateOwnedPaths entry, even with the changeset escape line$",
+  "source": "blind review of the removed-entry check: removing a pointer's entry moved it under the escape line"
+}

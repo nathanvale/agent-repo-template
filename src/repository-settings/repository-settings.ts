@@ -29,6 +29,7 @@ import {
   type RepositoryTarget,
   type SettingsSeam,
 } from "./github-seam.ts";
+import { unmanagedLabelsNote, withLabelRemoval } from "./labels.ts";
 import { planRepositorySettings, readRuleSuites } from "./settings-apply.ts";
 import { SETTINGS_DEFINITION_FILE } from "./settings-definition.ts";
 import { formatDriftLine, type SettingsDrift } from "./settings-drift.ts";
@@ -187,28 +188,33 @@ function buildPlanOutcome(
       : ` Manual checklist: ${plan.manualChecklist.join(" ")}`;
   const warningsNote =
     plan.warnings.length === 0 ? "" : ` Warnings: ${plan.warnings.join(" ")}`;
+  const keptNote =
+    plan.unmanagedLabels.length === 0
+      ? ""
+      : ` ${unmanagedLabelsNote(plan.unmanagedLabels)}`;
   const data = {
     repo: `${slug.repositoryOwner}/${slug.name}`,
     rulesetAction: plan.rulesetAction,
     differences: serialiseDifferences(plan.differences),
     warnings: [...plan.warnings],
+    unmanagedLabels: [...plan.unmanagedLabels],
     manualChecklist: [...plan.manualChecklist],
   };
   if (plan.differences.length === 0) {
     return {
       causeCode: succeeded,
-      message: `No settings differences on ${slug.repositoryOwner}/${slug.name}.${warningsNote}${checklistNote}`,
+      message: `No settings differences on ${slug.repositoryOwner}/${slug.name}.${warningsNote}${keptNote}${checklistNote}`,
       data,
     } as const;
   }
   const diffLines = plan.differences.map(formatDriftLine).join("; ");
-  const applyCommand = formatRepairCommand(
-    "bun run repo-settings apply",
-    repairFlags,
+  const applyCommand = withLabelRemoval(
+    formatRepairCommand("bun run repo-settings apply", repairFlags),
+    planned.options.removeUnmanagedLabels,
   );
   return {
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT" as const,
-    message: `Found ${String(plan.differences.length)} setting difference(s) on ${slug.repositoryOwner}/${slug.name}: ${diffLines}.${warningsNote}${checklistNote} Repair: run ${applyCommand} with the owner's approval.`,
+    message: `Found ${String(plan.differences.length)} setting difference(s) on ${slug.repositoryOwner}/${slug.name}: ${diffLines}.${warningsNote}${keptNote}${checklistNote} Repair: run ${applyCommand} with the owner's approval.`,
     data,
   };
 }
@@ -293,6 +299,7 @@ export async function executeRepoSettingsInspect(
     readonly "--root"?: string | undefined;
     readonly "--repo"?: string | undefined;
     readonly "--fixtures"?: string | undefined;
+    readonly "--allow-remove-unmanaged-labels"?: boolean | undefined;
   },
   seamOverride?: SettingsSeam,
 ): Promise<RepoSettingsInspectOutcome> {
@@ -334,7 +341,9 @@ export async function executeRepoSettingsInspect(
   }
   const outcome = buildPlanOutcome(
     slug,
-    await planRepositorySettings(root, seam, slug),
+    await planRepositorySettings(root, seam, slug, {
+      removeUnmanagedLabels: input["--allow-remove-unmanaged-labels"],
+    }),
     repairFlags,
   );
   if (outcome.causeCode === succeeded)
@@ -368,6 +377,7 @@ export async function executeRepoSettingsApply(
     readonly "--repo"?: string | undefined;
     readonly "--fixtures"?: string | undefined;
     readonly "--allow-remove-unmanaged-rules"?: boolean | undefined;
+    readonly "--allow-remove-unmanaged-labels"?: boolean | undefined;
   },
   seamOverride?: SettingsSeam,
 ): Promise<RepoSettingsApplyOutcome> {

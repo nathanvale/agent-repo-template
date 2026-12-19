@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..0160c2c8 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -189,7 +189,7 @@ export function compareLabels(
+   const unmanaged = live
+     .filter((label) => !wantedKeys.has(labelKey(label.name)))
+     .sort((left, right) => compareText(left.name, right.name));
+-  if (removeUnmanaged)
++  if (true)
+     for (const label of unmanaged)
+       changes.push({ kind: "remove", liveName: label.name, live: label });
+   return {

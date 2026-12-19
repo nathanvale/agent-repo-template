@@ -1,0 +1,39 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+index 4b79bed8..6f5c88c2 100755
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -6,6 +6,17 @@ set -eu
+ # owns. It runs first, from the repository root (git starts every hook there);
+ # a non-zero exit stops the commit, and after a zero exit the template checks
+ # below still run.
++bin=node_modules/.bin
++for tool in biome eslint fallow; do
++  if [ ! -x "$bin/$tool" ]; then
++    echo "pre-commit: node_modules/.bin/$tool is missing. Repair: run bun install --frozen-lockfile, then commit again." >&2
++    exit 1
++  fi
++done
++
++bun run check:names --staged
++bun run check:file-size --staged
++
+ repository_hook=.githooks/repository-pre-commit
+ if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
+   echo "pre-commit: $repository_hook is not a regular file. Repair: replace it with an executable regular file, or remove it, then commit again." >&2
+@@ -24,16 +35,6 @@ if [ -f "$repository_hook" ]; then
+   fi
+ fi
+ 
+-bin=node_modules/.bin
+-for tool in biome eslint fallow; do
+-  if [ ! -x "$bin/$tool" ]; then
+-    echo "pre-commit: node_modules/.bin/$tool is missing. Repair: run bun install --frozen-lockfile, then commit again." >&2
+-    exit 1
+-  fi
+-done
+-
+-bun run check:names --staged
+-bun run check:file-size --staged
+ 
+ staged() {
+   git diff --cached --name-only --diff-filter=ACMR -z -- "$@"

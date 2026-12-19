@@ -83,6 +83,22 @@ function pullsOf(value: unknown): FixtureState["pulls"] {
   });
 }
 
+function labelsOf(value: unknown): FixtureState["labels"] {
+  if (!Array.isArray(value)) return undefined;
+  return value.flatMap((entry) => {
+    const label = recordOf(entry);
+    if (
+      label === undefined ||
+      typeof label.name !== "string" ||
+      typeof label.color !== "string"
+    )
+      return [];
+    const description =
+      typeof label.description === "string" ? label.description : null;
+    return [{ name: label.name, color: label.color, description }];
+  });
+}
+
 function mapRecordValues<T>(
   value: unknown,
   parse: (entry: unknown) => T | undefined,
@@ -190,6 +206,7 @@ function parseFixtureState(raw: unknown, filePath: string): FixtureState {
       "rule_suites_message",
       stringOrUndefined(root.rule_suites_message),
     ),
+    ...optionalField("labels", labelsOf(root.labels)),
     ...optionalField("ignore_writes", booleanOrUndefined(root.ignore_writes)),
   };
 }

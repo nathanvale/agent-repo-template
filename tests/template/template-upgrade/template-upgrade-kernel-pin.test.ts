@@ -96,7 +96,7 @@ test("classifies missing catalog entries for declared workspaces and top-level c
     [{ dependencies: {} }, { kind: "dependency" }],
     [
       { workspaces: WORKSPACE_PACKAGES, dependencies: DEFAULT_CATALOG_DEP },
-      { kind: "catalog", location: "workspaces.catalog" },
+      { kind: "catalog", location: "catalog" },
     ],
     [
       {

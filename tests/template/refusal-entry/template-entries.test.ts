@@ -35,6 +35,7 @@ function shippedScriptsCopy(prefix: string) {
       "generated-repository/scripts/branch-changes.ts",
       "scripts/branch-changes.ts",
     ],
+    ["generated-repository/scripts/bounded-git.ts", "scripts/bounded-git.ts"],
     ["generated-repository/scripts/strict-text.ts", "scripts/strict-text.ts"],
   ]);
   for (const [from, into] of copies) {

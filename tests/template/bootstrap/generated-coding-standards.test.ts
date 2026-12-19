@@ -36,7 +36,11 @@ test(
     const file = join(destination, "CODING_STANDARDS.md");
     const text = await readFile(file, "utf8");
     const template = await readFile(join(ROOT, "CODING_STANDARDS.md"), "utf8");
-    const block = markedBlockOf(template, STANDARDS_BLOCK);
+    const block = markedBlockOf(template, STANDARDS_BLOCK).replace(
+      `<!-- BEGIN:${STANDARDS_BLOCK} -->\n`,
+      `<!-- BEGIN:${STANDARDS_BLOCK} -->\n\nBootstrap wrote this block, and the Template upgrade rewrites it; a check refuses a hand edit inside it. Write this repository's own lines above or below it.\n`,
+    );
+    expect(block).toContain("Bootstrap wrote this block");
     expect(markedBlockOf(text, STANDARDS_BLOCK)).toBe(block);
     const stamp: unknown = JSON.parse(
       await readFile(join(destination, ".template.json"), "utf8"),

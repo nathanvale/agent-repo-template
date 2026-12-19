@@ -1,0 +1,7 @@
+{
+  "id": "template-owned-removed-entry-unjudged",
+  "patch": "tests/planted-faults/patches/template-owned-removed-entry-unjudged.patch",
+  "testFile": "tests/template/bootstrap/generated-template-owned-paths.test.ts",
+  "title": "a branch that only removes a file's entry from templateOwnedPaths, leaving the file unchanged, is refused naming that file, so no later hand edit to it can go unjudged$",
+  "source": "CodeRabbit hyperflow PR 47 item 1: a removed templateOwnedPaths entry for an unchanged file was never judged"
+}

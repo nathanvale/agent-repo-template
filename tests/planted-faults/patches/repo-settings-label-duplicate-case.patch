@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..0f06d37b 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -93,7 +93,7 @@ export function parseLabelDefinitions(
+   const seen = new Map<string, string>();
+   for (const label of labels) {
+     const earlier = seen.get(labelKey(label.name));
+-    if (earlier !== undefined)
++    if (earlier !== undefined && earlier === label.name)
+       throw definitionError(
+         `labels names ${JSON.stringify(earlier)} and ${JSON.stringify(label.name)} twice, and GitHub matches label names without case`,
+         `keep one of ${JSON.stringify(earlier)} and ${JSON.stringify(label.name)}`,

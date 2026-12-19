@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..3fe1e678 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -123,7 +123,7 @@ async function readLabelPage(
+ ): Promise<LabelRead> {
+   const endpoint = `${repoBase(slug)}/labels?per_page=${String(labelsPerPage)}&page=${String(page)}`;
+   const response = await seam.request("GET", endpoint);
+-  if (response.status !== 200 || !Array.isArray(response.body))
++  if (!Array.isArray(response.body))
+     return refusal(
+       "unreadable-field",
+       `Cannot read labels from GET ${endpoint} on ${repoLabel(slug)} (HTTP ${String(response.status)}): ${response.message ?? "the reply is not a list of labels"}.`,

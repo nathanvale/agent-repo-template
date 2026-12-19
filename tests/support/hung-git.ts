@@ -25,6 +25,28 @@ export function whileGitHangs<T>(
   return withToolsFirst(bin, run);
 }
 
+export function whileGitIsKilled<T>(
+  bin: string,
+  run: () => T | Promise<T>,
+): Promise<T> {
+  writeFileSync(join(bin, "git"), "#!/bin/sh\nkill -KILL $$\n", {
+    mode: 0o755,
+  });
+  return withToolsFirst(bin, run);
+}
+
+export function whileGitCatFileFails<T>(
+  bin: string,
+  run: () => T | Promise<T>,
+): Promise<T> {
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh\nif [ "$1" = cat-file ]; then echo "fatal: planted cat-file failure" >&2; exit 128; fi\nexec ${JSON.stringify(Bun.which("git"))} "$@"\n`,
+    { mode: 0o755 },
+  );
+  return withToolsFirst(bin, run);
+}
+
 export function whileTemplateGitHangs<T>(
   bin: string,
   run: () => T | Promise<T>,

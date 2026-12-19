@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/prose-gate.ts b/generated-repository/scripts/prose-gate.ts
+--- a/generated-repository/scripts/prose-gate.ts
++++ b/generated-repository/scripts/prose-gate.ts
+@@ -267,7 +267,7 @@ function decisionRecordStatus(text: string): string | undefined {
+ }
+ 
+ function isFrozenDecisionRecord(path: string, text: string): boolean {
+-  if (!decisionRecordPath.test(path)) return false;
++  if (decisionRecordPath.test(path)) return false;
+   return frozenDecisionStatus.test(decisionRecordStatus(text) ?? "");
+ }
+ 

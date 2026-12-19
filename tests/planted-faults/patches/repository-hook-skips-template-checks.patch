@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+index 4b79bed8..4fcbcaf7 100755
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -22,6 +22,7 @@ if [ -f "$repository_hook" ]; then
+     echo "pre-commit: $repository_hook exited $status, so the commit stops (its output is above). Repair: fix what it reports, then commit again." >&2
+     exit 1
+   fi
++  exit 0
+ fi
+ 
+ bin=node_modules/.bin

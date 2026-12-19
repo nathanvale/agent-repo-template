@@ -7,6 +7,10 @@ import {
   type SettingsSeam,
 } from "./repository-settings/github-seam.ts";
 import {
+  unmanagedLabelsNote,
+  withLabelRemoval,
+} from "./repository-settings/labels.ts";
+import {
   applySettingsPlan,
   readRuleSuites,
   planRepositorySettings,
@@ -42,9 +46,14 @@ export async function applyRepositorySettings(
   seam: SettingsSeam,
   slug: RepositoryTarget,
   applyCommand = defaultApplyCommand,
-  options: { readonly allowRemoveUnmanagedRules?: boolean } = {},
+  options: {
+    readonly allowRemoveUnmanagedRules?: boolean;
+    readonly allowRemoveUnmanagedLabels?: boolean;
+  } = {},
 ): Promise<ApplyOutcome> {
-  const planned = await planRepositorySettings(root, seam, slug);
+  const planned = await planRepositorySettings(root, seam, slug, {
+    removeUnmanagedLabels: options.allowRemoveUnmanagedLabels,
+  });
   if (!planned.ok) return planned;
   const { plan } = planned;
 
@@ -83,6 +92,7 @@ export async function applyRepositorySettings(
     slug,
     planned.definition,
     planned.checkContexts,
+    planned.options,
   );
   if (writeError !== undefined) {
     if (!readBack.ok) {
@@ -126,7 +136,7 @@ export async function applyRepositorySettings(
   };
 }
 const usage =
-  "Usage: bun run repo-settings [--plan | --apply | --explain] [--repo owner/name] [--root path] [--fixtures path] [--allow-remove-unmanaged-rules] [--json]";
+  "Usage: bun run repo-settings [--plan | --apply | --explain] [--repo owner/name] [--root path] [--fixtures path] [--allow-remove-unmanaged-rules] [--allow-remove-unmanaged-labels] [--json]";
 
 function requireOptionValue(
   args: readonly string[],
@@ -152,6 +162,7 @@ function parseArguments(args: readonly string[]) {
   let fixtures: string | undefined;
   let fixturesArg: string | undefined;
   let allowRemoveUnmanagedRules = false;
+  let allowRemoveUnmanagedLabels = false;
   let json = false;
   let help = false;
 
@@ -171,6 +182,8 @@ function parseArguments(args: readonly string[]) {
     } else if (arg === "--json") json = true;
     else if (arg === "--allow-remove-unmanaged-rules")
       allowRemoveUnmanagedRules = true;
+    else if (arg === "--allow-remove-unmanaged-labels")
+      allowRemoveUnmanagedLabels = true;
     else if (arg === "--repo") {
       index += 1;
       const next = requireOptionValue(args, index, "--repo");
@@ -204,6 +217,7 @@ function parseArguments(args: readonly string[]) {
     root,
     fixtures,
     allowRemoveUnmanagedRules,
+    allowRemoveUnmanagedLabels,
     repairFlags,
     json,
     help,
@@ -285,16 +299,19 @@ export async function runRepositorySettings(
   }
 
   if (parsed.mode === "apply") {
-    const applyCommand = formatRepairCommand(
-      generatedApplyCommand,
-      parsed.repairFlags,
+    const applyCommand = withLabelRemoval(
+      formatRepairCommand(generatedApplyCommand, parsed.repairFlags),
+      parsed.allowRemoveUnmanagedLabels,
     );
     const applied = await applyRepositorySettings(
       parsed.root,
       seam,
       slug,
       applyCommand,
-      { allowRemoveUnmanagedRules: parsed.allowRemoveUnmanagedRules },
+      {
+        allowRemoveUnmanagedRules: parsed.allowRemoveUnmanagedRules,
+        allowRemoveUnmanagedLabels: parsed.allowRemoveUnmanagedLabels,
+      },
     );
     if (!applied.ok) {
       const repair = formatRepairTargetFlags(
@@ -314,7 +331,9 @@ export async function runRepositorySettings(
     return 0;
   }
 
-  const planned = await planRepositorySettings(parsed.root, seam, slug);
+  const planned = await planRepositorySettings(parsed.root, seam, slug, {
+    removeUnmanagedLabels: parsed.allowRemoveUnmanagedLabels,
+  });
   if (!planned.ok) {
     const repair = formatRepairTargetFlags(planned.repair, parsed.repairFlags);
     writeStderr(`${planned.message} Repair: ${repair}\n`);
@@ -330,6 +349,10 @@ export async function runRepositorySettings(
   for (const warning of planned.plan.warnings) {
     process.stdout.write(`WARN: ${warning}\n`);
   }
+  if (planned.plan.unmanagedLabels.length > 0)
+    process.stdout.write(
+      `${unmanagedLabelsNote(planned.plan.unmanagedLabels)}\n`,
+    );
   for (const item of planned.plan.manualChecklist) {
     process.stdout.write(`Manual checklist: ${item}\n`);
   }

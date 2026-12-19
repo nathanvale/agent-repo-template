@@ -1,0 +1,7 @@
+{
+  "id": "bun-drift-refuses-inside-link",
+  "patch": "tests/planted-faults/patches/bun-drift-refuses-inside-link.patch",
+  "testFile": "tests/template/toolchain/toolchain-drift.test.ts",
+  "title": "a tracked symbolic link to a folder inside the repository is skipped, while a link out of the repository or to nothing is refused with its cause$",
+  "source": "10d168d0: the Bun version scan skips a tracked link to a folder inside the repository (streamdeck-playground .agents/skills/deck-design)"
+}

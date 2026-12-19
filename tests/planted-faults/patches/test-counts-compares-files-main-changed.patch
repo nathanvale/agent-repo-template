@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -229,7 +229,7 @@ function checkTestCounts(): number {
+   const result = judgeTestCounts({
+     main: main.counts,
+     head: head.kind === "read" ? head.counts : new Map(),
+-    changes: changes.filter(({ mainPath }) => !changedOnMain.has(mainPath)),
++    changes,
+     statements: removalStatements(root, changedPaths),
+   });
+   const unrun = changes.filter(

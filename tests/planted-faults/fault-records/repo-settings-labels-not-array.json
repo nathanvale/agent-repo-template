@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-labels-not-array",
+  "patch": "tests/planted-faults/patches/repo-settings-labels-not-array.patch",
+  "testFile": "tests/template/repository-settings/labels.test.ts",
+  "title": "labels is not an array",
+  "source": "repo-settings labels: seen red before the guard was trusted"
+}

@@ -1,8 +1,11 @@
+import { boundedGit, unfinishedGitMessage } from "./bounded-git.ts";
+import { refusalDocsUrl } from "./refusal-entry.ts";
 import { gitNames } from "./glossary.ts";
 import { stagedEnvironment } from "./git-environment.ts";
 
 type BlobEntry = { readonly object: string; readonly path: string };
 
+const namesDocs = refusalDocsUrl({ page: "check-names" });
 function runGit(
   root: string,
   args: readonly string[],
@@ -10,20 +13,19 @@ function runGit(
   stdin?: Uint8Array,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Buffer {
-  const result = Bun.spawnSync(["git", ...args], {
-    cwd: root,
+  const run = boundedGit(root, args, {
     env: stagedEnvironment(root, env),
-    stdin: stdin ?? "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: 10_000,
-    killSignal: "SIGKILL",
+    stdin,
   });
-  if (result.exitedDueToTimeout || result.exitCode !== 0)
+  if (run.kind !== "exited")
     throw new Error(
-      `names check: git ${args.join(" ")} could not read ${description}. Repair: resolve git's failure and run the check again. ${result.stderr.toString().trim()}`,
+      `names check: ${unfinishedGitMessage(run, { root, args }, "the check", namesDocs)}`,
     );
-  return result.stdout;
+  if (run.exitCode !== 0)
+    throw new Error(
+      `names check: git ${args.join(" ")} could not read ${description}. Repair: resolve git's failure and run the check again. ${run.stderr.toString().trim()}`,
+    );
+  return run.stdout;
 }
 
 function readBlobs(

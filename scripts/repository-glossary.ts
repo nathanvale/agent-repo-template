@@ -25,6 +25,11 @@ import {
   proseVocabularyList,
 } from "./prose-gate.ts";
 import {
+  skipsMarkedBlock,
+  skipsTemplateFile,
+  templateFile,
+} from "./check-standards-block.ts";
+import {
   type RefusalLine,
   refusalDocsUrl,
   refusalLine,
@@ -188,6 +193,10 @@ export function proseCheckFor(
   const glossary = staged
     ? readStagedGlossary(root)
     : readRepositoryGlossary(root);
+  const stampText = staged
+    ? optionalStagedText(root, templateFile)
+    : readOptionalUtf8(join(root, templateFile));
+  const skipsBlock = skipsMarkedBlock(stampText);
   const rawRecorded = staged
     ? optionalStagedText(root, recordedProseHitsFile)
     : readOptionalUtf8(join(root, recordedProseHitsFile));
@@ -204,6 +213,8 @@ export function proseCheckFor(
       matchesContentPath: matchesSurface,
       includeStale,
       includeWarnings,
+      skipsMarkedBlock: skipsBlock,
+      skipsTemplateFile: skipsTemplateFile(stampText),
     },
   );
 }

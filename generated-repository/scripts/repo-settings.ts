@@ -300,9 +300,9 @@ export async function runRepositorySettings(
 
   if (parsed.mode === "apply") {
     const applyCommand = withLabelRemoval(
-    formatRepairCommand(generatedApplyCommand, parsed.repairFlags),
-    parsed.allowRemoveUnmanagedLabels,
-  );
+      formatRepairCommand(generatedApplyCommand, parsed.repairFlags),
+      parsed.allowRemoveUnmanagedLabels,
+    );
     const applied = await applyRepositorySettings(
       parsed.root,
       seam,

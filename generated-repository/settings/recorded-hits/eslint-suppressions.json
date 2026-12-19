@@ -89,6 +89,12 @@
       "count": 7
     }
   },
+  "scripts/check-in-process-functions.ts": {
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
   "scripts/check-names.ts": {
     "repository/no-lossy-text-encoding": {
       "count": 2,

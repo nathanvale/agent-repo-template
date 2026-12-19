@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index d4ba04af..3ce0a859 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -206,7 +206,7 @@ export default {
+             const mod = normalizeModule(node.source?.value);
+             if (!mod) return;
+             for (const specifier of node.specifiers) {
+-              reportExportSpecifier(context, mod, specifier);
++              void specifier;
+             }
+           },
+           VariableDeclarator(node) {

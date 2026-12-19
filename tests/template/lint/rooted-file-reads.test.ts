@@ -120,6 +120,8 @@ const bypassCases: readonly (readonly [string, string])[] = [
     "destructured Bun.file",
     "const { file } = Bun;\nexport const load = (p: string) => file(p);",
   ],
+  ["named re-export", 'export { readFileSync } from "node:fs";'],
+  ["aliased re-export", 'export { readFile as read } from "node:fs/promises";'],
 ];
 
 const admittedCases: readonly (readonly [string, string])[] = [

@@ -2,8 +2,10 @@
 
 - Run the `code-review` skill on the branch before opening the pull
   request, with the review done by a different model from the one that wrote
-  the code: a Monash Sol 6.1 worker started with `monash-worker`. Fix what it
-  finds.
+  the code: a Monash Claude Sonnet 5.5 worker, started with `monash spawn
+  --agent claude --model claude-sonnet-5-5` (or `monash-foundry launch
+  --model claude-sonnet-5-5 --agent claude` when Herdr is not running). Fix
+  what it finds.
 - Include a later `Action:` line on every `major` changeset;
   on a branch that changes a gated path the gate refuses one without it, and
   the test job catches the rest. See
@@ -54,7 +56,7 @@
 - Only the coordinator merges, using squash merge only (`gh pr merge <n> --squash --match-head-commit <sha>`), when all of these hold:
   every required hosted check is green at the current head; no review
   thread is open; an agent that did not write the pull request, on a different model
-  (a Monash Sol 6.1 worker), has checked it against its acceptance and passed
+  (a Monash Claude Sonnet 5.5 worker), has checked it against its acceptance and passed
   it at the current head, or such an agent, one that did not write those
   commits, has rechecked every commit after the checked head; and it changes no README design,
   layout, structure or length, no version, tag, release or publication, and

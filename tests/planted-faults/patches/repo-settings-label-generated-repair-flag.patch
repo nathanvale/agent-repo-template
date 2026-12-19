@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repository/scripts/repo-settings.ts
+index 3ecbf831..ed4cb3ce 100644
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -301,7 +301,7 @@ export async function runRepositorySettings(
+   if (parsed.mode === "apply") {
+     const applyCommand = withLabelRemoval(
+       formatRepairCommand(generatedApplyCommand, parsed.repairFlags),
+-      parsed.allowRemoveUnmanagedLabels,
++      undefined,
+     );
+     const applied = await applyRepositorySettings(
+       parsed.root,

@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-label-template-apply-repair-flag",
+  "patch": "tests/planted-faults/patches/repo-settings-label-template-apply-repair-flag.patch",
+  "testFile": "tests/template/repository-settings/labels-front-doors.test.ts",
+  "title": "apply Repair keeps --allow-remove-unmanaged-labels",
+  "source": "repo-settings labels: seen red before the guard was trusted"
+}

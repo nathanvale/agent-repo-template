@@ -229,3 +229,12 @@ export function labelWrite(
 export function unmanagedLabelsNote(names: readonly string[]): string {
   return `Unmanaged labels kept: ${names.join(", ")}. Pass --allow-remove-unmanaged-labels to remove them.`;
 }
+
+export function withLabelRemoval(
+  command: string,
+  removeUnmanaged: boolean | undefined,
+): string {
+  return removeUnmanaged === true
+    ? `${command} --allow-remove-unmanaged-labels`
+    : command;
+}

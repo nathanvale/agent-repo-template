@@ -45,12 +45,12 @@ test("the generated repo-settings --plan prints each label change and names the 
     fixture,
     JSON.stringify(matchingState([githubDefault, ...handMade.slice(0, 5)])),
   );
-  const run = (extra: readonly string[]) =>
+  const run = (extra: readonly string[], mode = "--plan") =>
     Bun.spawnSync(
       [
         process.execPath,
         join(scriptsDir, "repo-settings.ts"),
-        "--plan",
+        mode,
         "--root",
         ROOT,
         "--repo",
@@ -84,6 +84,14 @@ test("the generated repo-settings --plan prints each label change and names the 
     'labels.documentation: {"name":"documentation","color":"0075ca","description":"Improvements or additions to documentation"} -> null\n',
   );
   expect(removingOut).not.toContain("Unmanaged labels kept");
+
+  const state = matchingState([githubDefault, ...seeded]);
+  state.repository["permissions"] = { admin: false, push: true, pull: true };
+  writeFileSync(fixture, JSON.stringify(state));
+  const refused = run(["--allow-remove-unmanaged-labels"], "--apply");
+  expect(refused.stderr.toString()).toContain(
+    `then rerun bun run repo-settings --apply --repo nathanvale/agent-content-studio --root ${ROOT} --fixtures ${fixture} --allow-remove-unmanaged-labels.`,
+  );
 });
 
 function templateCommand(state: FixtureState) {
@@ -138,7 +146,8 @@ test("the template's repo-settings names the labels it keeps, and its apply remo
   });
   expect(state.labels).toContainEqual(githubDefault);
 
-  expect(await cli.plan(["--allow-remove-unmanaged-labels"])).toMatchObject({
+  const removalPlan = await cli.plan(["--allow-remove-unmanaged-labels"]);
+  expect(removalPlan).toMatchObject({
     envelope: {
       result: {
         causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT",
@@ -146,6 +155,9 @@ test("the template's repo-settings names the labels it keeps, and its apply remo
       },
     },
   });
+  expect(JSON.stringify(removalPlan)).toContain(
+    `Repair: run bun run repo-settings apply --repo nathanvale/agent-content-studio --root ${ROOT} --allow-remove-unmanaged-labels with the owner's approval.`,
+  );
   expect(await cli.apply(["--allow-remove-unmanaged-labels"])).toMatchObject({
     exitCode: 0,
     envelope: {
@@ -166,4 +178,15 @@ test("the template's repo-settings apply reads back a label removal and refuses 
       message: `Settings read-back after apply still found 1 difference(s): labels.documentation: {"name":"documentation","color":"0075ca","description":"Improvements or additions to documentation"} -> null. Repair: inspect the repository settings on GitHub to see why the write did not stick, then rerun bun run repo-settings --plan --repo nathanvale/agent-content-studio --root ${ROOT}.`,
     },
   });
+});
+
+test("the template's apply Repair keeps --allow-remove-unmanaged-labels when it refuses", async () => {
+  const state = matchingState([...seeded, githubDefault]);
+  state.repository["permissions"] = { admin: false, push: true, pull: true };
+  const refused = await templateCommand(state).apply([
+    "--allow-remove-unmanaged-labels",
+  ]);
+  expect(JSON.stringify(refused)).toContain(
+    `then rerun bun run repo-settings apply --repo nathanvale/agent-content-studio --root ${ROOT} --allow-remove-unmanaged-labels.`,
+  );
 });

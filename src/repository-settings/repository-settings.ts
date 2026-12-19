@@ -29,7 +29,7 @@ import {
   type RepositoryTarget,
   type SettingsSeam,
 } from "./github-seam.ts";
-import { unmanagedLabelsNote } from "./labels.ts";
+import { unmanagedLabelsNote, withLabelRemoval } from "./labels.ts";
 import { planRepositorySettings, readRuleSuites } from "./settings-apply.ts";
 import { SETTINGS_DEFINITION_FILE } from "./settings-definition.ts";
 import { formatDriftLine, type SettingsDrift } from "./settings-drift.ts";
@@ -208,9 +208,9 @@ function buildPlanOutcome(
     } as const;
   }
   const diffLines = plan.differences.map(formatDriftLine).join("; ");
-  const applyCommand = formatRepairCommand(
-    "bun run repo-settings apply",
-    repairFlags,
+  const applyCommand = withLabelRemoval(
+    formatRepairCommand("bun run repo-settings apply", repairFlags),
+    planned.options.removeUnmanagedLabels,
   );
   return {
     causeCode: "DOMAIN_REPOSITORY_SETTINGS_DRIFT" as const,

@@ -6,7 +6,10 @@ import {
   resolveRepositoryTarget,
   type SettingsSeam,
 } from "./repository-settings/github-seam.ts";
-import { unmanagedLabelsNote } from "./repository-settings/labels.ts";
+import {
+  unmanagedLabelsNote,
+  withLabelRemoval,
+} from "./repository-settings/labels.ts";
 import {
   applySettingsPlan,
   readRuleSuites,
@@ -296,10 +299,10 @@ export async function runRepositorySettings(
   }
 
   if (parsed.mode === "apply") {
-    const applyCommand = formatRepairCommand(
-      generatedApplyCommand,
-      parsed.repairFlags,
-    );
+    const applyCommand = withLabelRemoval(
+    formatRepairCommand(generatedApplyCommand, parsed.repairFlags),
+    parsed.allowRemoveUnmanagedLabels,
+  );
     const applied = await applyRepositorySettings(
       parsed.root,
       seam,

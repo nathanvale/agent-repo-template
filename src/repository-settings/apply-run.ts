@@ -1,4 +1,5 @@
 import type { StateCapability } from "agent-cli-kernel";
+import { withLabelRemoval } from "./labels.ts";
 import type {
   stateAddon,
   TransactionResult,
@@ -220,9 +221,9 @@ export async function prepareApply(
   const repoKey = `${slug.repositoryOwner}/${slug.name}`;
   const targetBindings = { repo: repoKey, root };
   const repairFlags = repairFlagsFromInput(input);
-  const applyCommand = formatRepairCommand(
-    "bun run repo-settings apply",
-    repairFlags,
+  const applyCommand = withLabelRemoval(
+    formatRepairCommand("bun run repo-settings apply", repairFlags),
+    input["--allow-remove-unmanaged-labels"],
   );
   const planned = await planRepositorySettings(root, seam, slug, {
     removeUnmanagedLabels: input["--allow-remove-unmanaged-labels"],

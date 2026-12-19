@@ -1,10 +1,7 @@
 import { expect, test } from "bun:test";
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  generatedFolders,
-  isGeneratedPath,
-} from "../../../scripts/generated-files.ts";
+import { isGeneratedPath } from "../../../scripts/generated-files.ts";
 import { runCommand } from "../../support/bootstrap-cli-fixture.ts";
 import { git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
@@ -94,12 +91,7 @@ test.each([
   "%s biome.json leaves every generated folder unformatted and still formats other YAML",
   async (_whose, config) => {
     const root = folder();
-    const files = [
-      ...generatedFolders.map(
-        (generated) => `${generated}/npm-x/1.0.0/aube-lock.yaml`,
-      ),
-      "docs/control.yaml",
-    ];
+    const files = [wranglerLock, rootLock, "docs/control.yaml"];
     for (const path of files) put(root, path, unformatted);
     copyFileSync(join(repository, config), join(root, "biome.json"));
     const formatted = await runCommand(root, [

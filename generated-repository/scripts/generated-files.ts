@@ -1,7 +1,7 @@
 // Platform: mise. `mise lock` writes each npm or pypi tool's dependency lock
 // under `.config/mise/locks/` beside `.config/mise.toml`, or under
 // `.mise/locks/` beside a root `mise.toml`, and records a digest of each file.
-export const generatedFolders: readonly string[] = [
+const generatedFolders: readonly string[] = [
   ".config/mise/locks",
   ".mise/locks",
 ];

@@ -1,4 +1,1 @@
-export {
-  generatedFolders,
-  isGeneratedPath,
-} from "../generated-repository/scripts/generated-files.ts";
+export { isGeneratedPath } from "../generated-repository/scripts/generated-files.ts";

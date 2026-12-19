@@ -8,7 +8,9 @@
       "!**/dist",
       "!**/coverage",
       "!**/.fallow",
-      "!**/bun.lock"
+      "!**/bun.lock",
+      "!**/.config/mise/locks",
+      "!**/.mise/locks"
     ]
   },
   "formatter": {

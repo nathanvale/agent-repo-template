@@ -9,6 +9,8 @@
       "!**/coverage",
       "!**/.fallow",
       "!**/bun.lock",
+      "!**/.config/mise/locks",
+      "!**/.mise/locks",
       "!recorded-hits/eslint-suppressions.json",
       "!!generated-repository",
       "!!.worktrees",

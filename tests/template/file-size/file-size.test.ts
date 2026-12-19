@@ -363,6 +363,8 @@ test(
       [nearby]: overLimit,
       "vendor/upstream/notes.txt": overLimit,
       "vendor/upstream/bun.lock": overLimit,
+      ".config/mise/locks/npm-wrangler/4.176.0/aube-lock.yaml": overLimit,
+      ".mise/locks/pypi-ruff/0.8.0/uv.lock": overLimit,
       ".claude/hooks/fallow-gate.sh": overLimit,
       ".codex/hooks/fallow-gate.sh": overLimit,
       "docs/binary.txt": `\0${overLimit}`,

@@ -152,7 +152,7 @@
       "approved": "#513"
     },
     "scripts/check-names.ts": {
-      "unhit": 3,
+      "unhit": 1,
       "reason": "#513",
       "approved": "#513"
     },
@@ -257,12 +257,12 @@
       "approved": "#513"
     },
     "src/commits/commits.ts": {
-      "unhit": 12,
+      "unhit": 9,
       "reason": "#513",
       "approved": "#513"
     },
     "src/commits/labels.ts": {
-      "unhit": 6,
+      "unhit": 5,
       "reason": "#513",
       "approved": "#513"
     },
@@ -282,12 +282,12 @@
       "approved": "#513"
     },
     "src/doctor/command.ts": {
-      "absent": true,
+      "unhit": 1,
       "reason": "#513",
       "approved": "#513"
     },
     "src/flaky-tests/command.ts": {
-      "unhit": 5,
+      "unhit": 4,
       "reason": "#513",
       "approved": "#513"
     },
@@ -427,11 +427,6 @@
       "approved": "#513"
     },
     "src/repository-settings/fixture-file-seam.ts": {
-      "unhit": 1,
-      "reason": "#513",
-      "approved": "#513"
-    },
-    "src/repository-settings/github-seam.ts": {
       "unhit": 1,
       "reason": "#513",
       "approved": "#513"

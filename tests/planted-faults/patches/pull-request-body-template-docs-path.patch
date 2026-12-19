@@ -1,5 +1,5 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index 78b7486e..f71a8095 100644
+index d0a1418e..a2248561 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
 @@ -238,7 +238,6 @@ export const pullRequestTemplatePaths = [

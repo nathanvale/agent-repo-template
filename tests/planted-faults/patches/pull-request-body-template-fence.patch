@@ -1,8 +1,8 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index 78b7486e..027a417c 100644
+index d0a1418e..126172df 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
-@@ -262,7 +262,6 @@ function matchKey(text: string): string {
+@@ -263,7 +263,6 @@ function matchKey(text: string): string {
  
  function sourceLines(markdown: string): readonly string[] {
    return markdown

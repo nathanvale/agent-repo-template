@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..b430b5ac 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -248,7 +248,7 @@ const htmlElementPattern =
+   /^\/?(?:a|abbr|b|br|code|del|details|div|em|h[1-6]|hr|i|img|ins|kbd|li|ol|p|picture|pre|q|s|samp|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|ul|video)(?:\s[^<>]*)?\/?$/i;
+ const autolinkPattern = /^(?:[a-z][a-z\d+.-]*:\S*|[^\s@]+@[^\s@]+)$/i;
+ const fencePattern =
+-  /^[ \t]*(`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?^[ \t]*\1[^\n]*$|[\s\S]*(?![\s\S]))/gm;
++  /^[ \t]*(`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?^[ \t]*\1[^\n]*$)/gm;
+ 
+ function holdsPlaceholder(line: string): boolean {
+   return [...line.matchAll(bracketPattern)].some(

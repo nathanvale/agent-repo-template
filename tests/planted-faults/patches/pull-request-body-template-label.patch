@@ -1,8 +1,8 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index 78b7486e..0437ece3 100644
+index d0a1418e..b7b2fe50 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
-@@ -316,7 +316,7 @@ function templateSectionFailure(
+@@ -317,7 +317,7 @@ function templateSectionFailure(
      .map((heading) => `heading "${heading}"`);
    const missingLabels = templateLabels
      .filter((label) => sections.labels.includes(label))

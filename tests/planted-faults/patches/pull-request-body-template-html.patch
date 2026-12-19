@@ -1,8 +1,8 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index 78b7486e..ff39f263 100644
+index d0a1418e..53bde8f1 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
-@@ -252,7 +252,7 @@ const fencePattern = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm;
+@@ -253,7 +253,7 @@ const fencePattern =
  function holdsPlaceholder(line: string): boolean {
    return [...line.matchAll(bracketPattern)].some(
      ([, inner = ""]) =>

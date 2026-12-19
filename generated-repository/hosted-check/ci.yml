@@ -127,6 +127,11 @@ jobs:
             fi
           fi
           bun run check:test-counts
+      - name: Check that changed source files run in-process
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: bun run check:in-process-functions
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4

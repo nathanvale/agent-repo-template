@@ -1,4 +1,5 @@
 diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/generated-repository/overlay/.github/workflows/hosted-check.yml
+index 6d70d078..457aefac 100644
 --- a/generated-repository/overlay/.github/workflows/hosted-check.yml
 +++ b/generated-repository/overlay/.github/workflows/hosted-check.yml
 @@ -26,10 +26,8 @@ jobs:
@@ -36,10 +37,12 @@ diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/g
        - name: Build and test what this pull request can affect, or everything uncached on main and nightly
          env:
            TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
-@@ -127,6 +109,22 @@ jobs:
-             fi
-           fi
-           bun run check:test-counts
+@@ -106,8 +88,24 @@ jobs:
+       - name: Check that changed source files run in-process
+         if: github.event_name == 'pull_request'
+         env:
+           BASE: ${{ github.event.pull_request.base.sha }}
+         run: bun run check:in-process-functions
 +      - name: Check Fallow recorded hits did not grow
 +        if: github.event_name != 'schedule'
 +        env:

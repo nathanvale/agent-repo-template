@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-unhit-exceeded",
+  "patch": "tests/planted-faults/patches/in-process-functions-unhit-exceeded.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "refuses a changed source file whose unhit count exceeds its recorded count$",
+  "source": "#513 feat(coverage): refuse changed source files not exercised in-process"
+}

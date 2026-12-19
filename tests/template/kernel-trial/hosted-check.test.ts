@@ -47,10 +47,12 @@ describe("the hosted check", () => {
     expect(Object.keys(workflow.jobs)).toEqual([
       "check",
       "test",
+      "in-process-functions",
       "fault-replay",
       "upgrade-gate",
     ]);
     expect(Object.values(workflow.jobs).map(({ name }) => name)).toEqual([
+      undefined,
       undefined,
       undefined,
       undefined,

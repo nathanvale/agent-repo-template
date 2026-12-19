@@ -80,7 +80,7 @@ describe("the pre-push touched fault gate", () => {
     );
     const scripts: unknown = Reflect.get(Object(manifest), "scripts");
     expect(Reflect.get(Object(scripts), "check:branch")).toBe(
-      'bun src/cli.ts fault-replay run --changed-since "${BASE:-origin/main}"',
+      'bun src/cli.ts fault-replay run --changed-since "${BASE:-origin/main}" && bun run check:in-process-functions',
     );
   });
 });

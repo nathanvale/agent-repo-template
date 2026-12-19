@@ -1,0 +1,550 @@
+{
+  "about": "Source files with unhit functions or absent from .coverage/lcov.info when the in-process functions gate landed. This list may only shrink: lower unhit or remove an entry as tests call its functions in-process.",
+  "files": {
+    "config/anti-slop-rules.mjs": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "config/anti-slop-type-rules.mjs": {
+      "unhit": 7,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "config/comment-markers.mjs": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "config/git-environment-rules.mjs": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "config/payload-rules.mjs": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "config/process-runner-only.mjs": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "config/subject-command-declarations.mjs": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/build-bundles.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-commit-labels.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-fallow-gate.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-fallow.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-gated-paths.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-recorded-health-sizes.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-template-owned-paths.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-test-counts.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/check-test-only-exports.ts": {
+      "unhit": 13,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/fallow-health-at-base-settings.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/fallow-process.ts": {
+      "unhit": 5,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/fallow-upgrade-allowance.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/pointer-skill-pin.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/recorded-health-growth.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/recorded-hit-keys.ts": {
+      "unhit": 11,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/recorded-hits-git.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/recorded-hits-json.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/refusal-entry.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/repo-settings.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/rewrites/expect-messages.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/root-file.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "generated-repository/scripts/skip-branch-gates.ts": {
+      "absent": true,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/check-file-size.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/check-names.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/check-standards-block.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/check-toolchain.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/glossary-additions.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/mise-adapter.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/name-words.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/process-runner.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/public-declarations.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/repository.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/template-upgrade-gate.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "scripts/test-run.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/bootstrap/arguments.ts": {
+      "unhit": 11,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/bootstrap/bootstrap.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/bootstrap/command.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/changesets/changesets.ts": {
+      "unhit": 13,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/changesets/command.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/changesets/rules.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/cli-inventory/cli-inventory.ts": {
+      "unhit": 7,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/cli-inventory/command.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/cli.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/commits/command.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/commits/commits.ts": {
+      "unhit": 9,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/commits/labels.ts": {
+      "unhit": 5,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/commits/message.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/commits/pull-request-body.ts": {
+      "unhit": 15,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/dependency-advisory/report.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/doctor/command.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/flaky-tests/command.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/flaky-tests/flaky-tests.ts": {
+      "unhit": 5,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/flaky-tests/rerun.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/flaky-tests/rules.ts": {
+      "unhit": 9,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/kernel-trial/command.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/kernel-trial/kernel-trial.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/kernel-trial/refusal.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/command.ts": {
+      "unhit": 5,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-branch.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-changeset.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-check-limit.ts": {
+      "unhit": 5,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-pointer-skills.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-report.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-repository.ts": {
+      "unhit": 21,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move-run.ts": {
+      "unhit": 8,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/move.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/pin/refusals.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/planted-faults/command.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/planted-faults/fault-result-store.ts": {
+      "unhit": 12,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/planted-faults/planted-faults.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/planted-faults/refusal-coverage.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/planted-faults/replay.ts": {
+      "unhit": 6,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/planted-faults/verdict.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/release-age-wait/command.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/release-age-wait/release-age-wait.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/release-age-wait/rules.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/release-age-wait/seam.ts": {
+      "unhit": 5,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/repository-settings/apply-run.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/repository-settings/fixture-file-seam.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/repository-settings/repository-settings.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/repository-settings/ruleset-read.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/repository-settings/settings-definition.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/shared/programs.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/shared/state-home.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/shared/stop-signals.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/source-layout/command.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/source-layout/source-layout.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/stop-hook/command.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/stop-hook/stop-hook.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/tasks/command.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/tasks/tasks.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/apply.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/changesets/changeset-packages.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/merge/json-format.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/recorded-hits/file-size.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/recorded-hits/growth.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/template-upgrade.ts": {
+      "unhit": 1,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/worktree-lock.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/template-upgrade/worktree.ts": {
+      "unhit": 3,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/test-area/command.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/toolchain/toolchain.ts": {
+      "unhit": 4,
+      "reason": "#513",
+      "approved": "#513"
+    },
+    "src/turbo/turbo.ts": {
+      "unhit": 2,
+      "reason": "#513",
+      "approved": "#513"
+    }
+  }
+}

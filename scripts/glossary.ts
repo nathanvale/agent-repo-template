@@ -69,9 +69,6 @@ export type PublicDeclaration = {
 export type PublicDeclarationHit = PublicDeclaration & {
   readonly hit: NameHit;
 };
-
-const namesDocs = refusalDocsUrl({ page: "check-names" });
-
 function wordsIn(list: string): string[] {
   return list
     .split(",")
@@ -453,6 +450,8 @@ export function gitNames(bytes: Uint8Array, where: string): string {
     );
   return decoded.text;
 }
+
+const namesDocs = refusalDocsUrl({ page: "check-names" });
 
 function git(root: string, command: readonly string[], env = process.env) {
   const run = boundedGit(root, command, {

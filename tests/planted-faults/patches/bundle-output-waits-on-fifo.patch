@@ -1,12 +1,42 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index d7097ebc..2c80b786 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -96,7 +96,7 @@ function openConfinedReadOnly(
-   try {
-     fd = openSync(
-       full,
--      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-+      constants.O_RDONLY | constants.O_NOFOLLOW,
-     );
-   } catch (error) {
-     const code = errorCode(error);
+@@ -382,30 +382,13 @@ function callReadRootedFile(root: string, output: string): object {
+ }
+ 
+ function readOutput(root: string, output: string): CurrentOutput | undefined {
+-  const raw = callReadRootedFile(root, output);
+-  const kind: unknown = Reflect.get(raw, "kind");
+-  if (kind === "missing") return undefined;
+-  if (kind === "read") {
+-    const bytes: unknown = Reflect.get(raw, "bytes");
+-    const mode: unknown = Reflect.get(
+-      Object(Reflect.get(raw, "facts")),
+-      "mode",
+-    );
+-    if (bytes instanceof Uint8Array && typeof mode === "number")
+-      return {
+-        bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+-        ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
+-      };
+-  }
+-  if (kind === "refused") {
+-    const reason = String(Reflect.get(raw, "reason"));
+-    throw new Error(
+-      reason === "hard-link"
+-        ? hardLinked(output, "hard links")
+-        : notRegularFile(output),
+-    );
+-  }
+-  throw new Error("readRootedFile returned an unexpected result shape.");
++  const full = join(root, output);
++  const stat = lstatSync(full, { throwIfNoEntry: false });
++  if (stat === undefined) return undefined;
++  return {
++    bytes: readFileSync(full),
++    ownerExecutes: (stat.mode & OWNER_EXECUTE) !== 0,
++  };
+ }
+ 
+ function staleness(found: {

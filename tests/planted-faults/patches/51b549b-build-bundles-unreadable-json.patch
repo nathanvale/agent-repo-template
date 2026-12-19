@@ -1,9 +1,9 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -167,6 +167,7 @@ function readJson(root: string, file: string): unknown {
-       });
-     return Bun.JSONC.parse(read.bytes.toString("utf8"));
+@@ -213,6 +213,7 @@ function readJson(root: string, file: string): unknown {
+   try {
+     return Bun.JSONC.parse(readConfinedJsonBytes(root, file).toString("utf8"));
    } catch (error) {
 +    if (file === "package.json") return undefined;
      throw new Error(

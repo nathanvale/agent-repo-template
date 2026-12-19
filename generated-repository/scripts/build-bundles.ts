@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { createRequire } from "node:module";
 import {
   closeSync,
   constants,
@@ -34,6 +35,7 @@ type CurrentOutput = {
 type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
 
 const KERNEL = "agent-cli-kernel";
+const MAX_BUNDLE_BYTES = 64 * 1_048_576;
 const SHEBANG = "#!/usr/bin/env -S bun --no-env-file";
 const OWNER_EXECUTE = 0o100;
 const EXECUTABLE_MODE = 0o755;
@@ -86,6 +88,14 @@ function assertParentConfined(root: string, relPath: string): void {
   }
 }
 
+function notRegularFile(path: string): string {
+  return `${path} is not a regular file. Repair: remove it, then run bun run build:bundles.`;
+}
+
+function hardLinked(path: string, links: string): string {
+  return `${path} has ${links}, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`;
+}
+
 function openConfinedReadOnly(
   root: string,
   relPath: string,
@@ -102,22 +112,14 @@ function openConfinedReadOnly(
     const code = errorCode(error);
     if (allowMissing && code === "ENOENT") return undefined;
     if (code === "ELOOP" || code === "EISDIR")
-      throw new Error(
-        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-        { cause: error },
-      );
+      throw new Error(notRegularFile(relPath), { cause: error });
     throw error;
   }
   try {
     const stats = fstatSync(fd);
-    if (!stats.isFile())
-      throw new Error(
-        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-      );
+    if (!stats.isFile()) throw new Error(notRegularFile(relPath));
     if (stats.nlink !== 1)
-      throw new Error(
-        `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
-      );
+      throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
     return { fd, mode: stats.mode };
   } catch (error) {
     closeSync(fd);
@@ -125,15 +127,12 @@ function openConfinedReadOnly(
   }
 }
 
-function readConfinedBytes(
-  root: string,
-  relPath: string,
-): { readonly bytes: Buffer; readonly mode: number } | undefined {
+function readConfinedJsonBytes(root: string, relPath: string): Buffer {
   assertParentConfined(root, relPath);
-  const opened = openConfinedReadOnly(root, relPath, true);
-  if (opened === undefined) return undefined;
+  const opened = openConfinedReadOnly(root, relPath, false);
+  if (opened === undefined) throw new Error(`ENOENT: no such file ${relPath}`);
   try {
-    return { bytes: readFileSync(opened.fd), mode: opened.mode };
+    return readFileSync(opened.fd);
   } finally {
     closeSync(opened.fd);
   }
@@ -217,12 +216,7 @@ function writeConfinedOutput(
 
 function readJson(root: string, file: string): unknown {
   try {
-    const read = readConfinedBytes(root, file);
-    if (read === undefined)
-      throw Object.assign(new Error(`ENOENT: no such file ${file}`), {
-        code: "ENOENT",
-      });
-    return Bun.JSONC.parse(read.bytes.toString("utf8"));
+    return Bun.JSONC.parse(readConfinedJsonBytes(root, file).toString("utf8"));
   } catch (error) {
     throw new Error(
       `${file} cannot be read as JSON: ${error instanceof Error ? error.message : String(error)}. Repair: restore ${file}, then run this script again.`,
@@ -372,13 +366,46 @@ async function render(
   return Buffer.from(`${SHEBANG}\n${withoutSourceShebang}`);
 }
 
+function callReadRootedFile(root: string, output: string): object {
+  const require = createRequire(import.meta.url);
+  const fn: unknown = Reflect.get(
+    Object(require("agent-cli-kernel/rooted-file")),
+    "readRootedFile",
+  );
+  if (typeof fn !== "function")
+    throw new Error("rooted-file does not export readRootedFile.");
+  const args = [root, output, MAX_BUNDLE_BYTES];
+  const raw: unknown = Reflect.apply(fn, undefined, args);
+  if (typeof raw !== "object" || raw === null)
+    throw new Error("readRootedFile returned a non-object result.");
+  return raw;
+}
+
 function readOutput(root: string, output: string): CurrentOutput | undefined {
-  const found = readConfinedBytes(root, output);
-  if (found === undefined) return undefined;
-  return {
-    bytes: found.bytes,
-    ownerExecutes: (found.mode & OWNER_EXECUTE) !== 0,
-  };
+  const raw = callReadRootedFile(root, output);
+  const kind: unknown = Reflect.get(raw, "kind");
+  if (kind === "missing") return undefined;
+  if (kind === "read") {
+    const bytes: unknown = Reflect.get(raw, "bytes");
+    const mode: unknown = Reflect.get(
+      Object(Reflect.get(raw, "facts")),
+      "mode",
+    );
+    if (bytes instanceof Uint8Array && typeof mode === "number")
+      return {
+        bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+        ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
+      };
+  }
+  if (kind === "refused") {
+    const reason = String(Reflect.get(raw, "reason"));
+    throw new Error(
+      reason === "hard-link"
+        ? hardLinked(output, "hard links")
+        : notRegularFile(output),
+    );
+  }
+  throw new Error("readRootedFile returned an unexpected result shape.");
 }
 
 function staleness(found: {

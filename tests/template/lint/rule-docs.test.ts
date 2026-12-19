@@ -40,6 +40,7 @@ const expectedCustomRules = [
   "require-awaited-async-expect",
   "require-exit-code-message",
   "require-to-throw-message",
+  "rooted-file-reads",
   "scripts-are-glue",
   "subject-interface-imports",
   "tests-no-only",

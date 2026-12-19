@@ -39,7 +39,8 @@ export type PullRequestBodyFailure = {
     | "stray-closing-keyword"
     | "decision-section"
     | "no-fault-line"
-    | "refusal-fault";
+    | "refusal-fault"
+    | "template-section";
   readonly detail: string;
   readonly repair: string;
 };
@@ -48,15 +49,24 @@ type RenderedBody = {
   readonly text: string;
   readonly visibleLines: readonly string[];
   readonly headings: readonly string[];
+  readonly sectionHeadings: readonly string[];
+  readonly labels: readonly string[];
 };
 
 function renderBody(body: string): RenderedBody {
   const headings: string[] = [];
+  const sectionHeadings: string[] = [];
+  const labels: string[] = [];
   const block = (children: string) => `${children}\n`;
   const text = Bun.markdown.render(body, {
-    heading: (children: string) => {
+    heading: (children: string, meta: { readonly level: number }) => {
       headings.push(children.trim());
+      if (meta.level === 2) sectionHeadings.push(children.trim());
       return block(children);
+    },
+    strong: (children: string) => {
+      labels.push(children.trim());
+      return children;
     },
     paragraph: block,
     listItem: block,
@@ -74,6 +84,8 @@ function renderBody(body: string): RenderedBody {
     text: trimmed(text).join("\n"),
     visibleLines: trimmed(text.replace(htmlCommentPattern, "")),
     headings,
+    sectionHeadings,
+    labels,
   };
 }
 
@@ -212,8 +224,109 @@ export function refusalFaultFailures(
   ];
 }
 
+export type PullRequestTemplate =
+  | { readonly kind: "found"; readonly path: string; readonly text: string }
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "unreadable";
+      readonly path: string;
+      readonly reason: string;
+    };
+
+export const pullRequestTemplatePaths = [
+  ".github/pull_request_template.md",
+  ".github/PULL_REQUEST_TEMPLATE.md",
+  "pull_request_template.md",
+  "PULL_REQUEST_TEMPLATE.md",
+  "docs/pull_request_template.md",
+  "docs/PULL_REQUEST_TEMPLATE.md",
+] as const;
+
+const templateLabels: readonly string[] = ["Door:", "Blast Radius:"];
+const placeholderPattern = /<[^<>\n]+>/;
+const fencePattern = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm;
+
+function sourceLines(markdown: string): readonly string[] {
+  return markdown
+    .replace(fencePattern, "")
+    .replace(htmlCommentPattern, "")
+    .split("\n")
+    .map((line) => line.trim());
+}
+
+function unfilledPlaceholders(
+  body: string,
+  template: string,
+): readonly string[] {
+  const placeholders = new Set(
+    sourceLines(template).filter(
+      (line) => line !== ticketPlaceholder && placeholderPattern.test(line),
+    ),
+  );
+  return [
+    ...new Set(sourceLines(body).filter((line) => placeholders.has(line))),
+  ];
+}
+
+function outOfOrder(
+  required: readonly string[],
+  headings: readonly string[],
+): boolean {
+  const positions = required
+    .map((heading) => headings.indexOf(heading))
+    .filter((position) => position !== -1);
+  return positions.some(
+    (position, index) => index > 0 && position < (positions[index - 1] ?? 0),
+  );
+}
+
+function templateSectionFailure(
+  body: string,
+  rendered: RenderedBody,
+  template: PullRequestTemplate,
+): PullRequestBodyFailure | undefined {
+  if (template.kind === "none") return undefined;
+  if (template.kind === "unreadable")
+    return {
+      rule: "template-section",
+      detail: `The pull request template ${template.path} could not be read: ${template.reason}.`,
+      repair: `make ${template.path} a readable file, or remove it`,
+    };
+  const sections = renderBody(template.text);
+  const missing = sections.sectionHeadings
+    .filter((heading) => !rendered.headings.includes(heading))
+    .map((heading) => `heading "${heading}"`);
+  const missingLabels = templateLabels
+    .filter((label) => sections.labels.includes(label))
+    .filter((label) => !rendered.labels.includes(label))
+    .map((label) => `label **${label}**`);
+  const unfilled = unfilledPlaceholders(body, template.text);
+  const problems = [
+    ...(missing.length + missingLabels.length > 0
+      ? [`has no ${[...missing, ...missingLabels].join(", ")}`]
+      : []),
+    ...(outOfOrder(sections.sectionHeadings, rendered.headings)
+      ? [
+          `puts its sections out of the template's order (${sections.sectionHeadings.join(", ")})`,
+        ]
+      : []),
+    ...(unfilled.length > 0
+      ? [
+          `keeps unfilled template lines ${unfilled.map((line) => `\`${line}\``).join(", ")}`,
+        ]
+      : []),
+  ];
+  if (problems.length === 0) return undefined;
+  return {
+    rule: "template-section",
+    detail: `Pull request body ${problems.join("; ")}, against the template ${template.path}.`,
+    repair: `copy each named section from ${template.path} in its order and replace every <placeholder> with this change's content`,
+  };
+}
+
 export function pullRequestBodyFailures(
   body: string,
+  template: PullRequestTemplate,
 ): readonly PullRequestBodyFailure[] {
   const rendered = renderBody(body);
   return [
@@ -221,5 +334,6 @@ export function pullRequestBodyFailures(
     strayClosingKeywordFailure(rendered),
     decisionSectionFailure(rendered),
     noFaultLineFailure(body),
+    templateSectionFailure(body, rendered, template),
   ].filter((failure) => failure !== undefined);
 }

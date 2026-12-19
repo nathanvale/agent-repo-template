@@ -72,6 +72,30 @@ const detachedSpawnOwners = [
       "Each case stops the gate's group and the Fallow group it recorded with its own watchdog, because the hang under test is a group that ignores its own stop.",
   },
 ];
+const rootedFileReadOwners = [
+  {
+    path: "scripts/test-run.ts",
+    reason:
+      "Opens the test run process mark with O_NOFOLLOW | O_NONBLOCK and verifies the open descriptor with fstatSync, and writes the temp mark with O_CREAT | O_EXCL | O_NOFOLLOW.",
+  },
+  {
+    path: "scripts/root-file.ts",
+    reason:
+      "Generated-repository rooted file helper that opens with O_NOFOLLOW and verifies the open descriptor with fstatSync.",
+  },
+  {
+    path: "src/template-upgrade/worktree.ts",
+    reason:
+      "Opens worktree files with O_NOFOLLOW | O_NONBLOCK and verifies handle.stat().isFile() on the open descriptor, and writes temp files with O_CREAT | O_EXCL | O_NOFOLLOW.",
+  },
+];
+const toolchainLookupOwners = [
+  {
+    path: "src/doctor/doctor.ts",
+    reason:
+      "Reads node_modules/agent-cli-kernel/.bun-tag; bunfig.toml uses isolated linking with symbolic links and hard links under node_modules, which the rooted reader refuses.",
+  },
+];
 const glueRecordedPaths = JSON.parse(
   readFileSync(new URL("./glue-recorded.json", import.meta.url), "utf8"),
 ).hits.map((hit) => hit.path);
@@ -319,6 +343,14 @@ export default defineConfig(
       "repository/no-lossy-buffer-text": "error",
       "repository/git-path-list-owner": "error",
     },
+  },
+  {
+    files: ["src/**/*.ts", "scripts/**/*.ts"],
+    ignores: [...rootedFileReadOwners, ...toolchainLookupOwners].map(
+      ({ path }) => path,
+    ),
+    plugins: { repository: localRules },
+    rules: { "repository/rooted-file-reads": "error" },
   },
   {
     files: ["scripts/**/*.{ts,mts,cts,js,mjs,cjs}"],

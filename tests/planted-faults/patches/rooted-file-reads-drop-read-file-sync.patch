@@ -1,0 +1,11 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -7,7 +7,6 @@ import {
+ } from "./value-origin.mjs";
+ 
+ const fsOpeners = new Set([
+-  "readFileSync",
+   "writeFileSync",
+   "openSync",
+   "copyFileSync",

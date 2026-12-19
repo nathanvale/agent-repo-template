@@ -55,6 +55,7 @@ const SOURCE = [
   "repository/no-swallowed-catch",
   "repository/no-whole-body-text",
   "repository/repair-through-refusal-line",
+  "repository/rooted-file-reads",
 ];
 const TEST = [
   ...EVERY_FILE,

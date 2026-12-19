@@ -25,10 +25,17 @@ const shippedLock = readFileSync(
   join(ROOT, "generated-repository/bun.lock"),
   "utf8",
 );
-const kernelFiles = ["package.json", "kernel/src/shared/xdg-base.ts"];
+const kernelFiles = [
+  "package.json",
+  "kernel/src/shared/error-code.ts",
+  "kernel/src/shared/rooted-ancestors.ts",
+  "kernel/src/shared/rooted-file-entry.ts",
+  "kernel/src/shared/rooted-file.ts",
+  "kernel/src/shared/xdg-base.ts",
+];
 
 const fixtureFolder = join(ROOT, "tests/fixtures/bundle");
-export const fixtureKernelCommit = "7a3c430369a7adf3c91b28fe9bcde3aad342298e";
+export const fixtureKernelCommit = "354bd5a5f17012d2c4b634548092c5e8b8a9887c";
 export const fixtureBundle = readFileSync(join(fixtureFolder, "bundle.txt"));
 const fixtureSources = {
   [bundleEntry]: readFileSync(join(fixtureFolder, "entry.ts.txt"), "utf8"),

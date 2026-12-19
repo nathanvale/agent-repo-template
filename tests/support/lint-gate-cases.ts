@@ -121,14 +121,9 @@ export const names = 1;
   {
     ruleId: "repository/no-lossy-text-encoding",
     kind: "source",
-    refused: `import { readFileSync } from "node:fs";
-
-export const read = (path: string) => readFileSync(path, "utf8");
+    refused: `export const read = (bytes: Buffer) => bytes.toString("utf8");
 `,
-    admitted: `import { writeFileSync } from "node:fs";
-
-export const save = (path: string, text: string) =>
-  writeFileSync(path, text, "utf8");
+    admitted: `export const read = (bytes: Buffer) => bytes.toString("hex");
 `,
   },
   {
@@ -142,9 +137,9 @@ export const save = (path: string, text: string) =>
   {
     ruleId: "repository/no-whole-body-text",
     kind: "source",
-    refused: `export const read = (path: string) => Bun.file(path).text();
+    refused: `export const read = (response: Response) => response.text();
 `,
-    admitted: `export const read = (path: string) => Bun.file(path).bytes();
+    admitted: `export const read = (response: Response) => response.bytes();
 `,
   },
   {
@@ -161,6 +156,18 @@ export const save = (path: string, text: string) =>
     refused: `export const args = ["ls-files"];
 `,
     admitted: `export const args = ["rev-parse", "HEAD"];
+`,
+  },
+  {
+    ruleId: "repository/rooted-file-reads",
+    kind: "source",
+    refused: `import { readFileSync } from "node:fs";
+
+export const read = (path: string) => readFileSync(path);
+`,
+    admitted: `import { existsSync } from "node:fs";
+
+export const present = (path: string) => existsSync(path);
 `,
   },
   {
@@ -306,6 +313,16 @@ export function strictDecodingRefusedCases(filePath: string) {
       filePath,
       code: ['export const args = ["ls-files"];'],
       lines: [1],
+    },
+    {
+      rule: "rooted-file-reads",
+      witness: "issue-514",
+      filePath,
+      code: [
+        'import { readFileSync } from "node:fs";',
+        "export const read = (path: string) => readFileSync(path);",
+      ],
+      lines: [2],
     },
   ];
 }

@@ -4,6 +4,7 @@ import {
   markedBlockOf,
   markedBlockRecord,
   replaceMarkedBlock,
+  startBlockMarker,
 } from "../../scripts/marked-block.ts";
 import {
   agentDocBlocks,
@@ -12,11 +13,14 @@ import {
   issueTrackerBlockName,
   pullRequestRulesBlockName,
   supportTrackerBlockName,
+  templateFile,
+  templateFilesField,
   triageLabelsBlockName,
 } from "../../scripts/check-standards-block.ts";
 import { decodeUtf8Strict } from "../shared/cli-error.ts";
 import { STANDARDS_BLOCK, STANDARDS_FILE } from "../shared/recipe.ts";
 import {
+  blockNote,
   domainDocsBlock,
   issueTrackerBlock,
   pullRequestRulesBlock,
@@ -53,7 +57,9 @@ export async function writeStandardsBlock(
     ),
     STANDARDS_BLOCK,
   );
-  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block);
+  const start = startBlockMarker(STANDARDS_BLOCK);
+  const written = block.replace(`${start}\n`, `${start}\n\n${blockNote()}\n`);
+  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, written);
 }
 
 const agentDocText: Readonly<
@@ -86,4 +92,25 @@ export async function recordGlossaryBlock(
   const { file, block, field } = glossaryBlock;
   const text = decodeUtf8Strict(await readFile(join(staging, file)), file);
   return { [field]: markedBlockRecord(markedBlockOf(text, block)) };
+}
+
+// Interface: call after every token is filled in; the prose gate skips a file
+// only while its text hashes to the value recorded here.
+export async function recordTemplateFiles(
+  staging: string,
+  paths: readonly string[],
+): Promise<void> {
+  const hashes: Record<string, string> = {};
+  for (const path of paths.filter((each) => each.endsWith(".md")))
+    hashes[path] = markedBlockRecord(
+      decodeUtf8Strict(await readFile(join(staging, path)), path),
+    );
+  const stampPath = join(staging, templateFile);
+  const stamp: unknown = JSON.parse(
+    decodeUtf8Strict(await readFile(stampPath), templateFile),
+  );
+  await writeFile(
+    stampPath,
+    `${JSON.stringify({ ...(typeof stamp === "object" ? stamp : {}), [templateFilesField]: hashes }, null, 2)}\n`,
+  );
 }

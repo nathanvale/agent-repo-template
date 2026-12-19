@@ -1,0 +1,15 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+index 4b79bed8..69b5d8e3 100755
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -12,10 +12,6 @@ if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$reposito
+   exit 1
+ fi
+ if [ -f "$repository_hook" ]; then
+-  if [ ! -x "$repository_hook" ]; then
+-    echo "pre-commit: $repository_hook is not executable. Repair: run chmod +x $repository_hook and git add --chmod=+x $repository_hook, or remove it, then commit again." >&2
+-    exit 1
+-  fi
+   status=0
+   "./$repository_hook" || status=$?
+   if [ "$status" -ne 0 ]; then

@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/repository-settings.ts b/src/repository-settings/repository-settings.ts
+index b8f5ace1..89c3c177 100644
+--- a/src/repository-settings/repository-settings.ts
++++ b/src/repository-settings/repository-settings.ts
+@@ -203,7 +203,7 @@ function buildPlanOutcome(
+   if (plan.differences.length === 0) {
+     return {
+       causeCode: succeeded,
+-      message: `No settings differences on ${slug.repositoryOwner}/${slug.name}.${warningsNote}${keptNote}${checklistNote}`,
++      message: `No settings differences on ${slug.repositoryOwner}/${slug.name}.${warningsNote}${checklistNote}`,
+       data,
+     } as const;
+   }

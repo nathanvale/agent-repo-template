@@ -1,0 +1,7 @@
+{
+  "id": "names-check-avoid-refuses-required-name",
+  "patch": "tests/planted-faults/patches/names-check-avoid-refuses-required-name.patch",
+  "testFile": "tests/template/names-check/lint-rule-file-names.test.ts",
+  "title": "^a template file name word stays refused outside the required name: with entry on a glossary term's Avoid line, src/gizmo/entry.ts is refused while src/gizmo/refusal-entry.ts passes$",
+  "source": "recheck of the template file name words: a required name refused by a glossary Avoid word"
+}

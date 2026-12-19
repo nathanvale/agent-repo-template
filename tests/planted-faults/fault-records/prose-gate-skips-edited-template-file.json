@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-skips-edited-template-file",
+  "patch": "tests/planted-faults/patches/prose-gate-skips-edited-template-file.patch",
+  "testFile": "tests/template/names-check/prose-template-text.test.ts",
+  "title": "^a file Bootstrap wrote whole is skipped while its text still matches the hash the stamp records, and judged again once the repository edits it$",
+  "source": "Wiki Core and Stream Deck 630fcce4 upgrades: the prose gate refused words in .github files the template ships whole"
+}

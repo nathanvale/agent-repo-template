@@ -1,7 +1,8 @@
 diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repository/scripts/repo-settings.ts
+index 3ecbf831..824d1855 100644
 --- a/generated-repository/scripts/repo-settings.ts
 +++ b/generated-repository/scripts/repo-settings.ts
-@@ -262,11 +262,7 @@ export async function runRepositorySettings(
+@@ -277,11 +277,7 @@ export async function runRepositorySettings(
    if (parsed.mode === "explain") {
      const explained = await readRuleSuites(seam, slug);
      if (!explained.ok) {
@@ -14,13 +15,13 @@ diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repositor
        return 3;
      }
      if (parsed.json) {
-@@ -284,23 +280,15 @@ export async function runRepositorySettings(
+@@ -299,26 +295,18 @@ export async function runRepositorySettings(
    }
  
    if (parsed.mode === "apply") {
--    const applyCommand = formatRepairCommand(
--      generatedApplyCommand,
--      parsed.repairFlags,
+-    const applyCommand = withLabelRemoval(
+-      formatRepairCommand(generatedApplyCommand, parsed.repairFlags),
+-      parsed.allowRemoveUnmanagedLabels,
 -    );
      const applied = await applyRepositorySettings(
        parsed.root,
@@ -28,7 +29,10 @@ diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repositor
        slug,
 -      applyCommand,
 +      generatedApplyCommand,
-       { allowRemoveUnmanagedRules: parsed.allowRemoveUnmanagedRules },
+       {
+         allowRemoveUnmanagedRules: parsed.allowRemoveUnmanagedRules,
+         allowRemoveUnmanagedLabels: parsed.allowRemoveUnmanagedLabels,
+       },
      );
      if (!applied.ok) {
 -      const repair = formatRepairTargetFlags(
@@ -40,9 +44,9 @@ diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repositor
        return 3;
      }
      if (parsed.json) {
-@@ -315,8 +303,7 @@ export async function runRepositorySettings(
- 
-   const planned = await planRepositorySettings(parsed.root, seam, slug);
+@@ -335,8 +323,7 @@ export async function runRepositorySettings(
+     removeUnmanagedLabels: parsed.allowRemoveUnmanagedLabels,
+   });
    if (!planned.ok) {
 -    const repair = formatRepairTargetFlags(planned.repair, parsed.repairFlags);
 -    writeStderr(`${planned.message} Repair: ${repair}\n`);

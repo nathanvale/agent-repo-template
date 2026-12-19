@@ -21,6 +21,7 @@ const SHIPPED_SCRIPTS = [
   "recorded-health-growth.ts",
   "recorded-hit-keys.ts",
   "recorded-hits-git.ts",
+  "bounded-git.ts",
   "recorded-hits-json.ts",
   "fallow-health-at-base-settings.ts",
   "check-commit-labels.ts",
@@ -29,6 +30,8 @@ const SHIPPED_SCRIPTS = [
   "refusal-entry.ts",
   "strict-text.ts",
   "prose-gate.ts",
+  "check-in-process-functions.ts",
+  "in-process-functions-report.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(

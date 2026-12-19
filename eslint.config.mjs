@@ -22,6 +22,8 @@ const shippedSubjectFiles = [
   "src/repository-settings/fixture-file-seam.ts",
   "src/repository-settings/github-fixture-seam.ts",
   "src/repository-settings/github-seam.ts",
+  "src/repository-settings/label-fixture-seam.ts",
+  "src/repository-settings/labels.ts",
   "src/repository-settings/ruleset-read.ts",
   "src/repository-settings/ruleset-record.ts",
   "src/repository-settings/settings-apply.ts",

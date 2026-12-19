@@ -250,4 +250,49 @@ export const plants = new Map<string, Plant>([
       },
     },
   ],
+  [
+    "recorded-hits/in-process-functions.json",
+    {
+      landed: {
+        files: {
+          "src/a.ts": { unhit: 2, reason: "r" },
+          "src/b.ts": { absent: true, reason: "r" },
+        },
+      },
+      grown: [
+        {
+          files: {
+            "src/a.ts": { unhit: 3, reason: "r" },
+            "src/b.ts": { absent: true, reason: "r" },
+          },
+        },
+        {
+          files: {
+            "src/a.ts": { absent: true, reason: "r" },
+            "src/b.ts": { absent: true, reason: "r" },
+          },
+        },
+        {
+          files: {
+            "src/a.ts": { unhit: 2, reason: "r" },
+            "src/b.ts": { absent: true, reason: "r" },
+            "src/c.ts": { unhit: 1, reason: "r" },
+          },
+        },
+      ],
+      shrunk: {
+        files: {
+          "src/a.ts": { unhit: 1, reason: "r" },
+          "src/b.ts": { unhit: 2, reason: "r" },
+        },
+      },
+      approved: {
+        files: {
+          "src/a.ts": { unhit: 3, reason: "r", approved: "MAG-1" },
+          "src/b.ts": { absent: true, reason: "r" },
+          "src/c.ts": { unhit: 1, reason: "r", approved: "MAG-1" },
+        },
+      },
+    },
+  ],
 ]);

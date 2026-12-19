@@ -37,10 +37,12 @@ index 6d70d078..457aefac 100644
        - name: Build and test what this pull request can affect, or everything uncached on main and nightly
          env:
            TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
-@@ -103,6 +85,22 @@ jobs:
-           fi
-           gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
-           bun run check:test-counts
+@@ -106,8 +88,24 @@ jobs:
+       - name: Check that changed source files run in-process
+         if: github.event_name == 'pull_request'
+         env:
+           BASE: ${{ github.event.pull_request.base.sha }}
+         run: bun run check:in-process-functions
 +      - name: Check Fallow recorded hits did not grow
 +        if: github.event_name != 'schedule'
 +        env:

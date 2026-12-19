@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -183,7 +183,7 @@ function readOneReport(
+   | { readonly kind: "refusal"; readonly refusal: InProcessRefusal } {
+   const fullPath = resolve(root, reportSpec);
+   const leftovers = findLeftoverTempFiles(fullPath);
+-  if (leftovers.length > 0)
++  if (leftovers.length < 0)
+     return {
+       kind: "refusal",
+       refusal: {

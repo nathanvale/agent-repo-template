@@ -1,0 +1,7 @@
+{
+  "id": "workspace-git-fixture-identity-dropped",
+  "patch": "tests/planted-faults/patches/workspace-git-fixture-identity-dropped.patch",
+  "testFile": "tests/template/test-helpers/git-fixture.test.ts",
+  "title": "^the workspace git fixture test passes in a bootstrapped Workspace repository and hardens every git call$",
+  "source": "agent-wiki-cli fdfdd5da: a Template-owned edit set user.name and user.email in tests/support/git-fixture.ts so CI could commit; the shipped fixture must commit as its own identity with none from the caller"
+}

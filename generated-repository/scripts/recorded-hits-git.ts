@@ -1,3 +1,5 @@
+import { boundedGit, unfinishedGitMessage } from "./bounded-git.ts";
+import { refusalDocsUrl } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
 
 export type GitReadResult<T> =
@@ -52,18 +54,19 @@ function runGitBytes(
       env[key] = value;
     }
   }
-  const run = Bun.spawnSync(["git", ...args], {
-    cwd: root,
+  const run = boundedGit(root, args, {
     env,
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: GIT_TIMEOUT_MS,
-    killSignal: "SIGKILL",
+    defaultLimitMilliseconds: GIT_TIMEOUT_MS,
   });
-  if (run.exitedDueToTimeout) {
+  if (run.kind !== "exited") {
     return {
       kind: "error",
-      message: `git ${args.join(" ")} did not finish within ${GIT_TIMEOUT_MS} ms. Repair: resolve the git lock or slow disk, then run this check again.`,
+      message: unfinishedGitMessage(
+        run,
+        { root, args },
+        "bun run check:recorded-health-sizes",
+        refusalDocsUrl({ page: "check-recorded-health-sizes" }),
+      ),
     };
   }
   return {

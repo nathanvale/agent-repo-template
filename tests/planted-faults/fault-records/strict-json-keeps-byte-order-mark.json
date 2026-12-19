@@ -1,0 +1,7 @@
+{
+  "id": "strict-json-keeps-byte-order-mark",
+  "patch": "tests/planted-faults/patches/strict-json-keeps-byte-order-mark.patch",
+  "testFile": "tests/template/refusal-entry/strict-json.test.ts",
+  "title": "^parseStrictJson drops one leading byte-order mark, as Response.json\\(\\) does$",
+  "source": "217bd3bd fix(strict-text): parse JSON with one leading byte-order mark dropped, as .json() does"
+}

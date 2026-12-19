@@ -1,0 +1,12 @@
+diff --git a/scripts/check-standards-block.ts b/scripts/check-standards-block.ts
+--- a/scripts/check-standards-block.ts
++++ b/scripts/check-standards-block.ts
+@@ -118,7 +118,7 @@ export function skipsMarkedBlock(
+       owned.length === 0 ||
+       owned.some(
+         ({ file, field }) =>
+-          file === path && typeof fields.get(field) === "string",
++          typeof fields.get(field) === "string",
+       )
+     );
+   };

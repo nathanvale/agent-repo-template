@@ -1,4 +1,8 @@
 import type { SeamAction, SeamResult, SettingsSeam } from "./github-seam.ts";
+import {
+  type FixtureLabel,
+  labelFixtureOutcome,
+} from "./label-fixture-seam.ts";
 import { readText } from "./settings-definition.ts";
 
 export type FixtureState = {
@@ -26,6 +30,7 @@ export type FixtureState = {
   rule_suite_details?: Record<string, Record<string, unknown>>;
   rule_suites_status?: number;
   rule_suites_message?: string;
+  labels?: FixtureLabel[];
   ignore_writes?: boolean;
 };
 
@@ -327,6 +332,25 @@ function handleCheckRunsEndpoint(
   return { status: 200, body: { check_runs: [] } };
 }
 
+function handleLabelsEndpoint(
+  context: FixtureRequestContext,
+): SeamResult | undefined {
+  const { state, method, clean, query, bodyObj, onMutate } = context;
+  const outcome = labelFixtureOutcome(state.labels ?? [], {
+    method,
+    clean,
+    query,
+    body: bodyObj,
+  });
+  if (outcome?.labels !== undefined) {
+    const { labels } = outcome;
+    applyFixtureWrite(state, onMutate, () => {
+      state.labels = labels;
+    });
+  }
+  return outcome?.result;
+}
+
 type FixtureRoute = {
   readonly matches: (context: FixtureRequestContext) => boolean;
   readonly handle: (context: FixtureRequestContext) => SeamResult | undefined;
@@ -375,6 +399,10 @@ const fixtureRoutes: readonly FixtureRoute[] = [
     matches: ({ clean, method }) =>
       /\/commits\/[^/]+\/check-runs$/.test(clean) && method === "GET",
     handle: ({ state, clean }) => handleCheckRunsEndpoint(state, clean),
+  },
+  {
+    matches: ({ clean }) => /\/labels(\/[^/]+)?$/.test(clean),
+    handle: handleLabelsEndpoint,
   },
   {
     matches: ({ clean }) => clean.includes("/rulesets/rule-suites"),

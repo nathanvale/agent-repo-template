@@ -1,0 +1,7 @@
+{
+  "id": "bounded-read-waits-on-fifo",
+  "patch": "tests/planted-faults/patches/bounded-read-waits-on-fifo.patch",
+  "testFile": "tests/template/toolchain/regular-file-reads.test.ts",
+  "title": "readBoundedUtf8 returns not a regular file for a FIFO with no writer$",
+  "source": "dc45432d fix(toolchain): refuse a writerless FIFO at once instead of waiting on it"
+}

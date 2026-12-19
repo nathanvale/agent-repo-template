@@ -1,13 +1,12 @@
 diff --git a/scripts/kernel-pin.ts b/scripts/kernel-pin.ts
-index a82762ed..a8041213 100644
 --- a/scripts/kernel-pin.ts
 +++ b/scripts/kernel-pin.ts
-@@ -131,7 +131,7 @@ function selectCatalogContainer(options: {
-   readonly primary: CatalogField;
-   readonly fallback: CatalogField;
- }): SelectedCatalogContainer {
--  if (options.primary.field.status !== "absent") {
-+  if (options.primary.field.status === "malformed") {
-     return containerOf(options.primary);
-   }
-   const fallback = containerOf(options.fallback);
+@@ -263,7 +263,7 @@ export function resolveKernelPin(
+     workspacesField.status === "present" ? workspacesField.entries : undefined;
+   const holdsCatalogs = (fields: ReadonlyMap<string, unknown> | undefined) =>
+     fields !== undefined && (fields.has("catalog") || fields.has("catalogs"));
+-  const scope: CatalogScope = holdsCatalogs(workspaces)
++  const scope: CatalogScope = holdsCatalogs(workspaces) && !holdsCatalogs(packageFields)
+     ? { fields: workspaces, prefix: "workspaces." }
+     : packageFields.has("workspaces") &&
+         (workspaces === undefined || holdsCatalogs(packageFields))

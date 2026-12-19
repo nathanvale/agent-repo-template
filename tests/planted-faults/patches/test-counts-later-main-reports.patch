@@ -1,0 +1,11 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -107,7 +107,6 @@ jobs:
+             for candidate in $(gh run list --workflow "$WORKFLOW" --branch main --event push --status completed --limit 50 --json databaseId,headSha --jq '.[] | "\(.databaseId):\(.headSha)"'); do
+               earlier_run=${candidate%%:*}
+               earlier_sha=${candidate#*:}
+-              git merge-base --is-ancestor "$earlier_sha" "$BASE" 2>/dev/null || continue
+               rm -rf "$MAIN_TEST_RESULTS"
+               mkdir -p "$MAIN_TEST_RESULTS"
+               if gh run download "$earlier_run" --name test-results --dir "$MAIN_TEST_RESULTS"; then

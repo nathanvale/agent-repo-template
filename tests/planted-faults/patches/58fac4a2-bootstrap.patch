@@ -1,13 +1,13 @@
 diff --git a/src/bootstrap/recorded-blocks.ts b/src/bootstrap/recorded-blocks.ts
 --- a/src/bootstrap/recorded-blocks.ts
 +++ b/src/bootstrap/recorded-blocks.ts
-@@ -52,7 +52,9 @@
-     ),
-     STANDARDS_BLOCK,
+@@ -57,7 +57,9 @@ export async function writeStandardsBlock(
    );
--  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block);
-+  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, block).then(() =>
-+    markedBlockRecord(`${block} `),
+   const start = startBlockMarker(STANDARDS_BLOCK);
+   const written = block.replace(`${start}\n`, `${start}\n\n${blockNote()}\n`);
+-  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, written);
++  return writeBlock(staging, STANDARDS_FILE, STANDARDS_BLOCK, written).then(
++    () => markedBlockRecord(`${written} `),
 +  );
  }
  

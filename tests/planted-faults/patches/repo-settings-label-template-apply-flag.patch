@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
+index 20f97691..d21fd05b 100644
+--- a/src/repository-settings/apply-run.ts
++++ b/src/repository-settings/apply-run.ts
+@@ -225,7 +225,7 @@ export async function prepareApply(
+     repairFlags,
+   );
+   const planned = await planRepositorySettings(root, seam, slug, {
+-    removeUnmanagedLabels: input["--allow-remove-unmanaged-labels"],
++    removeUnmanagedLabels: false,
+   });
+   if (!planned.ok) {
+     const causeCode = inspectRefusalCause[planned.kind];

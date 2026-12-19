@@ -1,0 +1,7 @@
+{
+  "id": "whole-body-repair-omits-strict-json",
+  "patch": "tests/planted-faults/patches/whole-body-repair-omits-strict-json.patch",
+  "testFile": "tests/template/lint/strict-text-rules.test.ts",
+  "title": "^no-whole-body-text refuses Bun.file\\(\\)\\.text\\(\\), Response\\.json\\(\\) and Bun\\.stdin\\.text\\(\\) in src/ and scripts/$",
+  "source": "217bd3bd fix(strict-text): parse JSON with one leading byte-order mark dropped, as .json() does"
+}

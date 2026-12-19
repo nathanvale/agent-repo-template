@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-template-file-hits-stale",
+  "patch": "tests/planted-faults/patches/prose-gate-template-file-hits-stale.patch",
+  "testFile": "tests/template/names-check/prose-template-text.test.ts",
+  "title": "^a names check against a revision keeps a recorded prose hit in an unchanged template file, which it skips, without calling the hit stale$",
+  "source": "blind review of the template file skip: a skipped file's recorded hits must not be called stale"
+}

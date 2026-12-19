@@ -10,7 +10,12 @@ import {
 } from "./settings-definition.ts";
 import { candidateRulesetRefusal } from "./settings-refusal.ts";
 import { readWorkflowChecks } from "./workflow-checks.ts";
-import { compareSettings, type SettingsPlan } from "./settings-drift.ts";
+import { labelWrite } from "./labels.ts";
+import {
+  type CompareOptions,
+  compareSettings,
+  type SettingsPlan,
+} from "./settings-drift.ts";
 import {
   readLiveSettings,
   readRuleSuites,
@@ -19,7 +24,12 @@ import {
   type SettingsRefusalKind,
 } from "./settings-read.ts";
 
-export { readRuleSuites, type SettingsRefusal, type SettingsRefusalKind };
+export {
+  type CompareOptions,
+  readRuleSuites,
+  type SettingsRefusal,
+  type SettingsRefusalKind,
+};
 
 export type PlanOutcome =
   | {
@@ -28,6 +38,7 @@ export type PlanOutcome =
       readonly slug: RepositoryTarget;
       readonly definition: SettingsDefinition;
       readonly checkContexts: readonly string[];
+      readonly options: CompareOptions;
     }
   | SettingsRefusal;
 
@@ -36,6 +47,7 @@ export async function verifySettingsReadBack(
   slug: RepositoryTarget,
   definition: SettingsDefinition,
   checkContexts: readonly string[],
+  options: CompareOptions = {},
 ): Promise<PlanOutcome> {
   const live = await readLiveSettings(seam, slug, definition);
   if (!live.ok) return live;
@@ -45,14 +57,15 @@ export async function verifySettingsReadBack(
       candidate,
       ...otherCandidates,
     ]);
-  const plan = compareSettings(live.live, definition, checkContexts);
-  return { ok: true, plan, slug, definition, checkContexts };
+  const plan = compareSettings(live.live, definition, checkContexts, options);
+  return { ok: true, plan, slug, definition, checkContexts, options };
 }
 
 export async function planRepositorySettings(
   root: string,
   seam: SettingsSeam,
   slug: RepositoryTarget,
+  options: CompareOptions = {},
 ): Promise<PlanOutcome> {
   let definition: SettingsDefinition;
   let checkContexts: readonly string[];
@@ -80,7 +93,13 @@ export async function planRepositorySettings(
         "align repository merge methods with ruleset.pull_request.allowed_merge_methods in repository-settings.json.",
     };
 
-  return await verifySettingsReadBack(seam, slug, definition, checkContexts);
+  return await verifySettingsReadBack(
+    seam,
+    slug,
+    definition,
+    checkContexts,
+    options,
+  );
 }
 
 const defaultApplyCommand = "bun run repo-settings apply";
@@ -217,6 +236,10 @@ export async function applySettingsPlan(
       `${base}/rulesets/${String(plan.matchedRulesetId ?? 0)}`,
       plan.wantedRuleset,
     ],
+    ...plan.labelChanges.map((change) => {
+      const write = labelWrite(slug, change);
+      return [true, write.method, write.endpoint, write.payload] as const;
+    }),
   ];
 
   for (const [needed, method, endpoint, payload] of writes) {

@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..69e651ba 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -82,7 +82,7 @@ function parseLabel(entry: unknown, label: string): LabelDefinition {
+ export function parseLabelDefinitions(
+   value: unknown,
+ ): readonly LabelDefinition[] {
+-  if (!Array.isArray(value))
++  if (!Array.isArray(value) && value === undefined)
+     throw definitionError(
+       "labels must be an array",
+       "write labels as an array of label objects",

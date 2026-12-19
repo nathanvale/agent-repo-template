@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repository/scripts/repo-settings.ts
+index 022fcf3d..acd8abf0 100644
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -89,7 +89,6 @@ export async function applyRepositorySettings(
+     slug,
+     planned.definition,
+     planned.checkContexts,
+-    planned.options,
+   );
+   if (writeError !== undefined) {
+     if (!readBack.ok) {

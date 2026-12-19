@@ -9,7 +9,7 @@ import {
 import { listedEntries } from "./glossary-ownership.ts";
 import type { PathItem } from "./name-moves.ts";
 import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
-import { splitWords } from "./surface-match.ts";
+import { isTemplateRequiredName, splitWords } from "./surface-match.ts";
 
 export const plainWordsFile = "names-plain-words.json";
 const bypassRowsPendingFile = "recorded-hits/bypass-rows-pending.json";
@@ -394,12 +394,14 @@ export function unknownPathProblems(
       ),
   );
   return items.flatMap(({ path, isFile }) =>
-    isPlantedFaultPatch(path, isFile) || isPlantedFaultRecord(path, isFile)
+    isPlantedFaultPatch(path, isFile) ||
+    isPlantedFaultRecord(path, isFile) ||
+    isTemplateRequiredName(path)
       ? []
       : unknownWordsOf(
           words,
           coveredByGlossaryRule(path, glossary),
-          segmentWords(path, isFile),
+          segmentWords(path, isFile).filter((word) => !/^[0-9]+$/.test(word)),
         ).map(
           (word) =>
             `${path} uses "${word}", ${unknownReason(words, word)}. ${unknownWordRepair(words, word, path)}`,

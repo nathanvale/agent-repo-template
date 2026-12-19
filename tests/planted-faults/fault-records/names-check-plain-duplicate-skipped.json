@@ -1,0 +1,7 @@
+{
+  "id": "names-check-plain-duplicate-skipped",
+  "patch": "tests/planted-faults/patches/names-check-plain-duplicate-skipped.patch",
+  "testFile": "tests/template/names-check/lint-rule-file-names.test.ts",
+  "title": "^a plain word that a glossary term already uses is still refused as a duplicate, even when it is a template file name word$",
+  "source": "recheck of the template file name words: the duplicate check skipped for template words"
+}

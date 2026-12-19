@@ -47,10 +47,12 @@ describe("the hosted check", () => {
     expect(Object.keys(workflow.jobs)).toEqual([
       "check",
       "test",
+      "in-process-functions",
       "fault-replay",
       "upgrade-gate",
     ]);
     expect(Object.values(workflow.jobs).map(({ name }) => name)).toEqual([
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -91,7 +93,14 @@ describe("the hosted check", () => {
         processGroup: true,
       });
 
-    const ticketed = "Closes #299.\n\n## Decisions in this change\n\nNone.\n";
+    const ticketed = [
+      "Closes #299.",
+      "## Acceptance criteria\n\n> Squash messages pass the rules.",
+      "## Summary\n\nChecks the message.",
+      "## Evidence\n\n- **Before:** unchecked\n  **After:** checked",
+      "## Decisions in this change\n\nNone.",
+      "## Merge Danger\n\n**Door:** two-way\n\n**Blast Radius:** tests\n",
+    ].join("\n\n");
     const good = await runStepWith(
       "feat: govern squash commit messages",
       `${ticketed}Allows \`—\` inside backticks.`,

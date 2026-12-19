@@ -14,6 +14,10 @@ import { endMarker, startBlockMarker } from "../../scripts/marked-block.ts";
 
 const turborepoBlockName = "turborepo-agent-rules";
 
+export function blockNote(extra = ""): string {
+  return `Bootstrap wrote this block, and the Template upgrade rewrites it; a check refuses a hand edit inside it. Write this repository's own lines above or below it.${extra}`;
+}
+
 function blockOf(name: string, lines: readonly string[]): string {
   return [startBlockMarker(name), ...lines, endMarker(name)].join("\n");
 }
@@ -46,7 +50,7 @@ export function upgradeRoutesBlock(): string {
     "",
     "## Template upgrades",
     "",
-    "`.template.json` is this repository's stamp: the template commit it was made from (`templateRevision`) and the records of the template's Marked blocks. A Template upgrade reads it from the committed HEAD and rewrites it, so never edit it by hand.",
+    "`.template.json` is this repository's stamp: the template commit it was made from (`templateRevision`), the records of the template's Marked blocks, and the hash of each Markdown file Bootstrap wrote (`templateFilesSha256`). A Template upgrade reads it from the committed HEAD and rewrites it, so never edit it by hand.",
     "",
     "Take a Template upgrade from a checkout of the template (nathanvale/agent-repo-template), not from here, with PATH set to this repository's folder. Preview first, then apply onto a branch:",
     "",
@@ -96,6 +100,8 @@ export function pullRequestsBlock(): string {
 export function issueTrackerBlock(): string {
   return blockOf(issueTrackerBlockName, [
     "",
+    blockNote(),
+    "",
     "Specs, tickets and Wayfinder maps are GitHub issues; keep them out of the repository's files. Use `gh` for every operation. Labels are in [triage-labels.md](triage-labels.md); a problem met outside a task follows [support-tracker.md](support-tracker.md).",
     "",
     "## Commands",
@@ -125,6 +131,8 @@ export function issueTrackerBlock(): string {
 export function supportTrackerBlock(): string {
   return blockOf(supportTrackerBlockName, [
     "",
+    blockNote(),
+    "",
     "A support issue records a defect, weak test, stale doc or missing gate met outside a task, so it outlives the session. File one when a kernel or template command's output asks for it, or when the repository owner asks; the task keeps its own scope.",
     "",
     "1. **Owner.** A fault in the kernel package: file **upstream** in `nathanvale/agent-cli-kernel`. A fault every repository made from the template would have, in the template's tooling (the files it copies into `scripts/`, `config/`, `.githooks/` and `.github/workflows/`, the test runner and its preload): file **upstream** in `nathanvale/agent-repo-template`. A fault in this repository's own code, tests, docs or words, including files the template first seeded: file in this repository.",
@@ -140,6 +148,8 @@ export function supportTrackerBlock(): string {
 
 export function triageLabelsBlock(): string {
   return blockOf(triageLabelsBlockName, [
+    "",
+    blockNote(" List any label of this repository's own outside it."),
     "",
     "The engineering skills name five triage roles. Each role's label is the role's own name. A spec ticket or support issue also carries one category: `bug` or `enhancement`. A Wayfinder map and its tickets carry only their `wayfinder:` label.",
     "",
@@ -157,6 +167,8 @@ export function triageLabelsBlock(): string {
 export function domainDocsBlock(): string {
   return blockOf(domainDocsBlockName, [
     "",
+    blockNote(),
+    "",
     "Read the repository's words and decisions before exploring the code, so your names and proposals match them.",
     "",
     "- **Words**: start at [GLOSSARY-MAP.md](../../GLOSSARY-MAP.md). It names the glossary that owns each word. [GLOSSARY.md](../../GLOSSARY.md) owns this repository's own words. Read every glossary the map lists for your topic.",
@@ -169,6 +181,10 @@ export function domainDocsBlock(): string {
 
 export function pullRequestRulesBlock(): string {
   return blockOf(pullRequestRulesBlockName, [
+    "",
+    blockNote(
+      " Who reviews, which review bots run and when to ask them belong outside it.",
+    ),
     "",
     "## Shared rules",
     "",

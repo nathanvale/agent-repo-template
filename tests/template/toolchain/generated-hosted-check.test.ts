@@ -141,6 +141,11 @@ jobs:
         run: |
           gh run download "$(gh run list --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId')" --name test-results
           bun run check:test-counts
+      - name: Check that changed source files run in-process
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: \${{ github.event.pull_request.base.sha }}
+        run: bun run check:in-process-functions
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
@@ -150,7 +155,7 @@ jobs:
 `;
 
 const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }} before build and test so a slow test suite cannot starve them, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
+  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }} before build and test so a slow test suite cannot starve them, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, the in-process functions check (bun run check:in-process-functions) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");
@@ -211,6 +216,15 @@ test("a generated tree that lacks the Hosted check workflow fails, naming the wo
   ]);
 });
 
+const READ_ONLY_PERMISSIONS =
+  "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.";
+const CHECK_JOB_PERMISSIONS =
+  "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.";
+const PR_TRIGGER_MESSAGE =
+  "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.";
+const CONCURRENCY_MESSAGE =
+  "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress: true.";
+
 test.each<[string, string, string]>([
   [
     "an actions/checkout pin older than the template's",
@@ -240,12 +254,12 @@ test.each<[string, string, string]>([
   [
     "write permissions",
     GENERATED_WORKFLOW.replace("contents: read", "contents: write"),
-    "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.",
+    READ_ONLY_PERMISSIONS,
   ],
   [
     "omitted permissions",
     GENERATED_WORKFLOW.replace("permissions:\n  contents: read\n\n", ""),
-    "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.",
+    READ_ONLY_PERMISSIONS,
   ],
   [
     "actions: read granted at top level, to every job",
@@ -253,12 +267,12 @@ test.each<[string, string, string]>([
       "permissions:\n  contents: read\n",
       "permissions:\n  actions: read\n  contents: read\n",
     ),
-    "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.",
+    READ_ONLY_PERMISSIONS,
   ],
   [
     "a check job without actions: read for main's test reports",
     GENERATED_WORKFLOW.replace("      actions: read\n", ""),
-    "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.",
+    CHECK_JOB_PERMISSIONS,
   ],
   [
     "a check job that may write to Actions runs",
@@ -266,13 +280,21 @@ test.each<[string, string, string]>([
       "      actions: read\n",
       "      actions: write\n",
     ),
-    "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.",
+    CHECK_JOB_PERMISSIONS,
   ],
   [
     "a workflow with no dropped-tests check",
     GENERATED_WORKFLOW.replace(
       "          bun run check:test-counts\n",
       "          true\n",
+    ),
+    STEPS_MESSAGE,
+  ],
+  [
+    "a workflow with no in-process functions check",
+    GENERATED_WORKFLOW.replace(
+      "        run: bun run check:in-process-functions\n",
+      "        run: true\n",
     ),
     STEPS_MESSAGE,
   ],
@@ -287,7 +309,7 @@ test.each<[string, string, string]>([
       "    types: [opened, synchronize, reopened, edited]\n",
       "    types: [opened, synchronize, reopened, edited]\n    paths: [src/**]\n",
     ),
-    "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.",
+    PR_TRIGGER_MESSAGE,
   ],
   [
     "a pull_request trigger omitting edited",
@@ -295,7 +317,7 @@ test.each<[string, string, string]>([
       "    types: [opened, synchronize, reopened, edited]\n",
       "    types: [opened, synchronize, reopened]\n",
     ),
-    "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.",
+    PR_TRIGGER_MESSAGE,
   ],
   [
     "a path filter on push",
@@ -342,7 +364,7 @@ test.each<[string, string, string]>([
       "concurrency:\n  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}\n  cancel-in-progress: true\n\n",
       "",
     ),
-    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress: true.",
+    CONCURRENCY_MESSAGE,
   ],
   [
     "concurrency grouping on github.ref that cancels pushes to main",
@@ -350,7 +372,7 @@ test.each<[string, string, string]>([
       "github.repository }}-${{ github.event.pull_request.number || github.run_id",
       "github.ref",
     ),
-    "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress: true.",
+    CONCURRENCY_MESSAGE,
   ],
   [
     "omitted timeout-minutes",

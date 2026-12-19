@@ -1,0 +1,7 @@
+{
+  "id": "prose-gate-frozen-record-hits-stale",
+  "patch": "tests/planted-faults/patches/prose-gate-frozen-record-hits-stale.patch",
+  "testFile": "tests/template/names-check/prose-decision-records.test.ts",
+  "title": "^a names check against a revision keeps a recorded prose hit in an accepted decision record, which it skips, without calling the hit stale$",
+  "source": "38d60fa2: a recorded prose hit in a skipped decision record is not reported as stale"
+}

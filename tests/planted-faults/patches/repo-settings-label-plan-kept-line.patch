@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/repo-settings.ts b/generated-repository/scripts/repo-settings.ts
+index 022fcf3d..29f96de7 100644
+--- a/generated-repository/scripts/repo-settings.ts
++++ b/generated-repository/scripts/repo-settings.ts
+@@ -346,7 +346,7 @@ export async function runRepositorySettings(
+   for (const warning of planned.plan.warnings) {
+     process.stdout.write(`WARN: ${warning}\n`);
+   }
+-  if (planned.plan.unmanagedLabels.length > 0)
++  if (planned.plan.unmanagedLabels.length > 99)
+     process.stdout.write(
+       `${unmanagedLabelsNote(planned.plan.unmanagedLabels)}\n`,
+     );

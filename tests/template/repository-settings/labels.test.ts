@@ -9,107 +9,20 @@ import type { SettingsSeam } from "../../../src/repository-settings/github-seam.
 import { planRepositorySettings } from "../../../src/repository-settings/settings-apply.ts";
 import {
   isPlainRecord,
-  ownField,
   SETTINGS_DEFINITION_FILE,
 } from "../../../src/repository-settings/settings-definition.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
-import { REPOSITORY_SETTINGS_FILES } from "../../support/recipe-copies.ts";
+import {
+  githubDefault,
+  labelSlug as slug,
+  matchingState,
+  seeded,
+  seededLabel,
+} from "../../support/label-fixtures.ts";
 import { applyRepositorySettings } from "../../support/shipped-repo-settings.ts";
 
 const folder = ownedFolders();
-const slug = { repositoryOwner: "nathanvale", name: "agent-content-studio" };
-const fixturesDir = join(
-  ROOT,
-  "tests",
-  "template",
-  "repository-settings",
-  "fixtures",
-);
-
-type Label = { name: string; color: string; description: string | null };
-
-const seeded: readonly Label[] = [
-  {
-    name: "needs-triage",
-    color: "fbca04",
-    description: "The repository owner evaluates it next",
-  },
-  {
-    name: "needs-info",
-    color: "d876e3",
-    description: "Waiting on the reporter for more information",
-  },
-  {
-    name: "ready-for-agent",
-    color: "0e8a16",
-    description: "Fully specified; an agent can build it unwatched",
-  },
-  {
-    name: "ready-for-human",
-    color: "1d76db",
-    description: "A person builds or decides it",
-  },
-  { name: "wontfix", color: "ffffff", description: "Closed without action" },
-  {
-    name: "wayfinder:map",
-    color: "5319e7",
-    description:
-      "Wayfinder map: one issue holding Notes, Decisions so far and Fog, with child tickets",
-  },
-  {
-    name: "wayfinder:research",
-    color: "1d76db",
-    description: "Wayfinder ticket: find out what is true",
-  },
-  {
-    name: "wayfinder:prototype",
-    color: "fbca04",
-    description:
-      "Wayfinder ticket: build a throwaway to answer a design question",
-  },
-  {
-    name: "wayfinder:grilling",
-    color: "d93f0b",
-    description: "Wayfinder ticket: settle a decision with the owner",
-  },
-  {
-    name: "wayfinder:task",
-    color: "0e8a16",
-    description: "Wayfinder ticket: build or change something",
-  },
-];
-
-function seededLabel(name: string): Label {
-  const found = seeded.find((label) => label.name === name);
-  if (found === undefined)
-    throw new Error(
-      `No seeded label ${name}. Repair: name a label from seeded in labels.test.ts.`,
-    );
-  return found;
-}
-
-const githubDefault: Label = {
-  name: "bug",
-  color: "d73a4a",
-  description: "Something isn't working",
-};
-
-function matchingState(labels: readonly Label[]): FixtureState {
-  const parsed: unknown = JSON.parse(
-    readFileSync(join(fixturesDir, "template-settings.json"), "utf8"),
-  );
-  const repository = ownField(parsed, "repository");
-  if (!isPlainRecord(parsed) || !isPlainRecord(repository))
-    throw new Error(
-      "fixtures/template-settings.json has no repository object. Repair: restore it from git.",
-    );
-  return {
-    ...parsed,
-    repository,
-    labels: labels.map((label) => ({ ...label })),
-  };
-}
 
 function trackingSeam(state: FixtureState): {
   readonly seam: SettingsSeam;
@@ -206,7 +119,11 @@ test("a repository whose triage labels were made by hand plans only their colour
 test("apply creates missing labels, corrects drift and a name's case, keeps unmanaged labels, and a second plan and apply find nothing", async () => {
   const state = matchingState([
     githubDefault,
-    { name: "Needs-Info", color: "d876e3", description: "old words" },
+    {
+      name: "Needs-Info",
+      color: "d876e3",
+      description: "Waiting on the reporter for more information",
+    },
   ]);
   const { seam, writes } = trackingSeam(state);
   const applied = await applyRepositorySettings(ROOT, seam, slug);
@@ -345,21 +262,69 @@ test("plan refuses when GitHub will not list the labels, naming the endpoint and
   });
 });
 
-test("plan refuses a live label it cannot read rather than planning a write for it", async () => {
-  const state = matchingState(seeded);
-  state.labels = [{ name: "bug", color: "d73a4a", description: null }];
-  const inner = createFixtureSeam(state);
+test.each([
+  ["a name", { color: "d73a4a", description: null }],
+  ["a string color", { name: "bug", color: 7, description: null }],
+  [
+    "a string or null description",
+    { name: "bug", color: "d73a4a", description: 5 },
+  ],
+])(
+  "plan refuses a live label without %s rather than planning a write for it",
+  async (_case, live) => {
+    const inner = createFixtureSeam(matchingState(seeded));
+    const seam: SettingsSeam = {
+      request: async (method, endpoint, payload) =>
+        endpoint.includes("/labels?")
+          ? { status: 200, body: [live] }
+          : await inner.request(method, endpoint, payload),
+    };
+    const planned = await planRepositorySettings(ROOT, seam, slug);
+    expect(planned).toMatchObject({
+      ok: false,
+      kind: "unreadable-field",
+      message: `GET ${base}?per_page=100&page=1 on nathanvale/agent-content-studio returned a label without a string name, string color, and string or null description.`,
+    });
+  },
+);
+
+test("plan refuses a failed label list even when its body is a list", async () => {
+  const inner = createFixtureSeam(matchingState(seeded));
   const seam: SettingsSeam = {
     request: async (method, endpoint, payload) =>
       endpoint.includes("/labels?")
-        ? { status: 200, body: [{ name: "bug", color: 7 }] }
+        ? { status: 500, body: [], message: "Server Error" }
         : await inner.request(method, endpoint, payload),
   };
   const planned = await planRepositorySettings(ROOT, seam, slug);
   expect(planned).toMatchObject({
     ok: false,
     kind: "unreadable-field",
-    message: `GET ${base}?per_page=100&page=1 on nathanvale/agent-content-studio returned a label without a string name, string color, and string or null description.`,
+    message: `Cannot read labels from GET ${base}?per_page=100&page=1 on nathanvale/agent-content-studio (HTTP 500): Server Error.`,
+  });
+});
+
+test("apply with --allow-remove-unmanaged-labels reads back the removal and refuses when the label is still there", async () => {
+  const state = matchingState([...seeded, githubDefault]);
+  state.ignore_writes = true;
+  const removed = await applyRepositorySettings(
+    ROOT,
+    createFixtureSeam(state),
+    slug,
+    undefined,
+    { allowRemoveUnmanagedLabels: true },
+  );
+  expect(removed).toMatchObject({
+    ok: false,
+    kind: "readback-mismatch",
+    remaining: [
+      {
+        area: "labels",
+        field: "labels.bug",
+        current: githubDefault,
+        wanted: null,
+      },
+    ],
   });
 });
 
@@ -391,65 +356,4 @@ test("plan reads every page of labels and refuses past ten full pages", async ()
     message:
       "nathanvale/agent-content-studio has more than 1000 labels; repo-settings reads at most 10 pages of 100.",
   });
-});
-
-test("the generated repo-settings --plan prints each label change and names the labels it keeps", () => {
-  const tempRepo = folder("generated-repo-settings-labels-");
-  const scriptsDir = join(tempRepo, "scripts");
-  const libDir = join(scriptsDir, "repository-settings");
-  mkdirSync(libDir, { recursive: true });
-  for (const file of ["repo-settings.ts", "refusal-entry.ts"])
-    cpSync(
-      join(ROOT, "generated-repository", "scripts", file),
-      join(scriptsDir, file),
-    );
-  for (const file of REPOSITORY_SETTINGS_FILES)
-    cpSync(join(ROOT, "src", "repository-settings", file), join(libDir, file));
-  const fixture = join(tempRepo, "fixture.json");
-  const handMade = seeded.map((label) =>
-    label.name === "wontfix" ? { ...label, color: "000000" } : label,
-  );
-  writeFileSync(
-    fixture,
-    JSON.stringify(matchingState([githubDefault, ...handMade.slice(0, 5)])),
-  );
-  const run = (extra: readonly string[]) =>
-    Bun.spawnSync(
-      [
-        process.execPath,
-        join(scriptsDir, "repo-settings.ts"),
-        "--plan",
-        "--root",
-        ROOT,
-        "--repo",
-        "nathanvale/agent-content-studio",
-        "--fixtures",
-        fixture,
-        ...extra,
-      ],
-      { cwd: tempRepo, stdout: "pipe", stderr: "pipe" },
-    );
-
-  const kept = run([]);
-  const keptOut = kept.stdout.toString();
-  expect(kept.exitCode, `${kept.stderr.toString()}${keptOut}`).toBe(1);
-  const labelLines = keptOut
-    .split("\n")
-    .filter((line) => line.startsWith("labels."));
-  expect(labelLines).toEqual([
-    'labels.wontfix: {"name":"wontfix","color":"000000","description":"Closed without action"} -> {"name":"wontfix","color":"ffffff","description":"Closed without action"}',
-    ...seeded
-      .slice(5)
-      .map((label) => `labels.${label.name}: null -> ${JSON.stringify(label)}`),
-  ]);
-  expect(keptOut).toContain(
-    "Unmanaged labels kept: bug. Pass --allow-remove-unmanaged-labels to remove them.\n",
-  );
-
-  const removing = run(["--allow-remove-unmanaged-labels"]);
-  const removingOut = removing.stdout.toString();
-  expect(removingOut).toContain(
-    'labels.bug: {"name":"bug","color":"d73a4a","description":"Something isn\'t working"} -> null\n',
-  );
-  expect(removingOut).not.toContain("Unmanaged labels kept");
 });

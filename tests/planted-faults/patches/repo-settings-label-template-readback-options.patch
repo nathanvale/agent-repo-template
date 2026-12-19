@@ -1,0 +1,12 @@
+diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
+index 20f97691..4ecdd7a8 100644
+--- a/src/repository-settings/apply-run.ts
++++ b/src/repository-settings/apply-run.ts
+@@ -89,7 +89,6 @@ export async function runApplyTransaction(
+             slug,
+             planned.definition,
+             planned.checkContexts,
+-            planned.options,
+           );
+           readBackOutcome = readBack;
+           return readBack.ok && readBack.plan.differences.length === 0;

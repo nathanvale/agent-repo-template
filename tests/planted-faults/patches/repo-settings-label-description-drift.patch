@@ -1,0 +1,14 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..6145ad3d 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -176,8 +176,7 @@ export function compareLabels(
+     if (current === undefined) changes.push({ kind: "create", wanted: label });
+     else if (
+       current.name !== label.name ||
+-      current.color !== label.color ||
+-      current.description !== label.description
++      current.color !== label.color
+     )
+       changes.push({
+         kind: "update",

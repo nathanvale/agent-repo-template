@@ -23,6 +23,7 @@ export function setupFixture(testScript: string): SetupFixture {
   const sinks = [
     "generated-repository/scripts/refusal-entry.ts",
     "generated-repository/scripts/branch-changes.ts",
+    "generated-repository/scripts/bounded-git.ts",
     "generated-repository/scripts/strict-text.ts",
     "generated-repository/scripts/toolchain-catalog.ts",
     "generated-repository/scripts/toolchain-files.ts",

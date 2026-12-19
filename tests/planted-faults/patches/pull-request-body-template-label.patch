@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d3d179cf..f8f9a1ff 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -298,7 +298,7 @@ function templateSectionFailure(
+     .map((heading) => `heading "${heading}"`);
+   const missingLabels = templateLabels
+     .filter((label) => sections.labels.includes(label))
+-    .filter((label) => !rendered.labels.includes(label))
++    .filter((label) => label === "")
+     .map((label) => `label **${label}**`);
+   const unfilled = unfilledPlaceholders(body, template.text);
+   const problems = [

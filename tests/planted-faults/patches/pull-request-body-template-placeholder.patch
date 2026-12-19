@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d3d179cf..ca618dd1 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -260,7 +260,7 @@ function unfilledPlaceholders(
+ ): readonly string[] {
+   const placeholders = new Set(
+     sourceLines(template).filter(
+-      (line) => line !== ticketPlaceholder && placeholderPattern.test(line),
++      (line) => line === "",
+     ),
+   );
+   return [

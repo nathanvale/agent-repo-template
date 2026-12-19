@@ -1,0 +1,12 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d3d179cf..a7f62ca6 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -248,7 +248,6 @@ const fencePattern = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm;
+ 
+ function sourceLines(markdown: string): readonly string[] {
+   return markdown
+-    .replace(fencePattern, "")
+     .replace(htmlCommentPattern, "")
+     .split("\n")
+     .map((line) => line.trim());

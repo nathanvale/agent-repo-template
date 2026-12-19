@@ -34,6 +34,7 @@
     "scripts/toolchain-catalog.ts",
     "scripts/toolchain-files.ts",
     "scripts/prose-gate.ts",
+    "scripts/generated-files.ts",
     "scripts/check-names.ts",
     "scripts/check-toolchain.ts",
     "scripts/mise-adapter.ts",

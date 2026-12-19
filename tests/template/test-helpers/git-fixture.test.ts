@@ -16,6 +16,26 @@ import {
 
 const folder = ownedFolders();
 const run = kernelRowFixture();
+const identityVariables = [
+  "GIT_AUTHOR_NAME",
+  "GIT_AUTHOR_EMAIL",
+  "GIT_COMMITTER_NAME",
+  "GIT_COMMITTER_EMAIL",
+  "EMAIL",
+];
+
+function callerWithoutGitIdentity(
+  home: string,
+): Record<string, string | undefined> {
+  return Object.fromEntries([
+    ...Object.entries(process.env).filter(
+      ([name]) => !identityVariables.includes(name),
+    ),
+    ["HOME", home],
+    ["XDG_CONFIG_HOME", home],
+  ]);
+}
+
 const poisonedGitHardening: Readonly<Record<string, string>> = {
   GIT_OPTIONAL_LOCKS: "1",
   GIT_NO_LAZY_FETCH: "0",
@@ -65,7 +85,7 @@ test(
       {
         cwd: destination,
         env: {
-          ...process.env,
+          ...callerWithoutGitIdentity(folder("git-fixture-home-")),
           ...poisonedGitHardening,
           PATH: recorded.path,
         },
@@ -108,7 +128,7 @@ test(
       {
         cwd: destination,
         env: {
-          ...process.env,
+          ...callerWithoutGitIdentity(folder("git-fixture-home-")),
           ...poisonedGitHardening,
           PATH: recorded.path,
         },

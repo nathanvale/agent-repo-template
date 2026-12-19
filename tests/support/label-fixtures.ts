@@ -71,6 +71,12 @@ export const seeded: readonly Label[] = [
     color: "0e8a16",
     description: "Wayfinder ticket: build or change something",
   },
+  { name: "bug", color: "d73a4a", description: "Something isn't working" },
+  {
+    name: "enhancement",
+    color: "a2eeef",
+    description: "New feature or request",
+  },
 ];
 
 export function seededLabel(name: string): Label {
@@ -83,9 +89,9 @@ export function seededLabel(name: string): Label {
 }
 
 export const githubDefault: Label = {
-  name: "bug",
-  color: "d73a4a",
-  description: "Something isn't working",
+  name: "documentation",
+  color: "0075ca",
+  description: "Improvements or additions to documentation",
 };
 
 export function matchingState(labels: readonly Label[]): FixtureState {

@@ -77,7 +77,7 @@ test("plan lists one create per missing seeded label, keeps GitHub's own labels,
       wanted: label,
     })),
   );
-  expect(planned.plan.unmanagedLabels).toEqual(["bug"]);
+  expect(planned.plan.unmanagedLabels).toEqual(["documentation"]);
   expect(writes).toEqual([]);
 });
 
@@ -129,11 +129,11 @@ test("apply creates missing labels, corrects drift and a name's case, keeps unma
   const applied = await applyRepositorySettings(ROOT, seam, slug);
   expect(applied.ok).toBe(true);
   if (!applied.ok) return;
-  expect(applied.applied).toBe(10);
+  expect(applied.applied).toBe(12);
   expect(writes.filter((write) => write.includes("/labels"))).toEqual([
     `POST ${base}`,
     `PATCH ${base}/Needs-Info`,
-    ...Array.from({ length: 8 }, () => `POST ${base}`),
+    ...Array.from({ length: 10 }, () => `POST ${base}`),
   ]);
   expect(state.labels).toEqual([
     githubDefault,
@@ -146,7 +146,7 @@ test("apply creates missing labels, corrects drift and a name's case, keeps unma
   expect(replanned.ok).toBe(true);
   if (!replanned.ok) return;
   expect(replanned.plan.differences).toEqual([]);
-  expect(replanned.plan.unmanagedLabels).toEqual(["bug"]);
+  expect(replanned.plan.unmanagedLabels).toEqual(["documentation"]);
   const reapplied = await applyRepositorySettings(ROOT, seam, slug);
   expect(reapplied.ok && reapplied.applied).toBe(0);
   expect(writes.length).toBe(writesAfterApply);
@@ -168,7 +168,7 @@ test("only --allow-remove-unmanaged-labels plans and applies removing a label th
   expect(planned.plan.differences).toEqual([
     {
       area: "labels",
-      field: "labels.bug",
+      field: "labels.documentation",
       current: githubDefault,
       wanted: null,
     },
@@ -179,7 +179,7 @@ test("only --allow-remove-unmanaged-labels plans and applies removing a label th
     allowRemoveUnmanagedLabels: true,
   });
   expect(removed.ok && removed.applied).toBe(1);
-  expect(writes).toEqual([`DELETE ${base}/bug`]);
+  expect(writes).toEqual([`DELETE ${base}/documentation`]);
   expect(state.labels).toEqual([...seeded]);
 });
 
@@ -193,6 +193,11 @@ test.each([
     "an entry is not an object",
     ["bug"],
     'repository-settings.json: labels[0] must be a JSON object. Repair: write labels[0] as { "name", "color", "description" } in repository-settings.json.',
+  ],
+  [
+    "a name is blank",
+    [{ name: "  ", color: "ffffff", description: "" }],
+    "repository-settings.json: labels[0].name must be a non-empty string of at most 50 characters. Repair: set labels[0].name in repository-settings.json.",
   ],
   [
     "a name is longer than GitHub allows",
@@ -320,7 +325,7 @@ test("apply with --allow-remove-unmanaged-labels reads back the removal and refu
     remaining: [
       {
         area: "labels",
-        field: "labels.bug",
+        field: "labels.documentation",
         current: githubDefault,
         wanted: null,
       },
@@ -337,17 +342,17 @@ test("plan reads every page of labels and refuses past ten full pages", async ()
     }));
   const tenPages = await planRepositorySettings(
     ROOT,
-    createFixtureSeam(matchingState([...seeded, ...many(990)])),
+    createFixtureSeam(matchingState([...seeded, ...many(988)])),
     slug,
   );
   expect(tenPages.ok).toBe(true);
   if (!tenPages.ok) return;
   expect(tenPages.plan.differences).toEqual([]);
-  expect(tenPages.plan.unmanagedLabels).toHaveLength(990);
+  expect(tenPages.plan.unmanagedLabels).toHaveLength(988);
 
   const tooMany = await planRepositorySettings(
     ROOT,
-    createFixtureSeam(matchingState([...seeded, ...many(991)])),
+    createFixtureSeam(matchingState([...seeded, ...many(989)])),
     slug,
   );
   expect(tooMany).toMatchObject({

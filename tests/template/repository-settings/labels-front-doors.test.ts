@@ -75,13 +75,13 @@ test("the generated repo-settings --plan prints each label change and names the 
       .map((label) => `labels.${label.name}: null -> ${JSON.stringify(label)}`),
   ]);
   expect(keptOut).toContain(
-    "Unmanaged labels kept: bug. Pass --allow-remove-unmanaged-labels to remove them.\n",
+    "Unmanaged labels kept: documentation. Pass --allow-remove-unmanaged-labels to remove them.\n",
   );
 
   const removing = run(["--allow-remove-unmanaged-labels"]);
   const removingOut = removing.stdout.toString();
   expect(removingOut).toContain(
-    'labels.bug: {"name":"bug","color":"d73a4a","description":"Something isn\'t working"} -> null\n',
+    'labels.documentation: {"name":"documentation","color":"0075ca","description":"Improvements or additions to documentation"} -> null\n',
   );
   expect(removingOut).not.toContain("Unmanaged labels kept");
 });
@@ -126,10 +126,10 @@ test("the template's repo-settings names the labels it keeps, and its apply remo
     exitCode: 0,
     envelope: {
       message:
-        "No settings differences on nathanvale/agent-content-studio. Unmanaged labels kept: bug. Pass --allow-remove-unmanaged-labels to remove them. Manual checklist: Copilot coding agent firewall: Settings -> Copilot -> Internet access (keep enabled with recommended allowlist). Copilot coding agent MCP servers: Settings -> Copilot -> MCP servers (configure explicit tools arrays with read-only tools).",
+        "No settings differences on nathanvale/agent-content-studio. Unmanaged labels kept: documentation. Pass --allow-remove-unmanaged-labels to remove them. Manual checklist: Copilot coding agent firewall: Settings -> Copilot -> Internet access (keep enabled with recommended allowlist). Copilot coding agent MCP servers: Settings -> Copilot -> MCP servers (configure explicit tools arrays with read-only tools).",
       result: {
         causeCode: "SUCCESS_UNCHANGED",
-        data: { unmanagedLabels: ["bug"], differences: [] },
+        data: { unmanagedLabels: ["documentation"], differences: [] },
       },
     },
   });
@@ -163,7 +163,7 @@ test("the template's repo-settings apply reads back a label removal and refuses 
   ]);
   expect(outcome).toMatchObject({
     envelope: {
-      message: `Settings read-back after apply still found 1 difference(s): labels.bug: {"name":"bug","color":"d73a4a","description":"Something isn't working"} -> null. Repair: inspect the repository settings on GitHub to see why the write did not stick, then rerun bun run repo-settings --plan --repo nathanvale/agent-content-studio --root ${ROOT}.`,
+      message: `Settings read-back after apply still found 1 difference(s): labels.documentation: {"name":"documentation","color":"0075ca","description":"Improvements or additions to documentation"} -> null. Repair: inspect the repository settings on GitHub to see why the write did not stick, then rerun bun run repo-settings --plan --repo nathanvale/agent-content-studio --root ${ROOT}.`,
     },
   });
 });

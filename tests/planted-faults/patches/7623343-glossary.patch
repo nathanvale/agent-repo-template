@@ -1,34 +1,12 @@
-diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index 5a58d04..654fd43 100644
---- a/scripts/glossary.ts
-+++ b/scripts/glossary.ts
-@@ -251,8 +251,6 @@ export function nameProblems(
-   return [...fresh, ...stale];
- }
- 
--const gitMilliseconds = 10_000;
--
- // Platform: a decoder drops a leading byte-order mark unless told to keep it,
- // and in a git path name it is a character.
- const nameReader = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-@@ -271,19 +269,12 @@ export function gitNames(bytes: Uint8Array, where: string): string {
- // Platform: Bun starts a child with the environment the process started with
- // unless `env` is given, so a change to process.env reaches git only through it.
- function git(root: string, command: readonly string[]) {
--  const result = Bun.spawnSync(["git", ...command], {
-+  return Bun.spawnSync(["git", ...command], {
-     cwd: root,
-     env: withoutRepositoryLocation(process.env),
+diff --git a/generated-repository/scripts/bounded-git.ts b/generated-repository/scripts/bounded-git.ts
+--- a/generated-repository/scripts/bounded-git.ts
++++ b/generated-repository/scripts/bounded-git.ts
+@@ -48,8 +48,6 @@
+     stdin: options.stdin ?? "ignore",
      stdout: "pipe",
      stderr: "pipe",
--    timeout: gitMilliseconds,
+-    timeout: limitMilliseconds,
 -    killSignal: "SIGKILL",
    });
--  if (result.exitedDueToTimeout)
--    throw new Error(
--      `names check: git ${command.join(" ")} did not exit within ${gitMilliseconds} ms. Repair: find what holds git in ${root} (a stale index.lock, a hung hook or a stalled disk), then run the check again. Done when git ${command.join(" ")} exits 0 there.`,
--    );
--  return result;
- }
- 
- function gitPaths(root: string, command: readonly string[]): string[] {
+   if (run.exitedDueToTimeout === true)
+     return { kind: "timed-out", limitMilliseconds };

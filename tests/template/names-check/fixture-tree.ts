@@ -61,6 +61,8 @@ const sources = [
   "generated-repository/scripts/refusal-entry.ts",
   "scripts/branch-changes.ts",
   "generated-repository/scripts/branch-changes.ts",
+  "scripts/bounded-git.ts",
+  "generated-repository/scripts/bounded-git.ts",
   "scripts/strict-text.ts",
   "generated-repository/scripts/strict-text.ts",
   "scripts/prose-gate.ts",

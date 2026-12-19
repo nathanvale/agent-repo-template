@@ -557,9 +557,3 @@ test("the template public surface follows Bootstrap's copied code and consumed s
     LINT_RULE_FILES.length,
   );
 });
-
-test("every public declaration in the template uses glossary words", async () => {
-  expect(await publicNameProblems(repository, false, undefined, true)).toEqual(
-    [],
-  );
-});

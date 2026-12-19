@@ -77,6 +77,11 @@
       "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
     },
     {
+      "rule": "repository/rooted-file-reads",
+      "reason": "Pending follow-up slice for config/platform-rules.mjs; the rule landed on main in #514 after this corpus was cut.",
+      "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."
+    },
+    {
       "rule": "repository/subject-interface-imports",
       "reason": "Pending follow-up slice for config/subject-interface-imports.mjs.",
       "approved": "#511 (Decision 14): first slice lands the corpus, meta-test, core rows, and priority rules; remaining rules shrink one file per follow-up."

@@ -7,7 +7,12 @@ import {
 } from "../../../scripts/glossary.ts";
 import { testRunFolderVariable } from "../../../scripts/test-run.ts";
 import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
-import { timed, whileGitHangs } from "../../support/hung-git.ts";
+import { withGitLimit } from "../../../scripts/bounded-git.ts";
+import {
+  timed,
+  whileGitHangs,
+  whileGitIsKilled,
+} from "../../support/hung-git.ts";
 import { processWatchdog } from "../../support/process.ts";
 import {
   check,
@@ -132,17 +137,33 @@ test("in process: --staged outside a git repository exits 2 with git's reason", 
 });
 
 test(
-  "in process: --staged with a git that never answers exits 2 at its bound, naming the command and the repair",
+  "in process: --staged with a git that never answers exits 2 at its injected limit, naming the command, the limit and the repair",
   async () => {
     const root = namesRepository();
     const command = "git diff --cached --name-only --diff-filter=ACR -z";
     const { value, milliseconds } = await whileGitHangs(folder(), () =>
-      timed(() => check(root, ["--staged"])),
+      timed(() => withGitLimit(500, () => check(root, ["--staged"]))),
     );
-    expect(milliseconds).toBeGreaterThanOrEqual(10_000 - 100);
-    expect(milliseconds).toBeLessThan(10_000 + 1_500);
+    expect(milliseconds).toBeGreaterThanOrEqual(500 - 100);
+    expect(milliseconds).toBeLessThan(500 + 1_500);
     expect(value).toEqual({
-      stderr: `names check: ${command} did not exit within 10000 ms. Repair: find what holds git in ${root} (a stale index.lock, a hung hook or a stalled disk), then run the check again. Done when ${command} exits 0 there. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
+      stderr: `names check: ${command} did not exit within its 500 ms limit, so it was stopped. Repair: find what holds git in ${root} (a stale index.lock, a hung hook or a stalled disk), then run the check again. Done when ${command} exits 0 there. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
+      code: 2,
+    });
+  },
+  processWatchdog(1),
+);
+
+test(
+  "in process: --staged with a git that a signal stops exits 2, naming the signal and the limit it stopped inside, never a git failure with no cause",
+  async () => {
+    const root = namesRepository();
+    const command = "git diff --cached --name-only --diff-filter=ACR -z";
+    const value = await whileGitIsKilled(folder(), () =>
+      withGitLimit(5_000, () => check(root, ["--staged"])),
+    );
+    expect(value).toEqual({
+      stderr: `names check: ${command} was stopped by SIGKILL before it exited, inside its 5000 ms limit, so something outside the check stopped it. Repair: if a test or run time limit stopped it, give that limit more than 5000 ms; otherwise find what killed git, then run the check again. (https://github.com/nathanvale/agent-repo-template/blob/main/docs/refusals/check-names.md)\n`,
       code: 2,
     });
   },

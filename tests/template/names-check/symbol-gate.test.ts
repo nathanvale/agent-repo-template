@@ -22,7 +22,12 @@ import { stagedTexts } from "../../../scripts/staged-texts.ts";
 import { KERNEL_RECIPE, LINT_RULE_FILES } from "../../support/recipe-copies.ts";
 import { git } from "../../support/git-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
-import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
+import {
+  check,
+  namesCheckFixture,
+  put,
+  wholeRepositoryReadBoundMs,
+} from "./names-check-fixture.ts";
 import {
   checkNames,
   fixtureRepository,
@@ -558,8 +563,12 @@ test("the template public surface follows Bootstrap's copied code and consumed s
   );
 });
 
-test("every public declaration in the template uses glossary words", async () => {
-  expect(await publicNameProblems(repository, false, undefined, true)).toEqual(
-    [],
-  );
-});
+test(
+  "every public declaration in the template uses glossary words",
+  async () => {
+    expect(
+      await publicNameProblems(repository, false, undefined, true),
+    ).toEqual([]);
+  },
+  wholeRepositoryReadBoundMs,
+);

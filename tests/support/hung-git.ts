@@ -25,6 +25,16 @@ export function whileGitHangs<T>(
   return withToolsFirst(bin, run);
 }
 
+export function whileGitIsKilled<T>(
+  bin: string,
+  run: () => T | Promise<T>,
+): Promise<T> {
+  writeFileSync(join(bin, "git"), "#!/bin/sh\nkill -KILL $$\n", {
+    mode: 0o755,
+  });
+  return withToolsFirst(bin, run);
+}
+
 export function whileTemplateGitHangs<T>(
   bin: string,
   run: () => T | Promise<T>,

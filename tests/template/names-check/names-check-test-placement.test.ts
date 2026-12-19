@@ -2,7 +2,12 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { runNamesCheck } from "../../../scripts/check-names.ts";
 import { git } from "../../support/git-fixture.ts";
-import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
+import {
+  check,
+  namesCheckFixture,
+  put,
+  wholeRepositoryReadBoundMs,
+} from "./names-check-fixture.ts";
 
 const { namesRepository } = namesCheckFixture();
 
@@ -86,8 +91,6 @@ test("in process: a repository with no repository.json leaves test file placemen
     code: 0,
   });
 });
-
-const wholeRepositoryReadBoundMs = 30_000;
 
 test(
   "every tracked test file under tests/ sits in a folder repository.json gives test files",

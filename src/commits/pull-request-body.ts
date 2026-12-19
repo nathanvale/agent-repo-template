@@ -243,8 +243,22 @@ export const pullRequestTemplatePaths = [
 ] as const;
 
 const templateLabels: readonly string[] = ["Door:", "Blast Radius:"];
-const placeholderPattern = /<[^<>\n]+>/;
-const fencePattern = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm;
+const bracketPattern = /<([^<>\n]+)>/g;
+const htmlElementPattern =
+  /^\/?(?:a|abbr|b|br|code|del|details|div|em|h[1-6]|hr|i|img|ins|kbd|li|ol|p|picture|pre|q|s|samp|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|ul|video)(?:\s[^<>]*)?\/?$/i;
+const autolinkPattern = /^(?:[a-z][a-z\d+.-]*:\S*|[^\s@]+@[^\s@]+)$/i;
+const fencePattern = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm;
+
+function holdsPlaceholder(line: string): boolean {
+  return [...line.matchAll(bracketPattern)].some(
+    ([, inner = ""]) =>
+      !htmlElementPattern.test(inner) && !autolinkPattern.test(inner),
+  );
+}
+
+function matchKey(text: string): string {
+  return text.trim().replace(/:$/, "").trim().toLowerCase();
+}
 
 function sourceLines(markdown: string): readonly string[] {
   return markdown
@@ -260,7 +274,7 @@ function unfilledPlaceholders(
 ): readonly string[] {
   const placeholders = new Set(
     sourceLines(template).filter(
-      (line) => line !== ticketPlaceholder && placeholderPattern.test(line),
+      (line) => line !== ticketPlaceholder && holdsPlaceholder(line),
     ),
   );
   return [
@@ -272,8 +286,9 @@ function outOfOrder(
   required: readonly string[],
   headings: readonly string[],
 ): boolean {
+  const keys = headings.map(matchKey);
   const positions = required
-    .map((heading) => headings.indexOf(heading))
+    .map((heading) => keys.indexOf(matchKey(heading)))
     .filter((position) => position !== -1);
   return positions.some(
     (position, index) => index > 0 && position < (positions[index - 1] ?? 0),
@@ -293,12 +308,15 @@ function templateSectionFailure(
       repair: `make ${template.path} a readable file, or remove it`,
     };
   const sections = renderBody(template.text);
+  const headingKeys = new Set(rendered.headings.map(matchKey));
+  const labelKeys = new Set(rendered.labels.map(matchKey));
   const missing = sections.sectionHeadings
-    .filter((heading) => !rendered.headings.includes(heading))
+    .filter((heading) => heading !== decisionHeading)
+    .filter((heading) => !headingKeys.has(matchKey(heading)))
     .map((heading) => `heading "${heading}"`);
   const missingLabels = templateLabels
     .filter((label) => sections.labels.includes(label))
-    .filter((label) => !rendered.labels.includes(label))
+    .filter((label) => !labelKeys.has(matchKey(label)))
     .map((label) => `label **${label}**`);
   const unfilled = unfilledPlaceholders(body, template.text);
   const problems = [
@@ -320,7 +338,7 @@ function templateSectionFailure(
   return {
     rule: "template-section",
     detail: `Pull request body ${problems.join("; ")}, against the template ${template.path}.`,
-    repair: `copy each named section from ${template.path} in its order and replace every <placeholder> with this change's content`,
+    repair: `copy each named section from ${template.path} in its order, and replace each <placeholder> with this change's content or delete the line`,
   };
 }
 

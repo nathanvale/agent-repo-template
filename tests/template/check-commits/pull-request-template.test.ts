@@ -93,19 +93,38 @@ describe("pull request body template sections", () => {
   });
 
   test("refuses a body missing any one template section and names that heading", () => {
-    for (const removed of repositoryTemplateSections) {
-      const rules =
-        removed.heading === "Decisions in this change"
-          ? ["decision-section", "template-section"]
-          : ["template-section"];
+    for (const removed of repositoryTemplateSections.filter(
+      ({ heading }) => heading !== "Decisions in this change",
+    )) {
       expectTemplateRefusal(
         bodyOf(
           repositoryTemplateSections.filter((section) => section !== removed),
         ),
         [`heading "${removed.heading}"`],
-        rules,
       );
     }
+  });
+
+  test("leaves a missing Decisions in this change heading to the decision-section rule alone", () => {
+    const checked = checkBody(
+      bodyOf(
+        repositoryTemplateSections.filter(
+          ({ heading }) => heading !== "Decisions in this change",
+        ),
+      ),
+    );
+    expect(checked.exitCode, checked.output).toBe(3);
+    expect(checked.rules).toEqual(["decision-section"]);
+  });
+
+  test("matches headings and labels without regard to case or a trailing colon", () => {
+    const body = fullBody
+      .replace("## Acceptance criteria", "## Acceptance Criteria")
+      .replace("## Evidence", "## Evidence:")
+      .replace("**Door:** two-way", "**Door**: two-way")
+      .replace("**Blast Radius:**", "**Blast radius:**");
+    const checked = checkBody(body);
+    expect(checked.exitCode, checked.output).toBe(0);
   });
 
   test("refuses a Merge Danger section without its Door or Blast Radius label", () => {
@@ -130,6 +149,58 @@ describe("pull request body template sections", () => {
     );
     const checked = checkBody(body);
     expect(checked.exitCode, checked.output).toBe(0);
+  });
+
+  test("passes a placeholder line inside a fence indented in a list item", () => {
+    const body = fullBody.replace(
+      "A short summary.",
+      "- the shape:\n\n  ```text\n  <diagram, diff-sketch, or tree>\n  ```",
+    );
+    const checked = checkBody(body);
+    expect(checked.exitCode, checked.output).toBe(0);
+  });
+
+  test("keeps HTML elements and autolinks of the template out of the placeholder lines", () => {
+    const root = testFolder("pull-request-template-");
+    mkdirSync(join(root, ".github"));
+    writeFileSync(
+      join(root, ".github", "pull_request_template.md"),
+      "## Notes\n\n<details>\n<summary>Notes</summary>\n</details>\n\nSee <https://example.com/guide>\n\n<what changed>\n",
+    );
+    const kept = checkBody(
+      "Closes #540\n\n## Notes\n\n<details>\n<summary>Notes</summary>\n</details>\n\nSee <https://example.com/guide>\n\nThe parser.\n\n## Decisions in this change\n\nNone.",
+      root,
+    );
+    expect(kept.exitCode, kept.output).toBe(0);
+    const unfilled = checkBody(
+      "Closes #540\n\n## Notes\n\n<what changed>\n\n## Decisions in this change\n\nNone.",
+      root,
+    );
+    expect(unfilled.exitCode, unfilled.output).toBe(3);
+    expect(unfilled.message).toContain("`<what changed>`");
+  });
+
+  test("finds a template in docs/ when .github/ and the root hold none", () => {
+    const root = testFolder("pull-request-template-");
+    mkdirSync(join(root, "docs"));
+    writeFileSync(join(root, "docs", "pull_request_template.md"), "## Risk\n");
+    const checked = checkBody(fullBody, root);
+    expect(checked.exitCode, checked.output).toBe(3);
+    expect(checked.message).toContain('heading "Risk"');
+    expect(checked.message).toContain("docs/pull_request_template.md");
+  });
+
+  test("refuses a template that is not valid UTF-8", () => {
+    const root = testFolder("pull-request-template-");
+    mkdirSync(join(root, ".github"));
+    writeFileSync(
+      join(root, ".github", "pull_request_template.md"),
+      new Uint8Array([0x23, 0x23, 0x20, 0xff, 0xfe, 0x0a]),
+    );
+    const checked = checkBody(fullBody, root);
+    expect(checked.exitCode, checked.output).toBe(3);
+    expect(checked.rules).toEqual(["template-section"]);
+    expect(checked.message).toContain("not valid UTF-8");
   });
 
   test("refuses sections out of the template's order", () => {

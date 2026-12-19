@@ -150,7 +150,7 @@ function readPullRequestTemplate(root: string): PullRequestTemplate {
   return { kind: "none" };
 }
 
-const noTemplateNotice = `No pull request template (${pullRequestTemplatePaths[0]}), so no template sections were required.`;
+const noTemplateNotice = `No pull request template at ${pullRequestTemplatePaths.join(", ")}, so no template sections were required.`;
 
 export type MessageVerdict =
   | {

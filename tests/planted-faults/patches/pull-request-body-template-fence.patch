@@ -1,0 +1,12 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..126172df 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -263,7 +263,6 @@ function matchKey(text: string): string {
+ 
+ function sourceLines(markdown: string): readonly string[] {
+   return markdown
+-    .replace(fencePattern, "")
+     .replace(htmlCommentPattern, "")
+     .split("\n")
+     .map((line) => line.trim());

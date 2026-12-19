@@ -1,0 +1,12 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..a2248561 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -238,7 +238,6 @@ export const pullRequestTemplatePaths = [
+   ".github/PULL_REQUEST_TEMPLATE.md",
+   "pull_request_template.md",
+   "PULL_REQUEST_TEMPLATE.md",
+-  "docs/pull_request_template.md",
+   "docs/PULL_REQUEST_TEMPLATE.md",
+ ] as const;
+ 

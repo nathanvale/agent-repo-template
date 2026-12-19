@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..3de585f1 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -309,7 +309,7 @@ function templateSectionFailure(
+       repair: `make ${template.path} a readable file, or remove it`,
+     };
+   const sections = renderBody(template.text);
+-  const headingKeys = new Set(rendered.sectionHeadings.map(matchKey));
++  const headingKeys = new Set(rendered.headings.map(matchKey));
+   const labelKeys = new Set(rendered.labels.map(matchKey));
+   const missing = sections.sectionHeadings
+     .filter((heading) => heading !== decisionHeading)

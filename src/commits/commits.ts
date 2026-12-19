@@ -1,5 +1,7 @@
-import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { readRepository } from "../../scripts/repository.ts";
+import { decodeStrict } from "../../scripts/strict-text.ts";
 import type { RefusalLine } from "../../scripts/refusal-entry.ts";
 import { refusalsWithoutPlantedFault } from "../planted-faults/planted-faults.ts";
 import { withStopSignals } from "../shared/stop-signals.ts";
@@ -18,6 +20,8 @@ import {
 import { commitMessageFailures } from "./message.ts";
 import {
   pullRequestBodyFailures,
+  type PullRequestTemplate,
+  pullRequestTemplatePaths,
   type RefusalWithoutFault,
   refusalFaultFailures,
 } from "./pull-request-body.ts";
@@ -114,14 +118,39 @@ function evaluateCommitMessage(subject: string, body: string) {
 function evaluatePullRequestMessage(
   title: string,
   body: string,
-  refusals: readonly RefusalWithoutFault[] = [],
+  template: PullRequestTemplate,
+  refusals: readonly RefusalWithoutFault[],
 ) {
   return [
     ...commitMessageFailures(title, body),
-    ...pullRequestBodyFailures(body),
+    ...pullRequestBodyFailures(body, template),
     ...refusalFaultFailures(body, refusals),
   ];
 }
+
+function errorCode(error: unknown): unknown {
+  return error instanceof Error ? Reflect.get(error, "code") : undefined;
+}
+
+function readPullRequestTemplate(root: string): PullRequestTemplate {
+  for (const path of pullRequestTemplatePaths) {
+    let bytes: Uint8Array;
+    try {
+      bytes = readFileSync(join(root, path));
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") continue;
+      const reason = error instanceof Error ? error.message : String(error);
+      return { kind: "unreadable", path, reason };
+    }
+    const decoded = decodeStrict(bytes);
+    return decoded.kind === "ok"
+      ? { kind: "found", path, text: decoded.text }
+      : { kind: "unreadable", path, reason: "it is not valid UTF-8 text" };
+  }
+  return { kind: "none" };
+}
+
+const noTemplateNotice = `No pull request template at ${pullRequestTemplatePaths.join(", ")}, so no template sections were required.`;
 
 export type MessageVerdict =
   | {
@@ -129,6 +158,7 @@ export type MessageVerdict =
       readonly failures: readonly ReturnType<
         typeof evaluatePullRequestMessage
       >[number][];
+      readonly notices: readonly string[];
     }
   | { readonly kind: "git-failed"; readonly reason: string };
 
@@ -146,7 +176,11 @@ export async function evaluateMessage(input: {
 }): Promise<MessageVerdict> {
   const { subject, body } = input;
   if (!input.fromEnv)
-    return { kind: "checked", failures: evaluateCommitMessage(subject, body) };
+    return {
+      kind: "checked",
+      failures: evaluateCommitMessage(subject, body),
+      notices: [],
+    };
   let refusals;
   try {
     refusals = await refusalsWithoutFault(input.root, input.base);
@@ -154,9 +188,11 @@ export async function evaluateMessage(input: {
     const reason = error instanceof Error ? error.message : String(error);
     return { kind: "git-failed", reason };
   }
+  const template = readPullRequestTemplate(input.root);
   return {
     kind: "checked",
-    failures: evaluatePullRequestMessage(subject, body, refusals),
+    failures: evaluatePullRequestMessage(subject, body, template, refusals),
+    notices: template.kind === "none" ? [noTemplateNotice] : [],
   };
 }
 

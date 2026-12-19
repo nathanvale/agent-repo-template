@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..ab4b1bdc 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -291,7 +291,7 @@ function outOfOrder(
+   const positions = required
+     .map((heading) => keys.indexOf(matchKey(heading)))
+     .filter((position) => position !== -1);
+-  return positions.some(
++  return positions.some(() => false) && positions.some(
+     (position, index) => index > 0 && position < (positions[index - 1] ?? 0),
+   );
+ }

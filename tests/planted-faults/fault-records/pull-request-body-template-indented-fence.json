@@ -1,0 +1,7 @@
+{
+  "id": "pull-request-body-template-indented-fence",
+  "patch": "tests/planted-faults/patches/pull-request-body-template-indented-fence.patch",
+  "testFile": "tests/template/check-commits/pull-request-template.test.ts",
+  "title": "passes a placeholder line inside a fence indented in a list item",
+  "source": "#540 pull request body template sections: seen red before the guard was trusted"
+}

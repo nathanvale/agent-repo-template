@@ -8,8 +8,10 @@ import {
 import { testRunFolderVariable } from "../../../scripts/test-run.ts";
 import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
 import { withGitLimit } from "../../../scripts/bounded-git.ts";
+import { stagedTexts } from "../../../scripts/staged-texts.ts";
 import {
   timed,
+  whileGitCatFileFails,
   whileGitHangs,
   whileGitIsKilled,
 } from "../../support/hung-git.ts";
@@ -169,6 +171,21 @@ test(
   },
   processWatchdog(1),
 );
+
+test("in process: a staged blob read that git refuses names the command, what it read and git's own cause", async () => {
+  const root = namesRepository();
+  const thrown = await whileGitCatFileFails(folder(), () => {
+    try {
+      stagedTexts(root, () => true);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    return "no error";
+  });
+  expect(thrown).toBe(
+    "names check: git cat-file --batch could not read the staged public surface. Repair: resolve git's failure and run the check again. fatal: planted cat-file failure",
+  );
+});
 
 test(
   "in process: the fixture's git stops a call that never answers at its bound",

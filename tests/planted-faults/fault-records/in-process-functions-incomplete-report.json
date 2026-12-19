@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-incomplete-report",
+  "patch": "tests/planted-faults/patches/in-process-functions-incomplete-report.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "refuses a leftover \\.lcov\\.info\\.\\*\\.tmp beside the report as incomplete, even alongside a workspace report$",
+  "source": "#513 feat(coverage): refuse changed source files not exercised in-process"
+}

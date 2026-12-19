@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-new-file-unhit",
+  "patch": "tests/planted-faults/patches/in-process-functions-new-file-unhit.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "refuses a new source file with any unhit function$",
+  "source": "#513 feat(coverage): refuse changed source files not exercised in-process"
+}

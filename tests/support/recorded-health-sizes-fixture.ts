@@ -30,6 +30,8 @@ const SHIPPED_SCRIPTS = [
   "refusal-entry.ts",
   "strict-text.ts",
   "prose-gate.ts",
+  "check-in-process-functions.ts",
+  "in-process-functions-report.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {
   const parsed = asRecord(

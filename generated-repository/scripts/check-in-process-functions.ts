@@ -1,0 +1,431 @@
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { branchChanges, branchGit, gitPathList } from "./branch-changes.ts";
+import {
+  IN_PROCESS_DOCS_URL,
+  IN_PROCESS_FUNCTIONS_FILE,
+  isInProcessScopePath,
+  type FileCoverage,
+  mergeCoverageReports,
+  parseCoverageReport,
+  parseInProcessCliArgs,
+  parseRecordedInProcessFunctions,
+  type RecordedFileEntry,
+} from "./in-process-functions-report.ts";
+import { byCodeUnit } from "./recorded-hits-json.ts";
+import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
+import { decodeStrict } from "./strict-text.ts";
+
+const CHECK_NAME = "check:in-process-functions";
+const DEFAULT_REPORT = ".coverage/lcov.info";
+const RECORDED_ABOUT =
+  "Source files with unhit functions or absent from .coverage/lcov.info when the in-process functions gate landed. This list may only shrink: lower unhit or remove an entry as tests call its functions in-process.";
+
+export type InProcessRefusal = {
+  readonly kind:
+    | "incomplete-report"
+    | "missing-report"
+    | "malformed-report"
+    | "invalid-recorded"
+    | "absent-changed"
+    | "unhit-exceeded"
+    | "new-file-unhit"
+    | "stale-recorded";
+  readonly cause: string;
+  readonly repair: string;
+};
+
+export type JudgeInput = {
+  readonly coverage: ReadonlyMap<string, FileCoverage>;
+  readonly recorded: ReadonlyMap<string, RecordedFileEntry>;
+  readonly changedPaths: readonly string[];
+  readonly basePaths: ReadonlySet<string>;
+  readonly fileExists: (path: string) => boolean;
+  readonly recordedPath?: string;
+};
+
+export type RunOptions = {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly cwd?: string;
+  readonly writeStderr?: (text: string) => void;
+};
+
+export function formatRefusalLine(refusal: InProcessRefusal): string {
+  return refusalLine({
+    cause: `${CHECK_NAME}: ${refusal.cause}`,
+    repair: refusal.repair,
+    docs: IN_PROCESS_DOCS_URL,
+  });
+}
+
+function judgeChangedFile(
+  path: string,
+  input: JudgeInput,
+): InProcessRefusal | undefined {
+  const isNew = !input.basePaths.has(path);
+  const covered = input.coverage.get(path);
+  const recorded = input.recorded.get(path);
+  const addTestRepair = `add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`;
+  if (covered === undefined) {
+    if (!isNew && recorded?.kind === "absent") return undefined;
+    return {
+      kind: "absent-changed",
+      cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,
+      repair: addTestRepair,
+    };
+  }
+  if (isNew) {
+    if (covered.unhit > 0)
+      return {
+        kind: "new-file-unhit",
+        cause: `new file ${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; new files allow 0; Bun lcov reports counts, not function names).`,
+        repair: addTestRepair,
+      };
+    return undefined;
+  }
+  if (recorded?.kind === "absent") return undefined;
+  const allowed = recorded?.kind === "unhit" ? recorded.unhit : 0;
+  if (covered.unhit > allowed)
+    return {
+      kind: "unhit-exceeded",
+      cause: `${path} has ${covered.unhit} unhit function(s) (${covered.hit}/${covered.found} hit; recorded ${allowed}; Bun lcov reports counts, not function names).`,
+      repair: addTestRepair,
+    };
+  return undefined;
+}
+
+function judgeRecordedEntry(
+  path: string,
+  entry: RecordedFileEntry,
+  input: JudgeInput,
+  recordedPath: string,
+): InProcessRefusal | undefined {
+  if (!input.fileExists(path))
+    return {
+      kind: "stale-recorded",
+      cause: `${recordedPath} records ${path}, which no longer exists (stale entry).`,
+      repair: `remove ${path} from ${recordedPath}, then run bun run ${CHECK_NAME} again.`,
+    };
+  const covered = input.coverage.get(path);
+  if (covered === undefined) return undefined;
+  if (entry.kind === "absent") {
+    const next =
+      covered.unhit === 0
+        ? `remove ${path} from ${recordedPath}`
+        : `update ${path} in ${recordedPath} to unhit: ${covered.unhit}`;
+    return {
+      kind: "stale-recorded",
+      cause: `${recordedPath} records ${path} as absent, but the coverage report now covers it with ${covered.unhit} unhit function(s) (stale entry).`,
+      repair: `${next}, then run bun run ${CHECK_NAME} again.`,
+    };
+  }
+  if (covered.unhit < entry.unhit) {
+    const next =
+      covered.unhit === 0
+        ? `remove ${path} from ${recordedPath}`
+        : `lower ${path} in ${recordedPath} to unhit: ${covered.unhit}`;
+    return {
+      kind: "stale-recorded",
+      cause: `${recordedPath} records ${entry.unhit} unhit function(s) for ${path}, which now has ${covered.unhit} (stale entry).`,
+      repair: `${next}, then run bun run ${CHECK_NAME} again.`,
+    };
+  }
+  return undefined;
+}
+
+export function judgeInProcessFunctions(
+  input: JudgeInput,
+): readonly InProcessRefusal[] {
+  const recordedPath = input.recordedPath ?? IN_PROCESS_FUNCTIONS_FILE;
+  const refusals: InProcessRefusal[] = [];
+  const inScopeChanged = input.changedPaths
+    .filter((path) => isInProcessScopePath(path) && input.fileExists(path))
+    .toSorted(byCodeUnit);
+  for (const path of inScopeChanged) {
+    const refusal = judgeChangedFile(path, input);
+    if (refusal !== undefined) refusals.push(refusal);
+  }
+  for (const [path, entry] of [...input.recorded].toSorted(([a], [b]) =>
+    byCodeUnit(a, b),
+  )) {
+    const refusal = judgeRecordedEntry(path, entry, input, recordedPath);
+    if (refusal !== undefined) refusals.push(refusal);
+  }
+  return refusals;
+}
+
+function findLeftoverTempFiles(reportPath: string): string[] {
+  const folder = dirname(reportPath);
+  const name = basename(reportPath);
+  if (!existsSync(folder)) return [];
+  const prefix = `.${name}.`;
+  return readdirSync(folder)
+    .filter((entry) => entry.startsWith(prefix) && entry.endsWith(".tmp"))
+    .toSorted(byCodeUnit);
+}
+
+function readOneReport(
+  root: string,
+  reportSpec: string,
+  prefix = "",
+):
+  | {
+      readonly kind: "ok";
+      readonly records: ReadonlyMap<string, FileCoverage>;
+    }
+  | { readonly kind: "refusal"; readonly refusal: InProcessRefusal } {
+  const fullPath = resolve(root, reportSpec);
+  const leftovers = findLeftoverTempFiles(fullPath);
+  if (leftovers.length > 0)
+    return {
+      kind: "refusal",
+      refusal: {
+        kind: "incomplete-report",
+        cause: `incomplete coverage report at ${reportSpec}: leftover temporary file(s) beside it (${leftovers.join(", ")}).`,
+        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+      },
+    };
+  let bytes: Uint8Array;
+  try {
+    bytes = readFileSync(fullPath);
+  } catch (error) {
+    const cause = error instanceof Error ? error.message : String(error);
+    return {
+      kind: "refusal",
+      refusal: {
+        kind: "missing-report",
+        cause: `coverage report ${reportSpec} is missing or unreadable (${cause}). A missing report is never read as nothing changed.`,
+        repair: `run bun run test to write ${DEFAULT_REPORT}, then run bun run ${CHECK_NAME} again.`,
+      },
+    };
+  }
+  const decoded = decodeStrict(bytes);
+  if (decoded.kind === "not-utf8")
+    return {
+      kind: "refusal",
+      refusal: {
+        kind: "malformed-report",
+        cause: `coverage report ${reportSpec} is not valid UTF-8 (${decoded.cause.message}).`,
+        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+      },
+    };
+  const parsed = parseCoverageReport(decoded.text, prefix);
+  if (parsed.kind === "malformed")
+    return {
+      kind: "refusal",
+      refusal: {
+        kind: "malformed-report",
+        cause: `coverage report ${reportSpec} is malformed (${parsed.cause}).`,
+        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+      },
+    };
+  return { kind: "ok", records: parsed.records };
+}
+
+type ReportTarget = { readonly report: string; readonly prefix: string };
+
+function discoverReports(
+  root: string,
+  explicit: readonly string[],
+): readonly ReportTarget[] {
+  if (explicit.length > 0)
+    return explicit.map((report) => ({ report, prefix: "" }));
+  const targets: ReportTarget[] = [];
+  const rootReport = join(root, DEFAULT_REPORT);
+  if (existsSync(rootReport) || findLeftoverTempFiles(rootReport).length > 0)
+    targets.push({ report: DEFAULT_REPORT, prefix: "" });
+  const packagesDir = join(root, "packages");
+  if (existsSync(packagesDir)) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true }).toSorted(
+      (left, right) => byCodeUnit(left.name, right.name),
+    );
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const prefix = `packages/${entry.name}`;
+      const report = `${prefix}/${DEFAULT_REPORT}`;
+      if (
+        existsSync(join(root, report)) ||
+        findLeftoverTempFiles(join(root, report)).length > 0
+      )
+        targets.push({ report, prefix });
+    }
+  }
+  return targets;
+}
+
+function recordHits(
+  root: string,
+  recordedPath: string,
+  coverage: ReadonlyMap<string, FileCoverage>,
+  reason: string,
+  approved: string | undefined,
+  env: Readonly<Record<string, string | undefined>>,
+): void {
+  const git = branchGit({
+    root,
+    base: "HEAD",
+    rerun: `bun run ${CHECK_NAME}`,
+    env,
+  });
+  const tracked = gitPathList(git, ["ls-files"])
+    .filter(isInProcessScopePath)
+    .toSorted(byCodeUnit);
+  const files: Record<string, object> = {};
+  for (const path of tracked) {
+    const covered = coverage.get(path);
+    const extra = approved === undefined ? {} : { approved };
+    if (covered === undefined) files[path] = { absent: true, reason, ...extra };
+    else if (covered.unhit > 0)
+      files[path] = { unhit: covered.unhit, reason, ...extra };
+  }
+  const outputPath = resolve(root, recordedPath);
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(
+    outputPath,
+    `${JSON.stringify({ about: RECORDED_ABOUT, files }, null, 2)}\n`,
+  );
+}
+
+function isRegularFile(root: string, path: string): boolean {
+  return (
+    lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true
+  );
+}
+
+function loadCoverage(
+  root: string,
+  targets: readonly ReportTarget[],
+):
+  | { readonly kind: "ok"; readonly coverage: Map<string, FileCoverage> }
+  | { readonly kind: "refusal"; readonly refusal: InProcessRefusal } {
+  const loaded: ReadonlyMap<string, FileCoverage>[] = [];
+  for (const target of targets) {
+    const read = readOneReport(root, target.report, target.prefix);
+    if (read.kind === "refusal") return read;
+    loaded.push(read.records);
+  }
+  return { kind: "ok", coverage: mergeCoverageReports(loaded) };
+}
+
+export function runCheckInProcessFunctions(
+  rawArgs: readonly string[] = process.argv.slice(2),
+  options: RunOptions = {},
+): number {
+  const env = options.env ?? process.env;
+  const cwd = options.cwd ?? process.cwd();
+  const writeStderr =
+    options.writeStderr ?? process.stderr.write.bind(process.stderr);
+  const args = parseInProcessCliArgs(rawArgs, env, cwd, CHECK_NAME);
+  if (args.kind === "error") {
+    writeStderr(
+      `${formatRefusalLine({
+        kind: "invalid-recorded",
+        cause: args.cause,
+        repair: args.repair,
+      })}\n`,
+    );
+    return 1;
+  }
+  const discovered = discoverReports(args.root, args.reports);
+  if (args.record) {
+    const targets =
+      discovered.length > 0
+        ? discovered
+        : [{ report: DEFAULT_REPORT, prefix: "" }];
+    const loaded = loadCoverage(args.root, targets);
+    if (loaded.kind === "refusal") {
+      writeStderr(`${formatRefusalLine(loaded.refusal)}\n`);
+      return 1;
+    }
+    recordHits(
+      args.root,
+      args.recorded,
+      loaded.coverage,
+      args.reason,
+      args.approved,
+      env,
+    );
+    return 0;
+  }
+  const { mergeBase, changedPaths, git } = branchChanges({
+    root: args.root,
+    base: args.base,
+    head: args.head,
+    rerun: `bun run ${CHECK_NAME}`,
+    env,
+  });
+  const needsReport =
+    args.reports.length > 0 ||
+    changedPaths.some(
+      (path) => isInProcessScopePath(path) || path === args.recorded,
+    );
+  if (discovered.length === 0 && !needsReport) return 0;
+  const targets =
+    discovered.length > 0
+      ? discovered
+      : [{ report: DEFAULT_REPORT, prefix: "" }];
+  const loaded = loadCoverage(args.root, targets);
+  if (loaded.kind === "refusal") {
+    writeStderr(`${formatRefusalLine(loaded.refusal)}\n`);
+    return 1;
+  }
+  const recordedFullPath = resolve(args.root, args.recorded);
+  let recorded: ReadonlyMap<string, RecordedFileEntry> = new Map();
+  if (existsSync(recordedFullPath)) {
+    const decodedRecorded = decodeStrict(readFileSync(recordedFullPath));
+    if (decodedRecorded.kind === "not-utf8") {
+      writeStderr(
+        `${formatRefusalLine({
+          kind: "invalid-recorded",
+          cause: `${args.recorded} is not valid UTF-8 (${decodedRecorded.cause.message}).`,
+          repair: `restore valid UTF-8 JSON in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
+        })}\n`,
+      );
+      return 1;
+    }
+    const parsedRecorded = parseRecordedInProcessFunctions(
+      decodedRecorded.text,
+      args.recorded,
+    );
+    if (parsedRecorded.kind === "invalid") {
+      writeStderr(
+        `${formatRefusalLine({
+          kind: "invalid-recorded",
+          cause: `${parsedRecorded.cause}.`,
+          repair: `restore the expected shape in ${args.recorded}, then run bun run ${CHECK_NAME} again.`,
+        })}\n`,
+      );
+      return 1;
+    }
+    recorded = parsedRecorded.files;
+  }
+  const basePaths = new Set(
+    gitPathList(git, ["ls-tree", "-r", "--name-only", mergeBase]),
+  );
+  const refusals = judgeInProcessFunctions({
+    coverage: loaded.coverage,
+    recorded,
+    changedPaths,
+    basePaths,
+    fileExists: (path) => isRegularFile(args.root, path),
+    recordedPath: args.recorded,
+  });
+  for (const refusal of refusals)
+    writeStderr(`${formatRefusalLine(refusal)}\n`);
+  return refusals.length > 0 ? 1 : 0;
+}
+
+export { inProcessFunctionsRecordedList } from "./in-process-functions-report.ts";
+
+if (import.meta.main)
+  await runEntry(
+    entryRefusalOf(CHECK_NAME, IN_PROCESS_DOCS_URL),
+    runCheckInProcessFunctions,
+  );

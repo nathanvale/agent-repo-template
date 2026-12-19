@@ -38,6 +38,7 @@ describe("the recipe", () => {
       "recorded-hits/fallow-health.json",
       "recorded-hits/fallow-test-only-exports.json",
       "recorded-hits/file-size.json",
+      "recorded-hits/in-process-functions.json",
       "recorded-hits/names-check.json",
       "recorded-hits/prose-vocabulary.json",
       "recorded-hits/unused-terms.json",

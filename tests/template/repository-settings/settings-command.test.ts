@@ -96,6 +96,7 @@ test("plan probes recent pull-request check runs so pull_request-only jobs do no
       check_runs: [
         { name: "commits" },
         { name: "fault-replay" },
+        { name: "in-process-functions" },
         { name: "upgrade-gate" },
       ],
     },

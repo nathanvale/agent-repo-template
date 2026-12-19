@@ -122,6 +122,7 @@ test("required status checks are derived from ci.yml so a generated repository r
   expect(workflowChecks(templateWorkflow)).toEqual([
     "check",
     "fault-replay",
+    "in-process-functions",
     "test (1)",
     "test (2)",
     "test (3)",

@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -152,7 +152,7 @@ export function judgeInProcessFunctions(
+   }
+   for (const [path, entry] of [...input.recorded].toSorted(([a], [b]) =>
+     byCodeUnit(a, b),
+   )) {
+-    const refusal = judgeRecordedEntry(path, entry, input, recordedPath);
++    const refusal = entry.kind === "absent" && path === "" ? judgeRecordedEntry(path, entry, input, recordedPath) : undefined;
+     if (refusal !== undefined) refusals.push(refusal);
+   }
+   return refusals;

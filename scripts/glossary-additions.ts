@@ -27,6 +27,7 @@ import {
   recordedUnusedTermsFile,
   textAt,
 } from "./glossary.ts";
+import { inProcessFunctionsRecordedList } from "./check-in-process-functions.ts";
 import { plainWordsFile } from "./plain-words.ts";
 import { proseVocabularyList } from "./prose-gate.ts";
 type RecordedEntry = {
@@ -407,11 +408,10 @@ const recordedLists: readonly RecordedList[] = [
         `a recorded flaky test ${String(own.get("package"))} ${String(own.get("file"))} > ${String(own.get("name"))}`,
     ),
   },
+  inProcessFunctionsRecordedList,
 ];
 
-export const recordedListFiles: readonly string[] = recordedLists.map(
-  ({ file }) => file,
-);
+export const recordedListFiles = recordedLists.map(({ file }) => file);
 
 function widenings(
   { file, gate, repair, entries, admittedAtBase }: RecordedList,

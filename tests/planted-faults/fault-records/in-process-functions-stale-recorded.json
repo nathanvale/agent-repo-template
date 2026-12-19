@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-stale-recorded",
+  "patch": "tests/planted-faults/patches/in-process-functions-stale-recorded.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "refuses stale recorded entries when a file is deleted, covered, or drops unhit count$",
+  "source": "#513 feat(coverage): refuse changed source files not exercised in-process"
+}

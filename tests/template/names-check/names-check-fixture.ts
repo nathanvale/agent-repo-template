@@ -56,8 +56,6 @@ function environmentFor(
   return { root, cwd, stdin };
 }
 
-export const wholeRepositoryReadBoundMs = 30_000;
-
 export function check(
   root: string,
   args: readonly string[],

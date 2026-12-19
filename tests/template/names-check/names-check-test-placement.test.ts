@@ -1,13 +1,9 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { runNamesCheck } from "../../../scripts/check-names.ts";
+import { publicNameProblems } from "../../../scripts/public-surface.ts";
 import { git } from "../../support/git-fixture.ts";
-import {
-  check,
-  namesCheckFixture,
-  put,
-  wholeRepositoryReadBoundMs,
-} from "./names-check-fixture.ts";
+import { check, namesCheckFixture, put } from "./names-check-fixture.ts";
 
 const { namesRepository } = namesCheckFixture();
 
@@ -92,6 +88,8 @@ test("in process: a repository with no repository.json leaves test file placemen
   });
 });
 
+const wholeRepositoryReadBoundMs = 30_000;
+
 test(
   "every tracked test file under tests/ sits in a folder repository.json gives test files",
   async () => {
@@ -107,6 +105,15 @@ test(
         stdin: () => Promise.resolve(""),
       }),
     ).toEqual({ stderr: "", code: 0 });
+  },
+  wholeRepositoryReadBoundMs,
+);
+
+test(
+  "every public declaration in the template uses glossary words",
+  async () => {
+    const root = join(import.meta.dir, "../../..");
+    expect(await publicNameProblems(root, false, undefined, true)).toEqual([]);
   },
   wholeRepositoryReadBoundMs,
 );

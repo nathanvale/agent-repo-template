@@ -1,0 +1,7 @@
+{
+  "id": "pull-request-body-template-decisions",
+  "patch": "tests/planted-faults/patches/pull-request-body-template-decisions.patch",
+  "testFile": "tests/template/check-commits/pull-request-template.test.ts",
+  "title": "leaves a missing Decisions in this change heading to the decision-section rule alone",
+  "source": "#540 pull request body template sections: seen red before the guard was trusted"
+}

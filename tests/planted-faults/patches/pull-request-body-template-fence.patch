@@ -1,8 +1,8 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index d3d179cf..a7f62ca6 100644
+index 78b7486e..027a417c 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
-@@ -248,7 +248,6 @@ const fencePattern = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm;
+@@ -262,7 +262,6 @@ function matchKey(text: string): string {
  
  function sourceLines(markdown: string): readonly string[] {
    return markdown

@@ -1,0 +1,7 @@
+{
+  "id": "pull-request-body-template-utf8",
+  "patch": "tests/planted-faults/patches/pull-request-body-template-utf8.patch",
+  "testFile": "tests/template/check-commits/pull-request-template.test.ts",
+  "title": "refuses a template that is not valid UTF-8",
+  "source": "#540 pull request body template sections: seen red before the guard was trusted"
+}

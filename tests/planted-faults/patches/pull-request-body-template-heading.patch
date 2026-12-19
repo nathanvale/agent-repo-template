@@ -1,12 +1,12 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index d3d179cf..704725c7 100644
+index 78b7486e..1d4681f9 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
-@@ -294,7 +294,7 @@ function templateSectionFailure(
-     };
-   const sections = renderBody(template.text);
+@@ -312,7 +312,7 @@ function templateSectionFailure(
+   const labelKeys = new Set(rendered.labels.map(matchKey));
    const missing = sections.sectionHeadings
--    .filter((heading) => !rendered.headings.includes(heading))
+     .filter((heading) => heading !== decisionHeading)
+-    .filter((heading) => !headingKeys.has(matchKey(heading)))
 +    .filter((heading) => heading === "")
      .map((heading) => `heading "${heading}"`);
    const missingLabels = templateLabels

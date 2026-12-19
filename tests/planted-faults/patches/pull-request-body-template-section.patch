@@ -1,8 +1,8 @@
 diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
-index d3d179cf..7e12cc08 100644
+index 78b7486e..264790b3 100644
 --- a/src/commits/pull-request-body.ts
 +++ b/src/commits/pull-request-body.ts
-@@ -334,6 +334,5 @@ export function pullRequestBodyFailures(
+@@ -352,6 +352,5 @@ export function pullRequestBodyFailures(
      strayClosingKeywordFailure(rendered),
      decisionSectionFailure(rendered),
      noFaultLineFailure(body),

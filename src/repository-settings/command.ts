@@ -46,6 +46,16 @@ const allowRemoveUnmanagedRulesOption = {
   value: null,
 } as const;
 
+const allowRemoveUnmanagedLabelsOption = {
+  name: "--allow-remove-unmanaged-labels",
+  aliases: [],
+  summary:
+    "Plan and apply removing live labels that repository-settings.json does not declare.",
+  required: false,
+  repeatable: false,
+  value: null,
+} as const;
+
 export function repoSettingsCommand(seamOverride?: SettingsSeam) {
   return command({
     identity: inspectIdentity,
@@ -60,6 +70,7 @@ export function repoSettingsCommand(seamOverride?: SettingsSeam) {
         rootOption,
         repoOption,
         fixturesOption,
+        allowRemoveUnmanagedLabelsOption,
       ],
       constraints: [{ kind: "exclusive", members: ["--plan", "--explain"] }],
       deadlineSupported: false,
@@ -101,6 +112,7 @@ export function repoSettingsApplyCommand(
         repoOption,
         fixturesOption,
         allowRemoveUnmanagedRulesOption,
+        allowRemoveUnmanagedLabelsOption,
       ],
       constraints: [],
       deadlineSupported: false,

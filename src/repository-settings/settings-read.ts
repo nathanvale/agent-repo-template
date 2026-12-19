@@ -3,6 +3,7 @@ import type {
   SeamResult,
   SettingsSeam,
 } from "./github-seam.ts";
+import { readLiveLabels } from "./labels.ts";
 import { readRulesetByName, readRuleSuites } from "./ruleset-read.ts";
 import {
   isContributorApprovalPolicy,
@@ -267,6 +268,8 @@ export async function readLiveSettings(
     admin,
   });
   if (!secondary.ok) return secondary;
+  const labels = await readLiveLabels(seam, slug);
+  if (!labels.ok) return labels;
   return {
     ok: true,
     live: {
@@ -280,6 +283,7 @@ export async function readLiveSettings(
       matchedRulesetId: ruleset.matchedRulesetId,
       liveRuleset: ruleset.liveRuleset,
       candidateRulesets: ruleset.candidateRulesets,
+      labels: labels.labels,
     },
   };
 }

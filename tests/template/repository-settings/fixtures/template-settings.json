@@ -16,8 +16,12 @@
     "has_wiki": false,
     "has_projects": false,
     "security_and_analysis": {
-      "secret_scanning": { "status": "enabled" },
-      "secret_scanning_push_protection": { "status": "enabled" }
+      "secret_scanning": {
+        "status": "enabled"
+      },
+      "secret_scanning_push_protection": {
+        "status": "enabled"
+      }
     },
     "permissions": {
       "admin": true,
@@ -25,9 +29,15 @@
       "pull": true
     }
   },
-  "vulnerability_alerts": { "enabled": true },
-  "automated_security_fixes": { "enabled": true },
-  "private_vulnerability_reporting": { "enabled": true },
+  "vulnerability_alerts": {
+    "enabled": true
+  },
+  "automated_security_fixes": {
+    "enabled": true
+  },
+  "private_vulnerability_reporting": {
+    "enabled": true
+  },
   "workflow_permissions": {
     "default_workflow_permissions": "read",
     "can_approve_pull_request_reviews": false
@@ -35,15 +45,29 @@
   "fork_pr_contributor_approval": {
     "approval_policy": "all_external_contributors"
   },
-  "artifact_and_log_retention": { "days": 30 },
+  "artifact_and_log_retention": {
+    "days": 30
+  },
   "check_runs": {
     "check_runs": [
-      { "name": "check" },
-      { "name": "fault-replay" },
-      { "name": "test (1)" },
-      { "name": "test (2)" },
-      { "name": "test (3)" },
-      { "name": "upgrade-gate" }
+      {
+        "name": "check"
+      },
+      {
+        "name": "fault-replay"
+      },
+      {
+        "name": "test (1)"
+      },
+      {
+        "name": "test (2)"
+      },
+      {
+        "name": "test (3)"
+      },
+      {
+        "name": "upgrade-gate"
+      }
     ]
   },
   "rulesets": [
@@ -71,23 +95,45 @@
         }
       },
       "rules": [
-        { "type": "non_fast_forward" },
+        {
+          "type": "non_fast_forward"
+        },
         {
           "type": "required_status_checks",
           "parameters": {
             "strict_required_status_checks_policy": false,
             "do_not_enforce_on_create": false,
             "required_status_checks": [
-              { "context": "upgrade-gate", "integration_id": 15368 },
-              { "context": "test (3)", "integration_id": 15368 },
-              { "context": "test (1)", "integration_id": 15368 },
-              { "context": "check", "integration_id": 15368 },
-              { "context": "fault-replay", "integration_id": 15368 },
-              { "context": "test (2)", "integration_id": 15368 }
+              {
+                "context": "upgrade-gate",
+                "integration_id": 15368
+              },
+              {
+                "context": "test (3)",
+                "integration_id": 15368
+              },
+              {
+                "context": "test (1)",
+                "integration_id": 15368
+              },
+              {
+                "context": "check",
+                "integration_id": 15368
+              },
+              {
+                "context": "fault-replay",
+                "integration_id": 15368
+              },
+              {
+                "context": "test (2)",
+                "integration_id": 15368
+              }
             ]
           }
         },
-        { "type": "deletion" },
+        {
+          "type": "deletion"
+        },
         {
           "type": "pull_request",
           "parameters": {
@@ -108,6 +154,58 @@
           }
         }
       ]
+    }
+  ],
+  "labels": [
+    {
+      "name": "needs-triage",
+      "color": "fbca04",
+      "description": "The repository owner evaluates it next"
+    },
+    {
+      "name": "needs-info",
+      "color": "d876e3",
+      "description": "Waiting on the reporter for more information"
+    },
+    {
+      "name": "ready-for-agent",
+      "color": "0e8a16",
+      "description": "Fully specified; an agent can build it unwatched"
+    },
+    {
+      "name": "ready-for-human",
+      "color": "1d76db",
+      "description": "A person builds or decides it"
+    },
+    {
+      "name": "wontfix",
+      "color": "ffffff",
+      "description": "Closed without action"
+    },
+    {
+      "name": "wayfinder:map",
+      "color": "5319e7",
+      "description": "Wayfinder map: one issue holding Notes, Decisions so far and Fog, with child tickets"
+    },
+    {
+      "name": "wayfinder:research",
+      "color": "1d76db",
+      "description": "Wayfinder ticket: find out what is true"
+    },
+    {
+      "name": "wayfinder:prototype",
+      "color": "fbca04",
+      "description": "Wayfinder ticket: build a throwaway to answer a design question"
+    },
+    {
+      "name": "wayfinder:grilling",
+      "color": "d93f0b",
+      "description": "Wayfinder ticket: settle a decision with the owner"
+    },
+    {
+      "name": "wayfinder:task",
+      "color": "0e8a16",
+      "description": "Wayfinder ticket: build or change something"
     }
   ]
 }

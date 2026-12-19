@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { readBoundedFileText } from "./github-seam.ts";
+import { type LabelDefinition, parseLabelDefinitions } from "./labels.ts";
 import {
   type BypassActor,
   compareText,
@@ -116,6 +117,7 @@ export type SettingsDefinition = {
   readonly security: AdvisoryFields;
   readonly actions: ActionsFields;
   readonly ruleset: RulesetDefinition;
+  readonly labels: readonly LabelDefinition[];
   readonly manual_checklist: readonly string[];
 };
 
@@ -356,6 +358,7 @@ function parseSettingsDefinition(raw: unknown): SettingsDefinition {
         review_on_push: copilot.bool("review_on_push"),
       },
     },
+    labels: parseLabelDefinitions(root["labels"]),
     manual_checklist: requireStringList(
       root["manual_checklist"],
       "manual_checklist",

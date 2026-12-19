@@ -60,6 +60,8 @@
     "scripts/repository-settings/fixture-file-seam.ts",
     "scripts/repository-settings/github-fixture-seam.ts",
     "scripts/repository-settings/github-seam.ts",
+    "scripts/repository-settings/label-fixture-seam.ts",
+    "scripts/repository-settings/labels.ts",
     "scripts/repository-settings/ruleset-read.ts",
     "scripts/repository-settings/ruleset-record.ts",
     "scripts/repository-settings/settings-apply.ts",

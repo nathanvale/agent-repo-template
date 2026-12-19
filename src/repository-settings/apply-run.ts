@@ -78,6 +78,7 @@ export async function runApplyTransaction(
               slug,
               planned.definition,
               planned.checkContexts,
+              planned.options,
             );
             throw new Error(failure.message);
           }
@@ -88,6 +89,7 @@ export async function runApplyTransaction(
             slug,
             planned.definition,
             planned.checkContexts,
+            planned.options,
           );
           readBackOutcome = readBack;
           return readBack.ok && readBack.plan.differences.length === 0;
@@ -201,6 +203,7 @@ export async function prepareApply(
     readonly "--repo"?: string | undefined;
     readonly "--fixtures"?: string | undefined;
     readonly "--allow-remove-unmanaged-rules"?: boolean | undefined;
+    readonly "--allow-remove-unmanaged-labels"?: boolean | undefined;
   },
   seamOverride: SettingsSeam | undefined,
 ) {
@@ -221,7 +224,9 @@ export async function prepareApply(
     "bun run repo-settings apply",
     repairFlags,
   );
-  const planned = await planRepositorySettings(root, seam, slug);
+  const planned = await planRepositorySettings(root, seam, slug, {
+    removeUnmanagedLabels: input["--allow-remove-unmanaged-labels"],
+  });
   if (!planned.ok) {
     const causeCode = inspectRefusalCause[planned.kind];
     return {

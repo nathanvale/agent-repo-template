@@ -1,46 +1,39 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index d7097ebc..5e675900 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -94,26 +94,14 @@ function openConfinedReadOnly(
-   const full = join(root, relPath);
-   let fd: number;
+@@ -106,18 +106,15 @@ function openConfinedReadOnly(
    try {
--    fd = openSync(
--      full,
+     fd = openSync(
+       full,
 -      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
--    );
-+    fd = openSync(full, constants.O_RDONLY | constants.O_NONBLOCK);
++      constants.O_RDONLY | constants.O_NONBLOCK,
+     );
    } catch (error) {
      const code = errorCode(error);
      if (allowMissing && code === "ENOENT") return undefined;
 -    if (code === "ELOOP" || code === "EISDIR")
--      throw new Error(
--        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
--        { cause: error },
--      );
+-      throw new Error(notRegularFile(relPath), { cause: error });
      throw error;
    }
    try {
      const stats = fstatSync(fd);
--    if (!stats.isFile())
--      throw new Error(
--        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
--      );
+-    if (!stats.isFile()) throw new Error(notRegularFile(relPath));
      if (stats.nlink !== 1)
-       throw new Error(
-         `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
-@@ -395,13 +386,7 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+       throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
+     return { fd, mode: stats.mode };
+@@ -397,14 +394,6 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+         ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
        };
    }
-   if (kind === "refused") {
+-  if (kind === "refused") {
 -    const reason = String(Reflect.get(raw, "reason"));
--    const message = String(Reflect.get(raw, "message"));
 -    throw new Error(
 -      reason === "hard-link"
--        ? `${output} has hard links. ${message}`
--        : `${output} is not a regular file. ${message}`,
+-        ? hardLinked(output, "hard links")
+-        : notRegularFile(output),
 -    );
-+    return undefined;
-   }
+-  }
    throw new Error("readRootedFile returned an unexpected result shape.");
  }
+ 

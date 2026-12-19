@@ -16,7 +16,7 @@
     },
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
-      "count": 10
+      "count": 9
     },
     "repository/rooted-file-reads": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
@@ -149,10 +149,6 @@
     "repository/repair-through-refusal-line": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
       "count": 4
-    },
-    "repository/rooted-file-reads": {
-      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
-      "count": 1
     }
   },
   "scripts/check-test-only-exports.ts": {
@@ -652,7 +648,7 @@
     },
     "repository/rooted-file-reads": {
       "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
-      "count": 2
+      "count": 3
     }
   },
   "scripts/toolchain-workflows.ts": {

@@ -1,0 +1,7 @@
+{
+  "id": "main-counts-search-window-unnamed",
+  "patch": "tests/planted-faults/patches/main-counts-search-window-unnamed.patch",
+  "testFile": "tests/template/toolchain/generated-hosted-check-main-test-results.test.ts",
+  "title": "generated-repository/overlay/.github/workflows/hosted-check.yml: with no earlier main reports either, the dropped-tests step still runs the count check, which refuses a missing count$",
+  "source": "dc45432d fix(toolchain): refuse a writerless FIFO at once instead of waiting on it"
+}

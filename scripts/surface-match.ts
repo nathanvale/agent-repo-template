@@ -92,6 +92,7 @@ export type PublicSurface = {
   readonly importers: readonly string[];
   readonly templateDeclarations?: readonly string[];
   readonly templatePaths?: readonly string[];
+  readonly templateOwnedPaths?: readonly string[];
   readonly recordedLists?: readonly string[];
   readonly contentPaths?: readonly ContentPath[];
 };
@@ -340,4 +341,10 @@ export function usePattern(term: string): RegExp {
     `(?<!${edge})${[...words, last].join("[\\s_-]*")}(?!${edge})`,
     "iu",
   );
+}
+const templateRequiredName =
+  /(?:^|\/)(?:refusal-entry\.ts|strict-text\.ts|branch-changes\.ts|tests|tests\/support|tests\/support\/test-folder\.ts|src\/shared)$/;
+
+export function isTemplateRequiredName(path: string): boolean {
+  return templateRequiredName.test(path);
 }

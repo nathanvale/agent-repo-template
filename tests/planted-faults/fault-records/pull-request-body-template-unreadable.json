@@ -1,0 +1,7 @@
+{
+  "id": "pull-request-body-template-unreadable",
+  "patch": "tests/planted-faults/patches/pull-request-body-template-unreadable.patch",
+  "testFile": "tests/template/check-commits/pull-request-template.test.ts",
+  "title": "refuses a template path it cannot read",
+  "source": "#540 pull request body template sections: seen red before the guard was trusted"
+}

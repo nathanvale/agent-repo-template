@@ -1,0 +1,7 @@
+{
+  "id": "pull-request-body-template-level-two",
+  "patch": "tests/planted-faults/patches/pull-request-body-template-level-two.patch",
+  "testFile": "tests/template/check-commits/pull-request-template.test.ts",
+  "title": "counts only level-two headings as template sections",
+  "source": "#540 pull request body template sections: seen red before the guard was trusted"
+}

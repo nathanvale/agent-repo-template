@@ -106,6 +106,8 @@ const REPOSITORY_SETTINGS_FILES: readonly string[] = [
   "fixture-file-seam.ts",
   "github-fixture-seam.ts",
   "github-seam.ts",
+  "label-fixture-seam.ts",
+  "labels.ts",
   "ruleset-read.ts",
   "ruleset-record.ts",
   "settings-apply.ts",

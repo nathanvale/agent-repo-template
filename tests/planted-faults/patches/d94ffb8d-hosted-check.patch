@@ -1,5 +1,4 @@
 diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/generated-repository/overlay/.github/workflows/hosted-check.yml
-index 6d70d078..457aefac 100644
 --- a/generated-repository/overlay/.github/workflows/hosted-check.yml
 +++ b/generated-repository/overlay/.github/workflows/hosted-check.yml
 @@ -26,10 +26,8 @@ jobs:
@@ -37,9 +36,9 @@ index 6d70d078..457aefac 100644
        - name: Build and test what this pull request can affect, or everything uncached on main and nightly
          env:
            TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
-@@ -103,6 +85,22 @@ jobs:
+@@ -127,6 +109,22 @@ jobs:
+             fi
            fi
-           gh run download "$run_id" --name test-results --dir "$MAIN_TEST_RESULTS" || echo "::warning::Main's test-results artifact for ${BASE} could not be downloaded from run ${run_id}."
            bun run check:test-counts
 +      - name: Check Fallow recorded hits did not grow
 +        if: github.event_name != 'schedule'

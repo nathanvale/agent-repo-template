@@ -10,16 +10,6 @@
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
       "owner": "the Process runner spec"
     },
-    "boundary-call-violation:scripts/glossary.ts:Bun.spawnSync": {
-      "ticket": 364,
-      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
-      "owner": "the Process runner spec"
-    },
-    "boundary-call-violation:scripts/staged-texts.ts:Bun.spawnSync": {
-      "ticket": 364,
-      "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",
-      "owner": "the Process runner spec"
-    },
     "boundary-call-violation:scripts/test-run.ts:Bun.spawn": {
       "ticket": 364,
       "reason": "G4 day one: a direct process spawn or exit recorded when the gate landed",

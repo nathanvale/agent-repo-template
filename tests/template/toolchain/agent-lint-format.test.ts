@@ -391,13 +391,13 @@ test(
       "config/process-runner-only.mjs",
       "config/subject-command-declarations.mjs",
       "config/subject-interface-imports.mjs",
-      ..."refusal-entry branch-changes strict-text prose-gate"
+      ..."refusal-entry branch-changes bounded-git strict-text prose-gate"
         .split(" ")
         .flatMap((name) => [
           `scripts/${name}.ts`,
           `generated-repository/scripts/${name}.ts`,
         ]),
-      ..."check-names check-file-size glossary glossary-additions glossary-map glossary-ownership name-moves name-words plain-words git-environment process-runner public-declarations public-surface repository-glossary repository staged-texts surface-match package-lister"
+      ..."check-names check-file-size glossary glossary-additions glossary-map glossary-ownership name-moves name-words plain-words git-environment process-runner public-declarations public-surface repository-glossary check-standards-block marked-block repository staged-texts surface-match package-lister"
         .split(" ")
         .map((name) => `scripts/${name}.ts`),
     ]) {

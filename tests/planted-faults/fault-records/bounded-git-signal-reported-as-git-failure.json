@@ -1,0 +1,7 @@
+{
+  "id": "bounded-git-signal-reported-as-git-failure",
+  "patch": "tests/planted-faults/patches/bounded-git-signal-reported-as-git-failure.patch",
+  "testFile": "tests/template/names-check/names-check-in-process.test.ts",
+  "title": "^in process: --staged with a git that a signal stops exits 2, naming the signal and the limit it stopped inside, never a git failure with no cause$",
+  "source": "cd7c36af fix(names-check): run git through one bounded reader that names a timeout and a stopping signal apart from a git failure"
+}

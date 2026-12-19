@@ -1,0 +1,7 @@
+{
+  "id": "marked-blocks-block-note-kept",
+  "patch": "tests/planted-faults/patches/marked-blocks-block-note-kept.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-block-note.test.ts",
+  "title": "^the Template upgrade drops the note Bootstrap once wrote above a block, which the block now holds, and keeps the repository's own lines$",
+  "source": "b1ba34a8: the marked-block merge drops the note Bootstrap once wrote above each block, now that the block holds it"
+}

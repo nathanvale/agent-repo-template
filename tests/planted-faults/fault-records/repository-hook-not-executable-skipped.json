@@ -1,0 +1,7 @@
+{
+  "id": "repository-hook-not-executable-skipped",
+  "patch": "tests/planted-faults/patches/repository-hook-not-executable-skipped.patch",
+  "testFile": "tests/template/bootstrap/generated-repository-hook.test.ts",
+  "title": "a repository hook that is not executable",
+  "source": "2adbe781 feat(pre-commit): run a repository-owned .githooks/repository-pre-commit first in a generated repository"
+}

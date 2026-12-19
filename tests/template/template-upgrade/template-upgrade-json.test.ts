@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -298,8 +299,10 @@ test(
       .replace(
         "join(staging, TEMPLATE_JSON_FILE)",
         'join(staging, ".cli-design-template.json")',
-      );
+      )
+      .replace("    await recordTemplateFiles(staging, paths);\n", "");
     expect(oldBootstrapSource).toContain('specRevision: "4"');
+    expect(oldBootstrapSource).not.toContain("recordTemplateFiles(staging");
     expect(oldBootstrapSource).toContain(
       'join(staging, ".cli-design-template.json")',
     );
@@ -391,6 +394,17 @@ test(
       domainDocsBlockSha256: expect.any(String),
       pullRequestRulesBlockSha256: expect.any(String),
       glossaryBlockSha256: expect.any(String),
+      templateFilesSha256: expect.objectContaining({
+        ".github/pull_request_template.md": createHash("sha256")
+          .update(
+            gitOutput(
+              repo,
+              "show",
+              `${branch}:.github/pull_request_template.md`,
+            ),
+          )
+          .digest("hex"),
+      }),
     });
   },
   processWatchdog(4),

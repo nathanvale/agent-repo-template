@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-renames-hide-main-changes",
+  "patch": "tests/planted-faults/patches/test-counts-renames-hide-main-changes.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a test file main changed after the earlier commit is skipped and named, while a file main left alone is still compared against the earlier counts$",
+  "source": "recheck of 63b7bcd3: with rename detection, a test file main renamed away after the earlier commit was compared against stale counts"
+}

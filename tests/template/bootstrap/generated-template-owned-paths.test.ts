@@ -111,12 +111,58 @@ describe("a generated repository's template-owned file check", () => {
       const checked = await checkTemplateOwned(repo);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toStartWith(
-        `${templateOwned} is template-owned and this branch changes, renames or deletes it by hand.\n`,
+        `${templateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.\n`,
       );
       expect(checked.stderr).toContain(
         "Repair: make the fix upstream in the template",
       );
       expect(checked.stderr).toContain(hatchLine);
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a branch that only removes a file's entry from templateOwnedPaths, leaving the file unchanged, is refused naming that file, so no later hand edit to it can go unjudged",
+    async () => {
+      const repo = repository();
+      const surface = jsonAt(repo, "public-surface.json");
+      surface.templateOwnedPaths = Object.fromEntries(
+        Object.entries(ownedPathsOf(surface)).filter(
+          ([path]) => path !== templateOwned,
+        ),
+      );
+      commitIn(repo, "chore: drop an owned entry", {
+        "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+      });
+      const dropped = await checkTemplateOwned(repo);
+      expect(dropped.exit, dropped.stderr).toBe(1);
+      expect(dropped.stderr).toStartWith(
+        `${templateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.\n`,
+      );
+      expect(dropped.stderr).toContain(
+        "(for a removed templateOwnedPaths entry, put back only that entry, copied from git show origin/main:public-surface.json)",
+      );
+      expect(dropped.stderr).toContain(hatchLine);
+    },
+    processWatchdog(2),
+  );
+
+  test(
+    "a Template upgrade that removes a file's entry from templateOwnedPaths, leaving the file unchanged, passes",
+    async () => {
+      const repo = repository();
+      const stamp = jsonAt(repo, ".template.json");
+      const surface = jsonAt(repo, "public-surface.json");
+      surface.templateOwnedPaths = Object.fromEntries(
+        Object.entries(ownedPathsOf(surface)).filter(
+          ([path]) => path !== templateOwned,
+        ),
+      );
+      commitIn(repo, "chore: upgrade the template", {
+        ".template.json": `${JSON.stringify({ ...stamp, templateRevision: "f".repeat(40) }, null, 2)}\n`,
+        "public-surface.json": `${JSON.stringify(surface, null, 2)}\n`,
+      });
+      expect(await checkTemplateOwned(repo)).toEqual({ exit: 0, stderr: "" });
     },
     processWatchdog(2),
   );
@@ -131,7 +177,7 @@ describe("a generated repository's template-owned file check", () => {
       const checked = await checkTemplateOwned(repo);
       expect([checked.exit, checked.stderr.split("\n")[0]]).toEqual([
         1,
-        `${templateOwned} is template-owned and this branch changes, renames or deletes it by hand.`,
+        `${templateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.`,
       ]);
     },
     processWatchdog(2),
@@ -211,7 +257,7 @@ describe("a generated repository's template-owned file check", () => {
         onTopChecked.stderr.split("\n")[0],
       ]).toEqual([
         1,
-        `${otherTemplateOwned} is template-owned and this branch changes, renames or deletes it by hand.`,
+        `${otherTemplateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.`,
         1,
         `${templateOwned} is template-owned and this branch changes it to something other than what the template renders at its new .template.json templateRevision.`,
       ]);
@@ -259,7 +305,7 @@ describe("a generated repository's template-owned file check", () => {
       const checked = await checkTemplateOwned(repo);
       expect([checked.exit, checked.stderr.split("\n")[0]]).toEqual([
         1,
-        `${templateOwned} is template-owned and this branch changes, renames or deletes it by hand.`,
+        `${templateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.`,
       ]);
     },
     processWatchdog(2),
@@ -274,7 +320,7 @@ describe("a generated repository's template-owned file check", () => {
       const checked = await checkTemplateOwned(repo);
       expect([checked.exit, checked.stderr.split("\n")[0]]).toEqual([
         1,
-        `${templateOwned} is template-owned and this branch changes, renames or deletes it by hand.`,
+        `${templateOwned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.`,
       ]);
     },
     processWatchdog(2),
@@ -408,7 +454,7 @@ describe("a generated repository's template-owned file check", () => {
         await checkTemplateOwned(passed),
       ]).toEqual([
         1,
-        `${owned} is template-owned and this branch changes, renames or deletes it by hand.`,
+        `${owned} is template-owned and this branch changes, renames or deletes it, or removes its templateOwnedPaths entry, by hand.`,
         { exit: 0, stderr: "" },
       ]);
     },

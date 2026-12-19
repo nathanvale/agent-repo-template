@@ -1,0 +1,7 @@
+{
+  "id": "base-settings-json-keeps-byte-order-mark",
+  "patch": "tests/planted-faults/patches/base-settings-json-keeps-byte-order-mark.patch",
+  "testFile": "tests/template/toolchain/base-settings-byte-order-mark.test.ts",
+  "title": "^reads base Fallow settings saved with a leading byte-order mark and still refuses recorded growth$",
+  "source": "217bd3bd fix(strict-text): parse JSON with one leading byte-order mark dropped, as .json() does"
+}

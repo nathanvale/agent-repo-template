@@ -1,16 +1,15 @@
 diff --git a/scripts/glossary.ts b/scripts/glossary.ts
-index f7439aaf..3751d604 100644
 --- a/scripts/glossary.ts
 +++ b/scripts/glossary.ts
-@@ -2,7 +2,6 @@ import { lstatSync, readFileSync } from "node:fs";
- import { basename, dirname, join } from "node:path";
- import { glossaryFilesFor } from "./glossary-map.ts";
- import { withoutRepositoryLocation } from "./process-runner.ts";
--import { splitWords } from "./surface-match.ts";
- 
+@@ -14,7 +14,6 @@ import {
+   formatUnusedTerm,
+   isTemplateRequiredName,
+   noteAvoidWords,
+-  splitWords,
+   usePattern,
+ } from "./surface-match.ts";
  export const recordedHitsFile = "recorded-hits/names-check.json";
- export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
-@@ -291,7 +290,11 @@ export function readRecordedUnusedTerms(text: string): RecordedUnusedTerm[] {
+@@ -310,7 +309,11 @@ export function readRecordedUnusedTerms(text: string): RecordedUnusedTerm[] {
  }
  
  function wordsOf(text: string): string[] {

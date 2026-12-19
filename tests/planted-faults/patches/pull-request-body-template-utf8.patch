@@ -1,0 +1,13 @@
+diff --git a/src/commits/commits.ts b/src/commits/commits.ts
+index 10270150..55fe1bd2 100644
+--- a/src/commits/commits.ts
++++ b/src/commits/commits.ts
+@@ -143,7 +143,7 @@ function readPullRequestTemplate(root: string): PullRequestTemplate {
+       return { kind: "unreadable", path, reason };
+     }
+     const decoded = decodeStrict(bytes);
+-    return decoded.kind === "ok"
++    return decoded.kind !== "ok" || decoded.kind === "ok"
+       ? { kind: "found", path, text: decoded.text }
+       : { kind: "unreadable", path, reason: "it is not valid UTF-8 text" };
+   }

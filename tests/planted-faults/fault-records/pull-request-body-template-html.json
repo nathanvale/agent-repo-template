@@ -1,0 +1,7 @@
+{
+  "id": "pull-request-body-template-html",
+  "patch": "tests/planted-faults/patches/pull-request-body-template-html.patch",
+  "testFile": "tests/template/check-commits/pull-request-template.test.ts",
+  "title": "keeps HTML elements and autolinks of the template out of the placeholder lines",
+  "source": "#540 pull request body template sections: seen red before the guard was trusted"
+}

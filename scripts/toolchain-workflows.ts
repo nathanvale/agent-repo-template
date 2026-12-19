@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { lstatSync, realpathSync } from "node:fs";
+import { join, sep } from "node:path";
 import {
   compareVersions,
   LOCK_COMMAND,
@@ -418,11 +419,37 @@ async function collectScanFiles(root: string): Promise<readonly string[]> {
   return [...files].toSorted();
 }
 
+function symbolicLinkOf(root: string, file: string): string | undefined {
+  const path = join(root, file);
+  try {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
+      return undefined;
+  } catch (error) {
+    return `its file type cannot be read (${String(Reflect.get(Object(error), "code"))})`;
+  }
+  let target: string;
+  try {
+    target = realpathSync(path);
+  } catch (error) {
+    const code = String(Reflect.get(Object(error), "code"));
+    if (code === "ENOENT") return "a symbolic link whose target does not exist";
+    if (code === "ELOOP") return "a symbolic link that loops";
+    return `a symbolic link that cannot be resolved (${code})`;
+  }
+  const top = realpathSync(root);
+  return target === top || target.startsWith(`${top}${sep}`)
+    ? "inside"
+    : "a symbolic link to a path outside the repository";
+}
+
 function judgeDriftFile(
   root: string,
   file: string,
   maxBytes: number,
 ): readonly ToolchainFinding[] {
+  const link = symbolicLinkOf(root, file);
+  if (link === "inside") return [];
+  if (link !== undefined) return [unreadableFileFinding("D11", file, link)];
   const read = readBoundedUtf8(join(root, file), maxBytes);
   if (read.kind === "binary" || read.kind === "directory") return [];
   if (read.kind === "too-large")
@@ -433,12 +460,7 @@ function judgeDriftFile(
       ),
     ];
   if (read.kind === "unreadable")
-    return [
-      toolchainFinding(
-        "D11",
-        `${file} could not be read during Bun version scan (${read.reason}).`,
-      ),
-    ];
+    return [unreadableFileFinding("D11", file, read.reason)];
   return findBunVersionLines(read.content).map((hit) =>
     toolchainFinding(
       "D11",

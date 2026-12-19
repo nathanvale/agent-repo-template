@@ -1,0 +1,7 @@
+{
+  "id": "repository-hook-skips-template-checks",
+  "patch": "tests/planted-faults/patches/repository-hook-skips-template-checks.patch",
+  "testFile": "tests/template/bootstrap/generated-repository-hook.test.ts",
+  "title": "a template check still refuses the commit after the repository hook exits 0",
+  "source": "2adbe781 feat(pre-commit): run a repository-owned .githooks/repository-pre-commit first in a generated repository"
+}

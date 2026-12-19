@@ -1,0 +1,7 @@
+{
+  "id": "repository-hook-after-template-checks",
+  "patch": "tests/planted-faults/patches/repository-hook-after-template-checks.patch",
+  "testFile": "tests/template/bootstrap/generated-repository-hook.test.ts",
+  "title": "a repository hook that exits 0 runs first",
+  "source": "2adbe781 feat(pre-commit): run a repository-owned .githooks/repository-pre-commit first in a generated repository"
+}

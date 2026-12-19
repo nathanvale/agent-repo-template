@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/root-file.ts b/generated-repository/scripts/root-file.ts
+--- a/generated-repository/scripts/root-file.ts
++++ b/generated-repository/scripts/root-file.ts
+@@ -86,7 +86,7 @@ export function openRootFile(options: {
+   try {
+     fd =
+       mode === undefined
+-        ? openSync(full, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK)
++        ? openSync(full, flags | constants.O_NOFOLLOW)
+         : openSync(
+             full,
+             flags | constants.O_NOFOLLOW | constants.O_NONBLOCK,

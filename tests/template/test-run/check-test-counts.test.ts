@@ -103,21 +103,36 @@ async function checkTestCounts(
   run: { readonly repo: string; readonly base: string },
   env: Readonly<Record<string, string>>,
 ) {
-  const ran = await spawnBounded(
-    [process.execPath, "scripts/check-test-counts.ts"],
-    {
-      cwd: run.repo,
-      env: { ...inherited(), ...gitEnv, BASE: run.base, NO_COLOR: "1", ...env },
-      processGroup: true,
-    },
-  );
+  const ran = await countRun(run, env);
   return { exit: ran.exit, stderr: ran.stderr };
+}
+
+function checkAgainstMain(run: {
+  readonly repo: string;
+  readonly base: string;
+  readonly mainResults: string;
+}) {
+  return checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults });
+}
+
+function countRun(
+  run: { readonly repo: string; readonly base: string },
+  env: Readonly<Record<string, string>>,
+) {
+  return spawnBounded([process.execPath, "scripts/check-test-counts.ts"], {
+    cwd: run.repo,
+    env: { ...inherited(), ...gitEnv, BASE: run.base, NO_COLOR: "1", ...env },
+    processGroup: true,
+  });
 }
 
 const mainFiles = {
   "tests/kept.test.ts": testFile(["one", "two"]),
   "tests/shrunk.test.ts": testFile(["one", "two", "three"]),
 };
+
+const oldChangeset =
+  "---\n---\n\nTests removed: tests/shrunk.test.ts 2: an earlier pull request moved them\n";
 
 describe("the Hosted check's test count gate on a pull request", () => {
   test(
@@ -126,9 +141,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
       const run = await pullRequest(onePackage, mainFiles, {
         "tests/shrunk.test.ts": testFile(["one"], ["two"]),
       });
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toContain(
         "tests/shrunk.test.ts runs 1 test(s) where main",
@@ -152,9 +165,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         ".changeset/drop.md":
           "---\n---\n\nTests removed: tests/shrunk.test.ts 2: two cases moved into kept\n",
       });
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toContain(
         "tests/shrunk.test.ts runs 0 test(s) where main",
@@ -265,9 +276,7 @@ describe("the Hosted check's test count gate on a pull request", () => {
         onePackage.packages,
         ["tests/kept.test.ts"],
       );
-      const checked = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const checked = await checkAgainstMain(run);
       expect(checked.exit, checked.stderr).toBe(1);
       expect(checked.stderr).toStartWith(
         `tests/shrunk.test.ts is a test file at main ${run.base.slice(0, 12)}, but main's test reports hold no count for it.`,
@@ -285,11 +294,83 @@ describe("the Hosted check's test count gate on a pull request", () => {
       const run = await pullRequest(onePackage, mainFiles, {
         "tests/added.test.ts": testFile(["new"]),
       });
-      expect(
-        await checkTestCounts(run, { MAIN_TEST_RESULTS: run.mainResults }),
-      ).toEqual({ exit: 0, stderr: "" });
+      expect(await checkAgainstMain(run)).toEqual({ exit: 0, stderr: "" });
     },
     processWatchdog(4),
+  );
+
+  test(
+    "a pull request that edits a changeset already on main counts only the statements it adds, so an old statement never covers a new drop",
+    async () => {
+      const run = await pullRequest(
+        onePackage,
+        { ...mainFiles, ".changeset/old.md": oldChangeset },
+        {
+          "tests/shrunk.test.ts": testFile(["one"]),
+          ".changeset/old.md": `${oldChangeset}\nA line this pull request adds.\n`,
+        },
+      );
+      const checked = await checkAgainstMain(run);
+      expect(checked.exit, checked.stderr).toBe(1);
+      expect(checked.stderr).toContain(
+        "ran 3: 2 removed test(s) are not stated (0 stated).",
+      );
+    },
+    processWatchdog(4),
+  );
+
+  test(
+    "editing an old statement's reason or renaming its changeset adds no stated removal, and deleting an old changeset takes none away from an unchanged file",
+    async () => {
+      const main = { ...mainFiles, ".changeset/old.md": oldChangeset };
+      const drop = { "tests/shrunk.test.ts": testFile(["one"]) };
+      const edited = await pullRequest(onePackage, main, {
+        ...drop,
+        ".changeset/old.md": oldChangeset.replace("moved them", "moved both"),
+      });
+      const renamed = await pullRequest(onePackage, main, {
+        ...drop,
+        ".changeset/old.md": null,
+        ".changeset/renamed.md": oldChangeset,
+      });
+      const deleted = await pullRequest(onePackage, main, {
+        "tests/shrunk.test.ts": testFile(["uno", "two", "three"]),
+        ".changeset/old.md": null,
+      });
+      const exits = [];
+      for (const run of [edited, renamed, deleted])
+        exits.push((await checkAgainstMain(run)).exit);
+      expect(exits).toEqual([1, 1, 0]);
+    },
+    processWatchdog(8),
+  );
+
+  test(
+    "a changed test file that this branch's own reports do not count is refused as uncounted at head, never read as every test removed",
+    async () => {
+      const run = await pullRequest(
+        workspace,
+        {
+          "packages/alpha/tests/alpha.test.ts": testFile(["a1", "a2"]),
+          "packages/beta/tests/beta.test.ts": testFile(["b1", "b2"]),
+        },
+        { "packages/alpha/tests/alpha.test.ts": testFile(["a1", "a2", "a3"]) },
+        ["packages/beta"],
+      );
+      const checked = await checkAgainstMain(run);
+      expect(checked.exit, checked.stderr).toBe(1);
+      const [line, ...rest] = checked.stderr.trimEnd().split("\n");
+      expect(rest).toEqual([]);
+      expect(line).toStartWith(
+        "packages/alpha/tests/alpha.test.ts is a test file at this branch's head, but its own test reports hold no count for it. ",
+      );
+      expect(line).toContain(
+        "Repair: run the tests of every package this branch changes with their JUnit reports (CI=true bun run test)",
+      );
+      expect(line).toContain("check-test-counts");
+      expect(checked.stderr).not.toContain("runs 0 test(s)");
+    },
+    processWatchdog(6),
   );
 
   test(
@@ -323,11 +404,94 @@ describe("the Hosted check's test count gate on a pull request", () => {
         );
       }
       rmSync(join(run.repo, ".test-results"), { recursive: true });
-      const unrun = await checkTestCounts(run, {
-        MAIN_TEST_RESULTS: run.mainResults,
-      });
+      const unrun = await checkAgainstMain(run);
       expect(unrun.exit).toBe(1);
       expect(unrun.stderr).toContain("its own test reports are missing");
+    },
+    processWatchdog(8),
+  );
+});
+
+describe("the test count gate when main's counts come from an earlier main commit", () => {
+  async function brokenMain() {
+    const repo = folder("test-counts-earlier-");
+    initRepository(repo);
+    const { sha: earlier } = commitIn(repo, "chore: main with reports", {
+      ...Object.fromEntries(
+        Object.entries(shipped).map(([to, from]) => [
+          to,
+          readFileSync(join(ROOT, from), "utf8"),
+        ]),
+      ),
+      ".gitignore": ".test-results/\n",
+      "tests/touched.test.ts": testFile(["one", "two"]),
+      "tests/steady.test.ts": testFile(["one", "two", "three"]),
+      "tests/moved.test.ts": testFile(["one", "two", "three"]),
+    });
+    const earlierResults = folder("test-counts-earlier-main-");
+    await testReports(repo, earlierResults, [""]);
+    const { sha: base } = commitIn(repo, "feat: main that failed early", {
+      "tests/touched.test.ts": testFile(["one", "two", "three", "four"]),
+      "tests/added.test.ts": testFile(["one", "two"]),
+      "tests/moved.test.ts": null,
+      "tests/renamed.test.ts": testFile(["one", "two", "three"]),
+    });
+    const baseResults = folder("test-counts-base-main-");
+    await testReports(repo, baseResults, [""]);
+    commitIn(repo, "fix: repair main", {
+      "tests/touched.test.ts": testFile(["one", "two", "three"]),
+      "tests/added.test.ts": testFile(["one"]),
+      "tests/steady.test.ts": testFile(["one", "two"]),
+      "tests/moved.test.ts": testFile(["one"]),
+    });
+    await testReports(repo, repo, [""]);
+    return { repo, base, earlier, earlierResults, baseResults };
+  }
+
+  test(
+    "a test file main changed after the earlier commit is skipped and named, while a file main left alone is still compared against the earlier counts",
+    async () => {
+      const run = await brokenMain();
+      const checked = await countRun(run, {
+        MAIN_TEST_RESULTS: run.earlierResults,
+        MAIN_COUNTS_COMMIT: run.earlier,
+      });
+      expect(checked.stdout.split("\n").filter(Boolean)).toEqual(
+        [
+          "tests/added.test.ts",
+          "tests/moved.test.ts",
+          "tests/touched.test.ts",
+        ].map(
+          (path) =>
+            `${path} is not compared: main had no green run with test reports at ${run.base}, so its counts come from ${run.earlier}, and main changed this file after that commit.`,
+        ),
+      );
+      expect(checked.exit).toBe(1);
+      expect(checked.stderr).toContain(
+        `tests/steady.test.ts runs 2 test(s) where main ${run.earlier.slice(0, 12)} ran 3`,
+      );
+      expect(checked.stderr).not.toContain("tests/touched.test.ts");
+      expect(checked.stderr).not.toContain("tests/added.test.ts");
+      expect(checked.stderr).not.toContain("tests/moved.test.ts");
+    },
+    processWatchdog(8),
+  );
+
+  test(
+    "with main's own reports for the base, nothing is skipped and every changed test file is compared",
+    async () => {
+      const run = await brokenMain();
+      const checked = await countRun(run, {
+        MAIN_TEST_RESULTS: run.baseResults,
+      });
+      expect(checked.stdout).toBe("");
+      expect(checked.exit).toBe(1);
+      for (const path of [
+        "tests/touched.test.ts",
+        "tests/added.test.ts",
+        "tests/steady.test.ts",
+      ])
+        expect(checked.stderr).toContain(`${path} runs `);
     },
     processWatchdog(8),
   );

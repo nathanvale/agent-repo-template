@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-label-entry-object",
+  "patch": "tests/planted-faults/patches/repo-settings-label-entry-object.patch",
+  "testFile": "tests/template/repository-settings/labels.test.ts",
+  "title": "an entry is not an object",
+  "source": "repo-settings labels: seen red before the guard was trusted"
+}

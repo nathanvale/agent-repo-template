@@ -317,7 +317,7 @@ describe("Part 3: D27 YAML boundary and unreadable optional files", () => {
     ).toEqual([["D15", "FAIL"]]);
   });
 
-  test("EISDIR on package.json and mise.toml reports permission/file-type Repair without D6 devEngines text", async () => {
+  test("a folder at package.json and mise.toml is reported as not a regular file with the permission and file-type Repair, without D6 devEngines text", async () => {
     const dir = makeDir("unreadable-eisdir-");
     writeFixtureFiles(dir, {
       "mise.toml": readRealMiseToml(),
@@ -333,7 +333,9 @@ describe("Part 3: D27 YAML boundary and unreadable optional files", () => {
     });
     const pkgFinding = findings.find((finding) => finding.id === "D6");
     expect(pkgFinding?.severity).toBe("FAIL");
-    expect(pkgFinding?.detail).toContain("package.json could not be read");
+    expect(pkgFinding?.detail).toContain(
+      "package.json could not be read (not a regular file)",
+    );
     expect(pkgFinding?.detail).toContain(
       "Repair: make package.json a readable regular file (check its permissions and file type), then rerun.",
     );

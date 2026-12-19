@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..53bde8f1 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -253,7 +253,7 @@ const fencePattern =
+ function holdsPlaceholder(line: string): boolean {
+   return [...line.matchAll(bracketPattern)].some(
+     ([, inner = ""]) =>
+-      !htmlElementPattern.test(inner) && !autolinkPattern.test(inner),
++      !autolinkPattern.test(inner),
+   );
+ }
+ 

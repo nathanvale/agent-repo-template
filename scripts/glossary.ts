@@ -2,6 +2,8 @@ import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { glossaryFilesFor } from "./glossary-map.ts";
 import { stagedEnvironment } from "./git-environment.ts";
+import { boundedGit, unfinishedGitMessage } from "./bounded-git.ts";
+import { refusalDocsUrl } from "./refusal-entry.ts";
 import { gitPathList } from "./branch-changes.ts";
 import type { RefusalLine } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
@@ -12,11 +14,11 @@ import {
   formatStaleHit,
   formatStaleUnusedTerm,
   formatUnusedTerm,
+  isTemplateRequiredName,
   noteAvoidWords,
   splitWords,
   usePattern,
 } from "./surface-match.ts";
-
 export const recordedHitsFile = "recorded-hits/names-check.json";
 export const recordedUnusedTermsFile = "recorded-hits/unused-terms.json";
 const notReadAsUse = new Set([
@@ -336,7 +338,6 @@ function qualifyRepair(word: string, terms: readonly string[]): string {
     return `Repair: Look in the glossary first; use ${terms.map((term) => `"${term}"`).join(", ")} or add a word that says which ${word} it is.`;
   return `Repair: Look in the glossary first; add a word that says which ${word} it is.`;
 }
-
 export function isChangesetMarkdownPath(path: string): boolean {
   const rest = path.endsWith(".md")
     ? path.replace(/^\.changeset\/(?:pre\/)?/, "")
@@ -364,6 +365,7 @@ export function hitsIn(
   if (
     declarationName === undefined &&
     (isChangesetMarkdownPath(path) ||
+      isTemplateRequiredName(path) ||
       /^config\/rule-docs\/[^/]+\.md$/.test(path))
   )
     return [];
@@ -439,8 +441,6 @@ export function nameProblems(
   return [...fresh, ...stale];
 }
 
-const gitMilliseconds = 10_000;
-
 export function gitNames(bytes: Uint8Array, where: string): string {
   const decoded = decodeStrict(bytes);
   if (decoded.kind === "not-utf8")
@@ -451,22 +451,17 @@ export function gitNames(bytes: Uint8Array, where: string): string {
   return decoded.text;
 }
 
-// Platform: Bun starts a child with the environment the process started with
-// unless `env` is given, so a change to process.env reaches git only through it.
+const namesDocs = refusalDocsUrl({ page: "check-names" });
+
 function git(root: string, command: readonly string[], env = process.env) {
-  const result = Bun.spawnSync(["git", ...command], {
-    cwd: root,
+  const run = boundedGit(root, command, {
     env: stagedEnvironment(root, env),
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: gitMilliseconds,
-    killSignal: "SIGKILL",
   });
-  if (result.exitedDueToTimeout)
+  if (run.kind !== "exited")
     throw new Error(
-      `names check: git ${command.join(" ")} did not exit within ${gitMilliseconds} ms. Repair: find what holds git in ${root} (a stale index.lock, a hung hook or a stalled disk), then run the check again. Done when git ${command.join(" ")} exits 0 there.`,
+      `names check: ${unfinishedGitMessage(run, { root, args: command }, "the check", namesDocs)}`,
     );
-  return result;
+  return run;
 }
 
 function gitPaths(

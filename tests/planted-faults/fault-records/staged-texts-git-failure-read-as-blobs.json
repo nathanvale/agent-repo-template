@@ -1,0 +1,7 @@
+{
+  "id": "staged-texts-git-failure-read-as-blobs",
+  "patch": "tests/planted-faults/patches/staged-texts-git-failure-read-as-blobs.patch",
+  "testFile": "tests/template/names-check/names-check-in-process.test.ts",
+  "title": "^in process: a staged blob read that git refuses names the command, what it read and git's own cause$",
+  "source": "cd7c36af fix(names-check): run git through one bounded reader that names a timeout and a stopping signal apart from a git failure"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "root-file-waits-on-fifo",
+  "patch": "tests/planted-faults/patches/root-file-waits-on-fifo.patch",
+  "testFile": "tests/template/toolchain/regular-file-reads.test.ts",
+  "title": "readRootFile refuses a FIFO with no writer as not a regular file, with its Repair$",
+  "source": "dc45432d fix(toolchain): refuse a writerless FIFO at once instead of waiting on it"
+}

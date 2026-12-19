@@ -37,6 +37,10 @@ const templateCopies = [
     "generated-repository/scripts/branch-changes.ts",
   ],
   [
+    "generated-repository/scripts/bounded-git.ts",
+    "generated-repository/scripts/bounded-git.ts",
+  ],
+  [
     "generated-repository/scripts/strict-text.ts",
     "generated-repository/scripts/strict-text.ts",
   ],

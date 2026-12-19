@@ -1,0 +1,7 @@
+{
+  "id": "drift-lstat-failure-called-link",
+  "patch": "tests/planted-faults/patches/drift-lstat-failure-called-link.patch",
+  "testFile": "tests/template/toolchain/toolchain-drift.test.ts",
+  "title": "a file whose folder can be listed but not searched is refused as a file type that cannot be read, not as a symbolic link \\[skip: root searches any folder\\]$",
+  "source": "dc45432d fix(toolchain): refuse a writerless FIFO at once instead of waiting on it"
+}

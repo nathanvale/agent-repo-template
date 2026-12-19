@@ -1,0 +1,7 @@
+{
+  "id": "kernel-pin-catalog-scope-unlike-bun",
+  "patch": "tests/planted-faults/patches/kernel-pin-catalog-scope-unlike-bun.patch",
+  "testFile": "tests/template/kernel-pin/default-catalog-pin.test.ts",
+  "title": "chooses one catalog scope as Bun 1.4.5 does: workspaces when it holds catalog or catalogs, else the top level only when a workspaces key exists$",
+  "source": "CodeRabbit hyperflow PR 47 item 5: catalog scope chosen field by field, unlike Bun 1.4.5"
+}

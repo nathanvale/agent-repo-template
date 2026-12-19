@@ -63,6 +63,8 @@ type ProseGateOptions = {
   ) => boolean;
   readonly includeStale?: boolean;
   readonly includeWarnings?: boolean;
+  readonly skipsMarkedBlock?: (path: string, name: string) => boolean;
+  readonly skipsTemplateFile?: (path: string, text: string) => boolean;
 };
 
 function blankPreservingNewlines(text: string): string {
@@ -223,13 +225,51 @@ function blankInlineLinkTargets(chars: string[]): void {
   }
 }
 
-function proseTextOf(text: string): string {
-  const chars = stripBlockLines(text).split("");
+function blankMarkedBlockBodies(
+  text: string,
+  skips: (name: string) => boolean,
+): string {
+  const lines = text.split("\n");
+  const plain = lines.map((line) =>
+    line.endsWith("\r") ? line.slice(0, -1) : line,
+  );
+  for (let begin = 0; begin < plain.length; begin += 1) {
+    const name = /^<!-- BEGIN:(\S+) -->$/.exec(plain[begin] ?? "")?.[1];
+    if (name === undefined || !skips(name)) continue;
+    const end = plain.indexOf(`<!-- END:${name} -->`, begin + 1);
+    if (end === -1) continue;
+    for (let index = begin + 1; index < end; index += 1)
+      lines[index] = blankPreservingNewlines(lines[index] ?? "");
+    begin = end;
+  }
+  return lines.join("\n");
+}
+
+function proseTextOf(text: string, skips: (name: string) => boolean): string {
+  const chars = stripBlockLines(blankMarkedBlockBodies(text, skips)).split("");
   blankInlineCodeSpans(chars);
   blankPatternMatches(chars, /<!--\s*(?:BEGIN:|END:|fallow:)[\s\S]*?-->/g);
   blankInlineLinkTargets(chars);
   blankPatternMatches(chars, /<https?:\/\/[^>\s]+>/g);
   return chars.join("");
+}
+
+const decisionRecordPath = /(?:^|\/)docs\/adr\/[^/]+\.md$/;
+const frozenDecisionStatus = /^(?:accepted|superseded)\b/i;
+
+function decisionRecordStatus(text: string): string | undefined {
+  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1];
+  if (frontMatter !== undefined)
+    return /^status:[ \t]*["']?([^"'\r\n]*)/im.exec(frontMatter)?.[1]?.trim();
+  const opening = text.split(/^## /m)[0] ?? "";
+  return /^(?:\*\*)?Status(?::\*\*|\*\*:|:)[ \t]*(.*)$/im
+    .exec(opening)?.[1]
+    ?.trim();
+}
+
+function isFrozenDecisionRecord(path: string, text: string): boolean {
+  if (!decisionRecordPath.test(path)) return false;
+  return frozenDecisionStatus.test(decisionRecordStatus(text) ?? "");
 }
 
 export function isProsePath(
@@ -453,9 +493,20 @@ export function proseProblemsIn(
   const names = glossary.terms.map(({ name }) => name);
   const preferred = { names, set: new Set(names.map(normalizePhrase)) };
   const contentPaths = options.contentPaths ?? [];
+  const unjudgedFiles = new Set<string>();
   for (const { path, text } of files) {
     if (!isProsePath(path, contentPaths, options.matchesContentPath)) continue;
-    const stripped = proseTextOf(text);
+    if (
+      isFrozenDecisionRecord(path, text) ||
+      (options.skipsTemplateFile?.(path, text) ?? false)
+    ) {
+      unjudgedFiles.add(path);
+      continue;
+    }
+    const stripped = proseTextOf(
+      text,
+      (name) => options.skipsMarkedBlock?.(path, name) ?? false,
+    );
     const scoped = collectScopedWords(glossary, options.nearestFolderOf(path));
     refusals.push(
       ...scanBareWords(
@@ -482,7 +533,7 @@ export function proseProblemsIn(
   }
   if (options.includeStale === true)
     for (const { path, word } of recorded)
-      if (!matched.has(`${path}\u0000${word}`))
+      if (!matched.has(`${path}\u0000${word}`) && !unjudgedFiles.has(path))
         refusals.push(
           refusalLine({
             cause: `${options.recordedFile} records "${word}" in ${path}, which no longer occurs`,

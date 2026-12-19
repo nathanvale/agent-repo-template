@@ -1,3 +1,9 @@
+import {
+  compareLabels,
+  type LabelChange,
+  labelChangeField,
+  type LabelDefinition,
+} from "./labels.ts";
 import { rulesetRecord } from "./ruleset-record.ts";
 import {
   compareText,
@@ -14,7 +20,7 @@ import {
 } from "./settings-definition.ts";
 
 export type SettingsDrift = {
-  readonly area: "repository" | "security" | "actions" | "ruleset";
+  readonly area: "repository" | "security" | "actions" | "ruleset" | "labels";
   readonly field: string;
   readonly current: unknown;
   readonly wanted: unknown;
@@ -44,6 +50,11 @@ export type LiveRepositoryState = {
     readonly name: string;
   }[];
   readonly recentChecks: readonly string[];
+  readonly labels: readonly LabelDefinition[];
+};
+
+export type CompareOptions = {
+  readonly removeUnmanagedLabels?: boolean | undefined;
 };
 
 export type SettingsPlan = {
@@ -53,6 +64,8 @@ export type SettingsPlan = {
   readonly rulesetAction: "none" | "create" | "update";
   readonly matchedRulesetId: number | undefined;
   readonly wantedRuleset: RulesetRecord;
+  readonly labelChanges: readonly LabelChange[];
+  readonly unmanagedLabels: readonly string[];
   readonly manualChecklist: readonly string[];
   readonly admin: boolean;
   readonly securityAnalysisAvailable: boolean;
@@ -311,6 +324,7 @@ export function compareSettings(
   live: LiveRepositoryState,
   definition: SettingsDefinition,
   checkContexts: readonly string[],
+  options: CompareOptions = {},
 ): SettingsPlan {
   const differences: SettingsDrift[] = [];
   const warnings: string[] = [];
@@ -356,6 +370,19 @@ export function compareSettings(
     );
   }
 
+  const labelPlan = compareLabels(
+    live.labels,
+    definition.labels,
+    options.removeUnmanagedLabels === true,
+  );
+  for (const change of labelPlan.changes)
+    differences.push({
+      area: "labels",
+      field: labelChangeField(change),
+      current: change.kind === "create" ? null : change.live,
+      wanted: change.kind === "remove" ? null : change.wanted,
+    });
+
   const knownChecks = new Set(live.recentChecks);
   for (const context of checkContexts) {
     if (!knownChecks.has(context)) {
@@ -372,6 +399,8 @@ export function compareSettings(
     rulesetAction,
     matchedRulesetId: live.matchedRulesetId,
     wantedRuleset,
+    labelChanges: labelPlan.changes,
+    unmanagedLabels: labelPlan.unmanaged,
     manualChecklist: definition.manual_checklist,
     admin: live.admin,
     securityAnalysisAvailable,

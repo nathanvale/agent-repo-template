@@ -1,0 +1,16 @@
+diff --git a/generated-repository/scripts/check-test-counts.ts b/generated-repository/scripts/check-test-counts.ts
+--- a/generated-repository/scripts/check-test-counts.ts
++++ b/generated-repository/scripts/check-test-counts.ts
+@@ -219,7 +219,11 @@ function checkTestCounts(): number {
+   );
+   const countsCommit = process.env.MAIN_COUNTS_COMMIT ?? "";
+   const changedOnMain = new Set(
+-    countsCommit === "" ? [] : changedPathsIn(git)(countsCommit, base),
++    countsCommit === ""
++      ? []
++      : zeroSeparated(
++          git("diff", "--name-only", "-z", "--find-renames", countsCommit, base),
++        ),
+   );
+   const skipped = changes.filter(({ mainPath }) => changedOnMain.has(mainPath));
+   if (skipped.length > 0)

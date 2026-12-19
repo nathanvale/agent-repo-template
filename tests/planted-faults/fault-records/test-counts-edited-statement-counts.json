@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-edited-statement-counts",
+  "patch": "tests/planted-faults/patches/test-counts-edited-statement-counts.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "editing an old statement's reason or renaming its changeset adds no stated removal, and deleting an old changeset takes none away from an unchanged file$",
+  "source": "blind review of the statements fix: an edited or renamed old statement shows as an added line"
+}

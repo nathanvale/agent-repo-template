@@ -1,0 +1,7 @@
+{
+  "id": "test-counts-uncounted-head-reads-zero",
+  "patch": "tests/planted-faults/patches/test-counts-uncounted-head-reads-zero.patch",
+  "testFile": "tests/template/test-run/check-test-counts.test.ts",
+  "title": "a changed test file that this branch's own reports do not count is refused as uncounted at head, never read as every test removed$",
+  "source": "CodeRabbit hyperflow PR 47 item 4: a head file missing from the head report was read as zero tests"
+}

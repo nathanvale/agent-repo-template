@@ -328,12 +328,14 @@ export function commitsMessageCommand(
             effects: noChange,
           },
         );
-      const { failures } = verdict;
+      const { failures, notices } = verdict;
       if (failures.length === 0) {
         return context.result(
           { commandIdentity: messageIdentity, causeCode: succeeded },
           {
-            message: "Commit message passed all rules.",
+            message: ["Commit message passed all rules.", ...notices].join(
+              "\n",
+            ),
             data: { subject, failures: [] },
             effects: noChange,
           },

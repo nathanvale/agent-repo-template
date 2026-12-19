@@ -52,6 +52,68 @@
       "review_on_push": false
     }
   },
+  "labels": [
+    {
+      "name": "needs-triage",
+      "color": "fbca04",
+      "description": "The repository owner evaluates it next"
+    },
+    {
+      "name": "needs-info",
+      "color": "d876e3",
+      "description": "Waiting on the reporter for more information"
+    },
+    {
+      "name": "ready-for-agent",
+      "color": "0e8a16",
+      "description": "Fully specified; an agent can build it unwatched"
+    },
+    {
+      "name": "ready-for-human",
+      "color": "1d76db",
+      "description": "A person builds or decides it"
+    },
+    {
+      "name": "wontfix",
+      "color": "ffffff",
+      "description": "Closed without action"
+    },
+    {
+      "name": "wayfinder:map",
+      "color": "5319e7",
+      "description": "Wayfinder map: one issue holding Notes, Decisions so far and Fog, with child tickets"
+    },
+    {
+      "name": "wayfinder:research",
+      "color": "1d76db",
+      "description": "Wayfinder ticket: find out what is true"
+    },
+    {
+      "name": "wayfinder:prototype",
+      "color": "fbca04",
+      "description": "Wayfinder ticket: build a throwaway to answer a design question"
+    },
+    {
+      "name": "wayfinder:grilling",
+      "color": "d93f0b",
+      "description": "Wayfinder ticket: settle a decision with the owner"
+    },
+    {
+      "name": "wayfinder:task",
+      "color": "0e8a16",
+      "description": "Wayfinder ticket: build or change something"
+    },
+    {
+      "name": "bug",
+      "color": "d73a4a",
+      "description": "Something isn't working"
+    },
+    {
+      "name": "enhancement",
+      "color": "a2eeef",
+      "description": "New feature or request"
+    }
+  ],
   "manual_checklist": [
     "Copilot coding agent firewall: Settings -> Copilot -> Internet access (keep enabled with recommended allowlist).",
     "Copilot coding agent MCP servers: Settings -> Copilot -> MCP servers (configure explicit tools arrays with read-only tools)."

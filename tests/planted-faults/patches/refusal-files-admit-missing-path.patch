@@ -1,0 +1,15 @@
+diff --git a/config/entry-rules.mjs b/config/entry-rules.mjs
+--- a/config/entry-rules.mjs
++++ b/config/entry-rules.mjs
+@@ -22,11 +22,6 @@ function readRefusalFiles(root) {
+     throw new Error(
+       `${manifest} "${refusalFilesKey}" must be a list of paths from the folder that holds it. Repair: set it to a list such as ["src/shared/refusal-line.ts"], or remove it. (${refusalFilesDocs})`,
+     );
+-  const missing = listed.filter((path) => !isFile(join(root, path)));
+-  if (missing.length > 0)
+-    throw new Error(
+-      `${manifest} "${refusalFilesKey}" names ${missing.map((path) => JSON.stringify(path)).join(", ")}, which is not a file. A missing refusal file is never read as allowed. Repair: create the file, or remove it from "${refusalFilesKey}". (${refusalFilesDocs})`,
+-    );
+   return listed.map((path) => posix.normalize(path.replaceAll("\\", "/")));
+ }
+ 

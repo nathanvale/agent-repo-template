@@ -26,6 +26,7 @@ const copied = [
   "scripts/test-run.ts",
   "scripts/refusal-entry.ts",
   "scripts/branch-changes.ts",
+  "scripts/bounded-git.ts",
   "scripts/strict-text.ts",
   "scripts/toolchain-catalog.ts",
   "scripts/toolchain-files.ts",

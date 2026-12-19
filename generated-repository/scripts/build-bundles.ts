@@ -399,11 +399,10 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
   }
   if (kind === "refused") {
     const reason = String(Reflect.get(raw, "reason"));
-    const message = String(Reflect.get(raw, "message"));
     throw new Error(
       reason === "hard-link"
-        ? `${output} has hard links. ${message}`
-        : `${output} is not a regular file. ${message}`,
+        ? `${output} has hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`
+        : `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
     );
   }
   throw new Error("readRootedFile returned an unexpected result shape.");

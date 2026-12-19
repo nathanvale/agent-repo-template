@@ -1,0 +1,12 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..fa281b81 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -54,7 +54,6 @@ function parseLabel(entry: unknown, label: string): LabelDefinition {
+   const name = ownField(entry, "name");
+   if (
+     typeof name !== "string" ||
+-    name.trim() === "" ||
+     name.length > githubMaxNameLength
+   )
+     throw definitionError(

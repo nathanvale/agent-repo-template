@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..4fd26179 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -46,7 +46,7 @@ const colorPattern = /^[0-9a-f]{6}$/i;
+ const labelKey = (name: string): string => name.toLowerCase();
+ 
+ function parseLabel(entry: unknown, label: string): LabelDefinition {
+-  if (!isPlainRecord(entry))
++  if (!isPlainRecord(entry) && entry === null)
+     throw definitionError(
+       `${label} must be a JSON object`,
+       `write ${label} as { "name", "color", "description" }`,

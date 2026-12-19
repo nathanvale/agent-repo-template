@@ -247,7 +247,8 @@ const bracketPattern = /<([^<>\n]+)>/g;
 const htmlElementPattern =
   /^\/?(?:a|abbr|b|br|code|del|details|div|em|h[1-6]|hr|i|img|ins|kbd|li|ol|p|picture|pre|q|s|samp|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|ul|video)(?:\s[^<>]*)?\/?$/i;
 const autolinkPattern = /^(?:[a-z][a-z\d+.-]*:\S*|[^\s@]+@[^\s@]+)$/i;
-const fencePattern = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm;
+const fencePattern =
+  /^[ \t]*(`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?^[ \t]*\1[^\n]*$|[\s\S]*(?![\s\S]))/gm;
 
 function holdsPlaceholder(line: string): boolean {
   return [...line.matchAll(bracketPattern)].some(
@@ -308,7 +309,7 @@ function templateSectionFailure(
       repair: `make ${template.path} a readable file, or remove it`,
     };
   const sections = renderBody(template.text);
-  const headingKeys = new Set(rendered.headings.map(matchKey));
+  const headingKeys = new Set(rendered.sectionHeadings.map(matchKey));
   const labelKeys = new Set(rendered.labels.map(matchKey));
   const missing = sections.sectionHeadings
     .filter((heading) => heading !== decisionHeading)
@@ -323,7 +324,7 @@ function templateSectionFailure(
     ...(missing.length + missingLabels.length > 0
       ? [`has no ${[...missing, ...missingLabels].join(", ")}`]
       : []),
-    ...(outOfOrder(sections.sectionHeadings, rendered.headings)
+    ...(outOfOrder(sections.sectionHeadings, rendered.sectionHeadings)
       ? [
           `puts its sections out of the template's order (${sections.sectionHeadings.join(", ")})`,
         ]

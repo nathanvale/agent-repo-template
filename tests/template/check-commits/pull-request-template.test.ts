@@ -160,6 +160,19 @@ describe("pull request body template sections", () => {
     expect(checked.exitCode, checked.output).toBe(0);
   });
 
+  test("passes a placeholder line inside a code fence left open at the end of the body", () => {
+    const checked = checkBody(
+      `${fullBody}\n\n\`\`\`text\n<diagram, diff-sketch, or tree>\n`,
+    );
+    expect(checked.exitCode, checked.output).toBe(0);
+  });
+
+  test("counts only level-two headings as template sections", () => {
+    expectTemplateRefusal(fullBody.replace("## Summary", "### Summary"), [
+      'heading "Summary"',
+    ]);
+  });
+
   test("keeps HTML elements and autolinks of the template out of the placeholder lines", () => {
     const root = testFolder("pull-request-template-");
     mkdirSync(join(root, ".github"));

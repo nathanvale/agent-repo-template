@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { testFolder } from "../../support/test-folder.ts";
 
 const cli = join(ROOT, "src", "cli.ts");
 
@@ -49,8 +50,10 @@ function envelopeOf(stdout: string) {
 const decisionSection = "## Decisions in this change\n\nNone.\n";
 const ticketedBody = `Closes #12.\n\n${decisionSection}`;
 
+const rootWithoutTemplate = testFolder("commits-message-");
+
 function checkPullRequestBody(body: string) {
-  const ran = runCommitsMessage(["--from-env"], {
+  const ran = runCommitsMessage(["--from-env", "--root", rootWithoutTemplate], {
     PR_TITLE: "feat: check pull request bodies",
     PR_BODY: body,
   });
@@ -136,10 +139,13 @@ describe("commits message", () => {
   });
 
   test("reads PR_TITLE and PR_BODY with --from-env and refuses when PR_TITLE is unset", () => {
-    const ok = runCommitsMessage(["--from-env"], {
-      PR_TITLE: "ci: check squash message from env",
-      PR_BODY: "Closes #299\n\n## Decisions in this change\n\nNone.",
-    });
+    const ok = runCommitsMessage(
+      ["--from-env", "--root", rootWithoutTemplate],
+      {
+        PR_TITLE: "ci: check squash message from env",
+        PR_BODY: "Closes #299\n\n## Decisions in this change\n\nNone.",
+      },
+    );
     expect(ok.exitCode, `${ok.stderr}${ok.stdout}`).toBe(0);
     expect(envelopeOf(ok.stdout).causeCode).toBe("SUCCESS_UNCHANGED");
 

@@ -1,0 +1,13 @@
+diff --git a/src/commits/commits.ts b/src/commits/commits.ts
+index 10270150..937571a2 100644
+--- a/src/commits/commits.ts
++++ b/src/commits/commits.ts
+@@ -138,7 +138,7 @@ function readPullRequestTemplate(root: string): PullRequestTemplate {
+     try {
+       bytes = readFileSync(join(root, path));
+     } catch (error) {
+-      if (errorCode(error) === "ENOENT") continue;
++      continue;
+       const reason = error instanceof Error ? error.message : String(error);
+       return { kind: "unreadable", path, reason };
+     }

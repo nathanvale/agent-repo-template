@@ -1,0 +1,13 @@
+diff --git a/src/commits/pull-request-body.ts b/src/commits/pull-request-body.ts
+index d0a1418e..6a391afc 100644
+--- a/src/commits/pull-request-body.ts
++++ b/src/commits/pull-request-body.ts
+@@ -258,7 +258,7 @@ function holdsPlaceholder(line: string): boolean {
+ }
+ 
+ function matchKey(text: string): string {
+-  return text.trim().replace(/:$/, "").trim().toLowerCase();
++  return text.trim().replace(/:$/, "").trim();
+ }
+ 
+ function sourceLines(markdown: string): readonly string[] {

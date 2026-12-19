@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..682ebde2 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -152,7 +152,7 @@ export async function readLiveLabels(
+   for (let page = 1; page <= pageThatProvesMore; page += 1) {
+     const read = await readLabelPage(seam, slug, page);
+     if (!read.ok) return read;
+-    if (page > maxLabelPages && read.labels.length > 0) break;
++    if (page > maxLabelPages) return { ok: true, labels };
+     labels.push(...read.labels);
+     if (read.labels.length < labelsPerPage) return { ok: true, labels };
+   }

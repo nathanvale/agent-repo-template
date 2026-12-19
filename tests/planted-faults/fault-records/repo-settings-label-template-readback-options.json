@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-label-template-readback-options",
+  "patch": "tests/planted-faults/patches/repo-settings-label-template-readback-options.patch",
+  "testFile": "tests/template/repository-settings/labels-front-doors.test.ts",
+  "title": "reads back a label removal and refuses",
+  "source": "repo-settings labels: seen red before the guard was trusted"
+}

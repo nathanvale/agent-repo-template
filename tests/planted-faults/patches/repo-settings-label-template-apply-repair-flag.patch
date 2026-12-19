@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/apply-run.ts b/src/repository-settings/apply-run.ts
+index 3e9d649f..59f5a52c 100644
+--- a/src/repository-settings/apply-run.ts
++++ b/src/repository-settings/apply-run.ts
+@@ -223,7 +223,7 @@ export async function prepareApply(
+   const repairFlags = repairFlagsFromInput(input);
+   const applyCommand = withLabelRemoval(
+     formatRepairCommand("bun run repo-settings apply", repairFlags),
+-    input["--allow-remove-unmanaged-labels"],
++    undefined,
+   );
+   const planned = await planRepositorySettings(root, seam, slug, {
+     removeUnmanagedLabels: input["--allow-remove-unmanaged-labels"],

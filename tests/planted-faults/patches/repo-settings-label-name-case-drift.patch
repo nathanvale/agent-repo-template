@@ -1,0 +1,12 @@
+diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
+index b116ec05..27003011 100644
+--- a/src/repository-settings/labels.ts
++++ b/src/repository-settings/labels.ts
+@@ -175,7 +175,6 @@ export function compareLabels(
+     const current = liveByKey.get(labelKey(label.name));
+     if (current === undefined) changes.push({ kind: "create", wanted: label });
+     else if (
+-      current.name !== label.name ||
+       current.color !== label.color ||
+       current.description !== label.description
+     )

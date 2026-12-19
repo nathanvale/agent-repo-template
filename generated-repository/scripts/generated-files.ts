@@ -23,3 +23,23 @@ export function isGeneratedPath(path: string): boolean {
     generatedFolders.some((folder) => atOrInsideFolder(path, folder))
   );
 }
+
+function foldersAbove(path: string): string[] {
+  const parts = path.split("/");
+  return parts.slice(1).map((_, end) => parts.slice(0, end + 1).join("/"));
+}
+
+export function generatedNames(paths: readonly string[]): Set<string> {
+  const folders = new Set(paths.flatMap(foldersAbove));
+  const files = paths.filter((path) => !folders.has(path));
+  const held = new Set(
+    files.filter((path) => !isGeneratedPath(path)).flatMap(foldersAbove),
+  );
+  return new Set([
+    ...paths.filter(isGeneratedPath),
+    ...files
+      .filter(isGeneratedPath)
+      .flatMap(foldersAbove)
+      .filter((folder) => !held.has(folder)),
+  ]);
+}

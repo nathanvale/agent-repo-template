@@ -30,6 +30,7 @@ const SHIPPED_SCRIPTS = [
   "refusal-entry.ts",
   "strict-text.ts",
   "prose-gate.ts",
+  "generated-files.ts",
   "check-in-process-functions.ts",
   "in-process-functions-report.ts",
 ] as const;

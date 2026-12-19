@@ -51,14 +51,12 @@ test("a generated path is bun.lock, a mise lock folder or a file under one, wher
 });
 
 test(
-  "the names check skips the words of mise lock folders, Avoid words included, in every mode",
+  "the names check skips the words of mise lock folders, Avoid words included, in every mode, and still judges a folder that also holds another file",
   async () => {
     const root = plainWordsRepository(
       JSON.stringify({
         words: [
           { word: "apply", reason: "Fixture." },
-          { word: "config", reason: "Fixture." },
-          { word: "mise", reason: "Fixture." },
           { word: "pattern", reason: "Fixture." },
           { word: "src", reason: "Fixture." },
         ],
@@ -80,6 +78,16 @@ test(
         path,
         results: await givenStagedAndAgainst(root, path),
       }).toEqual({ path, results: [passed, passed, passed] });
+    const sibling = ".config/mise/pattern.md";
+    put(root, sibling, "Fixture.\n");
+    git(root, "add", "--", sibling);
+    const [, staged] = await givenStagedAndAgainst(root, sibling);
+    expect({
+      code: staged?.code,
+      stderr: staged?.stderr,
+      mise: staged?.stderr.includes('.config/mise uses "mise"'),
+      locks: staged?.stderr.includes("locks"),
+    }).toMatchObject({ code: 1, mise: true, locks: false });
   },
   processWatchdog(6),
 );
@@ -91,7 +99,8 @@ test.each([
   "%s biome.json leaves every generated folder unformatted and still formats other YAML",
   async (_whose, config) => {
     const root = folder();
-    const files = [wranglerLock, rootLock, "docs/control.yaml"];
+    const rootYaml = ".mise/locks/npm-x/1.0.0/aube-lock.yaml";
+    const files = [wranglerLock, rootYaml, "docs/control.yaml"];
     for (const path of files) put(root, path, unformatted);
     copyFileSync(join(repository, config), join(root, "biome.json"));
     const formatted = await runCommand(root, [

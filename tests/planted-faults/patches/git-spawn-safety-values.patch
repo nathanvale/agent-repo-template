@@ -1,0 +1,15 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -242,10 +242,7 @@
+         for (const key of next(property.argument)) found.add(key);
+       else {
+         const name = keyName(property, context);
+-        const expected = safetyValues.get(name);
+-        if (expected === undefined) continue;
+-        if (knownString(context, property.value) === expected) found.add(name);
+-        else found.delete(name);
++        if (safetyKeys.includes(name)) found.add(name);
+       }
+     return found;
+   },

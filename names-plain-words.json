@@ -109,6 +109,11 @@
       "approved": "MAG-262 (proposed name from agent-engineering; Super Coordinator confirms at PR review)"
     },
     {
+      "word": "spelling",
+      "reason": "Fixed filename word in tests/template/lint/bypass-spellings.ts and tests/template/lint/bypass-spelling-coverage.test.ts specified by issue #511.",
+      "approved": "Issue #511 (specifies tests/template/lint/bypass-spellings.ts and tests/template/lint/bypass-spelling-coverage.test.ts)"
+    },
+    {
       "word": "turbo",
       "reason": "Turborepo's command and its fixed settings file name, `turbo.json`; both stand for the Turborepo entry in GLOSSARY.md.",
       "approved": "Nathan, 2 December 2026 20:33 (\"Yes, allow four\")"

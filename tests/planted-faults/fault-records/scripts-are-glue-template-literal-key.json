@@ -1,0 +1,7 @@
+{
+  "id": "scripts-are-glue-template-literal-key",
+  "patch": "tests/planted-faults/patches/scripts-are-glue-template-literal-key.patch",
+  "testFile": "tests/template/lint/bypass-spelling-coverage.test.ts",
+  "title": "^every invalid sample in the bypass-spelling table is refused by its own rule id$",
+  "source": "issue #511 scripts-are-glue template-literal key and alias bypass fix"
+}

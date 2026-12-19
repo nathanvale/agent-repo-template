@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-safety-filter-chain",
+  "patch": "tests/planted-faults/patches/git-spawn-safety-filter-chain.patch",
+  "testFile": "tests/template/lint/git-spawn-safety-rule.test.ts",
+  "title": "^git-spawn-safety refuses .*filter\\(\\(\\) => false\\)",
+  "source": "issue #511 git-spawn-safety filter-chain bypass fix (agent-wiki-core#491)"
+}

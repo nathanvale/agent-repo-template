@@ -1,12 +1,12 @@
 diff --git a/eslint.config.mjs b/eslint.config.mjs
 --- a/eslint.config.mjs
 +++ b/eslint.config.mjs
-@@ -72,7 +72,7 @@
-       },
-       MemberExpression(node) {
-         const member = node.computed ? node.property.value : node.property.name;
--        if (node.object.name === "process" && /^exit(Code)?$/.test(member))
-+        if (node.object.name === "process" && /^never$/.test(member))
-           context.report({ node, messageId: "exit", data: { member } });
-       },
-     };
+@@ -78,7 +78,7 @@
+ const glueExitMembers = new Set(["exit", "exitCode"]);
+ const reportGlueExit = (context, node, target) => {
+   const resolved = origin(context, target);
+-  if (resolved?.module === "process" && glueExitMembers.has(resolved.name))
++  if (false && resolved?.module === "process" && glueExitMembers.has(resolved.name))
+     context.report({
+       node,
+       messageId: "exit",

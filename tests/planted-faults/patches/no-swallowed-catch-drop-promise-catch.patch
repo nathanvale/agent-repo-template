@@ -1,14 +1,14 @@
 diff --git a/config/template-rules.mjs b/config/template-rules.mjs
 --- a/config/template-rules.mjs
 +++ b/config/template-rules.mjs
-@@ -167,14 +167,6 @@
+@@ -175,14 +175,6 @@
                context.report({ node, messageId: "swallowed" });
              }
            },
 -          CallExpression(node) {
 -            if (
--              isCatchMember(node.callee) &&
--              isZeroParamCallback(node.arguments[0])
+-              isCatchMember(context, node.callee) &&
+-              isZeroParamCallback(context, node.arguments[0])
 -            ) {
 -              context.report({ node, messageId: "swallowed" });
 -            }

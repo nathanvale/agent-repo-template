@@ -1,5 +1,10 @@
 import { withRuleDocs } from "./rule-docs.mjs";
-import { scopeEntry } from "./value-origin.mjs";
+import {
+  knownString,
+  origin,
+  propertyName,
+  scopeEntry,
+} from "./value-origin.mjs";
 
 const defaultHelpers = [
   "gitEnvironment",
@@ -26,90 +31,136 @@ const isGitArgv = (node) =>
   node.elements[0]?.type === "Literal" &&
   node.elements[0].value === "git";
 
-const memberName = (node) =>
-  node.computed ? node.property.value : node.property.name;
+const memberName = (node, context) => propertyName(node, context);
 
-const calleeName = (callee) => {
+const calleeName = (callee, context) => {
+  const name = origin(context, callee)?.name;
+  if (name !== undefined) return name;
   if (callee.type === "Identifier") return callee.name;
-  return callee.type === "MemberExpression" ? memberName(callee) : undefined;
+  return callee.type === "MemberExpression"
+    ? memberName(callee, context)
+    : undefined;
 };
 
-const inheritedEnvironmentOwners = new Set(["process", "Bun"]);
+const isProcessEnv = (node, context) => {
+  const resolved = origin(context, node);
+  return (
+    (resolved?.module === "process" || resolved?.module === "bun") &&
+    resolved.name === "env"
+  );
+};
 
-const isProcessEnv = (node) =>
-  node.type === "MemberExpression" &&
-  node.object.type === "Identifier" &&
-  inheritedEnvironmentOwners.has(node.object.name) &&
-  memberName(node) === "env";
+const isBunSpawn = (callee, context) => {
+  const resolved = origin(context, callee);
+  return resolved?.module === "bun" && bunSpawns.has(resolved.name);
+};
 
-const isBunSpawn = (callee) =>
-  callee.type === "MemberExpression" &&
-  callee.object.type === "Identifier" &&
-  callee.object.name === "Bun" &&
-  bunSpawns.has(memberName(callee));
+const isSpawn = (callee, context) =>
+  isBunSpawn(callee, context) || runnerSpawns.has(calleeName(callee, context));
 
-const isSpawn = (callee) =>
-  isBunSpawn(callee) ||
-  (callee.type === "Identifier" && runnerSpawns.has(callee.name));
-
-const isObjectCall = (node, name) =>
+const isObjectCall = (node, name, context) =>
   node?.type === "CallExpression" &&
   node.callee.type === "MemberExpression" &&
   node.callee.object.type === "Identifier" &&
   node.callee.object.name === "Object" &&
-  memberName(node.callee) === name;
+  memberName(node.callee, context) === name;
 
-function keptEntries(node, next) {
+function keptEntries(node, next, context) {
   let entries = node;
   while (
     entries?.type === "CallExpression" &&
     entries.callee.type === "MemberExpression" &&
-    memberName(entries.callee) === "filter"
+    memberName(entries.callee, context) === "filter"
   )
     entries = entries.callee.object;
   return (
-    isObjectCall(entries, "entries") &&
+    isObjectCall(entries, "entries", context) &&
     entries.arguments[0] !== undefined &&
     next(entries.arguments[0])
   );
 }
 
-const readsInheritedGitVariable = (node) =>
+const readsInheritedGitVariable = (node, context) =>
   node.type === "MemberExpression" &&
-  isProcessEnv(node.object) &&
-  String(memberName(node)).startsWith("GIT_");
+  isProcessEnv(node.object, context) &&
+  String(memberName(node, context)).startsWith("GIT_");
 
-const keyName = (property) =>
-  property.computed ? property.key.value : property.key.name;
+const keyName = (property, context) => {
+  if (property.computed) return knownString(context, property.key);
+  if (property.key.type === "Identifier") return property.key.name;
+  if (property.key.type === "Literal" && typeof property.key.value === "string")
+    return property.key.value;
+  return undefined;
+};
 
-const environmentProperty = (options) =>
+const environmentProperty = (options, context) =>
   options.properties.find(
-    (property) => property.type === "Property" && keyName(property) === "env",
+    (property) =>
+      property.type === "Property" && keyName(property, context) === "env",
   );
 
+function callBindings(fn, args) {
+  const bound = new Map();
+  for (let index = 0; index < fn.params.length; index += 1) {
+    const param = fn.params[index];
+    const arg = args[index];
+    if (param.type === "Identifier") bound.set(param, arg);
+    else if (
+      param.type === "AssignmentPattern" &&
+      param.left.type === "Identifier"
+    )
+      bound.set(param.left, arg ?? param.right);
+  }
+  return bound;
+}
+
+function judgeParameter(def, next, bindings) {
+  if (bindings !== undefined) {
+    if (!bindings.has(def.name)) return false;
+    const bound = bindings.get(def.name);
+    return bound !== undefined && next(bound, undefined);
+  }
+  const pattern = def.name.parent;
+  return pattern?.type === "AssignmentPattern" && pattern.left === def.name
+    ? next(pattern.right)
+    : true;
+}
+
 const strippedBy = {
-  CallExpression: (node, next, { helpers }) =>
-    helpers.has(calleeName(node.callee)) ||
-    (isObjectCall(node, "fromEntries") && keptEntries(node.arguments[0], next)),
-  ObjectExpression: (node, next) =>
+  CallExpression: (node, next, { context, helpers }) => {
+    if (
+      helpers.has(calleeName(node.callee, context)) ||
+      (isObjectCall(node, "fromEntries", context) &&
+        keptEntries(node.arguments[0], next, context))
+    )
+      return true;
+    const fn = localFunction(context, node.callee);
+    if (fn === undefined) return false;
+    const returned = returnedValues(context, fn);
+    const calleeBindings = callBindings(fn, node.arguments);
+    return (
+      returned.length > 0 &&
+      returned.every(
+        (value) => value !== undefined && next(value, calleeBindings),
+      )
+    );
+  },
+  ObjectExpression: (node, next, { context }) =>
     node.properties.every((property) =>
       property.type === "SpreadElement"
         ? next(property.argument)
-        : !readsInheritedGitVariable(property.value),
+        : !readsInheritedGitVariable(property.value, context),
     ),
   LogicalExpression: (node, next) => next(node.left) && next(node.right),
   ConditionalExpression: (node, next) =>
     next(node.consequent) && next(node.alternate),
-  Identifier: (node, next, { context }) => {
+  Identifier: (node, next, { context, bindings }) => {
     const def = scopeEntry(context, node)?.defs[0];
     if (def === undefined) return node.name !== "undefined";
     if (def.type === "Variable" && def.node.id === def.name)
       return def.node.init ? next(def.node.init) : false;
-    const pattern = def.name.parent;
-    return def.type === "Parameter" &&
-      pattern?.type === "AssignmentPattern" &&
-      pattern.left === def.name
-      ? next(pattern.right)
+    return def.type === "Parameter"
+      ? judgeParameter(def, next, bindings)
       : true;
   },
 };
@@ -124,18 +175,25 @@ function spawnOptions(context, node) {
   return init?.type === "ObjectExpression" ? init : node;
 }
 
-function judge(context, helpers, node, depth) {
+function judge(context, helpers, node, depth, bindings = undefined) {
   if (depth > 8) return true;
-  const next = (inner) => judge(context, helpers, inner, depth + 1);
+  const next = (inner, nextBindings = bindings) =>
+    judge(context, helpers, inner, depth + 1, nextBindings);
   if (typeWrappers.has(node.type)) return next(node.expression);
-  if (isProcessEnv(node)) return false;
+  if (isProcessEnv(node, context)) return false;
   const rule = strippedBy[node.type];
-  return rule === undefined ? true : rule(node, next, { context, helpers });
+  return rule === undefined
+    ? true
+    : rule(node, next, { context, helpers, bindings });
 }
 
 const hardenedHelpers = new Set(["gitEnvironment", "stagedEnvironment"]);
 const hardeningSets = new Set(["gitHardening"]);
-const safetyKeys = ["GIT_OPTIONAL_LOCKS", "GIT_NO_LAZY_FETCH"];
+const safetyValues = new Map([
+  ["GIT_OPTIONAL_LOCKS", "0"],
+  ["GIT_NO_LAZY_FETCH", "1"],
+]);
+const safetyKeys = [...safetyValues.keys()];
 const functionTypes = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -151,8 +209,8 @@ const boundedByDefault = new Set(["spawnBounded"]);
 const safetyRepair =
   "Repair: pass env: gitEnvironment(process.env) from scripts/git-environment.ts (or spread gitHardening, or write GIT_OPTIONAL_LOCKS and GIT_NO_LAZY_FETCH) and a bound (timeout for Bun.spawn and Bun.spawnSync, limitMilliseconds for startChild and startChildSession, the fourth argument of runProcess), in an options object literal at the call.";
 
-const isRunProcess = (callee) =>
-  callee.type === "Identifier" && callee.name === "runProcess";
+const isRunProcess = (callee, context) =>
+  calleeName(callee, context) === "runProcess";
 
 const shared = (left, right) =>
   new Set([...left].filter((key) => right.has(key)));
@@ -202,28 +260,32 @@ function localFunction(context, callee) {
 
 const carriedBy = {
   CallExpression: (node, next, { context }) => {
-    if (hardenedHelpers.has(calleeName(node.callee)))
+    if (hardenedHelpers.has(calleeName(node.callee, context)))
       return new Set(safetyKeys);
-    if (isObjectCall(node, "fromEntries")) {
-      let found = new Set();
-      keptEntries(node.arguments[0], (source) => {
-        found = next(source);
-        return true;
-      });
-      return found;
+    if (isObjectCall(node, "fromEntries", context)) {
+      const entries = node.arguments[0];
+      return isObjectCall(entries, "entries", context) &&
+        entries.arguments[0] !== undefined
+        ? next(entries.arguments[0])
+        : new Set();
     }
     const fn = localFunction(context, node.callee);
     return fn === undefined
       ? new Set()
       : sharedByAll(returnedValues(context, fn).map(next));
   },
-  ObjectExpression: (node, next) => {
+  ObjectExpression: (node, next, { context }) => {
     const found = new Set();
     for (const property of node.properties)
       if (property.type === "SpreadElement")
         for (const key of next(property.argument)) found.add(key);
-      else if (safetyKeys.includes(keyName(property)))
-        found.add(keyName(property));
+      else {
+        const name = keyName(property, context);
+        const expected = safetyValues.get(name);
+        if (expected === undefined) continue;
+        if (knownString(context, property.value) === expected) found.add(name);
+        else found.delete(name);
+      }
     return found;
   },
   LogicalExpression: (node, next) => shared(next(node.left), next(node.right)),
@@ -258,14 +320,14 @@ function readableOptions(context, written) {
     : undefined;
 }
 
-function optionParts(name, options) {
+function optionParts(context, name, options) {
   if (options === undefined) return { kind: "opaque" };
   const bound = options.properties.find(
-    (property) => keyName(property) === boundBy.get(name),
+    (property) => keyName(property, context) === boundBy.get(name),
   );
   return {
     kind: "read",
-    env: environmentProperty(options)?.value,
+    env: environmentProperty(options, context)?.value,
     bounded:
       boundedByDefault.has(name) ||
       (bound !== undefined && !isUndefined(bound.value)),
@@ -275,11 +337,30 @@ function optionParts(name, options) {
 function gitSpawnParts(context, node) {
   const [argv, written, env, limit] = node.arguments;
   if (!isGitArgv(argv)) return undefined;
-  if (isRunProcess(node.callee))
+  if (isRunProcess(node.callee, context))
     return { kind: "read", env, bounded: !isUndefined(limit) };
-  return isSpawn(node.callee)
-    ? optionParts(calleeName(node.callee), readableOptions(context, written))
+  return isSpawn(node.callee, context)
+    ? optionParts(
+        context,
+        calleeName(node.callee, context),
+        readableOptions(context, written),
+      )
     : undefined;
+}
+
+function checkRunProcessEnv(context, helpers, runEnv) {
+  if (runEnv !== undefined && !judge(context, helpers, runEnv, 0))
+    context.report({ node: runEnv, messageId: "unstripped" });
+}
+
+function checkSpawnEnv(context, helpers, node, options, bare) {
+  const env = environmentProperty(options, context);
+  if (env === undefined) {
+    if (bare) context.report({ node, messageId: "inherited" });
+    return;
+  }
+  if (!judge(context, helpers, env.value, 0))
+    context.report({ node: env, messageId: "unstripped" });
 }
 
 export default {
@@ -308,20 +389,21 @@ export default {
         ]);
         return {
           CallExpression(node) {
-            const [argv, written] = node.arguments;
+            const [argv, written, runEnv] = node.arguments;
+            if (!isGitArgv(argv)) return;
+            if (isRunProcess(node.callee, context)) {
+              checkRunProcessEnv(context, helpers, runEnv);
+              return;
+            }
             const options = spawnOptions(context, written);
-            if (!isSpawn(node.callee) || !isGitArgv(argv)) return;
-            const bare = isBunSpawn(node.callee);
+            if (!isSpawn(node.callee, context)) return;
+            const bare = isBunSpawn(node.callee, context);
             if (options === undefined) {
               if (bare) context.report({ node, messageId: "inherited" });
               return;
             }
             if (options.type !== "ObjectExpression") return;
-            const env = environmentProperty(options);
-            if (env === undefined) {
-              if (bare) context.report({ node, messageId: "inherited" });
-            } else if (!judge(context, helpers, env.value, 0))
-              context.report({ node: env, messageId: "unstripped" });
+            checkSpawnEnv(context, helpers, node, options, bare);
           },
         };
       },

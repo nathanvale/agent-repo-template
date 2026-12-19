@@ -1,0 +1,7 @@
+{
+  "id": "bypass-spelling-missing-category",
+  "patch": "tests/planted-faults/patches/bypass-spelling-missing-category.patch",
+  "testFile": "tests/template/lint/bypass-spelling-coverage.test.ts",
+  "title": "^every registered custom rule has a complete bypass-spelling row or a pending entry, and every core row is complete$",
+  "source": "issue #511 bypass-spelling coverage meta-test"
+}

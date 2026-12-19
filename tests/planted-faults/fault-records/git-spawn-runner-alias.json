@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-runner-alias",
+  "patch": "tests/planted-faults/patches/git-spawn-runner-alias.patch",
+  "testFile": "tests/template/lint/bypass-spelling-coverage.test.ts",
+  "title": "^every invalid sample in the bypass-spelling table is refused by its own rule id$",
+  "source": "issue #511 runner-spawn import alias and namespace bypass fix"
+}

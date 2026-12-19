@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-safety-values",
+  "patch": "tests/planted-faults/patches/git-spawn-safety-values.patch",
+  "testFile": "tests/template/lint/git-spawn-safety-rule.test.ts",
+  "title": "^git-spawn-safety refuses .*GIT_OPTIONAL_LOCKS: \\\\\"1\\\\\"",
+  "source": "issue #511 git-spawn-safety exact safety value fix (agent-wiki-core#491)"
+}

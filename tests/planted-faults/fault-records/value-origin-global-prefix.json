@@ -1,0 +1,7 @@
+{
+  "id": "value-origin-global-prefix",
+  "patch": "tests/planted-faults/patches/value-origin-global-prefix.patch",
+  "testFile": "tests/template/lint/bypass-spelling-coverage.test.ts",
+  "title": "^every invalid sample in the bypass-spelling table is refused by its own rule id$",
+  "source": "issue #511 value-origin global prefix bypass fix"
+}

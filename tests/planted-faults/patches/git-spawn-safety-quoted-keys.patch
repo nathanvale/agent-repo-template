@@ -1,0 +1,16 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -88,11 +88,8 @@
+   String(memberName(node, context)).startsWith("GIT_");
+ 
+ const keyName = (property, context) => {
+   if (property.computed) return knownString(context, property.key);
+-  if (property.key.type === "Identifier") return property.key.name;
+-  if (property.key.type === "Literal" && typeof property.key.value === "string")
+-    return property.key.value;
+-  return undefined;
++  return property.key.name;
+ };
+ 
+ const environmentProperty = (options, context) =>

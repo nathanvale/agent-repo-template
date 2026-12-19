@@ -101,6 +101,16 @@ test("a recorded list in a form its reader does not know is refused, not read as
       { tests: [] },
       { tests: [{ package: "a", extra: 1 }] },
     ],
+    [
+      "recorded-hits/bypass-rows-pending.json",
+      { rules: [] },
+      { rules: [{ reason: "missing rule" }] },
+    ],
+    [
+      "recorded-hits/bypass-rows-pending.json",
+      { rules: [] },
+      { rules: [{ rule: "repository/no-comments", reason: "  " }] },
+    ],
   ];
   for (const [file, landed, current] of malformed)
     expect(() => landedList(file, landed)(current)).toThrow(`${file} is not `);

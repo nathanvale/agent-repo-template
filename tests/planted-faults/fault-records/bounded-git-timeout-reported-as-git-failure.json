@@ -1,0 +1,7 @@
+{
+  "id": "bounded-git-timeout-reported-as-git-failure",
+  "patch": "tests/planted-faults/patches/bounded-git-timeout-reported-as-git-failure.patch",
+  "testFile": "tests/template/names-check/names-check-in-process.test.ts",
+  "title": "^in process: --staged with a git that never answers exits 2 at its injected limit, naming the command, the limit and the repair$",
+  "source": "cd7c36af fix(names-check): run git through one bounded reader that names a timeout and a stopping signal apart from a git failure"
+}

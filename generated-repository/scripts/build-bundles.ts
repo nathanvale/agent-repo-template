@@ -88,6 +88,14 @@ function assertParentConfined(root: string, relPath: string): void {
   }
 }
 
+function notRegularFile(path: string): string {
+  return `${path} is not a regular file. Repair: remove it, then run bun run build:bundles.`;
+}
+
+function hardLinked(path: string, links: string): string {
+  return `${path} has ${links}, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`;
+}
+
 function openConfinedReadOnly(
   root: string,
   relPath: string,
@@ -104,22 +112,14 @@ function openConfinedReadOnly(
     const code = errorCode(error);
     if (allowMissing && code === "ENOENT") return undefined;
     if (code === "ELOOP" || code === "EISDIR")
-      throw new Error(
-        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-        { cause: error },
-      );
+      throw new Error(notRegularFile(relPath), { cause: error });
     throw error;
   }
   try {
     const stats = fstatSync(fd);
-    if (!stats.isFile())
-      throw new Error(
-        `${relPath} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
-      );
+    if (!stats.isFile()) throw new Error(notRegularFile(relPath));
     if (stats.nlink !== 1)
-      throw new Error(
-        `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
-      );
+      throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
     return { fd, mode: stats.mode };
   } catch (error) {
     closeSync(fd);
@@ -401,8 +401,8 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
     const reason = String(Reflect.get(raw, "reason"));
     throw new Error(
       reason === "hard-link"
-        ? `${output} has hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`
-        : `${output} is not a regular file. Repair: remove it, then run bun run build:bundles.`,
+        ? hardLinked(output, "hard links")
+        : notRegularFile(output),
     );
   }
   throw new Error("readRootedFile returned an unexpected result shape.");

@@ -56,6 +56,10 @@ const templateCopies = [
     "generated-repository/scripts/prose-gate.ts",
     "generated-repository/scripts/prose-gate.ts",
   ],
+  [
+    "generated-repository/scripts/generated-files.ts",
+    "generated-repository/scripts/generated-files.ts",
+  ],
   ["package.json", "package.json"],
 ] as const;
 

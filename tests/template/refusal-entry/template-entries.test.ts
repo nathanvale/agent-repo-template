@@ -37,6 +37,10 @@ function shippedScriptsCopy(prefix: string) {
     ],
     ["generated-repository/scripts/bounded-git.ts", "scripts/bounded-git.ts"],
     ["generated-repository/scripts/strict-text.ts", "scripts/strict-text.ts"],
+    [
+      "generated-repository/scripts/generated-files.ts",
+      "scripts/generated-files.ts",
+    ],
   ]);
   for (const [from, into] of copies) {
     mkdirSync(dirname(join(folder, into)), { recursive: true });

@@ -1,11 +1,12 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { get_encoding } from "tiktoken";
 import {
   gitEnvironment,
   gitHardening,
   stagedEnvironment,
 } from "./git-environment.ts";
+import { isGeneratedPath } from "./generated-files.ts";
 import { recordedHitsFile as namesRecordedHitsFile } from "./glossary.ts";
 import {
   type EntryRefusal,
@@ -92,7 +93,7 @@ const generatedHooks = new Set([
 
 function excluded(path: string): boolean {
   return (
-    basename(path) === "bun.lock" ||
+    isGeneratedPath(path) ||
     path === "CHANGELOG.md" ||
     path === namesRecordedHitsFile ||
     generatedHooks.has(path) ||

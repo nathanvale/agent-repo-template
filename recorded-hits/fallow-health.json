@@ -220,7 +220,7 @@
     "tests/template/file-size/file-size.test.ts": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Pull request 560 (mise lock folders): the file size gate case seeds a lock under each mise lock folder, two lines past the ticket #259 record; each entry may only shrink from here."
       }
     },
     "tests/template/kernel-trial/kernel-trial.test.ts": {
@@ -634,7 +634,7 @@
     "tests/template/file-size/file-size.test.ts\u0000<file>": {
       "file_lines_moderate": {
         "count": 1,
-        "approved": "Ticket #259 (Turborepo uplift, ticket 02): the template's first full Fallow run under the pinned rules records the findings that its diff-only audit left unchecked; each entry may only shrink from here."
+        "approved": "Pull request 560 (mise lock folders): the file size gate case seeds a lock under each mise lock folder, two lines past the ticket #259 record; each entry may only shrink from here."
       }
     },
     "tests/template/kernel-trial/kernel-trial.test.ts\u0000<file>": {

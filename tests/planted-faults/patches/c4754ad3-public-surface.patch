@@ -1,0 +1,13 @@
+diff --git a/generated-repository/settings/public-surface.json b/generated-repository/settings/public-surface.json
+index 1c3382c8..87c874b5 100644
+--- a/generated-repository/settings/public-surface.json
++++ b/generated-repository/settings/public-surface.json
+@@ -11,7 +11,6 @@
+     "names-plain-words.json",
+     "recorded-hits/file-size.json",
+     "recorded-hits/eslint-suppressions.json",
+-    "recorded-hits/fallow-test-only-exports.json",
+-    "recorded-hits/in-process-functions.json"
++    "recorded-hits/fallow-test-only-exports.json"
+   ]
+ }

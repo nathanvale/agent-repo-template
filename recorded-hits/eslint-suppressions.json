@@ -1970,10 +1970,6 @@
     }
   },
   "tests/template/flaky-tests/flaky-tests.test.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "approved": "Issue #508: recorded when consistent-type-assertions landed",
-      "count": 3
-    },
     "repository/subject-interface-imports": {
       "approved": "Issue #363: G2 reach-through; owner #370",
       "count": 1
@@ -2259,12 +2255,6 @@
     "repository/subject-interface-imports": {
       "approved": "Issue #363: G2 reach-through; owner #370",
       "count": 1
-    }
-  },
-  "tests/template/tasks/turbo-run.test.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "approved": "Issue #508: recorded when consistent-type-assertions landed",
-      "count": 2
     }
   },
   "tests/template/template-upgrade/template-upgrade-apply.test.ts": {

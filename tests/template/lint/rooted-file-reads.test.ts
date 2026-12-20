@@ -12,7 +12,7 @@ const sourceAndScriptPaths = [
 ] as const;
 
 const expectedRepair =
-  "Repair: read text with readRootedText from strict-text.ts, or bytes with readRootedFile from agent-cli-kernel/rooted-file; write with writeRootedFile, whose unconfirmed result every caller must handle.";
+  "Repair: read text with readRootedText from strict-text.ts, or bytes with readRootedFile from agent-cli-kernel/rooted-file; write with writeRootedFile, whose failed and unconfirmed results every caller must handle.";
 
 const refusedCases: readonly (readonly [string, string])[] = [
   [
@@ -144,6 +144,10 @@ const admittedCases: readonly (readonly [string, string])[] = [
   [
     "namespace existsSync",
     'import * as fs from "node:fs";\nexport const present = (p: string) => fs.existsSync(p);',
+  ],
+  [
+    "kernel writeRootedFile",
+    'import { writeRootedFile } from "agent-cli-kernel/rooted-file";\nexport const save = (root: string, bytes: Uint8Array) => writeRootedFile(root, "a.json", bytes).kind;',
   ],
 ];
 

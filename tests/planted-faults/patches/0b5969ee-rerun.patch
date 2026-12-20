@@ -1,0 +1,16 @@
+diff --git a/src/flaky-tests/rerun.ts b/src/flaky-tests/rerun.ts
+index 4b3f8e3a..f39fc08a 100644
+--- a/src/flaky-tests/rerun.ts
++++ b/src/flaky-tests/rerun.ts
+@@ -137,11 +137,6 @@ function readObservedReport(
+ ):
+   | { readonly kind: "ran"; readonly rerun: PackageRerun }
+   | { readonly kind: "failed"; readonly detail: string } {
+-  if (result.kind === "not-started")
+-    return {
+-      kind: "failed",
+-      detail: `${tested.name}: bun test could not run: ${result.program} could not start (${result.code}): ${result.message}`,
+-    };
+   const failure = runFailure(tested, report, result);
+   if (failure !== null) return { kind: "failed", detail: failure };
+   try {

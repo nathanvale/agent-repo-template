@@ -152,12 +152,18 @@ type Changes =
       readonly repair?: string;
     };
 
+function keepRunRepairOrOutsideRepository(
+  failed: Extract<ProgramRun, { readonly ok: false }>,
+): Changes {
+  return { ...failed, repair: failed.repair ?? notRepositoryRepair };
+}
+
 async function changedPaths(
   git: (args: readonly string[]) => Promise<ProgramRun>,
   base: string,
 ): Promise<Changes> {
   const inside = await git(["rev-parse", "--show-toplevel"]);
-  if (!inside.ok) return { ...inside, repair: notRepositoryRepair };
+  if (!inside.ok) return keepRunRepairOrOutsideRepository(inside);
   const mergeBase = await git(["merge-base", base, "HEAD"]);
   if (!mergeBase.ok) return mergeBase;
   const since = mergeBase.stdout.trim();

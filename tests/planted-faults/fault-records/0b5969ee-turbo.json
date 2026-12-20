@@ -1,0 +1,7 @@
+{
+  "id": "0b5969ee-turbo",
+  "patch": "tests/planted-faults/patches/0b5969ee-turbo.patch",
+  "testFile": "tests/template/tasks/turbo-run.test.ts",
+  "title": "a turbo that cannot start is a failed run naming its cause",
+  "source": "0b5969ee chore(kernel-pin): move the kernel Pin to b47e36a2, and refuse a program that cannot start"
+}

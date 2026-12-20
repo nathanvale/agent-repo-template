@@ -8,6 +8,8 @@ Path-based calls such as `readFileSync`, `writeFileSync`, `openSync`, `copyFileS
 
 `readRootedFile` and `writeRootedFile` from `agent-cli-kernel/rooted-file` (and `readRootedText` from `strict-text.ts`) confine paths to an explicit root, open with `O_NOFOLLOW | O_NONBLOCK`, check `fstatSync` on the open descriptor (`isFile()`, `nlink === 1`, byte limit), and recheck the target and its ancestors after opening.
 
+`writeRootedFile` is also the durable write: it writes a new temporary file beside the target, syncs it, renames it over the target, then syncs the parent folder and reads the bytes back. A step that fails before the rename returns `failed` with its `step` and error `code`, leaving the target unchanged. After the rename, `unconfirmed` gives its `step`: after `folder-sync` the new bytes may not survive a crash; after `read-back` the target changed but does not hold the written bytes. Handle both; never treat either as written. It does not keep the target's file mode.
+
 Residual race: Node and Bun do not expose `openat` or `O_RESOLVE_BENEATH`, so ancestors are checked by path and an ancestor swapped to a symbolic link and restored between the ancestor walk and the post-open recheck is not detected. Every read and write is checked, opened without following the final link, rechecked.
 
 Presence and metadata checks (`existsSync`, `lstatSync`, `statSync`, `lstat`) are admitted by this rule because the rooted reader rechecks at the open descriptor and has no rooted stat equivalent. Toolchain lookups under `node_modules` are exempt by file list because `bunfig.toml` uses an isolated linker with symbolic links and hard links on Linux.
@@ -34,6 +36,7 @@ const encoded = encodeStrict(read.text);
 if (encoded.kind !== "ok") throw new Error("unpaired surrogate");
 
 const written = writeRootedFile(root, relPath, encoded.bytes);
+if (written.kind === "unconfirmed") throw new Error(`${written.step}: ${written.message}`);
 if (written.kind !== "written") {
   throw new Error(written.kind === "missing" ? "missing" : written.message);
 }

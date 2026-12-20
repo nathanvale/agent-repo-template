@@ -9,12 +9,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import type { ParsedPath, ProgramsCapability } from "agent-cli-kernel";
+import type { ProgramsCapability } from "agent-cli-kernel";
 import { detectFlakyTests } from "../../../src/flaky-tests/rerun.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { whileScopeHeld } from "../../support/pending-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 import { toolEnv } from "../../support/tool-env.ts";
+import { parsedPath } from "../../support/parsed-path.ts";
 
 setDefaultTimeout(120_000);
 
@@ -355,6 +356,31 @@ describe("tests flaky reports tests whose reruns disagree", () => {
     });
   });
 
+  test("reports a bun test that cannot start as a run failure naming its cause", async () => {
+    const fixture = repositoryFixture({ "stable.test.ts": stableTest() });
+    const notStarted: Pick<ProgramsCapability, "inspect"> = {
+      inspect: () =>
+        Promise.resolve({
+          kind: "not-started",
+          program: "env",
+          code: "ENOENT",
+          message: "env was not found",
+        }),
+    };
+    const detected = await detectFlakyTests(notStarted, parsedPath, {
+      "--root": fixture.root,
+      "--all": true,
+    });
+    expect({
+      kind: detected.kind,
+      cause:
+        detected.kind === "run-failed" &&
+        detected.detail.includes(
+          "bun test could not run: env could not start (ENOENT): env was not found",
+        ),
+    }).toEqual({ kind: "run-failed", cause: true });
+  });
+
   test("treats a truncated JUnit report as a run failure, never as no flaky tests", async () => {
     const fixture = repositoryFixture({ "stable.test.ts": stableTest() });
     const truncatedPrograms: Pick<ProgramsCapability, "inspect"> = {
@@ -368,6 +394,7 @@ describe("tests flaky reports tests whose reruns disagree", () => {
             '<?xml version="1.0"?><testsuites><testsuite name="a.test.ts"><testcase name="a"',
           );
         return await Promise.resolve({
+          kind: "ran",
           exitCode: 0,
           signal: null,
           stdout: "",
@@ -377,11 +404,10 @@ describe("tests flaky reports tests whose reruns disagree", () => {
         });
       },
     };
-    const detected = await detectFlakyTests(
-      truncatedPrograms,
-      (value) => value as ParsedPath,
-      { "--root": fixture.root, "--all": true },
-    );
+    const detected = await detectFlakyTests(truncatedPrograms, parsedPath, {
+      "--root": fixture.root,
+      "--all": true,
+    });
     expect(detected.kind).toBe("run-failed");
     if (detected.kind === "run-failed")
       expect(detected.detail).toContain("invalid or truncated JUnit report");
@@ -404,6 +430,7 @@ describe("tests flaky reports tests whose reruns disagree", () => {
         if (outfile !== undefined)
           writeFileSync(outfile.slice("--reporter-outfile=".length), parseable);
         return await Promise.resolve({
+          kind: "ran",
           exitCode: 0,
           signal: null,
           stdout: "",
@@ -416,7 +443,7 @@ describe("tests flaky reports tests whose reruns disagree", () => {
 
     const truncated = await detectFlakyTests(
       stubPrograms({ outputTruncated: true }),
-      (value) => value as ParsedPath,
+      parsedPath,
       { "--root": fixture.root, "--all": true },
     );
     expect(truncated.kind).toBe("run-failed");
@@ -425,7 +452,7 @@ describe("tests flaky reports tests whose reruns disagree", () => {
 
     const unconfirmed = await detectFlakyTests(
       stubPrograms({ terminationConfirmed: false }),
-      (value) => value as ParsedPath,
+      parsedPath,
       { "--root": fixture.root, "--all": true },
     );
     expect(unconfirmed.kind).toBe("run-failed");

@@ -1,5 +1,6 @@
 import { lstatSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { isGeneratedPath } from "./generated-files.ts";
 import { gitInNamesCheck, gitNames } from "./glossary.ts";
 import { type ContentPath, matchesSurface } from "./surface-match.ts";
 
@@ -46,6 +47,7 @@ export function parseNameStatus(fields: readonly string[]): {
 export function keptByRenames(renames: readonly RenamePair[]): Set<string> {
   const kept = new Set<string>();
   for (const { from, to } of renames) {
+    if (isGeneratedPath(from)) continue;
     const fromParts = from.split("/");
     const toParts = to.split("/");
     const fromFolders = new Set(fromParts.slice(0, -1));

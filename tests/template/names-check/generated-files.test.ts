@@ -30,6 +30,8 @@ test("a generated path is bun.lock, a mise lock folder or a file under one, wher
     ".mise/locks",
     rootLock,
     "packages/cli/.mise/locks/npm-x/1.0.0/package.json",
+    "packages/cli/.mise/locks",
+    "packages/cli/.config/mise/locks",
   ])
     expect({ path, generated: isGeneratedPath(path) }).toEqual({
       path,
@@ -88,6 +90,37 @@ test(
       mise: staged?.stderr.includes('.config/mise uses "mise"'),
       locks: staged?.stderr.includes("locks"),
     }).toMatchObject({ code: 1, mise: true, locks: false });
+  },
+  processWatchdog(6),
+);
+
+test(
+  "a committed mise lock folder lends no words to a later name, and a lock file moved out of one is judged by its new name",
+  async () => {
+    const root = plainWordsRepository(
+      JSON.stringify({
+        words: [
+          { word: "apply", reason: "Fixture." },
+          { word: "src", reason: "Fixture." },
+        ],
+      }),
+    );
+    const committedLock = ".mise/locks/npm-aube/1.0.0/aube-lock.yaml";
+    put(root, committedLock, unformatted);
+    git(root, "add", "--", committedLock);
+    git(root, "commit", "--quiet", "-m", "lock folder");
+    put(root, "src/aube.ts", "export {};\n");
+    git(root, "add", "--", "src/aube.ts");
+    const [, borrowed] = await givenStagedAndAgainst(root, "src/aube.ts");
+    git(root, "rm", "--quiet", "--cached", "--", "src/aube.ts");
+    git(root, "mv", committedLock, "src/aube-lock.yaml");
+    const [, moved] = await givenStagedAndAgainst(root, "src/aube-lock.yaml");
+    expect({
+      borrowed: borrowed?.stderr.includes('"aube"'),
+      moved: moved?.stderr.includes('"aube"'),
+      codes: [borrowed?.code, moved?.code],
+      stderr: [borrowed?.stderr, moved?.stderr],
+    }).toMatchObject({ borrowed: true, moved: true, codes: [1, 1] });
   },
   processWatchdog(6),
 );

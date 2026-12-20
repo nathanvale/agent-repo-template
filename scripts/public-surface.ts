@@ -21,7 +21,7 @@ import {
   regularFileTest,
   type RenamePair,
 } from "./name-moves.ts";
-import { generatedNames } from "./generated-files.ts";
+import { generatedNames, isGeneratedPath } from "./generated-files.ts";
 import { segmentWords } from "./plain-words.ts";
 import { stagedTexts } from "./staged-texts.ts";
 import {
@@ -320,6 +320,7 @@ export function basePathWords(
   const dirs = new Set<string>();
   const words: string[] = [];
   for (const file of judged) {
+    if (isGeneratedPath(file)) continue;
     const parts = file.split("/");
     for (let end = 1; end < parts.length; end += 1) {
       const dir = parts.slice(0, end).join("/");

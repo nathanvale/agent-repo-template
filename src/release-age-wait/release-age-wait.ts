@@ -199,7 +199,7 @@ async function collectChanges(
       ok: false,
       cause: "DOMAIN_RELEASE_AGE_WAIT_GIT_FAILED",
       detail: inside.detail,
-      repair: notRepositoryRepair,
+      repair: inside.repair ?? notRepositoryRepair,
     };
   const mergeBase = await git(["merge-base", base, "HEAD"]);
   if (!mergeBase.ok)
@@ -207,6 +207,7 @@ async function collectChanges(
       ok: false,
       cause: "DOMAIN_RELEASE_AGE_WAIT_GIT_FAILED",
       detail: mergeBase.detail,
+      ...(mergeBase.repair === undefined ? {} : { repair: mergeBase.repair }),
     };
   const since = mergeBase.stdout.trim();
   const addedPerFile: PackageVersionEntry[] = [];

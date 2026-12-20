@@ -117,3 +117,54 @@ test("a missing turbo binary is reported without running anything", async () => 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a failed turbo run names each failed task from its run summary, and marks a log file that is missing", async () => {
+  const root = testFolder("turbo-run-");
+  try {
+    mkdirSync(join(root, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(turboBinary(root), "");
+    mkdirSync(join(root, ".turbo", "runs"), { recursive: true });
+    writeFileSync(
+      join(root, ".turbo", "runs", "run.json"),
+      JSON.stringify({
+        tasks: [
+          {
+            task: "test",
+            package: "cli",
+            logFile: "packages/cli/.turbo/turbo-test.log",
+            execution: { exitCode: 1 },
+          },
+          { task: "lint", package: "cli", execution: { exitCode: 0 } },
+        ],
+      }),
+    );
+    const programs: ProgramsCapability = {
+      ...recordingPrograms([]),
+      inspect: () =>
+        Promise.resolve({
+          kind: "ran",
+          stdout: "Summary: .turbo/runs/run.json\n",
+          stderr: "",
+          exitCode: 1,
+          terminationConfirmed: true,
+          outputTruncated: false,
+        }),
+    };
+    const ran = await runTurboTasks(programs, parsedPath, root, ["test"]);
+    expect(ran).toEqual({
+      kind: "failed",
+      output: "Summary: .turbo/runs/run.json\n\n",
+      failed: [
+        {
+          packageName: "cli",
+          task: "test",
+          logFile: join(root, "packages/cli/.turbo/turbo-test.log"),
+          logMissing: true,
+        },
+      ],
+      note: null,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

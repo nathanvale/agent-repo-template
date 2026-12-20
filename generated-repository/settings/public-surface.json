@@ -11,6 +11,7 @@
     "names-plain-words.json",
     "recorded-hits/file-size.json",
     "recorded-hits/eslint-suppressions.json",
-    "recorded-hits/fallow-test-only-exports.json"
+    "recorded-hits/fallow-test-only-exports.json",
+    "recorded-hits/in-process-functions.json"
   ]
 }

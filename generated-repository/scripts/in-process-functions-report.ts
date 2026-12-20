@@ -371,6 +371,8 @@ export function parseInProcessCliArgs(
   };
 }
 
+export const ABSENT_ENTRY_SIZE = Number.MAX_SAFE_INTEGER;
+
 export const inProcessFunctionsRecordedList = {
   file: IN_PROCESS_FUNCTIONS_FILE,
   gate: "the in-process functions check",
@@ -392,7 +394,7 @@ export const inProcessFunctionsRecordedList = {
         entry.kind === "absent"
           ? `a recorded absent in-process coverage hit for ${path}`
           : `a recorded in-process unhit function count for ${path}`,
-      size: entry.kind === "absent" ? Number.MAX_SAFE_INTEGER : entry.unhit,
+      size: entry.kind === "absent" ? ABSENT_ENTRY_SIZE : entry.unhit,
       approved: entry.approved,
       path,
     }));

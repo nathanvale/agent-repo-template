@@ -1,8 +1,8 @@
 # Pull Requests
 
 - Run the `code-review` skill on the branch before opening the pull
-  request, with the review done by a different model from the one that wrote
-  the code: a Neon worker. When Neon cannot run, a blind Opus 5.5 high
+  request, with the review done by a Neon worker, a different model from the
+  one that wrote the code. When Neon cannot run, a blind Opus 5.5 high
   reviewer that wrote nothing in the change reviews it instead. Fix what it
   finds.
 - Include a later `Action:` line on every `major` changeset;
@@ -54,9 +54,10 @@
   document's owner. Push the fixes as one batch.
 - Only the coordinator merges, using squash merge only (`gh pr merge <n> --squash --match-head-commit <sha>`), when all of these hold:
   every required hosted check is green at the current head; no review
-  thread is open; an agent that did not write the pull request, on a different model
-  (a Neon worker; when Neon cannot run, a blind Opus 5.5 high reviewer), has checked it against its acceptance and passed
-  it at the current head, or such an agent, one that did not write those
+  thread is open; an agent that did not write the pull request (a Neon
+  worker on a different model; when Neon cannot run, a blind Opus 5.5 high
+  reviewer that wrote nothing in the change) has checked it against its
+  acceptance and passed it at the current head, or such an agent, one that did not write those
   commits, has rechecked every commit after the checked head; and it changes no README design,
   layout, structure or length, no version, tag, release or publication, and
   needs no admin bypass. Any other pull request waits for the operator.

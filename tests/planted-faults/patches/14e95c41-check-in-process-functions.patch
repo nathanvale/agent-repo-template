@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+index 45295267..b2e018c8 100644
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -78,7 +78,7 @@ function judgeChangedFile(
+   if (covered === undefined) {
+     if (
+       recorded?.kind === "absent" &&
+-      (!isNew || input.templateOwned?.has(path) === true)
++      !isNew
+     )
+       return undefined;
+     return {

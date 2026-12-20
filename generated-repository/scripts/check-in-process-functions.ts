@@ -20,6 +20,7 @@ import {
   type RecordedFileEntry,
 } from "./in-process-functions-report.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
+import { parseJsonObject, readRootFile } from "./root-file.ts";
 import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
 
@@ -49,6 +50,7 @@ export type JudgeInput = {
   readonly basePaths: ReadonlySet<string>;
   readonly fileExists: (path: string) => boolean;
   readonly recordedPath?: string;
+  readonly templateOwned?: ReadonlySet<string>;
 };
 
 export type RunOptions = {
@@ -74,7 +76,11 @@ function judgeChangedFile(
   const recorded = input.recorded.get(path);
   const addTestRepair = `add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`;
   if (covered === undefined) {
-    if (!isNew && recorded?.kind === "absent") return undefined;
+    if (
+      recorded?.kind === "absent" &&
+      (!isNew || input.templateOwned?.has(path) === true)
+    )
+      return undefined;
     return {
       kind: "absent-changed",
       cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,
@@ -293,6 +299,35 @@ function recordHits(
   );
 }
 
+const templateStamps: readonly string[] = [
+  ".template.json",
+  ".cli-design-template.json",
+];
+
+function templateOwnedPaths(root: string): ReadonlySet<string> {
+  const generated = templateStamps.some((stamp) =>
+    existsSync(join(root, stamp)),
+  );
+  if (!generated) return new Set();
+  const read = readRootFile(
+    root,
+    "public-surface.json",
+    `bun run ${CHECK_NAME}`,
+  );
+  const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
+  if (decoded?.kind !== "ok") return new Set();
+  const parsed = parseJsonObject(decoded.text);
+  const owned: unknown = parsed.ok
+    ? Reflect.get(parsed.value, "templateOwnedPaths")
+    : undefined;
+  if (typeof owned !== "object" || owned === null || Array.isArray(owned))
+    return new Set();
+  const entries = Object.entries(owned);
+  return entries.every(([, entry]) => typeof entry === "string")
+    ? new Set(entries.map(([path]) => path))
+    : new Set();
+}
+
 function isRegularFile(root: string, path: string): boolean {
   return (
     lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true
@@ -416,6 +451,7 @@ export function runCheckInProcessFunctions(
     basePaths,
     fileExists: (path) => isRegularFile(args.root, path),
     recordedPath: args.recorded,
+    templateOwned: templateOwnedPaths(args.root),
   });
   for (const refusal of refusals)
     writeStderr(`${formatRefusalLine(refusal)}\n`);

@@ -1,0 +1,7 @@
+{
+  "id": "14e95c41-check-in-process-functions",
+  "patch": "tests/planted-faults/patches/14e95c41-check-in-process-functions.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "admits a new template-owned file recorded absent",
+  "source": "14e95c41 fix(in-process-functions): admit a new template-owned file the upgrade records as absent"
+}

@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+index 86f8085a..acd8e3d5 100644
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -308,7 +308,6 @@ function templateOwnedPaths(root: string): ReadonlySet<string> {
+   const generated = templateStamps.some((stamp) =>
+     existsSync(join(root, stamp)),
+   );
+-  if (!generated) return new Set();
+   const read = readRootFile(root, "public-surface.json", `bun run ${CHECK_NAME}`);
+   const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
+   if (decoded?.kind !== "ok") return new Set();

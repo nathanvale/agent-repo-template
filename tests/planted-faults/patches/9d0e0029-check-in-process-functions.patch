@@ -1,36 +1,12 @@
 diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
-index 45295267..20f0ce22 100644
+index 86f8085a..acd8e3d5 100644
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -299,27 +299,17 @@ function recordHits(
+@@ -308,7 +308,6 @@ function templateOwnedPaths(root: string): ReadonlySet<string> {
+   const generated = templateStamps.some((stamp) =>
+     existsSync(join(root, stamp)),
    );
- }
- 
--const templateStamps: readonly string[] = [
--  ".template.json",
--  ".cli-design-template.json",
--];
--
- function templateOwnedPaths(root: string): ReadonlySet<string> {
-   const surface = join(root, "public-surface.json");
--  const generated = templateStamps.some((stamp) =>
--    existsSync(join(root, stamp)),
--  );
--  if (!generated || !existsSync(surface)) return new Set();
-+  if (!existsSync(surface)) return new Set();
-   const parsed = parseJsonObject(readFileSync(surface, "utf8"));
-   const owned: unknown = parsed.ok
-     ? Reflect.get(parsed.value, "templateOwnedPaths")
-     : undefined;
--  if (typeof owned !== "object" || owned === null || Array.isArray(owned))
--    return new Set();
-   return new Set(
--    Object.entries(owned)
--      .filter(([, entry]) => typeof entry === "string")
--      .map(([path]) => path),
-+    typeof owned === "object" && owned !== null && !Array.isArray(owned)
-+      ? Object.keys(owned)
-+      : [],
-   );
- }
- 
+-  if (!generated) return new Set();
+   const read = readRootFile(root, "public-surface.json", `bun run ${CHECK_NAME}`);
+   const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
+   if (decoded?.kind !== "ok") return new Set();

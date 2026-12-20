@@ -1,0 +1,7 @@
+{
+  "id": "9d0e0029-check-in-process-functions",
+  "patch": "tests/planted-faults/patches/9d0e0029-check-in-process-functions.patch",
+  "testFile": "tests/template/test-run/check-in-process-functions.test.ts",
+  "title": "templateOwnedPaths cannot vouch for it: no template stamp",
+  "source": "9d0e0029 fix(in-process-functions): honour templateOwnedPaths only in a generated repository, and only its string entries"
+}

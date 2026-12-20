@@ -2643,12 +2643,6 @@
       "count": 4
     }
   },
-  "tests/template/toolchain/generated-fallow-ignore.test.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "approved": "Issue #508: recorded when consistent-type-assertions landed",
-      "count": 2
-    }
-  },
   "tests/template/toolchain/generated-hosted-check-recorded-hits.test.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "approved": "Issue #508: recorded when consistent-type-assertions landed",

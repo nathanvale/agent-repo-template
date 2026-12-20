@@ -2,20 +2,37 @@ import {
   REPOSITORY_CHECK_FILES,
   REPOSITORY_SETTINGS_FILES,
 } from "../../support/recipe-copies.ts";
+import { PATH_MAP } from "../../../src/shared/recipe.ts";
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 
-test("the generated Fallow ignore list names only the starter kit's own rule files and shared check scripts, each by exact path, so a repository's own file is never hidden from its health check", () => {
-  const settings = JSON.parse(
+function ignoredIn(folder: string): string[] {
+  const parsed: unknown = JSON.parse(
     readFileSync(
-      join(ROOT, "generated-repository/settings/.fallowrc.json"),
+      join(ROOT, `generated-repository/${folder}/.fallowrc.json`),
       "utf8",
     ),
-  ) as { ignorePatterns?: unknown };
-  expect(settings.ignorePatterns).toEqual([
+  );
+  const patterns: unknown =
+    typeof parsed === "object" && parsed !== null && "ignorePatterns" in parsed
+      ? parsed.ignorePatterns
+      : undefined;
+  if (
+    !Array.isArray(patterns) ||
+    !patterns.every((pattern): pattern is string => typeof pattern === "string")
+  )
+    throw new Error(
+      `generated-repository/${folder}/.fallowrc.json has no ignorePatterns list of strings. Repair: restore its ignorePatterns array.`,
+    );
+  return patterns;
+}
+
+test("the generated Fallow ignore list names only the starter kit's own rule files and shared check scripts, each by exact path, so a repository's own file is never hidden from its health check", () => {
+  const ignored = ignoredIn("settings");
+  expect(ignored).toEqual([
     "config/agent-lint-format.mjs",
     "config/anti-slop-bindings.mjs",
     "config/anti-slop-rules.mjs",
@@ -58,6 +75,13 @@ test("the generated Fallow ignore list names only the starter kit's own rule fil
       (file) => `scripts/repository-settings/${file}`,
     ),
   ]);
-  for (const pattern of settings.ignorePatterns as string[])
-    expect(pattern).not.toMatch(/[*?[\]{}!]/);
+  for (const pattern of ignored) expect(pattern).not.toMatch(/[*?[\]{}!]/);
+});
+
+test("the Workspace Fallow ignore list names every file the generated list names, at its Workspace path, since the overlay replaces the whole list", () => {
+  const overlay = ignoredIn("overlay");
+  const missing = ignoredIn("settings")
+    .map((pattern) => PATH_MAP.get(pattern) ?? pattern)
+    .filter((pattern) => !overlay.includes(pattern));
+  expect(missing).toEqual([]);
 });

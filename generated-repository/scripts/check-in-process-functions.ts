@@ -309,7 +309,11 @@ function templateOwnedPaths(root: string): ReadonlySet<string> {
     existsSync(join(root, stamp)),
   );
   if (!generated) return new Set();
-  const read = readRootFile(root, "public-surface.json", `bun run ${CHECK_NAME}`);
+  const read = readRootFile(
+    root,
+    "public-surface.json",
+    `bun run ${CHECK_NAME}`,
+  );
   const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
   if (decoded?.kind !== "ok") return new Set();
   const parsed = parseJsonObject(decoded.text);

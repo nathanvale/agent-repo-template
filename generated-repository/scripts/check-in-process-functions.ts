@@ -299,17 +299,27 @@ function recordHits(
   );
 }
 
+const templateStamps: readonly string[] = [
+  ".template.json",
+  ".cli-design-template.json",
+];
+
 function templateOwnedPaths(root: string): ReadonlySet<string> {
   const surface = join(root, "public-surface.json");
-  if (!existsSync(surface)) return new Set();
+  const generated = templateStamps.some((stamp) =>
+    existsSync(join(root, stamp)),
+  );
+  if (!generated || !existsSync(surface)) return new Set();
   const parsed = parseJsonObject(readFileSync(surface, "utf8"));
   const owned: unknown = parsed.ok
     ? Reflect.get(parsed.value, "templateOwnedPaths")
     : undefined;
+  if (typeof owned !== "object" || owned === null || Array.isArray(owned))
+    return new Set();
   return new Set(
-    typeof owned === "object" && owned !== null && !Array.isArray(owned)
-      ? Object.keys(owned)
-      : [],
+    Object.entries(owned)
+      .filter(([, entry]) => typeof entry === "string")
+      .map(([path]) => path),
   );
 }
 

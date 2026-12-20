@@ -211,6 +211,7 @@ describe("check-in-process-functions refusals and positive controls", () => {
   test("admits a new template-owned file recorded absent, and still refuses a new file recorded absent that the template does not own", () => {
     const { root, base } = repoWithBase({
       "src/existing.ts": "export function a() { return 1; }\n",
+      ".template.json": "{}\n",
     });
     const recorded = {
       about: "recorded",
@@ -238,6 +239,54 @@ describe("check-in-process-functions refusals and positive controls", () => {
       })}\n`,
     });
   });
+
+  test.each([
+    ["no template stamp", "{}", undefined],
+    ["malformed public-surface.json", "not json", ".template.json"],
+    [
+      "a non-string entry",
+      '{"templateOwnedPaths":{"scripts/owned.ts":1}}',
+      ".template.json",
+    ],
+    [
+      "an array field",
+      '{"templateOwnedPaths":["scripts/owned.ts"]}',
+      ".template.json",
+    ],
+  ])(
+    "refuses a new file recorded absent when templateOwnedPaths cannot vouch for it: %s",
+    (_label, surface, stamp) => {
+      const base = repoWithBase({
+        "src/existing.ts": "export function a() { return 1; }\n",
+        ...(stamp === undefined ? {} : { [stamp]: "{}\n" }),
+      });
+      const ownedSurface =
+        surface === "{}"
+          ? `${JSON.stringify({ templateOwnedPaths: { "scripts/owned.ts": "100644 0" } })}\n`
+          : `${surface}\n`;
+      commitIn(base.root, "template upgrade", {
+        "scripts/owned.ts": "export function owned() { return 1; }\n",
+        "public-surface.json": ownedSurface,
+        [IN_PROCESS_FUNCTIONS_FILE]: `${JSON.stringify({ about: "recorded", files: { "scripts/owned.ts": { absent: true, reason: "template upgrade" } } }, null, 2)}\n`,
+      });
+      write(
+        base.root,
+        ".coverage/lcov.info",
+        lcovRecord("src/existing.ts", 1, 1),
+      );
+      const result = runGate(base.root, base.base);
+      expect({ code: result.code, stderr: result.stderr }).toEqual({
+        code: 1,
+        stderr: `${formatRefusalLine({
+          kind: "absent-changed",
+          cause:
+            "scripts/owned.ts is absent from the coverage report (0 of its functions ran in-process).",
+          repair:
+            "add a test that imports and calls this file's functions, then run bun run test and bun run check:in-process-functions again.",
+        })}\n`,
+      });
+    },
+  );
 
   test("refuses a new source file with any unhit function", () => {
     const { root, base } = repoWithBase({

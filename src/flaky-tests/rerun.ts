@@ -140,7 +140,7 @@ function readObservedReport(
   if (result.kind === "not-started")
     return {
       kind: "failed",
-      detail: `${tested.name}: bun test could not start (${result.code}): ${result.message}`,
+      detail: `${tested.name}: bun test could not run: ${result.program} could not start (${result.code}): ${result.message}`,
     };
   const failure = runFailure(tested, report, result);
   if (failure !== null) return { kind: "failed", detail: failure };

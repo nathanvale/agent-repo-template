@@ -145,6 +145,10 @@ const admittedCases: readonly (readonly [string, string])[] = [
     "namespace existsSync",
     'import * as fs from "node:fs";\nexport const present = (p: string) => fs.existsSync(p);',
   ],
+  [
+    "kernel writeRootedFile",
+    'import { writeRootedFile } from "agent-cli-kernel/rooted-file";\nexport const save = (root: string, bytes: Uint8Array) => writeRootedFile(root, "a.json", bytes).kind;',
+  ],
 ];
 
 test("rooted-file-reads refuses every path-based opener in src/ and scripts/ and names the rooted reader and writer", async () => {

@@ -92,7 +92,7 @@ test("a turbo that cannot start is a failed run naming its cause", async () => {
     const ran = await runTurboTasks(programs, parsedPath, root, ["test"]);
     expect(ran).toMatchObject({
       kind: "failed",
-      note: "turbo could not start (ENOENT): env was not found",
+      note: "turbo could not run: env could not start (ENOENT): env was not found",
     });
   } finally {
     rmSync(root, { recursive: true, force: true });

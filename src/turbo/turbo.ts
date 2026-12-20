@@ -216,7 +216,7 @@ export async function runTurboTasks(
     return failedRun(
       root,
       "",
-      `turbo could not start (${result.code}): ${result.message}`,
+      `turbo could not run: ${result.program} could not start (${result.code}): ${result.message}`,
     );
   const output = `${result.stdout}\n${result.stderr}`;
   if (programDetails(result)?.timedOut === true)

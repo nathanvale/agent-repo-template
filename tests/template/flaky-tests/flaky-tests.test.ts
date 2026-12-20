@@ -362,9 +362,9 @@ describe("tests flaky reports tests whose reruns disagree", () => {
       inspect: () =>
         Promise.resolve({
           kind: "not-started",
-          program: "bun",
+          program: "env",
           code: "ENOENT",
-          message: "bun was not found",
+          message: "env was not found",
         }),
     };
     const detected = await detectFlakyTests(notStarted, parsedPath, {
@@ -376,7 +376,7 @@ describe("tests flaky reports tests whose reruns disagree", () => {
       cause:
         detected.kind === "run-failed" &&
         detected.detail.includes(
-          "bun test could not start (ENOENT): bun was not found",
+          "bun test could not run: env could not start (ENOENT): env was not found",
         ),
     }).toEqual({ kind: "run-failed", cause: true });
   });

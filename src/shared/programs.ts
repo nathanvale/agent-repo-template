@@ -62,6 +62,12 @@ export async function runProgram(
     outputLimitBytes,
     shutdownMilliseconds,
   });
+  if (result.kind === "not-started")
+    return {
+      ok: false,
+      detail: `${executable} could not start (${result.code}): ${result.message}`,
+      repair: `check that ${executable} is installed and runnable, then run it again.`,
+    };
   const details = programDetails(result);
   if (details?.timedOut === true)
     return {

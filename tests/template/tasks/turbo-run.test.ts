@@ -1,13 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type {
-  ParsedPath,
-  ProgramRequest,
-  ProgramsCapability,
-} from "agent-cli-kernel";
+import type { ProgramRequest, ProgramsCapability } from "agent-cli-kernel";
 import { runTurboTasks } from "../../../src/turbo/turbo.ts";
 import { testFolder } from "../../support/test-folder.ts";
+import { parsedPath } from "../../support/parsed-path.ts";
 
 const thirtyMinutes = 30 * 60 * 1_000;
 const sixteenMegabytes = 16 * 1_048_576;
@@ -23,6 +20,7 @@ function recordingPrograms(requests: ProgramRequest[]): ProgramsCapability {
     inspect: (request) => {
       requests.push(request);
       return Promise.resolve({
+        kind: "ran",
         stdout: "",
         stderr: "",
         exitCode: 0,
@@ -45,7 +43,7 @@ test("turbo runs for at most 30 minutes and 16 MB of output, with the quiet flag
     const requests: ProgramRequest[] = [];
     const ran = await runTurboTasks(
       recordingPrograms(requests),
-      (value) => value as ParsedPath,
+      parsedPath,
       root,
       ["test"],
     );
@@ -76,13 +74,38 @@ test("turbo runs for at most 30 minutes and 16 MB of output, with the quiet flag
   }
 });
 
+test("a turbo that cannot start is a failed run naming its cause", async () => {
+  const root = testFolder("turbo-run-");
+  try {
+    mkdirSync(join(root, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(turboBinary(root), "");
+    const programs: ProgramsCapability = {
+      ...recordingPrograms([]),
+      inspect: () =>
+        Promise.resolve({
+          kind: "not-started",
+          program: "env",
+          code: "ENOENT",
+          message: "env was not found",
+        }),
+    };
+    const ran = await runTurboTasks(programs, parsedPath, root, ["test"]);
+    expect(ran).toMatchObject({
+      kind: "failed",
+      note: "turbo could not start (ENOENT): env was not found",
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a missing turbo binary is reported without running anything", async () => {
   const root = testFolder("turbo-run-");
   try {
     const requests: ProgramRequest[] = [];
     const ran = await runTurboTasks(
       recordingPrograms(requests),
-      (value) => value as ParsedPath,
+      parsedPath,
       root,
       ["test"],
     );

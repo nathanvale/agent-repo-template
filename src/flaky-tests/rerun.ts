@@ -107,10 +107,15 @@ function rootPackageIn(
   };
 }
 
+type RanProgram = Extract<
+  Awaited<ReturnType<ProgramsCapability["inspect"]>>,
+  { readonly kind: "ran" }
+>;
+
 function runFailure(
   tested: TestedPackage,
   report: string,
-  result: Awaited<ReturnType<ProgramsCapability["inspect"]>>,
+  result: RanProgram,
 ): string | null {
   if (programDetails(result)?.timedOut === true)
     return `${tested.name}: bun test timed out after ${String(rerunMilliseconds)} ms`;
@@ -132,6 +137,11 @@ function readObservedReport(
 ):
   | { readonly kind: "ran"; readonly rerun: PackageRerun }
   | { readonly kind: "failed"; readonly detail: string } {
+  if (result.kind === "not-started")
+    return {
+      kind: "failed",
+      detail: `${tested.name}: bun test could not start (${result.code}): ${result.message}`,
+    };
   const failure = runFailure(tested, report, result);
   if (failure !== null) return { kind: "failed", detail: failure };
   try {

@@ -212,6 +212,12 @@ export async function runTurboTasks(
     outputLimitBytes: turboOutputBytes,
     shutdownMilliseconds,
   });
+  if (result.kind === "not-started")
+    return failedRun(
+      root,
+      "",
+      `turbo could not start (${result.code}): ${result.message}`,
+    );
   const output = `${result.stdout}\n${result.stderr}`;
   if (programDetails(result)?.timedOut === true)
     return failedRun(

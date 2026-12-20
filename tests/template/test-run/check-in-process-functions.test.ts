@@ -208,6 +208,37 @@ describe("check-in-process-functions refusals and positive controls", () => {
     expect(result.stderr).toContain("Repair:");
   });
 
+  test("admits a new template-owned file recorded absent, and still refuses a new file recorded absent that the template does not own", () => {
+    const { root, base } = repoWithBase({
+      "src/existing.ts": "export function a() { return 1; }\n",
+    });
+    const recorded = {
+      about: "recorded",
+      files: {
+        "scripts/owned.ts": { absent: true, reason: "template upgrade" },
+        "scripts/own.ts": { absent: true, reason: "template upgrade" },
+      },
+    };
+    commitIn(root, "template upgrade", {
+      "scripts/owned.ts": "export function owned() { return 1; }\n",
+      "scripts/own.ts": "export function own() { return 1; }\n",
+      "public-surface.json": `${JSON.stringify({ templateOwnedPaths: { "scripts/owned.ts": "100644 0" } })}\n`,
+      [IN_PROCESS_FUNCTIONS_FILE]: `${JSON.stringify(recorded, null, 2)}\n`,
+    });
+    write(root, ".coverage/lcov.info", lcovRecord("src/existing.ts", 1, 1));
+    const result = runGate(root, base);
+    expect({ code: result.code, stderr: result.stderr }).toEqual({
+      code: 1,
+      stderr: `${formatRefusalLine({
+        kind: "absent-changed",
+        cause:
+          "scripts/own.ts is absent from the coverage report (0 of its functions ran in-process).",
+        repair:
+          "add a test that imports and calls this file's functions, then run bun run test and bun run check:in-process-functions again.",
+      })}\n`,
+    });
+  });
+
   test("refuses a new source file with any unhit function", () => {
     const { root, base } = repoWithBase({
       "src/existing.ts": "export function a() { return 1; }\n",

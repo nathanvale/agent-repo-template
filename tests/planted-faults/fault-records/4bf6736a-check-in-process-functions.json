@@ -1,0 +1,7 @@
+{
+  "id": "4bf6736a-check-in-process-functions",
+  "patch": "tests/planted-faults/patches/4bf6736a-check-in-process-functions.patch",
+  "testFile": "tests/template/names-check/generated-recorded-lists.test.ts",
+  "title": "^an upgrade-recorded absent entry for a template-owned file new since base is admitted without approval$",
+  "source": "4bf6736a fix(in-process-functions): admit an upgrade-recorded absent entry for a template-owned file new since base, and require approval for a first recording"
+}

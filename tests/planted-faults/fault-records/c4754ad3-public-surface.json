@@ -1,0 +1,7 @@
+{
+  "id": "c4754ad3-public-surface",
+  "patch": "tests/planted-faults/patches/c4754ad3-public-surface.patch",
+  "testFile": "tests/template/names-check/generated-recorded-lists.test.ts",
+  "title": "^the generated repository's recordedLists still refuses a rise in recorded-hits/in-process-functions.json$",
+  "source": "c4754ad3 fix(names-check): select the in-process functions list in generated repositories, so its allowance cannot grow without approval"
+}

@@ -1,0 +1,49 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+index 66e3ffc2..0d0ed139 100644
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -9,9 +9,7 @@ import {
+ import { basename, dirname, join, resolve } from "node:path";
+ import { branchChanges, branchGit, gitPathList } from "./branch-changes.ts";
+ import {
+-  ABSENT_ENTRY_SIZE,
+   IN_PROCESS_DOCS_URL,
+-  inProcessFunctionsRecordedList as reportRecordedList,
+   IN_PROCESS_FUNCTIONS_FILE,
+   isInProcessScopePath,
+   type FileCoverage,
+@@ -460,33 +458,7 @@ export function runCheckInProcessFunctions(
+   return refusals.length > 0 ? 1 : 0;
+ }
+ 
+-export const inProcessFunctionsRecordedList = {
+-  ...reportRecordedList,
+-  admittedAtBase: (root: string, base: string) => {
+-    const git = branchGit({
+-      root,
+-      base,
+-      rerun: "bun run check:names --against <base>",
+-    });
+-    const basePaths = new Set(
+-      gitPathList(git, ["ls-tree", "-r", "--name-only", base]),
+-    );
+-    const owned = templateOwnedPaths(root);
+-    return (
+-      entry: {
+-        readonly identity: string;
+-        readonly size: number;
+-        readonly path?: string;
+-      },
+-      before: ReadonlyMap<string, unknown>,
+-    ): boolean =>
+-      entry.size === ABSENT_ENTRY_SIZE &&
+-      entry.path !== undefined &&
+-      !before.has(entry.identity) &&
+-      !basePaths.has(entry.path) &&
+-      owned.has(entry.path);
+-  },
+-};
++export { inProcessFunctionsRecordedList } from "./in-process-functions-report.ts";
+ 
+ if (import.meta.main)
+   await runEntry(

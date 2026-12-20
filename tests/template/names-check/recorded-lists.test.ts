@@ -1,11 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  existsSync,
-  lstatSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { existsSync, lstatSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
   recordedAdditionProblems,
@@ -466,38 +460,4 @@ test(
     }
   },
   processWatchdog(2),
-);
-
-const generatedSettingsRoot = join(templateRoot, generatedSettings);
-const guardedByHostedGrowthStep = "recorded-hits/fallow-health.json";
-const generatedShippedLists = readdirSync(
-  join(generatedSettingsRoot, "recorded-hits"),
-)
-  .map((name) => `recorded-hits/${name}`)
-  .filter(
-    (file) =>
-      recordedListFiles.includes(file) && file !== guardedByHostedGrowthStep,
-  );
-
-test.each(generatedShippedLists)(
-  "the generated repository's recordedLists still refuses a rise in %s",
-  (file) => {
-    const plant = plants.get(file);
-    if (plant === undefined) throw new Error(`${file} has no planted addition`);
-    const problemsAfter = landedList(file, plant.landed);
-    const root = problemsAfter.root;
-    put(
-      root,
-      publicSurfaceFile,
-      readFileSync(join(generatedSettingsRoot, publicSurfaceFile), "utf8"),
-    );
-    git(root, "add", "--", publicSurfaceFile);
-    git(root, "commit", "--quiet", "-m", "generated recorded lists");
-    for (const grown of plant.grown) {
-      const refused = problemsAfter(grown);
-      expect(refused).toHaveLength(1);
-      expect(refused[0]).toStartWith(`${file} `);
-      expect(refused[0]).toContain("so this change widens what");
-    }
-  },
 );

@@ -169,7 +169,7 @@ export default {
         schema: [],
         messages: {
           directAccess:
-            "Direct file access with {{opener}} bypasses the rooted file reader. Repair: read text with readRootedText from strict-text.ts, or bytes with readRootedFile from agent-cli-kernel/rooted-file; write with writeRootedFile, whose unconfirmed result every caller must handle.",
+            "Direct file access with {{opener}} bypasses the rooted file reader. Repair: read text with readRootedText from strict-text.ts, or bytes with readRootedFile from agent-cli-kernel/rooted-file; write with writeRootedFile, whose failed and unconfirmed results every caller must handle.",
         },
       },
       create(context) {

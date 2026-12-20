@@ -1,8 +1,15 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import type { ProgramRequest, ProgramsCapability } from "agent-cli-kernel";
-import { runTurboTasks } from "../../../src/turbo/turbo.ts";
+import {
+  boundedMessage,
+  failureWords,
+  hasReadableLog,
+  missingMessage,
+  runTurboTasks,
+  totalsOf,
+} from "../../../src/turbo/turbo.ts";
 import { testFolder } from "../../support/test-folder.ts";
 import { parsedPath } from "../../support/parsed-path.ts";
 
@@ -165,6 +172,62 @@ test("a failed turbo run names each failed task from its run summary, and marks 
       note: null,
     });
   } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a failed run with the package runner's bin folder first on PATH drops that folder and reads as one bounded line naming each task and the totals", async () => {
+  const root = testFolder("turbo-run-");
+  const pathBefore = process.env.PATH;
+  try {
+    mkdirSync(join(root, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(turboBinary(root), "");
+    mkdirSync(join(root, ".turbo", "runs"), { recursive: true });
+    writeFileSync(
+      join(root, ".turbo", "runs", "run.json"),
+      JSON.stringify({
+        tasks: [{ task: "test", logFile: "", execution: { exitCode: 2 } }],
+      }),
+    );
+    process.env.PATH = `${join(root, "node_modules", ".bin")}${delimiter}/usr/bin`;
+    const requests: ProgramRequest[] = [];
+    const programs: ProgramsCapability = {
+      ...recordingPrograms(requests),
+      inspect: (request) => {
+        requests.push(request);
+        return Promise.resolve({
+          kind: "ran",
+          stdout:
+            "Summary: .turbo/runs/run.json\n Tasks:    0 successful, 1 total\n",
+          stderr: "",
+          exitCode: 1,
+          terminationConfirmed: true,
+          outputTruncated: false,
+        });
+      },
+    };
+    const ran = await runTurboTasks(programs, parsedPath, root, ["test"]);
+    expect(requests[0]?.args[0]).toBe("PATH=/usr/bin");
+    expect(ran.kind).toBe("failed");
+    const failed = ran.kind === "failed" ? ran.failed : [];
+    expect(failed.map(hasReadableLog)).toEqual([false]);
+    expect({
+      words: failureWords(failed, null),
+      totals: totalsOf(ran.kind === "missing" ? "" : ran.output),
+      missing: missingMessage("turbo run test", "no turbo", "install it"),
+      bounded: boundedMessage(
+        "turbo run failed",
+        "  Tasks:\n  1  ",
+        "rerun it",
+      ),
+    }).toEqual({
+      words: "//#test (log: none)",
+      totals: "Tasks: 0 successful, 1 total",
+      missing: "Cannot run turbo run test: no turbo. Repair: install it",
+      bounded: "turbo run failed. Output: Tasks: 1. Repair: rerun it",
+    });
+  } finally {
+    process.env.PATH = pathBefore;
     rmSync(root, { recursive: true, force: true });
   }
 });

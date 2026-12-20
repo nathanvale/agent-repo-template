@@ -1,0 +1,17 @@
+diff --git a/src/shared/programs.ts b/src/shared/programs.ts
+index 4a7dbd94..2cded2bc 100644
+--- a/src/shared/programs.ts
++++ b/src/shared/programs.ts
+@@ -62,12 +62,6 @@ export async function runProgram(
+     outputLimitBytes,
+     shutdownMilliseconds,
+   });
+-  if (result.kind === "not-started")
+-    return {
+-      ok: false,
+-      detail: `${executable} could not start (${result.code}): ${result.message}`,
+-      repair: `check that ${executable} is installed and runnable, then run it again.`,
+-    };
+   const details = programDetails(result);
+   if (details?.timedOut === true)
+     return {

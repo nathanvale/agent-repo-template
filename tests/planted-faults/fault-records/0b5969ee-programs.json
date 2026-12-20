@@ -1,0 +1,7 @@
+{
+  "id": "0b5969ee-programs",
+  "patch": "tests/planted-faults/patches/0b5969ee-programs.patch",
+  "testFile": "tests/template/changesets/run-program.test.ts",
+  "title": "a program that cannot start is a failed run naming its cause",
+  "source": "0b5969ee chore(kernel-pin): move the kernel Pin to b47e36a2, and refuse a program that cannot start"
+}

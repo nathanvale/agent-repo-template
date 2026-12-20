@@ -20,7 +20,7 @@ import {
   type RecordedFileEntry,
 } from "./in-process-functions-report.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
-import { parseJsonObject } from "./root-file.ts";
+import { parseJsonObject, readRootFile } from "./root-file.ts";
 import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
 
@@ -305,22 +305,23 @@ const templateStamps: readonly string[] = [
 ];
 
 function templateOwnedPaths(root: string): ReadonlySet<string> {
-  const surface = join(root, "public-surface.json");
   const generated = templateStamps.some((stamp) =>
     existsSync(join(root, stamp)),
   );
-  if (!generated || !existsSync(surface)) return new Set();
-  const parsed = parseJsonObject(readFileSync(surface, "utf8"));
+  if (!generated) return new Set();
+  const read = readRootFile(root, "public-surface.json", `bun run ${CHECK_NAME}`);
+  const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
+  if (decoded?.kind !== "ok") return new Set();
+  const parsed = parseJsonObject(decoded.text);
   const owned: unknown = parsed.ok
     ? Reflect.get(parsed.value, "templateOwnedPaths")
     : undefined;
   if (typeof owned !== "object" || owned === null || Array.isArray(owned))
     return new Set();
-  return new Set(
-    Object.entries(owned)
-      .filter(([, entry]) => typeof entry === "string")
-      .map(([path]) => path),
-  );
+  const entries = Object.entries(owned);
+  return entries.every(([, entry]) => typeof entry === "string")
+    ? new Set(entries.map(([path]) => path))
+    : new Set();
 }
 
 function isRegularFile(root: string, path: string): boolean {

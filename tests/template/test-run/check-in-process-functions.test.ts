@@ -249,6 +249,11 @@ describe("check-in-process-functions refusals and positive controls", () => {
       ".template.json",
     ],
     [
+      "another entry that is not a string",
+      '{"templateOwnedPaths":{"scripts/owned.ts":"100644 0","scripts/other.ts":null}}',
+      ".template.json",
+    ],
+    [
       "an array field",
       '{"templateOwnedPaths":["scripts/owned.ts"]}',
       ".template.json",

@@ -43,6 +43,10 @@ const labelsPerPage = 100;
 const maxLabelPages = 10;
 const colorPattern = /^[0-9a-f]{6}$/i;
 
+export function isLabelColor(value: unknown): value is string {
+  return typeof value === "string" && colorPattern.test(value);
+}
+
 const labelKey = (name: string): string => name.toLowerCase();
 
 function parseLabel(entry: unknown, label: string): LabelDefinition {
@@ -62,7 +66,7 @@ function parseLabel(entry: unknown, label: string): LabelDefinition {
       `set ${label}.name`,
     );
   const color = ownField(entry, "color");
-  if (typeof color !== "string" || !colorPattern.test(color))
+  if (!isLabelColor(color))
     throw definitionError(
       `${label}.color must be six hexadecimal digits without "#"`,
       `set ${label}.color, for example "0e8a16"`,
@@ -107,7 +111,7 @@ function readLiveLabel(entry: unknown): LabelDefinition | undefined {
   const name = ownField(entry, "name");
   const color = ownField(entry, "color");
   const description = ownField(entry, "description");
-  if (typeof name !== "string" || typeof color !== "string") return undefined;
+  if (typeof name !== "string" || !isLabelColor(color)) return undefined;
   if (description !== null && typeof description !== "string") return undefined;
   return { name, color: color.toLowerCase(), description: description ?? "" };
 }
@@ -135,7 +139,7 @@ async function readLabelPage(
     if (live === undefined)
       return refusal(
         "unreadable-field",
-        `GET ${endpoint} on ${repoLabel(slug)} returned a label without a string name, string color, and string or null description.`,
+        `GET ${endpoint} on ${repoLabel(slug)} returned a label without a string name, six-digit hexadecimal color, and string or null description.`,
         `check what GitHub returns for ${repoLabel(slug)}'s labels, then rerun bun run repo-settings.`,
       );
     labels.push(live);

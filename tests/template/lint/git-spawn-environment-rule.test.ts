@@ -64,6 +64,50 @@ const spawnCases = [
     unstrippedMessage,
   ],
   [
+    'const inner = (env) => ({ ...env });\nconst outer = (base) => inner(base);\nBun.spawnSync(["git", "status"], { env: outer(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (base = process.env) => inner(base);\nBun.spawnSync(["git", "status"], { env: outer() });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (env) => inner(process.env);\nBun.spawnSync(["git", "status"], { env: outer(gitEnvironment(process.env)) });',
+    unstrippedMessage,
+  ],
+  [
+    'const outer = (base) => {\n  const inner = () => ({ ...base });\n  return inner();\n};\nBun.spawnSync(["git", "status"], { env: outer(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const pick = ({ env }) => env;\nBun.spawnSync(["git", "status"], { env: pick({ env: process.env }) });',
+    unstrippedMessage,
+  ],
+  [
+    'const pair = (first, second = first) => ({ ...second });\nBun.spawnSync(["git", "status"], { env: pair(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (base) => inner(base);\nBun.spawnSync(["git", "status"], { env: outer(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (env) => inner(env);\nBun.spawnSync(["git", "status"], { env: outer(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nfunction run(base) {\n  Bun.spawnSync(["git", "status"], { env: inner(base) });\n}',
+    undefined,
+  ],
+  [
+    'function run(base) {\n  const inner = () => ({ ...base });\n  Bun.spawnSync(["git", "status"], { env: inner() });\n}',
+    undefined,
+  ],
+  [
+    'const pair = (first, second = first) => ({ ...second });\nBun.spawnSync(["git", "status"], { env: pair(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
     'Bun.spawnSync(["git", "status"], { env: gitEnvironment(process.env) });',
     undefined,
   ],

@@ -99,35 +99,35 @@ const environmentProperty = (options, context) =>
       property.type === "Property" && keyName(property, context) === "env",
   );
 
-function callBindings(fn, args) {
-  const bound = new Map();
-  for (let index = 0; index < fn.params.length; index += 1) {
-    const param = fn.params[index];
+function callBindings(fn, args, caller) {
+  const bindings = { fn, caller, values: new Map() };
+  fn.params.forEach((param, index) => {
     const arg = args[index];
-    if (param.type === "Identifier") bound.set(param, arg);
-    else if (
-      param.type === "AssignmentPattern" &&
-      param.left.type === "Identifier"
-    )
-      bound.set(param.left, arg ?? param.right);
-  }
-  return bound;
+    const name = param.type === "AssignmentPattern" ? param.left : param;
+    if (name.type !== "Identifier") return;
+    bindings.values.set(
+      name,
+      arg === undefined
+        ? { value: param.right, bindings }
+        : { value: arg, bindings: caller },
+    );
+  });
+  return bindings;
 }
 
 function judgeParameter(def, next, bindings) {
-  if (bindings !== undefined) {
-    if (!bindings.has(def.name)) return false;
-    const bound = bindings.get(def.name);
-    return bound !== undefined && next(bound, undefined);
+  if (bindings === null) {
+    const written = defaultValue(def);
+    return written === undefined || next(written, null);
   }
-  const pattern = def.name.parent;
-  return pattern?.type === "AssignmentPattern" && pattern.left === def.name
-    ? next(pattern.right)
-    : true;
+  if (def.node !== bindings.fn)
+    return judgeParameter(def, next, bindings.caller);
+  const bound = bindings.values.get(def.name);
+  return bound?.value !== undefined && next(bound.value, bound.bindings);
 }
 
 const strippedBy = {
-  CallExpression: (node, next, { context, helpers }) => {
+  CallExpression: (node, next, { context, helpers, bindings }) => {
     if (
       helpers.has(calleeName(node.callee, context)) ||
       (isObjectCall(node, "fromEntries", context) &&
@@ -137,7 +137,7 @@ const strippedBy = {
     const fn = localFunction(context, node.callee);
     if (fn === undefined) return false;
     const returned = returnedValues(context, fn);
-    const calleeBindings = callBindings(fn, node.arguments);
+    const calleeBindings = callBindings(fn, node.arguments, bindings);
     return (
       returned.length > 0 &&
       returned.every(
@@ -175,7 +175,7 @@ function spawnOptions(context, node) {
   return init?.type === "ObjectExpression" ? init : node;
 }
 
-function judge(context, helpers, node, depth, bindings = undefined) {
+function judge(context, helpers, node, depth, bindings = null) {
   if (depth > 8) return true;
   const next = (inner, nextBindings = bindings) =>
     judge(context, helpers, inner, depth + 1, nextBindings);

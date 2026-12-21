@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-environment-declared-helper",
+  "patch": "tests/planted-faults/patches/git-spawn-environment-declared-helper.patch",
+  "testFile": "tests/template/lint/git-spawn-environment-rule.test.ts",
+  "title": "^git-spawn-environment refuses .*declare function made",
+  "source": "agent-content-studio pull request #48 review threads"
+}

@@ -1,0 +1,13 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index a0eb91ee..9e3dcb42 100644
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -134,7 +134,7 @@ function judgeBound(bound, next, { context, bindings }) {
+   const steps = bound.bindings === bindings ? 1 : 0;
+   return (
+     next(bound.value, bound.bindings, steps) &&
+-    (!mayTakeFallback(bound, context) || next(bound.fallback, bindings))
++    true
+   );
+ }
+ 

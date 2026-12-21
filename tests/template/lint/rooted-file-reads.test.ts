@@ -164,6 +164,27 @@ const bypassCases: readonly (readonly [string, string])[] = [
     'import fs from "node:fs";\nconst read = fs.readFileSync;\nexport const load = (p: string) => read(p);',
   ],
   [
+    "sequence member call",
+    'import fs from "node:fs";\nexport const text = (0, fs.readFileSync)("a");',
+  ],
+  ["sequence Bun call", 'export const file = (0, Bun.file)("a");'],
+  [
+    "optional member call in parentheses",
+    'import fs from "node:fs";\nexport const text = (fs?.readFileSync)("a");',
+  ],
+  [
+    "asserted optional member call",
+    'import fs from "node:fs";\nexport const text = (fs?.readFileSync)!("a");',
+  ],
+  [
+    "opener called through a second name",
+    'import fs from "node:fs";\nconst read = fs.readFileSync;\nconst load = read;\nexport const text = load("a");',
+  ],
+  [
+    "sequence that discards the call position",
+    'import fs from "node:fs";\nexport const read = (0, fs.readFileSync);',
+  ],
+  [
     "cast member call",
     'import fs from "node:fs";\nexport const load = (p: string) => (fs.readFileSync as (p: string) => string)(p);',
   ],
@@ -206,6 +227,14 @@ const admittedCases: readonly (readonly [string, string])[] = [
   [
     "nested destructured metadata",
     'import fs from "node:fs";\nconst {\n  promises: { lstat },\n} = fs;\nexport const fn = lstat;',
+  ],
+  [
+    "typeof an fs opener",
+    'import fs from "node:fs";\nexport const present = typeof fs.readFileSync === "function";',
+  ],
+  [
+    "typeof a Bun opener",
+    'export const present = typeof Bun.file === "function";',
   ],
   [
     "same-named member of another object",

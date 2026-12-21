@@ -50,21 +50,36 @@ function restrictedOpener(target) {
     : `${target.module}.${target.name}`;
 }
 
-function hasDirectCallReference(context, identifier) {
-  const variable = scopeEntry(context, identifier);
-  if (!variable) return false;
-  return variable.references.some((ref) => {
-    const id = ref.identifier;
-    if (id === identifier) return false;
-    let current = id;
-    while (current.parent && current.parent.type.startsWith("TS")) {
-      current = current.parent;
-    }
-    return (
-      current.parent?.type === "CallExpression" &&
-      current.parent.callee === current
-    );
-  });
+function outermostValue(node) {
+  const outer = bareParent(node);
+  const parent = outer.parent;
+  return parent?.type === "ChainExpression" ||
+    (parent?.type === "SequenceExpression" &&
+      parent.expressions.at(-1) === outer)
+    ? outermostValue(parent)
+    : outer;
+}
+
+function reachedByCall(context, node, hops = 3) {
+  const outer = outermostValue(node);
+  const parent = outer.parent;
+  if (parent?.type === "CallExpression") return parent.callee === outer;
+  return (
+    hops > 0 &&
+    parent?.type === "VariableDeclarator" &&
+    parent.init === outer &&
+    parent.id.type === "Identifier" &&
+    hasCallReference(context, parent.id, hops - 1)
+  );
+}
+
+function hasCallReference(context, identifier, hops) {
+  const references = scopeEntry(context, identifier)?.references ?? [];
+  return references.some(
+    (ref) =>
+      ref.identifier !== identifier &&
+      reachedByCall(context, ref.identifier, hops),
+  );
 }
 
 function reportDirectAccess(context, node, opener) {
@@ -93,21 +108,10 @@ function reportPattern(context, base, pattern) {
     }
     const opener = restrictedOpener(target);
     if (opener === undefined) continue;
-    if (value.type === "Identifier" && hasDirectCallReference(context, value))
+    if (value.type === "Identifier" && hasCallReference(context, value))
       continue;
     reportDirectAccess(context, property, opener);
   }
-}
-
-function reachedByCall(context, node) {
-  const outer = bareParent(node);
-  const parent = outer.parent;
-  if (parent?.type === "CallExpression") return parent.callee === outer;
-  return (
-    parent?.type === "VariableDeclarator" &&
-    parent.id.type === "Identifier" &&
-    hasDirectCallReference(context, parent.id)
-  );
 }
 
 function namespaceOpener(target) {
@@ -213,7 +217,7 @@ export default {
             const name = importedName(node);
             const opener = restrictedOpener({ module: mod, name });
             if (opener === undefined) return;
-            if (hasDirectCallReference(context, node.local)) return;
+            if (hasCallReference(context, node.local)) return;
             context.report({
               node,
               messageId: "directAccess",
@@ -223,6 +227,12 @@ export default {
           MemberExpression(node) {
             const opener = restrictedOpener(origin(context, node));
             if (opener === undefined || reachedByCall(context, node)) return;
+            const { parent } = outermostValue(node);
+            if (
+              parent.type === "UnaryExpression" &&
+              parent.operator === "typeof"
+            )
+              return;
             reportDirectAccess(context, node, opener);
           },
           ExportAllDeclaration(node) {

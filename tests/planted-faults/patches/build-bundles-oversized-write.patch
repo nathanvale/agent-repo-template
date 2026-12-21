@@ -1,13 +1,13 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 0d52a399..b1990fed 100644
+index c535f077..717638d1 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -438,7 +438,7 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
-   const changed: string[] = [];
-   for (const bundle of bundles) {
-     const rendered = await render(root, bundle, stamp);
--    if (rendered.length > MAX_BUNDLE_BYTES)
-+    if (rendered.length < 0)
-       throw new Error(
-         `${bundle.entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: make ${bundle.entry} import less, then run bun run build:bundles.`,
-       );
+@@ -375,7 +375,7 @@ async function render(
+   const rendered = Buffer.from(
+     kind === "plain" ? text : `${SHEBANG}\n${withoutSourceShebang}`,
+   );
+-  if (rendered.length > MAX_BUNDLE_BYTES)
++  if (rendered.length < 0)
+     throw bundleError(
+       `${entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle.`,
+       `make ${entry} import less`,

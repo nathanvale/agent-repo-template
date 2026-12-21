@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 0d52a399..8866e361 100644
+index c535f077..ca257483 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -36,7 +36,7 @@ type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
+@@ -37,7 +37,7 @@ type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
  
  const KERNEL = "agent-cli-kernel";
  const MAX_BUNDLE_BYTES = 64 * 1_048_576;

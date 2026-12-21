@@ -1,0 +1,13 @@
+diff --git a/src/repository-settings/fixture-file-seam.ts b/src/repository-settings/fixture-file-seam.ts
+index a5b63a51..48ee0d22 100644
+--- a/src/repository-settings/fixture-file-seam.ts
++++ b/src/repository-settings/fixture-file-seam.ts
+@@ -102,7 +102,7 @@ function labelsOf(value: unknown, filePath: string): FixtureState["labels"] {
+     if (
+       typeof label?.name !== "string" ||
+       label.name.trim() === "" ||
+-      !isLabelColor(label.color) ||
++      typeof label.color !== "string" ||
+       (description !== null && typeof description !== "string")
+     )
+       throw fixtureError(

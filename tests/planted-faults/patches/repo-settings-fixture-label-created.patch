@@ -1,0 +1,14 @@
+diff --git a/src/repository-settings/label-fixture-seam.ts b/src/repository-settings/label-fixture-seam.ts
+index 37e0e5df..d8282529 100644
+--- a/src/repository-settings/label-fixture-seam.ts
++++ b/src/repository-settings/label-fixture-seam.ts
+@@ -51,9 +51,6 @@ function create(
+   labels: readonly FixtureLabel[],
+   body: Record<string, unknown>,
+ ): LabelFixtureOutcome {
+-  const invalid = invalidField(body["name"], body["color"]);
+-  if (invalid !== undefined)
+-    return failure(422, `Validation Failed: label ${invalid} is invalid`);
+   const name = readText(body["name"]);
+   if (labels.some((label) => sameName(label.name, name)))
+     return failure(422, "Validation Failed: label already_exists");

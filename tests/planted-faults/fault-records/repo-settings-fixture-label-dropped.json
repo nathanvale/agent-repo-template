@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-fixture-label-dropped",
+  "patch": "tests/planted-faults/patches/repo-settings-fixture-label-dropped.patch",
+  "testFile": "tests/template/repository-settings/label-fixtures.test.ts",
+  "title": "^a fixture file refuses a label with a color with #, naming it$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

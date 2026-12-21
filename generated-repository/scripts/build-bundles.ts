@@ -19,6 +19,7 @@ import { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";
 import {
   type EntryRefusal,
   refusalDocsUrl,
+  refusalLine,
   refusalOf,
   runEntry,
 } from "./refusal-entry.ts";
@@ -40,6 +41,7 @@ const SHEBANG = "#!/usr/bin/env -S bun --no-env-file";
 const OWNER_EXECUTE = 0o100;
 const EXECUTABLE_MODE = 0o755;
 const BUNDLE_KEYS = new Set(["entry", "executable"]);
+const bundlesDocs = refusalDocsUrl({ page: "build-bundles" });
 const USAGE = "Usage: bun scripts/build-bundles.ts [--check]\n";
 const REBUILD =
   "run bun install --frozen-lockfile, then bun run build:bundles.";
@@ -53,6 +55,16 @@ class Refusal extends Error {
     this.code = code;
     this.repair = repair;
   }
+}
+
+function bundleError(cause: string, repair: string): Error {
+  return new Error(
+    refusalLine({
+      cause,
+      repair: `${repair}, then run bun run build:bundles.`,
+      docs: bundlesDocs,
+    }),
+  );
 }
 
 function field(value: unknown, key: string): unknown {
@@ -115,7 +127,9 @@ function openConfinedReadOnly(
     const stats = fstatSync(fd);
     if (!stats.isFile()) throw new Error(notRegularFile(relPath));
     if (stats.nlink !== 1)
-      throw new Error(`${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`);
+      throw new Error(
+        `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
+      );
     return { fd, mode: stats.mode };
   } catch (error) {
     closeSync(fd);
@@ -355,11 +369,18 @@ async function render(
       `Bun.build cannot bundle ${entry} into one file: ${built.logs.map((log) => log.message).join("; ") || `${built.outputs.length} outputs`}. Repair: fix ${entry}, then run bun run build:bundles.`,
     );
   const text = await output.text();
-  if (kind === "plain") return Buffer.from(text);
   const withoutSourceShebang = text.startsWith("#!")
     ? text.slice(text.indexOf("\n") + 1)
     : text;
-  return Buffer.from(`${SHEBANG}\n${withoutSourceShebang}`);
+  const rendered = Buffer.from(
+    kind === "plain" ? text : `${SHEBANG}\n${withoutSourceShebang}`,
+  );
+  if (rendered.length > MAX_BUNDLE_BYTES)
+    throw bundleError(
+      `${entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle.`,
+      `make ${entry} import less`,
+    );
+  return rendered;
 }
 
 function callReadRootedFile(root: string, output: string): object {
@@ -393,12 +414,10 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
         ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
       };
   }
-  if (kind === "refused")
-    throw new Error(
-      Reflect.get(raw, "reason") === "over-limit"
-        ? `${output} is over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: remove it, then run bun run build:bundles.`
-        : `${String(Reflect.get(raw, "message")).replace(/\.$/, "")}, then run bun run build:bundles.`,
-    );
+  if (kind === "refused") {
+    const [cause = ""] = String(Reflect.get(raw, "message")).split(/ Repair: /);
+    throw bundleError(cause, "remove it");
+  }
   throw new Error("readRootedFile returned an unexpected result shape.");
 }
 
@@ -435,13 +454,11 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
   if (bundles.length === 0) return "No bundles are listed in package.json.";
   const stamp = `// bundle: ${KERNEL}@${kernelCommit(root, manifest)}`;
   requireEntries(root, bundles);
+  const built: { readonly bundle: Bundle; readonly rendered: Buffer }[] = [];
+  for (const bundle of bundles)
+    built.push({ bundle, rendered: await render(root, bundle, stamp) });
   const changed: string[] = [];
-  for (const bundle of bundles) {
-    const rendered = await render(root, bundle, stamp);
-    if (rendered.length > MAX_BUNDLE_BYTES)
-      throw new Error(
-        `${bundle.entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: make ${bundle.entry} import less, then run bun run build:bundles.`,
-      );
+  for (const { bundle, rendered } of built) {
     const current = readOutput(root, bundle.output);
     const stale = staleness({ kind: bundle.kind, rendered, current });
     if (stale === "fresh") continue;
@@ -467,7 +484,7 @@ const bundlesRefusal: EntryRefusal = {
   check: "build-bundles",
   repair:
     "resolve the file or kernel error the message names, then run bun run build:bundles again from the repository root.",
-  docs: refusalDocsUrl({ page: "build-bundles" }),
+  docs: bundlesDocs,
   exitCode: 2,
 };
 

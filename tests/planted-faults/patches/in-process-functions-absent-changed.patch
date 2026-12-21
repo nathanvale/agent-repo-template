@@ -1,10 +1,11 @@
 diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+index f98bfeee..bc01981e 100644
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -75,11 +75,7 @@ function judgeChangedFile(
-   const addTestRepair = `add a test that imports and calls this file's functions, then run bun run test and bun run ${CHECK_NAME} again.`;
-   if (covered === undefined) {
-     if (!isNew && recorded?.kind === "absent") return undefined;
+@@ -85,11 +85,7 @@ function judgeChangedFile(
+       (!isNew || input.templateOwned?.has(path) === true)
+     )
+       return undefined;
 -    return {
 -      kind: "absent-changed",
 -      cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,

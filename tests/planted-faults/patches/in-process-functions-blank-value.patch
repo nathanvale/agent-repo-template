@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/in-process-functions-report.ts b/generated-repository/scripts/in-process-functions-report.ts
+index ee991c22..47cff883 100644
+--- a/generated-repository/scripts/in-process-functions-report.ts
++++ b/generated-repository/scripts/in-process-functions-report.ts
+@@ -367,7 +367,7 @@ export function parseInProcessCliArgs(
+         repair: `run bun run ${checkName} [--base <rev>] [--head <rev>] [--report <path>] [--record].`,
+       };
+     const value = rawArgs[++index];
+-    if (value === undefined || value.trim() === "")
++    if (value === undefined || value === "")
+       return {
+         kind: "error",
+         cause: `missing value for ${arg}.`,

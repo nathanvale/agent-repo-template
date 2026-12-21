@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/in-process-functions-report.ts b/generated-repository/scripts/in-process-functions-report.ts
+index ee991c22..018934ad 100644
+--- a/generated-repository/scripts/in-process-functions-report.ts
++++ b/generated-repository/scripts/in-process-functions-report.ts
+@@ -306,7 +306,7 @@ export function reportRepair(
+   report: string,
+   leftovers: readonly string[] = [],
+ ): string {
+-  if (writtenByTestRun(report))
++  if (report !== "")
+     return `remove ${posix.dirname(report)} and run bun run test, then run bun run ${checkName} again.`;
+   const removal =
+     leftovers.length === 0 ? "" : `remove ${leftovers.join(", ")}, `;

@@ -1,13 +1,13 @@
 diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
-index 889836e1..ae7fa06b 100644
+index a0eb91ee..b8946458 100644
 --- a/config/git-environment-rules.mjs
 +++ b/config/git-environment-rules.mjs
-@@ -121,7 +121,7 @@ function judgeParameter(def, next, bindings) {
-     return written === undefined || next(written, null);
-   }
-   if (def.node !== bindings.fn)
--    return judgeParameter(def, next, bindings.caller);
-+    return false;
-   const bound = bindings.values.get(def.name);
-   return bound?.value !== undefined && next(bound.value, bound.bindings);
- }
+@@ -140,7 +140,7 @@ function judgeBound(bound, next, { context, bindings }) {
+ 
+ function judgeParameter(def, next, { context, bindings }) {
+   let owner = bindings;
+-  while (owner !== null && owner.fn !== def.node) owner = owner.caller;
++  if (owner !== null && owner.fn !== def.node) return false;
+   return owner === null
+     ? judgeUnbound(def, next)
+     : judgeBound(owner.values.get(def.name), next, {

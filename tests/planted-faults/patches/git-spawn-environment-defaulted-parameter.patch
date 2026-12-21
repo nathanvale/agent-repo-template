@@ -1,13 +1,13 @@
 diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
-index 889836e1..3e6c18b8 100644
+index a0eb91ee..b7f7946c 100644
 --- a/config/git-environment-rules.mjs
 +++ b/config/git-environment-rules.mjs
-@@ -118,7 +118,7 @@ function callBindings(fn, args, caller) {
- function judgeParameter(def, next, bindings) {
-   if (bindings === null) {
-     const written = defaultValue(def);
--    return written === undefined || next(written, null);
-+    return true;
-   }
-   if (def.node !== bindings.fn)
-     return judgeParameter(def, next, bindings.caller);
+@@ -126,7 +126,7 @@ const mayTakeFallback = (bound, context) =>
+ 
+ function judgeUnbound(def, next) {
+   const written = defaultValue(def);
+-  return written === undefined || next(written, null);
++  return true;
+ }
+ 
+ function judgeBound(bound, next, { context, bindings }) {

@@ -1,13 +1,13 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 44b09919..873c2583 100644
+index 56b661cb..d90e6ca0 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -186,7 +186,7 @@ async function render(
-       `Bun.build cannot bundle ${entry} into one file: ${built.logs.map((log) => log.message).join("; ") || `${built.outputs.length} outputs`}. Repair: fix ${entry}, then run bun run build:bundles.`,
+@@ -358,7 +358,7 @@ async function render(
      );
    const text = await output.text();
--  if (kind === "plain") return Buffer.from(text);
-+  return Buffer.from(text);
-   const withoutSourceShebang = text.startsWith("#!")
-     ? text.slice(text.indexOf("\n") + 1)
-     : text;
+   const rendered = Buffer.from(
+-    kind === "plain" ? text : `${SHEBANG}\n${text.replace(/^#!.*\n/, "")}`,
++    text,
+   );
+   if (rendered.length > MAX_BUNDLE_BYTES)
+     throw new Error(

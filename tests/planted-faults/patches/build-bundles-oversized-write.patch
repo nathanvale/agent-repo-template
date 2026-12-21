@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 56b661cb..55feb558 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -360,7 +360,7 @@ async function render(
+   const rendered = Buffer.from(
+     kind === "plain" ? text : `${SHEBANG}\n${text.replace(/^#!.*\n/, "")}`,
+   );
+-  if (rendered.length > MAX_BUNDLE_BYTES)
++  if (rendered.length < 0)
+     throw new Error(
+       `${entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: make ${entry} import less, then run bun run build:bundles.`,
+     );

@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index d7097ebc..2c80b786 100644
+index 56b661cb..ff50b5bd 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -382,30 +382,13 @@ function callReadRootedFile(root: string, output: string): object {
+@@ -383,26 +383,13 @@ function callReadRootedFile(root: string, output: string): object {
  }
  
  function readOutput(root: string, output: string): CurrentOutput | undefined {
@@ -22,12 +22,8 @@ index d7097ebc..2c80b786 100644
 -      };
 -  }
 -  if (kind === "refused") {
--    const reason = String(Reflect.get(raw, "reason"));
--    throw new Error(
--      reason === "hard-link"
--        ? hardLinked(output, "hard links")
--        : notRegularFile(output),
--    );
+-    const [cause = ""] = String(Reflect.get(raw, "message")).split(/ Repair: /);
+-    throw new Error(removeIt(cause));
 -  }
 -  throw new Error("readRootedFile returned an unexpected result shape.");
 +  const full = join(root, output);

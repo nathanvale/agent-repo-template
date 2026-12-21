@@ -70,8 +70,12 @@ describe("Part 2: symlink-proof O_NOFOLLOW I/O and AST rewrite safety", () => {
     linkSync(external, join(root, bundleOutput));
     const run = await runScript(root, "build:bundles");
     expect(run.exit, run.stderr).toBe(2);
-    expect(run.stderr).toContain("hard links");
-    expect(run.stderr).toContain("Repair:");
+    expect(run.stderr).toContain(
+      `${bundleOutput} is a hard link (link count 2).`,
+    );
+    expect(run.stderr).toContain(
+      "Repair: remove it, then run bun run build:bundles.",
+    );
     expect(readFileSync(external, "utf8")).toBe("original-content\n");
   });
 

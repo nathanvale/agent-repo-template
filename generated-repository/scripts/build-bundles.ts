@@ -88,12 +88,12 @@ function assertParentConfined(root: string, relPath: string): void {
   }
 }
 
-function notRegularFile(path: string): string {
-  return `${path} is not a regular file. Repair: remove it, then run bun run build:bundles.`;
+function removeIt(cause: string): string {
+  return `${cause} Repair: remove it, then run bun run build:bundles.`;
 }
 
-function hardLinked(path: string, links: string): string {
-  return `${path} has ${links}, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`;
+function lostExecutableBit(output: string): string {
+  return `${output} did not keep its executable bit after chmod. Repair: check filesystem permissions on ${output}, then run bun run build:bundles.`;
 }
 
 function openConfinedReadOnly(
@@ -102,6 +102,7 @@ function openConfinedReadOnly(
   allowMissing: boolean,
 ): { readonly fd: number; readonly mode: number } | undefined {
   const full = join(root, relPath);
+  const notRegular = removeIt(`${relPath} is not a regular file.`);
   let fd: number;
   try {
     fd = openSync(
@@ -112,14 +113,16 @@ function openConfinedReadOnly(
     const code = errorCode(error);
     if (allowMissing && code === "ENOENT") return undefined;
     if (code === "ELOOP" || code === "EISDIR")
-      throw new Error(notRegularFile(relPath), { cause: error });
+      throw new Error(notRegular, { cause: error });
     throw error;
   }
   try {
     const stats = fstatSync(fd);
-    if (!stats.isFile()) throw new Error(notRegularFile(relPath));
+    if (!stats.isFile()) throw new Error(notRegular);
     if (stats.nlink !== 1)
-      throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
+      throw new Error(
+        `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
+      );
     return { fd, mode: stats.mode };
   } catch (error) {
     closeSync(fd);
@@ -151,9 +154,7 @@ function chmodExistingOutput(root: string, output: string): void {
   try {
     fchmodSync(opened.fd, EXECUTABLE_MODE);
     if ((fstatSync(opened.fd).mode & OWNER_EXECUTE) === 0)
-      throw new Error(
-        `${output} did not keep its executable bit after chmod. Repair: check filesystem permissions on ${output}, then run bun run build:bundles.`,
-      );
+      throw new Error(lostExecutableBit(output));
   } finally {
     closeSync(opened.fd);
   }
@@ -177,9 +178,8 @@ function writeConfinedOutput(
   const desiredMode = options.executable
     ? EXECUTABLE_MODE
     : (existingMode ?? 0o644);
-  const parent = dirname(full);
   const tempPath = join(
-    parent,
+    dirname(full),
     `.${basename(full)}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`,
   );
   const tempFd = openSync(
@@ -195,9 +195,7 @@ function writeConfinedOutput(
       writeFileSync(tempFd, rendered);
       fchmodSync(tempFd, desiredMode);
       if (options.executable && (fstatSync(tempFd).mode & OWNER_EXECUTE) === 0)
-        throw new Error(
-          `${output} did not keep its executable bit after chmod. Repair: check filesystem permissions on ${output}, then run bun run build:bundles.`,
-        );
+        throw new Error(lostExecutableBit(output));
     } finally {
       closeSync(tempFd);
     }
@@ -359,11 +357,14 @@ async function render(
       `Bun.build cannot bundle ${entry} into one file: ${built.logs.map((log) => log.message).join("; ") || `${built.outputs.length} outputs`}. Repair: fix ${entry}, then run bun run build:bundles.`,
     );
   const text = await output.text();
-  if (kind === "plain") return Buffer.from(text);
-  const withoutSourceShebang = text.startsWith("#!")
-    ? text.slice(text.indexOf("\n") + 1)
-    : text;
-  return Buffer.from(`${SHEBANG}\n${withoutSourceShebang}`);
+  const rendered = Buffer.from(
+    kind === "plain" ? text : `${SHEBANG}\n${text.replace(/^#!.*\n/, "")}`,
+  );
+  if (rendered.length > MAX_BUNDLE_BYTES)
+    throw new Error(
+      `${entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: make ${entry} import less, then run bun run build:bundles.`,
+    );
+  return rendered;
 }
 
 function callReadRootedFile(root: string, output: string): object {
@@ -398,12 +399,8 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
       };
   }
   if (kind === "refused") {
-    const reason = String(Reflect.get(raw, "reason"));
-    throw new Error(
-      reason === "hard-link"
-        ? hardLinked(output, "hard links")
-        : notRegularFile(output),
-    );
+    const [cause = ""] = String(Reflect.get(raw, "message")).split(/ Repair: /);
+    throw new Error(removeIt(cause));
   }
   throw new Error("readRootedFile returned an unexpected result shape.");
 }
@@ -441,9 +438,11 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
   if (bundles.length === 0) return "No bundles are listed in package.json.";
   const stamp = `// bundle: ${KERNEL}@${kernelCommit(root, manifest)}`;
   requireEntries(root, bundles);
+  const built: { readonly bundle: Bundle; readonly rendered: Buffer }[] = [];
+  for (const bundle of bundles)
+    built.push({ bundle, rendered: await render(root, bundle, stamp) });
   const changed: string[] = [];
-  for (const bundle of bundles) {
-    const rendered = await render(root, bundle, stamp);
+  for (const { bundle, rendered } of built) {
     const current = readOutput(root, bundle.output);
     const stale = staleness({ kind: bundle.kind, rendered, current });
     if (stale === "fresh") continue;

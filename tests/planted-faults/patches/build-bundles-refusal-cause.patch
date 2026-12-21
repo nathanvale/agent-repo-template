@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 56b661cb..076d2c47 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -400,7 +400,7 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+   }
+   if (kind === "refused") {
+     const [cause = ""] = String(Reflect.get(raw, "message")).split(/ Repair: /);
+-    throw new Error(removeIt(cause));
++    throw new Error(removeIt(`${output} is not a regular file.${cause.slice(0, 0)}`));
+   }
+   throw new Error("readRootedFile returned an unexpected result shape.");
+ }

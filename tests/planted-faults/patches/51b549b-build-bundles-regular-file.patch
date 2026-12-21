@@ -1,8 +1,13 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index d7097ebc..5e675900 100644
+index 56b661cb..d2fb68a4 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -106,18 +106,15 @@ function openConfinedReadOnly(
+@@ -102,23 +102,19 @@ function openConfinedReadOnly(
+   allowMissing: boolean,
+ ): { readonly fd: number; readonly mode: number } | undefined {
+   const full = join(root, relPath);
+-  const notRegular = removeIt(`${relPath} is not a regular file.`);
+   let fd: number;
    try {
      fd = openSync(
        full,
@@ -13,26 +18,22 @@ index d7097ebc..5e675900 100644
      const code = errorCode(error);
      if (allowMissing && code === "ENOENT") return undefined;
 -    if (code === "ELOOP" || code === "EISDIR")
--      throw new Error(notRegularFile(relPath), { cause: error });
+-      throw new Error(notRegular, { cause: error });
      throw error;
    }
    try {
      const stats = fstatSync(fd);
--    if (!stats.isFile()) throw new Error(notRegularFile(relPath));
+-    if (!stats.isFile()) throw new Error(notRegular);
      if (stats.nlink !== 1)
-       throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
-     return { fd, mode: stats.mode };
-@@ -397,14 +394,6 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+       throw new Error(
+         `${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`,
+@@ -398,10 +394,6 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
          ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
        };
    }
 -  if (kind === "refused") {
--    const reason = String(Reflect.get(raw, "reason"));
--    throw new Error(
--      reason === "hard-link"
--        ? hardLinked(output, "hard links")
--        : notRegularFile(output),
--    );
+-    const [cause = ""] = String(Reflect.get(raw, "message")).split(/ Repair: /);
+-    throw new Error(removeIt(cause));
 -  }
    throw new Error("readRootedFile returned an unexpected result shape.");
  }

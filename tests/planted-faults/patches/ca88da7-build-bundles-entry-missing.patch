@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index decefb9..2c3590c 100644
+index 56b661cb..1f3bd6dc 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -148,7 +148,6 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
+@@ -437,7 +437,6 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
    const bundles = readBundles(manifest);
    if (bundles.length === 0) return "No bundles are listed in package.json.";
-   const banner = `// bundle: ${KERNEL}@${kernelCommit(root, manifest)}`;
+   const stamp = `// bundle: ${KERNEL}@${kernelCommit(root, manifest)}`;
 -  requireEntries(root, bundles);
-   const changed: string[] = [];
-   for (const bundle of bundles) {
-     const rendered = await render(root, bundle, banner);
+   const built: { readonly bundle: Bundle; readonly rendered: Buffer }[] = [];
+   for (const bundle of bundles)
+     built.push({ bundle, rendered: await render(root, bundle, stamp) });

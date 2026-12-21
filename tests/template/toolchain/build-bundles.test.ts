@@ -357,7 +357,7 @@ describe("build-bundles refusals", () => {
       symlinkSync(target, output);
       expectFailure(
         await runScript(root, "build:bundles"),
-        `${bundleOutput} is not a regular file.`,
+        `${bundleOutput} is a symbolic link.`,
       );
       expect(readFileSync(target, "utf8")).toBe("kept\n");
     },

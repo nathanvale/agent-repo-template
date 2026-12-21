@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index 1566eeb8..80ee8aec 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -230,7 +230,7 @@ export default {
+             const { parent } = outermostValue(node);
+             if (
+               parent.type === "UnaryExpression" &&
+-              parent.operator === "typeof"
++              false
+             )
+               return;
+             reportDirectAccess(context, node, opener);

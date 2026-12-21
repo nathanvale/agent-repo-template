@@ -75,6 +75,10 @@ const refusedCases: readonly (readonly [string, string])[] = [
     "node:fs/promises open",
     'import { open } from "node:fs/promises";\nexport const handle = (p: string) => open(p, "r");',
   ],
+  [
+    "node:fs callback open",
+    'import { open } from "node:fs";\nexport const handle = (p: string) => open(p, () => {});',
+  ],
   ["Bun.file", "export const read = (p: string) => Bun.file(p);"],
   ["Bun.write", 'export const save = (p: string) => Bun.write(p, "data");'],
 ];
@@ -122,6 +126,47 @@ const bypassCases: readonly (readonly [string, string])[] = [
   ],
   ["named re-export", 'export { readFileSync } from "node:fs";'],
   ["aliased re-export", 'export { readFile as read } from "node:fs/promises";'],
+  ["star re-export", 'export * from "node:fs";'],
+  ["namespace re-export", 'export * as files from "node:fs/promises";'],
+  ["default re-export", 'export { default as files } from "node:fs";'],
+  ["promises re-export", 'export { promises } from "node:fs";'],
+  [
+    "computed key destructuring without call",
+    'import fs from "node:fs";\nconst { ["readFileSync"]: read } = fs;\nexport const fn = read;',
+  ],
+  [
+    "constant computed key destructuring without call",
+    'import fs from "node:fs";\nconst key = "readFileSync";\nconst { [key]: read } = fs;\nexport const fn = read;',
+  ],
+  [
+    "nested destructuring without call",
+    'import fs from "node:fs";\nconst {\n  promises: { readFile },\n} = fs;\nexport const fn = readFile;',
+  ],
+  [
+    "nested destructuring with call",
+    'import fs from "node:fs";\nconst {\n  promises: { readFile },\n} = fs;\nexport const load = (p: string) => readFile(p);',
+  ],
+  [
+    "nested destructuring with a default",
+    'import fs from "node:fs";\nconst { promises: { readFile } = fs.promises } = fs;\nexport const fn = readFile;',
+  ],
+  [
+    "opener taken off a namespace",
+    'import * as fs from "node:fs";\nexport const read = fs.readFileSync;',
+  ],
+  [
+    "opener passed as an argument",
+    'import fs from "node:fs";\nimport { promisify } from "node:util";\nexport const read = promisify(fs.readFile);',
+  ],
+  ["Bun opener taken without a call", "export const read = Bun.file;"],
+  [
+    "opener taken off a namespace, then called",
+    'import fs from "node:fs";\nconst read = fs.readFileSync;\nexport const load = (p: string) => read(p);',
+  ],
+  [
+    "cast member call",
+    'import fs from "node:fs";\nexport const load = (p: string) => (fs.readFileSync as (p: string) => string)(p);',
+  ],
 ];
 
 const admittedCases: readonly (readonly [string, string])[] = [
@@ -148,6 +193,23 @@ const admittedCases: readonly (readonly [string, string])[] = [
   [
     "kernel writeRootedFile",
     'import { writeRootedFile } from "agent-cli-kernel/rooted-file";\nexport const save = (root: string, bytes: Uint8Array) => writeRootedFile(root, "a.json", bytes).kind;',
+  ],
+  ["type specifier re-export", 'export { type readFileSync } from "node:fs";'],
+  ["type-only re-export", 'export type { readFileSync } from "node:fs";'],
+  ["type-only star re-export", 'export type * from "node:fs";'],
+  ["star re-export of another module", 'export * from "node:path";'],
+  ["metadata re-export", 'export { existsSync } from "node:fs";'],
+  [
+    "metadata member without a call",
+    'import fs from "node:fs";\nexport const present = fs.existsSync;',
+  ],
+  [
+    "nested destructured metadata",
+    'import fs from "node:fs";\nconst {\n  promises: { lstat },\n} = fs;\nexport const fn = lstat;',
+  ],
+  [
+    "same-named member of another object",
+    "const files = { readFileSync: 1 };\nexport const size = files.readFileSync;",
   ],
 ];
 

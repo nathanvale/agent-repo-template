@@ -14,6 +14,8 @@ Residual race: Node and Bun do not expose `openat` or `O_RESOLVE_BENEATH`, so an
 
 Presence and metadata checks (`existsSync`, `lstatSync`, `statSync`, `lstat`) are admitted by this rule because the rooted reader rechecks at the open descriptor and has no rooted stat equivalent. Toolchain lookups under `node_modules` are exempt by file list because `bunfig.toml` uses an isolated linker with symbolic links and hard links on Linux.
 
+The rule also refuses an opener taken without a call, because the call then happens where the rule cannot see it: a member read off a namespace (`fs.readFileSync` passed as an argument), a destructured name (computed keys and nested patterns included), and a re-export (`export *`, `export * as`, `default` and `promises` included). Type-only re-exports are admitted.
+
 ## Bad
 
 ```ts

@@ -51,7 +51,7 @@ const moduleObject = (context, source) => {
 };
 const unboundGlobal = (name) =>
   globalModules.get(name) ?? { module: "global", name };
-const memberOf = (base, name) => {
+export const propertyOrigin = (base, name) => {
   if (base?.module && base.name === undefined) {
     if (base.module === "global") return unboundGlobal(name);
     if (base.module === "fs" && name === "promises")
@@ -61,7 +61,7 @@ const memberOf = (base, name) => {
   }
   return { name };
 };
-const patternPropertyKey = (property, context) =>
+export const patternPropertyKey = (property, context) =>
   property.computed
     ? knownString(context, property.key)
     : property.key.type === "Literal"
@@ -131,7 +131,7 @@ const resolvePatternInit = (init, steps, next) => {
     return undefined;
   return steps
     .slice(index)
-    .reduce((acc, step) => memberOf(acc, step.key), next(node));
+    .reduce((acc, step) => propertyOrigin(acc, step.key), next(node));
 };
 const definitionTracers = {
   ImportBinding: (def) => {
@@ -165,7 +165,7 @@ const tracers = {
   MemberExpression: (node, next, context) => {
     const name = propertyName(node, context);
     return typeof name === "string"
-      ? memberOf(next(node.object), name)
+      ? propertyOrigin(next(node.object), name)
       : undefined;
   },
   CallExpression: (node, next, context) => {

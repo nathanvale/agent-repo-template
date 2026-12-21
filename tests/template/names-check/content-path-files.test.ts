@@ -121,7 +121,7 @@ test(
 test(
   "a submodule named like a note is judged in every mode",
   async () => {
-    const other = repositoryWith();
+    const other = repositoryWith(["src/apply.ts"]);
     const root = repositoryWith();
     git(
       root,
@@ -148,6 +148,27 @@ test(
     ]);
   },
   processWatchdog(3),
+);
+
+test(
+  "a staged submodule move to another commit passes, since a submodule holds no prose of this repository",
+  async () => {
+    const other = repositoryWith(["src/apply.ts"]);
+    const root = repositoryWith();
+    const recordCommit = (commit: string) =>
+      git(
+        root,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        `160000,${commit},src/apply.md`,
+      );
+    recordCommit(git(other, "rev-parse", "HEAD~1"));
+    git(root, "commit", "--quiet", "-m", "add the submodule");
+    recordCommit(git(other, "rev-parse", "HEAD"));
+    expect(await check(root, ["--staged"])).toEqual({ code: 0, stderr: "" });
+  },
+  processWatchdog(1),
 );
 
 const otherCase = refused([

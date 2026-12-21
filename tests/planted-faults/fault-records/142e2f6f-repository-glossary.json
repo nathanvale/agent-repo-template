@@ -1,0 +1,7 @@
+{
+  "id": "142e2f6f-repository-glossary",
+  "patch": "tests/planted-faults/patches/142e2f6f-repository-glossary.patch",
+  "testFile": "tests/template/names-check/content-path-files.test.ts",
+  "title": "^a submodule named like a note is judged in every mode$",
+  "source": "142e2f6f fix(names-check): never read a staged submodule as prose"
+}

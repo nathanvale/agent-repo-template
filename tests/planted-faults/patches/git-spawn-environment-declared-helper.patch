@@ -1,0 +1,13 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index a0eb91ee..26b488ec 100644
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -280,7 +280,7 @@ function localFunction(context, callee) {
+   if (callee.type !== "Identifier") return undefined;
+   const def = writtenDefinition(scopeEntry(context, callee)?.defs ?? []);
+   const written = def?.type === "FunctionName" ? def.node : variableValue(def);
+-  return functionTypes.has(written?.type) ? written : undefined;
++  return written;
+ }
+ 
+ const carriedBy = {

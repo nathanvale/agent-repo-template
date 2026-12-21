@@ -290,6 +290,39 @@ export function parseRecordedInProcessFunctions(
   return { kind: "ok", files };
 }
 
+export const DEFAULT_REPORT = ".coverage/lcov.info";
+
+function testRunCommand(report: string): string | undefined {
+  if (report === DEFAULT_REPORT) return "bun run test";
+  return /^packages\/[^/]+\/\.coverage\/lcov\.info$/.test(report)
+    ? "bunx turbo run test --force"
+    : undefined;
+}
+
+export function missingReportRepair(checkName: string, report: string): string {
+  const path = posix.normalize(report);
+  const command = testRunCommand(path);
+  return command === undefined
+    ? `write a coverage report file at ${report} with the command that makes it, then run the same bun run ${checkName} command again.`
+    : `run ${command} to write ${path}, then run bun run ${checkName} again.`;
+}
+
+export function reportRepair(
+  checkName: string,
+  report: string,
+  leftovers: readonly string[] = [],
+): string {
+  const path = posix.normalize(report);
+  const command = testRunCommand(path);
+  if (command !== undefined)
+    return `remove ${posix.dirname(path)} and run ${command}, then run bun run ${checkName} again.`;
+  const removal =
+    leftovers.length === 0
+      ? ""
+      : `remove ${leftovers.map((entry) => JSON.stringify(entry)).join(" and ")}, then `;
+  return `${removal}write ${report} again with the command that makes it, then run the same bun run ${checkName} command again.`;
+}
+
 export type ParsedInProcessArgs =
   | {
       readonly kind: "ok";
@@ -344,7 +377,7 @@ export function parseInProcessCliArgs(
         repair: `run bun run ${checkName} [--base <rev>] [--head <rev>] [--report <path>] [--record].`,
       };
     const value = rawArgs[++index];
-    if (value === undefined || value === "")
+    if (value === undefined || value.trim() === "")
       return {
         kind: "error",
         cause: `missing value for ${arg}.`,

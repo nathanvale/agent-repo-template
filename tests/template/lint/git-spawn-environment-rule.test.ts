@@ -64,6 +64,82 @@ const spawnCases = [
     unstrippedMessage,
   ],
   [
+    'const inner = (env) => ({ ...env });\nconst outer = (base) => inner(base);\nBun.spawnSync(["git", "status"], { env: outer(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (base = process.env) => inner(base);\nBun.spawnSync(["git", "status"], { env: outer() });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (env) => inner(process.env);\nBun.spawnSync(["git", "status"], { env: outer(gitEnvironment(process.env)) });',
+    unstrippedMessage,
+  ],
+  [
+    'const outer = (base) => {\n  const inner = () => ({ ...base });\n  return inner();\n};\nBun.spawnSync(["git", "status"], { env: outer(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const swap = (first, second) => (ready ? second : swap(second, first));\nBun.spawnSync(["git", "status"], { env: swap(process.env, gitEnvironment(process.env)) });',
+    unstrippedMessage,
+  ],
+  [
+    'const locale = (env) => ({ ...env, LC_ALL: "C" });\nconst quiet = (env) => ({ ...locale(env), GIT_PAGER: "cat" });\nconst prompt = (env) => ({ ...quiet(env), GIT_TERMINAL_PROMPT: "0" });\nBun.spawnSync(["git", "status"], { env: prompt(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => {\n  const made = { ...env, A: "1" };\n  return made;\n};\nconst outer = (base) => {\n  const made = { ...base, B: "1" };\n  return inner(made);\n};\nconst env = outer(process.env);\nBun.spawnSync(["git", "status"], { env: env });',
+    unstrippedMessage,
+  ],
+  [
+    'const withLocale = (env = process.env) => ({ ...env, LC_ALL: "C" });\nexport function status(env?: NodeJS.ProcessEnv) {\n  Bun.spawnSync(["git", "status"], { env: withLocale(env) });\n}',
+    unstrippedMessage,
+  ],
+  [
+    'declare function made(env: unknown): Record<string, string>;\nBun.spawnSync(["git", "status"], { env: made(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'function made(env: string): object;\nfunction made(env: object): object;\nfunction made(env: unknown) {\n  return { ...env };\n}\nBun.spawnSync(["git", "status"], { env: made(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const withLocale = (env = gitEnvironment(process.env)) => ({ ...env, LC_ALL: "C" });\nexport function status(env?: NodeJS.ProcessEnv) {\n  Bun.spawnSync(["git", "status"], { env: withLocale(env) });\n}',
+    undefined,
+  ],
+  [
+    'function made(env: string): object;\nfunction made(env: object): object;\nfunction made(env: unknown) {\n  return { ...env };\n}\nBun.spawnSync(["git", "status"], { env: made(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
+    'const pick = ({ env }) => env;\nBun.spawnSync(["git", "status"], { env: pick({ env: process.env }) });',
+    unstrippedMessage,
+  ],
+  [
+    'const pair = (first, second = first) => ({ ...second });\nBun.spawnSync(["git", "status"], { env: pair(process.env) });',
+    unstrippedMessage,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (base) => inner(base);\nBun.spawnSync(["git", "status"], { env: outer(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nconst outer = (env) => inner(env);\nBun.spawnSync(["git", "status"], { env: outer(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
+    'const inner = (env) => ({ ...env });\nfunction run(base) {\n  Bun.spawnSync(["git", "status"], { env: inner(base) });\n}',
+    undefined,
+  ],
+  [
+    'function run(base) {\n  const inner = () => ({ ...base });\n  Bun.spawnSync(["git", "status"], { env: inner() });\n}',
+    undefined,
+  ],
+  [
+    'const pair = (first, second = first) => ({ ...second });\nBun.spawnSync(["git", "status"], { env: pair(gitEnvironment(process.env)) });',
+    undefined,
+  ],
+  [
     'Bun.spawnSync(["git", "status"], { env: gitEnvironment(process.env) });',
     undefined,
   ],

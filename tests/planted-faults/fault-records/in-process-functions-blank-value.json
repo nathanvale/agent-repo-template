@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-blank-value",
+  "patch": "tests/planted-faults/patches/in-process-functions-blank-value.patch",
+  "testFile": "tests/template/test-run/in-process-report-repairs.test.ts",
+  "title": "^refuses a blank --reason when recording, and writes no list$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

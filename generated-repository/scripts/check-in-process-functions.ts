@@ -10,16 +10,19 @@ import { basename, dirname, join, resolve } from "node:path";
 import { branchChanges, branchGit, gitPathList } from "./branch-changes.ts";
 import {
   ABSENT_ENTRY_SIZE,
+  DEFAULT_REPORT,
   IN_PROCESS_DOCS_URL,
   inProcessFunctionsRecordedList as reportRecordedList,
   IN_PROCESS_FUNCTIONS_FILE,
   isInProcessScopePath,
   type FileCoverage,
   mergeCoverageReports,
+  missingReportRepair,
   parseCoverageReport,
   parseInProcessCliArgs,
   parseRecordedInProcessFunctions,
   type RecordedFileEntry,
+  reportRepair,
 } from "./in-process-functions-report.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
 import { parseJsonObject, readRootFile } from "./root-file.ts";
@@ -27,7 +30,6 @@ import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
 
 const CHECK_NAME = "check:in-process-functions";
-const DEFAULT_REPORT = ".coverage/lcov.info";
 const RECORDED_ABOUT =
   "Source files with unhit functions or absent from .coverage/lcov.info when the in-process functions gate landed. This list may only shrink: lower unhit or remove an entry as tests call its functions in-process.";
 
@@ -197,7 +199,11 @@ function readOneReport(
       refusal: {
         kind: "incomplete-report",
         cause: `incomplete coverage report at ${reportSpec}: leftover temporary file(s) beside it (${leftovers.join(", ")}).`,
-        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
+        repair: reportRepair(
+          CHECK_NAME,
+          reportSpec,
+          leftovers.map((entry) => join(dirname(reportSpec), entry)),
+        ),
       },
     };
   let bytes: Uint8Array;
@@ -210,30 +216,24 @@ function readOneReport(
       refusal: {
         kind: "missing-report",
         cause: `coverage report ${reportSpec} is missing or unreadable (${cause}). A missing report is never read as nothing changed.`,
-        repair: `run bun run test to write ${DEFAULT_REPORT}, then run bun run ${CHECK_NAME} again.`,
+        repair: missingReportRepair(CHECK_NAME, reportSpec),
       },
     };
   }
+  const malformed = (cause: string) => ({
+    kind: "refusal" as const,
+    refusal: {
+      kind: "malformed-report" as const,
+      cause: `coverage report ${reportSpec} is ${cause}.`,
+      repair: reportRepair(CHECK_NAME, reportSpec),
+    },
+  });
   const decoded = decodeStrict(bytes);
   if (decoded.kind === "not-utf8")
-    return {
-      kind: "refusal",
-      refusal: {
-        kind: "malformed-report",
-        cause: `coverage report ${reportSpec} is not valid UTF-8 (${decoded.cause.message}).`,
-        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
-      },
-    };
+    return malformed(`not valid UTF-8 (${decoded.cause.message})`);
   const parsed = parseCoverageReport(decoded.text, prefix);
   if (parsed.kind === "malformed")
-    return {
-      kind: "refusal",
-      refusal: {
-        kind: "malformed-report",
-        cause: `coverage report ${reportSpec} is malformed (${parsed.cause}).`,
-        repair: `remove .coverage and run bun run test, then run bun run ${CHECK_NAME} again.`,
-      },
-    };
+    return malformed(`malformed (${parsed.cause})`);
   return { kind: "ok", records: parsed.records };
 }
 

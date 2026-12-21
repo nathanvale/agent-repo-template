@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-environment-handed-on-depth",
+  "patch": "tests/planted-faults/patches/git-spawn-environment-handed-on-depth.patch",
+  "testFile": "tests/template/lint/git-spawn-environment-rule.test.ts",
+  "title": "^git-spawn-environment refuses .*const prompt = ",
+  "source": "agent-content-studio pull request #48 review threads"
+}

@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index 8279b6b5..e9c9681e 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -80,7 +80,7 @@ function reportDirectAccess(context, node, opener) {
+ function reportPattern(context, base, pattern) {
+   for (const property of pattern.properties) {
+     if (property.type !== "Property") continue;
+-    const name = patternPropertyKey(property, context);
++    const name = property.computed ? undefined : property.key.name;
+     if (name === undefined) continue;
+     const target = propertyOrigin(base, name);
+     const value =

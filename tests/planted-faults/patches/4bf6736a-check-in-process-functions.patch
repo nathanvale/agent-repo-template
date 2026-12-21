@@ -1,12 +1,13 @@
 diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
-index 66e3ffc2..0d0ed139 100644
+index f98bfeee..04d2f0ca 100644
 --- a/generated-repository/scripts/check-in-process-functions.ts
 +++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -9,9 +9,7 @@ import {
+@@ -9,10 +9,8 @@ import {
  import { basename, dirname, join, resolve } from "node:path";
  import { branchChanges, branchGit, gitPathList } from "./branch-changes.ts";
  import {
 -  ABSENT_ENTRY_SIZE,
+   DEFAULT_REPORT,
    IN_PROCESS_DOCS_URL,
 -  inProcessFunctionsRecordedList as reportRecordedList,
    IN_PROCESS_FUNCTIONS_FILE,

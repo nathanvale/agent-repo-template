@@ -1,0 +1,7 @@
+{
+  "id": "in-process-functions-custom-report-repair",
+  "patch": "tests/planted-faults/patches/in-process-functions-custom-report-repair.patch",
+  "testFile": "tests/template/test-run/in-process-report-repairs.test.ts",
+  "title": "^a refused report at \\S+ is repaired at that path$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

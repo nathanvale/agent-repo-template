@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/in-process-functions-report.ts b/generated-repository/scripts/in-process-functions-report.ts
+index 1d989772..e9d872ff 100644
+--- a/generated-repository/scripts/in-process-functions-report.ts
++++ b/generated-repository/scripts/in-process-functions-report.ts
+@@ -296,7 +296,7 @@ function testRunCommand(report: string): string | undefined {
+   if (report === DEFAULT_REPORT) return "bun run test";
+   return /^packages\/[^/]+\/\.coverage\/lcov\.info$/.test(report)
+     ? "bunx turbo run test --force"
+-    : undefined;
++    : "bun run test";
+ }
+ 
+ export function missingReportRepair(checkName: string, report: string): string {

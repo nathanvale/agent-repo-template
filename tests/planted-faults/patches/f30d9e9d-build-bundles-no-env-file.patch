@@ -1,11 +1,11 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index 44b09919..8e344ddf 100644
+index 0d52a399..8866e361 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -17,7 +17,7 @@ type CurrentOutput = { readonly bytes: Buffer; readonly ownerExecutes: boolean }
- type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
+@@ -36,7 +36,7 @@ type Staleness = "fresh" | "missing" | "changed" | "mode-lost";
  
  const KERNEL = "agent-cli-kernel";
+ const MAX_BUNDLE_BYTES = 64 * 1_048_576;
 -const SHEBANG = "#!/usr/bin/env -S bun --no-env-file";
 +const SHEBANG = "#!/usr/bin/env bun";
  const OWNER_EXECUTE = 0o100;

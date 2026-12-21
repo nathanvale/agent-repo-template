@@ -1,0 +1,7 @@
+{
+  "id": "build-bundles-refusal-reason",
+  "patch": "tests/planted-faults/patches/build-bundles-refusal-reason.patch",
+  "testFile": "tests/template/toolchain/build-bundles-refusals.test.ts",
+  "title": "^an output that (?:is|sits|has) .+ is refused with its own cause and repair$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index d7097ebc..2c80b786 100644
+index 0d52a399..f48e1754 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -382,30 +382,13 @@ function callReadRootedFile(root: string, output: string): object {
+@@ -378,28 +378,13 @@ function callReadRootedFile(root: string, output: string): object {
  }
  
  function readOutput(root: string, output: string): CurrentOutput | undefined {
@@ -21,14 +21,12 @@ index d7097ebc..2c80b786 100644
 -        ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
 -      };
 -  }
--  if (kind === "refused") {
--    const reason = String(Reflect.get(raw, "reason"));
+-  if (kind === "refused")
 -    throw new Error(
--      reason === "hard-link"
--        ? hardLinked(output, "hard links")
--        : notRegularFile(output),
+-      Reflect.get(raw, "reason") === "over-limit"
+-        ? `${output} is over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: remove it, then run bun run build:bundles.`
+-        : `${String(Reflect.get(raw, "message")).replace(/\.$/, "")}, then run bun run build:bundles.`,
 -    );
--  }
 -  throw new Error("readRootedFile returned an unexpected result shape.");
 +  const full = join(root, output);
 +  const stat = lstatSync(full, { throwIfNoEntry: false });

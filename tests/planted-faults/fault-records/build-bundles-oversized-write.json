@@ -1,0 +1,7 @@
+{
+  "id": "build-bundles-oversized-write",
+  "patch": "tests/planted-faults/patches/build-bundles-oversized-write.patch",
+  "testFile": "tests/template/toolchain/build-bundles-refusals.test.ts",
+  "title": "^a bundle at the byte limit is written and verified, and one byte more is refused before writing$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

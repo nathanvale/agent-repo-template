@@ -1,8 +1,8 @@
 diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
-index d7097ebc..5e675900 100644
+index 0d52a399..818045e8 100644
 --- a/generated-repository/scripts/build-bundles.ts
 +++ b/generated-repository/scripts/build-bundles.ts
-@@ -106,18 +106,15 @@ function openConfinedReadOnly(
+@@ -102,18 +102,15 @@ function openConfinedReadOnly(
    try {
      fd = openSync(
        full,
@@ -20,20 +20,18 @@ index d7097ebc..5e675900 100644
      const stats = fstatSync(fd);
 -    if (!stats.isFile()) throw new Error(notRegularFile(relPath));
      if (stats.nlink !== 1)
-       throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
+       throw new Error(`${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`);
      return { fd, mode: stats.mode };
-@@ -397,14 +394,6 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+@@ -393,12 +390,6 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
          ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
        };
    }
--  if (kind === "refused") {
--    const reason = String(Reflect.get(raw, "reason"));
+-  if (kind === "refused")
 -    throw new Error(
--      reason === "hard-link"
--        ? hardLinked(output, "hard links")
--        : notRegularFile(output),
+-      Reflect.get(raw, "reason") === "over-limit"
+-        ? `${output} is over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: remove it, then run bun run build:bundles.`
+-        : `${String(Reflect.get(raw, "message")).replace(/\.$/, "")}, then run bun run build:bundles.`,
 -    );
--  }
    throw new Error("readRootedFile returned an unexpected result shape.");
  }
  

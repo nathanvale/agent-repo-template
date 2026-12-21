@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/build-bundles.ts b/generated-repository/scripts/build-bundles.ts
+index 0d52a399..f41c05be 100644
+--- a/generated-repository/scripts/build-bundles.ts
++++ b/generated-repository/scripts/build-bundles.ts
+@@ -395,7 +395,7 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
+   }
+   if (kind === "refused")
+     throw new Error(
+-      Reflect.get(raw, "reason") === "over-limit"
++      Reflect.get(raw, "reason") !== ""
+         ? `${output} is over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: remove it, then run bun run build:bundles.`
+         : `${String(Reflect.get(raw, "message")).replace(/\.$/, "")}, then run bun run build:bundles.`,
+     );

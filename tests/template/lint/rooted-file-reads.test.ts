@@ -185,6 +185,22 @@ const bypassCases: readonly (readonly [string, string])[] = [
     'import fs from "node:fs";\nexport const read = (0, fs.readFileSync);',
   ],
   [
+    "opener called through four names",
+    'import fs from "node:fs";\nconst a = fs.readFileSync;\nconst b = a;\nconst c = b;\nconst d = c;\nexport const text = d("a");',
+  ],
+  [
+    "call too far from the opener to resolve",
+    'const fs = await import("node:fs");\nconst source = fs;\nconst io = source;\nconst { readFileSync } = io;\nconst read = readFileSync;\nconst load = read;\nconst run = load;\nexport const text = run("a");',
+  ],
+  [
+    "names that alias each other",
+    'import fs from "node:fs";\nvar a = fs.readFileSync;\nvar b = a;\nvar a = b;\nexport const read = b;',
+  ],
+  [
+    "typeof check on an import that also escapes",
+    'import { open } from "node:fs";\nexport const present = typeof open === "function";\nexport const fn = open;',
+  ],
+  [
     "cast member call",
     'import fs from "node:fs";\nexport const load = (p: string) => (fs.readFileSync as (p: string) => string)(p);',
   ],
@@ -214,6 +230,14 @@ const admittedCases: readonly (readonly [string, string])[] = [
   [
     "kernel writeRootedFile",
     'import { writeRootedFile } from "agent-cli-kernel/rooted-file";\nexport const save = (root: string, bytes: Uint8Array) => writeRootedFile(root, "a.json", bytes).kind;',
+  ],
+  [
+    "typeof an imported opener",
+    'import { open } from "node:fs";\nexport const present = typeof open === "function";',
+  ],
+  [
+    "typeof a destructured opener",
+    'import fs from "node:fs";\nconst { open } = fs;\nexport const present = typeof open === "function";',
   ],
   ["type specifier re-export", 'export { type readFileSync } from "node:fs";'],
   ["type-only re-export", 'export type { readFileSync } from "node:fs";'],

@@ -60,25 +60,46 @@ function outermostValue(node) {
     : outer;
 }
 
-function reachedByCall(context, node, hops = 3) {
+function reachedByCall(context, node, seen = new Set()) {
   const outer = outermostValue(node);
   const parent = outer.parent;
-  if (parent?.type === "CallExpression") return parent.callee === outer;
+  if (parent?.type === "CallExpression")
+    return (
+      parent.callee === outer &&
+      restrictedOpener(origin(context, outer)) !== undefined
+    );
   return (
-    hops > 0 &&
     parent?.type === "VariableDeclarator" &&
     parent.init === outer &&
     parent.id.type === "Identifier" &&
-    hasCallReference(context, parent.id, hops - 1)
+    hasCallReference(context, parent.id, seen)
   );
 }
 
-function hasCallReference(context, identifier, hops) {
-  const references = scopeEntry(context, identifier)?.references ?? [];
-  return references.some(
-    (ref) =>
-      ref.identifier !== identifier &&
-      reachedByCall(context, ref.identifier, hops),
+function otherReferences(context, identifier) {
+  return (scopeEntry(context, identifier)?.references ?? [])
+    .map((ref) => ref.identifier)
+    .filter((node) => node !== identifier);
+}
+
+function hasCallReference(context, identifier, seen = new Set()) {
+  if (seen.has(identifier)) return false;
+  seen.add(identifier);
+  return otherReferences(context, identifier).some((node) =>
+    reachedByCall(context, node, seen),
+  );
+}
+
+function isTypeofOperand(node) {
+  const { parent } = outermostValue(node);
+  return parent?.type === "UnaryExpression" && parent.operator === "typeof";
+}
+
+function needsNoReport(context, identifier) {
+  const uses = otherReferences(context, identifier);
+  return (
+    (uses.length > 0 && uses.every(isTypeofOperand)) ||
+    hasCallReference(context, identifier)
   );
 }
 
@@ -108,8 +129,7 @@ function reportPattern(context, base, pattern) {
     }
     const opener = restrictedOpener(target);
     if (opener === undefined) continue;
-    if (value.type === "Identifier" && hasCallReference(context, value))
-      continue;
+    if (value.type === "Identifier" && needsNoReport(context, value)) continue;
     reportDirectAccess(context, property, opener);
   }
 }
@@ -217,7 +237,7 @@ export default {
             const name = importedName(node);
             const opener = restrictedOpener({ module: mod, name });
             if (opener === undefined) return;
-            if (hasCallReference(context, node.local)) return;
+            if (needsNoReport(context, node.local)) return;
             context.report({
               node,
               messageId: "directAccess",
@@ -226,13 +246,8 @@ export default {
           },
           MemberExpression(node) {
             const opener = restrictedOpener(origin(context, node));
-            if (opener === undefined || reachedByCall(context, node)) return;
-            const { parent } = outermostValue(node);
-            if (
-              parent.type === "UnaryExpression" &&
-              parent.operator === "typeof"
-            )
-              return;
+            if (opener === undefined || isTypeofOperand(node)) return;
+            if (reachedByCall(context, node)) return;
             reportDirectAccess(context, node, opener);
           },
           ExportAllDeclaration(node) {

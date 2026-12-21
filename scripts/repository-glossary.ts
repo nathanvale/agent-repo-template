@@ -165,6 +165,7 @@ export function stagedProseFiles(root: string): ProseFileText[] {
     "--cached",
     "--name-only",
     "--diff-filter=ACMR",
+    "--ignore-submodules=all",
     "-z",
   ]);
   if (listed.exitCode !== 0)

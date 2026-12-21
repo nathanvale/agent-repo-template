@@ -61,6 +61,45 @@ test("a fixture file reads a label with no description as null, and writes a val
   });
 });
 
+test("a label write keeps every other section of the fixture file", async () => {
+  const checkRuns = { check_runs: [{ name: "check" }] };
+  const sections = {
+    repository: { default_branch: "main" },
+    rulesets: [{ id: 1, name: "main" }],
+    rulesets_status: 200,
+    rulesets_message: "read",
+    vulnerability_alerts: { enabled: true },
+    automated_security_fixes: { enabled: false },
+    private_vulnerability_reporting: { enabled: true },
+    workflow_permissions: {
+      default_workflow_permissions: "read",
+      can_approve_pull_request_reviews: false,
+    },
+    fork_pr_contributor_approval: { approval_policy: "first_time" },
+    artifact_and_log_retention: { days: 30 },
+    check_runs: checkRuns,
+    pulls: [{ head: { sha: "abc123" } }],
+    commit_check_runs: { abc123: checkRuns },
+    endpoint_errors: {
+      one: { status: 403, message: "no" },
+      two: { status: 404 },
+    },
+    rule_suites: [{ id: 7 }],
+    rule_suite_details: { "7": { result: "pass" } },
+    rule_suites_status: 200,
+    rule_suites_message: "read",
+    ignore_writes: false,
+  };
+  const path = join(folder("label-fixtures-"), "fixture.json");
+  writeFileSync(path, JSON.stringify({ ...sections, labels: [] }));
+  const created = { name: "docs", color: "0075ca", description: "" };
+  await fileFixtureSeam(path).request("POST", collection, created);
+  expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
+    ...sections,
+    labels: [created],
+  });
+});
+
 test.each([
   ["name", "blank", { name: " ", color: "d73a4a" }],
   ["name", "missing", { color: "d73a4a" }],

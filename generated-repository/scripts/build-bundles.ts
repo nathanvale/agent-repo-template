@@ -92,10 +92,6 @@ function notRegularFile(path: string): string {
   return `${path} is not a regular file. Repair: remove it, then run bun run build:bundles.`;
 }
 
-function hardLinked(path: string, links: string): string {
-  return `${path} has ${links}, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`;
-}
-
 function openConfinedReadOnly(
   root: string,
   relPath: string,
@@ -119,7 +115,7 @@ function openConfinedReadOnly(
     const stats = fstatSync(fd);
     if (!stats.isFile()) throw new Error(notRegularFile(relPath));
     if (stats.nlink !== 1)
-      throw new Error(hardLinked(relPath, `${String(stats.nlink)} hard links`));
+      throw new Error(`${relPath} has ${stats.nlink} hard links, not an unshared regular file. Repair: replace it with a single file, then run bun run build:bundles.`);
     return { fd, mode: stats.mode };
   } catch (error) {
     closeSync(fd);
@@ -397,14 +393,12 @@ function readOutput(root: string, output: string): CurrentOutput | undefined {
         ownerExecutes: (mode & OWNER_EXECUTE) !== 0,
       };
   }
-  if (kind === "refused") {
-    const reason = String(Reflect.get(raw, "reason"));
+  if (kind === "refused")
     throw new Error(
-      reason === "hard-link"
-        ? hardLinked(output, "hard links")
-        : notRegularFile(output),
+      Reflect.get(raw, "reason") === "over-limit"
+        ? `${output} is over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: remove it, then run bun run build:bundles.`
+        : `${String(Reflect.get(raw, "message")).replace(/\.$/, "")}, then run bun run build:bundles.`,
     );
-  }
   throw new Error("readRootedFile returned an unexpected result shape.");
 }
 
@@ -444,6 +438,10 @@ async function buildBundles(root: string, check: boolean): Promise<string> {
   const changed: string[] = [];
   for (const bundle of bundles) {
     const rendered = await render(root, bundle, stamp);
+    if (rendered.length > MAX_BUNDLE_BYTES)
+      throw new Error(
+        `${bundle.entry} builds to ${rendered.length} bytes, over the ${MAX_BUNDLE_BYTES} byte limit for a bundle. Repair: make ${bundle.entry} import less, then run bun run build:bundles.`,
+      );
     const current = readOutput(root, bundle.output);
     const stale = staleness({ kind: bundle.kind, rendered, current });
     if (stale === "fresh") continue;

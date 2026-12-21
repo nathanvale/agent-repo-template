@@ -1,0 +1,7 @@
+{
+  "id": "git-spawn-environment-enclosing-parameter",
+  "patch": "tests/planted-faults/patches/git-spawn-environment-enclosing-parameter.patch",
+  "testFile": "tests/template/lint/git-spawn-environment-rule.test.ts",
+  "title": "^git-spawn-environment admits .*function run\\(base\\) .*inner\\(\\) ",
+  "source": "agent-content-studio pull request #48 review threads"
+}

@@ -1,12 +1,13 @@
 diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index 889836e1..3e6c18b8 100644
 --- a/config/git-environment-rules.mjs
 +++ b/config/git-environment-rules.mjs
-@@ -122,7 +122,7 @@
+@@ -118,7 +118,7 @@ function callBindings(fn, args, caller) {
+ function judgeParameter(def, next, bindings) {
+   if (bindings === null) {
+     const written = defaultValue(def);
+-    return written === undefined || next(written, null);
++    return true;
    }
-   const pattern = def.name.parent;
-   return pattern?.type === "AssignmentPattern" && pattern.left === def.name
--    ? next(pattern.right)
-+    ? true
-     : true;
- }
- 
+   if (def.node !== bindings.fn)
+     return judgeParameter(def, next, bindings.caller);

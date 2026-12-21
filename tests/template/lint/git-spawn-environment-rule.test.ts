@@ -80,6 +80,10 @@ const spawnCases = [
     unstrippedMessage,
   ],
   [
+    'const swap = (first, second) => (ready ? second : swap(second, first));\nBun.spawnSync(["git", "status"], { env: swap(process.env, gitEnvironment(process.env)) });',
+    unstrippedMessage,
+  ],
+  [
     'const pick = ({ env }) => env;\nBun.spawnSync(["git", "status"], { env: pick({ env: process.env }) });',
     unstrippedMessage,
   ],

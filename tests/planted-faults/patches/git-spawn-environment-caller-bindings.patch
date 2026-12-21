@@ -1,0 +1,13 @@
+diff --git a/config/git-environment-rules.mjs b/config/git-environment-rules.mjs
+index 889836e1..e36a88e2 100644
+--- a/config/git-environment-rules.mjs
++++ b/config/git-environment-rules.mjs
+@@ -109,7 +109,7 @@ function callBindings(fn, args, caller) {
+       name,
+       arg === undefined
+         ? { value: param.right, bindings }
+-        : { value: arg, bindings: caller },
++        : { value: arg, bindings },
+     );
+   });
+   return bindings;

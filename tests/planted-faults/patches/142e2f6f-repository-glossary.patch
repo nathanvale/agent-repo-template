@@ -1,0 +1,12 @@
+diff --git a/scripts/repository-glossary.ts b/scripts/repository-glossary.ts
+index bd58eda9..e9b1d6bd 100644
+--- a/scripts/repository-glossary.ts
++++ b/scripts/repository-glossary.ts
+@@ -165,7 +165,6 @@ export function stagedProseFiles(root: string): ProseFileText[] {
+     "--cached",
+     "--name-only",
+     "--diff-filter=ACMR",
+-    "--ignore-submodules=all",
+     "-z",
+   ]);
+   if (listed.exitCode !== 0)

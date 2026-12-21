@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..511a7c05 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -98,7 +98,7 @@ function isTypeofOperand(node) {
+ function needsNoReport(context, identifier) {
+   const uses = otherReferences(context, identifier);
+   return (
+-    (uses.length > 0 && uses.every(isTypeofOperand)) ||
++    
+     hasCallReference(context, identifier)
+   );
+ }

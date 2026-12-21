@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..c1f1f8b3 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -66,7 +66,7 @@ function reachedByCall(context, node, seen = new Set()) {
+   if (parent?.type === "CallExpression")
+     return (
+       parent.callee === outer &&
+-      restrictedOpener(origin(context, outer)) !== undefined
++      true
+     );
+   return (
+     parent?.type === "VariableDeclarator" &&

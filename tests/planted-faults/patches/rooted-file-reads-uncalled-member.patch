@@ -1,13 +1,13 @@
 diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
-index 1566eeb8..5a41d421 100644
+index f106b5d4..01714da5 100644
 --- a/config/platform-rules.mjs
 +++ b/config/platform-rules.mjs
-@@ -226,7 +226,7 @@ export default {
+@@ -246,7 +246,7 @@ export default {
            },
            MemberExpression(node) {
              const opener = restrictedOpener(origin(context, node));
--            if (opener === undefined || reachedByCall(context, node)) return;
-+            if (opener !== undefined || reachedByCall(context, node)) return;
-             const { parent } = outermostValue(node);
-             if (
-               parent.type === "UnaryExpression" &&
+-            if (opener === undefined || isTypeofOperand(node)) return;
++            if (opener !== undefined || isTypeofOperand(node)) return;
+             if (reachedByCall(context, node)) return;
+             reportDirectAccess(context, node, opener);
+           },

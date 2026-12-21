@@ -1,5 +1,5 @@
 diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
-index 1566eeb8..5fc1e757 100644
+index f106b5d4..d7a4d4ae 100644
 --- a/config/platform-rules.mjs
 +++ b/config/platform-rules.mjs
 @@ -56,7 +56,7 @@ function outermostValue(node) {

@@ -1,8 +1,8 @@
 diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
-index 1566eeb8..75671007 100644
+index f106b5d4..fad0d128 100644
 --- a/config/platform-rules.mjs
 +++ b/config/platform-rules.mjs
-@@ -103,7 +103,6 @@ function reportPattern(context, base, pattern) {
+@@ -124,7 +124,6 @@ function reportPattern(context, base, pattern) {
          ? property.value.left
          : property.value;
      if (value.type === "ObjectPattern") {

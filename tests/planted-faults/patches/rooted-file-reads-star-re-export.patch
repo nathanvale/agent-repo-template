@@ -1,8 +1,8 @@
 diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
-index 1566eeb8..6f4bde7d 100644
+index f106b5d4..12ce0312 100644
 --- a/config/platform-rules.mjs
 +++ b/config/platform-rules.mjs
-@@ -240,7 +240,7 @@ export default {
+@@ -255,7 +255,7 @@ export default {
              reportDirectAccess(
                context,
                node,

@@ -201,6 +201,10 @@ const bypassCases: readonly (readonly [string, string])[] = [
     'import { open } from "node:fs";\nexport const present = typeof open === "function";\nexport const fn = open;',
   ],
   [
+    "unused import",
+    'import { readFileSync } from "node:fs";\nexport const text = "";',
+  ],
+  [
     "cast member call",
     'import fs from "node:fs";\nexport const load = (p: string) => (fs.readFileSync as (p: string) => string)(p);',
   ],

@@ -1,8 +1,8 @@
 diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
-index 1566eeb8..7326c460 100644
+index f106b5d4..ddcaa972 100644
 --- a/config/platform-rules.mjs
 +++ b/config/platform-rules.mjs
-@@ -121,7 +121,6 @@ function namespaceOpener(target) {
+@@ -141,7 +141,6 @@ function namespaceOpener(target) {
  }
  
  function reportExportSpecifier(context, moduleName, specifier) {

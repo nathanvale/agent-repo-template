@@ -109,21 +109,44 @@ function callBindings(fn, args, caller) {
       name,
       arg === undefined
         ? { value: param.right, bindings }
-        : { value: arg, bindings: caller },
+        : { value: arg, bindings: caller, fallback: param.right },
     );
   });
   return bindings;
 }
 
-function judgeParameter(def, next, bindings) {
-  if (bindings === null) {
-    const written = defaultValue(def);
-    return written === undefined || next(written, null);
-  }
-  if (def.node !== bindings.fn)
-    return judgeParameter(def, next, bindings.caller);
-  const bound = bindings.values.get(def.name);
-  return bound?.value !== undefined && next(bound.value, bound.bindings);
+const isOptionalParameter = (context, node) =>
+  node.type === "Identifier" &&
+  scopeEntry(context, node)?.defs[0]?.name.optional === true;
+
+const mayTakeFallback = (bound, context) =>
+  bound.fallback !== undefined &&
+  bound.bindings === null &&
+  isOptionalParameter(context, bound.value);
+
+function judgeUnbound(def, next) {
+  const written = defaultValue(def);
+  return written === undefined || next(written, null);
+}
+
+function judgeBound(bound, next, { context, bindings }) {
+  if (bound?.value === undefined) return false;
+  const steps = bound.bindings === bindings ? 1 : 0;
+  return (
+    next(bound.value, bound.bindings, steps) &&
+    (!mayTakeFallback(bound, context) || next(bound.fallback, bindings))
+  );
+}
+
+function judgeParameter(def, next, { context, bindings }) {
+  let owner = bindings;
+  while (owner !== null && owner.fn !== def.node) owner = owner.caller;
+  return owner === null
+    ? judgeUnbound(def, next)
+    : judgeBound(owner.values.get(def.name), next, {
+        context,
+        bindings: owner,
+      });
 }
 
 const strippedBy = {
@@ -160,7 +183,7 @@ const strippedBy = {
     if (def.type === "Variable" && def.node.id === def.name)
       return def.node.init ? next(def.node.init) : false;
     return def.type === "Parameter"
-      ? judgeParameter(def, next, bindings)
+      ? judgeParameter(def, next, { context, bindings })
       : true;
   },
 };
@@ -177,8 +200,8 @@ function spawnOptions(context, node) {
 
 function judge(context, helpers, node, depth, bindings = null) {
   if (depth > 8) return true;
-  const next = (inner, nextBindings = bindings) =>
-    judge(context, helpers, inner, depth + 1, nextBindings);
+  const next = (inner, nextBindings = bindings, steps = 1) =>
+    judge(context, helpers, inner, depth + steps, nextBindings);
   if (typeWrappers.has(node.type)) return next(node.expression);
   if (isProcessEnv(node, context)) return false;
   const rule = strippedBy[node.type];
@@ -250,12 +273,14 @@ function defaultValue(def) {
     : undefined;
 }
 
+const writtenDefinition = (defs) =>
+  defs.find(({ node }) => node.body) ?? defs[0];
+
 function localFunction(context, callee) {
   if (callee.type !== "Identifier") return undefined;
-  const def = scopeEntry(context, callee)?.defs[0];
-  if (def?.type === "FunctionName") return def.node;
-  const init = variableValue(def);
-  return functionTypes.has(init?.type) ? init : undefined;
+  const def = writtenDefinition(scopeEntry(context, callee)?.defs ?? []);
+  const written = def?.type === "FunctionName" ? def.node : variableValue(def);
+  return functionTypes.has(written?.type) ? written : undefined;
 }
 
 const carriedBy = {

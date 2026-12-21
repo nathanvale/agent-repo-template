@@ -292,13 +292,19 @@ export function parseRecordedInProcessFunctions(
 
 export const DEFAULT_REPORT = ".coverage/lcov.info";
 
-const writtenByTestRun = (report: string): boolean =>
-  /^(?:packages\/[^/]+\/)?\.coverage\/lcov\.info$/.test(report);
+function testRunCommand(report: string): string | undefined {
+  if (report === DEFAULT_REPORT) return "bun run test";
+  return /^packages\/[^/]+\/\.coverage\/lcov\.info$/.test(report)
+    ? "bunx turbo run test --force"
+    : undefined;
+}
 
 export function missingReportRepair(checkName: string, report: string): string {
-  return writtenByTestRun(report)
-    ? `run bun run test to write ${report}, then run bun run ${checkName} again.`
-    : `write ${report} with the command that makes it, then run the same bun run ${checkName} command again.`;
+  const path = posix.normalize(report);
+  const command = testRunCommand(path);
+  return command === undefined
+    ? `write a coverage report file at ${report} with the command that makes it, then run the same bun run ${checkName} command again.`
+    : `run ${command} to write ${path}, then run bun run ${checkName} again.`;
 }
 
 export function reportRepair(
@@ -306,10 +312,14 @@ export function reportRepair(
   report: string,
   leftovers: readonly string[] = [],
 ): string {
-  if (writtenByTestRun(report))
-    return `remove ${posix.dirname(report)} and run bun run test, then run bun run ${checkName} again.`;
+  const path = posix.normalize(report);
+  const command = testRunCommand(path);
+  if (command !== undefined)
+    return `remove ${posix.dirname(path)} and run ${command}, then run bun run ${checkName} again.`;
   const removal =
-    leftovers.length === 0 ? "" : `remove ${leftovers.join(", ")}, `;
+    leftovers.length === 0
+      ? ""
+      : `remove ${leftovers.map((entry) => JSON.stringify(entry)).join(" and ")}, then `;
   return `${removal}write ${report} again with the command that makes it, then run the same bun run ${checkName} command again.`;
 }
 

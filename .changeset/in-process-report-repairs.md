@@ -2,6 +2,6 @@
 "bun-typescript-template": patch
 ---
 
-`check:in-process-functions` now builds each report repair from the report it read. Before this, a missing, malformed or incomplete `--report <path>` was answered with "remove .coverage and run bun run test", which never rewrites that file. The check also refuses a blank value, such as `--record --reason " "`, instead of writing entries with no reason.
+`check:in-process-functions` now builds each report repair from the report it read. Before this, every missing, malformed or incomplete report was answered with `bun run test` and `.coverage`, even when `--report <path>` named another file, or when the report was a Workspace package's, whose root has no `test` script. The check also refuses a blank value, such as `--record --reason " "`, instead of writing entries with no reason.
 
 Action: None.

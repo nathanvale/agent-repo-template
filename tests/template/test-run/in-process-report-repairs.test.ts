@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   formatRefusalLine,
@@ -42,35 +42,45 @@ function runGate(
   return { code, stderr: chunks.join("") };
 }
 
-const defaultRepair = (report: string, coverageFolder: string) => ({
-  missing: `run bun run test to write ${report}, then run bun run check:in-process-functions again.`,
-  unreadable: `remove ${coverageFolder} and run bun run test, then run bun run check:in-process-functions again.`,
-  leftover: `remove ${coverageFolder} and run bun run test, then run bun run check:in-process-functions again.`,
+const testRunRepair = (
+  report: string,
+  coverageFolder: string,
+  command: string,
+) => ({
+  missing: `run ${command} to write ${report}, then run bun run check:in-process-functions again.`,
+  unreadable: `remove ${coverageFolder} and run ${command}, then run bun run check:in-process-functions again.`,
+  leftover: `remove ${coverageFolder} and run ${command}, then run bun run check:in-process-functions again.`,
 });
 
 test.each([
   {
     report: ".coverage/lcov.info",
     args: [],
-    ...defaultRepair(".coverage/lcov.info", ".coverage"),
+    ...testRunRepair(".coverage/lcov.info", ".coverage", "bun run test"),
+  },
+  {
+    report: "./.coverage/lcov.info",
+    args: ["--report", "./.coverage/lcov.info"],
+    ...testRunRepair(".coverage/lcov.info", ".coverage", "bun run test"),
   },
   {
     report: "packages/demo/.coverage/lcov.info",
     args: ["--report", "packages/demo/.coverage/lcov.info"],
-    ...defaultRepair(
+    ...testRunRepair(
       "packages/demo/.coverage/lcov.info",
       "packages/demo/.coverage",
+      "bunx turbo run test --force",
     ),
   },
   {
     report: "shards/one.info",
     args: ["--report", "shards/one.info"],
     missing:
-      "write shards/one.info with the command that makes it, then run the same bun run check:in-process-functions command again.",
+      "write a coverage report file at shards/one.info with the command that makes it, then run the same bun run check:in-process-functions command again.",
     unreadable:
       "write shards/one.info again with the command that makes it, then run the same bun run check:in-process-functions command again.",
     leftover:
-      "remove shards/.one.info.1.tmp, write shards/one.info again with the command that makes it, then run the same bun run check:in-process-functions command again.",
+      'remove "shards/.one.info.1.tmp", then write shards/one.info again with the command that makes it, then run the same bun run check:in-process-functions command again.',
   },
 ])(
   "a refused report at $report is repaired at that path",
@@ -112,3 +122,19 @@ test.each(["--reason", "--approved"])(
     expect(existsSync(join(root, IN_PROCESS_FUNCTIONS_FILE))).toBe(false);
   },
 );
+
+test("each generated layout has the test command its report repair names", () => {
+  const read = (path: string): unknown =>
+    JSON.parse(readFileSync(join(import.meta.dir, "../../..", path), "utf8"));
+  expect(read("generated-repository/settings/package.json")).toHaveProperty(
+    "scripts.test",
+  );
+  expect(read("generated-repository/overlay/package.json")).toHaveProperty(
+    "scripts.test",
+    null,
+  );
+  expect(read("generated-repository/overlay/package.json")).toHaveProperty(
+    ["scripts", "test:quick"],
+    expect.stringContaining("turbo run test"),
+  );
+});

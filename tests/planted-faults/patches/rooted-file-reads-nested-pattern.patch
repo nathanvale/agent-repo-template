@@ -1,0 +1,12 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..fad0d128 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -124,7 +124,6 @@ function reportPattern(context, base, pattern) {
+         ? property.value.left
+         : property.value;
+     if (value.type === "ObjectPattern") {
+-      reportPattern(context, target, value);
+       continue;
+     }
+     const opener = restrictedOpener(target);

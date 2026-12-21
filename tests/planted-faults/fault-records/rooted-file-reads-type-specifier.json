@@ -1,0 +1,7 @@
+{
+  "id": "rooted-file-reads-type-specifier",
+  "patch": "tests/planted-faults/patches/rooted-file-reads-type-specifier.patch",
+  "testFile": "tests/template/lint/rooted-file-reads.test.ts",
+  "title": "^rooted-file-reads admits existsSync, lstatSync, statSync, and lstat in src/ and scripts/$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

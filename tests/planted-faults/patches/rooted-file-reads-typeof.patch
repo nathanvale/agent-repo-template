@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..ed8b1a7b 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -92,7 +92,7 @@ function hasCallReference(context, identifier, seen = new Set()) {
+ 
+ function isTypeofOperand(node) {
+   const { parent } = outermostValue(node);
+-  return parent?.type === "UnaryExpression" && parent.operator === "typeof";
++  return parent?.type === "UnaryExpression" && false;
+ }
+ 
+ function needsNoReport(context, identifier) {

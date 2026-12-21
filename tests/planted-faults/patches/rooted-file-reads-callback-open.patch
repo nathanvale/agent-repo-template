@@ -1,0 +1,12 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..a3b9649e 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -19,7 +19,6 @@ const fsOpeners = new Set([
+   "readFile",
+   "writeFile",
+   "appendFile",
+-  "open",
+ ]);
+ 
+ const fsPromisesOpeners = new Set([

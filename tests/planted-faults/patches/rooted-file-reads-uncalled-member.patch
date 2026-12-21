@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..01714da5 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -246,7 +246,7 @@ export default {
+           },
+           MemberExpression(node) {
+             const opener = restrictedOpener(origin(context, node));
+-            if (opener === undefined || isTypeofOperand(node)) return;
++            if (opener !== undefined || isTypeofOperand(node)) return;
+             if (reachedByCall(context, node)) return;
+             reportDirectAccess(context, node, opener);
+           },

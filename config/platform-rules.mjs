@@ -1,8 +1,10 @@
 import { withRuleDocs } from "./rule-docs.mjs";
 import {
+  bareParent,
   importedName,
+  propertyOrigin,
   origin,
-  propertyName,
+  patternPropertyKey,
   scopeEntry,
 } from "./value-origin.mjs";
 
@@ -17,6 +19,7 @@ const fsOpeners = new Set([
   "readFile",
   "writeFile",
   "appendFile",
+  "open",
 ]);
 
 const fsPromisesOpeners = new Set([
@@ -47,36 +50,57 @@ function restrictedOpener(target) {
     : `${target.module}.${target.name}`;
 }
 
-function hasDirectCallReference(context, identifier) {
-  const variable = scopeEntry(context, identifier);
-  if (!variable) return false;
-  return variable.references.some((ref) => {
-    const id = ref.identifier;
-    if (id === identifier) return false;
-    let current = id;
-    while (current.parent && current.parent.type.startsWith("TS")) {
-      current = current.parent;
-    }
+function outermostValue(node) {
+  const outer = bareParent(node);
+  const parent = outer.parent;
+  return parent?.type === "ChainExpression" ||
+    (parent?.type === "SequenceExpression" &&
+      parent.expressions.at(-1) === outer)
+    ? outermostValue(parent)
+    : outer;
+}
+
+function reachedByCall(context, node, seen = new Set()) {
+  const outer = outermostValue(node);
+  const parent = outer.parent;
+  if (parent?.type === "CallExpression")
     return (
-      current.parent?.type === "CallExpression" &&
-      current.parent.callee === current
+      parent.callee === outer &&
+      restrictedOpener(origin(context, outer)) !== undefined
     );
-  });
+  return (
+    parent?.type === "VariableDeclarator" &&
+    parent.init === outer &&
+    parent.id.type === "Identifier" &&
+    hasCallReference(context, parent.id, seen)
+  );
 }
 
-function patternKey(property, context) {
-  if (property.computed) return propertyName(property, context);
-  if (property.key.type === "Identifier") return property.key.name;
-  if (property.key.type === "Literal" && typeof property.key.value === "string")
-    return property.key.value;
-  return undefined;
+function otherReferences(context, identifier) {
+  return (scopeEntry(context, identifier)?.references ?? [])
+    .map((ref) => ref.identifier)
+    .filter((node) => node !== identifier);
 }
 
-function bindingIdentifier(node) {
-  if (node?.type === "Identifier") return node;
-  if (node?.type === "AssignmentPattern" && node.left.type === "Identifier")
-    return node.left;
-  return undefined;
+function hasCallReference(context, identifier, seen = new Set()) {
+  if (seen.has(identifier)) return false;
+  seen.add(identifier);
+  return otherReferences(context, identifier).some((node) =>
+    reachedByCall(context, node, seen),
+  );
+}
+
+function isTypeofOperand(node) {
+  const { parent } = outermostValue(node);
+  return parent?.type === "UnaryExpression" && parent.operator === "typeof";
+}
+
+function needsNoReport(context, identifier) {
+  const uses = otherReferences(context, identifier);
+  return (
+    (uses.length > 0 && uses.every(isTypeofOperand)) ||
+    hasCallReference(context, identifier)
+  );
 }
 
 function reportDirectAccess(context, node, opener) {
@@ -89,24 +113,43 @@ function reportDirectAccess(context, node, opener) {
   }
 }
 
-function reportPatternProperty(context, moduleName, property) {
-  if (property.type !== "Property") return;
-  const opener = restrictedOpener({
-    module: moduleName,
-    name: patternKey(property, context),
-  });
-  if (opener === undefined) return;
-  const local = bindingIdentifier(property.value);
-  if (local && hasDirectCallReference(context, local)) return;
-  reportDirectAccess(context, property, opener);
+function reportPattern(context, base, pattern) {
+  for (const property of pattern.properties) {
+    if (property.type !== "Property") continue;
+    const name = patternPropertyKey(property, context);
+    if (name === undefined) continue;
+    const target = propertyOrigin(base, name);
+    const value =
+      property.value.type === "AssignmentPattern"
+        ? property.value.left
+        : property.value;
+    if (value.type === "ObjectPattern") {
+      reportPattern(context, target, value);
+      continue;
+    }
+    const opener = restrictedOpener(target);
+    if (opener === undefined) continue;
+    if (value.type === "Identifier" && needsNoReport(context, value)) continue;
+    reportDirectAccess(context, property, opener);
+  }
+}
+
+function namespaceOpener(target) {
+  return openerSets.has(target.module) && target.name === undefined
+    ? `${target.module}.*`
+    : undefined;
 }
 
 function reportExportSpecifier(context, moduleName, specifier) {
-  const name = specifier.local?.name ?? specifier.local?.value;
+  if (specifier.exportKind === "type") return;
+  const target = propertyOrigin(
+    { module: moduleName },
+    specifier.local.name ?? specifier.local.value,
+  );
   reportDirectAccess(
     context,
     specifier,
-    restrictedOpener({ module: moduleName, name }),
+    restrictedOpener(target) ?? namespaceOpener(target),
   );
 }
 
@@ -194,12 +237,26 @@ export default {
             const name = importedName(node);
             const opener = restrictedOpener({ module: mod, name });
             if (opener === undefined) return;
-            if (hasDirectCallReference(context, node.local)) return;
+            if (needsNoReport(context, node.local)) return;
             context.report({
               node,
               messageId: "directAccess",
               data: { opener },
             });
+          },
+          MemberExpression(node) {
+            const opener = restrictedOpener(origin(context, node));
+            if (opener === undefined || isTypeofOperand(node)) return;
+            if (reachedByCall(context, node)) return;
+            reportDirectAccess(context, node, opener);
+          },
+          ExportAllDeclaration(node) {
+            if (node.exportKind === "type") return;
+            reportDirectAccess(
+              context,
+              node,
+              namespaceOpener({ module: normalizeModule(node.source.value) }),
+            );
           },
           ExportNamedDeclaration(node) {
             if (node.exportKind === "type") return;
@@ -213,9 +270,7 @@ export default {
             if (node.id.type !== "ObjectPattern" || !node.init) return;
             const base = origin(context, node.init);
             if (!base?.module || base.name !== undefined) return;
-            for (const property of node.id.properties) {
-              reportPatternProperty(context, base.module, property);
-            }
+            reportPattern(context, base, node.id);
           },
         };
       },

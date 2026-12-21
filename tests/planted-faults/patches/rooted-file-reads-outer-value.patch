@@ -1,0 +1,13 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..d7a4d4ae 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -56,7 +56,7 @@ function outermostValue(node) {
+   return parent?.type === "ChainExpression" ||
+     (parent?.type === "SequenceExpression" &&
+       parent.expressions.at(-1) === outer)
+-    ? outermostValue(parent)
++    ? outer
+     : outer;
+ }
+ 

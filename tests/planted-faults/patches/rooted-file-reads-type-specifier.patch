@@ -1,0 +1,12 @@
+diff --git a/config/platform-rules.mjs b/config/platform-rules.mjs
+index f106b5d4..ddcaa972 100644
+--- a/config/platform-rules.mjs
++++ b/config/platform-rules.mjs
+@@ -141,7 +141,6 @@ function namespaceOpener(target) {
+ }
+ 
+ function reportExportSpecifier(context, moduleName, specifier) {
+-  if (specifier.exportKind === "type") return;
+   const target = propertyOrigin(
+     { module: moduleName },
+     specifier.local.name ?? specifier.local.value,

@@ -1,0 +1,7 @@
+{
+  "id": "rooted-file-reads-computed-key",
+  "patch": "tests/planted-faults/patches/rooted-file-reads-computed-key.patch",
+  "testFile": "tests/template/lint/rooted-file-reads.test.ts",
+  "title": "^rooted-file-reads refuses aliased, dynamic, default, namespace, and computed bypass spellings$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

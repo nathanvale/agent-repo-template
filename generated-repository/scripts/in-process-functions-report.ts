@@ -290,6 +290,29 @@ export function parseRecordedInProcessFunctions(
   return { kind: "ok", files };
 }
 
+export const DEFAULT_REPORT = ".coverage/lcov.info";
+
+const writtenByTestRun = (report: string): boolean =>
+  /^(?:packages\/[^/]+\/)?\.coverage\/lcov\.info$/.test(report);
+
+export function missingReportRepair(checkName: string, report: string): string {
+  return writtenByTestRun(report)
+    ? `run bun run test to write ${report}, then run bun run ${checkName} again.`
+    : `write ${report} with the command that makes it, then run the same bun run ${checkName} command again.`;
+}
+
+export function reportRepair(
+  checkName: string,
+  report: string,
+  leftovers: readonly string[] = [],
+): string {
+  if (writtenByTestRun(report))
+    return `remove ${posix.dirname(report)} and run bun run test, then run bun run ${checkName} again.`;
+  const removal =
+    leftovers.length === 0 ? "" : `remove ${leftovers.join(", ")}, `;
+  return `${removal}write ${report} again with the command that makes it, then run the same bun run ${checkName} command again.`;
+}
+
 export type ParsedInProcessArgs =
   | {
       readonly kind: "ok";
@@ -344,7 +367,7 @@ export function parseInProcessCliArgs(
         repair: `run bun run ${checkName} [--base <rev>] [--head <rev>] [--report <path>] [--record].`,
       };
     const value = rawArgs[++index];
-    if (value === undefined || value === "")
+    if (value === undefined || value.trim() === "")
       return {
         kind: "error",
         cause: `missing value for ${arg}.`,

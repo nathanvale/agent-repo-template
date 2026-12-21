@@ -27,6 +27,6 @@ Bun's LCOV output (`FNF` and `FNH` without `FN` or `FNDA` lines) reports how man
 ## Repair
 
 - **Absent or unhit functions:** Add a test that imports and calls the file's functions in-process, then run `bun run test` and `bun run check:in-process-functions` again.
-- **Missing, malformed, or incomplete report:** Remove `.coverage`, run `bun run test`, and rerun `bun run check:in-process-functions`.
+- **Missing, malformed, or incomplete report:** Remove `.coverage`, run `bun run test`, and rerun `bun run check:in-process-functions`. For a report named with `--report`, write that file again with the command that makes it, then rerun the same command.
 - **Stale recorded entry:** Lower `unhit` or remove the entry in `recorded-hits/in-process-functions.json`, then rerun `bun run check:in-process-functions`.
 - **Initial recording on upgrade:** Run `bun run test`, then `bun run check:in-process-functions -- --record --approved <upgrade pull request>` to generate `recorded-hits/in-process-functions.json`. In a generated repository the list may only shrink without approval (`bun run check:names --against <base>`), so every first entry needs `approved`. The one exception is an `absent` entry for a template-owned file that is new since the base, which passes without approval.

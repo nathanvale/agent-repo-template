@@ -1,6 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createFixtureSeam, type FixtureState } from "./github-fixture-seam.ts";
 import type { SettingsSeam } from "./github-seam.ts";
+import { isLabelColor } from "./labels.ts";
+
+function fixtureError(filePath: string, detail: string, repair: string): Error {
+  return new Error(`Fixture file ${filePath} ${detail}. Repair: ${repair}.`);
+}
 
 function recordOf(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -83,19 +88,29 @@ function pullsOf(value: unknown): FixtureState["pulls"] {
   });
 }
 
-function labelsOf(value: unknown): FixtureState["labels"] {
-  if (!Array.isArray(value)) return undefined;
-  return value.flatMap((entry) => {
+function labelsOf(value: unknown, filePath: string): FixtureState["labels"] {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value))
+    throw fixtureError(
+      filePath,
+      "has labels that are not an array",
+      `write labels as an array of label objects in ${filePath}`,
+    );
+  return Array.from<unknown>(value).map((entry, index) => {
     const label = recordOf(entry);
+    const description = label?.description ?? null;
     if (
-      label === undefined ||
-      typeof label.name !== "string" ||
-      typeof label.color !== "string"
+      typeof label?.name !== "string" ||
+      label.name.trim() === "" ||
+      !isLabelColor(label.color) ||
+      (description !== null && typeof description !== "string")
     )
-      return [];
-    const description =
-      typeof label.description === "string" ? label.description : null;
-    return [{ name: label.name, color: label.color, description }];
+      throw fixtureError(
+        filePath,
+        `has a malformed labels[${String(index)}]`,
+        'write it as { "name", "color", "description" } with a non-empty name, six hexadecimal digits without "#" for color, and a string or null description',
+      );
+    return { name: label.name, color: label.color, description };
   });
 }
 
@@ -145,8 +160,10 @@ function parseFixtureState(raw: unknown, filePath: string): FixtureState {
   const root = recordOf(raw);
   const repository = root === undefined ? undefined : recordOf(root.repository);
   if (root === undefined || repository === undefined)
-    throw new Error(
-      `Fixture file ${filePath} must be a JSON object with a "repository" object. Repair: write a valid FixtureState JSON object to ${filePath}.`,
+    throw fixtureError(
+      filePath,
+      'must be a JSON object with a "repository" object',
+      `write a valid FixtureState JSON object to ${filePath}`,
     );
   return {
     repository,
@@ -206,7 +223,7 @@ function parseFixtureState(raw: unknown, filePath: string): FixtureState {
       "rule_suites_message",
       stringOrUndefined(root.rule_suites_message),
     ),
-    ...optionalField("labels", labelsOf(root.labels)),
+    ...optionalField("labels", labelsOf(root.labels, filePath)),
     ...optionalField("ignore_writes", booleanOrUndefined(root.ignore_writes)),
   };
 }

@@ -271,6 +271,10 @@ test.each([
   ["a name", { color: "d73a4a", description: null }],
   ["a string color", { name: "bug", color: 7, description: null }],
   [
+    "a hexadecimal color",
+    { name: "bug", color: "not-a-color", description: null },
+  ],
+  [
     "a string or null description",
     { name: "bug", color: "d73a4a", description: 5 },
   ],
@@ -288,7 +292,7 @@ test.each([
     expect(planned).toMatchObject({
       ok: false,
       kind: "unreadable-field",
-      message: `GET ${base}?per_page=100&page=1 on nathanvale/agent-content-studio returned a label without a string name, string color, and string or null description.`,
+      message: `GET ${base}?per_page=100&page=1 on nathanvale/agent-content-studio returned a label without a string name, six-digit hexadecimal color, and string or null description.`,
     });
   },
 );

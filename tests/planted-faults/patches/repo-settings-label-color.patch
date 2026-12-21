@@ -1,13 +1,13 @@
 diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
-index b116ec05..0a2d7f5a 100644
+index 8393c7ab..261dd022 100644
 --- a/src/repository-settings/labels.ts
 +++ b/src/repository-settings/labels.ts
-@@ -62,7 +62,7 @@ function parseLabel(entry: unknown, label: string): LabelDefinition {
+@@ -66,7 +66,7 @@ function parseLabel(entry: unknown, label: string): LabelDefinition {
        `set ${label}.name`,
      );
    const color = ownField(entry, "color");
--  if (typeof color !== "string" || !colorPattern.test(color))
-+  if (typeof color !== "string" || false)
+-  if (!isLabelColor(color))
++  if (typeof color !== "string")
      throw definitionError(
        `${label}.color must be six hexadecimal digits without "#"`,
        `set ${label}.color, for example "0e8a16"`,

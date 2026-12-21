@@ -1,0 +1,7 @@
+{
+  "id": "repo-settings-label-live-color",
+  "patch": "tests/planted-faults/patches/repo-settings-label-live-color.patch",
+  "testFile": "tests/template/repository-settings/labels.test.ts",
+  "title": "^plan refuses a live label without a hexadecimal color rather than planning a write for it$",
+  "source": "agent-content-studio pull request #48 review threads"
+}

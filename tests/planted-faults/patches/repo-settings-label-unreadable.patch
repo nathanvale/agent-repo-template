@@ -1,13 +1,12 @@
 diff --git a/src/repository-settings/labels.ts b/src/repository-settings/labels.ts
-index b116ec05..48cf1c82 100644
+index 8393c7ab..b1f896c7 100644
 --- a/src/repository-settings/labels.ts
 +++ b/src/repository-settings/labels.ts
-@@ -108,7 +108,7 @@ function readLiveLabel(entry: unknown): LabelDefinition | undefined {
+@@ -112,7 +112,6 @@ function readLiveLabel(entry: unknown): LabelDefinition | undefined {
    const color = ownField(entry, "color");
    const description = ownField(entry, "description");
-   if (typeof name !== "string" || typeof color !== "string") return undefined;
+   if (typeof name !== "string" || !isLabelColor(color)) return undefined;
 -  if (description !== null && typeof description !== "string") return undefined;
-+  
    return { name, color: color.toLowerCase(), description: description ?? "" };
  }
  

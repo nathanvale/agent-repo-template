@@ -426,11 +426,6 @@
       "reason": "#513",
       "approved": "#513"
     },
-    "src/repository-settings/fixture-file-seam.ts": {
-      "unhit": 1,
-      "reason": "#513",
-      "approved": "#513"
-    },
     "src/repository-settings/repository-settings.ts": {
       "unhit": 1,
       "reason": "#513",

@@ -1,4 +1,5 @@
 import type { SeamAction, SeamResult } from "./github-seam.ts";
+import { isLabelColor } from "./labels.ts";
 import { readText } from "./ruleset-record.ts";
 
 export type FixtureLabel = {
@@ -26,6 +27,11 @@ const failure = (status: number, message: string): LabelFixtureOutcome => ({
   result: { status, body: { message }, message },
 });
 
+function invalidField(name: unknown, color: unknown): string | undefined {
+  if (typeof name !== "string" || name.trim() === "") return "name";
+  return isLabelColor(color) ? undefined : "color";
+}
+
 function listPage(
   labels: readonly FixtureLabel[],
   query: string,
@@ -45,6 +51,9 @@ function create(
   labels: readonly FixtureLabel[],
   body: Record<string, unknown>,
 ): LabelFixtureOutcome {
+  const invalid = invalidField(body["name"], body["color"]);
+  if (invalid !== undefined)
+    return failure(422, `Validation Failed: label ${invalid} is invalid`);
   const name = readText(body["name"]);
   if (labels.some((label) => sameName(label.name, name)))
     return failure(422, "Validation Failed: label already_exists");
@@ -73,6 +82,12 @@ function change(
       labels: labels.filter((_, position) => position !== index),
     };
   if (request.method !== "PATCH") return undefined;
+  const invalid = invalidField(
+    request.body["new_name"] ?? current.name,
+    request.body["color"] ?? current.color,
+  );
+  if (invalid !== undefined)
+    return failure(422, `Validation Failed: label ${invalid} is invalid`);
   const updated = {
     name: readText(request.body["new_name"], current.name),
     color: readText(request.body["color"], current.color),

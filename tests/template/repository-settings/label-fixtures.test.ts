@@ -62,13 +62,13 @@ test("a fixture file reads a label with no description as null, and writes a val
 });
 
 test.each([
-  ["name", { name: " ", color: "d73a4a" }],
-  ["name", { color: "d73a4a" }],
-  ["color", { name: "new", color: "red" }],
-  ["color", { name: "new", color: "#d73a4a" }],
+  ["name", "blank", { name: " ", color: "d73a4a" }],
+  ["name", "missing", { color: "d73a4a" }],
+  ["color", "a word", { name: "new", color: "red" }],
+  ["color", "written with #", { name: "new", color: "#d73a4a" }],
 ])(
-  "the GitHub fixture answers 422 for a created label whose %s is invalid",
-  async (field, payload) => {
+  "the GitHub fixture answers 422 for a created label whose %s is %s",
+  async (field, _case, payload) => {
     const state = matchingState([githubDefault]);
     expect(
       await createFixtureSeam(state).request("POST", collection, payload),

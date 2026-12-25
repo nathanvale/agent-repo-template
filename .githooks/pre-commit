@@ -17,6 +17,11 @@ unformatted_index=
 checks_running=
 check_pids=
 
+# A signal to the whole process group can end a loop just as it starts a tool, and
+# that tool then has no parent in the hook. So each looped tool records its
+# process id before it starts.
+record_tool='echo "$$" >> "$0" && exec "$@"'
+
 # Lists the running checks and everything below them. The Fallow gate stops its
 # own children and then removes its worktree, so nothing below the gate is
 # listed. Processes are told apart by process id alone, because their arguments
@@ -24,14 +29,17 @@ check_pids=
 # known, so clean_up waits for the tools they are already running.
 check_processes() {
   gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
+  tools=$(cat -- "$scratch/tool.pids" 2>/dev/null | tr '\n' ' ')
   ps -A -o pid= -o ppid= 2>/dev/null |
-    awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" '
+    awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" '
     { parent[$1] = $2 }
     END {
       count = split(checks, check)
       if (gate != "" && NR == 0) below[gate] = 1
       for (i = 1; i <= count; i++)
         if (NR == 0 || parent[check[i]] == hook) below[check[i]] = 1
+      count = split(tools, tool)
+      for (i = 1; i <= count; i++) if (parent[tool[i]] == 1) below[tool[i]] = 1
       do {
         grew = 0
         for (pid in parent)
@@ -146,13 +154,13 @@ check_file_size() {
 }
 
 check_staged_blobs() {
-  unformatted=$(staged | BIOME="$bin/biome" SCRATCH="$scratch" xargs -0 sh -c '
+  unformatted=$(staged | BIOME="$bin/biome" RECORD_TOOL="$record_tool" SCRATCH="$scratch" xargs -0 sh -c '
     for file do
       case "$(GIT_LITERAL_PATHSPECS=1 git diff --cached --numstat -- "$file")" in
         "-	-	"*) continue ;;
       esac
       git show ":$file" > "$SCRATCH/staged"
-      "$BIOME" format --stdin-file-path="$file" < "$SCRATCH/staged" > "$SCRATCH/formatted" 2>/dev/null || true
+      sh -c "$RECORD_TOOL" "$SCRATCH/tool.pids" "$BIOME" format --stdin-file-path="$file" < "$SCRATCH/staged" > "$SCRATCH/formatted" 2>/dev/null || true
       cmp -s "$SCRATCH/staged" "$SCRATCH/formatted" || printf " %s" "$file"
     done
   ' sh)
@@ -189,13 +197,13 @@ check_lint() {
   ' sh
   lint_failed=0
   if [ -s "$scratch/whole" ]; then
-    xargs -0 "$bin/eslint" $eslint_args -- < "$scratch/whole" || lint_failed=1
+    xargs -0 sh -c "$record_tool" "$scratch/tool.pids" "$bin/eslint" $eslint_args -- < "$scratch/whole" || lint_failed=1
   fi
   if [ -s "$scratch/partial" ]; then
-    ESLINT="$bin/eslint" ESLINT_ARGS="$eslint_args" xargs -0 sh -c '
+    ESLINT="$bin/eslint" ESLINT_ARGS="$eslint_args" RECORD_TOOL="$record_tool" SCRATCH="$scratch" xargs -0 sh -c '
       failed=0
       for file do
-        git show ":$file" | "$ESLINT" $ESLINT_ARGS --stdin --stdin-filename "$file" || failed=1
+        git show ":$file" | sh -c "$RECORD_TOOL" "$SCRATCH/tool.pids" "$ESLINT" $ESLINT_ARGS --stdin --stdin-filename "$file" || failed=1
       done
       exit "$failed"
     ' sh < "$scratch/partial" || lint_failed=1

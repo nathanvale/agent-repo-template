@@ -75,13 +75,15 @@ jobs:
           fi
           bun run check:branch
       # A title or body edit reruns this job on commits it may already have passed.
-      # The key names the base and head commits and the week, so a push, a moved
-      # base or a new week runs everything again, and so does a rerun by hand.
+      # The key names the base branch, the base and head commits and the week, so a
+      # push, a moved or changed base, a new week or a rerun by hand runs everything.
       - name: Name the exact commits this run tests
         id: commits
         if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          commits=$(git log -1 --format=%P | tr ' ' '-')
+          commits="$BASE_REF-$(git log -1 --format=%P | tr ' ' '-')"
           mkdir -p "$RUNNER_TEMP/passed-commits"
           echo "$commits" > "$RUNNER_TEMP/passed-commits/commits"
           echo "key=passed-check-$(date -u +%G-%V)-$commits" >> "$GITHUB_OUTPUT"

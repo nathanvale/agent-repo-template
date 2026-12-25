@@ -43,15 +43,22 @@ async function keyOf(
 ): Promise<string> {
   const runner = folder("passed-commits-runner-");
   const output = join(runner, "output");
+  writeFileSync(
+    join(runner, "date"),
+    '#!/bin/sh\n[ "$*" = "-u +%G-%V" ] && echo 2026-52 || echo not-the-iso-week\n',
+    { mode: 0o755 },
+  );
   writeFileSync(output, "");
   const run = await spawnBounded(["bash", "-e", "-c", script], {
     cwd: repository,
     env: {
       ...inherited(),
       ...gitEnv,
+      BASE_REF: "main",
       EVENT_NAME: eventName,
       GITHUB_OUTPUT: output,
       JOB: "check",
+      PATH: `${runner}:${process.env.PATH ?? ""}`,
       RUNNER_TEMP: runner,
     },
     processGroup: true,
@@ -78,14 +85,14 @@ function mergedPullRequest() {
 }
 
 describe("a Hosted check job that already passed on the same commits", () => {
-  test("a pull request's key names its base and head commits, so a moved base changes it", async () => {
+  test("a pull request's key names the ISO week, its base branch, and its base and head commits, so a moved base changes it", async () => {
     const { repository, head, mergeOnto } = mergedPullRequest();
     const scripts = [actionSteps(), ...generatedSteps].map(namingScript);
     for (const file of ["first.txt", "second.txt"]) {
       const base = mergeOnto(file);
       for (const script of scripts)
-        expect(await keyOf(script, repository, "pull_request")).toMatch(
-          new RegExp(`^passed-check-\\d{4}-\\d{2}-${base}-${head}$`),
+        expect(await keyOf(script, repository, "pull_request")).toBe(
+          `passed-check-2026-52-main-${base}-${head}`,
         );
     }
   });
@@ -95,7 +102,7 @@ describe("a Hosted check job that already passed on the same commits", () => {
     mergeOnto("first.txt");
     expect(
       await keyOf(namingScript(actionSteps()), repository, "schedule"),
-    ).toEndWith(`-${git(repository, "rev-parse", "HEAD")}`);
+    ).toBe(`passed-check-2026-52-${git(repository, "rev-parse", "HEAD")}`);
   });
 
   test("only a first attempt on a pull request or the nightly looks for an earlier pass, by its exact key", () => {

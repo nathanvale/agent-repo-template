@@ -1,8 +1,9 @@
 name: Find an earlier pass on these exact commits
 description: >-
   Says whether this job already passed on exactly the commits checked out here,
-  this week. A pull request is named by its base and head commits, and any other
-  run by its own commit, so a push, a moved base or a new week finds no pass.
+  this week. A pull request is named by its base branch and its base
+  and head commits, and any other run by its own commit, so a push, a moved or
+  changed base or a new week finds no pass.
   Pushes, dispatched runs and reruns by hand never reuse one. A job records its
   pass by saving the folder under the key once its work succeeds.
 inputs:
@@ -28,9 +29,10 @@ runs:
       env:
         JOB: ${{ inputs.job }}
         EVENT_NAME: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
       run: |
         if [ "$EVENT_NAME" = "pull_request" ]; then
-          commits=$(git log -1 --format=%P | tr ' ' '-')
+          commits="$BASE_REF-$(git log -1 --format=%P | tr ' ' '-')"
         else
           commits=$(git rev-parse HEAD)
         fi

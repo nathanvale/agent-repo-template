@@ -1,7 +1,7 @@
 diff --git a/.github/actions/passed-commits/action.yml b/.github/actions/passed-commits/action.yml
 --- a/.github/actions/passed-commits/action.yml
 +++ b/.github/actions/passed-commits/action.yml
-@@ -41,7 +41,7 @@ runs:
+@@ -43,7 +43,7 @@ runs:
          echo "key=passed-$JOB-$(date -u +%G-%V)-$commits" >> "$GITHUB_OUTPUT"
      - name: Look for an earlier pass
        id: lookup

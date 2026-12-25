@@ -1,7 +1,7 @@
 diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
 --- a/src/template-upgrade/changesets/changesets.ts
 +++ b/src/template-upgrade/changesets/changesets.ts
-@@ -129,7 +129,7 @@ function readChangesetBlobs(
+@@ -124,7 +124,7 @@ function readChangesetBlobs(
      offset = end + 1;
      return { path, text: decodeUtf8Strict(output.subarray(start, end), path) };
    });

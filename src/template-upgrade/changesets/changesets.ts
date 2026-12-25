@@ -111,19 +111,14 @@ function readChangesetBlobs(
   let offset = 0;
   const read = listed.map(({ path, blobId }) => {
     const headerEnd = output.indexOf("\n", offset);
-    const [id, type, size = ""] = output
+    const [id, type, size] = output
       .subarray(offset, Math.max(offset, headerEnd))
       .toString("latin1")
       .split(" ");
     const start = headerEnd + 1;
     const end = start + Number(size);
     // Platform: git ends each batch body with a newline that is not the file's.
-    if (
-      id !== blobId ||
-      type !== "blob" ||
-      !/^\d+$/.test(size) ||
-      output[end] !== 10
-    ) {
+    if (id !== blobId || type !== "blob" || output[end] !== 10) {
       throw unreadableChangeset(repositoryRoot, path);
     }
     offset = end + 1;

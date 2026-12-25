@@ -1,7 +1,0 @@
-{
-  "id": "changeset-batch-size-not-a-count",
-  "patch": "tests/planted-faults/patches/changeset-batch-size-not-a-count.patch",
-  "testFile": "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts",
-  "title": "readTemplateUpgradeChangesets refuses a batch with a blob size that is not a count",
-  "source": "perf(template-upgrade): read added changesets through one git process"
-}

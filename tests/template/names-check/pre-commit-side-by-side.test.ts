@@ -149,6 +149,15 @@ const gitStub = `if [ "$1" = write-tree ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; the
 fi
 exec "$REAL_GIT" "$@"`;
 
+const rmStub = `case "\${HOLD_REMOVAL:-} $*" in
+  1*typecheck*)
+    sleep 300 &
+    echo "pid $!" >> "$STEPS"
+    echo "all hanging" >> "$STEPS"
+    wait ;;
+esac
+exec "$REAL_RM" "$@"`;
+
 const psStub = `if [ -n "\${NO_PS:-}" ]; then
   echo "no ps" >> "$STEPS"
   exit 127
@@ -186,6 +195,7 @@ function stagedChange(hook: Hook) {
   writeExecutable(tools, "bun", bunStub);
   writeExecutable(tools, "git", gitStub);
   writeExecutable(tools, "ps", psStub);
+  writeExecutable(tools, "rm", rmStub);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
   for (const [tool, name] of [
     ["biome", "format"],
@@ -226,6 +236,7 @@ function stagedChange(hook: Hook) {
     REAL_BUN: process.execPath,
     REAL_GIT: Bun.which("git") ?? "git",
     REAL_PS: Bun.which("ps") ?? "ps",
+    REAL_RM: Bun.which("rm") ?? "rm",
     GATE: join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
   };
   return {
@@ -500,3 +511,17 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
     processWatchdog(1),
   );
 });
+
+test(
+  "a template hook stopped while the type check removes its staged tree leaves no temp folder",
+  async () => {
+    const change = stagedChange(templateHook);
+    const done = await change.signalled(
+      { HANG: "", HOLD_REMOVAL: "1" },
+      "SIGTERM",
+    );
+    expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
+    expectNothingLeft(change, 1);
+  },
+  processWatchdog(1),
+);

@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-typecheck-outside-scratch",
+  "patch": "tests/planted-faults/patches/pre-commit-typecheck-outside-scratch.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "a template hook stopped while the type check removes",
+  "source": "fix(pre-commit): keep the staged type check's tree in the hook's own temp folder"
+}

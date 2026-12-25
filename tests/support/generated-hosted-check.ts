@@ -186,6 +186,7 @@ function permissionProblems(document: PlainObject, where: string): string[] {
 
 const CONCURRENCY_GROUP =
   "${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}";
+const CANCEL_IN_PROGRESS = "${{ github.event.action != 'edited' }}";
 const NIGHTLY_OPT_IN_CONDITION =
   "github.event_name != 'schedule' || vars.ENABLE_NIGHTLY == 'true'";
 
@@ -194,10 +195,10 @@ function concurrencyProblems(document: PlainObject, where: string): string[] {
   if (
     concurrency === undefined ||
     scalar(own(concurrency, "group")) !== CONCURRENCY_GROUP ||
-    own(concurrency, "cancel-in-progress") !== true
+    scalar(own(concurrency, "cancel-in-progress")) !== CANCEL_IN_PROGRESS
   )
     return [
-      `${where} must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${CONCURRENCY_GROUP} and cancel-in-progress: true.`,
+      `${where} must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${CONCURRENCY_GROUP} and cancel-in-progress: ${CANCEL_IN_PROGRESS}, so a title or body edit never cancels the live run.`,
     ];
   return [];
 }
@@ -221,6 +222,11 @@ const UPLOAD_ARTIFACT = "actions/upload-artifact";
 const SAVE_FROM_MAIN =
   "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'";
 
+const PULL_REQUEST_ONLY = "github.event_name == 'pull_request'";
+const NOT_PASSED =
+  "!endsWith(steps.earlier.outputs.cache-matched-key, '-success')";
+const NAME_COMMITS = "the step that names the base and head commits";
+
 function field(step: PlainObject, block: string, key: string) {
   const record = asRecord(own(step, block));
   return record === undefined ? undefined : scalar(own(record, key));
@@ -237,7 +243,9 @@ function stepSummary(step: PlainObject) {
         ? TEST_COUNTS_CHECK
         : run?.includes("D15:")
           ? D15_CHECK
-          : run,
+          : run?.includes("results=result-check-")
+            ? NAME_COMMITS
+            : run,
     fetchDepth: field(step, "with", "fetch-depth"),
     base: field(step, "env", "BASE"),
     eventName: field(step, "env", "EVENT_NAME"),
@@ -334,6 +342,17 @@ const NO_STEP_FIELDS = {
 
 const EXPECTED_STEP_SUMMARY = [
   { ...NO_STEP_FIELDS, uses: CHECKOUT_ACTION, fetchDepth: "0" },
+  { ...NO_STEP_FIELDS, if: PULL_REQUEST_ONLY, run: NAME_COMMITS },
+  {
+    ...NO_STEP_FIELDS,
+    uses: CACHE_RESTORE,
+    if: `${PULL_REQUEST_ONLY} && github.run_attempt == 1`,
+  },
+  {
+    ...NO_STEP_FIELDS,
+    uses: CACHE_SAVE,
+    if: `${PULL_REQUEST_ONLY} && ${NOT_PASSED}`,
+  },
   { ...NO_STEP_FIELDS, uses: MISE_ACTION },
   {
     ...NO_STEP_FIELDS,
@@ -351,19 +370,28 @@ const EXPECTED_STEP_SUMMARY = [
     base: GROWTH_BASE,
     eventName: GROWTH_EVENT_NAME,
   },
-  { ...NO_STEP_FIELDS, run: TURBO_TASKS },
-  { ...NO_STEP_FIELDS, uses: UPLOAD_ARTIFACT, if: "always()" },
+  { ...NO_STEP_FIELDS, if: `\${{ ${NOT_PASSED} }}`, run: TURBO_TASKS },
   {
     ...NO_STEP_FIELDS,
-    if: "github.event_name == 'pull_request'",
+    uses: UPLOAD_ARTIFACT,
+    if: "always()",
+  },
+  {
+    ...NO_STEP_FIELDS,
+    if: `${PULL_REQUEST_ONLY} && ${NOT_PASSED}`,
     run: TEST_COUNTS_CHECK,
     base: TEST_COUNTS_BASE,
   },
   {
     ...NO_STEP_FIELDS,
-    if: "github.event_name == 'pull_request'",
+    if: `${PULL_REQUEST_ONLY} && ${NOT_PASSED}`,
     run: IN_PROCESS_FUNCTIONS_CHECK,
     base: TEST_COUNTS_BASE,
+  },
+  {
+    ...NO_STEP_FIELDS,
+    uses: CACHE_SAVE,
+    if: `always() && steps.commits.outputs.results != '' && ${NOT_PASSED}`,
   },
   { ...NO_STEP_FIELDS, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
 ];
@@ -412,7 +440,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, on pull requests ${NAME_COMMITS}, a lookup of their newest result whose success skips the test steps and a cache save that records the start, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, a cache save that records the result, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

@@ -17,7 +17,7 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.action != 'edited' }}
 
 jobs:
   check:
@@ -34,6 +34,38 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # A title or body edit reruns this job on commits it may already have passed.
+      # The key names the base branch, the base and head commits and the week, so a
+      # push, a moved or changed base, a new week or a rerun by hand runs everything.
+      # Every run records its result, and that it started, so a later run that fails
+      # or ends with no verdict withdraws an earlier pass.
+      - name: Name the exact commits this run tests
+        id: commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          commits="$BASE_REF-$(git log -1 --format=%P | tr ' ' '-')"
+          mkdir -p "$RUNNER_TEMP/passed-commits"
+          echo "$commits" > "$RUNNER_TEMP/passed-commits/commits"
+          echo "results=result-check-$(date -u +%G-%V)-$commits-" >> "$GITHUB_OUTPUT"
+      - name: Look for the newest earlier result on these exact commits
+        id: earlier
+        if: github.event_name == 'pull_request' && github.run_attempt == 1
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/passed-commits
+          key: ${{ steps.commits.outputs.results }}${{ github.run_id }}
+          restore-keys: ${{ steps.commits.outputs.results }}
+          lookup-only: true
+      - name: Record that this run started
+        id: started
+        if: github.event_name == 'pull_request' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/passed-commits
+          key: ${{ steps.commits.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-started
       - id: mise-install
         uses: jdx/mise-action@v5
         with:
@@ -75,6 +107,7 @@ jobs:
           fi
           bun run check:branch
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
+        if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
         env:
           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
@@ -89,7 +122,7 @@ jobs:
           # so no report is written. The test run in each package still refuses a run that ended early.
           if-no-files-found: warn
       - name: Check that no changed test file lost tests against main
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -128,10 +161,16 @@ jobs:
           fi
           bun run check:test-counts
       - name: Check that changed source files run in-process
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: bun run check:in-process-functions
+      - name: Record this run's result
+        if: always() && steps.commits.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/passed-commits
+          key: ${{ steps.commits.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4

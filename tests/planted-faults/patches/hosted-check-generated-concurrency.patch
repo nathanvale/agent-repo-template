@@ -1,13 +1,13 @@
 diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
 --- a/generated-repository/hosted-check/ci.yml
 +++ b/generated-repository/hosted-check/ci.yml
-@@ -14,10 +14,6 @@
+@@ -15,10 +15,6 @@
  env:
    TURBO_TELEMETRY_DISABLED: "1"
  
 -concurrency:
 -  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}
--  cancel-in-progress: true
+-  cancel-in-progress: ${{ github.event.action != 'edited' }}
 -
  jobs:
    check:

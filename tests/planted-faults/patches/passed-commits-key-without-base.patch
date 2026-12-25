@@ -1,0 +1,12 @@
+diff --git a/.github/actions/passed-commits/action.yml b/.github/actions/passed-commits/action.yml
+--- a/.github/actions/passed-commits/action.yml
++++ b/.github/actions/passed-commits/action.yml
+@@ -33,7 +33,7 @@ runs:
+         BASE_REF: ${{ github.base_ref }}
+       run: |
+         if [ "$EVENT_NAME" = "pull_request" ]; then
+-          commits="$BASE_REF-$(git log -1 --format=%P | tr ' ' '-')"
++          commits="$BASE_REF-$(git log -1 --format=%P | cut -d ' ' -f 2)"
+         else
+           commits=$(git rev-parse HEAD)
+         fi

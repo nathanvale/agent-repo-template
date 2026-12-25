@@ -1,0 +1,62 @@
+name: Find an earlier pass on these exact commits
+description: >-
+  Says whether this job's newest result on exactly the commits checked out here,
+  this week, is a success. A pull request is named by its base branch and its
+  base and head commits, and any other run by its own commit, so a push, a moved
+  or changed base or a new week finds no result. Pushes, dispatched runs and
+  reruns by hand never reuse one. A job records its result, whatever it is, by
+  saving the folder under the results name, its run and its status, so a later
+  failure withdraws an earlier pass. It also records that it started, so a run
+  that ends with no verdict withdraws one too.
+inputs:
+  job:
+    description: The job whose pass is looked for.
+    required: true
+outputs:
+  passed:
+    description: The text true when the newest earlier run passed.
+    value: ${{ endsWith(steps.lookup.outputs.cache-matched-key, '-success') }}
+  results:
+    description: The start of every cache key that records a result of this job on these commits.
+    value: ${{ steps.commits.outputs.results }}
+  path:
+    description: The folder that a result saves.
+    value: ${{ steps.commits.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - name: Name the exact commits this job tests
+      id: commits
+      shell: bash
+      env:
+        JOB: ${{ inputs.job }}
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          commits="$BASE_REF-$(git log -1 --format=%P | tr ' ' '-')"
+        else
+          commits=$(git rev-parse HEAD)
+        fi
+        folder="$RUNNER_TEMP/passed-commits"
+        mkdir -p "$folder"
+        echo "$commits" > "$folder/commits"
+        echo "path=$folder" >> "$GITHUB_OUTPUT"
+        echo "results=result-$JOB-$(date -u +%G-%V)-$commits-" >> "$GITHUB_OUTPUT"
+    - name: Look for the newest earlier result
+      id: lookup
+      if: github.run_attempt == 1 && (github.event_name == 'pull_request' || github.event_name == 'schedule')
+      continue-on-error: true
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.commits.outputs.path }}
+        key: ${{ steps.commits.outputs.results }}${{ github.run_id }}
+        restore-keys: ${{ steps.commits.outputs.results }}
+        lookup-only: true
+    - name: Record that this run started
+      id: started
+      if: ${{ !endsWith(steps.lookup.outputs.cache-matched-key, '-success') }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ steps.commits.outputs.path }}
+        key: ${{ steps.commits.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-started

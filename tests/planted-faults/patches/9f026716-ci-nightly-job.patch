@@ -1,12 +1,15 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -108,3 +108,8 @@ jobs:
-       - run: bun install --frozen-lockfile
-       - uses: ./.github/actions/kernel-sibling
-       - run: bun run upgrade-gate
+@@ -264,6 +264,11 @@ jobs:
+         with:
+           path: ${{ runner.temp }}/fault-result-store
+           key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
 +  fault-replay-nightly:
 +    runs-on: ubuntu-latest
 +    steps:
 +      - uses: actions/checkout@v4
 +      - run: bun run fault-replay
+   upgrade-gate:
+     if: github.event_name == 'pull_request'
+     runs-on: ubuntu-latest

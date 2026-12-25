@@ -1,0 +1,7 @@
+{
+  "id": "passed-commits-generated-key-without-base",
+  "patch": "tests/planted-faults/patches/passed-commits-generated-key-without-base.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-passed-commits.test.ts",
+  "title": "a pull request's key names the ISO week, its base branch, and its base and head commits, so a moved base changes it",
+  "source": "perf(ci): reuse a job's pass on the same commits when only the title or body changed"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-gate-told-by-file-name",
+  "patch": "tests/planted-faults/patches/pre-commit-gate-told-by-file-name.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "a stopped hook leaves nothing of",
+  "source": "fix(pre-commit): tell the Fallow gate apart by its process id"
+}

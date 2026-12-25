@@ -38,13 +38,25 @@ async function commitCount(tree: string): Promise<string> {
   return stdout.trim();
 }
 
+function withoutPassingChecks(stderr: string): string {
+  return stderr
+    .split("\n")
+    .filter(
+      (line) =>
+        line !==
+          "check:file-size: scanned 1 staged UTF-8 text files (limit 5000 tokens)." &&
+        !/^Formatted 1 file in \S+\. No fixes applied\.$/.test(line),
+    )
+    .join("\n");
+}
+
 async function commitNew(tree: string, path: string) {
   write(tree, path, "notes\n");
   await runFixtureGit(tree, "add", "--", path);
   const commit = await gitOutcome(tree, "commit", "--quiet", "-m", "notes");
   return {
     exit: commit.exit,
-    stderr: commit.stderr,
+    stderr: withoutPassingChecks(commit.stderr),
     committed: (await commitCount(tree)) === "2",
   };
 }

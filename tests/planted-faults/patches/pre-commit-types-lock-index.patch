@@ -1,0 +1,12 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -86,7 +86,7 @@ check_staged_types() (
+     temp_root=$(CDPATH= cd "${TMPDIR:-/tmp}" && pwd -P) &&
+       snapshot=$(mktemp -d "$temp_root/template-typecheck.XXXXXX") &&
+       cp "$(git rev-parse --git-path index)" "$snapshot/commit-index" &&
+-      tree=$(GIT_INDEX_FILE="$snapshot/commit-index" git write-tree) &&
++      tree=$(git write-tree) &&
+       mkdir "$snapshot/project" &&
+       GIT_INDEX_FILE="$snapshot/index" git read-tree "$tree" &&
+       GIT_INDEX_FILE="$snapshot/index" git --work-tree="$snapshot/project" checkout-index --all &&

@@ -1,0 +1,26 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -17,7 +17,6 @@
+ import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
+ import {
+   type Env,
+-  holdSignals,
+   runFallowProcess,
+   withoutRepositoryLocation,
+ } from "./fallow-process.ts";
+@@ -312,13 +311,7 @@
+   const commit = stagedCommit(root, staged);
+   const audit = planGate(root, commit, env);
+   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
+-  let restoreSignals = (): void => {};
+-  try {
+-    restoreSignals = holdSignals();
+-    return await auditStagedCommit(root, commit, audit.base, allowed, env);
+-  } finally {
+-    restoreSignals();
+-  }
++  return await auditStagedCommit(root, commit, audit.base, allowed, env);
+ }
+ 
+ type Allowance = {

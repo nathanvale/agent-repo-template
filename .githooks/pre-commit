@@ -1,5 +1,8 @@
 #!/bin/sh
 set -eu
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 bin=node_modules/.bin
 for tool in biome eslint tsc fallow; do
@@ -9,15 +12,117 @@ for tool in biome eslint tsc fallow; do
   fi
 done
 
+scratch=
+unformatted_index=
+checks_running=
+check_pids=
+
+# A signal to the whole process group can end a loop just as it starts a tool, and
+# that tool then has no parent in the hook. So each looped tool records its
+# process id before it starts.
+record_tool='echo "$$" >> "$0" && exec "$@"'
+
+# Lists the running checks and everything below them. The Fallow gate stops its
+# own children and then removes its worktree, so nothing below the gate is
+# listed. Processes are told apart by process id alone, because their arguments
+# hold staged file names. Without a working ps, only the checks and the gate are
+# known, so clean_up waits for the tools they are already running.
+# The arguments are the processes already paused. One stays listed for as long as
+# it runs, because its parent can end after the pause.
+check_processes() {
+  gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
+  tools=$(cat -- "$scratch/tool.pids" 2>/dev/null | tr '\n' ' ')
+  ps -A -o pid= -o ppid= 2>/dev/null |
+    awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" -v held="$*" '
+    { parent[$1] = $2 }
+    END {
+      count = split(held, paused)
+      for (i = 1; i <= count; i++)
+        if (NR == 0 || (paused[i] in parent)) below[paused[i]] = 1
+      count = split(checks, check)
+      if (gate != "" && NR == 0) below[gate] = 1
+      for (i = 1; i <= count; i++)
+        if (NR == 0 || parent[check[i]] == hook) below[check[i]] = 1
+      count = split(tools, tool)
+      for (i = 1; i <= count; i++) if (parent[tool[i]] == 1) below[tool[i]] = 1
+      do {
+        grew = 0
+        for (pid in parent)
+          if (!(pid in below) && (parent[pid] in below) && parent[pid] != gate) {
+            below[pid] = 1
+            grew = 1
+          }
+      } while (grew)
+      for (pid in below) print pid
+    }' | sort -n
+}
+
+# A paused process cannot start another, so this pauses what it finds until a
+# new listing finds nothing more, and only then stops them all.
+stop_checks() {
+  stopping=
+  found=$(check_processes)
+  while [ "$found" != "$stopping" ]; do
+    stopping=$found
+    kill -STOP $stopping 2>/dev/null || true
+    found=$(check_processes $stopping)
+  done
+  kill -TERM $stopping 2>/dev/null || true
+  kill -CONT $stopping 2>/dev/null || true
+  wait || true
+}
+
+clean_up() {
+  trap '' HUP INT TERM
+  if [ -n "$checks_running" ]; then
+    stop_checks
+  fi
+  [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
+  [ -z "$scratch" ] || rm -rf -- "$scratch"
+}
+trap clean_up EXIT
+scratch=$(mktemp -d)
+
+# start_check <name> <command...>: the caller reads $! and settles it once. The
+# trap makes a stopped check wait for its running tool before it exits.
+start_check() {
+  check_log="$scratch/$1.log"
+  shift
+  checks_running=1
+  {
+    trap 'exit 1' HUP INT TERM
+    "$@"
+  } > "$check_log" 2>&1 &
+  check_pids="$check_pids $!"
+}
+
+checks_failed=0
+report_check() {
+  cat -- "$scratch/$1.log" >&2
+  [ "$2" -ne 0 ] || return 0
+  checks_failed=1
+  [ "$2" -lt 126 ] ||
+    echo "pre-commit: the $1 check exited $2 before it finished. Repair: resolve what stopped it (above), then commit again." >&2
+}
+
+settle_check() {
+  check_status=0
+  wait "$2" || check_status=$?
+  report_check "$1" "$check_status"
+}
+
 check_staged_types() (
   snapshot=
   trap '[ -z "$snapshot" ] || rm -rf -- "$snapshot"' 0
   trap 'exit 1' HUP INT TERM
 
+  # git write-tree locks the index it reads, and the Fallow gate runs its own at
+  # the same moment, so this one reads a copy.
   if ! {
-    tree=$(git write-tree) &&
-      temp_root=$(CDPATH= cd "${TMPDIR:-/tmp}" && pwd -P) &&
-      snapshot=$(mktemp -d "$temp_root/template-typecheck.XXXXXX") &&
+    snapshot=$(CDPATH= cd "$scratch" && pwd -P)/typecheck &&
+      mkdir "$snapshot" &&
+      cp "$(git rev-parse --git-path index)" "$snapshot/commit-index" &&
+      tree=$(GIT_INDEX_FILE="$snapshot/commit-index" git write-tree) &&
       mkdir "$snapshot/project" &&
       GIT_INDEX_FILE="$snapshot/index" git read-tree "$tree" &&
       GIT_INDEX_FILE="$snapshot/index" git --work-tree="$snapshot/project" checkout-index --all &&
@@ -38,28 +143,29 @@ staged() {
   git diff --cached --name-only --diff-filter=ACMR -z -- "$@"
 }
 
-bun scripts/check-names.ts --staged || {
-  echo "pre-commit: the names check failed on the staged names (above). Repair: rename each name it lists as its line says, using git mv so the old name leaves the commit too, and commit again. Done when bun run check:names --staged passes." >&2
-  exit 1
+check_names() {
+  bun scripts/check-names.ts --staged || {
+    echo "pre-commit: the names check failed on the staged names (above). Repair: rename each name it lists as its line says, using git mv so the old name leaves the commit too, and commit again. Done when bun run check:names --staged passes." >&2
+    exit 1
+  }
 }
 
-if [ ! -f node_modules/tiktoken/package.json ]; then
-  echo "pre-commit: tiktoken is missing. Repair: run bun install --frozen-lockfile, then commit again." >&2
-  exit 1
-fi
-bun --no-install scripts/check-file-size.ts --staged
-
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
+check_file_size() {
+  if [ ! -f node_modules/tiktoken/package.json ]; then
+    echo "pre-commit: tiktoken is missing. Repair: run bun install --frozen-lockfile, then commit again." >&2
+    exit 1
+  fi
+  bun --no-install scripts/check-file-size.ts --staged
+}
 
 check_staged_blobs() {
-  unformatted=$(staged | BIOME="$bin/biome" SCRATCH="$scratch" xargs -0 sh -c '
+  unformatted=$(staged | BIOME="$bin/biome" RECORD_TOOL="$record_tool" SCRATCH="$scratch" xargs -0 sh -c '
     for file do
       case "$(GIT_LITERAL_PATHSPECS=1 git diff --cached --numstat -- "$file")" in
         "-	-	"*) continue ;;
       esac
       git show ":$file" > "$SCRATCH/staged"
-      "$BIOME" format --stdin-file-path="$file" < "$SCRATCH/staged" > "$SCRATCH/formatted" 2>/dev/null || true
+      sh -c "$RECORD_TOOL" "$SCRATCH/tool.pids" "$BIOME" format --stdin-file-path="$file" < "$SCRATCH/staged" > "$SCRATCH/formatted" 2>/dev/null || true
       cmp -s "$SCRATCH/staged" "$SCRATCH/formatted" || printf " %s" "$file"
     done
   ' sh)
@@ -78,54 +184,105 @@ uses_primary_index() {
   [ "$current_index" = "$real_git_dir/index" ] || [ "$current_index" = "$real_git_dir/index.lock" ]
 }
 
+write_staged_format() {
+  "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
+  staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git add --
+}
+
+check_lint() {
+  eslint_args="--config eslint.config.mjs --max-warnings 0 --no-warn-ignored --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs"
+  staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" xargs -0 sh -c '
+    for file do
+      if GIT_LITERAL_PATHSPECS=1 git diff --quiet -- "$file"; then
+        printf "%s\0" "$file" >> "$SCRATCH/whole"
+      else
+        printf "%s\0" "$file" >> "$SCRATCH/partial"
+      fi
+    done
+  ' sh
+  lint_failed=0
+  if [ -s "$scratch/whole" ]; then
+    xargs -0 sh -c "$record_tool" "$scratch/tool.pids" "$bin/eslint" $eslint_args -- < "$scratch/whole" || lint_failed=1
+  fi
+  if [ -s "$scratch/partial" ]; then
+    ESLINT="$bin/eslint" ESLINT_ARGS="$eslint_args" RECORD_TOOL="$record_tool" SCRATCH="$scratch" xargs -0 sh -c '
+      failed=0
+      for file do
+        git show ":$file" | sh -c "$RECORD_TOOL" "$SCRATCH/tool.pids" "$ESLINT" $ESLINT_ARGS --stdin --stdin-filename "$file" || failed=1
+      done
+      exit "$failed"
+    ' sh < "$scratch/partial" || lint_failed=1
+  fi
+  if [ "$lint_failed" -ne 0 ]; then
+    echo "pre-commit: lint errors above (staged copies). Repair: correct each one in code, stage the change, and commit again. Done when bun run lint passes." >&2
+    exit 1
+  fi
+}
+
+check_types() {
+  if ! git diff --cached --no-renames --quiet -- \
+    '*.ts' '*.mts' '*.cts' '*.mjs' ':(glob)**/tsconfig*.json'; then
+    check_staged_types
+  fi
+}
+
+check_fallow() {
+  if ! git diff --cached --no-renames --quiet -- \
+    '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
+    '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
+    'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
+    sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
+      bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
+      echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
+      exit 1
+    }
+  fi
+}
+
+# Formatting writes the index and the working tree, so it ends before any other
+# check starts.
+format_status=0
 if [ -n "$(staged | tr -d '\0')" ]; then
   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
-    check_staged_blobs
+    start_check format check_staged_blobs
   else
-    "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
-    staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git add --
+    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
+    cp "$(git rev-parse --git-path index)" "$unformatted_index"
+    start_check format write_staged_format
   fi
+  wait "$!" || format_status=$?
+else
+  : > "$scratch/format.log"
 fi
 
-eslint_args="--config eslint.config.mjs --max-warnings 0 --no-warn-ignored --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs"
-staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" xargs -0 sh -c '
-  for file do
-    if GIT_LITERAL_PATHSPECS=1 git diff --quiet -- "$file"; then
-      printf "%s\0" "$file" >> "$SCRATCH/whole"
-    else
-      printf "%s\0" "$file" >> "$SCRATCH/partial"
-    fi
-  done
-' sh
-lint_failed=0
-if [ -s "$scratch/whole" ]; then
-  xargs -0 "$bin/eslint" $eslint_args -- < "$scratch/whole" || lint_failed=1
-fi
-if [ -s "$scratch/partial" ]; then
-  ESLINT="$bin/eslint" ESLINT_ARGS="$eslint_args" xargs -0 sh -c '
-    failed=0
-    for file do
-      git show ":$file" | "$ESLINT" $ESLINT_ARGS --stdin --stdin-filename "$file" || failed=1
-    done
-    exit "$failed"
-  ' sh < "$scratch/partial" || lint_failed=1
-fi
-if [ "$lint_failed" -ne 0 ]; then
-  echo "pre-commit: lint errors above (staged copies). Repair: correct each one in code, stage the change, and commit again. Done when bun run lint passes." >&2
-  exit 1
-fi
+# The names check reads renames by how much text changed, and the file-size check
+# counts tokens, so both read the index as it was before formatting.
+read_unformatted() {
+  if [ -n "$unformatted_index" ]; then
+    export GIT_INDEX_FILE="$unformatted_index"
+  fi
+  "$@"
+}
 
-if ! git diff --cached --no-renames --quiet -- \
-  '*.ts' '*.mts' '*.cts' '*.mjs' ':(glob)**/tsconfig*.json'; then
-  check_staged_types
-fi
+# These run side by side. No check may take the index lock to refresh the index,
+# because the Fallow gate needs that lock to write the staged tree.
+export GIT_OPTIONAL_LOCKS=0
+start_check names read_unformatted check_names
+names_check=$!
+start_check file-size read_unformatted check_file_size
+file_size_check=$!
+start_check lint check_lint
+lint_check=$!
+start_check types check_types
+types_check=$!
+start_check fallow check_fallow
+fallow_check=$!
 
-if ! git diff --cached --no-renames --quiet -- \
-  '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
-  '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
-  'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
-  bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
-    echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
-    exit 1
-  }
-fi
+settle_check names "$names_check"
+settle_check file-size "$file_size_check"
+report_check format "$format_status"
+settle_check lint "$lint_check"
+settle_check types "$types_check"
+settle_check fallow "$fallow_check"
+checks_running=
+exit "$checks_failed"

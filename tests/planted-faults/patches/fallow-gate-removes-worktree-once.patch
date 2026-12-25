@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -234,7 +234,7 @@
+   // Platform: Ctrl-C also reaches git, which can stop before it drops the worktree's record.
+   const removed = remove();
+   rmSync(scratch, { force: true, recursive: true });
+-  if (!removed && !remove())
++  if (!removed)
+     process.stderr.write(
+       `${check}: could not remove the temporary worktree ${tree}. Repair: run git worktree prune.\n`,
+     );

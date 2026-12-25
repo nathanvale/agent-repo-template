@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-removes-worktree-once",
+  "patch": "tests/planted-faults/patches/fallow-gate-removes-worktree-once.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "a signal that stops git while it removes",
+  "source": "fix(fallow-gate): drop the worktree record when a signal stops git while it removes the worktree"
+}

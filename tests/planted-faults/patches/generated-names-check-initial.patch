@@ -1,11 +1,17 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -1,4 +1,6 @@
- #!/bin/sh
- set -eu
--bun run check:names --staged
-+if git rev-parse --verify HEAD >/dev/null 2>&1; then
-+  bun run check:names --staged
-+fi
- bun run check:file-size --staged
+@@ -203,7 +203,12 @@ read_unformatted() {
+ # These run side by side. No check may take the index lock to refresh the index,
+ # because the Fallow gate needs that lock to write the staged tree.
+ export GIT_OPTIONAL_LOCKS=0
+-start_check names read_unformatted bun run check:names --staged
++check_names_after_first_commit() {
++  if git rev-parse --verify HEAD > /dev/null 2>&1; then
++    bun run check:names --staged
++  fi
++}
++start_check names read_unformatted check_names_after_first_commit
+ names_check=$!
+ start_check file-size read_unformatted bun run check:file-size --staged
+ file_size_check=$!

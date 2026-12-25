@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-stop-leaves-checks",
+  "patch": "tests/planted-faults/patches/pre-commit-stop-leaves-checks.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "leaves no process, temp folder, worktree or index copy when it reaches the hook alone",
+  "source": "perf(pre-commit): run the independent commit checks side by side"
+}

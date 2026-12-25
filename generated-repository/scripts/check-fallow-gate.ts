@@ -17,6 +17,7 @@ import {
 import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
 import {
   type Env,
+  holdSignals,
   runFallowProcess,
   withoutRepositoryLocation,
 } from "./fallow-process.ts";
@@ -224,20 +225,64 @@ function stagedCommit(root: string, tree: string): string {
 function removeScratch(root: string, scratch: string, tree: string): void {
   const link = join(tree, "node_modules");
   if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
-  const removed = git(
-    root,
-    ["worktree", "remove", "--force", tree],
-    withoutRepositoryLocation(process.env),
-  );
-  if (removed.code !== 0)
+  const remove = (): boolean =>
+    git(
+      root,
+      ["worktree", "remove", "--force", tree],
+      withoutRepositoryLocation(process.env),
+    ).code === 0;
+  // Platform: Ctrl-C also reaches git, which can stop before it drops the worktree's record.
+  const removed = remove();
+  rmSync(scratch, { force: true, recursive: true });
+  if (!removed && !remove())
     process.stderr.write(
       `${check}: could not remove the temporary worktree ${tree}. Repair: run git worktree prune.\n`,
     );
-  rmSync(scratch, { force: true, recursive: true });
 }
 
 function auditArgs(mode: readonly string[], allowed: Allowance): string[] {
   return [...mode, ...common, ...(allows(allowed) ? ["--format", "json"] : [])];
+}
+
+async function auditStagedCommit(
+  root: string,
+  commit: string,
+  base: string,
+  allowed: Allowance,
+  env: Env,
+): Promise<Finished> {
+  // Platform: macOS links its temp folder, and Git finds a deleted worktree by its real path only.
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "fallow-audit-")));
+  const tree = join(scratch, "tree");
+  try {
+    const added = git(
+      root,
+      [
+        "-c",
+        "core.hooksPath=/dev/null",
+        "worktree",
+        "add",
+        "--quiet",
+        "--detach",
+        tree,
+        commit,
+      ],
+      withoutRepositoryLocation(env),
+    );
+    if (added.code !== 0)
+      throw failure(
+        `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
+        "run git worktree prune, then run the check again.",
+      );
+    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+    const args = auditArgs(["--base", base], allowed);
+    return acceptAllowedFindings(
+      await runFallow(root, tree, args, withoutRepositoryLocation(env)),
+      allowed,
+    );
+  } finally {
+    removeScratch(root, scratch, tree);
+  }
 }
 
 async function gateStagedTree(
@@ -271,36 +316,12 @@ async function gateStagedTree(
   const commit = stagedCommit(root, staged);
   const audit = planGate(root, commit, env);
   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
-  const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
-  const tree = join(scratch, "tree");
+  let restoreSignals = (): void => {};
   try {
-    const added = git(
-      root,
-      [
-        "-c",
-        "core.hooksPath=/dev/null",
-        "worktree",
-        "add",
-        "--quiet",
-        "--detach",
-        tree,
-        commit,
-      ],
-      withoutRepositoryLocation(env),
-    );
-    if (added.code !== 0)
-      throw failure(
-        `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
-        "run git worktree prune, then run the check again.",
-      );
-    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
-    const args = auditArgs(["--base", audit.base], allowed);
-    return acceptAllowedFindings(
-      await runFallow(root, tree, args, withoutRepositoryLocation(env)),
-      allowed,
-    );
+    restoreSignals = holdSignals();
+    return await auditStagedCommit(root, commit, audit.base, allowed, env);
   } finally {
-    removeScratch(root, scratch, tree);
+    restoreSignals();
   }
 }
 

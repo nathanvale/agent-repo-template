@@ -1,12 +1,12 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -45,7 +45,7 @@ uses_primary_index() {
- }
- 
+@@ -179,7 +179,7 @@ check_fallow() {
+ # check starts.
+ format_status=0
  if [ -n "$(staged | tr -d '\0')" ]; then
 -  if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
 +  if ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
-     check_staged_blobs
+     start_check format check_staged_blobs
    else
-     "$bin/biome" format --staged --write --no-errors-on-unmatched --files-ignore-unknown=true --reporter=concise --colors=off
+     unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"

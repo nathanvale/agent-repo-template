@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { symlinkSync } from "node:fs";
+import { readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../../src/shared/git-identities.ts";
@@ -11,6 +11,7 @@ import {
 } from "../../../src/template-upgrade/report.ts";
 import { templateUpgradeCommitMessage } from "../../../src/template-upgrade/worktree.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
+import { withToolsFirst } from "../../support/hung-git.ts";
 import {
   commitIn,
   git,
@@ -236,4 +237,94 @@ test("readTemplateUpgradeChangesets refuses malformed frontmatter, invalid UTF-8
   expect(nameRefusal).toMatchObject({ exitCode: 1 });
   expect(nameRefusal).toMatchObject({ code: "changeset_invalid" });
   expect(nameRefusal?.message).toContain("not valid UTF-8 text");
+});
+
+function changesetSaying(summary: string): string {
+  return `---\n"bun-typescript-template": patch\n---\n\n${summary}\n`;
+}
+
+test("readTemplateUpgradeChangesets reads every added changeset whole through one git cat-file process", async () => {
+  const repo = folder("changeset-batch-");
+  initRepository(repo);
+  const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
+  const summaries = [
+    "Fixed naïve café paths ✓.",
+    "Fixed b.",
+    "Fixed c, twice.",
+  ];
+  const target = commitIn(
+    repo,
+    "changesets",
+    Object.fromEntries(
+      summaries.map((summary, index) => [
+        `.changeset/note-${String(index)}.md`,
+        changesetSaying(summary),
+      ]),
+    ),
+  ).sha;
+  const bin = folder("changeset-batch-bin-");
+  const calls = join(bin, "calls");
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh\necho "$3" >> '${calls}'\nexec '${String(Bun.which("git"))}' "$@"\n`,
+    { mode: 0o755 },
+  );
+  const read = await withToolsFirst(bin, () =>
+    readTemplateUpgradeChangesets(repo, base, target, process.env),
+  );
+  expect(read.map((entry) => entry.summary)).toEqual(summaries);
+  expect(
+    readFileSync(calls, "utf8")
+      .split("\n")
+      .filter((call) => call === "cat-file"),
+  ).toEqual(["cat-file"]);
+});
+
+test("readTemplateUpgradeChangesets refuses a changeset whose blob git does not hold", () => {
+  const repo = folder("changeset-missing-");
+  initRepository(repo);
+  const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
+  const target = commitIn(repo, "changesets", {
+    ".changeset/held.md": changesetSaying("Fixed held."),
+    ".changeset/lost.md": changesetSaying("Fixed lost."),
+  }).sha;
+  const lost = git(repo, "rev-parse", `${target}:.changeset/lost.md`);
+  rmSync(join(repo, ".git/objects", lost.slice(0, 2), lost.slice(2)), {
+    force: true,
+  });
+  expect(
+    captureCliError(() =>
+      readTemplateUpgradeChangesets(repo, base, target, gitEnv),
+    ),
+  ).toMatchObject({
+    code: "changesets_unreadable",
+    message: "cannot read changeset blob for .changeset/lost.md",
+    exitCode: 1,
+  });
+});
+
+test("readTemplateUpgradeChangesets refuses a batch that git cut short", async () => {
+  const repo = folder("changeset-cut-");
+  initRepository(repo);
+  const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
+  const target = commitIn(repo, "changesets", {
+    ".changeset/cut.md": changesetSaying("Fixed cut."),
+  }).sha;
+  const bin = folder("changeset-cut-bin-");
+  const real = `'${String(Bun.which("git"))}' "$@"`;
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh\nif [ "$3" = cat-file ]; then ${real} | head -c 70; else exec ${real}; fi\n`,
+    { mode: 0o755 },
+  );
+  await withToolsFirst(bin, () => {
+    expect(
+      captureCliError(() =>
+        readTemplateUpgradeChangesets(repo, base, target, process.env),
+      ),
+    ).toMatchObject({
+      code: "changesets_unreadable",
+      message: "cannot read changeset blob for .changeset/cut.md",
+    });
+  });
 });

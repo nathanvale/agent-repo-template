@@ -241,6 +241,46 @@ function auditArgs(mode: readonly string[], allowed: Allowance): string[] {
   return [...mode, ...common, ...(allows(allowed) ? ["--format", "json"] : [])];
 }
 
+async function auditStagedCommit(
+  root: string,
+  commit: string,
+  base: string,
+  allowed: Allowance,
+  env: Env,
+): Promise<Finished> {
+  const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
+  const tree = join(scratch, "tree");
+  try {
+    const added = git(
+      root,
+      [
+        "-c",
+        "core.hooksPath=/dev/null",
+        "worktree",
+        "add",
+        "--quiet",
+        "--detach",
+        tree,
+        commit,
+      ],
+      withoutRepositoryLocation(env),
+    );
+    if (added.code !== 0)
+      throw failure(
+        `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
+        "run git worktree prune, then run the check again.",
+      );
+    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+    const args = auditArgs(["--base", base], allowed);
+    return acceptAllowedFindings(
+      await runFallow(root, tree, args, withoutRepositoryLocation(env)),
+      allowed,
+    );
+  } finally {
+    removeScratch(root, scratch, tree);
+  }
+}
+
 async function gateStagedTree(
   root: string,
   say: Written,
@@ -272,37 +312,11 @@ async function gateStagedTree(
   const commit = stagedCommit(root, staged);
   const audit = planGate(root, commit, env);
   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
-  const restoreSignals = holdSignals();
-  const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
-  const tree = join(scratch, "tree");
+  let restoreSignals = (): void => {};
   try {
-    const added = git(
-      root,
-      [
-        "-c",
-        "core.hooksPath=/dev/null",
-        "worktree",
-        "add",
-        "--quiet",
-        "--detach",
-        tree,
-        commit,
-      ],
-      withoutRepositoryLocation(env),
-    );
-    if (added.code !== 0)
-      throw failure(
-        `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
-        "run git worktree prune, then run the check again.",
-      );
-    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
-    const args = auditArgs(["--base", audit.base], allowed);
-    return acceptAllowedFindings(
-      await runFallow(root, tree, args, withoutRepositoryLocation(env)),
-      allowed,
-    );
+    restoreSignals = holdSignals();
+    return await auditStagedCommit(root, commit, audit.base, allowed, env);
   } finally {
-    removeScratch(root, scratch, tree);
     restoreSignals();
   }
 }

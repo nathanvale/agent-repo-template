@@ -382,6 +382,34 @@ describe("the Fallow subprocess limit and cleanup", () => {
     expect(after).toEqual(before);
   });
 
+  test("removes signal handlers when the staged gate cannot make its temp folder", () => {
+    const root = fakeFallowFixture("#!/bin/sh\nexit 0\n");
+    const gate = join(
+      repository,
+      "generated-repository/scripts/check-fallow-gate.ts",
+    );
+    const driver = [
+      `import { runFallowGate } from ${JSON.stringify(gate)};`,
+      `const counts = () => ["SIGINT", "SIGTERM", "SIGHUP"].map((signal) => process.listenerCount(signal));`,
+      `const before = counts();`,
+      `const done = await runFallowGate(["--staged"], ${JSON.stringify(root)});`,
+      `process.stderr.write(done.stderr);`,
+      `process.stdout.write(JSON.stringify([done.code, before, counts()]));`,
+    ].join("\n");
+    const child = Bun.spawnSync(
+      [process.execPath, "--no-install", "-e", driver],
+      {
+        cwd: root,
+        env: { ...process.env, TMPDIR: join(root, "missing") },
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 8_000,
+      },
+    );
+    expect(child.stderr.toString()).toContain("fallow-audit-");
+    expect(child.stdout.toString()).toBe("[2,[0,0,0],[0,0,0]]");
+  }, 10_000);
+
   test.each(["0", "-5", "not-a-number", "1.5", "2147483648"] as const)(
     "refuses invalid FALLOW_GATE_TIMEOUT_MS=%s with a Repair line",
     async (badLimit) => {

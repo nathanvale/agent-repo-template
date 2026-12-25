@@ -1,0 +1,27 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -312,13 +312,16 @@
+   const commit = stagedCommit(root, staged);
+   const audit = planGate(root, commit, env);
+   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
+-  let restoreSignals = (): void => {};
+-  try {
+-    restoreSignals = holdSignals();
+-    return await auditStagedCommit(root, commit, audit.base, allowed, env);
+-  } finally {
+-    restoreSignals();
+-  }
++  const restoreSignals = holdSignals();
++  const done = await auditStagedCommit(
++    root,
++    commit,
++    audit.base,
++    allowed,
++    env,
++  );
++  restoreSignals();
++  return done;
+ }
+ 
+ type Allowance = {

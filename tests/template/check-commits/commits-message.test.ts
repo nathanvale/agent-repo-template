@@ -319,6 +319,7 @@ describe("commits message", () => {
       "decision-section",
     ]);
     expect(envelope.message.match(/Repair:/g)).toHaveLength(1);
+    expect(envelope.message).toContain("has no visible line of its own");
   });
 
   test("checks commit messages from --subject and --body against the commit message rules only", () => {

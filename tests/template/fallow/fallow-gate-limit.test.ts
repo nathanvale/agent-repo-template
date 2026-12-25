@@ -9,10 +9,14 @@ import {
   watch,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { runFallowGate } from "../../../generated-repository/scripts/check-fallow-gate.ts";
 import { runFallowProcess } from "../../../generated-repository/scripts/fallow-process.ts";
-import { ownedFolders, write } from "../../support/fixture-files.ts";
+import {
+  ownedFolders,
+  write,
+  writeExecutable,
+} from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
 
 const repository = join(import.meta.dir, "../../..");
@@ -284,6 +288,49 @@ describe("the Fallow subprocess limit and cleanup", () => {
       ).toEqual([]);
     },
   );
+
+  test("a SIGTERM that lands while git adds the gate's worktree still removes the temp folder and worktree, stops Fallow and exits 143", async () => {
+    const pidFile = join(folder("fallow-gate-add-pid-"), "child.pid");
+    const tempRoot = folder("fallow-gate-add-tmp-");
+    const tools = folder("fallow-gate-add-tools-");
+    const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+    const realGit = Bun.which("git") ?? "git";
+    writeExecutable(
+      tools,
+      "git",
+      `case " $* " in *" worktree add "*) kill -TERM "$PPID" ;; esac\nexec "${realGit}" "$@"`,
+    );
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        "--no-install",
+        join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
+        "--staged",
+      ],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          PATH: `${tools}${delimiter}${process.env.PATH ?? ""}`,
+          TMPDIR: tempRoot,
+          FALLOW_GATE_TIMEOUT_MS: "10000",
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    const watchdog = setTimeout(() => child.kill("SIGKILL"), 8_000);
+    await child.exited;
+    clearTimeout(watchdog);
+    forceKillRecordedGroup(pidFile);
+    const stderr = await new Response(child.stderr).text();
+    expect(child.signalCode, stderr).toBeNull();
+    expect(child.exitCode, stderr).toBe(143);
+    expect(worktrees(root)).toBe(1);
+    expect(
+      readdirSync(tempRoot).filter((name) => name.startsWith("fallow-audit-")),
+    ).toEqual([]);
+  }, 10_000);
 
   test("a SIGTERM that lands while the gate starts Fallow is caught by the gate, which stops Fallow's group and returns 143", async () => {
     const pidFile = join(folder("fallow-gate-start-pid-"), "child.pid");

@@ -17,6 +17,7 @@ import {
 import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
 import {
   type Env,
+  holdSignals,
   runFallowProcess,
   withoutRepositoryLocation,
 } from "./fallow-process.ts";
@@ -271,6 +272,7 @@ async function gateStagedTree(
   const commit = stagedCommit(root, staged);
   const audit = planGate(root, commit, env);
   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
+  const restoreSignals = holdSignals();
   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
   const tree = join(scratch, "tree");
   try {
@@ -301,6 +303,7 @@ async function gateStagedTree(
     );
   } finally {
     removeScratch(root, scratch, tree);
+    restoreSignals();
   }
 }
 

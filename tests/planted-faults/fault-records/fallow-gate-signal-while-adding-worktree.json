@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-signal-while-adding-worktree",
+  "patch": "tests/planted-faults/patches/fallow-gate-signal-while-adding-worktree.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "a SIGTERM that lands while git adds the gate's worktree",
+  "source": "fix(fallow-gate): remove the worktree when a signal lands while git adds it"
+}

@@ -1,47 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  symlinkSync,
-  watch,
-  writeFileSync,
-} from "node:fs";
-import { delimiter, dirname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import { runFallowGate } from "../../../generated-repository/scripts/check-fallow-gate.ts";
 import { runFallowProcess } from "../../../generated-repository/scripts/fallow-process.ts";
 import {
-  ownedFolders,
-  write,
-  writeExecutable,
-} from "../../support/fixture-files.ts";
+  fakeFallowFixture,
+  forceKillProcessGroup,
+  forceKillRecordedGroup,
+  hangingFallowScript,
+  type RecordedPids,
+  readRecordedPids,
+  waitForRecordedPids,
+} from "../../support/hung-fallow.ts";
+import { ownedFolders, writeExecutable } from "../../support/fixture-files.ts";
 import { commitIn, git, initRepository } from "../../support/git-fixture.ts";
+import { processAlive } from "../../support/process.ts";
 
 const repository = join(import.meta.dir, "../../..");
 const folder = ownedFolders();
 
 function worktrees(root: string): number {
   return git(root, "worktree", "list").split("\n").length;
-}
-
-function fakeFallowFixture(script: string): string {
-  const root = folder("fallow-gate-hung-");
-  initRepository(root);
-  mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
-  const fallowBin = join(root, "node_modules/.bin/fallow");
-  writeFileSync(fallowBin, script);
-  chmodSync(fallowBin, 0o755);
-  commitIn(root, "base", {
-    ".gitignore": "node_modules\n",
-    "package.json": '{"name":"fixture","private":true}\n',
-    "src/index.ts": "export const one = 1;\n",
-  });
-  git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
-  write(root, "src/index.ts", "export const one = 2;\n");
-  git(root, "add", "--", "src/index.ts");
-  return root;
 }
 
 function realFallowFixture(): string {
@@ -55,98 +34,6 @@ function realFallowFixture(): string {
   });
   git(root, "update-ref", "refs/remotes/origin/main", "HEAD");
   return root;
-}
-
-function processAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-type RecordedPids = {
-  readonly fallowPid: number;
-  readonly grandchildPid: number;
-};
-
-function readRecordedPids(pidFile: string): RecordedPids | undefined {
-  if (!existsSync(pidFile)) return undefined;
-  const parts = readFileSync(pidFile, "utf8").trim().split(/\s+/);
-  const fallowPid = Number(parts[0]);
-  const grandchildPid = Number(parts[1]);
-  if (
-    !Number.isSafeInteger(fallowPid) ||
-    fallowPid <= 0 ||
-    !Number.isSafeInteger(grandchildPid) ||
-    grandchildPid <= 0
-  )
-    return undefined;
-  return { fallowPid, grandchildPid };
-}
-
-function forceKillProcessGroup(pid: number): void {
-  try {
-    process.kill(-pid, "SIGKILL");
-  } catch {
-    return;
-  }
-}
-
-function forceKillRecordedGroup(pidFile: string): void {
-  const recorded = readRecordedPids(pidFile);
-  if (recorded === undefined) return;
-  forceKillProcessGroup(recorded.fallowPid);
-  try {
-    process.kill(recorded.grandchildPid, "SIGKILL");
-  } catch {
-    return;
-  }
-}
-
-function waitForRecordedPids(
-  pidFile: string,
-  timeoutMs: number,
-): Promise<RecordedPids> {
-  const existing = readRecordedPids(pidFile);
-  if (existing !== undefined) return Promise.resolve(existing);
-  return new Promise<RecordedPids>((resolve, reject) => {
-    const watcher = watch(dirname(pidFile), () => {
-      const recorded = readRecordedPids(pidFile);
-      if (recorded === undefined) return;
-      cleanup();
-      resolve(recorded);
-    });
-    const timer = setTimeout(() => {
-      cleanup();
-      reject(
-        new Error(
-          `Fake Fallow did not write ${pidFile} within ${timeoutMs} ms.`,
-        ),
-      );
-    }, timeoutMs);
-    function cleanup(): void {
-      clearTimeout(timer);
-      watcher.close();
-    }
-    const afterWatch = readRecordedPids(pidFile);
-    if (afterWatch !== undefined) {
-      cleanup();
-      resolve(afterWatch);
-    }
-  });
-}
-
-function hangingFallowScript(pidFile: string, ignoreTerm: boolean): string {
-  return `${[
-    "#!/bin/sh",
-    ...(ignoreTerm ? ['trap "" TERM'] : []),
-    "sleep 300 &",
-    `printf '%s %s\\n' "$$" "$!" > "${pidFile}.tmp"`,
-    `mv "${pidFile}.tmp" "${pidFile}"`,
-    "wait",
-  ].join("\n")}\n`;
 }
 
 // Platform: an orphan is reaped by init or launchd, not by this process, so
@@ -173,7 +60,10 @@ describe("the Fallow subprocess limit and cleanup", () => {
     async (_label, ignoreTerm) => {
       const pidFile = join(folder("fallow-gate-pid-"), "child.pid");
       const tempRoot = folder("fallow-gate-tmp-");
-      const root = fakeFallowFixture(hangingFallowScript(pidFile, ignoreTerm));
+      const root = fakeFallowFixture(
+        folder,
+        hangingFallowScript(pidFile, ignoreTerm),
+      );
       const child = Bun.spawn(
         [
           process.execPath,
@@ -238,7 +128,10 @@ describe("the Fallow subprocess limit and cleanup", () => {
     async (signal, expectedCode) => {
       const pidFile = join(folder("fallow-gate-sig-pid-"), "child.pid");
       const tempRoot = folder("fallow-gate-sig-tmp-");
-      const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+      const root = fakeFallowFixture(
+        folder,
+        hangingFallowScript(pidFile, false),
+      );
       const child = Bun.spawn(
         [
           process.execPath,
@@ -294,7 +187,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
     const pidFile = join(folder("fallow-gate-add-pid-"), "child.pid");
     const tempRoot = folder("fallow-gate-add-tmp-");
     const tools = folder("fallow-gate-add-tools-");
-    const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+    const root = fakeFallowFixture(folder, hangingFallowScript(pidFile, false));
     const realGit = Bun.which("git") ?? "git";
     writeExecutable(
       tools,
@@ -335,7 +228,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
 
   test("a SIGTERM that lands while the gate starts Fallow is caught by the gate, which stops Fallow's group and returns 143", async () => {
     const pidFile = join(folder("fallow-gate-start-pid-"), "child.pid");
-    const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+    const root = fakeFallowFixture(folder, hangingFallowScript(pidFile, false));
     const fallowProcess = join(
       repository,
       "generated-repository/scripts/fallow-process.ts",
@@ -383,7 +276,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
   });
 
   test("a signal that stops git while it removes the gate's worktree leaves no worktree record and no temp folder", () => {
-    const root = fakeFallowFixture("#!/bin/sh\nexit 0\n");
+    const root = fakeFallowFixture(folder, "#!/bin/sh\nexit 0\n");
     const tempRoot = folder("fallow-gate-remove-tmp-");
     const tools = folder("fallow-gate-remove-tools-");
     const stopped = join(tools, "stopped");
@@ -419,7 +312,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
   }, 10_000);
 
   test("removes signal handlers when the staged gate cannot make its temp folder", () => {
-    const root = fakeFallowFixture("#!/bin/sh\nexit 0\n");
+    const root = fakeFallowFixture(folder, "#!/bin/sh\nexit 0\n");
     const gate = join(
       repository,
       "generated-repository/scripts/check-fallow-gate.ts",
@@ -471,7 +364,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
       `mv "${pidFile}.tmp" "${pidFile}"`,
       "wait",
     ].join("\n")}\n`;
-    const root = fakeFallowFixture(script);
+    const root = fakeFallowFixture(folder, script);
     const fallowBin = join(root, "node_modules/.bin/fallow");
     const makeFailure = (reason: string, repair: string) =>
       new Error(`${reason} Repair: ${repair}`);
@@ -504,7 +397,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
 
   test("surfaces truncated Fallow output through makeFailure with a Repair line", async () => {
     const script = '#!/bin/sh\nprintf "abcdefghij"\n';
-    const root = fakeFallowFixture(script);
+    const root = fakeFallowFixture(folder, script);
     const fallowBin = join(root, "node_modules/.bin/fallow");
     const makeFailure = (reason: string, repair: string) =>
       new Error(`${reason} Repair: ${repair}`);
@@ -525,7 +418,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
 
   test("surfaces genuine EPERM group-kill failure through makeFailure without throwing synchronously", async () => {
     const pidFile = join(folder("fallow-eperm-"), "child.pid");
-    const root = fakeFallowFixture(hangingFallowScript(pidFile, false));
+    const root = fakeFallowFixture(folder, hangingFallowScript(pidFile, false));
     const fallowBin = join(root, "node_modules/.bin/fallow");
     const makeFailure = (reason: string, repair: string) =>
       new Error(`${reason} Repair: ${repair}`);

@@ -49,7 +49,7 @@
     "test:quick": "bun scripts/test-run.ts --bail=3",
     "test:area": "bun src/cli.ts test area",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint . --max-warnings 0 --concurrency auto --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs",
+    "lint": "eslint . --max-warnings 0 --concurrency 2 --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs",
     "lint:md": "rumdl check --fail-on warning -q .",
     "lint:md:fix": "rumdl check --fix --unfixable MD040 .",
     "prepare": "git config core.hooksPath .githooks || true",

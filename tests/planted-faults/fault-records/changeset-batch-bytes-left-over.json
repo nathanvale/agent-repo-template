@@ -1,0 +1,7 @@
+{
+  "id": "changeset-batch-bytes-left-over",
+  "patch": "tests/planted-faults/patches/changeset-batch-bytes-left-over.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts",
+  "title": "readTemplateUpgradeChangesets refuses a batch with bytes left over",
+  "source": "perf(template-upgrade): read added changesets through one git process"
+}

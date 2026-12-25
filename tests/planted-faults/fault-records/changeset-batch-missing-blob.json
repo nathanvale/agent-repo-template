@@ -1,0 +1,7 @@
+{
+  "id": "changeset-batch-missing-blob",
+  "patch": "tests/planted-faults/patches/changeset-batch-missing-blob.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts",
+  "title": "readTemplateUpgradeChangesets refuses a changeset whose blob git does not hold",
+  "source": "perf(template-upgrade): read added changesets through one git process"
+}

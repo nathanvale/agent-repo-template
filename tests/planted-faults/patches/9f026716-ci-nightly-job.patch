@@ -1,12 +1,15 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -301,3 +301,8 @@ jobs:
+@@ -264,6 +264,11 @@ jobs:
          with:
-           path: ${{ steps.passed.outputs.path }}
-           key: ${{ steps.passed.outputs.key }}
+           path: ${{ runner.temp }}/fault-result-store
+           key: fault-results-${{ github.run_id }}-${{ github.run_attempt }}
 +  fault-replay-nightly:
 +    runs-on: ubuntu-latest
 +    steps:
 +      - uses: actions/checkout@v4
 +      - run: bun run fault-replay
+   upgrade-gate:
+     if: github.event_name == 'pull_request'
+     runs-on: ubuntu-latest

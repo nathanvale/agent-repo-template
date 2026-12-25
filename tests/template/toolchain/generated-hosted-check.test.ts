@@ -9,7 +9,9 @@ import {
 import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { generatedHostedCheckProblems } from "../../support/generated-hosted-check.ts";
 import {
+  CHECK_JOB_PERMISSIONS,
   CONCURRENCY_MESSAGE,
+  PR_TRIGGER_MESSAGE,
   STEPS_MESSAGE,
 } from "../../support/generated-hosted-check-messages.ts";
 import { processWatchdog } from "../../support/process.ts";
@@ -228,10 +230,6 @@ test("a generated tree that lacks the Hosted check workflow fails, naming the wo
 
 const READ_ONLY_PERMISSIONS =
   "recipe .github/workflows/ci.yml must set read-only permissions (contents: read). Repair: set top-level permissions to contents: read.";
-const CHECK_JOB_PERMISSIONS =
-  "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.";
-const PR_TRIGGER_MESSAGE =
-  "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.";
 test.each<[string, string, string]>([
   [
     "an actions/checkout pin older than the template's",

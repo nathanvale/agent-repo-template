@@ -107,12 +107,9 @@ function readChangesetBlobs(
     env,
     stdin: listed.map(({ blobId }) => `${blobId}\n`).join(""),
   });
-  if (batch.timedOut || batch.exitCode !== 0) {
-    throw unreadableChangeset(repositoryRoot, first.path);
-  }
   const output = Buffer.from(batch.stdout);
   let offset = 0;
-  return listed.map(({ path, blobId }) => {
+  const read = listed.map(({ path, blobId }) => {
     const headerEnd = output.indexOf("\n", offset);
     const [id, type, size] = output
       .subarray(offset, Math.max(offset, headerEnd))
@@ -127,6 +124,10 @@ function readChangesetBlobs(
     offset = end + 1;
     return { path, text: decodeUtf8Strict(output.subarray(start, end), path) };
   });
+  if (batch.timedOut || batch.exitCode !== 0) {
+    throw unreadableChangeset(repositoryRoot, first.path);
+  }
+  return read;
 }
 
 function levelOf(

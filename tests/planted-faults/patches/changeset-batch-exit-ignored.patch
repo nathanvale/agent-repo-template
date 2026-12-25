@@ -1,0 +1,12 @@
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
+@@ -124,7 +124,7 @@ function readChangesetBlobs(
+     offset = end + 1;
+     return { path, text: decodeUtf8Strict(output.subarray(start, end), path) };
+   });
+-  if (batch.timedOut || batch.exitCode !== 0) {
++  if (batch.timedOut) {
+     throw unreadableChangeset(repositoryRoot, first.path);
+   }
+   return read;

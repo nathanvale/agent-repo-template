@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { CliError } from "../../../src/shared/cli-error.ts";
 import { parseGitTreeEntries } from "../../../src/shared/git-identities.ts";
@@ -326,5 +333,56 @@ test("readTemplateUpgradeChangesets refuses a batch that git cut short", async (
       code: "changesets_unreadable",
       message: "cannot read changeset blob for .changeset/cut.md",
     });
+  });
+});
+
+test("readTemplateUpgradeChangesets names the changeset whose blob is corrupt, not a healthy one read before it", () => {
+  const repo = folder("changeset-corrupt-");
+  initRepository(repo);
+  const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
+  const target = commitIn(repo, "changesets", {
+    ".changeset/a.md": changesetSaying("Fixed a."),
+    ".changeset/b.md": changesetSaying("Fixed b, at some length."),
+    ".changeset/c.md": changesetSaying("Fixed c."),
+  }).sha;
+  const corrupt = git(repo, "rev-parse", `${target}:.changeset/b.md`);
+  const object = join(
+    repo,
+    ".git/objects",
+    corrupt.slice(0, 2),
+    corrupt.slice(2),
+  );
+  chmodSync(object, 0o644);
+  truncateSync(object, readFileSync(object).byteLength - 12);
+  expect(
+    captureCliError(() =>
+      readTemplateUpgradeChangesets(repo, base, target, gitEnv),
+    ),
+  ).toMatchObject({
+    code: "changesets_unreadable",
+    message: "cannot read changeset blob for .changeset/b.md",
+  });
+});
+
+test("readTemplateUpgradeChangesets refuses a whole batch when git exits with a failure", async () => {
+  const repo = folder("changeset-exit-");
+  initRepository(repo);
+  const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
+  const target = commitIn(repo, "changesets", {
+    ".changeset/whole.md": changesetSaying("Fixed whole."),
+  }).sha;
+  const bin = folder("changeset-exit-bin-");
+  const real = `'${String(Bun.which("git"))}' "$@"`;
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh\nif [ "$3" = cat-file ]; then ${real}; exit 128; fi\nexec ${real}\n`,
+    { mode: 0o755 },
+  );
+  await withToolsFirst(bin, () => {
+    expect(
+      captureCliError(() =>
+        readTemplateUpgradeChangesets(repo, base, target, process.env),
+      ),
+    ).toMatchObject({ code: "changesets_unreadable" });
   });
 });

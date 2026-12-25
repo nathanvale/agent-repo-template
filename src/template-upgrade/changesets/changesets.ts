@@ -67,12 +67,12 @@ function decodeChangesetFilename(rawFile: string): string {
   return file;
 }
 
-function readChangesetBlob(
-  repositoryRoot: string,
-  path: string,
-  meta: string,
-  env: ProcessEnvMap,
-): string {
+interface ListedChangeset {
+  readonly path: string;
+  readonly blobId: string;
+}
+
+function listedChangeset(path: string, meta: string): ListedChangeset {
   const [mode = "", type = "", blobId = ""] = meta.split(" ");
   if (fileModeOf(mode) === undefined || type !== "blob" || blobId === "") {
     throw new CliError(
@@ -83,19 +83,51 @@ function readChangesetBlob(
       false,
     );
   }
-  const blob = runGitCommand(repositoryRoot, ["cat-file", "blob", blobId], {
+  return { path, blobId };
+}
+
+function unreadableChangeset(repositoryRoot: string, path: string): CliError {
+  return new CliError(
+    "changesets_unreadable",
+    `cannot read changeset blob for ${path}`,
+    `verify git objects in ${repositoryRoot}, then rerun`,
+    1,
+    false,
+  );
+}
+
+function readChangesetBlobs(
+  repositoryRoot: string,
+  listed: readonly ListedChangeset[],
+  env: ProcessEnvMap,
+): readonly AddedChangeset[] {
+  const [first] = listed;
+  if (first === undefined) return [];
+  const batch = runGitCommand(repositoryRoot, ["cat-file", "--batch"], {
     env,
+    stdin: listed.map(({ blobId }) => `${blobId}\n`).join(""),
   });
-  if (blob.timedOut || blob.exitCode !== 0) {
-    throw new CliError(
-      "changesets_unreadable",
-      `cannot read changeset blob for ${path}`,
-      `verify git objects in ${repositoryRoot}, then rerun`,
-      1,
-      false,
-    );
+  const output = Buffer.from(batch.stdout);
+  let offset = 0;
+  const read = listed.map(({ path, blobId }) => {
+    const headerEnd = output.indexOf("\n", offset);
+    const [id, type, size] = output
+      .subarray(offset, Math.max(offset, headerEnd))
+      .toString("latin1")
+      .split(" ");
+    const start = headerEnd + 1;
+    const end = start + Number(size);
+    // Platform: git ends each batch body with a newline that is not the file's.
+    if (id !== blobId || type !== "blob" || output[end] !== 10) {
+      throw unreadableChangeset(repositoryRoot, path);
+    }
+    offset = end + 1;
+    return { path, text: decodeUtf8Strict(output.subarray(start, end), path) };
+  });
+  if (batch.timedOut || batch.exitCode !== 0 || offset !== output.length) {
+    throw unreadableChangeset(repositoryRoot, first.path);
   }
-  return decodeUtf8Strict(blob.stdout, path);
+  return read;
 }
 
 function levelOf(
@@ -147,18 +179,10 @@ function changesetPackageLevel(
   );
 }
 
-function parseEntry(
-  repositoryRoot: string,
-  rawFile: string,
-  meta: string,
-  env: ProcessEnvMap,
-): TemplateChangesetEntry {
-  const file = decodeChangesetFilename(rawFile);
-  const path = `${CHANGESET_PREFIX}${file}`;
-  const raw = readChangesetBlob(repositoryRoot, path, meta, env);
-  const parsed = parseChangesetFrontmatter(raw, path);
+function parseEntry({ path, text }: AddedChangeset): TemplateChangesetEntry {
+  const parsed = parseChangesetFrontmatter(text, path);
   return Object.freeze({
-    file,
+    file: path.slice(CHANGESET_PREFIX.length),
     level: levelOf(parsed.releases),
     summary: parsed.summary,
     action: actionOf(parsed.summary),
@@ -188,7 +212,7 @@ export function collectAddedEntries(options: {
   readonly baseLegacyStems: ReadonlySet<string>;
   readonly env: ProcessEnvMap;
 }): readonly TemplateChangesetEntry[] {
-  const entries: TemplateChangesetEntry[] = [];
+  const listed: ListedChangeset[] = [];
   for (const [rawPath, meta] of options.targetChangesets) {
     if (
       !rawPath.startsWith(CHANGESET_PREFIX) ||
@@ -206,10 +230,18 @@ export function collectAddedEntries(options: {
     ) {
       continue;
     }
-    entries.push(
-      parseEntry(options.repositoryRoot, rawFile, meta, options.env),
+    listed.push(
+      listedChangeset(
+        `${CHANGESET_PREFIX}${decodeChangesetFilename(rawFile)}`,
+        meta,
+      ),
     );
   }
+  const entries = readChangesetBlobs(
+    options.repositoryRoot,
+    listed,
+    options.env,
+  ).map(parseEntry);
   entries.sort(compareChangesetEntries);
   return Object.freeze(entries);
 }
@@ -307,7 +339,7 @@ export function repositoryAddedChangesets(
     CHANGESET_FOLDER,
     env,
   );
-  const added: AddedChangeset[] = [];
+  const listed: ListedChangeset[] = [];
   for (const [rawPath, meta] of targetChangesets) {
     if (!rawPath.startsWith(CHANGESET_PREFIX) || baseChangesets.has(rawPath)) {
       continue;
@@ -316,12 +348,12 @@ export function repositoryAddedChangesets(
     if (!isCandidateChangesetFile(rawFile)) {
       continue;
     }
-    const file = decodeChangesetFilename(rawFile);
-    const path = `${CHANGESET_PREFIX}${file}`;
-    added.push({
-      path,
-      text: readChangesetBlob(repositoryRoot, path, meta, env),
-    });
+    listed.push(
+      listedChangeset(
+        `${CHANGESET_PREFIX}${decodeChangesetFilename(rawFile)}`,
+        meta,
+      ),
+    );
   }
-  return added;
+  return readChangesetBlobs(repositoryRoot, listed, env);
 }

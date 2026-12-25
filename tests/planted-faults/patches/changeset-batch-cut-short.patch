@@ -1,12 +1,13 @@
 diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
 --- a/src/template-upgrade/changesets/changesets.ts
 +++ b/src/template-upgrade/changesets/changesets.ts
-@@ -121,7 +121,7 @@ function readChangesetBlobs(
-     const start = headerEnd + 1;
-     const end = start + Number(size);
-     // Platform: git ends each batch body with a newline that is not the file's.
--    if (id !== blobId || type !== "blob" || output[end] !== 10) {
-+    if (id !== blobId || type !== "blob") {
+@@ -121,8 +121,7 @@ function readChangesetBlobs(
+     if (
+       id !== blobId ||
+       type !== "blob" ||
+-      !/^\d+$/.test(size) ||
+-      output[end] !== 10
++      !/^\d+$/.test(size)
+     ) {
        throw unreadableChangeset(repositoryRoot, path);
      }
-     offset = end + 1;

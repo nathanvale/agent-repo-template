@@ -3,5 +3,5 @@
   "patch": "tests/planted-faults/patches/changeset-batch-exit-ignored.patch",
   "testFile": "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts",
   "title": "readTemplateUpgradeChangesets refuses a whole batch when git exits with a failure",
-  "source": "fix(template-upgrade): name the changeset whose blob is corrupt"
+  "source": "perf(template-upgrade): read added changesets through one git process"
 }

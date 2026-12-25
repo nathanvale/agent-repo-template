@@ -1,0 +1,11 @@
+diff --git a/src/template-upgrade/changesets/changesets.ts b/src/template-upgrade/changesets/changesets.ts
+--- a/src/template-upgrade/changesets/changesets.ts
++++ b/src/template-upgrade/changesets/changesets.ts
+@@ -121,7 +121,6 @@ function readChangesetBlobs(
+     if (
+       id !== blobId ||
+       type !== "blob" ||
+-      !/^\d+$/.test(size) ||
+       output[end] !== 10
+     ) {
+       throw unreadableChangeset(repositoryRoot, path);

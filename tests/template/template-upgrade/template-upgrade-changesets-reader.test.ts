@@ -310,29 +310,48 @@ test("readTemplateUpgradeChangesets refuses a changeset whose blob git does not 
   });
 });
 
-test("readTemplateUpgradeChangesets refuses a batch that git cut short", async () => {
-  const repo = folder("changeset-cut-");
+async function refusalWhenCatFileRuns(
+  shell: string,
+): Promise<CliError | undefined> {
+  const repo = folder("changeset-reply-");
   initRepository(repo);
   const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
   const target = commitIn(repo, "changesets", {
-    ".changeset/cut.md": changesetSaying("Fixed cut."),
+    ".changeset/only.md": changesetSaying("Fixed only."),
   }).sha;
-  const bin = folder("changeset-cut-bin-");
-  const real = `'${String(Bun.which("git"))}' "$@"`;
+  const bin = folder("changeset-reply-bin-");
   writeFileSync(
     join(bin, "git"),
-    `#!/bin/sh\nif [ "$3" = cat-file ]; then ${real} | head -c 70; else exec ${real}; fi\n`,
+    `#!/bin/sh\nreal() { '${String(Bun.which("git"))}' "$@"; }\nif [ "$3" = cat-file ]; then ${shell}; else real "$@"; fi\n`,
     { mode: 0o755 },
   );
-  await withToolsFirst(bin, () => {
-    expect(
-      captureCliError(() =>
-        readTemplateUpgradeChangesets(repo, base, target, process.env),
-      ),
-    ).toMatchObject({
-      code: "changesets_unreadable",
-      message: "cannot read changeset blob for .changeset/cut.md",
-    });
+  return await withToolsFirst(bin, () =>
+    captureCliError(() =>
+      readTemplateUpgradeChangesets(repo, base, target, process.env),
+    ),
+  );
+}
+
+test("readTemplateUpgradeChangesets refuses a batch that git cut short", async () => {
+  expect(await refusalWhenCatFileRuns('real "$@" | head -c 70')).toMatchObject({
+    code: "changesets_unreadable",
+    message: "cannot read changeset blob for .changeset/only.md",
+  });
+});
+
+test("readTemplateUpgradeChangesets refuses a batch with a blob size that is not a count", async () => {
+  expect(
+    await refusalWhenCatFileRuns('real "$@" | sed "1s/ [0-9]*$/ -1/"'),
+  ).toMatchObject({
+    code: "changesets_unreadable",
+    message: "cannot read changeset blob for .changeset/only.md",
+  });
+});
+
+test("readTemplateUpgradeChangesets refuses a batch with bytes left over", async () => {
+  expect(await refusalWhenCatFileRuns('real "$@"; echo extra')).toMatchObject({
+    code: "changesets_unreadable",
+    message: "cannot read changeset blob for .changeset/only.md",
   });
 });
 
@@ -365,24 +384,8 @@ test("readTemplateUpgradeChangesets names the changeset whose blob is corrupt, n
 });
 
 test("readTemplateUpgradeChangesets refuses a whole batch when git exits with a failure", async () => {
-  const repo = folder("changeset-exit-");
-  initRepository(repo);
-  const base = commitIn(repo, "base", { "README.md": "# Template\n" }).sha;
-  const target = commitIn(repo, "changesets", {
-    ".changeset/whole.md": changesetSaying("Fixed whole."),
-  }).sha;
-  const bin = folder("changeset-exit-bin-");
-  const real = `'${String(Bun.which("git"))}' "$@"`;
-  writeFileSync(
-    join(bin, "git"),
-    `#!/bin/sh\nif [ "$3" = cat-file ]; then ${real}; exit 128; fi\nexec ${real}\n`,
-    { mode: 0o755 },
-  );
-  await withToolsFirst(bin, () => {
-    expect(
-      captureCliError(() =>
-        readTemplateUpgradeChangesets(repo, base, target, process.env),
-      ),
-    ).toMatchObject({ code: "changesets_unreadable" });
+  expect(await refusalWhenCatFileRuns('real "$@"; exit 128')).toMatchObject({
+    code: "changesets_unreadable",
+    message: "cannot read changeset blob for .changeset/only.md",
   });
 });

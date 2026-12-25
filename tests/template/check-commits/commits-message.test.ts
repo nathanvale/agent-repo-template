@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { evaluateMessage } from "../../../src/commits/commits.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -52,26 +53,38 @@ const ticketedBody = `Closes #12.\n\n${decisionSection}`;
 
 const rootWithoutTemplate = testFolder("commits-message-");
 
-function checkPullRequestBody(body: string) {
-  const ran = runCommitsMessage(["--from-env", "--root", rootWithoutTemplate], {
-    PR_TITLE: "feat: check pull request bodies",
+const pullRequestTitle = "feat: check pull request bodies";
+
+function runPullRequestBody(body: string) {
+  return runCommitsMessage(["--from-env", "--root", rootWithoutTemplate], {
+    PR_TITLE: pullRequestTitle,
     PR_BODY: body,
   });
-  return { ran, envelope: envelopeOf(ran.stdout) };
 }
 
-function expectBodyPasses(body: string) {
-  const { ran, envelope } = checkPullRequestBody(body);
-  expect(ran.exitCode, `${body}\n${ran.stderr}${ran.stdout}`).toBe(0);
-  expect(envelope.causeCode).toBe("SUCCESS_UNCHANGED");
+async function failuresOfBody(body: string) {
+  const verdict = await evaluateMessage({
+    fromEnv: true,
+    subject: pullRequestTitle,
+    body,
+    root: rootWithoutTemplate,
+    base: undefined,
+  });
+  if (verdict.kind !== "checked") throw new Error(verdict.reason);
+  return verdict.failures;
 }
 
-function expectBodyRefused(body: string, rules: readonly string[]) {
-  const { ran, envelope } = checkPullRequestBody(body);
-  expect(ran.exitCode, `${body}\n${ran.stderr}${ran.stdout}`).toBe(3);
-  expect(envelope.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
-  expect(envelope.rules, body).toEqual([...rules]);
-  return envelope.message;
+async function expectBodyPasses(body: string) {
+  expect(await failuresOfBody(body), body).toEqual([]);
+}
+
+async function expectBodyRefused(body: string, rules: readonly string[]) {
+  const failures = await failuresOfBody(body);
+  expect(
+    failures.map(({ rule }): string => rule),
+    body,
+  ).toEqual([...rules]);
+  return failures.map(({ detail, repair }) => `${detail} ${repair}`).join(" ");
 }
 
 describe("commits message", () => {
@@ -166,7 +179,7 @@ describe("commits message", () => {
     );
   });
 
-  test("accepts each ticket line form in a pull request body", () => {
+  test("accepts each ticket line form in a pull request body", async () => {
     for (const ticketLine of [
       "Closes #12",
       "Closes #12.",
@@ -179,19 +192,20 @@ describe("commits message", () => {
       "closes #12",
       "CLOSES #12.",
     ])
-      expectBodyPasses(`Summary first.\n\n${ticketLine}\n\n${decisionSection}`);
+      await expectBodyPasses(
+        `Summary first.\n\n${ticketLine}\n\n${decisionSection}`,
+      );
   });
 
-  test("refuses a pull request body with no ticket line, naming the placeholder when it is unfilled", () => {
-    const unfilled = expectBodyRefused(
+  test("refuses a pull request body with no ticket line, naming the placeholder when it is unfilled", async () => {
+    const unfilled = await expectBodyRefused(
       `Closes #<ticket number>\n\n${decisionSection}`,
       ["ticket-line"],
     );
     expect(unfilled).toContain("`Closes #<ticket number>`");
-    expect(unfilled).toContain("Repair:");
     expect(unfilled).toContain("`No ticket: <reason>`");
     for (const placeholder of ["No ticket: <reason>", "No ticket: <b></b>"]) {
-      const message = expectBodyRefused(
+      const message = await expectBodyRefused(
         `${placeholder}\n\n${decisionSection}`,
         ["ticket-line"],
       );
@@ -213,14 +227,16 @@ describe("commits message", () => {
       "part of #12",
       "no ticket: release",
     ])
-      expectBodyRefused(`${ticketLine}\n\n${decisionSection}`, ["ticket-line"]);
-    expectBodyRefused(`<!--\nCloses #12\n-->\n\n${decisionSection}`, [
+      await expectBodyRefused(`${ticketLine}\n\n${decisionSection}`, [
+        "ticket-line",
+      ]);
+    await expectBodyRefused(`<!--\nCloses #12\n-->\n\n${decisionSection}`, [
       "ticket-line",
       "stray-closing-keyword",
     ]);
   });
 
-  test("refuses a closing keyword with an issue reference that does not start its line", () => {
+  test("refuses a closing keyword with an issue reference that does not start its line", async () => {
     for (const stray of [
       "This must not close #409.",
       "This will fix #409.",
@@ -235,25 +251,25 @@ describe("commits message", () => {
       "Hidden <!-- this fixes #7 --> note.",
       "<!--\nthis fixes #7\n-->",
     ]) {
-      const message = expectBodyRefused(`${ticketedBody}\n${stray}\n`, [
+      const message = await expectBodyRefused(`${ticketedBody}\n${stray}\n`, [
         "stray-closing-keyword",
       ]);
       expect(message).toContain("leaves #N open");
     }
   });
 
-  test("refuses a closing keyword at a line start split from its reference or kept inside a comment", () => {
+  test("refuses a closing keyword at a line start split from its reference or kept inside a comment", async () => {
     for (const stray of [
       "Closes\n#409",
       "Closes  \n#409",
       "<!--\nCloses #9\n-->",
     ])
-      expectBodyRefused(`Part of #1\n\n${decisionSection}\n${stray}\n`, [
+      await expectBodyRefused(`Part of #1\n\n${decisionSection}\n${stray}\n`, [
         "stray-closing-keyword",
       ]);
   });
 
-  test("passes closing lines, bare references and closing keywords inside code", () => {
+  test("passes closing lines, bare references and closing keywords inside code", async () => {
     for (const line of [
       "Fixes #13.",
       "resolved #14 on its own line.",
@@ -266,11 +282,11 @@ describe("commits message", () => {
       "Never write `closes #409` mid-sentence.",
       "```\nthis must not close #409\n```",
     ])
-      expectBodyPasses(`${ticketedBody}\n${line}\n`);
+      await expectBodyPasses(`${ticketedBody}\n${line}\n`);
   });
 
-  test("refuses a pull request body without a Decisions in this change heading", () => {
-    const message = expectBodyRefused("Closes #12.\n\nNone.\n", [
+  test("refuses a pull request body without a Decisions in this change heading", async () => {
+    const message = await expectBodyRefused("Closes #12.\n\nNone.\n", [
       "decision-section",
     ]);
     expect(message).toContain("`## Decisions in this change`");
@@ -280,23 +296,30 @@ describe("commits message", () => {
       "```\n## Decisions in this change\n```",
       "## Decisions in this change later",
     ])
-      expectBodyRefused(`Closes #12.\n\n${section}\n`, ["decision-section"]);
+      await expectBodyRefused(`Closes #12.\n\n${section}\n`, [
+        "decision-section",
+      ]);
     for (const section of [
       "# Decisions in this change",
       "### Decisions in this change",
       "Decisions in this change\n---",
       "## Decisions in this change ##",
     ])
-      expectBodyPasses(`Closes #12.\n\n${section}\n\nNone.\n`);
+      await expectBodyPasses(`Closes #12.\n\n${section}\n\nNone.\n`);
   });
 
   test("reports every broken pull request body rule in one refusal", () => {
-    const message = expectBodyRefused("Then CLOSED: #6.", [
+    const ran = runPullRequestBody("Then CLOSED: #6.");
+    expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(3);
+    const envelope = envelopeOf(ran.stdout);
+    expect(envelope.causeCode).toBe("DOMAIN_COMMITS_MESSAGE_RED");
+    expect(envelope.rules).toEqual([
       "ticket-line",
       "stray-closing-keyword",
       "decision-section",
     ]);
-    expect(message.match(/Repair:/g)).toHaveLength(1);
+    expect(envelope.message.match(/Repair:/g)).toHaveLength(1);
+    expect(envelope.message).toContain("has no visible line of its own");
   });
 
   test("checks commit messages from --subject and --body against the commit message rules only", () => {
@@ -309,14 +332,14 @@ describe("commits message", () => {
     expect(ran.exitCode, `${ran.stderr}${ran.stdout}`).toBe(0);
   });
 
-  test("the pull request templates refuse until their ticket line is filled in", () => {
+  test("the pull request templates refuse until their ticket line is filled in", async () => {
     for (const path of [
       ".github/pull_request_template.md",
       "generated-repository/github-templates/pull_request_template.md",
     ]) {
       const template = readFileSync(join(ROOT, path), "utf8");
-      expectBodyRefused(template, ["ticket-line"]);
-      expectBodyPasses(
+      await expectBodyRefused(template, ["ticket-line"]);
+      await expectBodyPasses(
         template.replace("Closes #<ticket number>", "Closes #12"),
       );
     }

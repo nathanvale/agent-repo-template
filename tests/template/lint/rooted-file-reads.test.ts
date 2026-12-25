@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import {
-  hits,
   messages,
   ruleOn,
+  syntaxLintRuleHits,
   templateSourceFile,
 } from "../../support/template-lint.ts";
 
@@ -10,6 +10,8 @@ const sourceAndScriptPaths = [
   templateSourceFile,
   "scripts/check-file-size.ts",
 ] as const;
+
+const ruleId = "repository/rooted-file-reads";
 
 const expectedRepair =
   "Repair: read text with readRootedText from strict-text.ts, or bytes with readRootedFile from agent-cli-kernel/rooted-file; write with writeRootedFile, whose failed and unconfirmed results every caller must handle.";
@@ -273,7 +275,7 @@ const admittedCases: readonly (readonly [string, string])[] = [
 test("rooted-file-reads refuses every path-based opener in src/ and scripts/ and names the rooted reader and writer", async () => {
   for (const filePath of sourceAndScriptPaths) {
     for (const [label, code] of refusedCases) {
-      const found = await hits("rooted-file-reads", filePath, code);
+      const found = await syntaxLintRuleHits(ruleId, filePath, code);
       expect(
         found.map(({ message }) => message.includes(expectedRepair)),
         `${filePath} (${label})`,
@@ -285,7 +287,7 @@ test("rooted-file-reads refuses every path-based opener in src/ and scripts/ and
 test("rooted-file-reads refuses aliased, dynamic, default, namespace, and computed bypass spellings", async () => {
   for (const filePath of sourceAndScriptPaths) {
     for (const [label, code] of bypassCases) {
-      const found = await hits("rooted-file-reads", filePath, code);
+      const found = await syntaxLintRuleHits(ruleId, filePath, code);
       expect(
         found.map(({ message }) => message.includes(expectedRepair)),
         `${filePath} (${label})`,
@@ -298,10 +300,24 @@ test("rooted-file-reads admits existsSync, lstatSync, statSync, and lstat in src
   for (const filePath of sourceAndScriptPaths) {
     for (const [label, code] of admittedCases) {
       expect(
-        await hits("rooted-file-reads", filePath, code),
+        await syntaxLintRuleHits(ruleId, filePath, code),
         `${filePath} (${label})`,
       ).toEqual([]);
     }
+  }
+});
+
+test("rooted-file-reads is on in src/ and scripts/", async () => {
+  for (const filePath of sourceAndScriptPaths) {
+    expect(await ruleOn(ruleId, filePath), filePath).toBe(true);
+    const found = await messages(
+      filePath,
+      'import { readFileSync } from "node:fs";\nexport const read = (p: string) => readFileSync(p);',
+    );
+    expect(
+      found.filter((entry) => entry.ruleId === ruleId),
+      filePath,
+    ).toHaveLength(1);
   }
 });
 
@@ -312,16 +328,13 @@ test("rooted-file-reads is off in tests/ and in each exempt owner file", async (
     "src/template-upgrade/worktree.ts",
     "src/doctor/doctor.ts",
   ]) {
-    expect(
-      await ruleOn("repository/rooted-file-reads", filePath),
-      filePath,
-    ).toBe(false);
+    expect(await ruleOn(ruleId, filePath), filePath).toBe(false);
     const found = await messages(
       filePath,
       'import { readFileSync } from "node:fs";\nexport const read = (p: string) => readFileSync(p);',
     );
     expect(
-      found.filter((entry) => entry.ruleId === "repository/rooted-file-reads"),
+      found.filter((entry) => entry.ruleId === ruleId),
       filePath,
     ).toEqual([]);
   }

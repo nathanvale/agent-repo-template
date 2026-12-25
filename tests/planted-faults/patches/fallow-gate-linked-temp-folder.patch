@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -252,7 +252,7 @@
+   env: Env,
+ ): Promise<Finished> {
+   // Platform: macOS links its temp folder, and Git finds a deleted worktree by its real path only.
+-  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "fallow-audit-")));
++  const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
+   const tree = join(scratch, "tree");
+   try {
+     const added = git(

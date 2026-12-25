@@ -279,6 +279,8 @@ describe("the Fallow subprocess limit and cleanup", () => {
     const root = fakeFallowFixture(folder, "#!/bin/sh\nexit 0\n");
     const tempRoot = folder("fallow-gate-remove-tmp-");
     const tools = folder("fallow-gate-remove-tools-");
+    const linkedTemp = join(tools, "linked-temp");
+    symlinkSync(tempRoot, linkedTemp);
     const stopped = join(tools, "stopped");
     writeExecutable(
       tools,
@@ -297,7 +299,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
         env: {
           ...process.env,
           PATH: `${tools}${delimiter}${process.env.PATH ?? ""}`,
-          TMPDIR: tempRoot,
+          TMPDIR: linkedTemp,
         },
         stdout: "pipe",
         stderr: "pipe",

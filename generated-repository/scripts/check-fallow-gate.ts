@@ -251,7 +251,8 @@ async function auditStagedCommit(
   allowed: Allowance,
   env: Env,
 ): Promise<Finished> {
-  const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
+  // Platform: macOS links its temp folder, and Git finds a deleted worktree by its real path only.
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "fallow-audit-")));
   const tree = join(scratch, "tree");
   try {
     const added = git(

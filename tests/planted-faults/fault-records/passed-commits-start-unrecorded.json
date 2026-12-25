@@ -1,0 +1,7 @@
+{
+  "id": "passed-commits-start-unrecorded",
+  "patch": "tests/planted-faults/patches/passed-commits-start-unrecorded.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-passed-commits.test.ts",
+  "title": "a run that ends with no verdict still withdraws an earlier pass, because it records that it started before any other work",
+  "source": "fix(ci): let a run that ends with no verdict withdraw an earlier pass"
+}

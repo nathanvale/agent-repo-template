@@ -159,6 +159,32 @@ describe("a Hosted check job that already passed on the same commits", () => {
     });
   });
 
+  test("a run that ends with no verdict still withdraws an earlier pass, because it records that it started before any other work", () => {
+    const started = "${{ github.run_id }}-${{ github.run_attempt }}-started";
+    expect(actionSteps().map(({ id }) => id)).toEqual([
+      "commits",
+      "lookup",
+      "started",
+    ]);
+    expect(actionSteps()[2]).toMatchObject({
+      if: "${{ !endsWith(steps.lookup.outputs.cache-matched-key, '-success') }}",
+      uses: "actions/cache/save@v4",
+      with: { key: `\${{ steps.commits.outputs.results }}${started}` },
+    });
+    for (const steps of generatedSteps) {
+      expect(steps.slice(1, 4).map(({ id }) => id)).toEqual([
+        "commits",
+        "earlier",
+        "started",
+      ]);
+      expect(steps[3]).toMatchObject({
+        if: "github.event_name == 'pull_request' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')",
+        uses: "actions/cache/save@v4",
+        with: { key: `\${{ steps.commits.outputs.results }}${started}` },
+      });
+    }
+  });
+
   test.each([
     ["test", "test-${{ matrix.shard }}"],
     ["in-process-functions", "in-process-functions"],
